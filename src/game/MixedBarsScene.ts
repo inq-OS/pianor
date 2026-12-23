@@ -100,6 +100,10 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
     return this.round.parts.length - 1;
   }
 
+  protected get answeredNow(): number {
+    return Math.min(this.placed, this.choices);
+  }
+
   private answered(event: NoteJudged, state: PlayState): void {
     const { written, parts } = this.round;
     const noteOf = (judged: number) => this.place.indexOf(judged);

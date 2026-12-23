@@ -31,7 +31,8 @@ const played = (seed: string, m: SightMeasures, at = new Date(2000, 0, 1, 10), e
 
 describe('counting a First sight passage', () => {
   it('ft_1_49.AC5: the first play counts, the same passage again is not counted', () => {
-    const first = countPassage(EMPTY_SIGHT_LOG, played('a', measures(10, 10)), rules, xpRules, MAX_LEVEL);
+    const first = countPassage(EMPTY_SIGHT_LOG, { ...played('a', measures(10, 10)), ms: 41_000.4 }, rules, xpRules, MAX_LEVEL);
+    expect(first!.record.ms).toBe(41_000); // core_24 rule 6: what the passage's pay is weighed by
     expect(first).not.toBeNull();
     expect(first!.log.passages).toHaveLength(1);
     expect(first!.xp.total).toBeGreaterThan(0);

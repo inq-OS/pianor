@@ -2,7 +2,7 @@
 // Endings from the stand: a tune stops before its end, and the student brings it home.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, sceneTexts, waitForScene } from './helpers';
+import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'ending';
 const SHOTS = process.env.SHOT_DIR;
@@ -96,6 +96,26 @@ test.describe('Endings (ft_1_75)', () => {
     await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row])).toEqual(['over', 0, 3]);
     expect((await kept(page)).cleared).toContain('own');
     await shot(page, '7-own-home');
+    // the next one left after its first note, each of the two asked with a wrong key first (core_24.AC6)
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await expect.poll(() => snap(page).then((s) => s.playing), { timeout: 30_000 }).toBeNull();
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.playing])).toEqual(['play', 'asked']);
+    const { before } = await snap(page);
+    const wrong = await page.evaluate(([key, from]) => {
+      const scene = window.__game.scene.getScene(key) as unknown as { isRight(midi: number): boolean };
+      return [1, -1, 2, -2, 3, -3].map((by) => from + by).find((midi) => !scene.isRight(midi))!;
+    }, [SCENE, before] as const);
+    // the first key only ends the listening
+    await playWithVirtualPiano(page, [wrong, wrong, before]);
+    await expect.poll(() => snap(page).then((s) => s.put)).toBe(1);
+    await playWithVirtualPiano(page, [wrong]);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
+    expect(await roundsKept(page)).toEqual([
+      { kind: 'ending', step: 'own', of: path.length, right: path.length, wrong: 0, counted: true },
+      { kind: 'ending', step: 'own', of: 2, right: 0, wrong: 2, counted: false, left: true },
+    ]);
     expectNoErrors(errors);
   });
   test('ft_1_75.AC3 one press a real keyboard sends twice is one note, right or wrong, also along with the first hearing', async ({ page }) => {
