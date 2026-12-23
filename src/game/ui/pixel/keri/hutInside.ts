@@ -2,9 +2,10 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
-import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { runeDepth } from './hutRunes.ts';
+import { hash2, noise2 } from '../paint/noise.ts';
+import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { foreground } from './hutProps.ts';
+import { bent, floorPainter, shadeIn, timber } from './hutRoom.ts';
 import { growth, house, land, lighthouse, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
@@ -26,9 +27,6 @@ const insideView = (): View => {
   const way = Math.atan2(-EYE[2], -EYE[0]);
   return viewFrom(EYE, add(EYE, [Math.cos(way) * Math.cos(DOWN), -Math.sin(DOWN), Math.sin(way) * Math.cos(DOWN)]), K, INSIDE_W / 2, HORIZON + K * Math.tan(DOWN));
 };
-/** The sun of a clear noon stands in the south, at the viewer's right, and shines in between two posts, so their shades lie either side of the runes' middle. */
-const SUN = norm([-0.24, 0.6, -0.8]);
-
 const R = SHARED.run, F = SHARED.fine;
 const ROCK = F.crag, STRAW = F.thatch, WOODS = [R.ink, ...F.wood], MOSS = [...F.bush.slice(1, 5), ...F.far];
 
@@ -55,45 +53,6 @@ const mesh = (made: number, u: number, v: number): boolean => {
   return !(v < 0.045 && u % 0.17 < 0.075) && Math.min(Math.abs(a - Math.round(a)), Math.abs(c - Math.round(c))) > 0.1;
 }
 
-const banded = (t: number, bands: number): number => Math.round(t * bands) / bands;
-
-/** The stone floor: pale and worn smooth, a few long cracks, moss toward its rim; the cuts dark, with a pale lip on the side away from the light. */
-function floorPainter(): (p: V3, dark: boolean, dx: V3, dy: V3) => number {
-  const depth = runeDepth(), away: readonly [number, number] = [-SUN[0], -SUN[2]], n = Math.hypot(...away);
-  return (p, dark, dx, dy) => {
-    const [x, , z] = p, r = Math.hypot(x, z);
-    // how much of the pixel is cut: asked at nine places in it, so a far sign stays whole
-    let cut = 0, lip = 0;
-    const deep = r < 1.6 ? 0.012 + 0.005 * noise2(x * 6, z * 6, 147) : 0;
-    if (deep) for (const a of [-0.33, 0, 0.33]) for (const c of [-0.33, 0, 0.33]) {
-      const qx = x + dx[0] * a + dy[0] * c, qz = z + dx[2] * a + dy[2] * c;
-      if (depth(qx, qz) < deep) cut++;
-      if (depth(qx - (away[0] / n) * 0.03, qz - (away[1] / n) * 0.03) < deep) lip++;
-    }
-    const worn = fbm(x * 1.5 + 4, z * 1.5, 3, 148) - 0.5, chip = noise2(x * 13, z * 13, 149) - 0.5;
-    let c = (dark ? 0.4 : 0.86) + (dark ? 0.24 : 0.2) * worn + 0.03 * chip;
-    // feet have worn a paler way from the door round the middle; the stone falls off at its rim
-    c += 0.05 * clamp01(1 - Math.abs(r - 1.75) / 0.4) - 0.2 * clamp01((r - 2.35) / 0.35);
-    const crack = Math.abs(noise2(x * 0.9 + 7, z * 0.9 + 0.35 * noise2(x * 5, z * 5, 150), 151) - 0.5);
-    if (crack < 0.006 + 0.004 * chip) c -= dark ? 0.2 : 0.34;
-    if (cut >= 4) return of(ROCK, dark ? 0.08 : 0.2);
-    if (cut >= 2) c -= dark ? 0.16 : 0.3;
-    else if (lip >= 4) c += dark ? 0.12 : 0.1;
-    if (r > 1.6 && fbm(x * 3, z * 3, 3, 157) + 0.16 * clamp01((r - 1.7) / 0.8) > 0.74) return of(dark ? F.bush : MOSS, dark ? 0.4 : 0.35 + 0.5 * c);
-    return of(ROCK, clamp01(banded(c, 11)));
-  };
-}
-
-/** A round timber: in the sun three tones; in the shade its side toward the light is a tone up and its other side near black, `lit` telling the side (-1 to 1, the light at 1). */
-function timber(u: number, v: number, lit: number, dark: boolean, part: number): number {
-  if (u < 0) return of(WOODS, dark ? 0.4 : 0.9);
-  const along = noise2(u * 2.4, v * 9 + part * 5, 92) - 0.5, side = 0.5 + 0.5 * lit;
-  let c = dark ? (side < 0.26 ? 0.05 : side < 0.5 ? 0.13 : side < 0.78 ? 0.23 : side < 0.94 ? 0.34 : 0.46) : side < 0.36 ? 0.14 : side < 0.62 ? 0.36 : side < 0.88 ? 0.6 : 0.78;
-  c += (dark ? 0.09 : 0.17) * along + 0.08 * (hash2(part, 1, 91) - 0.5);
-  if (noise2(u * 1.3 + part * 3, v * 3, 158) > 0.84) c -= 0.12; // a knot, a split
-  return of(WOODS, clamp01(banded(c, 12)));
-}
-
 /** The net's twine, darker where a fold turns in; corks along its upper rope. */
 const netTone = (u: number, v: number): number => (v < 0.045 ? of(WOODS, v < 0.015 ? 0.95 : 0.7) : of(STRAW, 0.44 + 0.22 * Math.sin((u / (DEG * 2.3 * (NET.to - NET.from))) * 40) - 0.12 * v));
 
@@ -103,20 +62,22 @@ function sideOf(view: View, at: V3, n: V3): number {
   return Math.max(-1, Math.min(1, dot(n, right) + 0.55 * n[1]));
 }
 
-/** The straw from below: dark courses of stalks, tone on tone, and the lip's fringe with the light behind it. */
+/** The straw from below: near black in the roof's depth, long loose strands that catch the light toward the lip, course over course. */
 function straw(made: number, u: number, v: number): number {
-  const stalk = noise2(u / 0.7 + 4 * noise2(u / 9, v * 3, 159), v * 5, 160) - 0.5, lock = noise2(u / 3, v * 4, 161) - 0.5, row = (v * 9 + 0.6 * noise2(u / 5, 2, 162)) % 1;
-  if (made === MADE.thatch) return of(STRAW, clamp01(0.3 + 0.36 * stalk + 0.2 * lock - 0.16 * clamp01((v - 1) / 0.5)));
-  return of(STRAW, clamp01(0.17 + 0.24 * stalk + 0.12 * lock - (row > 0.86 ? 0.1 : 0) + 0.12 * clamp01((v - 0.72) / 0.28)));
+  const sway = u + 5 * noise2(u / 11, v * 3, 159), strand = noise2(sway / 0.55, v * 3.4 + 9 * hash2(Math.floor(sway / 2), 1, 160), 161) - 0.5, tuft = noise2(sway / 3.6, v * 5, 162) - 0.5;
+  const course = (v * 9 + 0.3 * noise2(sway / 9, 2, 163) + 0.12 * noise2(sway, 4, 163)) % 1;
+  if (made === MADE.thatch) return of(STRAW, clamp01(0.36 + 0.5 * strand + 0.24 * tuft - 0.3 * clamp01((v - 1) / 0.4)));
+  const c = 0.04 + 0.34 * clamp01((v - 0.78) / 0.22) ** 1.3 + 0.34 * Math.max(-0.2, tuft) * clamp01((v - 0.7) / 0.2) + 0.12 * strand;
+  return of(STRAW, clamp01(strand > 0.3 && tuft > -0.05 ? c + 0.24 * clamp01((v - 0.7) / 0.15) : course > 0.84 ? c * 0.45 : c));
 }
 
-/** The land east of the hut, from its near beach at the right out to its last low point: a column and rows from the horizon. */
+/** The land east of the hut, well off over the bay, from its last low point in to the lighthouse's hill: a column and rows from the horizon. */
 const SHORE = shoreOf(HORIZON,
-  [[380, 3], [396, 12], [406, 22], [430, 38], [470, 72], [520, 108], [580, 150], [640, 190]],
-  [[380, 2], [396, 7], [406, 13], [430, 22], [470, 44], [520, 70], [580, 98], [640, 120]],
-  [[380, 1], [396, 2], [412, -2], [440, -4], [480, -4], [516, -8], [548, -15], [580, -19], [612, -16], [640, -9]],
-  [[420, 10], [450, 4], [490, 2], [530, 6], [570, 14], [610, 10], [660, 16]]);
-const LAND_FROM = 381;
+  [[400, 1], [430, 4], [480, 8], [530, 15], [580, 21], [640, 30]],
+  [[400, 0], [430, 1], [480, 3], [530, 7], [580, 9], [640, 14]],
+  [[400, 0], [424, -3], [470, -5], [516, -8], [548, -15], [580, -19], [612, -16], [640, -9]],
+  [[446, 2], [480, -2], [520, -3], [556, 2], [600, 6], [644, 1], [700, 0]]);
+const LAND_FROM = 400;
 
 function outside(out: Uint8Array, phase: SkyPhase): void {
   const brush = brushOn({ width: INSIDE_W, height: INSIDE_H, pixels: out }, SHARED, phase, 0.6), burns = lampLit(brush);
@@ -126,30 +87,24 @@ function outside(out: Uint8Array, phase: SkyPhase): void {
     { at: [92, 46], spec: { length: 118, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.1, phase: 0.4, head: { size: 15, turns: 1.25 } } },
     { at: [318, 70], spec: { length: 66, girth: 4, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
   ]);
-  paintSea(brush, seaOf(lens, INSIDE_W, INSIDE_H, [], { ...SHORE, edge: (x) => (x < LAND_FROM ? HORIZON + 3 - 0.5 * (LAND_FROM - x) : SHORE.edge(x)) }, 90, 0.17));
+  paintSea(brush, seaOf(lens, INSIDE_W, INSIDE_H, [], { ...SHORE, edge: (x) => (x < LAND_FROM ? HORIZON + 1 - 0.5 * (LAND_FROM - x) : SHORE.edge(x)) }, 90, 0.17));
   house(put, SHORE, { x: 522, foot: 5, end: 8, long: 18, wall: 8, rise: 8, hip: false, roof: TIN, walls: F.shingle, lean: -0.05, chimney: 4 }, burns);
   house(put, SHORE, { x: 604, foot: 6, end: 8, long: 21, wall: 8, rise: 8, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.06, chimney: 0 }, burns);
-  lighthouse(put, 566, Math.round(SHORE.belly(566)) + 3, 64, -3, burns);
+  lighthouse(put, 566, Math.round(SHORE.belly(566)) + 3, 60, -3, burns);
   land(put, SHORE, LAND_FROM, INSIDE_W);
-  growth(brush, SHORE, [[452, 0.3, 4], [498, 0.5, 7], [544, 0.4, 7], [600, 0.3, 8], [470, 0.7, 6], [628, 0.55, 11]]);
+  growth(brush, SHORE, [[452, 0.5, 2], [494, 0.6, 4], [536, 0.45, 4], [604, 0.4, 5], [560, 0.75, 4], [626, 0.75, 6]]);
 }
 
-/** Paints the hut's inside at an hour. */
-export function paintHutInside(phase: SkyPhase = 'day'): Bitmap {
+/** Paints the hut's inside at an hour. `shown` are the signs the player has brought out (`hutRunes.ts`): at first none, only the rings. */
+export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<number> = new Set()): Bitmap {
   const w = INSIDE_W, h = INSIDE_H, view = insideView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h), b = new Build();
   buildHut(b, lift);
   fittings(b);
+  bent(b);
   stage.lay(b.tris, mesh);
-  const shade = new Stage(720, 720, viewFrom(mul(SUN, 40), [0, FLOOR, 0], 3600, 360, 360));
-  // the hanging straw throws no shade: its rags would lie over the signs as blots
-  shade.lay(b.tris.filter((t) => t.made !== MADE.rope), (made, u, v) => made === MADE.thatch && v > 1.08 + 0.16 * noise2(u / 5, 3, 166));
-  const shaded = (p: V3, n: V3): boolean => {
-    if (dot(n, SUN) <= 0) return true;
-    const s = seen(shade.view, add(p, mul(n, 0.03))), x = Math.floor(s[0]), y = Math.floor(s[1]);
-    return x >= 0 && y >= 0 && x < 720 && y < 720 && shade.far[y * 720 + x]! < s[2] - 0.06;
-  };
+  const shaded = shadeIn();
   outside(out, phase);
-  const floor = floorPainter(), onFloor = (x: number, y: number): V3 | undefined => {
+  const floor = floorPainter(shown), onFloor = (x: number, y: number): V3 | undefined => {
     const d = rayOf(view, x, y);
     return d[1] > -0.01 ? undefined : add(EYE, mul(d, (FLOOR - EYE[1]) / d[1]));
   };
@@ -166,12 +121,13 @@ export function paintHutInside(phase: SkyPhase = 'day'): Bitmap {
     if (!made) continue;
     own[i] = 2;
     const at: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
-    out[i] = made === MADE.pole ? timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
+    out[i] = made === MADE.pole ? timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
   }
   edges(stage, own, out);
-  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
-  grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
-  grain(out, w, [STRAW, ROCK, MOSS], { seed: 9, strength: 0.09 });
+  grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
+  grain(out, w, [WOODS], { seed: 8, strength: 0.05 });
+  grain(out, w, [STRAW, ROCK, MOSS], { seed: 9, strength: 0.05 });
+  foreground((x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; });
   return { width: w, height: h, pixels: out };
 }
 

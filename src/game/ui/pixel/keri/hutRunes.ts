@@ -3,7 +3,8 @@ import { hash2 } from '../paint/noise.ts';
 /**
  * The engravings in the hut's floor (`docs/keri/scene-docks.md`, "The hut's own scenes"): three layers of runes between
  * rings and a spiral in the middle, in metres round the hut's middle. The signs are invented; what they mean is not decided.
- * The underside of the overhang carries the same signs from the other side.
+ * The underside of the overhang carries the same signs from the other side. At first only the rings can be seen: each
+ * sign comes out on its own as the player solves puzzles, so the picture is told which are out.
  */
 
 type Spot = readonly [number, number];
@@ -28,22 +29,31 @@ export const LAYERS = [{ r: 0.33, high: 0.24, count: 9 }, { r: 0.74, high: 0.24,
 export const RINGS = [0.22, 0.27, 0.63, 0.68, 1.04, 1.09, 1.49] as const;
 
 const round = (r: number, a: number): Spot => [r * Math.cos(a), r * Math.sin(a)];
-/** Every sign's strokes on the floor, and the spiral's. */
-export function runeStrokes(): Stroke[] {
+/** The spiral's number; the signs before it are counted from the inner layer outward. */
+export const SPIRAL = LAYERS.reduce((n, l) => n + l.count, 0);
+/** Every sign of a layer (0 the innermost), for a puzzle that brings out a whole ring. */
+export function layerSigns(layer: number): number[] {
+  const first = LAYERS.slice(0, layer).reduce((n, l) => n + l.count, 0);
+  return Array.from({ length: LAYERS[layer]!.count }, (_, i) => first + i);
+}
+/** The strokes of the signs that are out. */
+export function runeStrokes(out: ReadonlySet<number>): Stroke[] {
   const all: Stroke[] = [];
-  for (const [l, { r, high, count }] of LAYERS.entries()) for (let i = 0; i < count; i++) {
+  let id = 0;
+  for (const [l, { r, high, count }] of LAYERS.entries()) for (let i = 0; i < count; i++, id++) {
+    if (!out.has(id)) continue;
     const a = (2 * Math.PI * (i + 0.16 * (hash2(i, l, 141) - 0.5))) / count + r, sign = SIGNS[Math.floor(hash2(i, l, 142) * SIGNS.length)]!;
     for (const s of sign) all.push(s.map(([x, y]) => round(r + high * y, a + (x * high * 1.15) / (r + high * 0.5))));
   }
-  all.push(Array.from({ length: 40 }, (_, i) => round(0.02 + (0.16 * i) / 39, (i / 39) * 4.4 * Math.PI)));
+  if (out.has(SPIRAL)) all.push(Array.from({ length: 40 }, (_, i) => round(0.02 + (0.16 * i) / 39, (i / 39) * 4.4 * Math.PI)));
   return all;
 }
 
-/** Tells how far a place on the floor lies from the nearest cut, in metres; answers quickly for many places. */
-export function runeDepth(): (x: number, z: number) => number {
+/** Tells how far a place on the floor lies from the nearest cut (a ring, or a sign that is out), in metres; answers quickly for many places. */
+export function runeDepth(out: ReadonlySet<number>): (x: number, z: number) => number {
   const cell = 0.1, wide = 34, grid: [Spot, Spot][][] = Array.from({ length: wide * wide }, () => []);
   const at = (v: number): number => Math.floor(v / cell) + wide / 2;
-  for (const s of runeStrokes()) for (let i = 1; i < s.length; i++) {
+  for (const s of runeStrokes(out)) for (let i = 1; i < s.length; i++) {
     const a = s[i - 1]!, b = s[i]!;
     for (let j = at(Math.min(a[1], b[1])) - 1; j <= at(Math.max(a[1], b[1])) + 1; j++) for (let k = at(Math.min(a[0], b[0])) - 1; k <= at(Math.max(a[0], b[0])) + 1; k++) grid[j * wide + k]?.push([a, b]);
   }
