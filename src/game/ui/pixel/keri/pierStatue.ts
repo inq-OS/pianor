@@ -86,10 +86,12 @@ function cut(b: Block, line: readonly Point[], tone: number, broken = 0): void {
  * right of her middle, her far side is narrow, her near arm is the bigger one and her far hand reaches round behind the pan.
  */
 /** The pan's middle column: her arms and her hands are counted from it, so she always stands right under it. */
-const PAN = { x: 305 } as const;
+const MIDDLE = 305;
+/** The pan's mouth in the picture's pixels, for the fire in it: its middle, the row of its rim, its half width. */
+export const PAN = { x: Math.floor(pxOf(MIDDLE)), y: Math.floor(pyOf(19)), half: 43 } as const;
 /** The firepan: hammered iron seen a little from below, a thick rolled rim with rivets, the bowl in plates, charred wood over its edge. */
 function pan(b: Block): void {
-  const part = ++b.parts, cx = PAN.x, rim = 20;
+  const part = ++b.parts, cx = MIDDLE, rim = 20;
   // what is left of the last fire: a few charred ends
   for (const [x0, y0, x1, y1, r] of [[290, 18, 282, 11, 3.2], [304, 18, 297, 8, 3.6], [310, 18, 323, 10, 3.4]] as const) limb(b, [[x0, y0, r], [x1, y1, r * 0.8]], -0.75);
   over(248, 13, 365, 54, (x, y, px, py) => {
@@ -234,12 +236,12 @@ const SLEEVES: readonly Sleeve[] = [
   },
 ];
 function sleeve(b: Block, { edge, hem, mouth: [mx, my, wide], folds, light }: Sleeve, part: number): void {
-  const at = edge.map(([out, y]): Point => [PAN.x + out, y]), run = folds.map((f) => { const line: Point[] = []; for (let t = 0; t <= 1.001; t += 0.05) { const [out, y] = along(f, Math.min(1, t)) as [number, number]; line.push([PAN.x + out, y]); } return line; });
+  const at = edge.map(([out, y]): Point => [MIDDLE + out, y]), run = folds.map((f) => { const line: Point[] = []; for (let t = 0; t <= 1.001; t += 0.05) { const [out, y] = along(f, Math.min(1, t)) as [number, number]; line.push([MIDDLE + out, y]); } return line; });
   over(250, 90, 356, 162, (ax, ay, px, py) => {
     const x = ax + 0.5, y = ay + 0.5;
     if (!inside(at, x, y)) {
       // the open mouth, dark behind the arm
-      if (Math.hypot((x - PAN.x - mx) / wide, (y - my) / 2.8) < 1 && !b.part[idx(px, py)]) set(b, px, py, part, 0.16);
+      if (Math.hypot((x - MIDDLE - mx) / wide, (y - my) / 2.8) < 1 && !b.part[idx(px, py)]) set(b, px, py, part, 0.16);
       return;
     }
     const lip = Math.min(...at.slice(0, hem - 1).map((q, k) => off(x, y, q, at[k + 1]!)));
@@ -429,7 +431,7 @@ const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 function carve(): { b: Block; stone: number } {
   const b: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: 0, low: new Set() };
   // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
-  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [PAN.x + out, y, r]), lift);
+  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [MIDDLE + out, y, r]), lift);
   // the far arm and hand first: the pan's bowl stands before them
   hand(b, FAR_HAND, 324, 97, arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.6], [36.4, 90, 7], [33, 77, 5.8], [27.8, 67, 4.8], [24, 58, 4.1]], -0.16));
   pan(b);

@@ -2,7 +2,7 @@ import { DOCKS_HUT_FINE } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { noise2 } from '../paint/noise.ts';
 import type { Mote } from '../motes.ts';
-import { lampsOf, lightAt, type Lamp, type LitPlaces } from './fireLight.ts';
+import { lampsOf, LEAST, lightAt, type FirePlaces, type Lamp } from './fireLight.ts';
 import { HANDS, PAN } from './hutFairy.ts';
 import { SHARED } from './hutScene.ts';
 import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type Breeze } from './windFire.ts';
@@ -20,13 +20,8 @@ type Put = (x: number, y: number, colour: number) => void;
 type Lay = (i: number, colour: number) => void;
 const W = DOCKS_HUT_FINE.w, H = DOCKS_HUT_FINE.h;
 
-/** The places of a picture that can take the fire's light: which pixel each is and how light it is in its own run (0 to 255). */
-export interface FirePlaces extends LitPlaces { at: Uint32Array; own: Uint8Array }
 /** What the fire lights: the places that take its light, and the water it glitters on (its pixels in the picture and how light each is, 0 to 255). */
 export interface HutFire { places: FirePlaces; water: { at: Uint32Array; own: Uint8Array } }
-
-/** One place before it is packed: from the middle of the pan's rim in pixels (right, down, toward the viewer), the way it faces, the light it swallows (0 to 1), its own tone (0 to 1). */
-export interface LitPlace { from: readonly [number, number, number]; faces: readonly [number, number, number]; dim: number; own: number }
 
 /** Whether the fire burns at the hour, how strong its light is beside the hour's own, how much of it is lost in that, and how dense the glow in the air is. */
 const HOUR: Readonly<Record<SkyPhase, { burns: boolean; gain: number; floor: number; glow: number }>> = {
@@ -38,21 +33,6 @@ const HOUR: Readonly<Record<SkyPhase, { burns: boolean; gain: number; floor: num
 /** The wind the docks' fire usually burns in: from the right, never quite steady. */
 export const HUT_WIND = breeze(-0.95, 0.3, 5);
 const GRID = fireGrid(PAN.half);
-/** Below this a place shows no light at all. */
-const LEAST = 0.08;
-
-/** Packs the places the fire can ever light, trying it leaned both ways and upright; the rest are left out, so a frame asks only for these. */
-export function litPlaces(found: ReadonlyMap<number, LitPlace>): FirePlaces {
-  const pack = (all: readonly (readonly [number, LitPlace])[]): FirePlaces => {
-    const whole = (k: number): Int16Array => Int16Array.from(all, ([, p]) => Math.max(-32000, Math.min(32000, p.from[k]!))), way = (k: number): Int8Array => Int8Array.from(all, ([, p]) => p.faces[k]! * 127);
-    return { at: Uint32Array.from(all, ([i]) => i), own: Uint8Array.from(all, ([, p]) => p.own * 255), dim: Uint8Array.from(all, ([, p]) => Math.min(1, p.dim) * 255), px: whole(0), py: whole(1), pz: whole(2), nx: way(0), ny: way(1), nz: way(2) };
-  };
-  // a crack stays dark whatever burns before it
-  const all = [...found].filter(([, p]) => p.own >= 0.2), places = pack(all);
-  const tries = [-14, 0, 14].map((x): Lamp[] => [{ x, y: -4, power: 0.5 }, { x: x * 1.2, y: -11, power: 0.8 }, { x: x * 0.6, y: -22, power: 0.6 }]);
-  return pack(all.filter((_, k) => tries.some((lamps) => lightAt(places, k, lamps, PAN.half) > LEAST)));
-}
-
 /** The fire's light on the places, in flat steps up the fire's own run, a place's own tone moving it a step. */
 function shine(lay: Lay, { places }: HutFire, lamps: readonly Lamp[], gain: number, floor: number): void {
   for (let k = 0; k < places.at.length; k++) {

@@ -11,6 +11,7 @@ import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { buildPier, EYE, HORIZON, MADE, openArch, pierView, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
+import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 import type { Flat } from './plazaBuild.ts';
@@ -37,8 +38,11 @@ function shadeOf(tris: readonly Tri[]): (p: V3) => boolean {
   };
 }
 
-/** Paints the pier at an hour as one still picture. */
-export function paintPier(phase: SkyPhase = 'day'): Bitmap {
+/** The picture without its fire, and what the fire lights (`pierFire.ts` lays it over for each moment). */
+export interface PierPicture extends Bitmap { fire: PierFire }
+
+/** Paints the pier at an hour. */
+export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   const view = pierView(), stage = new Stage(W, H, view), pic = new Uint8Array(W * H);
   const { tris } = buildPier(), shaded = shadeOf([...tris, ...statueShape().tris]);
   stage.lay(tris, openArch);
@@ -67,14 +71,18 @@ export function paintPier(phase: SkyPhase = 'day'): Bitmap {
   gulls(put);
   moored(put, ring);
   gear(put);
-  paintStatue(put);
+  // what the fire's light never meets: she, under her own pan, and the skerries, which turn their backs to it
+  const apart = new Uint8Array(W * H), alone = (paint: (put: Put) => void, mark: number): void => paint((x, y, c) => { put(x, y, c); if (x >= 0 && y >= 0 && x < W && y < H) apart[Math.round(y) * W + Math.round(x)] = mark; });
+  alone(paintStatue, 1);
   joined(pic);
-  skerries(put);
+  alone(skerries, 2);
   if (phase === 'day') grain(pic, W, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   // her face, throat and hands stay smooth, she is polished where the masons took most care
   const smooth = (i: number): boolean => { const x = i % W, y = Math.floor(i / W); return y < 258 && x > 266 && x < 353 && (y < 164 || (x > 280 && x < 339 && hash2(x, y, 98) > 0.35)); };
   grain(pic, W, [F.crag], { seed: 9, strength: 0.2, keep: smooth });
-  return { width: W, height: H, pixels: pic };
+  // against the burning sky and the lit sea she stands darker
+  if (pierFireBurns(phase)) pic.forEach((c, i) => { const k = apart[i] ? F.crag.indexOf(c) : -1; if (k > 1) pic[i] = F.crag[Math.max(1, k - (i > 100 * W ? 3 : 2))]!; });
+  return { width: W, height: H, pixels: pic, fire: pierFire(pic, W, stage, water, (i) => !apart[i]) };
 }
 
 /** Closes the hair cracks where two shapes of stone meet: a pixel of sea between stone above and below it, or left and right of it, is stone. */
@@ -119,23 +127,36 @@ function rocks(put: Put): void {
 
 /** The skerries right under the viewer, split like the boulder and nearly black against the light water: they close the picture at its lower corners. Each is its planes, back to front: the corners, the tone, the way the rock is split. */
 const NEAR: readonly { at: readonly Flat[]; tone: number; run: Flat }[] = [
-  { at: [[-2, 324], [7, 316], [22, 307], [28, 316], [35, 318], [42, 334], [49, 341], [56, 362], [-2, 362]], tone: 0.1, run: [0.35, 1] },
-  { at: [[-2, 324], [7, 316], [22, 307], [23, 317], [17, 332], [8, 362], [-2, 362]], tone: 0.24, run: [-0.2, 1] },
-  { at: [[53, 362], [58, 345], [70, 334], [74, 344], [82, 345], [93, 362]], tone: 0.09, run: [0.4, 1] },
-  { at: [[53, 362], [58, 345], [70, 334], [71, 345], [66, 362]], tone: 0.22, run: [-0.1, 1] },
-  { at: [[576, 362], [584, 352], [598, 346], [606, 351], [611, 334], [618, 337], [630, 320], [634, 327], [642, 325], [642, 362]], tone: 0.09, run: [0.3, 1] },
-  { at: [[602, 362], [611, 334], [618, 337], [630, 320], [630, 332], [622, 346], [618, 362]], tone: 0.24, run: [-0.2, 1] },
-  { at: [[576, 362], [584, 352], [598, 346], [597, 353], [589, 362]], tone: 0.22, run: [-0.6, 1] },
+  { at: [[-2, 300], [11, 288], [32, 272], [42, 288], [53, 291], [62, 317], [73, 328], [84, 362], [-2, 362]], tone: 0.1, run: [0.35, 1] },
+  { at: [[-2, 300], [11, 288], [32, 272], [35, 289], [25, 314], [12, 362], [-2, 362]], tone: 0.24, run: [-0.2, 1] },
+  { at: [[79, 362], [86, 335], [104, 317], [112, 333], [124, 335], [139, 362]], tone: 0.09, run: [0.4, 1] },
+  { at: [[79, 362], [86, 335], [104, 317], [107, 334], [98, 362]], tone: 0.22, run: [-0.1, 1] },
+  { at: [[540, 362], [552, 346], [575, 336], [588, 345], [595, 316], [606, 320], [624, 292], [631, 304], [642, 300], [642, 362]], tone: 0.09, run: [0.3, 1] },
+  { at: [[580, 362], [595, 316], [606, 320], [624, 292], [625, 311], [612, 336], [605, 362]], tone: 0.24, run: [-0.2, 1] },
+  { at: [[540, 362], [552, 346], [575, 336], [572, 348], [560, 362]], tone: 0.22, run: [-0.6, 1] },
 ];
 const within = (cut: readonly Flat[], x: number, y: number): boolean => { let is = false; for (let i = 0, j = cut.length - 1; i < cut.length; j = i++) { const [ax, ay] = cut[i]!, [bx, by] = cut[j]!; if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) is = !is; } return is; };
 function skerries(put: Put): void {
   const at = (x: number, y: number): number => { const px = x + 0.5 + 4 * (noise2(x / 7, y / 7, 801) - 0.5), py = y + 0.5 + 4 * (noise2(x / 7, y / 7, 802) - 0.5); let hit = -1; NEAR.forEach((q, k) => { if (within(q.at, px, py)) hit = k; }); return hit; };
-  for (let y = 300; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 260; y < H; y++) for (let x = 0; x < W; x++) {
     const k = at(x, y);
     // the sea breaks along their sides
     if (k < 0) { if ([1, 2, 3].some((d) => at(x - d, y) >= 0 || at(x + d, y) >= 0) && noise2(x / 3, y / 4, 803) > 0.6) put(x, y, of(F.sea, 0.94)); continue; }
     const { tone, run } = NEAR[k]!, top = at(x, y - 2) < 0;
     put(x, y, of(F.crag, clamp01(Math.round((top ? tone + 0.3 : tone + 0.8 * split(x, y, run, 40 + k, tone)) * 9) / 9)));
+  }
+  // what grows on them: grass in the hollows of their tops, bent by the wind, sea campion here and there
+  for (let x = 0; x < W; x++) {
+    let y = 260;
+    while (y < H && at(x, y) < 0) y++;
+    const level = Math.abs([-6, 6].reduce((sum, d) => { let v = 260; while (v < H && at(x + d, v) < 0) v++; return sum + Math.sign(d) * v; }, 0)) / 12, thick = noise2(x / 7, 5, 804) - 0.22 * level;
+    // it holds where the rock is nearly level, not on its steep sides and points
+    if (y > H - 6 || thick < 0.3) continue;
+    for (let n = 0; n < 2; n++) {
+      const tall = Math.round((2 + 9 * (thick - 0.3)) * (0.5 + hash2(x, n, 805)));
+      for (let k = -2; k <= tall; k++) put(x + Math.round(((k / 5) ** 2) * (0.4 + 0.6 * n)), y - k, k === tall ? of(F.bush, 0.6 + 0.3 * hash2(x, 3, 805)) : of(F.bush, 0.04 + 0.34 * Math.max(0, k / tall) + 0.14 * n));
+    }
+    if (hash2(x, 7, 805) > 0.86) { put(x, y - 5, of(F.lime, 0.98)); put(x + 1, y - 5, of(F.lime, 0.8)); put(x, y - 4, of(F.lime, 0.6)); }
   }
 }
 
@@ -215,9 +236,9 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
     const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
-    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.4 && out < 10 && wave > 0.24 + out * 0.045;
+    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.4 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
-    else if (reach && f < 0.36) brush.put(x, y, of(F.sea, 0.3 + out * 0.02));
+    else if (reach && f < 0.36) brush.put(x, y, out < 6 ? of(F.deep, 0.5 + out * 0.09) : of(F.sea, 0.3 + out * 0.02));
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
   }
 }

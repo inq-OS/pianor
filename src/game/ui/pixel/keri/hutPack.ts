@@ -1,5 +1,5 @@
 import { packFrames, packLiveWater, packOverlay, unpackFrames, unpackLiveWater, unpackOverlay, type PackedFrames, type PackedLiveWater, type PackedOverlay } from '../pack.ts';
-import type { FirePlaces } from './hutFire.ts';
+import type { FirePlaces } from './fireLight.ts';
 import type { HutLayers } from './hutLayers.ts';
 import type { HutPicture } from './hutPicture.ts';
 

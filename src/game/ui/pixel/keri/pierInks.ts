@@ -9,8 +9,10 @@ import { F as VILLAGE_FINE, VILLAGE } from './plazaInks.ts';
 /** The firepan's iron, blue-black in the shade, and the rust that weeps from it. */
 const IRON = [0x0e0c16, 0x1e1e30, 0x34364e, 0x565a72, 0x8a8e9c] as const;
 const RUST = [0x34161e, 0x683430, 0x9c5c46, 0xc89474] as const;
-const { lime, tan, crag, tin, tile, boards } = VILLAGE;
-export const SHARED = scenePalette({ lime, tan, crag, tin, tile, boards, iron: IRON, rust: RUST }, ['far', 'bush', 'shingle'], { sky: 3 });
+/** The trough behind a swell near the viewer: bluer and darker than the open sea. */
+const DEEP = [0x0c1a4a, 0x122a66, 0x173a80] as const;
+const { lime, tan, crag, tile, boards } = VILLAGE;
+export const SHARED = scenePalette({ lime, tan, crag, tile, boards, deep: DEEP, iron: IRON, rust: RUST }, ['far', 'bush', 'shingle'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** Where a colour of the village's palette (`plazaInks.ts`) lies in this one, so its houses' painters serve both pictures. */

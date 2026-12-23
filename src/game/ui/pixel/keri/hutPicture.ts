@@ -5,7 +5,8 @@ import type { LiveRecorder } from '../paint/live.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, seen, rayOf, Stage, sub, viewFrom, type V3, type View } from '../paint/stage.ts';
 import { paintFairy, PAN } from './hutFairy.ts';
-import { litPlaces, type HutFire, type LitPlace } from './hutFire.ts';
+import { litPlaces, type LitPlace } from './fireLight.ts';
+import type { HutFire } from './hutFire.ts';
 import { hutLayers, hutRecorder, type HutLayers } from './hutLayers.ts';
 import { BOAT, cloudsOf, HORIZON, legShades, of, paintBoat, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, lut, MADE, polar, torn } from './hutTimber.ts';
@@ -287,7 +288,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   grained.forEach((c, i) => { if (c !== out[i]) covered[i] = 1; });
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
-  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit), water: glints } };
+  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit, PAN.half), water: glints } };
 }
 
 /** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */
