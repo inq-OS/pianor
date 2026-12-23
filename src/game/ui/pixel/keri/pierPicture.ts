@@ -58,7 +58,7 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   }
   paintSky(put);
   clouds(put);
-  paintSea(brush, pic, water);
+  paintSea(brush, pic, water, phase === 'day' ? F.deep : F.sea.slice(0, 2));
   mirrored(pic, tris, view, water, shaded);
   sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
@@ -211,7 +211,7 @@ function gear(put: Put): void {
   COIL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') put(352 + x, 331 + y, c === 'k' ? of(F.crag, 0.2) : of(F.tan, c === 'l' ? 0.98 : c === 'm' ? 0.72 : 0.3)); }));
 }
 
-function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[]): void {
+function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], trough: readonly number[]): void {
   const stands: SeaStand[] = ROCKS.filter(([, , wide]) => wide > 9).map(([x, y, r]) => ({ x, y, r, leg: false }));
   const ground: SeaGround = {
     width: W, height: H, horizon: HORIZON, glint: 308, stands,
@@ -224,10 +224,10 @@ function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefi
   const o = optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 });
   sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
   rings.paint(brush, ground, o, 0);
-  nearSwell(brush, pic, water);
+  nearSwell(brush, pic, water, trough);
 }
 /** The nearer the sea, the longer and thicker its strokes; and round the platform the swell comes back in broken pale bands. */
-function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[]): void {
+function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undefined)[], trough: readonly number[]): void {
   for (let y = 219; y < H; y++) for (let x = 0; x < W; x++) {
     const g = water[y * W + x];
     if (!g) continue;
@@ -236,9 +236,9 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
     const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
-    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.4 && out < 12 && wave > 0.2 + out * 0.038;
+    const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
-    else if (reach && f < 0.36) brush.put(x, y, out < 6 ? of(F.deep, 0.5 + out * 0.09) : of(F.sea, 0.3 + out * 0.02));
+    else if (reach && f < 0.36) brush.put(x, y, out < 6 ? of(trough, 0.5 + out * 0.09) : of(F.sea, 0.3 + out * 0.02));
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
   }
 }
