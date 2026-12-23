@@ -11,7 +11,7 @@ import { E2E_GPU } from './targetView';
  *   seconds at least), with the frame rate, so a failure seen only on CI's slower machines can be read from the job's log.
  * - Page errors: every test fails on an error the page throws or logs (Chrome's audio-device noise left out), whether or not
  *   it calls `expectNoErrors`. A test that provokes an error on purpose says so with `test.use({ allowPageErrors: true })`.
- * - Without a GPU the game draws one frame in three (`drawLess`), except in the visual area.
+ * - Without a GPU the game paints the screen in one frame of three (`drawLess`), except in the visual area.
  */
 export interface E2eOptions {
   /** The test provokes page errors on purpose; they do not fail it. */
