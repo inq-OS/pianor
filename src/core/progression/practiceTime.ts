@@ -26,20 +26,24 @@ function msByDay(bars: readonly BarPlay[], dayOf: (iso: string) => DayString): M
 }
 
 /**
- * What `log.droppedMs` becomes when only `kept` of the bars `all` stay in the log, so that no day's minutes change with the
+ * What `log.droppedMs` becomes when `gone` of the bars `all` leave the log, so that no day's minutes change with the
  * cap. Only the bars around the dropped ones are read: the time between two others is the same before and after.
  */
-export function droppedMs(log: Pick<PracticeLog, 'droppedMs'>, all: readonly BarPlay[], kept: ReadonlySet<BarPlay>, dayOf: (iso: string) => DayString): NonNullable<PracticeLog['droppedMs']> {
-  const gone = all.filter((b) => !kept.has(b)).map((b) => Date.parse(b.at)).filter(Number.isFinite);
-  const [from, to] = [gone.reduce((a, b) => Math.min(a, b), Infinity) - SESSION_GAP_MS, gone.reduce((a, b) => Math.max(a, b), -Infinity) + SESSION_GAP_MS];
+export function droppedMs(log: Pick<PracticeLog, 'droppedMs'>, all: readonly BarPlay[], gone: ReadonlySet<BarPlay>, dayOf: (iso: string) => DayString): NonNullable<PracticeLog['droppedMs']> {
+  const times = [...gone].map((b) => Date.parse(b.at)).filter(Number.isFinite);
+  const [from, to] = [times.reduce((a, b) => Math.min(a, b), Infinity) - SESSION_GAP_MS, times.reduce((a, b) => Math.max(a, b), -Infinity) + SESSION_GAP_MS];
+  if (times.length === 0) return { ...log.droppedMs };
+  // times as the game writes them compare as text: this runs after every bar, and reading tens of thousands of dates took longer than the rest
+  const [first, last] = [new Date(from).toISOString(), new Date(to).toISOString()];
   const near = all.filter((b) => {
+    if (b.at.length === first.length && b.at.endsWith('Z')) return b.at >= first && b.at <= last;
     const ms = Date.parse(b.at);
     return ms >= from && ms <= to;
   });
   const out = { ...log.droppedMs };
   const add = (byDay: ReadonlyMap<DayString, number>, sign: 1 | -1) => byDay.forEach((ms, day) => { out[day] = (out[day] ?? 0) + sign * ms; });
   add(msByDay(near, dayOf), 1);
-  add(msByDay(near.filter((b) => kept.has(b)), dayOf), -1);
+  add(msByDay(near.filter((b) => !gone.has(b)), dayOf), -1);
   return Object.fromEntries(Object.entries(out).filter(([, ms]) => ms !== 0));
 }
 

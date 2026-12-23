@@ -56,7 +56,6 @@ export function powerUserEntry(scene: Phaser.Scene): 'teacherHome' | 'powerUserG
   return contextOf(scene).powerLock.unlockedFor() > 0 ? 'teacherHome' : 'powerUserGate';
 }
 
-/** A screen to come back to. */
 /** The screen the admin pages and the teacher's screen return to; none means the main menu. Kept in memory only, as the locks are. */
 const returns: Record<'admin' | 'teacher', ReturnTo | null> = { admin: null, teacher: null };
 
