@@ -49,7 +49,6 @@ All AX-3 provisional (d132) until it has been playtested.
 
 - TODO(painter, R2): the phrase book's home mark (`homeMark` in `phraseBookArt.ts`, a plain 9x9 house built without a sketch) drawn properly; its place over the answer's last note is AX-3 provisional until the maintainer confirms it.
 - TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
-- TODO(R3): where a character stands in a scene. AX-3 provisional: on the scene's last place (the knoll's is `in-the-tree`); `presence` names its place after the scene (ft_1_25). A place per character in `CharacterDef` or in the scene would settle it (a contract field).
 - IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.
 
 - TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair lit under the pointer with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.

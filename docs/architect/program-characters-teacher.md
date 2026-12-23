@@ -271,6 +271,7 @@ interface PresenceInput {
   readonly practiceMinutesToday: number;
   readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;  // from the practice log: clean plays of `lastLostTug.piece` after `lastLostTug.at`, per character with one
   readonly characters: readonly CharacterDef[];
+  readonly openScenes?: readonly Haunt[];         // the scenes open to the player: id, area, kinds (d376); absent, a character's own
   readonly world: WorldState;
   readonly curriculum: Curriculum;
   readonly statuses: readonly PieceStatus[];      // A.11, for the teacher's schedule and Kiur
@@ -284,7 +285,7 @@ interface Presence {
   readonly day: DayString;
   readonly characters: Readonly<Record<CharacterId, { readonly where: Whereabouts; readonly phase: 'arriving' | 'present' | 'leaving' }>>;
   readonly teacherBoat: { readonly progress: number } | null;   // 0 far out to 1 landed, from the nearest deadline
-  readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey }[];  // Kiur's hints
+  readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];  // Kiur's hints
 }
 ```
 

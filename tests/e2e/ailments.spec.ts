@@ -38,7 +38,8 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
-    // the traveler, whose turn comes first, stays away
+    // the traveler, whose turn comes first, stays away, and the fisherman beside the oak has no grey day
+    await profiles.updateLearnSettings({ modes: false });
     await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
     await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);

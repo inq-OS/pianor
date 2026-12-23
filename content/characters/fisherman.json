@@ -16,5 +16,6 @@
     { "need": "colour", "picture": "grey-sky", "wish": "major" }
   ],
   "voice": "fisherman",
-  "scenes": ["docks"]
+  "likes": { "water": 6, "nature": 3 },
+  "places": { "knoll": "right-of-the-fire", "crossroads": "spot-2", "plaza": "across-the-bed" }
 }

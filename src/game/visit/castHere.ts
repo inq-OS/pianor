@@ -11,7 +11,7 @@ import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { CHARACTERS, WANDERER_RULES } from '../adventure/scenesData';
 import { contextOf } from '../context';
-import { visitable } from './islandVisit';
+import { openHaunts } from './islandVisit';
 
 /** What `castHere` needs of the moment: the player's own documents, read by the scene, and the day and minute now. */
 export interface CastHereInput {
@@ -47,7 +47,7 @@ export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promi
   const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const cast = castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
-    curriculum, openScenes: visitable(scene), learned, minute: input.minute, player: input.player, answers: needsAnswered(scene),
+    curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, player: input.player, answers: needsAnswered(scene),
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { cast, curriculum };
 }

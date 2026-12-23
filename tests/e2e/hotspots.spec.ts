@@ -2,7 +2,7 @@
 // over it, an exit leaves to its place.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, lastButton, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface Box { x: number; y: number; width: number; height: number }
 
@@ -54,7 +54,7 @@ test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => 
     const errors = await openKnoll(page, '?actors=1');
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { lookAt(id: string): boolean }).lookAt('fire'))).toBe(true);
     await expect.poll(() => lookingAt(page)).toBe('fire');
-    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???')); // not asked who he is (ft_1_22.AC10)
+    await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???')); // not asked who he is (ft_1_22.AC10)
     await expect.poll(() => lookingAt(page)).toBeNull();
     expect(await boxOf(page, 'lookLine')).toBeNull();
     expectNoErrors(errors);
