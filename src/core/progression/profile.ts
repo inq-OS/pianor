@@ -524,14 +524,20 @@ export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[
   return next;
 }
 
+/** What asks a set list of lines or places, open to be started again at any time. */
+const READ_ONCE = /^(lesson|test):/;
+
 /**
  * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
- * item is on `today`, through the trainer XP's buffer, into the `skill` it trains, and the item recorded. Never lowers XP.
+ * item is on `today`, through the trainer XP's buffer, into the `skill` it trains, and the item recorded. Never lowers XP. A
+ * lesson's line and a place in the test pay once: played again, only what the answer is better by (AC17).
  */
 export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig, skill: Skill = skillOfItem(key)): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const { profile: next, levelUp, paid } = addTrainerXp(profile, skill, lineXp(line) * familiarity(items[key], today), config);
-  return { profile: { ...next, trainerItems: recordTrainerItem(items, key, today) }, xp: paid, levelUp };
+  const worth = lineXp(line), had = items[key]?.paid ?? 0, once = READ_ONCE.test(key);
+  const { profile: next, levelUp, paid } = addTrainerXp(profile, skill, once ? Math.max(0, worth - had) : worth * familiarity(items[key], today), config);
+  const seen = recordTrainerItem(items, key, today);
+  return { profile: { ...next, trainerItems: once ? { ...seen, [key]: { ...seen[key]!, paid: Math.max(had, worth) } } : seen }, xp: paid, levelUp };
 }
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */

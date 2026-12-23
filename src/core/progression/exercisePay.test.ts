@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
-import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, type ExerciseAnswer } from './exercisePay';
+import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, type ExerciseAnswer } from './exercisePay';
 import type { TrainerItems } from './trainerReward';
 
 const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
@@ -35,6 +35,23 @@ class Student {
 describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', () => {
   it('ft_0_10.AC11 one, two, three right in a row pay 1, 2 and 4 of a note\'s 10 XP in all, and more of the same that day nothing', () => {
     expect(new Student().many(20, RIGHT, 0)).toEqual([1, 1, 2, ...Array(17).fill(0)]);
+  });
+
+  it('ft_0_10.AC17 a tune trainer\'s step pays all its 20 XP to who counts three rounds at once, whatever the tunes, and then nothing', () => {
+    const student = new Student();
+    const paid = Array.from({ length: 6 }, () => student.play(stepAnswer(true, 0), 0, null, 'steady:halves'));
+    expect(paid).toEqual([2, 2, 16, 0, 0, 0]);
+  });
+
+  it('ft_0_10.AC17 who misses a round has the rest of a step\'s XP from later days, and wrong keys only make a round worth less', () => {
+    const student = new Student();
+    const play = (counted: boolean, wrong: number, day: number) => student.play(stepAnswer(counted, wrong), day, null, 'transpose:line');
+    expect(play(false, 3, 0)).toBeLessThan(play(true, 0, 0));
+    expect(play(true, 0, 0) + play(true, 0, 0)).toBeLessThan(10);
+    const later = sum([1, 2, 3].flatMap((day) => [play(true, 0, day), play(true, 0, day), play(true, 0, day)]));
+    expect(later).toBeGreaterThan(8);
+    expect(student.items['transpose:line']!.paid).toBe(20);
+    expect(play(true, 0, 4)).toBe(0);
   });
 
   it('ft_0_10.AC11 each later day in a row begun right adds two, until the note has paid all ten', () => {
