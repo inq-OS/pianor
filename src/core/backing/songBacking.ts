@@ -9,6 +9,7 @@ import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
 import { writtenBars } from './chordNames.ts';
 import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
 import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, playedBars, type BackingBar, type BackingTrack, type Feel } from './track.ts';
+import { toKey } from './edit.ts';
 import { tuneChords, type FoundChord } from './tuneChords.ts';
 
 /** From this up a chord is shown as sure, under it as a guess a person may set right. `AX-3 provisional:` */
@@ -167,7 +168,8 @@ export function openSong(chart: Chart, kept: BackingTrack | null): OpenedSong | 
   if (!own) return null;
   if (!kept || chart.chords === undefined) return { track: kept ?? own.track, read: own, own };
   const guessed = songBacking({ ...chart, chords: undefined })!;
-  const { sections, form } = own.track;
-  if (kept.mode === guessed.track.mode && sameBars(kept, guessed.track) === playedBars(kept).length) return { track: { ...kept, sections, form }, read: own, own };
+  const { sections, form } = toKey(own.track, kept);
+  // `AX-3 provisional:` a single chord set by hand that makes the track what the game would have read counts as untouched
+  if (sameBars(kept, toKey(guessed.track, kept)) === playedBars(kept).length) return { track: { ...kept, sections, form }, read: own, own };
   return { track: kept, read: sameBars(kept, guessed.track) > sameBars(kept, own.track) ? guessed : own, own };
 }

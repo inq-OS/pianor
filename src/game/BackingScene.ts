@@ -118,7 +118,7 @@ export class BackingScene extends PixelScene {
   private shownChord: DegreeChord | null = null;
   private held = new Set<number>();
   /** What the screen held before each change of this visit, for undo; the last one is taken back first. */
-  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number }[] = [];
+  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
@@ -284,7 +284,7 @@ export class BackingScene extends PixelScene {
   }
 
   private remember(): void {
-    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn }];
+    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, read: this.read }];
   }
 
   /** Takes the last change back, whatever it was: a chord, a section or a whole track taken out. */
@@ -292,6 +292,7 @@ export class BackingScene extends PixelScene {
     const before = this.past.pop();
     if (!before) return;
     this.place = before.place;
+    this.read = before.read;
     this.show(before.track, before.turn, true);
     void this.keep(before.book);
   }

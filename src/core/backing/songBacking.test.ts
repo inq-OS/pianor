@@ -5,6 +5,7 @@ import { chartSchema } from '../chart/schema';
 import { PPQ, ticksPerBar } from '../chart/time';
 import { compilePiece } from '../piece/compile';
 import { chordInKey, parseNumeral } from './degree';
+import { toKey } from './edit';
 import { roundOf } from './round';
 import { FEELS, backingTrackSchema, playedBars } from './track';
 import { backingChart } from './feel';
@@ -44,6 +45,9 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
     const opened = openSong(chart, { ...read, fifths: 2, bpm: 60, sound: 'piano' })!;
     expect(opened.track).toMatchObject({ fifths: 2, bpm: 60, sound: 'piano', form: ['A', 'A'], sections: [{ name: 'A', bars: 'I | ii7' }] });
     expect(opened.read).toBe(opened.own);
+    // the other mode is the player's choice too: the written chords follow into it
+    const minor = openSong(chart, toKey(read, { fifths: 0, mode: 'minor' }))!.track;
+    expect(minor).toMatchObject({ mode: 'minor', sections: [{ name: 'A', bars: 'i | iiø7' }] });
     // a chord the player set: the track stays theirs, with the tune and the doubts of the reading it came from
     const theirs = { ...read, sections: read.sections.map((s, i) => (i === 0 ? { ...s, bars: s.bars.replace('IV', 'ii') } : s)) };
     const kept = openSong(chart, theirs)!;
