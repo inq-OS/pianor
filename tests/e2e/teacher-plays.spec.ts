@@ -6,14 +6,16 @@ import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWit
 
 const HAT = 'Teacher plays';
 type Practice = {
-  teacherPlays: boolean; percent: number; leaving: boolean;
+  teacherPlays: boolean; hatButton: { options: { active?: boolean } }; percent: number; leaving: boolean;
   startData: { teacherPlays?: boolean };
   transport: { started: boolean } | null;
-  playSession: { controller: { getState(): { stepIndex: number; done: boolean } }; staffView: { teacherPlays: boolean } };
+  playSession: { controller: { getState(): { stepIndex: number; done: boolean; lastJudged: unknown } }; staffView: { teacherPlays: boolean } };
   learn: { run: { firstBar: number; lastBar: number } } | null;
 };
 const look = (page: Page) => page.evaluate(() => {
   const s = window.__game.scene.getScene('practice') as unknown as Practice;
+  // the strip's hat is lit with the state
+  if (s.hatButton.options.active !== s.teacherPlays) throw new Error('the hat on the strip does not show whose turn it is');
   return { hat: s.teacherPlays, onStaff: s.playSession.staffView.teacherPlays, step: s.playSession.controller.getState().stepIndex, started: s.transport?.started ?? null };
 });
 const pressHat = async (page: Page) => clickButton(page, 'practice', await sceneButton(page, 'practice', HAT));
@@ -41,7 +43,11 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     expect((await kept(page)).length).toBe(1);
     await pressHat(page);
     await expect.poll(() => look(page)).toEqual({ hat: false, onStaff: false, step: 5, started: null });
-    await playWithVirtualPiano(page, LITTLE_STEPS.slice(5));
+    // the teacher's time is no gap of the student's: the note after it is right with nothing said of its rhythm
+    await playWithVirtualPiano(page, [LITTLE_STEPS[5]!]);
+    await expect.poll(async () => (await look(page)).step).toBe(6);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as Practice).playSession.controller.getState().lastJudged)).toMatchObject({ verdict: 'correct', intervalErrorMs: null });
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(6));
     await expect.poll(async () => (await kept(page)).length).toBe(4);
     expect((await kept(page)).every(([, right, notes]) => right === notes)).toBe(true);
     expectNoErrors(errors);
@@ -83,6 +89,12 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 3));
     await page.waitForTimeout(300);
     expect(await look(page)).toMatchObject({ hat: true, step: 0 });
+    // a start from bar 1 is the teacher's setting too
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startFrom(bar: number): void }).startFrom(0));
+    await page.waitForTimeout(500);
+    expect(await look(page)).toMatchObject({ hat: true, onStaff: true, step: 0 });
+    // nine actions stand in the strip, More among them
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).filter((b) => b.options.label === 'More').length)).toBe(1);
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Start again'));
     await expect.poll(async () => (await look(page)).hat).toBe(false);
     await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 3));
@@ -90,7 +102,7 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_26.AC13 a learning run is not ended by the teacher\'s keys and goes on at its note', async ({ page }) => {
+  test('ft_1_26.AC13 a learning run is not ended by the teacher\'s keys and is asked again from its start, so no pause is measured', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&learn=1');
     await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
     await waitForScene(page, 'practice');
@@ -105,7 +117,9 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
     expect(await progress()).toBe(before);
     await shoot(page, 'teacher-plays-learn');
     await pressHat(page);
-    await playWithVirtualPiano(page, [LITTLE_STEPS[1]!]);
+    await expect.poll(() => look(page)).toMatchObject({ hat: false, onStaff: false, step: 0 });
+    expect(await progress()).toBe(before);
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(0, 2));
     await expect.poll(async () => (await look(page)).step).toBe(2);
     expect(await kept(page)).toEqual([]);
     expectNoErrors(errors);

@@ -73,7 +73,7 @@ import { openOverlay, restartScene, startScene, type OverlayOutcome } from './sc
 import { goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
-import type { PartMarks, SectionMarks, StaffView } from './ui/staff/StaffView';
+import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
 import { songBarX, songMapLayout, songMapParts, type MapBlock, type MapPart } from '../core/song/songMap';
 import type { KeriScreen } from './visit/islandVisit';
 import type { ClefFlight } from './MenuScene';
@@ -724,7 +724,9 @@ export class PracticeScene extends PixelScene {
     this.learnAgain = null;
     this.wrapping = false;
     this.listening = data.listen === true;
-    this.teacherPlays = false;
+    // lit already when the strip is first drawn; the keyboard is taken over at the end of `create`
+    this.teacherPlays = data.teacherPlays === true;
+    this.teacherSince = contextOf(this).audio.clock.nowMs();
     this.teacherMs = 0;
     // the piece loops (ft_1_12): a pass after the first starts with nothing said (its score was shown past the last bar)
     const looping = !data.section && (data.lap ?? 0) > 0;
@@ -1089,7 +1091,10 @@ export class PracticeScene extends PixelScene {
       // the hands went back to the piano: a bar pressed once is no longer a look at a start (core_03 rule 8)
       this.disarmBar();
       // the teacher shows how it goes: the student's next step waits (ft_1_26.AC13)
-      if (this.teacherPlays) return;
+      if (this.teacherPlays) {
+        this.answerForTeacher();
+        return;
+      }
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.grindWaits) this.startGrindLap();
       else if (this.bubbleIsOpen || this.settingIsOpen !== null) this.closeMenu();
@@ -1396,8 +1401,8 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The hat (ft_1_26.AC13): the teacher takes the keyboard and shows how it goes, with nothing judged, counted or saved, and
-   * a second press gives it back. The staff stays at the note the student stood on; a run on a clock starts again, as after
-   * Kiur's door. Lit through what the teacher sets meanwhile (a section, the tempo, a hand); Start again and Listen are the
+   * a second press gives it back. The staff stays at the note the student stood on; a run on a clock and a learning run start
+   * again. Lit through what the teacher sets meanwhile (a section, the tempo, a hand); Start again and Listen are the
    * student's turn.
    */
   private setTeacherPlays(on: boolean): void {
@@ -1407,6 +1412,11 @@ export class PracticeScene extends PixelScene {
       this.teacherPlays = false;
       this.teacherMs += contextOf(this).audio.clock.nowMs() - this.teacherSince;
       this.playSession.setTeacherPlays(false);
+      // a learning run is measured as a whole, so one with a demonstration in it is asked again from its start
+      if (this.learn && !this.leaving && this.playSession.controller.getState().stepIndex > 0) {
+        restartScene(this, { ...this.startData, ...this.carry() });
+        return;
+      }
       this.redraw();
       this.fromDoor('back');
       return;
@@ -1437,11 +1447,28 @@ export class PracticeScene extends PixelScene {
     return (this.teacherPlays ? this.teacherSince : nowMs) - this.teacherMs;
   }
 
+  /** The strip's hat, for its answer to a key while it is lit. */
+  private hatButton: PixelButton | null = null;
+
+  /** A key while the teacher plays: the hats on the strip and at the note answer it, so a hat left on is seen at the first key. */
+  private answerForTeacher(): void {
+    this.playSession.staffView?.nodHat();
+    const button = this.hatButton;
+    if (!button || !this.buttons.includes(button)) return;
+    button.setAlpha(0.45);
+    this.time.delayedCall(HAT_NOD_MS, () => { if (this.buttons.includes(button)) button.setAlpha(1); });
+  }
+
+  /** The hat makes nine actions of the strip's eight. */
+  protected override get stripMayNarrow(): boolean {
+    return true;
+  }
+
   /** The strip's hat; none on a draft preview, in the intro's lesson or at the check-up, which is the student's alone. */
   private teacherPlaysAction(): ToolbarItem[] {
     if (this.preview || this.checkup || this.intro) return [];
     const on = this.teacherPlays;
-    return [{ label: t('practice.teacherPlays'), icon: TOOL_ICONS.teacherHat, active: on, tooltip: t(on ? 'practice.studentPlays' : 'practice.teacherPlaysTip'), onClick: () => this.setTeacherPlays(!on) }];
+    return [{ label: t('practice.teacherPlays'), icon: TOOL_ICONS.teacherHat, active: on, apart: true, ref: (button) => { this.hatButton = button; }, tooltip: t(on ? 'practice.studentPlays' : 'practice.teacherPlaysTip'), onClick: () => this.setTeacherPlays(!on) }];
   }
 
   /** The piece played by the game is over: the piece starts again from bar 1 for the student. */
@@ -2229,6 +2256,7 @@ export class PracticeScene extends PixelScene {
     if (this.teacherPlays) return;
     this.guarded.setMuted(false);
     this.wasAway = true;
+    this.playSession.controller.resumed();
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
       restartScene(this, { ...this.startData, ...this.carry() });
@@ -3724,7 +3752,7 @@ export class PracticeScene extends PixelScene {
     const bar = tapped + (section?.first ?? 0);
     const last = this.fullChart.bars.length - 1;
     if (bar === 0) {
-      this.resetPlay();
+      this.resetPlay(this.teacherPlays);
       return;
     }
     this.stopMetronome();
@@ -3796,7 +3824,7 @@ export class PracticeScene extends PixelScene {
    * bar; the click and the count-in start again (Tempo mode counts in at once). The keys judged so far stay in the
    * session's numbers; the unfinished pass earns nothing and is not scored. A section keeps its lap and its tempo ramp.
    */
-  private resetPlay(): void {
+  private resetPlay(teacherGoesOn = false): void {
     if (this.leaving) return;
     // a lap that waits for its start is started (ft_1_67 rule 11)
     if (this.grindWaits) {
@@ -3804,8 +3832,8 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    // the student's turn (ft_1_26.AC13)
-    delete this.startData.teacherPlays;
+    // the student's turn (ft_1_26.AC13), unless the teacher only set where the piece starts
+    if (!teacherGoesOn) delete this.startData.teacherPlays;
     // Kuula starts over from its first note, play from its first bar
     restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening });
   }

@@ -59,6 +59,9 @@ const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
 /** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
 const HAT_DISC = 0xffc83d;
+/** A key the teacher plays: how much the hat grows, and for how long (ms). */
+const HAT_NOD = 1.35;
+export const HAT_NOD_MS = 160;
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
 const BREATH_ALPHA = 0.35;
 const BREATH_MS = 600;
@@ -1438,6 +1441,7 @@ export class StaffView {
     for (const text of this.bubbleLetters) text?.destroy();
     this.countText?.destroy();
     for (const o of this.chipObjects) o.destroy();
+    this.nod?.remove();
     this.breath?.remove();
     for (const v of this.veils) v.image.destroy();
     for (const v of this.covers) v.image.destroy();
@@ -1793,6 +1797,20 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** A key the teacher plays: the hat grows for a moment, so a hat left on by mistake is seen at the first key. */
+  nodHat(): void {
+    if (!this.teacherPlays) return;
+    this.nod?.remove();
+    this.hatScale = HAT_NOD;
+    this.drawNotes();
+    this.nod = this.scene.time.delayedCall(HAT_NOD_MS, () => {
+      this.hatScale = 1;
+      this.drawNotes();
+    });
+  }
+  private hatScale = 1;
+  private nod: Phaser.Time.TimerEvent | null = null;
+
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
     this.cursorInk = ink;
@@ -1934,7 +1952,7 @@ export class StaffView {
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n, this.teacherPlays && cursored.size === 1);
+        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : 'arrow');
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
@@ -2206,7 +2224,7 @@ export class StaffView {
    * A highlight box around the awaited note on its own staff, and an arrow on the outer side so it never relies on colour alone.
    * The box is drawn on its own layer between the paper and the staff lines, so the lines and ledger lines always show through it.
    */
-  private drawCursor(n: NoteGlyph, hat = false): void {
+  private drawCursor(n: NoteGlyph, sign: 'arrow' | 'hat' | 'none'): void {
     const S = this.layout.staffSpace;
     const staff = this.layout.systems[n.system]!.staves[n.staff]!;
     const halfWidth = S * 1.25;
@@ -2216,9 +2234,11 @@ export class StaffView {
     // The arrow is drawn on the notes layer (cleared with it in drawNotes), so it keeps full alpha.
     const a = this.notesGfx;
     const tipY = staff.arrow.tipY;
-    if (hat) {
-      // between the box and the arrow's place, clear of a note on ledger lines under the staff
-      this.drawHat(n.column, staff.arrow.direction === 'up' ? Math.max(tipY - 1.3 * S, n.y + 1.6 * S) : tipY + 0.5 * S);
+    if (sign === 'none') return;
+    if (sign === 'hat') {
+      // under a staff alone between the box and the arrow's place, clear of a note on ledger lines; over a small grand staff larger
+      if (staff.arrow.direction === 'up') this.drawHat(n.column, Math.max(tipY - 1.3 * S, n.y + 1.6 * S), S);
+      else this.drawHat(n.column, tipY + 0.1 * S, 1.35 * S);
       return;
     }
     a.fillStyle(this.cursorInk?.arrow ?? this.theme.cursor, 1);
@@ -2227,8 +2247,8 @@ export class StaffView {
   }
 
   /** The academic hat on a gold disc about (x, y): a flat board, the cap under it and the tassel, in ink. */
-  private drawHat(x: number, y: number): void {
-    const S = this.layout.staffSpace, g = this.notesGfx;
+  private drawHat(x: number, y: number, size: number): void {
+    const S = size * this.hatScale, g = this.notesGfx;
     const at = (dx: number, dy: number) => new Phaser.Math.Vector2(x + dx * S, y + dy * S);
     g.fillStyle(HAT_DISC, 1).fillCircle(x, y, 0.95 * S);
     g.lineStyle(this.lineWidth(), this.theme.ink, 1).strokeCircle(x, y, 0.95 * S);
