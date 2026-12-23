@@ -632,3 +632,38 @@ test('ft_1_32.AC31 with the teacher\'s switch off a new piece opens on its first
   expect(await hearing(page)).toMatchObject({ plays: false, learns: true, heard: [] });
   expectNoErrors(errors);
 });
+
+test('ft_1_32.AC30 the other fingers of the press that ends the piece are no wrong keys in its first bar', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1&hear=1');
+  await learnPiece(page, 'Little Steps');
+  await expect.poll(async () => (await hearing(page)).plays).toBe(true);
+  // two fingers 40 ms apart, held a while: neither opens the first note of the piece
+  await page.evaluate(async () => {
+    const device = window.__virtualDevice!;
+    const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
+    device.press(65, 80);
+    await wait(40);
+    device.press(67, 80);
+    await wait(300);
+    device.release(65);
+    device.release(67);
+  });
+  await expect.poll(() => hearing(page)).toMatchObject({ plays: false, learns: true });
+  await letGameRun(page, 30);
+  expect(await progress(page)).toMatchObject({ step: 0, misses: 0 });
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC30 a piece a character teaches is not played first, and the same piece opened with Kiur is', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1&hear=1');
+  const open = (teacher: boolean) => page.evaluate((taught) => {
+    for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
+    window.__game.scene.start('practice', { chartId: 'little-steps', learn: true, ...(taught ? { teacher: { scene: 'jetty' } } : {}) });
+  }, teacher);
+  await open(true);
+  await waitForScene(page, 'practice');
+  await expect.poll(() => hearing(page)).toMatchObject({ plays: false, learns: true });
+  await open(false);
+  await expect.poll(async () => (await hearing(page)).plays).toBe(true);
+  expectNoErrors(errors);
+});

@@ -10,6 +10,7 @@ import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudge
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
+import { PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -573,6 +574,8 @@ export class PracticeScene extends PixelScene {
   private listenAlong: ListenAlong | null = null;
   /** The whole piece is played to the student once, before its learning begins (ft_1_32 rule 25): `listening` is on and there is no learning yet; any key, a press on the staff or Stop goes on to it. */
   private hearing = false;
+  /** The piano press that ended the piece played first, until its keys are up (`hearingKey`); null before it. */
+  private endingPress: PressSettle | null = null;
   /** This start comes from the space bar (`PracticeData.reset`). */
   private resetStart = false;
   /** The auto reset's watch over the finished bars (core_01.AC11): Tempo mode with the player's switch on; null otherwise. */
@@ -828,7 +831,7 @@ export class PracticeScene extends PixelScene {
 
   /**
    * Whether this start plays the whole piece to the student first (ft_1_32 rule 25): opened in Notes and never learned nor
-   * heard before. `AX-3 provisional:` not a piece a character teaches on Keri, who plays it to the student himself.
+   * heard before. `AX-3 provisional:` not while a character teaches the piece on Keri; opened anywhere else, the same piece is heard as any other.
    */
   private hearsPiece(data: PracticeData, learning: LearnLayerSession | null): boolean {
     const { flags, profiles } = contextOf(this);
@@ -841,15 +844,30 @@ export class PracticeScene extends PixelScene {
   private takeLearning(data: PracticeData): void {
     const learning = this.openLearning(data);
     this.hearing = this.hearsPiece(data, learning);
+    this.endingPress = null;
     this.learn = this.hearing ? null : carryPace(learning, data.learnPaceBpm);
     this.listening = this.hearing || data.listen === true;
   }
 
-  /** Any key, or a press on the staff, ends the piece played first and goes on to its learning (ft_1_32 rule 25); the key struck sounds on. */
-  private endHearing(midi?: number): void {
-    if (!this.hearing || this.leaving || this.atDoor || !this.scene.isActive()) return;
-    this.listenAlong?.stop(midi);
-    this.listen(false);
+  /** A typing key, or a press on the staff, ends the piece played first and goes on to its learning (ft_1_32 rule 25). */
+  private endHearing(): void {
+    if (this.hearing && !this.leaving && !this.atDoor && this.scene.isActive()) this.listen(false);
+  }
+
+  /**
+   * A piano key while the piece is played first: the first one silences it but for the key struck, and the learning begins
+   * once that press is over (`PressSettle`, `update`), so its other fingers are no wrong keys in the first bar.
+   */
+  private hearingKey(event: NoteEvent): void {
+    if (!this.hearing || this.leaving || this.atDoor) return;
+    const now = contextOf(this).audio.clock.nowMs();
+    if (this.endingPress === null) {
+      if (event.kind !== 'on' || event.velocity === 0) return;
+      this.endingPress = new PressSettle(now);
+      this.listenAlong?.stop(event.midi);
+      this.lightListened([]);
+    }
+    this.endingPress.hear(event, now);
   }
 
   /**
@@ -1250,7 +1268,7 @@ export class PracticeScene extends PixelScene {
   private startHearing(): void {
     const { keyboard } = contextOf(this);
     this.playSession.say(` ${pieceTitle(this.fullChart)}`, 0, true, recolor(TOOL_ICONS.sound, { [C.white]: C.ink }));
-    this.events.once('shutdown', keyboard.onNote((e) => { if (e.kind === 'on' && e.velocity > 0) this.endHearing(e.midi); }));
+    this.events.once('shutdown', keyboard.onNote((e) => this.hearingKey(e)));
   }
 
   /** The piece counts as heard once its second bar sounds (`lit`, the notes sounding) or it is over (null): a key touched at its very start does not use it up. */
@@ -1694,6 +1712,7 @@ export class PracticeScene extends PixelScene {
         this.lightListened(lit);
         this.keepHeard(lit);
       }
+      if (this.endingPress?.over(contextOf(this).audio.clock.nowMs())) this.endHearing();
       return;
     }
     const context = contextOf(this);
