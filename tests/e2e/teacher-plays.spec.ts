@@ -6,7 +6,7 @@ import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWit
 
 const HAT = 'Teacher plays';
 type Practice = {
-  teacherPlays: boolean; hatButton: { options: { active?: boolean } }; percent: number; leaving: boolean;
+  teacherPlays: boolean; hatButton: { active: boolean }; percent: number; leaving: boolean;
   startData: { teacherPlays?: boolean };
   transport: { started: boolean } | null;
   playSession: { controller: { getState(): { stepIndex: number; done: boolean; lastJudged: unknown } }; staffView: { teacherPlays: boolean } };
@@ -15,7 +15,7 @@ type Practice = {
 const look = (page: Page) => page.evaluate(() => {
   const s = window.__game.scene.getScene('practice') as unknown as Practice;
   // the strip's hat is lit with the state
-  if (s.hatButton.options.active !== s.teacherPlays) throw new Error('the hat on the strip does not show whose turn it is');
+  if (s.hatButton.active !== s.teacherPlays) throw new Error('the hat on the strip does not show whose turn it is');
   return { hat: s.teacherPlays, onStaff: s.playSession.staffView.teacherPlays, step: s.playSession.controller.getState().stepIndex, started: s.transport?.started ?? null };
 });
 const pressHat = async (page: Page) => clickButton(page, 'practice', await sceneButton(page, 'practice', HAT));
