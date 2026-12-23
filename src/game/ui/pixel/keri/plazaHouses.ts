@@ -65,13 +65,18 @@ function boatsWall({ side, along, high, wide, wall, dark }: Wall): number {
   return glass ?? oldBoards(along, high, wall, dark ? 0.4 : 0.76, side);
 }
 
-/** The red shed's door and its white frame, `x` from its middle; undefined off it. */
+/** The red shed's double doors and their white frame, `x` from their middle; undefined off them. */
 function shedDoor(x: number, high: number, white: number): number | undefined {
-  if (Math.abs(x) >= 0.76 || high >= 2.55) return undefined;
-  if (Math.abs(x) > 0.6 || high > 2.4) return white;
+  const from = Math.abs(x);
+  if (from >= 1.5 || high >= 2.75) return undefined;
+  if (from > 1.32 || high > 2.58) return white;
   if (high < 0.2) return of(F.crag, 0.6);
-  if (Math.hypot(x - 0.4, high - 1.15) < 0.09) return of(F.tan, 1);
-  return of(F.tile, Math.abs(Math.abs(x) - 0.2) < 0.045 ? 0.2 : 0.44);
+  if (from < 0.07) return of(F.tile, 0);
+  if (Math.hypot(from - 0.24, high - 1.2) < 0.1) return of(F.tan, 1);
+  // each leaf: a pale frame, and a cross of planks over its lower half
+  const u = (from - 0.07) / 1.25;
+  if (u < 0.1 || u > 0.9 || high > 2.4 || Math.abs(high - 1.35) < 0.08 || high < 0.36) return of(F.tile, 0.72);
+  return of(F.tile, high < 1.3 && Math.abs(u - (high - 0.36) / 0.94) < 0.1 ? 0.72 : Math.abs(((u * 4) % 1) - 0.5) < 0.12 ? 0.16 : 0.36);
 }
 
 /** The red shed: new boards painted ochre yellow on a low stone foot, white window frames and corners, a red door. */
@@ -145,7 +150,18 @@ function boatsRoof({ along, up, dark }: Roof): number {
   return of(F.boards, clamp01(light + patch + 0.15 * (h(3) - 0.5) + (streak > 0.7 ? 0.12 : streak < 0.26 ? -0.1 : 0) + (up > 0.95 ? 0.16 : 0)));
 }
 
-/** The red shed's painted tin, and the cinema's. */
+/** The cinema's old clay tiles in rows, each a small bow with its shade under it; here and there one paler, one slipped, moss in the laps. */
+function tileRoof({ along, up, dark }: Roof): number {
+  if (up < 0) return of(F.tile, 0.06);
+  const light = dark ? 0.36 : 0.74;
+  if (up > 0.975) return of(F.tile, light + ((along * 1.6) % 1 < 0.1 ? -0.4 : 0.1));
+  const rows = up * 15, row = Math.floor(rows), at = along / 0.42 + 0.5 * (row & 1), id = Math.floor(at), u = at - id - 0.5, h = hash2(id, row, 497), v = rows - row - 0.34 * (0.25 - u * u) * 4 * 0.6 + (h > 0.95 ? 0.2 : 0);
+  if (v < 0.16) return noise2(along * 0.8, row, 498) > 0.74 ? of(F.bush, dark ? 0.24 : 0.42) : of(F.tile, light - 0.5);
+  if (Math.abs(u) > 0.44) return of(F.tile, light - 0.26);
+  return of(F.tile, clamp01(light + 0.24 * (h - 0.5) + (v > 0.7 ? -0.1 : v < 0.4 ? 0.1 : 0)));
+}
+
+/** The red shed's painted tin. */
 function redRoof({ along, up, dark }: Roof): number {
   if (up < 0) return of(F.tile, 0.1);
   if (up > 0.955) return of(F.tile, dark ? 0.5 : 0.94);
@@ -162,5 +178,6 @@ function redRoof({ along, up, dark }: Roof): number {
 export function roofTone(look: Look, roof: Roof): number {
   if (look === 'tin') return tinRoof(roof);
   if (look === 'warden') return of(F.tin, roof.up < 0 ? 0.1 : (roof.dark ? 0.4 : 0.8) - (roof.along % 2.6 < 0.4 ? 0.12 : 0));
+  if (look === 'cinema') return tileRoof(roof);
   return look === 'boats' ? boatsRoof(roof) : redRoof(roof);
 }
