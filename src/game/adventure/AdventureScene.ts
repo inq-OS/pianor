@@ -42,8 +42,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
-import { inHours, keptStanding, wandererPlay, type CastToday } from '../../core/island/castToday';
-import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
+import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict, wandererWords, wanderersAiling } from '../../core/island/wanderer';
@@ -1023,8 +1023,10 @@ export class AdventureScene extends PixelScene {
 
   /** Who stands in another place of the island now (ft_1_22.AC15), and the words for where. */
   private elsewhere(): { id: CharacterId; place: string }[] {
-    const stands = Object.entries({ ...this.today?.characters, ...Object.fromEntries(Object.entries(this.today?.wanderers ?? {}).map(([id, w]) => [id, w.scene])) });
-    return stands.filter(([, scene]) => scene !== this.castScene).map(([id, scene]) => ({ id, place: t(`map.scene.${scene}.at` as StringKey) }));
+    const { today, curriculum } = this, here = { scene: this.castScene, shown: new Set(this.figures.keys()) };
+    if (!today || !curriculum) return [];
+    return standingElsewhere(today, curriculum, this.castDay, { day: this.todayString(), minute: this.minuteOfDay() }, here, DEFAULT_PRESENCE_RULES)
+      .map(({ id, scene }) => ({ id, place: t(placeKey(scene) as StringKey) }));
   }
 
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */

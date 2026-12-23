@@ -46,6 +46,10 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
   });
 });
 
+it('ft_1_22.AC15 every place somebody may stand in has the words for where it is', () => {
+  expect(sceneIds.filter((scene) => !(placeKey(scene) in strings))).toEqual([]);
+});
+
 /**
  * The character rules (d169, d263), held by a test so a new character cannot miss one; the rules a test
  * cannot judge (a folklore name, a tune that fits, true facts) are the checklist in docs/architect/cast-and-phrases.md.
