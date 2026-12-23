@@ -521,13 +521,13 @@ export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[
   return next;
 }
 
-/** The lines that stay the same each time they are read. */
+/** What asks a set list of lines or places, open to be started again at any time. */
 const READ_ONCE = /^(lesson|test):/;
 
 /**
  * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
  * item is on `today`, through the trainer XP's buffer, into the `skill` it trains, and the item recorded. Never lowers XP. A
- * lesson's or a test's line is always the same one, so it pays once: read again, only what it is better by (AC17).
+ * lesson's line and a place in the test pay once: played again, only what the answer is better by (AC17).
  */
 export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig, skill: Skill = skillOfItem(key)): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};

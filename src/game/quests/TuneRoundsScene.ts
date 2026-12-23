@@ -87,8 +87,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected put = 0;
   protected missed = new Set<number>();
   private miss: { readonly mark: MissMark; readonly note: number } | null = null;
-  /** The right keys of the round, for its pay. */
-  private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
+  /** The wrong keys of the round, for its pay and the round log. */
+  private wrongKeys = 0;
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
   private pay!: ExercisePay;
@@ -268,7 +268,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.put = 0;
     this.missed = new Set();
     this.miss = null;
-    this.line = { notes: [], ms: [], misses: 0 };
+    this.wrongKeys = 0;
     this.ended = null;
     this.startedMs = performance.now();
     this.heardTimes = 0;
@@ -295,17 +295,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
   protected answered(event: NoteJudged): void {
-    const { line } = this;
     if (event.verdict === 'correct') {
       this.put += 1;
       this.miss = null;
-      line.notes.push(event.midi);
-      line.ms.push(event.timeMs);
     } else {
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
       this.slipped.add(this.placeInRound(note));
-      line.misses += 1;
+      this.wrongKeys += 1;
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
@@ -329,7 +326,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** Every note is there: the round is counted, kept and paid, and the whole tune sounds. */
   protected finish(): void {
-    const { round, step, line, progress } = this, counted = this.counts();
+    const { round, step, progress } = this, counted = this.counts();
     const next = afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
@@ -337,7 +334,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { profiles } = contextOf(this), before = profiles.progress;
     // the step is what pays, and its record tells on which days it was known (ft_0_10.AC17)
     const item = this.stepItem;
-    const xp = this.pay(item, stepAnswer(counted, line.misses));
+    const xp = this.pay(item, stepAnswer(counted, this.wrongKeys));
     void profiles.keepAnswers([{ item, firstTry: counted }], false);
     this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp, rose: this.risen(before) ?? [] };
     this.logRound({ counted, xp: this.ended.xp });
@@ -380,7 +377,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
-      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.line.misses,
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.wrongKeys,
       ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }

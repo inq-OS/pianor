@@ -70,6 +70,11 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(await kept(page)).toMatchObject({ cleared: [], row: 1, rounds: 1 });
     // the step holds 20 XP and has paid the first two (ft_0_10.AC15, AC17)
     expect(await sceneTexts(page, SCENE)).toContain('2/20 XP');
+    // and the round is in the practice record, whose days pay the rest
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, { days: Record<string, [number, number]> }> }> } };
+      return Object.values((await profiles.practiceRecordOf()).items['steady:beats']?.days ?? {});
+    })).toEqual([[1, 0]]);
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
     await shot(page, '3-even');
     expectNoErrors(errors);
