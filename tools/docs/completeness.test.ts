@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_WEIGHT, areaLevels, featureGroup, lintCompleteness, parentOf, rate, summarize, weightOf, weightedMean } from './completeness';
 import { expandAll, readItems } from './generate';
 import { lintDocs, lintItems } from './lint';
-import { renderCompleteness, renderFeatures } from './render';
+import { humanCriteria } from './criteria';
+import { featureLines, featureReport } from './render';
 import type { FeatureMeta } from './schemas';
 import { INDEX_BLOCKS, decision, feature, makeRepo } from './testRepo';
 
@@ -121,44 +122,36 @@ describe('rate and summarize', () => {
   });
 });
 
-describe('rendering', () => {
-  const listed = (m: FeatureMeta) => ({ meta: m, file: `${m.id}-x.md` });
-  const items = [meta('ft_1_02', 'split'), meta('ft_1_02a', 'simple', 40), meta('ft_1_02b', 'simple', 80)].map(listed);
+describe('what npm run features prints', () => {
+  const items = [meta('ft_1_02', 'split'), meta('ft_1_02a', 'simple', 40), meta('ft_1_02b', 'simple', 80)];
 
-  it('puts the derived value of a parent and the human count in the table', () => {
-    const rows = renderFeatures(items, 'ft_1', new Map([['ft_1_02a', 2]])).split('\n').slice(2);
-    expect(rows[0]).toContain('| split | 60 |  |');
-    expect(rows[1]).toContain('| simple | 40 | 2 |');
-    expect(rows[2]).toContain('| simple | 80 |  |');
+  it('one line a feature: the derived value of a parent, and the count of criteria only a person can check', () => {
+    const lines = featureLines(items, new Map([['ft_1_02a', 2]]));
+    expect(lines[0]).toMatch(/^ 60% {2}ft_1_02 .*\[split\]/);
+    expect(lines[1]).toMatch(/^ 40% {2}ft_1_02a .*\[simple, 2 for a person\]/);
+    expect(lines[2]).toMatch(/^ 80% {2}ft_1_02b .*\[simple\]/);
   });
 
-  it('renders the summary with a bar', () => {
-    const out = renderCompleteness(items).split('\n');
-    expect(out[0]).toBe('| Scope | Features at 100 | Done % |  |');
-    expect(out[2]).toBe('| Iteration 1 | 0 of 2 | 60 | `############........` |');
-    expect(out[3]).toBe('| Overall | 0 of 2 | 60 | `############........` |');
+  it('the iterations with a bar, then the areas of the roadmap, the lowest first, and the features in none', () => {
+    const out = featureReport([...items, meta('core_01', 'large', 20)], '| Writing | ft_1_02a, ft_1_02b | x |\n| Clock | core_01 | y |\n| Gone | ft_9_99 | z |').split('\n');
+    expect(out[0]).toBe(' 60%  ############........  Iteration 1 (0 of 2 at 100)');
+    expect(out.indexOf(' 20%  Clock')).toBeLessThan(out.indexOf(' 60%  Writing'));
+    expect(out.at(-1)).toBe('the roadmap names features with no file: ft_9_99');
+    expect(featureReport(items, '').split('\n').at(-1)).toBe('in no area of the roadmap: ft_1_02a, ft_1_02b');
+  });
+
+  it('counts the [human] criteria of each feature', () => {
+    const repo = makeRepo({ 'docs/features/ft_1_02a-a.md': feature('ft_1_02a', { body: '- **ft_1_02a.AC1** by hand [human]\n- **ft_1_02a.AC2** by a test\n' }) });
+    expect(humanCriteria(readItems(repo))).toEqual(new Map([['ft_1_02a', 1]]));
   });
 });
 
 describe('the generated docs', () => {
   const files = {
     'docs/features/FEATURES.md': INDEX_BLOCKS.features,
-    'docs/decisions/DECISIONS.md': INDEX_BLOCKS.decisions,
-    'docs/authoring/AUTHORING.md': INDEX_BLOCKS.authoring,
-    'docs/playtests/PLAYTESTS.md': INDEX_BLOCKS.playtests,
     'docs/features/ft_1_02-a.md': feature('ft_1_02', { effort: 'split' }),
-    'docs/features/ft_1_02a-a.md': feature('ft_1_02a', { effort: 'medium', completeness: 50, body: '- **ft_1_02a.AC1** by hand [human]\n' }),
+    'docs/features/ft_1_02a-a.md': feature('ft_1_02a', { effort: 'medium', completeness: 50 }),
   };
-
-  it('fills the summary block and counts [human] criteria, and a second run changes nothing', () => {
-    const { changed, errors } = expandAll(makeRepo(files));
-    expect(errors).toEqual([]);
-    const text = changed.get('docs/features/FEATURES.md') as string;
-    expect(text).toContain('| Iteration 1 | 0 of 1 | 50 |');
-    expect(text).toMatch(/\| \[ft_1_02a\]\(ft_1_02a-a\.md\) \| .* \| medium \| 50 \| 1 \|/);
-    const settled = makeRepo({ ...files, ...Object.fromEntries(changed) });
-    expect(expandAll(settled).changed.size).toBe(0);
-  });
 
   it('keeps the hand-written text around the blocks', () => {
     const intro = 'Hand-written intro.\n\n';
@@ -195,11 +188,7 @@ describe('the level of each area of the barrel', () => {
     expect(areaLevels(table, rated)).toEqual({ levels: [{ area: 'Clock', value: 20 }, { area: 'Playing', value: 75 }], unknown: [], nowhere: ['ft_1_09'] });
   });
 
-  it('names an id no feature has, and the block refuses it', () => {
+  it('names an id no feature has', () => {
     expect(areaLevels('| Playing | ft_0_05, ft_9_99 | x |', rated).unknown).toEqual(['ft_9_99']);
-    const block = '<!-- docs:areas a.md -->\n<!-- /docs:areas -->\n';
-    const at = (id: string) => expandAll(makeRepo({ 'a.md': `| Clock | ${id} | x |\n\n${block}`, 'docs/features/core_01-a.md': feature('core_01', { completeness: 20 }) }));
-    expect(at('core_02').errors[0]).toMatch(/unknown features: core_02/);
-    expect(at('core_01').changed.get('a.md')).toContain('| Clock | 20 |');
   });
 });
