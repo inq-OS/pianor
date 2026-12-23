@@ -137,7 +137,7 @@ export class AdminPlayerScene extends AdminAskScene {
         // and their password goes with them (d316)
         if (ok) await profileLocks.reset(row.id).catch(() => undefined);
         if (ok) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
-        else restartScene(this, { id: row.id, status: t('admin.keepOne') });
+        else restartScene(this, { id: row.id, status: t(row.id === profiles.profile.id || profiles.profiles.length < 2 ? 'admin.keepOne' : 'menu.playerBusy') });
       } else if (action === 'powerUser') {
         const on = !row.powerUser;
         await powerUsers.setMarked(row.id, on);

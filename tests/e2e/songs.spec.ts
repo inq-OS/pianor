@@ -309,6 +309,10 @@ test.describe('songs made of pieces', () => {
     expect(await drawerOf('Morning Song: Intro')).toBeNull();
     const drawer = await drawerOf('Morning Song');
     expect(drawer).not.toBeNull();
+    // the drawer may be on a later page of the cabinet
+    for (let turn = 0; turn < 20 && !(await sceneTexts(page, 'pieces')).includes(drawer!.label); turn++) {
+      await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Next'));
+    }
     await clickButton(page, 'pieces', await sceneButton(page, 'pieces', drawer!.label));
     await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Morning Song'));
     await expect.poll(() => page.evaluate(() => [...window.__game.registry.get('context').profiles.hiddenPieces] as string[])).toContain('song:morning-song');

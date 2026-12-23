@@ -5,6 +5,8 @@
  */
 import type { AilmentPicture } from '../ailment/ailment';
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
+import { Random } from '../random';
+import { ofTheMoment, type Recall } from './recall';
 import type { Choice, Condition, Conversation, ConversationNode, Effect, Speaker } from './conversation';
 
 /** What a conversation's conditions read: the player's world (the `WorldState` gives most of it) and settings. */
@@ -26,6 +28,10 @@ export interface TalkFacts {
   readonly ails?: AilmentPicture;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
   readonly teachable?: readonly PieceId[];
+  /** What the character remembers, the strongest first, and what holds of the moment (ft_1_22.AC14); absent: nothing. */
+  readonly recalls?: readonly Recall[];
+  /** Draws which of the fitting lines is said: the same seed, the same line. */
+  readonly recallSeed?: string;
 }
 
 /** The effects that start playing (`teach`, `tug`, `exchange`, `help`, `checkup`) or leave: a node that has one ends the talk. */
@@ -36,6 +42,10 @@ export interface TalkStep {
   readonly node: NodeId;
   readonly speaker: Speaker;
   readonly line: StringKey;
+  /** What fills the line's placeholders. */
+  readonly words?: Recall['words'];
+  /** The line is of the character's `recalls`: its memories are told now. */
+  readonly recalled?: true;
   /** The choices whose condition holds, in order; pass the index into this list to `continueTalk`. */
   readonly choices: readonly Choice[];
   /** Every effect of the node, in order; the caller applies them to the world. */
@@ -98,13 +108,15 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
     const after = effects.reduce(applyEffect, facts);
     const outcome = effects.find(outcomeOf);
     const choices = (node.choices ?? []).filter((ch) => (ch.when === undefined || conditionHolds(ch.when, after)) && teachesAllowed(conv.nodes[ch.next], after));
+    const recalled = node.recall ? recalledLine(conv, facts) : null;
     return {
       node: current,
       speaker: node.speaker,
       line: node.line,
       choices,
       effects,
-      facts: after,
+      // said once a talk: a node come back to says its own line
+      ...(recalled ? { ...recalled, recalled: true, facts: { ...after, recalls: [] } } : { facts: after }),
       ...(outcome !== undefined ? { outcome } : {}),
       end: outcome !== undefined || (choices.length === 0 && node.next === undefined),
     };
@@ -115,6 +127,16 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
 /** The first node shown when the talk opens; null if the conversation has nothing to say with these facts. */
 export function startTalk(conv: Conversation, facts: TalkFacts): TalkStep | null {
   return show(conv, conv.start, facts);
+}
+
+/** The line said to a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment. */
+function recalledLine(conv: Conversation, facts: TalkFacts): Pick<TalkStep, 'line' | 'words'> | null {
+  const told = (facts.recalls ?? []).flatMap((recall) => (conv.recalls?.[recall.kind] ?? []).map((line) => ({ line, recall })));
+  const first = told[0];
+  if (first === undefined) return null;
+  const fitting = ofTheMoment(first.recall.kind) ? told : told.filter((x) => x.recall === first.recall);
+  const { line, recall } = new Random(`recall#${facts.recallSeed ?? ''}`).pick(fitting);
+  return { line, ...(recall.words ? { words: recall.words } : {}) };
 }
 
 /**
@@ -173,6 +195,8 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
     }
   }
 
+  issues.push(...lintRecalls(conv, opts.hasKey));
+
   const reached = new Set<NodeId>([conv.start]);
   const queue = [conv.start];
   while (queue.length > 0) {
@@ -194,6 +218,13 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
   const failing = failingBranch(conv, conv.start, MAX_PRESSES, new Set(), []);
   if (failing !== null) issues.push({ node: conv.start, message: `a branch does not reach playing or leaving within ${MAX_PRESSES} presses: ${failing}` });
   return issues;
+}
+
+function lintRecalls(conv: Conversation, hasKey: (key: StringKey) => boolean = () => true): TalkLintIssue[] {
+  const keys = Object.values(conv.recalls ?? {}).flat();
+  const issues = keys.filter((key) => !hasKey(key)).map((key) => ({ message: `missing string key ${key}` }));
+  const opens = Object.values(conv.nodes).some((n) => n.recall);
+  return keys.length > 0 === opens ? issues : [...issues, { message: 'recalls and a node with recall go together' }];
 }
 
 /**

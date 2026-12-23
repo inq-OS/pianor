@@ -2,8 +2,9 @@
   "id": "czerny-op599-09",
   "title": "Czerny, Op. 599 No. 9",
   "composer": "Carl Czerny",
-  "level": 7,
-  "status": "draft",
+  "level": 6,
+  "unlockLevel": 5,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -39,12 +40,13 @@
     }
   ],
   "styles": [
-    "exercise"
+    "exercise",
+    "classical"
   ],
   "tags": [
     "czerny-op599"
   ],
-  "source": "Carl Czerny, Op. 599, No. 9; G. Schirmer, ed. Giuseppe Buonamici (IMSLP #105466); typed from the scan and checked against it bar by bar; repeats written out",
+  "source": "Carl Czerny, Op. 599, No. 9; G. Schirmer 1893, ed. Giuseppe Buonamici (1846-1914) (IMSLP #105466); typed from the scan and checked against it bar by bar; repeats written out",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

@@ -18,7 +18,7 @@ describe('the phrase book (ft_1_22.AC5)', () => {
       'puuvaim-2': ['1998-11-20'], // only the day it was taught: still heard
     };
     expect(phraseBook(w, (piece) => clean[piece] ?? [])).toEqual([
-      { piece: 'puuvaim-1', character: 'puuvaim', taughtOn: '1998-11-19', state: 'mine' },
+      { piece: 'puuvaim-1', character: 'puuvaim', taughtOn: '1998-11-19', state: 'mine', mineOn: '1998-11-20' },
       { piece: 'puuvaim-2', character: 'puuvaim', taughtOn: '1998-11-20', state: 'heard' },
       { piece: 'other-1', character: 'other', taughtOn: '1998-11-19', state: 'heard' },
     ]);

@@ -240,6 +240,8 @@ export interface NumberRow {
   readonly warnings: number;
   /** The bars read wrong against the key, each with the notes missing and the notes extra. */
   readonly wrong?: readonly string[];
+  /** The bars that are another bar but for one note, where a misread note is likeliest (`nearCopies`). */
+  readonly near?: readonly string[];
   /** For a number kept as its key: why the holds would have kept its reading back, or null when they would have written it. */
   readonly wouldHold?: string | null;
 }
@@ -278,6 +280,8 @@ export function chunkReport(title: string, how: string, rows: readonly NumberRow
   ];
   const wrong = rows.filter((r) => r.wrong && r.wrong.length > 0);
   if (wrong.length > 0) lines.push('Bars read wrong (marks are hand:key@ticks into the bar/whole length, 480 a quarter):', '', ...wrong.flatMap((r) => r.wrong!.map((w) => `- No. ${r.number} ${w}`)), '');
+  const near = rows.flatMap((r) => (r.near ?? []).map((line) => `- No. ${r.number} ${line}`));
+  if (near.length > 0) lines.push('Bars to compare with the print first (each is another bar but for one note: misread, or meant):', '', ...near, '');
   if (keyed.length > 0) lines.push(`Against the key: ${keyed.length} numbers, bars ${sum((s) => s.barsRight)}/${sum((s) => s.bars)} (${pct(sum((s) => s.barsRight), sum((s) => s.bars))}), notes ${pct(sum((s) => s.notesRight), sum((s) => s.notes))}.`, '');
   // how well the holds sort the keyed numbers: a reading they would write with a bar wrong is one they let through
   const judged = keyed.filter((r) => r.wouldHold !== undefined);

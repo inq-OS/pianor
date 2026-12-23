@@ -601,6 +601,13 @@ Tools the game uses are in [dependencies.md](../dependencies.md); developer tool
 - **Coziness in Games.** Project Horseshoe group, 2017, summed up at https://www.gamedeveloper.com/design/designing-for-coziness. Read: part (summary). Found: a cosy game rests on safety, plenty and softness; outside rewards and duties are named among what spoils it. For: ft_1_38. Outcome: background.
 - **Piano City.** Read: listed. For: ft_1_38: a piano app with a map and quests. Outcome: not tried.
 
+### Characters that seem alive
+
+- **A model of non-player character believability.** Journal of Gaming & Virtual Worlds 9(1), 2017. https://doi.org/10.1386/jgvw.9.1.39_1. Read: abstract. Found: a survey and recordings tie belief in a character to its complexity and to handling a changing social context, which characters do worst. For: ft_1_22, ft_1_25: characters who know what happened and who else is there. Outcome: used, a reason to build memory before movement.
+- **Breaking Players' expectations: the Role of Non-player Characters' coherence and Consistency.** Poivet, Pelachaud, Auvray, 2025. https://arxiv.org/abs/2512.07388. Read: abstract. Found: behaviour that fits what the player expects of a character matters. For: ft_1_25: a fisherman near water. Outcome: background.
+- **LLM-based NPCs in Video Games: A Systematic Mapping Study.** Mian, Bradbury, Guéhéneuc, Petrillo, Politowski, 2026. https://arxiv.org/abs/2611.05427. Read: abstract. Found: lasting memory and a steady identity come back as open problems. For: ft_1_22. Outcome: background; our characters say written lines, no model.
+- **Stardew Valley's schedule data.** https://stardewvalleywiki.com/Modding:Schedule_data. Read: part. Found: a day as lines of time, map, place, facing and speech, picked by season, weekday, rain and friendship. For: ft_1_24, ft_1_25. Outcome: passed over: a clock moves characters while a student with short sessions is away; the idea of picking a day by its weather stays useful.
+
 ## 14. Looked for and not found
 
 Search again now and then; a find closes the line.
@@ -614,6 +621,8 @@ Search again now and then; a find closes the line.
 - Two old studies of hands apart against together at the piano (Rubin-Rabson 1939, Brown 1933, section 5): later writers report them in opposite ways, so read them before citing.
 - What playing hands together costs, by kind; leap and speed limits for children; what ledger lines and accidentals do to a young reader.
 - The best share of right answers for a skill of the hands, measured on people.
+- A study that compares what makes a game character seem alive: memory, routines or greetings, one against another (ft_1_22, ft_1_25).
+- An open TypeScript library for characters' daily routines that is not tied to one engine (ft_1_25).
 - A generator or a model of question-and-answer phrases, and listening tests of tunes made by note-to-note chains.
 - How well two people agree on how hard one piece is.
 - A measure of portato, and a test of stop-and-go practice against a steady pulse.

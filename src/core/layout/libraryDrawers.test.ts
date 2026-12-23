@@ -45,6 +45,11 @@ describe('libraryDrawers (ft_1_02c.AC7)', () => {
     expect(contents(same).map((d) => d.length)).toEqual([5, 2]);
   });
 
+  it('ft_1_59.AC5 splits the numbers of one teaching book by number, in the order they count', () => {
+    const book = Array.from({ length: 10 }, (_, i) => `Beyer, Op. 101 No. ${i + 1}`);
+    expect(labels([...book, 'Beyer, Op. 101 No. 1 (part 2)', 'Beyer, Op. 101 No. 2 (part 2)', 'Bells'])).toEqual(['Bel', 'Be 1-3', 'Be 4-8', 'Be 9-10']);
+  });
+
   it('is empty for no pieces', () => {
     expect(libraryDrawers([])).toEqual([]);
   });
