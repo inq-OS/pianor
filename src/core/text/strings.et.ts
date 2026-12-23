@@ -801,7 +801,7 @@ export const stringsEt: Record<StringKey, string> = {
   'adminPages.drafts': 'Mustandid: sees',
   'adminPages.draftsOff': 'Mustandid: väljas',
   'adminPages.draftsNote': 'Rakendub pärast lehe uuesti laadimist.',
-  'adminPages.pianoAuto': 'Klaver: automaatne',
+  'adminPages.pianoAuto': 'Klaver: automaat',
   'adminPages.pianoAutoNote': 'Mängu noodid ja metronoomi klõps kõlavad EZ-220-l, kui see on ühendatud, muidu sellest seadmest.',
   'adminPages.pianoFull': 'Klaver: täielik',
   'adminPages.pianoLight': 'Klaver: kerge',
