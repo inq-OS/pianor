@@ -56,7 +56,7 @@ A pull request merges once its checks pass; none waits for the maintainer's appr
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): once `npm run docs:check` passes; the maintainer is told in one line.
 - **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed; a head that only fixes findings gets a second run (`effort: "low"` on the call, the prompt says "second run" with the findings and the head they were on) that reads only the diff since (about a quarter of the first run's cost), any other new head a full one; it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
-- **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and CI green with the end-to-end tests (`ci:e2e`) too.
+- **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and CI green with the end-to-end tests (`ci:e2e`) too; they start only after `check`, which is all that auto-merge waits for, so auto-merge is set once the ten `e2e` jobs are green.
 - **Pictures** (a painter pull request): once CI is green and the art review has run (`art-review` skill); the maintainer's taste comes back as a later pull request, not as a gate.
 - **Sensitive paths** (`.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json`, `.npmrc`): as code; the maintainer is told in one line what changed.
 
