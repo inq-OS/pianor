@@ -5,6 +5,16 @@ title: "Scene: the southern harbour: notes, what was noticed, improvement tips"
 
 These notes are the painter's. The reference photographs of Keri and the reference screenshots stay out of the repository ([docs/keri.md](../keri.md) section 6). On the map the southern pier is a stone quay with a square head, its beacon and two small boats (`southDock` in `mapPicture.ts`), so the map and the scene agree.
 
+## The new design (pencil stage)
+
+The pier, its statue and the view are designed anew; the passes below are lessons, not something to keep. Still shelved, nothing painted.
+
+- **Main view:** from the sea at a raised eye, the statue in the middle, the pier curling behind it, the village on the right.
+- **The statue** is carved from one massive boulder, and the pier runs right up to it and merges into it: the right part of the pier's end is the half-carved boulder. The way up to the statue is the boulder's own climbable features, not a built stair.
+- **The round platform** round its foot lies almost at sea level; the stairs go down to it from the left of the pier's end. The statue keeps its height.
+- **Close-up 1:** from the low platform, a click on the statue's foot pans the view up along it. It only shows that the statue is a place of interest.
+- **Close-up 2:** the statue's side, one tall picture up to the head, where the player arrives once it is unlocked and can try to climb with all the needed items.
+
 ## What it is
 
 The southern port, at the slipway south of the lighthouse: the wider stone dock where most visitors land, the teacher among them. The north jetty (the docks scene) is the warden's and a few special characters'. Its place in the world model is the slipway's foot by the water, (34.5, -90) m from the lighthouse (`scenes` in `content/world/keri.json`), where the map draws its pier. It is closed until the maintainer opens it (d113).
