@@ -6,7 +6,7 @@ import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -884,7 +884,7 @@ export class MenuScene extends PixelScene {
     const { pieces } = contextOf(this);
     const drafts = pieces.drafts();
     const approved = this.approvedThisVisit.filter((id) => !drafts.some((p) => p.chart.id === id)).flatMap((id) => pieces.find(id) ?? []);
-    return [...drafts, ...approved].sort((a, b) => a.unlockLevel - b.unlockLevel || a.level - b.level || a.chart.title.localeCompare(b.chart.title));
+    return [...drafts, ...approved].sort(byPlace);
   }
 
   /** The bookmarks this player sees: the Drafts bookmark only for a superuser (ft_0_11 rule 5), never while picking for Kiur. */

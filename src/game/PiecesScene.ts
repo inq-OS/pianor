@@ -1,5 +1,5 @@
 import { pagerBoxes } from '../core/layout/cardGrid';
-import { CABINET, cabinetLayout, libraryDrawers, openDrawerLayout, type Box, type Drawer } from '../core/layout/libraryDrawers';
+import { cabinetFoot, cabinetLayout, libraryDrawers, openDrawerLayout, type Box, type Drawer } from '../core/layout/libraryDrawers';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
@@ -164,8 +164,7 @@ export class PiecesScene extends PixelScene {
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */
   private drawCabinet(drawers: Drawer<Filed>[], width: number, height: number, top: number): void {
     // with more drawers than fronts the pager has the foot of the screen: the cabinet ends above it
-    const paged = drawers.length > CABINET.columns * CABINET.rows;
-    const { cabinet, fronts } = cabinetLayout(width, paged ? pagerBoxes(this.px.width, this.px.height).previous.y : height, top);
+    const { cabinet, fronts } = cabinetLayout(width, cabinetFoot(drawers.length, height, pagerBoxes(this.px.width, this.px.height).previous.y), top);
     const slice = pageOf(drawers.length, this.page, { singlePageMax: fronts.length, perPage: fronts.length });
     this.page = slice.page;
     this.painted(cabinet, 'cabinet', paintCabinet);

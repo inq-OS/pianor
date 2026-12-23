@@ -36,6 +36,11 @@ export function tunePieces<P extends Pick<Piece, 'styles'>>(pieces: readonly P[]
   return pieces.filter((p) => !isStudy(p) || p.styles!.some((s) => s !== EXERCISE));
 }
 
+/** The book's own order: easiest first, at one place the tunes before the studies (ft_1_59.AC5), a book's numbers as they count (No. 2 before No. 10). */
+export const byPlace = (a: Piece, b: Piece): number =>
+  a.unlockLevel - b.unlockLevel || Number(isStudy(a)) - Number(isStudy(b))
+  || a.level - b.level || a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true });
+
 /** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
 const REFERENCE_VIEWPORT = { width: 1280, height: 720 } as const;
 
@@ -58,7 +63,7 @@ export function drawable(chart: Chart): boolean {
 }
 
 /**
- * The pieces the game offers, easiest first, at one place the tunes before the studies (ft_1_59.AC5), and a book's numbers as they count (No. 2 before No. 10). This is the approval gate: only approved pieces reach a student, and drafts
+ * The pieces the game offers, easiest first (`byPlace`). This is the approval gate: only approved pieces reach a student, and drafts
  * show only when `showDrafts` is on (the dev server). Charts the staff cannot draw are always left out, and a piece id
  * is offered once, the first one listed winning.
  */
@@ -67,7 +72,7 @@ export function offeredPieces(candidates: readonly Piece[], showDrafts: boolean)
   return candidates
     .filter((p) => (showDrafts || p.status === 'approved') && drawable(p.chart))
     .filter((p) => !seen.has(p.chart.id) && !!seen.add(p.chart.id))
-    .sort((a, b) => a.unlockLevel - b.unlockLevel || Number(isStudy(a)) - Number(isStudy(b)) || a.level - b.level || a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true }));
+    .sort(byPlace);
 }
 
 /**

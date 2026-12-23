@@ -62,6 +62,16 @@ describe('fitToWidth', () => {
   });
 });
 
+describe('a book number on a card (ft_1_12.AC14)', () => {
+  const measure = (text: string) => text.length;
+  it('keeps an opus and a number with their figures when the title breaks', () => {
+    expect(titleLines('Beyer, Op. 101 No. 5', 9, measure, { height: 20, cap: 7, line: 9 }, [0.6]).lines).toEqual(['Beyer,', 'Op. 101 No. 5']);
+  });
+  it('breaks inside them only where the lines would not fit', () => {
+    expect(titleLines('Beyer, Op. 101 No. 5', 7, measure, { height: 20, cap: 7, line: 9 }, [0.6]).lines).toEqual(['Beyer, Op.', '101 No. 5']);
+  });
+});
+
 describe('plateLabel (d338: a sharp label on a button plate)', () => {
   it('keeps a label that fits as it is, wrapped on as many rows as the plate has', () => {
     expect(plateLabel('AB CD', measure('AB CD'), 1, measure, 0.75)).toEqual({ text: 'AB CD', scale: 1 });

@@ -116,6 +116,9 @@ export const CABINET = { columns: 6, rows: 4, gap: 3, side: 10, foot: 4, inset: 
 
 export interface Box { x: number; y: number; w: number; h: number }
 
+/** Where a cabinet of `count` drawers ends: at the screen's foot, or above the page buttons (`pagerTop`) when it takes more than one page. */
+export const cabinetFoot = (count: number, height: number, pagerTop: number): number => (count > CABINET.columns * CABINET.rows ? pagerTop : height);
+
 /**
  * Where the cabinet and its drawer fronts go in a main area `width` by `height` cells, the cabinet's top at `top`:
  * `CABINET.columns` by `CABINET.rows` fronts, left to right then down, in a carcass `CABINET.inset` cells larger.

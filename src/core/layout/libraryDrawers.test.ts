@@ -1,7 +1,8 @@
 // Covers ft_1_02c.AC7.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DRAWER_SIZE, cabinetLayout, libraryDrawers, openDrawerLayout } from './libraryDrawers';
+import { pagerBoxes } from './cardGrid';
+import { DRAWER_SIZE, cabinetFoot, cabinetLayout, libraryDrawers, openDrawerLayout } from './libraryDrawers';
 
 const piece = (title: string) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title });
 const labels = (titles: string[]) => libraryDrawers(titles.map(piece)).map((d) => d.label);
@@ -82,6 +83,15 @@ describe('cabinetLayout and openDrawerLayout (ft_1_02c.AC7)', () => {
         if (a.y === b.y) expect(b.x).toBeGreaterThan(a.x + a.w);
       }
       expect(fronts[0]!.h).toBeGreaterThanOrEqual(18);
+    }
+  });
+
+  it('ft_1_02c.AC7 with more drawers than fronts no drawer lies under a page button; one page keeps the full height', () => {
+    for (const [w, h] of [[320, 180], [320, 200], [341, 192]] as const) {
+      const pager = pagerBoxes(w, h);
+      const { cabinet, fronts } = cabinetLayout(w, cabinetFoot(25, h, pager.previous.y), 40);
+      for (const box of [cabinet, ...fronts]) expect(box.y + box.h).toBeLessThanOrEqual(pager.previous.y);
+      expect(cabinetFoot(24, h, pager.previous.y)).toBe(h);
     }
   });
 
