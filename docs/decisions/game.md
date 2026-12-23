@@ -265,7 +265,7 @@ Check: untestable: naming and the content of the characters' answers, judged by 
 
 **The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line.** Features: ft_1_22.
 
-The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Today it teaches an own piece (`both-hands`) at level 1 and Greensleeves at level 2; the runo line (in the runo song, regilaul, manner) and Frère Jacques come back once written as approved pieces (ft_1_70). Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and a piece is taught only once approved (d262).
+The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Today it teaches an own piece (`both-hands`, CC0) at level 1 and the opening of Greensleeves, in E minor in even quarters at base tempo 112 a quarter, at level 2; the runo line is in the runo song (regilaul) manner, and Frère Jacques is its first half. Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and a piece is taught only once approved (d262).
 
 Check: `src/core/character/content.test.ts` "plays only pieces with an open licence and a named source, and tells about each one it teaches"
 

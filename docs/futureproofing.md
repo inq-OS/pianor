@@ -61,7 +61,7 @@ One audio-clock-based song time inside the core, in ticks; the io layer converts
 | Other keyboards, Bluetooth MIDI, acoustic piano (microphone pitch detection) | `KeyboardInput` interface and `NoteEvent` | Tempo mode, holds and calibration through the microphone ([ft_Y_25](features/ft_Y_25-hearing-an-acoustic-piano.md); `MicrophoneInput` built for Wait mode, d341) |
 | MusicXML / MIDI import | The chart schema is source-independent and the linter takes a chart (a test proves it works without ABC positions); importers emit ABC plus a draft meta file through the same compiler, linter and approval gate; the compiler, linter and difficulty modules live in `src/core/piece/` ([d077](decisions/stack.md#d077)): they take text and return charts and diagnostics with no Node APIs and no content files (core's lint rules), so importers or an import page in the browser can reuse them, and only the CLIs and file access stay in `tools/piece/`; `generator.kind` and `params` record where a piece came from; `source` and `license` are required in the meta | MIDI import (ft_Y_04); MusicXML, Guitar Pro, photos and PDF are built |
 | Tablet / app-store packaging | Browser-API use isolated in `io/`; PWA first | Native wrapper (e.g. a webview shell) |
-| Multiple profiles, parent or teacher dashboard | `profileId`, attempt event log | Nothing: the teacher's and the parent's pages are built (ft_1_26, ft_Y_17) |
+| Multiple profiles, parent or teacher dashboard | `profileId`, attempt event log | The rest of the teacher's reports: statistics, the trend chart, the calendar, requests (ft_1_26) |
 | Languages | All UI text through string keys from day one; no text inside art; pieces have titles per locale optional | More languages than Estonian and English |
 | Content packs from teachers | Content loaded through a manifest with ids, versions, licence and status; the approval gate is data | Pack marketplace, sharing |
 | Adaptive difficulty | Per-attempt logs and per-piece difficulty score | The algorithm |
@@ -82,7 +82,7 @@ One audio-clock-based song time inside the core, in ticks; the io layer converts
 
 - **Phaser lock-in:** mitigated by 1.4 and the import boundary; if Phaser becomes a problem, only `src/game` changes.
 - **Web MIDI browser support:** limited to Chromium browsers; the `KeyboardInput` interface plus a packaged wrapper is the escape route if iPad or Safari support becomes important. Verify current support before relying on it.
-- **Import is bounded by notation support, not by the format:** what the compiler and renderer do not draw yet is refused with `UnsupportedNotationError` and linter rules, and named by bar and beat.
+- **Import is bounded by notation support, not by the format:** what the compiler and renderer do not draw yet is refused with `UnsupportedNotationError` and linter rules.
 - **Staff renderer scope creep:** the schema allows more than the renderer supports; the linter rejects pieces using unsupported features at a given level.
 - **Single-student assumption:** profile scoping from day one avoids a painful save-data migration.
 - **Content quality:** custom pieces need review; the approval gate and the linter are the safeguards.

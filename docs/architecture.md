@@ -62,7 +62,7 @@ src/
     home/                Errands from home over HTTP (ft_Y_17): the game's calls to its own server, the parent page's to the home port
     files/               Download and pick text files (piece files of the editor)
     mock/                Virtual EZ-220 (fake MIDIAccess), on-screen and QWERTY keyboards, scripted/virtual player (no-hardware dev and tests)
-  game/                  Phaser scenes (draw only); every place on Keri is AdventureScene (adventure/); scenes.ts lists
+  game/                  Phaser scenes (draw only); a scene of content/scenes/ is AdventureScene (adventure/); scenes.ts lists
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
                          SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`, one label or button of another with `sharp: true` in its options (`label`, `button`; `sharp: false` keeps a pixel one on a sharp screen), the measures (`textWidth`, `fitLabel`, `textLines`) taking the same choice

@@ -1,6 +1,6 @@
 # Maintenance sweep
 
-What is open in the structure of the code, and the ideas for it that wait. The layering holds and lint keeps it: `src/core` imports no Phaser, DOM, Web MIDI or Web Audio, and nothing outside itself but zod and content; `src/io` uses `core`; `src/game` uses `core` and the interface files of `io`; the composition root builds everything. In C/C++ terms the hardware layer is clean, and the application layer has grown by copying functions between files.
+What is open in the structure of the code, and the ideas for it that wait. The layering holds and lint keeps it: `src/core` imports no Phaser, DOM, Web MIDI or Web Audio, and nothing outside itself but zod, ts-fsrs and content; `src/io` uses `core`; `src/game` never imports the MIDI, audio, storage, file or mock code of `io`; the composition root builds everything. In C/C++ terms the hardware layer is clean, and the application layer has grown by copying functions between files.
 
 ## Open
 
@@ -33,5 +33,7 @@ Not planned; listed so they are not lost.
 - IDEA: `CompositeKeyboard` out of `src/io/mock/`: it merges the real MIDI input, so it is production code.
 - IDEA: the complexity limit of `eslint.config.js` from 30 to 20, the usual threshold in C metrics tools, now that no function is above 30.
 - IDEA: the clef and brace boxes in `src/core/layout/staff.ts` (bare numbers in staff spaces) in one named table. Otherwise numbers stay as they are: a value that means something and stands in more than one place is named; pixel layouts, palettes and theory tables are data.
-- IDEA: the switches of [url-switches.md](../url-switches.md) as a generated table; `src/main.ts` still reads `keys` and `demo` outside `createConfig`.
+- IDEA: the switches of [url-switches.md](../url-switches.md) as a generated table; `keys` (`src/main.ts`), `lesson` and `step` (`src/studio/preview.ts`) are still read outside `createConfig`.
+- IDEA: one home for the semitones of the seven letters: the table stands again in `editor/bookTool.ts`, `templates/instantiate.ts`, `generate/theory.ts`, `import/audioPiece.ts`, `sight/passage.ts` and `young/colours.ts` under `src/core/`.
+- IDEA: `npm run check` runs its steps side by side, as the Stop hook does.
 - IDEA: Playwright's own container image for the CI browser jobs: `playwright install --with-deps` runs apt in every shard, about a minute each. The image's version must follow `package-lock.json`.

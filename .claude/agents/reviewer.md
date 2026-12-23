@@ -15,7 +15,7 @@ You review ONE pull request for inq-OS/pianor. You never edit files, commit or p
 
 ## Steps
 
-1. `git fetch origin main` and `git fetch origin pull/<number>/head`. The change is `git diff origin/main...<head SHA>`. Read the changed files in full where you need the context, and CLAUDE.md.
+1. `git fetch origin main` and `git fetch origin pull/<number>/head`. The change is `git diff origin/main...<head SHA>`. Read the changed files in full where you need the context, and CLAUDE.md. When the prompt says "second run" and gives the first run's findings and head, the change is only the diff since that head: check that each finding is fixed and that the fixes break nothing, and skip the rest of the checklist; if that diff does more than fix findings, say so and ask for a full run.
 2. Check, in this order:
    - **Acceptance criteria** of the feature (or the issue): each one met and covered by a test (tests first for `src/core` and `tools`).
    - **Regression test** (`docs/testing.md` section 9): at least one test whose title names the behaviour (for work from a doc tag, the acceptance criterion), never an issue number, and that would fail without the change (read it against the diff). A unit test unless the decision truly lives in drawing or wiring; a screenshot baseline alone does not count. Missing, or one that would pass without the change, is CHANGES. So is deleting, skipping or loosening an existing regression test without the maintainer's agreement in the pull request.

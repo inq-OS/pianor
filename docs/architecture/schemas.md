@@ -23,6 +23,10 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | System config record | browser storage (`pianor-admin/system-config`) | 1 | `SYSTEM_CONFIG_SCHEMA_VERSION` in `src/core/system/systemConfig.ts` | none yet | none yet |
 | Own piece record (editor) | browser storage | 2 | `OWN_PIECE_FORMAT` in `src/game/editor/OwnPieces.ts` | `src/core/editor/migrate.ts` | `tests/editor/ownPieceFormat.test.ts` |
 | Own song record | browser storage | 1 | `OWN_SONG_FORMAT` in `src/game/OwnSongs.ts` | none yet | none yet |
+| Player export file | the JSON a person saves as a backup | 2 | `EXPORT_VERSION` in `src/core/progression/repository.ts` | `src/core/progression/repository.ts` | `tests/progression/repository.test.ts` |
+| Piece approvals | browser storage, one a device | 1 | `APPROVALS_SCHEMA_VERSION` in `src/core/piece/approvals.ts` | none yet | none yet |
+| Generator workbench marks | browser storage, one a device | 1 | `BENCH_MARKS_SCHEMA_VERSION` in `src/core/templates/bench.ts` | none yet | none yet |
+| System config trial | browser storage, one a device | 1 | `SYSTEM_TRIAL_SCHEMA_VERSION` in `src/core/system/trial.ts` | none yet | none yet |
 | Admin settings | browser storage, one a device | 1 | `ADMIN_SETTINGS_SCHEMA_VERSION` in `src/core/admin/adminSettings.ts` | none yet | none yet |
 | Admin and teacher passwords | browser storage, one a device | 1 | `ADMIN_RECORD_VERSION` in `src/core/admin/adminRecord.ts` | none yet | none yet |
 | Players' passwords | browser storage, one a device | 1 | `PROFILE_LOCKS_VERSION` in `src/core/admin/profileLocks.ts` | none yet | none yet |
