@@ -190,6 +190,18 @@ describe('chords (ft_1_30.AC5)', () => {
     expect(bestFingering('RH', [{ ...slices[0]!, pitches: [84], end: QUARTER / 2 }, ...slices.slice(1)]).fingers[1]).toEqual([1, 3, 5]);
   });
 
+  it('gives two keys alone their textbook fingers, in both hands', () => {
+    const alone = (hand: 'RH' | 'LH', pitches: number[]) => bestFingering(hand, [{ pitches, start: 0, end: QUARTER }]).fingers[0];
+    expect([alone('RH', [60, 64]), alone('RH', [60, 67]), alone('RH', [60, 72])]).toEqual([[1, 3], [1, 5], [1, 5]]);
+    expect([alone('LH', [48, 52]), alone('LH', [48, 55]), alone('LH', [48, 60])]).toEqual([[3, 1], [5, 1], [5, 1]]);
+  });
+
+  it('walks thirds over the five fingers, not with one pair sliding', () => {
+    const thirds = (pairs: number[][]) => pairs.map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('RH', thirds([[60, 64], [62, 65], [64, 67]])).fingers).toEqual([[1, 3], [2, 4], [3, 5]]);
+    expect(bestFingering('RH', thirds([[60, 64], [60, 64], [59, 62], [60, 64]])).fingers).toEqual([[2, 4], [2, 4], [1, 3], [2, 4]]);
+  });
+
   it('leaves a chord of more than five keys unfingered', () => {
     const result = bestFingering('RH', [{ pitches: [60, 62, 64, 65, 67, 69], start: 0, end: QUARTER }]);
     expect(result.fingers[0]).toBeNull();
