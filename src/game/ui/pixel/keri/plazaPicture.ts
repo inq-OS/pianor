@@ -4,10 +4,11 @@ import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { scenePalette } from './keriPalette.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
+import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
+import { F, of, R, SHARED } from './plazaInks.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
 /**
@@ -25,21 +26,8 @@ export const PLAZA_W = 640, PLAZA_H = 360;
 const DEG = Math.PI / 180;
 type Flat = readonly [number, number];
 
-/** Lime and limestone: violet in its shade, cream in the sun. */
-const LIME = [0x3a3262, 0x6a5e8c, 0x9a92a4, 0xbdb4a6, 0xd9cdb2, 0xf6edd0] as const;
-/** The warm cobbles: plum in the shade, tan and straw in the sun. */
-const TAN = [0x38243a, 0x6c4a52, 0xa27858, 0xcaa468, 0xead69c] as const;
-const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dcc6] as const;
-const TIN = [0x161c48, 0x2a3c80, 0x4468b0, 0x78a4d4] as const;
-const TILE = [0x380a16, 0x741622, 0xb42c2a, 0xd8553a] as const;
-const BOARDS = [0x281c30, 0x4c3844, 0x785e56, 0xa6896c] as const;
-const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS }, ['far', 'grass', 'bush', 'shingle', 'rose'], { sky: 3 });
-const R = SHARED.run, F = SHARED.fine;
 export const plazaRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
 export const plazaPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
-
-/** One tone of a run at `t` (0 dark, 1 light). */
-const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
 
 // ---- where things are
 
@@ -88,18 +76,18 @@ const fan = (p: V3): V3 => {
 
 // ---- the blocks
 
-const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7 } as const;
+const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7, leaf: 8 } as const;
 
-interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; eaves: number; hip: boolean; walls: readonly number[]; tiles: readonly number[] }
+interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; eaves: number; hip: boolean; walls: readonly number[]; tiles: readonly number[]; look: Look }
 const HOUSES: readonly House[] = [
   // the lighthouse's side building, the cinema, the red shed, the old boat shed
-  { at: [12.3, -6.7], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin },
-  { at: [31.4, -11.8], long: 12.4, short: 7.8, turn: -76, wall: 4.3, roof: 4.1, flare: 0.23, lean: [0.9, -0.55], eaves: 1, hip: true, walls: F.tan, tiles: F.tile },
-  { at: [-8, -21.7], long: 14, short: 6, turn: 71, wall: 3.4, roof: 3.2, flare: 0.15, lean: [-0.7, 0.2], eaves: 0.75, hip: false, walls: F.tan, tiles: F.tile },
-  { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards },
-  { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards },
+  { at: [12.3, -6.7], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin, look: 'plain' },
+  { at: [31.4, -11.8], long: 12.4, short: 7.8, turn: -76, wall: 4.3, roof: 4.1, flare: 0.23, lean: [0.9, -0.55], eaves: 1, hip: true, walls: F.tan, tiles: F.tile, look: 'plain' },
+  { at: [-8, -21.7], long: 14, short: 6, turn: 71, wall: 3.4, roof: 3.2, flare: 0.15, lean: [-0.7, 0.2], eaves: 0.75, hip: false, walls: F.tan, tiles: F.tile, look: 'shed' },
+  { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards, look: 'boats' },
+  { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards, look: 'plain' },
   // the warden's house, drawn where the road leads to it
-  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin },
+  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'plain' },
 ];
 
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
@@ -112,6 +100,11 @@ function house(b: Build, h: House, k: number): void {
   for (const [f, [from, to, n]] of rings.entries()) for (let i = 0; i < 6; i++) for (let j = -1; j < 5; j++) {
     const c = (di: number, dj: number): Corner => { const t = (i + di) / 6, y = j + dj < 0 ? -1.5 : (h.wall * (j + dj)) / 5; return corner(at((from[0] + (to[0] - from[0]) * t) * L, (from[1] + (to[1] - from[1]) * t) * W, y, wide(y)), t, y / h.wall, n); };
     b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), MADE.wall, k * 10 + f);
+  }
+  if (h.look === 'boats') for (const g of [-1, 1]) {
+    // the leaves of the big door, swung open
+    const hinge = at(L, 0.7 * W * g, 0.05, 1), out3 = mul(norm(add(mul(u, 0.7), mul(w, g))), 1.7), up: V3 = [0, 2.7, 0], n = norm(cross(out3, up));
+    b.quad(corner(hinge, 0, 0, n), corner(add(hinge, out3), 1, 0, n), corner(add(add(hinge, out3), up), 1, 1, n), corner(add(hinge, up), 0, 1, n), MADE.leaf, k * 10 + (g > 0 ? 8 : 9));
   }
   const EX = 1 + h.eaves / L, EY = 1 + h.eaves / W, ridge = h.hip ? Math.max(0.12, 1 - (1.05 * W) / L) : EX;
   const roofAt = (s: number, a: number, q: number): V3 => {
@@ -126,7 +119,7 @@ function house(b: Build, h: House, k: number): void {
     if (j === 0) { const lip = (q: Corner): Corner => ({ ...q, p: add(q.p, [0, -0.24, 0]), v: -0.1 }); b.quad(lip(c(0, 0)), lip(c(1, 0)), c(1, 0), c(0, 0), MADE.roof, k * 10 + 4 + s); }
   }
   if (!h.hip) for (const g of [-1, 1]) for (let i = 0; i < 10; i++) {
-    const c = (t: number, top: boolean): Corner => { const y = top ? h.wall - 0.1 + (h.roof - 0.2) * (1 - Math.abs(t)) ** 1.22 : h.wall; return corner(at(g * L, t * W, y, 1 + h.flare), t, y / h.wall, mul(u, g)); };
+    const c = (t: number, top: boolean): Corner => { const y = top ? h.wall - 0.1 + (h.roof - 0.2) * (1 - Math.abs(t)) ** 1.22 : h.wall; return corner(at(g * L, t * W, y, 1 + h.flare), (1 - g * t) / 2, y / h.wall, mul(u, g)); };
     b.quad(c(-1 + i / 5, false), c(-1 + (i + 1) / 5, false), c(-1 + (i + 1) / 5, true), c(-1 + i / 5, true), MADE.wall, k * 10 + (g > 0 ? 2 : 3));
   }
 }
@@ -258,7 +251,9 @@ function block(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
     return of(F.crag, Math.round((c + 0.03 * (noise2(u * 9, v / 3, 311) - 0.5)) * 9) / 9);
   }
   if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.24);
-  const h = HOUSES[Math.floor(part / 10) - 1]!;
+  const h = HOUSES[Math.floor(part / 10) - 1]!, side = part % 10;
+  if (made === MADE.leaf) return boardLeaf(u, v, shaded(add(p, mul(sub(EYE, p), 0.004))));
+  if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: u * h.long, up: v, dark }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark });
   if (made === MADE.roof) return of(h.tiles, v < 0 ? 0.08 : dark ? 0.26 : h.tiles === F.boards ? 0.62 : 0.66);
   return of(h.walls, dark ? (v > 0.86 ? 0.12 : 0.26) : v > 0.9 ? 0.5 : 0.84);
 }
@@ -433,7 +428,7 @@ function outline(stage: Stage, pic: Uint8Array): void {
   const { w, h } = stage;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!;
-    if (!made || made >= MADE.kerbTop) continue;
+    if (!made || (made >= MADE.kerbTop && made !== MADE.leaf)) continue;
     const run = made === MADE.tower || made === MADE.iron ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
     for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(j === i - w && hash2(x >> 2, y >> 2, 95) < 0.4)) { pic[i] = run[0]!; break; }
   }
