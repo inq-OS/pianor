@@ -71,6 +71,12 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
       await page.keyboard.press('Escape');
     }
     expect(found).toHaveLength(1);
+    // back in the room Kiur says where he stands
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    await waitForScene(page, 'profile');
+    const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza' }[found[0]!];
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
     expectNoErrors(errors);
   });
 });

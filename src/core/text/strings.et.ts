@@ -43,7 +43,7 @@ export const stringsEt: Record<StringKey, string> = {
   'map.scene.crossroads': 'Teelahe',
   'map.scene.plaza': 'Külaplats',
   'map.scene.docks': 'Paadisild',
-  'map.scene.knoll.at': 'lõkkeaseme juures',
+  'map.scene.knoll.at': 'lõkkeplatsi juures',
   'map.scene.crossroads.at': 'ristteel',
   'map.scene.plaza.at': 'külaplatsil',
   'map.scene.docks.at': 'sadamas',

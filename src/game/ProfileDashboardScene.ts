@@ -984,7 +984,7 @@ export class ProfileDashboardScene extends PixelScene {
     }
     // who stands where now: the lighthouse window and Kiur both tell of it (ft_1_66, ft_1_25.AC5)
     const cast = curriculum === null ? null : await this.castNow(player, curriculum, log ?? EMPTY_PRACTICE_LOG);
-    if (visit !== this.worldVisit) return;
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
     const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
     const changed = rings(curriculum) !== rings(this.curriculum);

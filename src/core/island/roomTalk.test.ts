@@ -52,12 +52,13 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     expect(roomTalk(input({ occasion: 'open', remindedToday: true, day: '1998-11-25' })).kiur).toEqual([]);
   });
 
-  it('ft_1_25.AC5 with no boat Kiur tells who stands where, one on each return to the room and each once a day', () => {
+  it('ft_1_25.AC5 Kiur tells who stands where, one on each return to the room and each once a day', () => {
     const says = (visit: number, over: Partial<RoomTalkInput> = {}) => roomTalk(input({ day: '1998-11-01', remindedToday: true, here: { fisherman: 'knoll', puuvaim: 'knoll' }, visit, ...over })).kiur.map((l) => l.line);
     expect(says(0, { occasion: 'open' })).toEqual([]);
     expect([1, 2, 3].map((visit) => says(visit))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], []]);
-    // the teacher's boat and her helper's note go first
-    expect(says(1, { day: '1998-11-20' })).toEqual(['kiur.headsUp.teacher.boat']);
+    // a boat still coming waits its turn; the teacher at the piano and her helper's note go first
+    expect([1, 2, 3].map((visit) => says(visit, { day: '1998-11-20' }))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], ['kiur.headsUp.teacher.boat']]);
+    expect(says(1, { day: '1998-11-25' })).toEqual(['kiur.headsUp.teacher.landed']);
     expect(says(1, { helper: { piece: 'a', scene: 'plaza' } })).toEqual(['kiur.headsUp.helper.plaza']);
   });
 
