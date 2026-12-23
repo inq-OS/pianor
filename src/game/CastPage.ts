@@ -14,7 +14,7 @@ import { DAY_HOURS, JITTER_STEPS } from '../core/island/castHours';
 import { castChanged, changedMembers, castLines, castValues, paintCastHour, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
 import { WEEK_ORDER } from './teacher/testsForm';
 import { C, PALETTE } from './ui/pixel/palette';
-import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
+import { inkDot } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 
@@ -187,7 +187,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = m.id === this.chosen;
-      if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.h - 2);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
         onClick: () => { this.chosen = m.id; this.redraw(); },

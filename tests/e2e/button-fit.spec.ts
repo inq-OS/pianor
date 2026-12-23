@@ -29,13 +29,21 @@ async function offScreen(page: Page, key: string): Promise<string[]> {
   }, key);
 }
 
+/** On an application screen (d338): the buttons written in ink whose box or line is still drawn as pixels. */
+async function pixelInk(page: Page, key: string): Promise<string[]> {
+  return page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { sharpText: boolean; buttons: { look: string; sharpFrame: unknown; options: { label: string; picture?: unknown } }[] };
+    return scene.sharpText ? scene.buttons.filter((b) => b.look === 'ink' && !b.options.picture && b.sharpFrame === null).map((b) => `${k}: "${b.options.label}" has a pixel box`) : [];
+  }, key);
+}
+
 async function show(page: Page, key: string, data: object = {}): Promise<string[]> {
   await page.evaluate(({ k, d }) => {
     const running = window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } };
     running.scene.start(k, d);
   }, { k: key, d: data });
   await waitForScene(page, key);
-  return [...(await overflowing(page, key)), ...(await offScreen(page, key))];
+  return [...(await overflowing(page, key)), ...(await offScreen(page, key)), ...(await pixelInk(page, key))];
 }
 
 /** The one piece list (ft_1_12), with its New piece card, and the same list as the main menu's piece maker. */

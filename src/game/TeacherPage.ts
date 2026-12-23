@@ -4,6 +4,8 @@ import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { t } from '../core/text/strings';
+import { RING_PAD, inkRing } from './ui/sharp/inkShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import type { SceneText } from './ui/pixel/SharpText';
 
 /** Where a word beside the bar's Back starts, in cells (the bar's items are made before its Back). */
@@ -20,6 +22,11 @@ export abstract class TeacherPage extends PixelScene {
   /** `value` at `scale`, its capitals' middle kept where the full-size ones' would be. */
   protected scaled(x: number, top: number, value: string, color: number, scale: number): SceneText {
     return this.label(x, top + centredOffset(scale), value, color).setScale(scale);
+  }
+
+  /** The teacher's red ring round the chosen name, which lies in the box at (`x`, `y`), `w` by `h`. */
+  protected ringed(x: number, y: number, w: number, h: number): void {
+    this.root.add(new SharpImage(this, x - RING_PAD, y - RING_PAD, inkRing(w, h), new Map(), this.root.scaleX));
   }
 
   /**
