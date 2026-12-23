@@ -17,6 +17,47 @@ export function fingerAt(hand: FingerHand, thumb: number, whiteKey: number): Fin
   return FINGERS[hand === 'RH' ? whiteKey - thumb : thumb - whiteKey];
 }
 
+/** A key as the student meets it: its pitch, the white key it is written on, its bar. */
+export interface KeyRead {
+  midi: number;
+  whiteKey: number;
+  bar: number;
+}
+
+/**
+ * How a student reads a note without a number: a step takes the next finger; a leap to a key played in this bar or the one
+ * before takes the finger it had there (a broken chord goes on as it began); any other key takes one finger to a white key
+ * from the last note played. A key that is given another finger says the hand has moved, and what it held before is
+ * forgotten. AX-3 provisional: the bar before.
+ */
+export class FingerReader {
+  private thumb: number | null = null;
+  private last = 0;
+  private readonly held = new Map<number, { finger: Finger; bar: number }>();
+
+  constructor(private readonly hand: FingerHand) {}
+
+  read({ midi, whiteKey, bar }: KeyRead): Finger | undefined {
+    const placed = this.byPlace(whiteKey);
+    if (placed !== undefined && Math.abs(whiteKey - this.last) <= 1) return placed;
+    const before = this.held.get(midi);
+    return before !== undefined && bar - before.bar <= 1 ? before.finger : placed;
+  }
+
+  /** One finger to a white key from the last note played. */
+  byPlace(whiteKey: number): Finger | undefined {
+    return this.thumb === null ? undefined : fingerAt(this.hand, this.thumb, whiteKey);
+  }
+
+  play({ midi, whiteKey, bar }: KeyRead, finger: Finger): void {
+    const before = this.held.get(midi);
+    if (before !== undefined && before.finger !== finger) this.held.clear();
+    this.held.set(midi, { finger, bar });
+    this.last = whiteKey;
+    this.thumb = whiteKey - (this.hand === 'RH' ? 1 : -1) * (finger - 1);
+  }
+}
+
 /**
  * The finger each note is preferred on. The level's position (`preferred`) stands when it names every note, when it names
  * none (no table), and when the part is wider than five white keys. Else the five-key place that costs the hand least, and of two that cost

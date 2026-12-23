@@ -5,7 +5,7 @@
 import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
 import type { Finger, FingerHand } from './costs.ts';
 import { PPQ } from '../chart/time.ts';
-import { fingerAt, placedPreferences, type PlacedNote } from './place.ts';
+import { FingerReader, placedPreferences, type PlacedNote } from './place.ts';
 import { bestFingering, type FingerSlice } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
@@ -19,6 +19,8 @@ export interface ChartHand {
 
 const asFinger = (n: number | undefined): Finger | undefined => (n !== undefined && n >= 1 && n <= 5 ? (n as Finger) : undefined);
 
+type BarNote = PlacedNote & { bar: number };
+
 /** After a note this long the hand has time to be lifted and set down in a new place (a half note). AX-3 provisional. */
 const LONG_NOTE = 2 * PPQ;
 
@@ -26,7 +28,7 @@ const LONG_NOTE = 2 * PPQ;
  * Marks where the hand is set down anew: a written finger on a key not tied, at a phrase's first note or after a long note.
  * Such a hop is a teacher's choice (Twinkle's 4 on G, then 4 on F), not a fault.
  */
-function markSetDowns(chart: Chart, notes: PlacedNote[]): PlacedNote[] {
+function markSetDowns(chart: Chart, notes: BarNote[]): BarNote[] {
   const starts = chart.phrases.map((p) => chart.bars[p.startBar]!.startTick);
   const onsets = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
   const opens = new Set(starts.map((tick) => onsets.find((o) => o >= tick)));
@@ -39,20 +41,24 @@ function markSetDowns(chart: Chart, notes: PlacedNote[]): PlacedNote[] {
 }
 
 /**
- * How a student reads written numbers: from the last one, one finger to a white key. The finger so read is preferred over
+ * How a student reads the notes between written numbers (`FingerReader`). The finger so read is preferred over
  * the level's position on every note without a number, so a piece with few numbers is fingered as its author meant.
  */
-function readPreferences(hand: FingerHand, notes: readonly PlacedNote[], preferred: readonly (Finger | undefined)[]): (Finger | undefined)[] {
+function readPreferences(hand: FingerHand, notes: readonly BarNote[], preferred: readonly (Finger | undefined)[]): (Finger | undefined)[] {
   const read = [...preferred];
-  let thumb: number | null = null;
+  const reader = new FingerReader(hand);
   const onsets = new Map<number, number[]>();
   notes.forEach((n, i) => onsets.set(n.start, [...(onsets.get(n.start) ?? []), i]));
   for (const [, together] of [...onsets].sort(([a], [b]) => a - b)) {
     // a number anywhere in a chord places the hand for the whole chord
     const numbered = together.find((i) => notes[i]!.finger !== undefined);
-    if (numbered !== undefined) thumb = notes[numbered]!.whiteKey - (hand === 'RH' ? 1 : -1) * (notes[numbered]!.finger! - 1);
-    if (thumb === null) continue;
-    for (const i of together) read[i] = fingerAt(hand, thumb, notes[i]!.whiteKey) ?? preferred[i];
+    if (numbered !== undefined) reader.play(notes[numbered]!, notes[numbered]!.finger!);
+    const fingers = together.map((i) => notes[i]!.finger ?? (numbered === undefined ? reader.read(notes[i]!) : reader.byPlace(notes[i]!.whiteKey)));
+    together.forEach((i, k) => {
+      if (fingers[k] === undefined) return;
+      read[i] = fingers[k];
+      reader.play(notes[i]!, fingers[k]);
+    });
   }
   return read;
 }
@@ -68,7 +74,7 @@ export function chartHands(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
     const table = level?.fingerings[hand];
     const placed = markSetDowns(chart, notes.map((i) => {
       const n = chart.notes[i]!;
-      return { midi: n.midi, whiteKey: diatonicIndex(n.spelling), start: n.tick, end: n.tick + n.dur, finger: asFinger(n.finger), tieNext: n.tieNext, preferred: asFinger(table?.[noteName(n.spelling)]) };
+      return { midi: n.midi, whiteKey: diatonicIndex(n.spelling), bar: n.bar, start: n.tick, end: n.tick + n.dur, finger: asFinger(n.finger), tieNext: n.tieNext, preferred: asFinger(table?.[noteName(n.spelling)]) };
     }));
     const own = placedPreferences(hand, placed);
     const preferred = read ? readPreferences(hand, placed, own) : own;

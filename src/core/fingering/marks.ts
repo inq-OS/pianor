@@ -1,13 +1,13 @@
 /**
  * Which finger numbers to write (ft_1_30 rule 6): as few as tell the whole fingering, so the student reads the notes and
- * not the numbers. The reader's rule is one finger to a white key from the last number read; a number is written where that
+ * not the numbers. The rule a student reads by is `FingerReader` (`place.ts`); a number is written where that
  * rule would give another finger, on the first note of the hand, and on the first note of each phrase (the hand is set down
  * there again, and practice often starts there). Pure.
  */
 import { diatonicIndex, type Chart, type LevelDefinition } from '../chart/index.ts';
 import { chartHands, type ChartHand } from './chart.ts';
 import type { Finger } from './costs.ts';
-import { fingerAt } from './place.ts';
+import { FingerReader } from './place.ts';
 import { bestFingering } from './search.ts';
 
 export interface FingerPlan {
@@ -32,17 +32,16 @@ export function planFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingeri
     const best = bestFingering(h.hand, slices);
     const notes = slicedNotes(h);
     const opens = new Set(phraseStarts.map((tick) => slices.findIndex((s) => s.start >= tick && !s.tied?.every(Boolean))));
-    let thumb: number | null = null;
+    const reader = new FingerReader(h.hand);
     best.fingers.forEach((fingers, s) => {
-      if (fingers === null) {
-        thumb = null;
-        return;
-      }
-      const keys = notes[s]!.map((n) => diatonicIndex(chart.notes[n]!.spelling));
-      fingers.forEach((f, k) => plan.fingers.set(notes[s]![k]!, f));
-      const read = thumb !== null && fingers.every((f, k) => fingerAt(h.hand, thumb!, keys[k]!) === f);
+      if (fingers === null) return;
+      const keys = notes[s]!.map((n) => ({ midi: chart.notes[n]!.midi, whiteKey: diatonicIndex(chart.notes[n]!.spelling), bar: chart.notes[n]!.bar }));
+      const read = fingers.every((f, k) => reader.read(keys[k]!) === f);
       if (!read || opens.has(s)) notes[s]!.forEach((n) => plan.marks.add(n));
-      if (!read) thumb = keys[0]! - (h.hand === 'RH' ? 1 : -1) * (fingers[0]! - 1);
+      fingers.forEach((f, k) => {
+        plan.fingers.set(notes[s]![k]!, f);
+        reader.play(keys[k]!, f);
+      });
     });
   }
   return plan;
