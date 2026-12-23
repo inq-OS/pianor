@@ -11,6 +11,8 @@ import { F, of } from './plazaInks.ts';
 type Put = (x: number, y: number, c: number) => void;
 type Knot = readonly [number, number, number];
 
+/** How wide and how tall the tree is drawn against the numbers below: low and broad, so it stays small beside the houses. */
+const BROAD = 0.84, TALL = 0.74;
 /** The trunk and its limbs, each told by knots of place and thickness; the first is the trunk. */
 const LIMBS: readonly (readonly Knot[])[] = [
   [[-5, 1, 9], [-1, -3, 7.6], [4, -6, 7], [8, -10, 6.4], [10, -14, 5]],
@@ -37,7 +39,8 @@ function limb(put: Put, x: number, y: number, knots: readonly Knot[], n: number)
   }
 }
 
-function plate(put: Put, x: number, y: number, [cx, cy, half, over, under]: (typeof PLATES)[number], n: number): void {
+function plate(put: Put, x: number, y: number, at: (typeof PLATES)[number], n: number): void {
+  const cx = Math.round(at[0] * BROAD), cy = at[1] * TALL, half = Math.round(at[2] * BROAD), over = at[3] * 0.84, under = at[4] * 0.8;
   for (let dx = -half; dx <= half; dx++) {
     const px = cx + dx, body = Math.max(0, 1 - (dx / half) ** 2) ** 0.5, sag = 2.4 * (dx / half) ** 2;
     const top = Math.round(cy + sag - over * body * (0.8 + 0.4 * noise2(px / 4, n, 452))), low = Math.round(cy + sag + under * body * 0.8 + 3.4 * hash2(Math.floor(px / 2), n, 453) * body);
@@ -51,9 +54,9 @@ function plate(put: Put, x: number, y: number, [cx, cy, half, over, under]: (typ
 /** `land` says where its shade can fall. */
 export function paintShoreTree(put: Put, x: number, y: number, land: (x: number, y: number) => boolean): void {
   // the foot's shade on the turf
-  for (let dx = -14; dx < 34; dx++) for (let dy = 0; dy < 4; dy++) if (Math.hypot((dx - 9) / 23, (dy - 1) / 2.4) + 0.4 * (noise2(dx / 3, dy, 455) - 0.5) < 0.9 && land(x + dx, y + dy)) put(x + dx, y + dy, of(F.bush, 0.24));
+  for (let dx = -14; dx < 34; dx++) for (let dy = 0; dy < 4; dy++) if (Math.hypot((dx - 8) / 19, (dy - 1) / 2.4) + 0.4 * (noise2(dx / 3, dy, 455) - 0.5) < 0.9 && land(x + dx, y + dy)) put(x + dx, y + dy, of(F.bush, 0.24));
   plate(put, x, y, PLATES[0], 0);
   plate(put, x, y, PLATES[1], 1);
-  LIMBS.forEach((q, n) => limb(put, x, y, q, n));
+  LIMBS.forEach((q, n) => limb(put, x, y, q.map(([kx, ky, w]) => [kx * BROAD, ky * TALL, w * 0.84] as const), n));
   for (const n of [2, 3, 4] as const) plate(put, x, y, PLATES[n], n);
 }
