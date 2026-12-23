@@ -31,7 +31,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Characters and challenges | 54 |
 | Home and family | 59 |
 | Pieces to play | 61 |
-| Theory and ear | 61 |
+| Theory and ear | 63 |
 | The teacher and the curriculum | 65 |
 | Screens and controls | 72 |
 | Learning a new piece | 74 |

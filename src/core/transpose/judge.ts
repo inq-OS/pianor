@@ -5,6 +5,7 @@
  */
 import type { Chart, ChartNote } from '../chart';
 import { isBlackKey, pitchClass, spellingToMidi } from '../chart/pitch.ts';
+import { firstAsked, type TransposeRound } from './round.ts';
 
 /**
  * - `sign`: the right letter without its sharp or flat (or with one it does not have);
@@ -28,6 +29,28 @@ export function moveMiss(written: Chart, moved: Chart, index: number, played: nu
   if (went === 0) return 'too-near';
   if (Math.sign(asked) !== Math.sign(went)) return 'direction';
   return Math.abs(went) > Math.abs(asked) ? 'too-far' : 'too-near';
+}
+
+/** What a wrong key missed, and the right key it is told from: the way to go is from the one to the other. */
+export interface Missed {
+  readonly miss: MoveMiss;
+  readonly right: number;
+}
+
+/** What the key `played` missed for note `index`, or, while the start is open, for the nearest key that would start the tune; `null` for a right key. */
+export function missedIn(round: TransposeRound, index: number, played: number): Missed | null {
+  const { written, moved, starts } = round;
+  // one start alone is a note like any other
+  if (starts.length < 2) {
+    const miss = moveMiss(written, moved, index, played);
+    return miss && { miss, right: moved.notes[index]!.midi };
+  }
+  const open = firstAsked(round).flatMap((i) => starts.map((s) => ({ own: written.notes[i]!.midi, right: s.moved.notes[i]!.midi })));
+  const { own, right } = open.reduce((a, b) => (Math.abs(b.right - played) < Math.abs(a.right - played) ? b : a));
+  if (played === right) return null;
+  if (played === own) return { miss: 'old-place', right };
+  const asked = right - own, went = played - own;
+  return { miss: Math.sign(asked) !== Math.sign(went) ? 'direction' : Math.abs(went) > Math.abs(asked) ? 'too-far' : 'too-near', right };
 }
 
 /** The awaited letter with its sharp or flat left out, or a white key's letter with one it does not have (a black key the tune has is another note of it). */
