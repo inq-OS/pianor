@@ -44,8 +44,8 @@ const LEVEL = 2.2, MID: Flat = [12, -22.5], WIDE = 10.8, DEEP = 8.6;
 /** The road in from the warden's house, its near end (the hills' painter winds the rest of it, `hills`), and the path to the pier round the boat shed. */
 const ROAD: readonly Flat[] = [[1.5, -18.5], [-2.5, -13.6], [-8.6, -9.2], [-17, -6]];
 /** The small path to the red shed's doors, and the cobbled lane that goes in between the side building and the cinema. */
-const DOORS: readonly Flat[] = [[-4.6, -22.8], [-1.5, -22.4], [2.4, -22.4]], LANE: readonly Flat[] = [[13, -17], [15.6, -14], [18.4, -11.6], [21, -9], [23, -4]];
-const PIER: readonly Flat[] = [[14.5, -30.5], [11.2, -35], [10.6, -41], [14, -46.5], [22, -49.5], [30, -51], [36.8, -54]];
+const DOORS: readonly Flat[] = [[-4.6, -22.8], [-1.5, -22.4], [2.4, -22.4]], LANE: readonly Flat[] = [[14, -17], [16.8, -14], [19, -11.6], [21, -9], [23, -4]];
+const PIER: readonly Flat[] = [[12.6, -29.8], [10.9, -34.6], [10.6, -41], [14, -46.5], [22, -49.5], [30, -51], [36.8, -54]];
 
 /** How far out a place of the plaza lies: 0 in its middle, 1 on its rim, which is an egg and no circle. */
 const out = (x: number, z: number): number => {
@@ -171,7 +171,7 @@ const BED = 2.6, KERB = 0.5, FOOT: V3 = [MID[0], LEVEL, MID[1]];
 const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
 
 /** The markers round the rim: square stone posts with a cap and a ball on top, after the 1991 game's harbour town; two stand at each way in. There are eight, like the notes of a scale, each clear of the houses and the picture's edge, for a game to be played on them. Told by their turn round the plaza. */
-const MARKERS: readonly number[] = [69, 108, 137, 166, 196, 224, 272, 312].map((a) => a * DEG);
+const MARKERS: readonly number[] = [79, 113, 139, 166, 196, 224, 293, 327].map((a) => a * DEG);
 /** One of them, `n` its number: each leans its own little way. */
 function marker(b: Build, a: number, n: number): void {
   const [x, z] = rim(a, 1.03), h = (k: number): number => hash2(n, k, 301), turn = 0.5 + 0.5 * h(1), tall = 1.12 + 0.1 * h(2), lean: V3 = [0.12 * (h(3) - 0.5), 0, 0.12 * (h(4) - 0.5)];
@@ -379,7 +379,7 @@ const pale = (gx: number, gz: number, dark: boolean): number => {
   const worn = smooth(4.2, 1.2, Math.min(off(WALK, gx, gz), 9)), mottle = Math.round((fbm(gx / 2.6, gz / 2.2, 2, 351) - 0.5) * 5) / 2;
   return dark ? 0.26 + 0.05 * mottle + 0.03 * worn : 0.8 + 0.06 * mottle + 0.1 * worn;
 };
-const WALK: readonly Flat[] = [[1.5, -18.5], [6, -19.2], [8.4, -24.6], [11.5, -27], [14.5, -30.5]];
+const WALK: readonly Flat[] = [[1.5, -18.5], [6, -19.2], [8.4, -24.6], [11.5, -27], [12.6, -29.8]];
 
 /**
  * The plaza: worn cobbles in rings round the bed. They show in drifts, so here the ground is busy with stones and
