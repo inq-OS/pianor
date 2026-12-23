@@ -15,6 +15,7 @@ import { docksPalette, docksRuns, paintDocks } from '../../src/game/ui/pixel/ker
 import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pixel/keri/lanternPicture.ts';
 import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
+import { deepPalette, deepRuns, paintDeep } from '../../src/game/ui/pixel/keri/deepPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
 import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
@@ -189,6 +190,10 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
+  'under-water'(phase) {
+    const picture = paintDeep(phase);
+    return { bitmap: picture.bitmap, palette: picture.palette, day: deepPalette('day'), runs: deepRuns(), kinds: SHARED_KINDS, apart: APART, shared: true, moving: [] };
+  },
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);
