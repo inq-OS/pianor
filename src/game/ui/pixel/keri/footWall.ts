@@ -1,7 +1,8 @@
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { brushed, F, of } from './footInks.ts';
-import { DOOR, FIELD_STONES, HOOPS, SUN, TOP, WINDOW } from './footSet.ts';
+import { bent, DOOR, FIELD_STONES, footView, HOOPS, reach, SUN, TOP, WINDOW } from './footSet.ts';
+import { seen } from '../paint/stage.ts';
 
 /**
  * The lighthouse's wall seen from its foot, as it stands since its repair: even courses of pale limestone, no two stones of
@@ -9,12 +10,27 @@ import { DOOR, FIELD_STONES, HOOPS, SUN, TOP, WINDOW } from './footSet.ts';
  * modelled: a stone is a dab of a warm or a cool tone, few joints are drawn, and the light steps from stone to stone.
  */
 
-/** The heights of the courses' joints: thin and thick by turns, and larger higher up, so that they are dabs of a brush and no pattern. */
+/** How many rows of the picture a metre of the wall takes at a height, straight before the viewer. */
+const rowsAt = (() => {
+  const view = footView(), row = (y: number): number => seen(view, bent([reach(y) * Math.cos(DOOR), y, reach(y) * Math.sin(DOOR)]))[1];
+  return (y: number): number => Math.max(12, (row(y) - row(y + 0.4)) / 0.4);
+})();
+/** The heights of the courses' joints: thin and thick by turns, and nearly as high on the picture under the lip as at the foot, so that no row thins to a line. */
 const COURSES: readonly number[] = (() => {
   const at = [0];
-  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) at.push(at[at.length - 1]! + (0.12 + 0.13 * hash2(i, 1, 611)) * (1 + 0.075 * at[at.length - 1]!));
+  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) { const y = at[at.length - 1]!; at.push(y + (17 + 13 * hash2(i, 1, 611)) * (1 - 0.2 * clamp01(y / TOP)) / rowsAt(Math.min(y, TOP - 1))); }
   return at;
 })();
+/** A course's stones grow longer as it stands higher, by the same rule. */
+const LONG: readonly number[] = COURSES.map((y) => rowsAt(0.5) / rowsAt(Math.min(y, TOP - 1)));
+
+/**
+ * The stones as a hand draws them on a round wall: they keep nearly their width to its very edge and their rows bend less than
+ * the hoops do, where a true wall's would crowd into slivers. Gives a place's turn and height on the stones' own sheet.
+ */
+const AWAY = 1.735;
+export const sheetTurn = (turn: number): number => { const off = turn - DOOR; return DOOR + 0.2 * off + 0.8 * 0.735 * Math.sin(off) / (AWAY - Math.cos(off)); };
+const sheetHeight = (turn: number, y: number): number => (y < 1.75 ? y : 1.75 + (y - 1.75) * ((AWAY - 1) / (AWAY - Math.cos(turn - DOOR))) ** 0.45);
 
 /** The stone at a place: which one, its middle's turn, and how far the place is from its edges in metres. */
 interface Stone { id: number; row: number; turn: number; left: number; right: number; under: number; over: number }
@@ -23,12 +39,12 @@ function stoneAt(turn: number, height: number): Stone {
   const y = Math.max(0, height + 0.06 * (noise2(turn * 5, height * 0.7, 613) - 0.5) + 0.03 * (noise2(turn * 23, height * 2.4, 614) - 0.5));
   let row = 0;
   while (COURSES[row + 1]! < y) row++;
-  const low = COURSES[row]!, high = COURSES[row + 1]!, wide = (0.34 + 0.26 * hash2(row, 2, 615)) * (1 + 0.05 * low) / 8.2, shift = hash2(row, 3, 615) * 7, along = turn / wide + shift, k = Math.floor(along);
+  const low = COURSES[row]!, high = COURSES[row + 1]!, wide = (0.4 + 0.3 * hash2(row, 2, 615)) * (0.45 + 0.55 * LONG[row]!) / 8.2, shift = hash2(row, 3, 615) * 7, along = turn / wide + shift, k = Math.floor(along);
   const joint = (i: number): number => i + 0.7 * (hash2(i, row, 616) - 0.5) + 0.12 * (hash2(i, row, 617) - 0.5) * ((y - low) / (high - low));
-  let id = along < joint(k) ? k - 1 : along > joint(k + 1) ? k + 1 : k, under = y - low, over = high - y;
+  let id = along < joint(k) ? k - 1 : along > joint(k + 1) ? k + 1 : k, under = row ? y - low : 1, over = high - y;
   const a = joint(id), z = joint(id + 1), left = (along - a) * wide * 8.2, right = (z - along) * wide * 8.2, middle = ((a + z) / 2 - shift) * wide;
   // here and there two thin stones fill the place of one
-  if (hash2(id, row, 618) > 0.8) {
+  if (hash2(id, row, 618) > 0.86 && high - low > 24 / rowsAt(low)) {
     const half = (high - low) * (0.4 + 0.2 * hash2(id, row, 619));
     if (under < half) over = half - under; else { under -= half; id += 5000; }
   }
@@ -60,10 +76,14 @@ function windowTone({ turn, y, cast }: WallSpot): number | null {
   return of(F.sky, 0.12 + 0.5 * v + (x > 0.5 ? 0.1 : 0)); // the sky in the panes
 }
 
+/** How high a hoop hangs at a turn: it sags between its clamps. */
+const hoopAt = (hoop: number, turn: number): number => hoop + 0.11 * (noise2(turn * 4.2, hoop, 634) - 0.5);
 /** A hoop: a thin band of steel with a bright upper edge, joined here and there by a pair of clamps. */
 function hoopTone({ turn, y, tall }: WallSpot, lit: boolean): number | null {
   for (const [k, hoop] of HOOPS.entries()) {
-    const up = y - hoop, clamp = Math.abs((((turn + 0.09 * k) / 0.3) % 1) - 0.5) < 0.055, half = clamp ? 0.075 : 0.036;
+    const up = y - hoopAt(hoop, turn), clamp = Math.abs((((turn + 0.09 * k) / 0.3) % 1) - 0.5) < 0.055, half = clamp ? 0.075 : 0.026 + 0.03 * noise2(turn * 9, k, 632);
+    // out of the sun it is lost here and there
+    if (!lit && !clamp && noise2(turn * 6, k * 3, 633) > 0.52) continue;
     if (Math.abs(up) > Math.max(half, tall)) continue;
     if (clamp && Math.abs((((turn + 0.09 * k) / 0.3) % 1) - 0.5) < 0.012) return of(F.iron, 0.9);
     return of(F.iron, up > half - Math.max(0.028, tall) ? (lit ? 0.84 : 0.46) : lit ? 0.42 : 0.2);
@@ -71,7 +91,7 @@ function hoopTone({ turn, y, tall }: WallSpot, lit: boolean): number | null {
   return null;
 }
 /** The thin shade a hoop throws on the stones under it. */
-const underHoop = (y: number): boolean => HOOPS.some((h) => y < h && y > h - 0.1);
+const underHoop = (turn: number, y: number): boolean => HOOPS.some((h) => { const at = hoopAt(h, turn); return y < at && y > at - 0.1; });
 
 /** The row of rounded field stones, bedded in mortar: a stone's tone, or null for the mortar between them. */
 function fieldStone(turn: number, y: number, dark: boolean): number | null {
@@ -118,19 +138,22 @@ function weather(turn: number, y: number, own: number): number {
   return patch > 0.6 ? -0.13 : patch < 0.32 ? 0.08 : 0;
 }
 
+/** A joint's tone: a little paler than the stones it parts where the sun lies on them, or a thin shade; dark out of the sun. */
+const jointAt = (light: Light, own: number): number => (light === 'bright' ? (own > 0.5 ? 0.94 : 0.68) : light === 'middle' ? (own > 0.5 ? 0.72 : 0.46) : 0.12);
+
 export function wallTone(spot: WallSpot): number {
-  const { turn, y, wide, tall } = spot, k = brushAt(y), along = turn * 26 * k, up = y * 16 * k, s = stoneAt(turn, y), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
+  const { turn, y, wide, tall } = spot, k = brushAt(y), flat = sheetTurn(turn), along = flat * 26 * k, up = y * 16 * k, s = stoneAt(flat, sheetHeight(turn, y)), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
   // the light's border bends a little to the stones it crosses
-  const cast = spot.cast || underLip(turn, y, h(6)), light = lightAt(0.35 * s.turn + 0.65 * turn, y, cast), dark = light === 'dark' || light === 'glow';
+  const cast = spot.cast || underLip(turn, y, h(6)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast), dark = light === 'dark' || light === 'glow';
   const other = windowTone({ ...spot, cast }) ?? hoopTone(spot, !dark);
   if (other !== null) return other;
   // a stone is of one colour, and nearly all of them of one family
-  const { tone, stray, run: body, cool } = LIGHTS[light], run = h(4) < cool ? F.slate : body;
+  const { tone, stray, run: body, cool } = LIGHTS[light], run = dark && h(4) < cool ? F.slate : body;
   if (y > FIELD_STONES.from && y < FIELD_STONES.to) return fieldStone(turn, y, dark) ?? of(body, clamp01(tone - 0.06));
-  let t = tone + weather(turn, y, h(11)) + stray * (h(2) - 0.5) - (run === F.slate ? (dark ? 0.06 : 0.14) : 0) - (underHoop(y) ? 0.16 : 0) - 0.16 * smoothstep(0.6, 0.05, y + 0.4 * (noise2(turn * 20, y * 3, 628) - 0.5));
-  // joints: only some are drawn; elsewhere the stones' own tones part them
+  let t = tone + weather(turn, y, h(11)) + stray * (h(2) - 0.5) - (h(4) < cool ? (dark ? 0.08 : 0.07) : 0) - (underHoop(turn, y) ? 0.16 : 0) - 0.16 * smoothstep(0.6, 0.05, y + 0.4 * (noise2(turn * 20, y * 3, 628) - 0.5));
+  // joints: paler mortar in the light, and only some are drawn; elsewhere the stones' own tones part them
   const drawn = fbm(turn * 9 * k, y * 1.5, 2, 646), thick = (0.008 + 0.02 * noise2(turn * 34 * k, y * 6 * k, 647)) / k;
-  if ((drawn > 0.46 && s.under < Math.max(thick, tall * 0.52)) || (drawn > 0.52 && s.left < Math.max(thick, wide * 0.52))) return of(dark ? F.dusky : F.crag, light === 'bright' ? 0.62 : light === 'middle' ? 0.38 : 0.06);
+  if ((drawn > 0.46 && s.under < Math.max(thick, tall * 0.52)) || (drawn > 0.52 && s.left < Math.max(thick, wide * 0.52))) return of(dark ? F.dusky : F.crag, jointAt(light, h(12)));
   // a dab of light on a stone's shoulder, a dab of shade at its foot, never on every stone
   const rag = 0.03 * (noise2(turn * 60 * k, y * 8 * k, 645) - 0.5) / k;
   if (h(7) > 0.4 && s.over + rag < 0.04 / k && noise2(along, y * 3, 648) > 0.4) t += dark ? 0.09 : 0.14;
@@ -141,19 +164,18 @@ export function wallTone(spot: WallSpot): number {
 }
 
 /** The iron lip on the wall's top, in curved plates: its underside. */
-const LIP_PLATE = 0.17;
+const LIP_PLATE = 0.46;
 export function underTone(turn: number, y: number): number {
-  const at = turn / LIP_PLATE + 0.1 * hash2(Math.floor(turn / LIP_PLATE), 9, 641), over = at - Math.floor(at);
-  if (over < 0.03) return of(F.iron, 0);
+  const at = turn / LIP_PLATE + 0.26 * Math.sin(turn * 5.3), over = at - Math.floor(at);
+  if (over < 0.013) return of(F.iron, 0);
   // the pale wall throws some light up on it, in strokes
-  return of(F.iron, brushed(0.1 + 0.2 * smoothstep(15.5, 15.38, y) + 0.12 * (hash2(Math.floor(at), 1, 641) - 0.3), turn * 12, y * 3, 642, 12, 1));
+  return of(F.iron, brushed(0.1 + 0.12 * (hash2(Math.floor(at), 1, 641) - 0.3), turn * 12, y * 3, 642, 12, 1));
 }
 /** Its face, which the sun reaches: a lap and two bolts where plates meet, a worn pale upper edge that comes and goes. */
 export function rimTone(turn: number, y: number): number {
-  const at = turn / LIP_PLATE + 0.1 * hash2(Math.floor(turn / LIP_PLATE), 9, 641), over = at - Math.floor(at), sun = sunOn(turn) + 0.7 * (noise2(turn * 14, y * 5, 645) - 0.5);
-  if (over < 0.03) return of(F.iron, 0.04);
+  const at = turn / LIP_PLATE + 0.26 * Math.sin(turn * 5.3), over = at - Math.floor(at), sun = sunOn(turn) + 0.7 * (noise2(turn * 14, y * 5, 645) - 0.5);
+  if (over < 0.013) return of(F.iron, 0.04);
   if (y > 15.89 && y < 15.93) return of(F.iron, 0.04); // the plate's own shade
-  if (y > 15.93) return of(F.iron, sun > 0.42 ? 1 : sun > 0.05 ? 0.7 : 0.36);
-  if (over < 0.1 && y > 15.78 && y < 15.87) return of(F.iron, sun > 0.1 ? 0.8 : 0.42);
-  return of(F.iron, brushed((sun > 0.5 ? 0.62 : sun > 0.1 ? 0.42 : 0.2) + 0.14 * (hash2(Math.floor(at), 3, 643) - 0.5), turn * 22, y * 10, 644, 8, 2));
+  if (y > 15.93) return of(F.iron, turn > DOOR + 0.42 && noise2(turn * 7, 1, 646) > 0.4 ? 0.95 : sun > 0.2 ? 0.46 : 0.3);
+  return of(F.iron, brushed((sun > 0.45 ? 0.36 : 0.18) + 0.14 * (hash2(Math.floor(at), 3, 643) - 0.5), turn * 22, y * 10, 644, 8, 2));
 }

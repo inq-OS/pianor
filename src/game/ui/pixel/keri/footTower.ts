@@ -41,11 +41,12 @@ export function layTower(b: Build): void {
     b.pole([at(a, 1.33, BRACKET - 0.05), at(a, 1.33, FLOOR)], () => 0.055, MADE.iron, part, 6);
     b.pole(Array.from({ length: 11 }, (_, k) => at(a, 1.56 + 0.13 * Math.cos((k / 10) * Math.PI * 2), 4.9 + 0.13 * Math.sin((k / 10) * Math.PI * 2))), () => 0.042, MADE.iron, part, 5, false);
   }
-  rail(b, 2.08, IRON_FROM + FLOOR + 0.2, 0.95, 44, 7, 0.022);
+  rail(b, 2.08, IRON_FROM + FLOOR + 0.2, 0.95, 32, 7, 0.028);
   lathe(b, up([[1.3, FLOOR + 0.2], [1.3, WATCH - 0.1], [1.42, WATCH - 0.04], [1.42, WATCH + 0.06], [1.1, WATCH + 0.08]]), MADE.iron, PART.watch);
   // the lamp room's railing: four hoops that swell outward, on a few stays
-  for (const [r, y] of [[1.46, 0.16], [1.58, 0.42], [1.62, 0.7], [1.6, 0.98]] as const) b.pole(Array.from({ length: 81 }, (_, i) => at((i / 80) * Math.PI * 2, r, WATCH + y)), () => 0.02, MADE.rail, PART.ring, 5, false);
-  for (let i = 0; i < 12; i++) { const a = (i + 0.3) * 30 * DEG; b.pole([at(a, 1.38, WATCH), at(a, 1.58, WATCH + 0.42), at(a, 1.6, WATCH + 0.98)], () => 0.02, MADE.rail, PART.ring, 5); }
+  for (const [r, y] of [[1.5, 0.22], [1.61, 0.52], [1.6, 0.98]] as const) b.pole(Array.from({ length: 49 }, (_, i) => at(DOOR + (i / 24 - 1) * 1.62, r, WATCH + y + (y > 0.5 && y < 0.6 ? 0.1 * Math.sin(i / 9 + 2.4) : 0.025 * Math.sin(i / 7 + y * 9)))), () => 0.032, MADE.rail, PART.ring, 5, false);
+  for (let i = 0; i < 12; i++) { const a = (i + 0.3 + 0.3 * (hash2(i, 5, 695) - 0.5)) * 30 * DEG; if (Math.cos(a - DOOR) < 0) continue; b.pole([at(a, 1.38, WATCH), at(a, 1.58, WATCH + 0.42), at(a, 1.6, WATCH + 0.98)], () => 0.025, MADE.rail, PART.ring, 5); }
+  for (const a of [DOOR - 1.6, DOOR + 1.6]) b.pole([at(a, 1.4, WATCH), at(a, 1.6, WATCH + 0.5), at(a, 1.6, WATCH + 0.98)], () => 0.025, MADE.rail, PART.ring, 5);
   // the lamp room, the eave over it, the ribbed dome, the vent
   sided(b, [[1.16, GLASS - 0.06], [1.16, EAVE]], MADE.glass, 11);
   for (let i = 0; i < PANES; i++) { const a = FIRST + i * PANE; b.pole([at(a, 1.18, GLASS - 0.06), at(a, 1.18, EAVE)], () => 0.038, MADE.iron, PART.mullion + i, 6); }
@@ -59,10 +60,10 @@ export function layTower(b: Build): void {
 /** What hangs on the tower and stands by it: the bell on its arm, the daymark's lattice, two signal lamps on a post. */
 function hung(b: Build): void {
   const f = mul(TO_TOWER, -1), left: V3 = [-TO_TOWER[2], 0, TO_TOWER[0]], to = (out: number, y: number, near = 0.6): V3 => add(mul(left, out), add(mul(f, near), [0, IRON_FROM + y, 0]));
-  b.pole([to(0.9, 2.12), to(1.95, 2.12)], () => 0.05, MADE.iron, PART.arm, 6);
-  b.pole([to(1.24, 2.5), to(1.74, 2.14)], () => 0.028, MADE.iron, PART.arm + 1, 6);
-  b.pole([2.1, 1.94, 1.82, 1.7, 1.56, 1.42, 1.32].map((y) => to(1.72, y)), (t) => [0.05, 0.1, 0.2, 0.23, 0.26, 0.31, 0.4][Math.round(t * 6)]!, MADE.lamp, PART.arm + 2, 14);
-  b.pole([to(1.72, 1.4), to(1.72, 1.2)], () => 0.06, MADE.lamp, PART.arm + 3, 8);
+  b.pole([to(0.9, 2.2), to(1.4, 2.26), to(1.86, 2.2), to(2.12, 2.02)], (t) => 0.065 - 0.02 * t, MADE.iron, PART.arm, 6);
+  b.pole([to(1.22, 2.66), to(1.84, 2.22)], () => 0.028, MADE.iron, PART.arm + 1, 6);
+  b.pole([2.2, 2.04, 1.88, 1.68, 1.46, 1.24, 1.1].map((y, i) => to(1.88 + 0.012 * i, y)), (t) => [0.07, 0.15, 0.27, 0.31, 0.35, 0.42, 0.54][Math.round(t * 6)]!, MADE.lamp, PART.arm + 2, 14);
+  b.pole([to(1.96, 1.2), to(1.97, 0.94)], () => 0.08, MADE.lamp, PART.arm + 3, 8);
   const mark = (out: number, y: number): V3 => to(-1.52 - out, y, 0.2 - 0.5 * out);
   for (const out of [0, 0.42]) b.pole([mark(out, -0.25 - 0.5 * out), mark(out, 2.75 + 0.3 * out)], () => 0.035, MADE.iron, PART.lattice, 6);
   for (let k = 0; k < 7; k++) {
@@ -71,15 +72,17 @@ function hung(b: Build): void {
     b.pole([mark(0, y + 0.39), mark(0.42, y + 0.05)], () => 0.024, MADE.iron, PART.lattice + 1, 5);
   }
   for (const y of [0.8, 2.2]) b.pole([to(-1.2, y, 0.2), mark(0, y)], () => 0.03, MADE.iron, PART.lattice + 2, 5);
-  b.pole([to(2.35, -0.2, 0.9), to(2.35, 1.5, 0.9)], () => 0.05, MADE.iron, PART.lamps, 6);
-  b.pole([to(1.3, 1.05, 0.9), to(2.35, 0.95, 0.9)], () => 0.03, MADE.iron, PART.lamps, 6);
-  for (const y of [0.62, 1.38]) b.pole([to(2.4, y, 0.8), to(2.54, y, 1.05), to(2.6, y, 1.16)], (t) => (t > 0.6 ? 0.17 : 0.13), MADE.iron, PART.lamps + 1, 10);
+  // the two lamps look different ways, one up and one down
+  b.pole([to(2.95, -0.7, 0.9), to(2.9, 0.4, 0.9), to(3.02, 0.92, 0.9)], () => 0.05, MADE.iron, PART.lamps, 6);
+  b.pole([to(1.3, 0.42, 0.9), to(2.9, 0.34, 0.9)], () => 0.03, MADE.iron, PART.lamps, 6);
+  b.pole([to(2.94, 0.88, 0.8), to(3.18, 1.02, 1.05), to(3.27, 1.07, 1.16)], (t) => (t > 0.6 ? 0.21 : 0.14), MADE.iron, PART.lamps + 1, 10);
+  b.pole([to(2.94, 0.34, 0.8), to(3.12, 0.16, 1.05), to(3.18, 0.1, 1.16)], (t) => (t > 0.6 ? 0.16 : 0.11), MADE.iron, PART.lamps + 1, 10);
 }
 
 /** The light on a round red part, `a` from -1 at its left edge to 1 at its right: flat tones with one drawn border between each two. */
 function redAt(turn: number, y: number, wide: number): number {
   const a = (turn - DOOR) / wide + 0.07 * Math.sin(y * 1.7 + 0.6) + 0.1 * (noise2(turn * 4, y * 1.6, 692) - 0.5) + 0.07 * (noise2(turn * 24, y * 1.5, 693) - 0.5);
-  return a < -0.95 ? 0.32 : a < -0.36 ? 0.14 : a < 0.12 ? 0.36 : a < 0.7 ? 0.62 : 0.4;
+  return a < -0.34 ? 0.14 : a < 0.14 ? 0.36 : 0.61;
 }
 
 /** Two rows of rivets beside a lap at `d` metres from it, `along` metres along it: 0 none, 1 a head, -1 the lap itself. */
@@ -95,7 +98,7 @@ function columnTone(turn: number, y: number): number {
   const ring = [1.2, 2.45, 3.62].reduce((best, r) => (Math.abs(y - r) < Math.abs(best) ? y - r : best), 9), row = y < 1.2 ? 0 : y < 2.45 ? 1 : y < 3.62 ? 2 : 3;
   const seam = ((((a + 0.35 * (row & 1)) / 0.7) % 1) + 1.5) % 1 - 0.5, lap = lapAt(ring, a * 1.3) || (Math.abs(seam) < 0.015 ? -1 : seam > 0 ? lapAt(seam * 0.91, y) : 0);
   if (lap < 0) return of(F.paint, clamp01(base - 0.16));
-  if (lap > 0 && base > 0.3) return of(F.paint, clamp01(base + 0.13));
+  if (lap > 0 && base > 0.3 && (Math.abs(ring) < 0.1 || (row & 1))) return of(F.paint, clamp01(base + 0.13));
   // each plate a shade of its own
   return of(F.paint, clamp01(base + 0.05 * (hash2(Math.floor((a + 0.35 * (row & 1)) / 0.7 + 0.5), row, 696) - 0.5)));
 }

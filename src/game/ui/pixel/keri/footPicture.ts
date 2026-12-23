@@ -9,7 +9,7 @@ import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
 import { layTower, paneTone, towerTone } from './footTower.ts';
-import { rimTone, underTone, wallTone } from './footWall.ts';
+import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
 
 /**
  * At the lighthouse's iron doors (`docs/keri.md`, section 5): the student stands at the tower's foot, where its wall covers
@@ -24,7 +24,7 @@ export const FOOT_HORIZON = 1129;
 
 /** The clouds behind the tower, each its own (art-direction rule 13), their heads to the left: the wind's way. */
 const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  { at: [-26, 206], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 1.35 } } },
+  { at: [-26, 206], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 0.55 } } },
   { at: [452, 300], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
   { at: [430, 96], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
   { at: [-30, 572], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
@@ -69,7 +69,7 @@ function castGround(p: V3): boolean {
   for (let t = 0.03; t < 0.5; t += 0.03) {
     const x = p[0] + SUN[0] * t, up = SUN[1] * t, z = p[2] + SUN[2] * t, turn = Math.atan2(z, x) - DOOR, out = Math.hypot(x, z) - reach(0);
     const step = Math.max(0, Math.ceil(3 - out / 0.2));
-    if (Math.abs(turn) * 8.4 < 0.83 + 0.12 * (3 - step) && up < 0.088 + 0.09 * (step - 1)) return true;
+    if (Math.abs(turn) * 8.4 < 0.8 + 0.12 * (3 - step) && up < 0.088 + 0.09 * (step - 1)) return true;
   }
   return false;
 }
@@ -88,16 +88,16 @@ function toneAt(stage: Stage, i: number, x: number): number {
   const made = stage.made[i]!, part = stage.part[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun = dot(n, SUN);
   const step = (j: number, k: number): number => (stage.made[j] === made ? Math.abs(stage.uv[j * 2 + k]! - stage.uv[i * 2 + k]!) : 0);
   switch (made) {
-    case MADE.wall: return wallTone({ turn: u, y: v, wide: Math.min(0.2, step(x > 320 ? i - 1 : i + 1, 0) * 8.2), tall: Math.min(0.2, step(i - FOOT_W, 1)), cast: castOn(u, v) });
+    case MADE.wall: return wallTone({ turn: u, y: v, wide: Math.min(0.2, Math.abs(sheetTurn(u + step(x > 320 ? i - 1 : i + 1, 0)) - sheetTurn(u)) * 8.2), tall: Math.min(0.2, step(i - FOOT_W, 1)), cast: castOn(u, v) });
     case MADE.under: return underTone(u, v);
     case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
     case MADE.iron: return towerTone(part, u, v, sun);
     case MADE.glass: return paneTone(u, v);
-    case MADE.lamp: return of(F.iron, sun > 0.45 ? 0.74 : sun > 0.1 ? 0.46 : 0.16);
+    case MADE.lamp: return of(F.iron, sun > 0.28 ? 0.62 : 0.2);
     case MADE.door: return doorTone(u, v);
     case MADE.jamb: case MADE.lintel: case MADE.side: case MADE.sill: return surround(made, part, u, v, sun);
-    case MADE.step: return stepTone(part, stage, i, n);
+    case MADE.step: return stepTone(part, u, v, n);
     default: return R.ink;
   }
 }
@@ -105,19 +105,17 @@ function surround(made: number, part: number, u: number, v: number, sun: number)
   if (made === MADE.sill) return of(F.crag, 0.92);
   if (made === MADE.side) return dressedTone(part, u * 3, v, 1, 0, sun < 0.3);
   const a = made === MADE.jamb ? Math.min(Math.abs(Math.abs(u) - 1), Math.abs(Math.abs(u) - jambWide((part - 110) >> 1, u < 0 ? -1 : 1))) * 1.64 : Math.min(...LINTEL.map((e) => Math.abs(u - e))) * 1.64;
-  const row = (v - 0.12) / 0.86, b = made === MADE.jamb ? Math.min(row - Math.floor(row), 1 - row + Math.floor(row)) * 0.86 : Math.min(Math.abs(v - 4.42), Math.abs(v - (part === 131 ? 5.78 : 5.45)));
+  const row = (v - 0.12) / 0.86, b = made === MADE.jamb ? Math.min(row - Math.floor(row), 1 - row + Math.floor(row)) * 0.86 : Math.min(Math.abs(v - 4.42), Math.abs(v - (part === 131 ? 5.78 : 5.42 + 0.06 * (part - 130))));
   return dressedTone(part, u, v, Math.min(a, b), sun, false);
 }
-function stepTone(part: number, stage: Stage, i: number, n: V3): number {
-  const x = stage.at[i * 3]!, z = stage.at[i * 3 + 2]!, turn = (Math.atan2(z, x) - DOOR) * 8.6, out = Math.hypot(x, z), up = stage.at[i * 3 + 1]! - 0.094 * (part - 140);
-  // each step is laid of three or four stones, their front edges broken by feet
-  const at = turn / 0.62 + part * 0.37 + 0.05 * (noise2(out * 20, part, 694) - 0.5), over = at - Math.floor(at), h = hash2(Math.floor(at), part, 694), rag = noise2(turn * 13, part * 5, 698);
-  const run = F.crag, joint = over < 0.03 + 0.03 * (rag - 0.4);
-  if (n[1] > 0.6) return joint ? of(F.crag, 0.6) : of(run, brushed(0.88 - 0.1 * (1 - Math.min(1, Math.abs(turn) * 2.2)) + 0.1 * (h - 0.5), turn * 9, out * 26, 693)); // trodden in the middle
-  if (dot(n, SUN) < 0.2) return of(F.dusky, brushed(0.24, turn * 9, up * 40, 693));
-  if (up < 0.012 + 0.012 * rag) return of(F.crag, 0.02);
-  if (joint) return of(F.crag, 0.3);
-  return of(run, brushed(up > 0.066 + 0.014 * rag && rag > 0.4 ? 0.74 : 0.42 + 0.16 * (h - 0.5), turn * 9, up * 40, 699));
+/** A step in two flat planes: a pale tread, trodden paler in the middle, and one dark front whose upper edge wavers. */
+function stepTone(part: number, u: number, v: number, n: V3): number {
+  const at = u / 0.7 + part * 0.41 + 0.06 * Math.sin(v * 3 + part), over = at - Math.floor(at), h = hash2(Math.floor(at), part, 694), rag = noise2(u * 11, part * 5, 698);
+  if (n[1] > 0.6) return over < 0.018 && v > 1.1 ? of(F.crag, 0.62) : of(F.crag, brushed((Math.abs(u) < 0.4 + 0.2 * rag ? 0.95 : 0.82) + 0.06 * (h - 0.5), u * 9, v * 5, 693, 9, 1.2));
+  if (dot(n, SUN) < 0.1) return of(F.dusky, 0.26);
+  if (v < 0.13 + 0.1 * rag) return of(F.dusky, 0.02);
+  if (v > 0.84 + 0.16 * rag) return of(F.crag, 0.9);
+  return over < 0.016 ? of(F.dusky, 0.2) : of(F.crag, brushed(0.42 + 0.14 * (h - 0.5), u * 7, v * 2, 699, 9, 1.4));
 }
 
 /** A dark line where one thing stands before another, in the nearer thing's darkest tone; broken toward the sun. */
@@ -128,8 +126,10 @@ function outline(stage: Stage, out: Uint8Array): void {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const j = i + dy * FOOT_W + dx;
       if (stage.part[j] === stage.part[i] || (made === MADE.step && stage.made[j] === MADE.step) || stage.made[j] === MADE.rail || stage.far[j]! < stage.far[i]!) continue;
+      // a dressed stone has its line on its shady side only
+      if (made >= MADE.jamb && made <= MADE.sill && made !== MADE.step && (dy < 0 || dx > 0)) continue;
       if ((dy < 0 || dx > 0) && noise2(x / 14, y / 14, 695) < 0.46) continue;
-      out[i] = made === MADE.iron ? F.paint[0]! : made === MADE.door ? F.iron[0]! : F.crag[1]!;
+      out[i] = made === MADE.iron ? F.paint[0]! : made === MADE.door ? F.iron[0]! : made >= MADE.jamb && made <= MADE.sill && made !== MADE.step ? of(F.dusky, 0.42) : F.crag[1]!;
       break;
     }
   }
@@ -201,6 +201,6 @@ export function paintFoot(phase: SkyPhase): FootPicture {
   outline(stage, out);
   tufts(out, view);
   nearPlants(out);
-  grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.26 });
+  grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.18 });
   return { bitmap, clouds, palette: footPalette(phase), stage };
 }
