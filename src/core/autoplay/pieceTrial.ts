@@ -113,7 +113,7 @@ export interface StageJourney {
 }
 
 /** A stage played run by run, a day's music a day from `fromDay`, until it is won, `days` days have gone or the learner's habits end it. */
-export function playDays(steps: number, fromDay: number, days: number, { seed, habits = {} }: Pick<PieceJourneyOptions, 'seed' | 'habits'>, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null } }): StageJourney {
+export function playDays(steps: number, fromDay: number, days: number, { seed, habits = {} }: Pick<PieceJourneyOptions, 'seed' | 'habits'>, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null; passed?: boolean } }): StageJourney {
   const { leastRun } = PIECE_TRIAL_RULES, { stepsADay = PIECE_TRIAL_RULES.stepsADay, leavesAfter = Infinity, givesUpAfter = Infinity } = habits;
   const runsAt = Array.from({ length: steps }, () => 0);
   let runs = 0, played = 0, lastDay = fromDay, leftInARow = 0;
@@ -128,17 +128,17 @@ export function playDays(steps: number, fromDay: number, days: number, { seed, h
         leftInARow = 0;
         break;
       }
-      const { reached, step } = stage.run(day + (SITTING_DAYS * today) / SITTING_STEPS, dayOf(day));
+      const { reached, step, passed } = stage.run(day + (SITTING_DAYS * today) / SITTING_STEPS, dayOf(day));
       if (step !== null) {
         runsAt[step]!++;
         // a recall check and a loop's laps are no try at the step
         tries = step === at ? tries + 1 : 1;
         at = step;
-        if (tries > leavesAfter) break;
       }
       runs++;
       played += reached;
       today += Math.max(leastRun, reached);
+      if (tries > leavesAfter && step !== null && !passed) break;
     }
   }
   return { wonOn: stage.won() ? lastDay - fromDay + 1 : null, runs, played, runsAt, lastDay };
@@ -170,7 +170,7 @@ export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, 
       if (noteLoop) {
         progress = afterMisses(piece, now, before, progress, keyOutcomes(piece, sliceChart(piece, now.firstBar, now.lastBar), now.firstBar, run.events));
       }
-      return { reached: run.reached, step };
+      return { reached: run.reached, step, passed: step !== null && progress.step > step };
     },
   });
   return { ...journey, progress };

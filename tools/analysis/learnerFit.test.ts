@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import numbersJson from '../../content/dev/learners.json';
 import { playsOn } from '../../src/core/autoplay/habits';
 import { Learner, LEARNER_THEORIES, loadLearnerNumbers, type LearnerNumbers, type LearnerTheory, type SkillKind } from '../../src/core/autoplay/learner';
+import { EMPTY_PRACTICE_LOG } from '../../src/core/progression/practiceLog';
+import { appendBarPlays } from '../../src/core/progression/recordBars';
 import { Random } from '../../src/core/random';
 import { emptyRecord, keepAnswers } from '../../src/core/trainer/practiceRecord';
 import { isPrivatePath, numbersFile } from './learnerFiles';
@@ -147,6 +149,11 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     const habits = habitsOf({ log: { bars }, dayOf })!;
     expect(Math.abs(habits.playShare - 0.4)).toBeLessThan(0.1);
     expect(Math.abs(habits.stepsADay - 350)).toBeLessThanOrEqual(50);
+    // every day through three pieces, far past the bars the save keeps of each: no day is lost with them
+    const long = Array.from({ length: 60 }, (_, day) => Array.from({ length: 50 }, (_, i) => ({ ...bars[0]!, at: at(day), pieceId: `piece ${Math.floor(day / 20)}`, bar: i % 8 }))).flat();
+    const kept = appendBarPlays(EMPTY_PRACTICE_LOG, long, dayOf);
+    expect(kept.bars.length).toBeLessThan(long.length);
+    expect(habitsOf({ log: kept, dayOf })).toEqual({ playShare: 1, stepsADay: 250 });
     // a week of play says nothing of habits
     expect(habitsOf({ log: { bars: bars.filter((bar) => bar.at < at(7)) }, dayOf })).toBeNull();
     expect(habitsOf({ log: { bars: [] }, dayOf })).toBeNull();

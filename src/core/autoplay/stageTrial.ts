@@ -40,7 +40,7 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
       const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
       const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn.bpm ?? []));
       progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
-      return { reached, step };
+      return { reached, step, passed: step !== null && progress.step > step };
     },
   });
   return { ...journey, progress };
