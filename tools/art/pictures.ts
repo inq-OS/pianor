@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON } from '../../src/core/layout/docksHut.ts';
 import { docksPlan } from '../../src/core/layout/docks.ts';
 import { lanternPlan } from '../../src/core/layout/lantern.ts';
 import { keriMapPlan } from '../../src/core/layout/keriMap.ts';
@@ -16,6 +17,11 @@ import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
+import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
+import { paintHutInside } from '../../src/game/ui/pixel/keri/hutInside.ts';
+import type { HutLayers } from '../../src/game/ui/pixel/keri/hutLayers.ts';
+import { paintHut } from '../../src/game/ui/pixel/keri/hutPicture.ts';
+import { hutPalette, hutRuns } from '../../src/game/ui/pixel/keri/hutScene.ts';
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
 import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
 import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
@@ -76,6 +82,22 @@ function laid(base: Bitmap, ...over: { bitmap: Bitmap; x: number; y: number }[])
   out.pixels.set(base.pixels);
   for (const o of over) blit(out, o.bitmap, o.x, o.y);
   return out;
+}
+
+/** The docks' hut, from the sea or from inside: its clouds stand where they are painted; `fire` is a moment of its live fire. */
+function hut(picture: HutLayers, horizon: number, fire: { bitmap: Bitmap; x: number; y: number }[]): ToolPicture {
+  return {
+    bitmap: laid(picture.frames[0]!, water(picture.water), ...picture.clouds, { bitmap: picture.fore.frames[0]!, x: picture.fore.x, y: picture.fore.y }, ...fire),
+    palette: picture.palette,
+    day: hutPalette('day'),
+    horizon,
+    clouds: picture.clouds.map((c) => c.bitmap),
+    runs: hutRuns(),
+    kinds: SHARED_KINDS,
+    apart: APART,
+    shared: true,
+    moving: [...picture.fore.frames, ...fire.map((f) => f.bitmap)],
+  };
 }
 
 export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
@@ -161,6 +183,12 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
       moving: [...picture.frames.slice(1), ...picture.fore.frames, ...picture.lamp.frames],
     };
   },
+  'docks-hut'(phase) {
+    const picture = paintHut(phase), box = hutFireBox(picture.fire), fire = createBitmap(box.w, box.h);
+    layHutFire(fire.pixels, box, picture.fire, phase, 4000);
+    return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
+  },
+  'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);

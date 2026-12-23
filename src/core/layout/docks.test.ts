@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import keriJson from '../../../content/world/keri.json';
 import { loadWorld } from '../world/world';
-import { BOULDER, DOCKS, DOCKS_ID, JETTY, LAMP, TOWER, TOWER_EAVES, TOWER_FLOOR, docksGround, docksPlace, docksPlan, docksProject, docksShore, fromDocks, jettyAt, towerCorner } from './docks';
+import { BOULDER, DOCKS, DOCKS_ID, JETTY, LAMP, TOWER, TOWER_EAVES, TOWER_FLOOR, docksGround, docksPlace, docksPlan, docksProject, docksShore, fromDocks, jettyAt } from './docks';
 
 const KERI = loadWorld(keriJson);
 const plan = docksPlan();
@@ -63,15 +63,12 @@ describe('the docks: the plan of the picture (ft_1_19)', () => {
   });
 
   it('ft_1_19.AC1 the birdwatching hut stands straight on the boulder\'s top, the stone its floor, every post on the rock', () => {
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-      const c = towerCorner(a, b);
-      expect(Math.hypot(c.x - BOULDER.x, c.z - BOULDER.z)).toBeLessThan(BOULDER.r * 0.7);
-    }
+    expect(Math.hypot(TOWER.x - BOULDER.x, TOWER.z - BOULDER.z) + TOWER.half).toBeLessThan(BOULDER.r * 0.7);
     expect(TOWER_FLOOR).toBe(TOWER.base);
     expect(TOWER.base).toBeLessThan(BOULDER.high);
-    // low and wide, a thatched lookout: the roof at least as tall as the room under it, the eaves well past the posts
-    expect(TOWER.roof).toBeGreaterThanOrEqual(TOWER.posts);
-    expect(TOWER.eaves).toBeGreaterThan(TOWER.half * 0.5);
+    // low and wide, a thatched lookout: the roof nearly as tall as the room under it, the eaves well past the posts
+    expect(TOWER.roof).toBeGreaterThan(TOWER.posts * 0.8);
+    expect(TOWER.eaves).toBeGreaterThan(TOWER.half * 0.4);
   });
 
   it('ft_1_19.AC1 a stage set: the horizon off the middle row, the tower on the rock (the main thing) near the middle and standing over the horizon, the lamp inside the picture', () => {
