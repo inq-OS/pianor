@@ -13,7 +13,7 @@ const RELEASE_MS = 60;
 /** Times this close are one: a bar line reached by adding bars and one reached by multiplying them differ in the last digits. */
 const SAME_MS = 0.01;
 
-export type Players = Readonly<Record<Guitar | 'piano' | 'bass', Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>>>;
+export type Players = Readonly<Record<Guitar | 'piano' | 'bass', Pick<PianoSound, 'loaded' | 'noteOn' | 'noteOff' | 'allNotesOff'>>>;
 
 const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
@@ -35,6 +35,8 @@ const barAt = ({ round, startAtMs, firstBar }: Laid, ms: number): number => firs
  * yet, so the beat never breaks.
  */
 export class BackingPlayer {
+  /** The guitar that could be heard last. */
+  private guitar: Guitar | null = null;
   private handle: unknown = null;
   private round: Round | null = null;
   /** The song time bar 0 of the round now playing began, or would have begun. */
@@ -170,8 +172,15 @@ export class BackingPlayer {
     }
   }
 
+  /** A guitar still being fetched leaves its notes to the one before it, so no chord falls silent. */
+  private playing(asked: keyof Players): keyof Players {
+    if (asked === 'piano' || asked === 'bass') return asked;
+    if (this.players[asked].loaded) this.guitar = asked;
+    return this.guitar ?? asked;
+  }
+
   private hand(instrument: keyof Players, note: LeadNote, base: number): void {
-    const player = this.players[instrument];
+    const player = this.players[this.playing(instrument)];
     player.noteOn(note.midi, note.velocity, base + note.startMs);
     player.noteOff(note.midi, base + note.endMs - Math.min(RELEASE_MS, (note.endMs - note.startMs) * 0.1));
   }

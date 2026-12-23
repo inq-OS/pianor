@@ -28,8 +28,18 @@ function fingers(shape: Shape): number {
   return 1 + pressed.filter((f) => f > lowest).length;
 }
 
-/** Every shape of the chord a hand can hold, on the lowest two strings or the third. */
-function shapesOf(chord: KeyedChord): Shape[] {
+/** The shapes found, by the chord's notes: looking for them takes about a millisecond, and a long form names a chord often. */
+const known = new Map<string, readonly Shape[]>();
+
+/** Every shape of the chord a hand can hold, its lowest note on one of the lowest two strings. */
+function shapesOf(chord: KeyedChord): readonly Shape[] {
+  const key = chord.tones.join();
+  const shapes = known.get(key) ?? findShapes(chord);
+  known.set(key, shapes);
+  return shapes;
+}
+
+function findShapes(chord: KeyedChord): Shape[] {
   const root = chord.tones[0]!;
   const fifth = pitchClass(root + 7);
   // the plain fifth is what the ear misses least

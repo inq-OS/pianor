@@ -298,7 +298,7 @@ describe('SamplerPiano loading only when asked (ft_0_07.AC4)', () => {
 describe('SamplerPiano with an instrument of several strokes (ft_1_81 rule 5)', () => {
   const recordings = {
     midis: [60], strokes: [50, 127], names: (midi: number, stroke: number) => [`${midi}-${'x'.repeat(stroke + 1)}`],
-    stopped: { names: (midi: number) => [`${midi}-stop`], gain: 0.5 },
+    stopped: { names: (midi: number) => [`${midi}-stop`, `${midi}-stop2`], gain: 0.5 },
   };
   /** Each recording is known by the length of its file's name. */
   const fetchFn = ((url: RequestInfo | URL) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(urlOf(url).length)) })) as unknown as typeof fetch;
@@ -323,6 +323,15 @@ describe('SamplerPiano with an instrument of several strokes (ft_1_81 rule 5)', 
     expect(played().at(-1)).toBe(idOf('60-stop'));
     expect(ctx.sources.at(-1)!.startedAt).toBeCloseTo(0.9);
     expect(ctx.gains.at(-1)!.gain.calls[0]!.args[0]).toBeCloseTo(velocityToGain(80) * 0.5);
+  });
+
+  it('ft_1_81.AC13 each stop takes the next recording of one, whatever the notes between', async () => {
+    const { sampler, played } = await guitar();
+    for (let i = 0; i < 3; i++) {
+      sampler.noteOn(60, 80);
+      sampler.noteOff(60);
+    }
+    expect(played().filter((_, i) => i % 2 === 1)).toEqual([idOf('60-stop'), idOf('60-stop2'), idOf('60-stop')]);
   });
 
   it('allNotesOff also calls off a stop that is set for later', async () => {

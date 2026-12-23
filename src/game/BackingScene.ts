@@ -230,7 +230,7 @@ export class BackingScene extends PixelScene {
   toggleTrade(): void {
     this.tradeOn = !this.tradeOn;
     this.newTrade();
-    this.hearNow();
+    this.player.change(this.round);
     this.redraw();
   }
 
@@ -275,20 +275,11 @@ export class BackingScene extends PixelScene {
   /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
   private show(track: BackingTrack, turn: number, jump: boolean): void {
     this.track = track;
+    void contextOf(this).audio.band.load(guitarOf(track));
     this.turn = Math.min(turn, track.form.length - 1);
     this.compose();
-    this.hearNow(jump ? this.firstBarOf(this.turn) : undefined);
+    this.player.change(this.round, jump ? this.firstBarOf(this.turn) : undefined);
     this.redraw();
-  }
-
-  /** The band takes over what is shown; a guitar still on its way is waited for, the one before playing on, so the chords never fall silent. */
-  private hearNow(to?: number): void {
-    const { band } = contextOf(this).audio;
-    const { round, player } = this;
-    const guitar = guitarOf(this.track);
-    const loading = band.load(guitar);
-    if (band.guitars[guitar].loaded || !this.playing) player.change(round, to);
-    else void loading.then(() => { if (this.round === round) player.change(round, to); });
   }
 
   private keep(book: BackingBook): Promise<boolean> {
@@ -426,7 +417,7 @@ export class BackingScene extends PixelScene {
   private toggleTune(): void {
     this.tuneOn = !this.tuneOn;
     this.compose();
-    this.hearNow();
+    this.player.change(this.round);
     this.redraw();
   }
 
@@ -511,7 +502,7 @@ export class BackingScene extends PixelScene {
     if (turn === this.turn) return;
     this.turn = turn;
     this.bar = 0;
-    this.hearNow(this.firstBarOf(turn));
+    this.player.change(this.round, this.firstBarOf(turn));
     this.redraw();
   }
 

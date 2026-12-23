@@ -96,6 +96,8 @@ export class SamplerPiano implements PianoSound {
   private samples = new Map<number, Recorded<Sample>>();
   /** How many times each recorded note has been struck, to go round its takes. */
   private readonly struck = new Map<number, number>();
+  /** The same for the sound of its string being stopped. */
+  private readonly hushed = new Map<number, number>();
   /** How many times each note has been asked for, to go round the recorded notes near it. */
   private readonly asked = new Map<number, number>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
@@ -144,14 +146,14 @@ export class SamplerPiano implements PianoSound {
     const strokes = this.samples.get(sampleMidi)!.strokes;
     const hardest = this.options.recordings?.strokes ?? [];
     const stroke = hardest.findIndex((v) => velocity <= v);
-    const voice = this.start(midi, sampleMidi, strokes[stroke < 0 ? strokes.length - 1 : stroke]!, velocityToGain(velocity), when, this.options.toneHz?.(velocity));
+    const takes = strokes[stroke < 0 ? strokes.length - 1 : stroke]!;
+    const voice = this.start(midi, sampleMidi, takes[nextTurn(this.struck, sampleMidi) % takes.length]!, velocityToGain(velocity), when, this.options.toneHz?.(velocity));
     this.voices.push({ ...voice, velocity, released: false, endsAt: Infinity });
   }
 
-  /** The next of `takes`, begun at `when`; its voice ends by itself when the recording does. */
-  private start(midi: number, sampleMidi: number, takes: readonly Sample[], loudness: number, when: number, toneHz?: number): Pick<Voice, 'midi' | 'source' | 'gain' | 'startsAt'> {
+  /** A recording begun at `when`; its voice ends by itself when the recording does. */
+  private start(midi: number, sampleMidi: number, sample: Sample, loudness: number, when: number, toneHz?: number): Pick<Voice, 'midi' | 'source' | 'gain' | 'startsAt'> {
     const source = this.context.createBufferSource();
-    const sample = takes[nextTurn(this.struck, sampleMidi) % takes.length]!;
     source.buffer = sample.buffer;
     source.playbackRate.value = playbackRate(midi, sampleMidi);
     const gain = this.context.createGain();
@@ -188,7 +190,8 @@ export class SamplerPiano implements PianoSound {
     const { stopped } = this.options.recordings ?? {};
     const sampleMidi = this.pickSample(voice.midi);
     if (!stopped || sampleMidi === null) return;
-    const sound = this.start(voice.midi, sampleMidi, this.samples.get(sampleMidi)!.stopped, velocityToGain(voice.velocity) * stopped.gain, when);
+    const takes = this.samples.get(sampleMidi)!.stopped;
+    const sound = this.start(voice.midi, sampleMidi, takes[nextTurn(this.hushed, sampleMidi) % takes.length]!, velocityToGain(voice.velocity) * stopped.gain, when);
     this.voices.push({ ...sound, velocity: voice.velocity, released: true, endsAt: when });
   }
 
