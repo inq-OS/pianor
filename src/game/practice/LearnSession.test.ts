@@ -34,10 +34,11 @@ describe('LearnSession', () => {
   const piece = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
 
   function open(saved: LearnProgress = START_PROGRESS, learnSettings = DEFAULT_LEARN_SETTINGS) {
-    const kept = { progress: saved };
+    const kept: { progress: LearnProgress; rounds: Parameters<NonNullable<LearnProfile['logRound']>>[0][] } = { progress: saved, rounds: [] };
     const profileOf: LearnProfile = {
       learnSettings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
       saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+      logRound: (round) => { kept.rounds.push(round); return Promise.resolve(true); },
     };
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
@@ -66,8 +67,11 @@ describe('LearnSession', () => {
     await run(1); // a wrong key in a lap
     await run();
     expect(session().run.kind).toBe('loop');
+    expect(kept.rounds).toEqual([]);
     await run();
     expect(session().run.kind).toBe('step');
+    // core_24.AC6: the loop is kept once, as it ended
+    expect(kept.rounds).toEqual([{ kind: 'note-loop', step: 'grow', piece: piece.id, asked: '960', of: 3, right: 2, wrong: 1, counted: true }]);
     expect(kept.progress).toMatchObject({ step: 0, misses: 2, medals: [] });
     await run();
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });

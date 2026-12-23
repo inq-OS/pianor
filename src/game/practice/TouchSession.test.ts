@@ -18,11 +18,13 @@ const piece = chartFromAbc('C D E F | G F E D | C D E F | G F E D | C D E F | G 
 
 function open(touch?: TouchProgress, chart = piece) {
   const kept: { progress: LearnProgress } = { progress: { ...START_PROGRESS, ...(touch ? { touch } : {}) } };
+  const rounds: unknown[] = [];
   const profile: LearnProfile = {
+    logRound: (round) => { rounds.push(round); return Promise.resolve(true); },
     learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
     saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
   };
-  return { kept, session: () => TouchSession.open(profile, chart, DAY)! };
+  return { kept, rounds, session: () => TouchSession.open(profile, chart, DAY)! };
 }
 
 /** Play the run at 500 ms a quarter, each key held `share` of its slot (`shares` by step), with a wrong key before step `wrongBefore`, and finish it as the screen does. */
@@ -51,12 +53,14 @@ async function play(s: TouchSession, share: number, o: { shares?: Record<number,
 
 describe('TouchSession', () => {
   it('ft_1_68.AC4 the piece played portato twice wins the quest, which is kept by its day', async () => {
-    const { kept, session } = open({ asked: 'portato', counted: 0, missed: 0 });
+    const { kept, rounds, session } = open({ asked: 'portato', counted: 0, missed: 0 });
     const first = session();
     expect(first.tempoRun).toMatchObject({ kind: 'touch', firstBar: 0, lastBar: 7, landing: false, click: false });
     expect(first.wholePiece).toBe(true);
     await play(first, 0.72);
     expect(first.result).toMatchObject({ right: 31, asked: 31, counts: true, medal: 'gold' }); // not the last note
+    // core_24.AC6: the run is kept, from its first key to its last
+    expect(rounds).toEqual([{ kind: 'touch', step: 'portato', piece: piece.id, asked: '0-7', of: 31, right: 31, wrong: 0, counted: true, ms: 15_500 }]);
     expect(first.learned).toBe(false);
     const second = session();
     await play(second, 0.72);

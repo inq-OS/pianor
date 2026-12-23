@@ -44,8 +44,11 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   protected askedHeard(): void {}
   /** How many choices the round asks. */
   protected abstract get choices(): number;
-  /** Those answered wrong first. */
+  /** How many of them are answered. */
+  protected abstract get answeredNow(): number;
+  /** Those answered wrong first, and the wrong answers in all. */
   protected missed = new Set<number>();
+  private wrong = 0;
 
   protected stepsOf(piece: Chart): MendStep[] {
     return mendSteps(piece);
@@ -61,6 +64,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
 
   protected startFind(): void {
     this.missed = new Set();
+    this.wrong = 0;
     this.open = false;
     this.reminded = 0;
     this.showStaff();
@@ -101,6 +105,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   protected miss(n: number, midi: number): void {
     const before = mendCounts(this.choices, this.missed.size);
     this.missed.add(n);
+    this.wrong += 1;
     if (before && !mendCounts(this.choices, this.missed.size)) this.keep(afterMiss(this.progress));
     this.soundAgain(midi);
   }
@@ -144,6 +149,11 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
 
   protected outcome(): { counted: boolean; asked: string } {
     return { counted: mendCounts(this.choices, this.missed.size), asked: this.round.gap };
+  }
+
+  protected answers(): { of: number; right: number; wrong: number } {
+    const { answeredNow, missed, wrong } = this, of = answeredNow + (missed.has(answeredNow) ? 1 : 0);
+    return { of, right: of - missed.size, wrong };
   }
 
   protected afterRound(progress: RowProgress<MendStep>, counted: boolean, asked: string): RowProgress<MendStep> {
