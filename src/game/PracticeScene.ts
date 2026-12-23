@@ -8,7 +8,9 @@ import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
+import { PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -21,7 +23,9 @@ import { chipWindow, GRIND_ROW, grindRow } from '../core/layout/grindRow';
 import { meterAt } from '../core/chart/time';
 import { takesInHand } from '../core/learn/pieceMap';
 import { baselinePercent } from '../core/learn/tempo';
+import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
+import { CHARACTER_BOX } from './adventure/tugView';
 import { dayString } from '../io/teacher/teacherDesk';
 import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayChoice, type PlaySettings } from '../core/judge/playSettings';
 import { barAtPoint } from '../core/layout/barPick';
@@ -110,6 +114,8 @@ import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } fro
 const RESULTS_DELAY_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
 const FOCUS_DEAF_MS = 300;
+/** The computer keys that end the piece played to the student first (ft_1_32 rule 25): the ones that type, not K (the focus), Esc (Back), Tab or the page keys. */
+const HEARING_KEYS = /^(Key[A-JL-Z]|Digit\d|Numpad\w+|Space|Enter|Comma|Period|Slash|Semicolon|Quote|Bracket\w+|Backslash|Minus|Equal)$/;
 /** The focus's corner sign: art pixels from the paper's top and right edges, and how faint it is (ft_0_09 rule 1). AX-3 provisional. */
 const FOCUS_SIGN_EDGE = 7;
 const FOCUS_SIGN_ALPHA = 0.4;
@@ -396,6 +402,8 @@ export interface PracticeData {
    * Starting the scene with it again while it plays starts the listening over (the space-bar reset).
    */
   listen?: boolean;
+  /** The piece was played to the student first in this visit, or that was ended by a key (ft_1_32 rule 25): the restarts after it go on with the learning. */
+  heardNow?: true;
   /**
    * The space bar started the play over (ft_1_12.AC8): from the first bar, with nothing said; in Tempo mode the count-in
    * starts at once instead of waiting for the first key.
@@ -564,6 +572,10 @@ export class PracticeScene extends PixelScene {
   /** Kuula: this start plays the piece to the player instead of judging it (`PracticeData.listen`). */
   private listening = false;
   private listenAlong: ListenAlong | null = null;
+  /** The whole piece is played to the student once, before its learning begins (ft_1_32 rule 25): `listening` is on and there is no learning yet; any key, a press on the staff or Stop goes on to it. */
+  private hearing = false;
+  /** The piano press that ended the piece played first, until its keys are up (`hearingKey`); null before it. */
+  private endingPress: PressSettle | null = null;
   /** This start comes from the space bar (`PracticeData.reset`). */
   private resetStart = false;
   /** The auto reset's watch over the finished bars (core_01.AC11): Tempo mode with the player's switch on; null otherwise. */
@@ -680,7 +692,7 @@ export class PracticeScene extends PixelScene {
       if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
       this.fullChart = piece.chart;
     }
-    this.learn = carryPace(this.openLearning(data), data.learnPaceBpm);
+    this.takeLearning(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
     this.chart = this.learn ? this.learn.chart
       : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
@@ -716,7 +728,6 @@ export class PracticeScene extends PixelScene {
     this.loopTimer = null;
     this.learnAgain = null;
     this.wrapping = false;
-    this.listening = data.listen === true;
     // the piece loops (ft_1_12): a pass after the first starts with nothing said (its score was shown past the last bar)
     const looping = !data.section && (data.lap ?? 0) > 0;
     // after a pass Kiur says its numbers (the stats the old score screen showed per play)
@@ -816,6 +827,47 @@ export class PracticeScene extends PixelScene {
     // a one-off or a character's piece is learned in Notes alone (ft_1_64 rule 17)
     if (notes) notes.takesTurns = asked && !data.teacher && !data.oneOff;
     return notes;
+  }
+
+  /**
+   * Whether this start plays the whole piece to the student first (ft_1_32 rule 25): opened in Notes and never learned nor
+   * heard before. `AX-3 provisional:` not while a character teaches the piece on Keri; opened anywhere else, the same piece is heard as any other.
+   */
+  private hearsPiece(data: PracticeData, learning: LearnLayerSession | null): boolean {
+    const { flags, profiles } = contextOf(this);
+    if (flags.hearFirst === false || data.heardNow || this.intro || data.teacher || !(learning instanceof LearnSession)) return false;
+    const piece = this.fullChart.id;
+    return hearsFirst({ piece, settings: profiles.learnSettings, progress: profiles.learnProgressOf(piece), heard: profiles.heardFirst, completions: profiles.recordFor(piece)?.completions ?? 0 });
+  }
+
+  /** The learning this start goes on with, or the whole piece played first (`hearing`); Kuula plays then, as when it is asked for. */
+  private takeLearning(data: PracticeData): void {
+    const learning = this.openLearning(data);
+    this.hearing = this.hearsPiece(data, learning);
+    this.endingPress = null;
+    this.learn = this.hearing ? null : carryPace(learning, data.learnPaceBpm);
+    this.listening = this.hearing || data.listen === true;
+  }
+
+  /** A typing key, or a press on the staff, ends the piece played first and goes on to its learning (ft_1_32 rule 25). */
+  private endHearing(): void {
+    if (this.hearing && !this.leaving && !this.atDoor && this.scene.isActive()) this.listen(false);
+  }
+
+  /**
+   * A piano key while the piece is played first: the first one silences it but for the key struck, and the learning begins
+   * once that press is over (`PressSettle`, `update`), so its other fingers are no wrong keys in the first bar.
+   */
+  private hearingKey(event: NoteEvent): void {
+    if (!this.hearing || this.leaving || this.atDoor) return;
+    const now = contextOf(this).audio.clock.nowMs();
+    if (this.endingPress === null) {
+      if (event.kind !== 'on' || event.velocity === 0) return;
+      this.endingPress = new PressSettle(now);
+      this.listenAlong?.stop(event.midi);
+      this.lightListened([]);
+    }
+    this.endingPress.hear(event, now);
   }
 
   /**
@@ -1206,9 +1258,28 @@ export class PracticeScene extends PixelScene {
       this.afterLearned();
       return;
     }
+    if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
     this.resumeAfterCreate();
+  }
+
+  /** Kuula plays the piece first: Kiur's bubble holds the sound's sign beside the piece's name, and any piano key ends it (ft_1_32 rule 25). */
+  private startHearing(): void {
+    const { keyboard } = contextOf(this);
+    this.playSession.say(` ${pieceTitle(this.fullChart)}`, 0, true, recolor(TOOL_ICONS.sound, { [C.white]: C.ink }));
+    this.events.once('shutdown', keyboard.onNote((e) => this.hearingKey(e)));
+  }
+
+  /** The piece counts as heard once its second bar sounds (`lit`, the notes sounding) or it is over (null): a key touched at its very start does not use it up. */
+  private keepHeard(lit: readonly number[] | null): void {
+    if (!this.hearing) return;
+    const { profiles } = contextOf(this);
+    const piece = this.fullChart.id;
+    if (profiles.heardFirst.includes(piece)) return;
+    const second = this.fullChart.bars[1]?.startTick;
+    if (lit !== null && (second === undefined || !lit.some((i) => this.playSession.chart.notes[i]!.tick >= second))) return;
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.markHeardFirst(piece));
   }
 
   /**
@@ -1237,9 +1308,9 @@ export class PracticeScene extends PixelScene {
     this.introSkipped = false;
   }
 
-  /** The check-up and the intro's lesson are played as written: at the piece's tempo, in Wait mode. */
+  /** The check-up, the intro's lesson and a piece played to the student before it is learned are as written: at the piece's tempo, in Wait mode. */
   private get asWritten(): boolean {
-    return this.checkup !== null || this.intro !== null;
+    return this.checkup !== null || this.intro !== null || this.hearing;
   }
 
   /** The player's play settings, in Wait mode whatever their own for a play as written (`checkupPlan`, ft_1_31.AC3). */
@@ -1378,12 +1449,23 @@ export class PracticeScene extends PixelScene {
     if (this.leaving) return;
     this.listenAlong?.stop();
     this.stopMetronome();
-    restartScene(this, { ...this.startData, ...this.carry(), listen: on });
+    restartScene(this, { ...this.startData, ...this.carry(), listen: on, ...(this.hearing ? { heardNow: true as const } : {}) });
+  }
+
+  /**
+   * The lit notes, not the Tempo playhead, turn the pages while the game plays the piece; a new staff lights them again. The
+   * piece played before it is learned has the cursor of a character who plays (as in the tug), so it does not read as the student's turn.
+   */
+  private followListening(staffView: StaffView): void {
+    staffView.followPlayhead(false);
+    if (this.hearing) staffView.setCursorInk({ box: CHARACTER_BOX, arrow: VISITOR_INK });
+    this.listenAlong?.relight();
   }
 
   /** The piece played by the game is over: the piece starts again from bar 1 for the student. */
   private restartForPlay(): void {
     if (this.leaving || !this.scene.isActive()) return;
+    this.keepHeard(null);
     this.listen(false);
   }
 
@@ -1576,7 +1658,7 @@ export class PracticeScene extends PixelScene {
       void allSettled([this.pendingPass, this.barsSaved]).then(() => startScene(this, teacher.scene, {}));
       return;
     }
-    if (this.learn) {
+    if (this.learn || this.hearing) {
       // learning has no score screen: back to the pieces, or to the piece map it was opened from (ft_1_62 rule 7), once the
       // run's bars and a whole run's pass are kept
       const from = this.startData.learnFrom;
@@ -1628,7 +1710,9 @@ export class PracticeScene extends PixelScene {
       if (lit !== undefined) {
         this.playSession.staffView?.setCursor(writtenNotes(this.playSession.play, lit)); // Kuula plays the play chart
         this.lightListened(lit);
+        this.keepHeard(lit);
       }
+      if (this.endingPress?.over(contextOf(this).audio.clock.nowMs())) this.endHearing();
       return;
     }
     const context = contextOf(this);
@@ -2205,11 +2289,7 @@ export class PracticeScene extends PixelScene {
     this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
-    if (this.listening) {
-      // the lit notes, not the Tempo playhead, turn the pages while the game plays the piece; a new staff lights them again
-      staffView.followPlayhead(false);
-      this.listenAlong?.relight();
-    }
+    if (this.listening) this.followListening(staffView);
     this.markSection();
     // the bars cover the sky and keep the staff's paper from running into them
     this.topBar(() => this.leave());
@@ -2317,10 +2397,7 @@ export class PracticeScene extends PixelScene {
     this.relift?.();
     const layout = this.playSession.layout!;
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
-    if (this.listening) {
-      staffView.followPlayhead(false);
-      this.listenAlong?.relight();
-    }
+    if (this.listening) this.followListening(staffView);
     this.markSection();
     this.backWith(() => this.leave());
 
@@ -2399,10 +2476,7 @@ export class PracticeScene extends PixelScene {
     this.drawPrizes();
     this.relift?.();
     if (this.picking !== null) staffView.showPage(this.pickPage, false);
-    if (this.listening) {
-      staffView.followPlayhead(false);
-      this.listenAlong?.relight();
-    }
+    if (this.listening) this.followListening(staffView);
     this.markSection();
     this.playSession.setMascot(null);
     // a faint sign in the paper's top right corner that there is a way back; no button: any press brings the rest back
@@ -2443,6 +2517,7 @@ export class PracticeScene extends PixelScene {
     // the staff alone (ft_0_09 rule 1), last before More on every play but the intro's scripted lesson
     const focus: ToolbarItem = { label: t('practice.focus'), icon: TOOL_ICONS.focus, tooltip: hotkeyLabel(t('practice.focusTip'), 'focus'), onClick: () => this.setFocus(true) };
     if (this.checkup) return [restart, focus];
+    if (this.hearing) return [this.listenAction(), focus];
     // the intro's lesson and learning (ft_1_31.AC3, ft_1_32): Listen and Start over, nothing that changes the play;
     // the intro's lesson also has its skip button, last
     if (this.intro) return [this.listenAction(), restart, { label: t('intro.skipShort'), tooltip: t('intro.skip'), onClick: () => this.skipIntro() }];
@@ -3594,6 +3669,10 @@ export class PracticeScene extends PixelScene {
       this.learnedGoOn();
       return;
     }
+    if (this.hearing && !this.menuOpen && !this.pointerOnButton(pointer)) {
+      this.endHearing();
+      return;
+    }
     const { layout, staffView } = this.playSession;
     // a press while the bubble or a menu is open is theirs: it never starts the play from a bar under them
     if (!layout || !staffView || this.isBubblePress(pointer) || this.menuOpen) return;
@@ -3775,6 +3854,12 @@ export class PracticeScene extends PixelScene {
     if (this.leaving || this.atDoor || e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as { tagName?: string; isContentEditable?: boolean } | null;
     if (target?.isContentEditable === true || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName?.toUpperCase() ?? '')) return;
+    if (this.hearing && !this.menuOpen && HEARING_KEYS.test(e.code)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) this.endHearing();
+      return;
+    }
     if (this.pageKey(e)) return;
     const action = actionForCode(e.code, e.shiftKey);
     const chording = this.chord.phase !== 'idle';

@@ -113,11 +113,6 @@ export class PiecesScene extends PixelScene {
     return index < 0 ? null : { label: this.drawers()[index]!.label, index };
   }
 
-  /** The page of drawers shown now (for the end-to-end tests). */
-  get cabinetPage(): number {
-    return this.page;
-  }
-
   private drawers(): Drawer<Filed>[] {
     const { pieces, songs } = contextOf(this);
     // a song's pieces are not filed on their own: the song is, by its title
@@ -160,7 +155,9 @@ export class PiecesScene extends PixelScene {
 
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */
   private drawCabinet(drawers: Drawer<Filed>[], width: number, height: number, top: number): void {
-    const { cabinet, fronts } = cabinetLayout(width, height, top);
+    // more drawers than fronts: the cabinet makes room for the pager under it
+    const single = cabinetLayout(width, height, top);
+    const { cabinet, fronts } = drawers.length > single.fronts.length ? cabinetLayout(width, height, top, true) : single;
     const slice = pageOf(drawers.length, this.page, { singlePageMax: fronts.length, perPage: fronts.length });
     this.page = slice.page;
     this.painted(cabinet, 'cabinet', paintCabinet);
