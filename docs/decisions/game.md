@@ -343,11 +343,11 @@ Check: `src/game/practice/introLearning.test.ts` "ft_1_31.AC8 starts from the be
 
 ## d298
 
-**The teacher sets each character per player (on, weekdays, chance, piece, neediness) and sends wanderers, who ask for one piece and give a plain keepsake.** Features: ft_1_37, ft_1_25, ft_1_21.
+**The teacher sets each character per player (on, weekdays, chance, piece, neediness) and sends wanderers, who ask for one piece and give a plain keepsake; a wanderer with an ailment may also come by itself.** Features: ft_1_37, ft_1_25, ft_1_21, ft_1_73.
 
-The settings live in the player's `curriculum` document as the optional `cast`, absent reading as before. Neediness 1 to 5 holds for every character: 3 keeps a tug level's share, each step moves it 10 points, never past all the notes; a wanderer counts from 80 per cent. A wanderer comes only on a day it was sent, plays one whole pass with the staff in Wait mode, and gives one keepsake a day when the play reaches its share, nothing taken away otherwise.
+The settings live in the player's `curriculum` document as the optional `cast`, absent reading as before. Neediness 1 to 5 holds for every character: 3 keeps a tug level's share, each step moves it 10 points, never past all the notes; a wanderer counts from 80 per cent. A wanderer comes on a day it was sent; one who may be unwell (the homesick traveler) also comes by itself on some days, only to a student who can help it, and never when the teacher switched it off or gave it a piece. It hears one whole pass with the staff in Wait mode, and gives one keepsake a day when the play reaches its share, nothing taken away otherwise.
 
-Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a play needs by 10 points a step from 3, never past all the notes"; `src/core/island/wanderer.test.ts` "ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything"
+Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a play needs by 10 points a step from 3, never past all the notes"; `src/core/island/wanderer.test.ts` "ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything"; `src/core/island/castToday.test.ts` "ft_1_73.AC7 never for a student who cannot help it, nor when the teacher switched it off or gave it a piece"
 
 ## d300
 
@@ -690,7 +690,7 @@ Check: `src/core/progression/worksets.test.ts` "ft_1_65.AC1 a piece is put into 
 
 **While a character stands in a scene the student can walk to, the room's lighthouse window on the left wall is open with its curtains blowing and Kiur sits awake on its sill; otherwise the window is shut and he sleeps on the bed.** Features: ft_1_66.
 
-The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer sent for today and the teacher's helper (`AX-3 provisional`). The window is the lighthouse window, the leftmost (the sea window over the desk stays shut: the desk and its mug stand under it), painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
+The room shows without words that somebody can be met. Which characters count: any a presence draw places in an open scene inside its hours, any wanderer here today and the teacher's helper (`AX-3 provisional`). The window is the lighthouse window, the leftmost (the sea window over the desk stays shut: the desk and its mug stand under it), painted open as a second look over the shut room (like the desk at work), and the curtains follow the room's wind.
 
 Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse window opens, with its curtains in two looks, and Kiur sits on its sill when the teacher sent a wanderer for today"
 

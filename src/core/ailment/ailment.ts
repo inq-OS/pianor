@@ -31,6 +31,8 @@ export const AILMENT_RULES = { rounds: 3, wellDays: 3 };
 export interface Ailing {
   readonly id: CharacterId;
   readonly ailment?: Ailment;
+  /** Here for the day only: its turn comes before those who live here. */
+  readonly visitor?: boolean;
 }
 
 /** The counted rounds played for `id` since it was last well. */
@@ -40,14 +42,15 @@ export function helpedWith(world: WorldState, id: CharacterId): number {
 
 /**
  * The one character unwell on `day` among those standing on the island, whose need the student can answer (`can`); null when
- * nobody is, or when one was made well today. One helped in part comes first; else the day draws one, the same all day.
+ * nobody is, or when one was made well today. One helped in part comes first, then a visitor; else the day draws one, the same all day.
  */
 export function unwellToday(cast: Iterable<Ailing>, world: WorldState, day: DayString, can: ReadonlySet<AilmentNeed>, player: string): CharacterId | null {
   const today = dayNumber(day), since = (id: CharacterId) => { const well = world.helped?.[id]?.wellOn; return well === undefined ? Infinity : today - dayNumber(well); };
   if (Object.keys(world.helped ?? {}).some((id) => since(id) === 0)) return null;
-  const ids = [...cast].filter((c) => c.ailment !== undefined && can.has(c.ailment.need) && since(c.id) >= AILMENT_RULES.wellDays).map((c) => c.id).sort();
-  if (ids.length === 0) return null;
-  return ids.find((id) => helpedWith(world, id) > 0) ?? new Random(`unwell#${player}#${day}`).pick(ids);
+  const ailing = [...cast].filter((c) => c.ailment !== undefined && can.has(c.ailment.need) && since(c.id) >= AILMENT_RULES.wellDays);
+  if (ailing.length === 0) return null;
+  const sorted = (of: readonly Ailing[]) => of.map((c) => c.id).sort(), visitors = sorted(ailing.filter((c) => c.visitor === true));
+  return sorted(ailing).find((id) => helpedWith(world, id) > 0) ?? new Random(`unwell#${player}#${day}`).pick(visitors.length > 0 ? visitors : sorted(ailing));
 }
 
 /** The world after a round played for `id`: a counted one helps, the last of `AILMENT_RULES.rounds` makes it well; one that did not count changes nothing. */
