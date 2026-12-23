@@ -390,6 +390,7 @@ export class ResultsScene extends OutcomeScene {
       // a piece level reached: the level line already says it, so only Kiur and the title celebrate (no text that repeats it)
       if (awarded.piece.after.level > awarded.piece.before.level) this.sparkle(mascotX, MASCOT_Y);
     }
+    y = this.risenLine(x, y, outcome);
     return this.saveLine(x, y, room, outcome);
   }
 

@@ -21,12 +21,14 @@ it('ft_Y_04.AC70 names a good third of the notes misread by a step, and few of t
   const levels = corpusLevels(loadLevelsFile('content/curriculum/levels.json').levels);
   const charts = listCorpus('content/corpus').filter((_, i) => i % 4 === 0).flatMap((p) => readCorpusPiece(p, levels).chart ?? []);
   const random = new Random('misread');
-  const points = (c: Chart, track: string, bar: number) => nearCopies(c).some((n) => n.track === track && [n.bar, ...n.copies].includes(printedBar(c, bar)));
+  // each score as it stands is searched once: the search is what takes this test its time
+  const asItStands = new Map(charts.map((c) => [c, nearCopies(c)]));
+  const points = (c: Chart, track: string, bar: number) => (asItStands.get(c) ?? nearCopies(c)).some((n) => n.track === track && [n.bar, ...n.copies].includes(printedBar(c, bar)));
   // four a score: with one, the share moves by a tenth from seed to seed
   const planted = charts.flatMap((c) => Array.from({ length: 4 }, () => ({ c, read: misread(c, random) })));
   const named = planted.filter(({ c, read }) => points(read.chart, read.track, read.bar) && !points(c, read.track, read.bar));
   const bars = charts.reduce((sum, c) => sum + new Set(c.notes.map((n) => `${n.track} ${n.bar}`)).size, 0);
   expect(charts.length).toBeGreaterThan(80);
   expect(named.length / planted.length).toBeGreaterThan(0.35);
-  expect(charts.reduce((sum, c) => sum + nearCopies(c).length, 0) / bars).toBeLessThan(0.03);
+  expect([...asItStands.values()].reduce((sum, found) => sum + found.length, 0) / bars).toBeLessThan(0.03);
 }, 120_000);

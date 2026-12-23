@@ -2,7 +2,7 @@ import { firstPrintedBar } from '../core/chart';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
-import { isStringKey as strings, t, type StringKey as TextKey } from '../core/text/strings';
+import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
@@ -183,7 +183,7 @@ const CARD_PAD = 6;
 const CARD_BAR_ROWS = 8;
 const CARD_GAP = 4;
 /** A skill's row on the card (ft_1_79): its height, and the room of its symbol, its name, its level and, at the right, its XP. */
-const CARD_SKILL = { row: 13, symbol: 16, name: 60, number: 14, xp: 54, bar: 7 } as const;
+const CARD_SKILL = { row: 13, symbol: 16, name: 78, number: 14, xp: 54, bar: 7 } as const;
 /** Under the skills, what the chosen one is made of: the height kept for the most lines, the room of a count's line, and the button that opens what trains it. */
 const CARD_DETAIL_HEIGHT = 45;
 const CARD_COUNT_WIDTH = 150;

@@ -20,9 +20,7 @@ import { settle } from '../../saveSign';
 import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
 import type { ProgressSummary } from '../../../core/progression/profile';
-import { skillRises } from '../../../core/progression/skillLevels';
-import { rankBadge } from './rankArt';
-import { symbolBitmap } from './skillArt';
+import { risenMarks } from './risenMarks';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -71,6 +69,8 @@ import { startScene } from '../../scenes';
 export const QUESTION_FILL = 0xe3ecf7;
 const WRONG_FILL = 0xf4c7c3;
 
+/** Between two parts of a line of marks. */
+const MARK_GAP = 2;
 /** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
 export type MarkPart = string | Bitmap | { fine: Bitmap };
 
@@ -549,18 +549,22 @@ export abstract class PixelScene extends Phaser.Scene {
    * Returns the line's left edge and width in art pixels.
    */
   protected markLine(cx: number, y: number, parts: readonly MarkPart[], color: number = C.white): { x: number; width: number } {
-    const GAP = 2;
-    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
-    const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
+    const width = this.markWidth(parts);
     let x = Math.floor(cx - width / 2);
     const left = x;
     for (const part of parts) {
       if (typeof part === 'string') this.label(x, y, part, color);
       else if ('fine' in part) this.fineImage(x * ART_DETAIL, Math.round((y + CAP_HEIGHT / 2) * ART_DETAIL - part.fine.height / 2), part.fine);
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
-      x += widthOf(part) + GAP;
+      x += this.markWidth([part]) + MARK_GAP;
     }
     return { x: left, width };
+  }
+
+  /** How wide `markLine` draws `parts`. */
+  protected markWidth(parts: readonly MarkPart[]): number {
+    const widthOf = (part: MarkPart) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
+    return parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? MARK_GAP : 0), 0);
   }
 
   /** Draw the scene into `this.root` for the current `this.px`. Called again after every resize. */
@@ -1698,15 +1702,9 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /**
-   * What rose since `before` (ft_0_17.AC12, ft_1_79), as marks for `markLine`: a new rank's shield, else a skill's symbol, with
-   * the number reached; null when nothing did.
-   */
+  /** What rose since `before`, a new rank before a skill (`risenMarks`); null when nothing did. */
   protected risen(before: ProgressSummary): readonly MarkPart[] | null {
-    const after = contextOf(this).profiles.progress;
-    if (after.level.level > before.level.level) return [{ fine: rankBadge(after.level.level) }, String(after.level.level)];
-    const [rise] = skillRises(before.skills, after.skills);
-    return rise ? [symbolBitmap(rise.skill, true, 'card'), String(rise.to)] : null;
+    return risenMarks(before, contextOf(this).profiles.progress)[0] ?? null;
   }
 
   /** The step's pot as drawn, for tests; null while a screen shows none. */

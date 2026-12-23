@@ -206,6 +206,7 @@ test.describe('trainer XP runs and session summaries', () => {
     await leave(page);
     await waitForScene(page, 'trainerSummary');
     const lines = await summaryLines(page);
+    await page.screenshot({ path: 'test-results/trainer-summary.png' });
     expect(lines[0]).toMatch(/^\+\d+ XP$/);
     expect(lines.slice(1, 4)).toEqual(['technique 1', '15', '✓100%']);
     expect(lines.at(-1)).toMatch(/^♩\d+%$/);

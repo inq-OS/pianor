@@ -1608,8 +1608,6 @@ export const stringsEt: Record<StringKey, string> = {
   'results.young.seconds': '{n} s',
   'results.young.off': 'väljas',
   'results.xp': '+{xp} XP',
-  'results.levelUp': 'Auaste tõusis! Su auaste on nüüd {level}',
-  'results.skillUp': '{skill}: tase {level}',
   'results.newBest': 'Uus rekord!',
   'results.saveFailed': 'Sinu edusammu ei saanud sellele seadmele salvestada.',
   'results.level': 'Auaste {level}',

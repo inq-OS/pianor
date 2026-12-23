@@ -1,6 +1,6 @@
 // Covers ft_1_79.AC5 to AC7 and ft_0_10.AC13.
 import type { Page } from '@playwright/test';
-import { clickButton, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, expectNoErrors, openGame, openPiece, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, toScoreScreen, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
 
 /** The six skills on the player's card (ft_1_79): each with its level and bar, and what a pressed one is made of. */
@@ -71,6 +71,18 @@ test.describe('the six skills (ft_1_79)', () => {
     await playWithVirtualPiano(page, [target]);
     await expect.poll(risen).toBe('3');
     await page.screenshot({ path: 'test-results/skills-risen.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC7 a piece that raises a skill shows it with the results', async ({ page }) => {
+    const errors = await openGame(page);
+    // less than one XP short of the second level of Pieces: any play reaches it
+    await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown> } }).profiles.addTrainerXp('repertoire', 49.95));
+    await openPiece(page, 'Little Steps');
+    await playWithKeys(page, LITTLE_STEPS);
+    await toScoreScreen(page);
+    await expect.poll(() => sceneTexts(page, 'results')).toContain('2');
+    await page.screenshot({ path: 'test-results/skills-results.png' });
     expectNoErrors(errors);
   });
 });

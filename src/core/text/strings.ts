@@ -1629,8 +1629,6 @@ export const strings = {
   'results.young.seconds': '{n} s',
   'results.young.off': 'off',
   'results.xp': '+{xp} XP',
-  'results.levelUp': 'Rank up! You are now rank {level}',
-  'results.skillUp': '{skill}: level {level}',
   'results.newBest': 'New best!',
   'results.saveFailed': 'Could not save your progress on this device.',
   'results.level': 'Rank {level}',
