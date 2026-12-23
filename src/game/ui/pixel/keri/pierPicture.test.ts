@@ -34,7 +34,13 @@ describe('the pier from the sea', () => {
 
   it('shows no sea through the stone of deck, stairs and platform', () => {
     const wet = ([x0, y0, x1, y1]: readonly number[]): string[] => { const spots: string[] = []; for (let y = y0!; y < y1!; y++) for (let x = x0!; x < x1!; x++) if (sea.has(at(x, y))) spots.push(`${x},${y}`); return spots; };
-    for (const box of [[190, 214, 226, 260], [190, 260, 238, 316], [215, 322, 380, 345]]) expect(wet(box)).toEqual([]);
+    for (const box of [[190, 214, 226, 260], [190, 260, 238, 316], [275, 322, 380, 345]]) expect(wet(box)).toEqual([]);
+  });
+
+  it('leads the outer half of the stairs on through the platform and down into the water, pale under it', () => {
+    expect(share(F.crag, [200, 322, 226, 330])).toBeGreaterThan(0.7);
+    expect(share(F.sea, [214, 337, 230, 358])).toBeGreaterThan(0.8);
+    expect(share(F.sea.slice(6), [214, 337, 230, 342])).toBeGreaterThan(0.5);
   });
 
   it('merges the pier into her boulder: no ink line down the cliff where it meets the deck', () => {

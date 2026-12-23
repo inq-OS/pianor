@@ -15,7 +15,7 @@ import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { F as V } from './plazaInks.ts';
 import { buildPier, EYE, HORIZON, MADE, openArch, pierView, postShape, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
 import { paintStatue, split } from './pierStatue.ts';
-import { bollardTone, copingTone, deckTone, floorTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
+import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 import { HOUSES, roofAlong, shoreOf, type Flat } from './plazaBuild.ts';
 import { flags, knollTree, posts, roses, serpents, shedGear } from './pierVillage.ts';
 import { DOORS, kerb, LANE, off, out, paving, PIER as PATH, ROAD, trodden } from './plazaGround.ts';
@@ -66,6 +66,7 @@ export function paintPier(world: World, phase: SkyPhase = 'day'): Bitmap {
   clouds(put);
   paintSea(brush, pic, water);
   mirrored(pic, tris, view, water, shaded);
+  sunken(pic, stage);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water);
@@ -235,7 +236,7 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (Water | un
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
     const dx = g.p[0] - STATUE[0], dz = g.p[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
-    const turn = out * 0.62 + 2.2 * (noise2(g.p[0] / 3.4, g.p[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g.p[0] / 1.2, g.p[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out < 10 && wave > 0.24 + out * 0.045;
+    const turn = out * 0.62 + 2.2 * (noise2(g.p[0] / 3.4, g.p[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g.p[0] / 1.2, g.p[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.4 && out < 10 && wave > 0.24 + out * 0.045;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
     else if (reach && f < 0.36) brush.put(x, y, of(F.sea, 0.3 + out * 0.02));
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
@@ -268,6 +269,18 @@ function mirrored(pic: Uint8Array, tris: readonly Tri[], view: View, water: read
   }
 }
 
+/** The stair that goes on under the water: pale treads and dark faces in the sea's own tones, deeper and dimmer until the sea has them. */
+function sunken(pic: Uint8Array, stage: Stage): void {
+  const last = F.sea.length - 1;
+  for (let i = 0; i < pic.length; i++) {
+    const made = stage.made[i]!, deep = -stage.at[i * 3 + 1]!, k = F.sea.indexOf(pic[i]!);
+    if (made < MADE.hewn || deep <= 0 || k < 0) continue;
+    const x = i % W, y = Math.floor(i / W), wave = noise2(x / 7, y / 1.4, 798) - 0.5, clear = clamp01(1.12 - deep / 2.4 + 0.3 * wave);
+    const own = made === MADE.hewn ? 1 - 0.2 * deep : made === MADE.hewnRise ? 0.34 - 0.08 * deep : 0.2;
+    pic[i] = F.sea[Math.round(clamp01((k / last) * (1 - clear) + (own + 0.2 * wave) * clear) * last)]!;
+  }
+}
+
 // ---- what stands on the stage
 
 /** How far a place lies from the plaza's round and its paths, in metres; below 0 on them. */
@@ -295,6 +308,7 @@ function tone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   const sun = dot(n, SUN), dark = sun <= 0.02 || shaded(add(p, mul(n, 0.14)));
   if (made === MADE.land) return landTone(p, u, n, x, y, dark);
   if (made >= MADE.deck && made <= MADE.bollard) return stoneTone(made, part, u, v, n, p, dark);
+  if (made >= MADE.hewn) return hewnTone(made === MADE.hewn ? 'top' : made === MADE.hewnRise ? 'face' : 'side', u, v, p[1], dark);
   if (made === MADE.post && part >= 1000) return of(F.crag, (dark ? 0.34 : n[1] > 0.5 ? 0.98 : 0.74) + 0.16 * (noise2((p[0] + p[2]) * 5, p[1] * 6, 774) - 0.5));
   return fromVillage(villageTone(made, part, u, v, p, n, dark, sun));
 }
@@ -329,7 +343,7 @@ function villageTone(made: number, part: number, u: number, v: number, p: V3, n:
 
 /** A dark line where one thing stands before another, in the nearer thing's own darkest tone, open here and there toward the sun. The land and the flat stones take none. */
 function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean): void {
-  const wooden = new Set<number>([MADE.leaf]), bare = new Set<number>([MADE.land, MADE.kerbTop, MADE.kerbSide, MADE.soil, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
+  const wooden = new Set<number>([MADE.leaf]), bare = new Set<number>([MADE.land, MADE.kerbTop, MADE.kerbSide, MADE.soil, MADE.hewn, MADE.hewnRise, MADE.hewnSide, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
   // the houses count their parts from 10 each: the first has a tin roof, the others are tiled or of boards
   const line = (i: number): number | undefined => {
     const made = stage.made[i]!, part = stage.part[i]!;
