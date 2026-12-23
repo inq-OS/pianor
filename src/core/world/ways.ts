@@ -76,8 +76,8 @@ class Graph {
   }
 }
 
-/** The way from `from` to `to` over `paths`, its ends included; straight when no path leads there. */
-export function wayBetween(paths: readonly Path[], from: WorldPoint, to: WorldPoint): WorldPoint[] {
+/** The way from `from` to `to` over `paths`, its ends included; straight when no path leads there. A path's end within `join` of another path meets it. */
+export function wayBetween(paths: readonly Path[], from: WorldPoint, to: WorldPoint, join = END_METRES): WorldPoint[] {
   const graph = new Graph(), stops: { foot: Foot; node: number }[] = [];
   const stepOn = (p: WorldPoint, foot: Foot): void => {
     const node = graph.add(foot.at);
@@ -101,7 +101,7 @@ export function wayBetween(paths: readonly Path[], from: WorldPoint, to: WorldPo
     const ends: Foot[] = [{ path: i, segment: 0, along: 0, at: path.points[0]! }, { path: i, segment: path.points.length - 2, along: 1, at: path.points.at(-1)! }];
     for (const end of ends) paths.forEach((other, j) => {
       const foot = nearestOn(other.points, j, end.at);
-      if (i !== j && distance(end.at, foot.at) <= END_METRES) meet(end, foot);
+      if (i !== j && distance(end.at, foot.at) <= join) meet(end, foot);
     });
   });
   paths.forEach((path, i) => {

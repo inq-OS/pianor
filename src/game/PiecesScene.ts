@@ -5,6 +5,7 @@ import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
 import type { OwnRecord } from './editor/OwnPieces';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { songChartId } from './songCatalogue';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, sharpMeasure } from './ui/pixel/font';
@@ -212,6 +213,7 @@ export class PiecesScene extends PixelScene {
   /** An open drawer: its index cards, each with the piece's title over the red rule and its state; a tap turns the piece on or off. */
   private drawOpen(drawer: Drawer<Filed>, width: number, height: number, top: number): void {
     const profiles = contextOf(this).profiles;
+    const names = pieceNames(contextOf(this).pieces);
     const { drawer: box, cards } = openDrawerLayout(width, height, top);
     this.painted(box, 'drawer-inside', paintDrawerInside);
     drawer.pieces.forEach((filed, i) => {
@@ -233,7 +235,7 @@ export class PiecesScene extends PixelScene {
       const binRoom = own ? (asking ? 2 * BIN_WIDTH + 12 : BIN_WIDTH + 2) : 0;
       const nameRoom = card.x + card.w - 2 * STATE_INSET - state.width - nameX - binRoom;
       // the piece's title written on its card in the sharp text (d338)
-      const name = this.label(nameX, state.y, filed.title, C.white, { maxWidth: nameRoom });
+      const name = this.label(nameX, state.y, filed.song ? filed.title : names.fit(filed.id, nameRoom, sharpMeasure), C.white, { maxWidth: nameRoom });
       this.inkWriting = false;
       const button = this.button({
         ...rectCentre(card), width: card.w, height: card.h, label: filed.title, keepCase: true, picture: createBitmap(card.w, card.h),

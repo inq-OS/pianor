@@ -114,12 +114,15 @@ export function snippetOf(draft: SnippetDraft): Snippet | null {
   }) ?? null;
 }
 
+/** The most letters of the piece's title in the snippet's list. */
+export const LIST_TITLE = 60;
+
 /** The list the snippet is sent as: one snippet errand, the piece's title as its words; null until the snippet is whole. */
 export function snippetList(draft: SnippetDraft, to: { id: string; player: string; title: string }): ListDraft | null {
   const snippet = snippetOf(draft);
   if (snippet === null) return null;
   return {
     id: to.id, player: to.player, carrier: CARRIERS[draft.carrier]!, prize: PRIZES[draft.prize]!,
-    errands: [{ picture: SNIPPET_PICTURE, words: [...to.title].slice(0, 60).join(''), snippet }],
+    errands: [{ picture: SNIPPET_PICTURE, words: [...to.title].slice(0, LIST_TITLE).join(''), snippet }],
   };
 }

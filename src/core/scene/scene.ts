@@ -1,7 +1,7 @@
 /**
  * `SceneData` (ft_1_24; d137; contract A.3): a scene as data, run by one `AdventureScene`. File:
  * `content/scenes/<id>.json`, one per scene; its id is the world model's scene id (`content/world/keri.json`). Positions are
- * fine-grid pixels of the 640 x 360 canvas (d110). No walk area in the MVP; a later version adds `walkArea` as optional.
+ * fine-grid pixels of the 640 x 360 canvas (d110). A scene with a `ground` has characters walking in it (ft_1_24.AC10).
  */
 import { z } from 'zod';
 import {
@@ -17,6 +17,8 @@ export interface SceneData {
   readonly hotspots: readonly Hotspot[];
   /** Where actors stand. */
   readonly places: readonly StandingPlace[];
+  /** Where one walks between the places (ft_1_24.AC10); absent, everybody stays where they stand. */
+  readonly ground?: Ground;
   readonly exits: readonly Exit[];
   /** What the place has to do with music (d132), shown on looking. */
   readonly musicTie?: StringKey;
@@ -24,7 +26,16 @@ export interface SceneData {
 /** @public */
 export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
 /** @public */
-export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number }
+export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** Whoever is here sits, on a log of the picture (`x`, `y` is the ground under the hip). */ readonly seat?: 'log' }
+/** The ground of a scene as its picture shows it: the lines one walks on, how large one is at a height of the picture, and where the ways out leave it. */
+export interface Ground {
+  /** Each a line of points (x, y) for the feet; one whose end touches another line meets it. */
+  readonly ways: readonly (readonly (readonly [number, number])[])[];
+  /** The size of a figure whose feet are at `y`, from the farthest to the nearest; between two, in proportion. */
+  readonly sizes: readonly { readonly y: number; readonly scale: number }[];
+  /** Where one who leaves by an exit is out of sight, or too far to follow: beyond the picture's edge or far off on a path. */
+  readonly outs: readonly { readonly exit: string; readonly x: number; readonly y: number }[];
+}
 /** @public */
 export interface Exit {
   readonly id: string;
@@ -54,6 +65,14 @@ const standingPlaceSchema = z.strictObject({
   y: z.number().int().min(0),
   facing: facingSchema,
   scale: z.exactOptional(z.number().positive()),
+  seat: z.exactOptional(z.literal('log')),
+});
+
+const groundSchema = z.strictObject({
+  ways: z.array(z.array(z.tuple([z.number().int(), z.number().int()])).min(2)).min(1),
+  sizes: z.array(z.strictObject({ y: z.number().int(), scale: z.number().positive() })).min(1)
+    .refine((sizes) => sizes.every((s, i) => i === 0 || s.y > sizes[i - 1]!.y), 'the sizes go down the picture'),
+  outs: z.array(z.strictObject({ exit: idSchema, x: z.number().int(), y: z.number().int() })),
 });
 
 /** `to` is a scene id or one of the two places every scene can lead to; both are kebab ids. */
@@ -65,6 +84,7 @@ export const sceneDataSchema: z.ZodType<SceneData> = z.strictObject({
   picture: idSchema,
   hotspots: z.array(hotspotSchema),
   places: z.array(standingPlaceSchema),
+  ground: z.exactOptional(groundSchema),
   exits: z.array(exitSchema),
   musicTie: z.exactOptional(stringKeySchema),
 });

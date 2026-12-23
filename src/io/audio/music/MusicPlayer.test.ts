@@ -1,27 +1,27 @@
 // Covers ft_1_41.AC2, ft_1_41.AC4 (the player: a tune of the hour, quiet between, nothing fetched while off).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../../../content/music/tunes.json';
+import voicesJson from '../../../../content/music/voices.json';
+import { voicesFileSchema, type Hum } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
-import { FakeContext, FakeNode, FakeParam } from '../../../../tests/helpers/fakeAudio';
+import { FakeContext } from '../../../../tests/helpers/fakeAudio';
 import { MusicPlayer } from './MusicPlayer';
 
+/** The size of a voice's file, to tell its notes from the piano's. */
+const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 
-/** The fake context with the few nodes the music needs besides gains and sources. */
-class MusicContext extends FakeContext {
-  readonly sampleRate = 100;
-  createBiquadFilter() { return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); }
-  createConvolver() { return Object.assign(new FakeNode(), { buffer: null }); }
-  createStereoPanner() { return Object.assign(new FakeNode(), { pan: new FakeParam() }); }
-}
-
-function setup() {
-  const context = new MusicContext();
+function setup(hum?: Hum) {
+  const context = new FakeContext();
   const fetched: number[] = [];
+  const instruments: string[] = [];
   const player = new MusicPlayer(context as unknown as BaseAudioContext, {
     tunes: TUNES, live: false, rng: mulberry32(5),
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
+    voices: voicesFileSchema.parse(voicesJson).voices,
+    voiceSample: (instrument) => { instruments.push(instrument); return Promise.resolve(new ArrayBuffer(VOICE_FILE)); },
+    hum,
   });
   /** Moves the audio clock on to `t`, ticking every half second as the live player does. */
   const runTo = async (t: number) => {
@@ -30,7 +30,7 @@ function setup() {
       await Promise.resolve();
     }
   };
-  return { context, player, fetched, runTo };
+  return { context, player, fetched, instruments, runTo };
 }
 
 describe('the music player (ft_1_41)', () => {
@@ -76,9 +76,83 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tune).toBeNull();
   });
 
+  it('ft_1_41.AC8 fetches an instrument only once its character is there and the music is on, and plays it from the next chord', async () => {
+    const { context, player, instruments, runTo } = setup();
+    let here: string[] | null = [];
+    player.setPresent(() => here);
+    player.play(() => 'day');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(8);
+    expect(instruments).toEqual([]);
+    const sung = () => context.sources.filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE).length;
+    here = ['fisherman'];
+    await runTo(28);
+    expect(new Set(instruments)).toEqual(new Set(['harmonica']));
+    // nothing new is begun while somebody talks
+    here = null;
+    await runTo(30);
+    const before = sung();
+    await runTo(56);
+    expect(sung()).toBe(before);
+    const talking = player.voicesHushed;
+    here = ['fisherman'];
+    await runTo(100);
+    expect(talking).toBe(true);
+    expect(player.voicesHushed).toBe(false);
+    expect(sung()).toBeGreaterThan(before);
+  });
+
+  it('figures missed while the timer was held back are let go, not played at once', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(() => 'night');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(30);
+    context.currentTime = 90;
+    const before = context.sources.length;
+    player.tick();
+    const late = context.sources.slice(before).filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
+    for (const s of late) expect(s.startedAt).toBeGreaterThan(90);
+  });
+
+  it('ft_1_82.AC8 a character with tunes of its own plays what is made up for it, once its turn comes', async () => {
+    const asked: string[] = [];
+    const { player, runTo } = setup((voice) => {
+      asked.push(voice.character);
+      return { said: 'a note', notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
+    });
+    player.setPresent(() => ['fisherman']);
+    player.play(() => 'day');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(40);
+    expect(new Set(asked)).toEqual(new Set(['fisherman']));
+    expect(player.hummed).toEqual(['fisherman']);
+  });
+
+  it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {
+    const { player, runTo } = setup();
+    player.setPresent(() => null);
+    player.play(() => 'day');
+    player.setLevel(0);
+    await runTo(1);
+    expect(player.voicesHushed).toBe(true);
+  });
+
+  it('ft_1_41.AC8 with the music off nobody\'s instrument is fetched', async () => {
+    const { player, instruments, runTo } = setup();
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(() => 'day');
+    player.setLevel(0);
+    await runTo(40);
+    expect(instruments).toEqual([]);
+  });
+
   it('stops its timer when its screen is left, so nothing ticks on in the background', () => {
     vi.useFakeTimers();
-    const context = new MusicContext();
+    const context = new FakeContext();
     const player = new MusicPlayer(context as unknown as BaseAudioContext, { tunes: TUNES, sample: () => Promise.resolve(new ArrayBuffer(8)) });
     player.play(() => 'day');
     expect(vi.getTimerCount()).toBe(1);

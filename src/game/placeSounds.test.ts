@@ -39,7 +39,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (hour: (() => string) | null) => tunes.push(hour ? hour() : null), setLevel: () => undefined };
+    const music = { play: (hour: (() => string) | null) => tunes.push(hour ? hour() : null), setLevel: () => undefined, setPresent: () => undefined };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -98,11 +98,12 @@ describe('where the quiet music plays (ft_1_41)', () => {
     let look = LOOK;
     const readers: ((() => string) | null)[] = [];
     const levels: number[] = [];
+    const heard: { present: () => readonly string[] | null } = { present: () => [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (hour) => { readers.push(hour); phases.push(hour?.() ?? null); }, setLevel: (l) => levels.push(l) },
+      music: { play: (hour) => { readers.push(hour); phases.push(hour?.() ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; } },
     });
-    return { sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
+    return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
 
   it('ft_1_41.AC2 the knoll and the room play the hour\'s music; a play screen stops it', () => {
@@ -131,6 +132,21 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(levels.at(-1)).toBe(full);
     sounds.setPlaying(true);
     expect(levels.at(-1)).toBe(0);
+  });
+
+  it('ft_1_41.AC6 the music hears who stands in the scene shown, and nobody once it has closed', () => {
+    const { sounds, heard } = withMusic();
+    let here: string[] | null = ['fisherman'];
+    const leave = sounds.peopled(() => here);
+    expect(heard.present()).toEqual(['fisherman']);
+    here = null;
+    expect(heard.present()).toBeNull();
+    // the next scene opens before the one left is taken down
+    const leaveNext = sounds.peopled(() => ['puuvaim']);
+    leave();
+    expect(heard.present()).toEqual(['puuvaim']);
+    leaveNext();
+    expect(heard.present()).toEqual([]);
   });
 
   it('ft_1_41.AC4 the player\'s step off keeps the music silent', () => {

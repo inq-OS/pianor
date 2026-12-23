@@ -659,7 +659,7 @@ Check: untestable: until the grid rule is built; then a test that no pair starts
 
 The repository is public on a US host, so a committed tune must be public domain in both the US (published in or before the year 95 years back) and the EU (composer and co-writers dead over 70 years); lyrics are never committed. The quintet guitarist's own tunes, credited to him alone, are EU public domain and stay in `private/pieces/`; tunes he co-wrote are protected and not used. The Weimar Jazz Database is measured under `private/`; only numbers and shapes of a few notes met across several players reach the repository.
 
-Check: untestable: until the first jazz piece is in content (ft_1_58 slice 6); then a test that every committed piece of the style is public domain or our own
+Check: `tools/piece/jazzRights.test.ts` "ft_1_58.AC5 every committed jazz piece is our own, or public domain with its writers and year named"
 
 ## d366
 
@@ -748,7 +748,7 @@ Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters
 
 **A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP.** Features: ft_1_81, ft_1_58.
 
-Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player trading four bars each is the next step.
+Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player can trade four bars each over the band.
 
 Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a track of two sections is put together, played along with, and kept @smoke"
 
@@ -759,3 +759,11 @@ Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a tr
 Each version stays a piece of its own with its own stars, XP, learning and records, so no kept progress changes and a harder version is a new thing to master; only the book and the switch know that they belong together. No level locks a version. Pieces of one title are taken as versions; the parts of a song (ft_1_36) never are.
 
 Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are versions of one song, easiest first"
+
+## d380
+
+**The band is the student's own: it is not there at the start, the student builds it from the island's characters over the whole game, and in the end conducts it.** Features: ft_1_83, ft_1_41.
+
+Which musicians, how many and with which instruments differ from game to game, from a trio of guitars to a whole band, so every game sounds unique; and the band changes as the student and the characters grow, leaning toward the ones the student plays with most. A character plays with the student, in the room too, only once persuaded to. The student chooses who plays; the seats to choose for grow with the skill shown and the name made by showing it. Skill is shown at events the characters ask the band to play at, by a day, with an instrument and a style they would like. This is the game's role play, and what grows is real: every strength in it is something the student can do at a real piano, never a number that only the game knows. Conducting is reached by mastering music as the musicians do, never handed over. How a musician joins and what conducting takes is in the feature file and provisional.
+
+Check: untestable: a direction for a feature not built yet; its criteria are in ft_1_83.

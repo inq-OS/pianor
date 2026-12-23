@@ -1,0 +1,27 @@
+X:1
+T:My Buddy
+M:3/4
+L:1/8
+Q:1/4=92
+K:F
+% Walter Donaldson, 1922. The refrain for beginners: one long bass note a bar, walking down by half steps under the answers.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mp!!4!c4 A2 | c4 A2 | c2 A2 c2 | A4 G2 |
+!4!F4 D2 | F4 D2 | F2 D2 F2 | D4 C2 |
+!mf!!2!D2 F4- | F2 z2 !1!F2 | !2!^F2 !3!A4- | A2 z2 !2!A2 |
+B2 d4 | !1!D4 !2!F2 | G6 | !5!c6 |
+!mp!!5!c4 A2 | c4 A2 | c2 A2 c2 | A4 G2 |
+F4 !2!D2 | !4!F4 D2 | F2 D2 F2 | D4 C2 |
+!mf!!2!D2 F4- | F2 z2 !1!F2 | !2!^F2 !3!A4- | A2 z2 !2!A2 |
+B2 d4 | A2 A4 | !p!!1!F6- | F2 z4 |]
+V:LH
+!4!F,6 | !3!^F,6 | G,6 | !1!C6 |
+!2!A,6 | ^G,6 | !1!G,6 | C,6 |
+!2!F,6 | C,6 | D,6 | !1!A,6 |
+G,6 | G,6 | !1!C6 | G,6 |
+!5!F,6 | !4!^F,6 | G,6 | !1!C6 |
+!2!A,6 | ^G,6 | !1!G,6 | C,6 |
+!2!F,6 | C,6 | D,6 | !1!A,6 |
+G,6 | !1!C6 | !2!F,6 | F,6 |]

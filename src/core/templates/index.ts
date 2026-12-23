@@ -11,3 +11,4 @@ export * from './motif.ts';
 export * from './knobs.ts';
 export * from './bench.ts';
 export * from './tonal.ts';
+export * from './chain.ts';

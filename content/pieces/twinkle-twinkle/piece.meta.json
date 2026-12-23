@@ -10,6 +10,7 @@
     { "name": "Twinkle", "bars": [1, 4] },
     { "name": "Up above", "bars": [5, 8] }
   ],
+  "chords": "C | F C | F C | G7 C | C F | C G7 | C F | C G7",
   "styles": ["folk"],
   "tags": ["preliminary"],
   "source": "traditional melody (Ah! vous dirai-je, maman, France, published 1761), public domain",

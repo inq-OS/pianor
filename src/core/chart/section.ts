@@ -40,6 +40,8 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     tempoMap: shiftMap(chart.tempoMap, offset, end),
     meterMap: shiftMap(chart.meterMap, offset, end),
     keyMap: shiftMap(chart.keyMap, offset, end),
+    // the written chords (ft_1_81 rule 7) name the whole piece's bars
+    chords: undefined,
     notes,
     rests: chart.rests.filter((r) => inside(r.bar)).map((r) => ({ ...r, tick: r.tick - offset, bar: r.bar - firstBar })),
     bars: chart.bars.slice(firstBar, lastBar + 1).map((b, i) => ({ index: i, startTick: b.startTick - offset, endTick: b.endTick - offset })),
