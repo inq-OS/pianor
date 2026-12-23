@@ -37,7 +37,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await waitForScene(page, 'practice');
     // the strip is 17 rows: 163 of the 180 rows are the screen's
     expect((await practice(page)).rows).toBe(163);
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
     expect(await lastButton(page, 'practice', 'Note names')).toBe(-1);
     // a right click on the staff opens the bubble round the pointer
     const staff = await artPoint(page, 'practice', 160, 80);
@@ -50,7 +50,7 @@ test.describe('the bubble and the strip (ft_1_20, d282)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => bubbleOpen(page, 'practice')).toBe(false);
     expect(await activeScene(page)).toBe('practice');
-    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
+    expect(await stripLabels(page, 'practice')).toEqual(['Listen', 'Teacher plays', 'Start again', 'Wait', '-', '100%', '+', 'Focus']);
     expectNoErrors(errors);
   });
 

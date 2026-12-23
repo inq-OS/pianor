@@ -57,6 +57,8 @@ const CHIP_PAPER = 0xfbf1d3;
 /** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
 const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
+/** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
+const HAT_DISC = 0xffc83d;
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
 const BREATH_ALPHA = 0.35;
 const BREATH_MS = 600;
@@ -380,6 +382,7 @@ export class StaffView {
   private inks: ReadonlyMap<number, number> | null = null;
   /** The cursor's box and arrow in an ink of their own (the visitor's playing note); null: the theme's. */
   private cursorInk: { box: number; arrow: number } | null = null;
+  private teacherPlays = false;
   /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
   private hidden: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
@@ -1784,6 +1787,12 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** The teacher plays (ft_1_26.AC13): the academic hat in place of the cursor's first arrow, so the staff says that nothing is judged. */
+  setTeacherPlays(on: boolean): void {
+    this.teacherPlays = on;
+    this.drawNotes();
+  }
+
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
     this.cursorInk = ink;
@@ -1925,7 +1934,7 @@ export class StaffView {
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n);
+        this.drawCursor(n, this.teacherPlays && cursored.size === 1);
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
@@ -2197,7 +2206,7 @@ export class StaffView {
    * A highlight box around the awaited note on its own staff, and an arrow on the outer side so it never relies on colour alone.
    * The box is drawn on its own layer between the paper and the staff lines, so the lines and ledger lines always show through it.
    */
-  private drawCursor(n: NoteGlyph): void {
+  private drawCursor(n: NoteGlyph, hat = false): void {
     const S = this.layout.staffSpace;
     const staff = this.layout.systems[n.system]!.staves[n.staff]!;
     const halfWidth = S * 1.25;
@@ -2207,9 +2216,26 @@ export class StaffView {
     // The arrow is drawn on the notes layer (cleared with it in drawNotes), so it keeps full alpha.
     const a = this.notesGfx;
     const tipY = staff.arrow.tipY;
+    if (hat) {
+      // between the box and the arrow's place, clear of a note on ledger lines under the staff
+      this.drawHat(n.column, staff.arrow.direction === 'up' ? Math.max(tipY - 1.3 * S, n.y + 1.6 * S) : tipY + 0.5 * S);
+      return;
+    }
     a.fillStyle(this.cursorInk?.arrow ?? this.theme.cursor, 1);
     if (staff.arrow.direction === 'up') a.fillTriangle(n.column, tipY - S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
     else a.fillTriangle(n.column, tipY + S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
+  }
+
+  /** The academic hat on a gold disc about (x, y): a flat board, the cap under it and the tassel, in ink. */
+  private drawHat(x: number, y: number): void {
+    const S = this.layout.staffSpace, g = this.notesGfx;
+    const at = (dx: number, dy: number) => new Phaser.Math.Vector2(x + dx * S, y + dy * S);
+    g.fillStyle(HAT_DISC, 1).fillCircle(x, y, 0.95 * S);
+    g.lineStyle(this.lineWidth(), this.theme.ink, 1).strokeCircle(x, y, 0.95 * S);
+    g.fillStyle(this.theme.ink, 1);
+    g.fillPoints([at(0, -0.5), at(0.72, -0.15), at(0, 0.2), at(-0.72, -0.15)], true);
+    g.fillPoints([at(-0.38, 0.12), at(0, 0.3), at(0.38, 0.12), at(0.38, 0.4), at(0, 0.56), at(-0.38, 0.4)], true);
+    g.lineBetween(x + 0.62 * S, y - 0.15 * S, x + 0.62 * S, y + 0.4 * S);
   }
 }
 
