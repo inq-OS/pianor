@@ -35,6 +35,8 @@ export interface FigureOptions {
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;
+  /** Only this frame of the state: a scene casts a walker's frames one by one, so it never stands still for them. */
+  readonly pose?: number;
 }
 
 function scaled(body: Body, scale: number): Body {
@@ -59,6 +61,7 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
   if (options.facing !== undefined && state === 'walk') poses = facingWalk();
   else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
+  if (options.pose !== undefined) poses = [poses[options.pose % poses.length]!];
   return poses.map((pose) => {
     const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
     const frame = doubled(coarse, grid);
