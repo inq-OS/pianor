@@ -113,6 +113,12 @@ describe('a made pair made again with one argument changed (core_21 rule 30)', (
     expect(remake(cMajor, { kind: 'cell', bar: at, cell: 'nothing' }, context)).toEqual({ ok: false, reason: 'no rhythm cell nothing' });
   });
 
+  it('core_21.AC39 a left hand is not added under a tune that would lean on a clash with it', () => {
+    const added = pairs.filter((p) => p.derivation.texture === null).map((p) => remake(p, { kind: 'texture', texture: 'held-home' }, context));
+    expect(added.some((r) => r.ok)).toBe(true);
+    expect(added.flatMap((r) => (r.ok ? [] : [r.reason]))).toContain('a bar leans on a clash with the held left hand');
+  });
+
   it('core_21.AC33 a left hand added holding the home note raises the hands ladder', () => {
     const withLeft = pairs.map((p) => remake(p, { kind: 'texture', texture: 'held-home' }, context)).find((r) => r.ok);
     expect(withLeft, pairs.map((p) => { const r = remake(p, { kind: 'texture', texture: 'held-home' }, context); return r.ok ? 'ok' : r.reason; }).join('; ')).toBeDefined();
