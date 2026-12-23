@@ -604,7 +604,7 @@ function planted(brush: KitBrush, view: View, age: TreeAge): void {
 }
 /** A full-blown rose: pale on top, deep pink in its heart and under. */
 function bloom(brush: KitBrush, x: number, y: number, full: boolean): void {
-  const [deep, , pink, light] = R.rose as readonly number[], rows = full ? ['.ll.', 'lpdl', 'pdpp', '.dd.'] : ['ll', 'pd'];
+  const [deep, , pink, light] = R.rose, rows = full ? ['.ll.', 'lpdl', 'pdpp', '.dd.'] : ['ll', 'pd'];
   rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') brush.put(x + i - 2, y + j - 2, c === 'l' ? light! : c === 'p' ? pink! : deep!); }));
 }
 

@@ -158,7 +158,7 @@ const ropeAt = (rope: Rope, x: number): number => {
 };
 /** One worn three-cornered cloth, blown a little its own way, the sun coming through it from behind. `n` is its number. */
 function flag(put: Put, rope: Rope, [cx, half, long, cloth]: Bunting['flags'][number], n: number): void {
-  const run = F[cloth]!, tone = (t: number): number => run[Math.round((run.length - 1) * clamp01(t))]!, big = half > 8, blow = 0.14 * long * (noise2(n * 1.7, 1, 491) - 0.3), hem = big ? 3 : 0;
+  const run = F[cloth], tone = (t: number): number => run[Math.round((run.length - 1) * clamp01(t))]!, big = half > 8, blow = 0.14 * long * (noise2(n * 1.7, 1, 491) - 0.3), hem = big ? 3 : 0;
   for (let k = 0; k <= long; k++) {
     const v = k / long, w = half * (1 - v) ** 0.94, mid = cx + blow * v * v + 0.07 * half * Math.sin(v * 5 + n);
     for (let x = Math.floor(mid - w); x <= Math.ceil(mid + w); x++) {

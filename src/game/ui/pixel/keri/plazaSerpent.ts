@@ -83,7 +83,7 @@ function beast(put: Put, x: number, y: number, b: Beast): void {
     else if (strap) set(i, j, of(F.crag, off(strap, i - 1, j - 0.6) < off(strap, i, j) ? 0.17 : 0.5));
   };
   for (let j = -50; j <= 28; j++) for (let i = -36; i <= 68; i++) at(i, j);
-  b.head.forEach((row, j) => [...row].forEach((c, i) => { if (inks[c] !== undefined) set(b.at[0] + i, b.at[1] + j, inks[c]!); }));
+  b.head.forEach((row, j) => [...row].forEach((c, i) => { if (inks[c] !== undefined) set(b.at[0] + i, b.at[1] + j, inks[c]); }));
   for (const [i, j] of b.rivets) set(i, j, of(F.tan, 0.98));
   for (const [i, j] of sheet.values()) for (const [h, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (!sheet.has(`${i + h},${j + k}`)) put(x + i + h, y + j + k, dark);
   for (const [i, j, c] of sheet.values()) put(x + i, y + j, c);
