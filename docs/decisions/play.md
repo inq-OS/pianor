@@ -31,7 +31,7 @@ Check: `src/core/scoring/stars.test.ts` "gives three stars for 95% and up, two f
 
 ## d016
 
-**Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: full, light or the EZ-220 itself, full staying the default until the maintainer has listened.** Features: ft_0_07.
+**Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d380), the attached keyboard, full or light.** Features: ft_0_07.
 
 Full is 21 MP3 files (C2 to C7 every minor third, Salamander, Yamaha C5, Alexander Holm, CC BY 3.0, credited in the menu) bundled unchanged in `public/audio/salamander/`, other keys played by speed change of at most 1.5 semitones, one velocity layer, velocity as gain; light and keyboard are ft_0_07.AC3 and AC4, the keyboard playing on channel 1 (channels counted from 0) because channel 0 lights the keys and would give answers away (AX-0); channel 1 is the plain piano (`docs/hardware-notes.md`). Song time is `AudioContext` time in ms (`AudioSongClock`), MIDI timestamps map onto it through `toSongTimeMs`, and the metronome wakes every 25 ms and schedules clicks 120 ms ahead on the audio clock. The piano sounds for on-screen and computer keys always, and for real MIDI only with `?monitor=1`, because the EZ-220 sounds itself.
 

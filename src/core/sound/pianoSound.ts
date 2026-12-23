@@ -8,7 +8,7 @@
 
 export type PianoSoundKind = 'auto' | 'full' | 'light' | 'keyboard';
 
-const ORDER: readonly PianoSoundKind[] = ['auto', 'full', 'light', 'keyboard'];
+const ORDER: readonly PianoSoundKind[] = ['auto', 'keyboard', 'full', 'light'];
 
 /** The sound the admin page's one cycling button goes to next. */
 export function nextPianoSound(sound: PianoSoundKind): PianoSoundKind {

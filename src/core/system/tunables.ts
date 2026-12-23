@@ -100,13 +100,13 @@ export const TUNABLES: readonly Tunable[] = [
     lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it)', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    keyboardClickLateMs: { feature: 'ft_0_07', note: 'The same while the click comes from the keyboard itself: MIDI there and back', unit: 'ms', min: -200, max: 400, step: 1 },
+    keyboardClickLateMs: { feature: 'ft_0_07', note: 'Taken off every MIDI key\'s time while the click comes from the keyboard itself: MIDI there and back', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'], measured: 'keyboardDelay' }),
   ...fieldsOf('input', 'KEYBOARD_CLICK', 'keyboardClick', KEYBOARD_CLICK, {
     accentNote: { feature: 'ft_0_07', note: 'Drum note of the click on the bar\'s first beat, when the keyboard plays it (36 bass drum; per the manual 22 metronome bell)', unit: 'note', min: 13, max: 84, step: 1 },
-    accentVelocity: { feature: 'ft_0_07', note: 'How hard it is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
+    accentVelocity: { feature: 'ft_0_07', note: 'How hard the first beat\'s drum is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
     beatNote: { feature: 'ft_0_07', note: 'Drum note of the click on the other beats (38 snare; per the manual 21 metronome click, 37 side stick)', unit: 'note', min: 13, max: 84, step: 1 },
-    beatVelocity: { feature: 'ft_0_07', note: 'How hard it is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
+    beatVelocity: { feature: 'ft_0_07', note: 'How hard the other beats\' drum is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
   }, { context: ['MIDI_LATENCY'] }),
   ...KEYBOARD_MODELS.flatMap((model) => fieldsOf('input', `KEYBOARD_VELOCITY['${model}']`, `velocity.${model}`, KEYBOARD_VELOCITY[model], velocityRange(model), { context: ['TOUCH_MEASURE_RULES'], measured: 'velocity' })),
   ...fieldsOf('input', 'TOUCH_MEASURE_RULES', 'touchMeasure', TOUCH_MEASURE_RULES, {

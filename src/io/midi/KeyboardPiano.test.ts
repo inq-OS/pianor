@@ -65,6 +65,22 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     expect(out.sent).toHaveLength(3);
   });
 
+  it('ft_0_07.AC6 a key struck again before its note was to end sounds its full length', () => {
+    const timers = new FakeTimers();
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });
+    const out = new FakeOut();
+    piano.attach(out);
+    out.sent.length = 0;
+    piano.noteOn(67, 80, 30);
+    piano.noteOff(67, 230);
+    piano.noteOn(67, 80, 210);
+    piano.noteOff(67, 410);
+    piano.noteOn(67, 80, 350);
+    piano.noteOff(67, 600);
+    timers.advance(1000);
+    expect(out.sent.map((m) => [m.data[0], m.at])).toEqual([[0x91, 30], [0x81, 210], [0x91, 210], [0x81, 350], [0x91, 350], [0x81, 600]]);
+  });
+
   it('ft_0_07.AC6 hands a note due later to the keyboard shortly before its time, stamped with it', () => {
     const timers = new FakeTimers();
     const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });

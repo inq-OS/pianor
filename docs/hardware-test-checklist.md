@@ -75,7 +75,7 @@ The browser has its own click (`docs/features/core_02-metronome.md`); this asks 
 1. Switch the keyboard's own metronome on (its Metronome button) and tick "Show active sensing and clock" on the spike page. Does the keyboard send a MIDI clock (timing clock, 0xF8, 24 per quarter note) or Start and Stop messages (0xFA, 0xFC) while it clicks? Does the log show anything at all? Does the beat change when you change its tempo?
 2. Can the keyboard's metronome be started or stopped from the computer? Try a MIDI Start (0xFA) and Stop (0xFC) to the output, and, once the page can ask for system-exclusive access, the messages from Yamaha's data format. Note what each did.
 3. Can its tempo be set from the computer, or read from it?
-4. Write down the answers under "Metronome of the keyboard" in `docs/hardware-notes.md`. If the answers are all no, the browser click stays the only one, which is also the only one that works with the on-screen and computer keyboards.
+4. Write down the answers under "Metronome of the keyboard" in `docs/hardware-notes.md`. If the answers are all no, the game's own click (section 12) stays the only one.
 
 ## 11. Sounds from the computer: what is left (needs human, optional)
 

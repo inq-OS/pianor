@@ -29,7 +29,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d012](play.md#d012) | Input is `KeyboardInput` events merged by `CompositeKeyboard`, with a virtual EZ-220 for tests | ft_0_06 |
 | [d013](play.md#d013) | The practice slice is a menu, a Practice scene and results, with scenes that only draw and forward | ft_0_09 |
 | [d015](game.md#d015) | Grand staff and two-hand play are in the MVP, with a bonus of up to +50% for notes pressed within 300 ms | ft_0_15 |
-| [d016](play.md#d016) | Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: full, light or the EZ-220 itself, full staying the default until the maintainer has listened | ft_0_07 |
+| [d016](play.md#d016) | Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d380), the attached keyboard, full or light | ft_0_07 |
 | [d018](notation.md#d018) | The ABC parser is our own, strict and dependency-free (`src/core/piece/abc.ts`) | ft_0_03 |
 | [d019](game.md#d019) | The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional; a piece's `level` is only the rule set it is linted against | ft_0_04, ft_0_02 |
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |

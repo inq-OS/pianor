@@ -42,6 +42,11 @@ const CLICK_HELD_MS = 50;
 /** A note stopped before its handed-over start is let go this long after it: a message handed to Web MIDI cannot be taken back. */
 const AFTER_START_MS = 1;
 
+/** A message kept until shortly before its time. */
+interface Waiting {
+  handle: unknown;
+}
+
 /** Sends the game's notes to one MIDI output, or drops them while there is none. */
 export class KeyboardPiano {
   private output: NoteOutput | null = null;
@@ -51,7 +56,9 @@ export class KeyboardPiano {
   /** Notes handed over and not yet released, with the DOM time they start at, so a stop or an unplug can release them. */
   private readonly sounding = new Map<number, number>();
   /** Messages due later than Web MIDI is handed them, kept here so that a stop drops them. */
-  private readonly waiting = new Set<unknown>();
+  private readonly waiting = new Set<Waiting>();
+  /** Each key's release that still waits: a new strike of the key before it brings it forward, or it would cut the new note. */
+  private readonly releases = new Map<number, { atMs: number; job: Waiting }>();
   private readonly domNowMs: () => number;
   private readonly timers: NonNullable<KeyboardPianoOptions['timers']>;
 
@@ -95,6 +102,13 @@ export class KeyboardPiano {
 
   noteOn(midi: number, velocity: number, atMs?: number): void {
     const data = [NOTE_ON | this.channel, midi, Math.min(MIDI_MAX, Math.max(1, Math.round(velocity)))];
+    const release = this.releases.get(midi);
+    if (release && release.atMs > (atMs ?? -Infinity)) {
+      this.drop(release.job);
+      this.releases.delete(midi);
+      this.noteOff(midi, atMs);
+      this.releases.delete(midi); // it belongs to the note before, and stays where it is
+    }
     this.at(atMs, (domMs) => {
       this.sounding.set(midi, domMs ?? this.domNowMs());
       this.send(data, domMs);
@@ -103,10 +117,13 @@ export class KeyboardPiano {
 
   noteOff(midi: number, atMs?: number): void {
     const data = [NOTE_OFF | this.channel, midi, 0];
-    this.at(atMs, (domMs) => {
+    const job: Waiting = { handle: null };
+    const waits = this.at(atMs, (domMs) => {
+      if (this.releases.get(midi)?.job === job) this.releases.delete(midi);
       this.sounding.delete(midi);
       this.send(data, domMs);
-    });
+    }, job);
+    if (waits && atMs !== undefined) this.releases.set(midi, { atMs, job });
   }
 
   /** The metronome's click on the drums, on the bar's first beat or another. False where the keyboard cannot: it sounds elsewhere then. */
@@ -123,8 +140,8 @@ export class KeyboardPiano {
 
   /** Releases what sounds and drops what is due later; a note already handed over is let go as it starts. */
   allNotesOff(): void {
-    for (const handle of this.waiting) this.timers.clearTimeout(handle);
-    this.waiting.clear();
+    for (const job of [...this.waiting]) this.drop(job);
+    this.releases.clear();
     if (!this.output) return;
     const now = this.domNowMs();
     for (const [midi, startsAt] of this.sounding) this.send([NOTE_OFF | this.channel, midi, 0], startsAt > now ? startsAt + AFTER_START_MS : undefined);
@@ -144,18 +161,27 @@ export class KeyboardPiano {
 
   /**
    * Runs `hand` with the Web MIDI timestamp of a song time (undefined: at once, for a time already past or not given), no
-   * earlier than `SCHEDULE_LOOKAHEAD_MS` before it.
+   * earlier than `SCHEDULE_LOOKAHEAD_MS` before it. Returns what waits, or null when it was handed over now.
    */
-  private at(atMs: number | undefined, hand: (domMs: number | undefined) => void): void {
-    if (!this.output) return;
-    const ahead = atMs === undefined ? 0 : this.options.toDomTime(atMs) - this.domNowMs();
-    if (atMs === undefined || ahead <= 0) return hand(undefined);
-    if (ahead <= SCHEDULE_LOOKAHEAD_MS) return hand(this.domNowMs() + ahead);
-    const handle = this.timers.setTimeout(() => {
-      this.waiting.delete(handle);
-      this.at(atMs, hand);
+  private at(atMs: number | undefined, hand: (domMs: number | undefined) => void, job: Waiting = { handle: null }): Waiting | null {
+    if (!this.output) return null;
+    const now = this.domNowMs();
+    const ahead = atMs === undefined ? 0 : this.options.toDomTime(atMs) - now;
+    if (ahead <= SCHEDULE_LOOKAHEAD_MS) {
+      hand(ahead > 0 ? now + ahead : undefined);
+      return null;
+    }
+    this.waiting.add(job);
+    job.handle = this.timers.setTimeout(() => {
+      this.waiting.delete(job);
+      this.at(atMs, hand, job);
     }, Math.ceil(ahead - SCHEDULE_LOOKAHEAD_MS));
-    this.waiting.add(handle);
+    return job;
+  }
+
+  private drop(job: Waiting): void {
+    this.timers.clearTimeout(job.handle);
+    this.waiting.delete(job);
   }
 
   /** A send to an output that just went away throws; the unplug that follows detaches it. */
