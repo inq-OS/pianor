@@ -63,6 +63,24 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     expect(short.state().touches[0]).toMatchObject({ verdict: 'short', touch: 'staccato' });
   });
 
+  it('ft_1_60.AC15 a round played portato with a wrong key before every right one but the first is all portato', () => {
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    let ms = 0;
+    round.chart.notes.forEach((n, i) => {
+      if (i > 0) {
+        round.press(on(n.midi + 12, ms));
+        round.press(off(n.midi + 12, ms + 100));
+        ms += 700;
+      }
+      const slot = i === round.chart.notes.length - 1 ? 2 * 1300 : 600;
+      round.press(on(n.midi, ms));
+      round.press(off(n.midi, ms + 0.7 * slot));
+      ms += slot;
+    });
+    expect(round.finished).toBe(true);
+    expect(round.state()).toMatchObject({ right: round.chart.notes.length, judged: round.chart.notes.length });
+  });
+
   it('a wrong key is shown and waited past; it does not change the right key\'s touch', () => {
     const round = new TouchRound({ touch: 'staccato', hand: 'RH' });
     expect(round.press(on(60, 1000))).toEqual({ verdict: 'correct' });

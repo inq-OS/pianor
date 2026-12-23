@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import type { CharacterId, PieceId } from '../contracts';
-import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
+import type { DrawnVoice, MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 import type { Change, PlayedKind } from '../variation/index.ts';
 import { maxTurns, type ExchangeRecord, type ExchangeRules, type MadeAt } from './answer';
 import { pickQuestions, type Askable, type Mistakes } from './picker';
@@ -94,6 +94,8 @@ export interface MadeAsk {
   readonly seed: string;
   /** The student's levels on the other ladders, for the made pairs' company (core_21). */
   readonly levels?: Readonly<Record<string, number>>;
+  /** The voice the character's made pairs are drawn in (ft_1_70). */
+  readonly voice?: DrawnVoice;
 }
 
 /**
@@ -105,7 +107,7 @@ export function madeRequests(input: MadeAsk): MadeRequest[] {
   const level = askedLevel(input.level, input.top);
   const up = count > 0 && level < input.top ? 1 : 0;
   const request = (at: number, of: number, mark: string): MadeRequest => ({
-    ladder: input.concept.ladder, level: at, count: of, seed: `${input.seed}#${mark}`, ...(input.levels ? { levels: input.levels } : {}),
+    ladder: input.concept.ladder, level: at, count: of, seed: `${input.seed}#${mark}`, ...(input.levels ? { levels: input.levels } : {}), ...(input.voice ? { voice: input.voice } : {}),
   });
   return [...(count > up ? [request(level, count - up, 'at')] : []), ...(up ? [request(level + 1, 1, 'up')] : [])];
 }
@@ -139,9 +141,9 @@ export function conceptQuestions(input: MadeAsk & {
   return questions;
 }
 
-/** The ladder and level each made question of an exchange was made at, by its pair, for the exchange's record (core_22 rule 22). */
+/** The ladder and level each made question of an exchange was made at, and the voice it was drawn in, by its pair, for the exchange's record (core_22 rule 22). */
 export const madeLevelsOf = (concept: Pick<ConceptDef, 'ladder'>, questions: readonly ConceptQuestion[]): Map<string, MadeAt> =>
-  new Map(questions.flatMap((q) => (q.kind === 'made' ? [[q.made.id, { ladder: concept.ladder, level: q.made.level }]] : [])));
+  new Map(questions.flatMap((q) => (q.kind === 'made' ? [[q.made.id, { ladder: concept.ladder, level: q.made.level, ...(q.made.voice ? { voice: q.made.voice.id, voiceShare: q.made.voice.share } : {}) }]] : [])));
 
 /** `count` distinct turns for the made pairs, in rising order, never one of the first `kept` while there are others. */
 function madeSlots(turns: number, count: number, kept: number, seed: string): number[] {

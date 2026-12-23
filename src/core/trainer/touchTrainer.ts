@@ -14,7 +14,7 @@ import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { flatExercisePay, shapeAnswer, shapeFull, steadinessOf, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward.ts';
 import { beatTimes, type Onset } from './evenness.ts';
-import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
+import { beatMs, lineTouches, touchCount, TOUCH_RULES, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
 export const TRAINER_TOUCHES = ['portato', 'staccato', 'legato'] as const satisfies readonly Touch[];
@@ -149,6 +149,8 @@ export class TouchRound {
         this.onsets.push({ ms: event.timeMs, beats: note.tick / PPQ });
         result = { verdict: 'correct' };
       } else {
+        const before = this.played.filter((n) => n !== null).at(-1);
+        if (before && before.wrongMs === undefined && event.timeMs - before.pressMs > TOUCH_RULES.slipMs) before.wrongMs = event.timeMs;
         result = { verdict: 'wrong', reason: judged.reason, direction: judged.direction, midi: judged.midi };
       }
     }

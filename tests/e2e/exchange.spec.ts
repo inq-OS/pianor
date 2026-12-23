@@ -2,6 +2,7 @@
 // and won once, its records kept; and ft_1_52.AC7: the same in the oak spirit's concept form, with questions made at the
 // student's level. The ft_1_21 tests switch the concept form off, so every question is a pair of the book.
 import { type Page } from '@playwright/test';
+import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
@@ -358,8 +359,9 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       return { asked: Object.keys(record?.items ?? {}), outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), made: (profiles.profile.exchanges as { turns: { made?: unknown }[] }[]).at(-1)!.turns.flatMap((t) => (t.made ? [t.made] : [])), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
     });
     expect(kept.outcomes).toEqual(['lost', 'won']);
-    // each made question is kept with what it was made at (core_22 rule 22)
-    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
+    // each made question is kept with what it was made at (core_22 rule 22) and in whose voice (ft_1_70 rule 2)
+    const voiced = { voice: 'oak-spirit', voiceShare: VOICE_RULES.share };
+    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4, ...voiced }, { ladder: 'intervals', level: 5, ...voiced }]);
     // the rung of level 4 is the second (rule 5); made pairs are practice, never in the book (rule 2)
     expect(kept.items).toEqual(['acorn']);
     expect(kept.pairs.length).toBeGreaterThan(0);

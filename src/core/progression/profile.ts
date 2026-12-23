@@ -187,7 +187,7 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
-    made: z.object({ ladder: z.string().min(1), level: z.int().positive() }).optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
   })),
   xp: count,
   /** From its start to its end, ms (core_24 rule 6); absent in older saves. */
