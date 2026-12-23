@@ -691,6 +691,8 @@ export const strings = {
   'teacher.learnHelp.note.transpose': 'A known tune is played in another key. Off: not among the exercises.',
   'teacher.learnHelp.line.ending': 'Endings',
   'teacher.learnHelp.note.ending': 'A known tune stops, and the player finds its end. Off: not among the exercises.',
+  'teacher.learnHelp.line.modes': 'Major and minor',
+  'teacher.learnHelp.note.modes': 'A known tune is changed from major to minor, or back. Off: not among the exercises.',
   'teacher.learnHelp.line.counts': 'Performance: counts from',
   'teacher.learnHelp.counts.student': 'Student',
   'teacher.learnHelp.note.counts': 'The lowest medal that counts a Performance. Student: the student chooses.',
@@ -2549,6 +2551,9 @@ export const strings = {
   'room.ending': 'Endings: bring the tune home',
   'ending.listen': 'Listen to the tune up to where it stops',
   'ending.whole': 'Listen to the tune with your ending',
+  'room.modes': 'Major and minor: change the tune',
+  'modes.listen': 'Listen to the tune',
+  'modes.whole': 'Listen to the line you played',
   'mend.listen': 'Listen again: play the missing notes',
 } as const;
 

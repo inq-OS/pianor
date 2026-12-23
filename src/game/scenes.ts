@@ -76,6 +76,7 @@ export interface SceneData {
   'mend': QuestSceneData;
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
+  'modes': AskData | undefined;
   'mixedBars': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;

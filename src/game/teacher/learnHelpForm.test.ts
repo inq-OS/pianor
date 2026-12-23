@@ -84,6 +84,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'ending', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('ft_1_76.AC6 the major and minor trainer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'modes', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, modes: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'modes'), helpOn(off, 'modes')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'modes', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {
     expect(TEACHER_COUNTS).toEqual([null, 'gold', 'silver', 'bronze']);
     expect(teacherCountsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();
