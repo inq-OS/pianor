@@ -241,6 +241,11 @@ export class ProfileRepository {
     await this.store.set(ACTIVE_KEY, id);
   }
 
+  /** Whether the player has a save; a document of a player who has none (deleted meanwhile) must not be written. */
+  async exists(id: string): Promise<boolean> {
+    return (await this.store.get(documentKey(id, 'profile'))) !== null;
+  }
+
   /** Remove a player's save. The caller moves the active pointer; this only removes the save (ft_1_07, admin). */
   async deleteProfile(id: string): Promise<void> {
     await this.saving; // a save still on its way would bring the player back
