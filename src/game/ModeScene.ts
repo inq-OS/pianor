@@ -1,6 +1,6 @@
 import type { Chart } from '../core/chart';
 import type { StepRow } from '../core/learn/rowQuest';
-import { colourName, MODE_OPEN, MODE_RULES, modeCounts, modeMiss, modePage, nextModeRound, type ChosenMode, type ModeStep, type ModeStepId } from '../core/mode';
+import { colourName, MODE_STEPS, MODE_RULES, modeCounts, modeMiss, modePage, nextModeRound, type ChosenMode, type ModeStep, type ModeStepId } from '../core/mode';
 import { Random } from '../core/random';
 import type { RoundFor, TransposeTune } from '../core/transpose';
 import { MODE_ARGS } from '../core/variation';
@@ -24,7 +24,7 @@ const PAPER_EDGE = 3;
  * round may come; a character asks for the one it wants that day. The rules are in `core/mode/`.
  */
 export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMode> {
-  protected readonly kind: TrainerKind<ModeStep> = { pay: 'modes', steps: MODE_OPEN, row: () => MODE_RULES.row, asked: 'modes.listen', whole: 'modes.whole' };
+  protected readonly kind: TrainerKind<ModeStep> = { pay: 'modes', steps: MODE_STEPS, row: () => MODE_RULES.row, asked: 'modes.listen', whole: 'modes.whole' };
 
   constructor() {
     super('modes');
@@ -49,12 +49,16 @@ export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMo
   }
 
   protected showRound(): void {
-    this.returned = new Set();
+    this.clearRound();
     this.showStaff();
   }
 
   protected makePage(): LinesPage {
     return modePage(this.round, this.step);
+  }
+
+  protected get written(): Chart {
+    return this.round.written;
   }
 
   protected get played(): Chart {
@@ -94,12 +98,17 @@ export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMo
   protected override drawUnder(_layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
     const { layout } = this.session!, { scale } = this.px, { round, step } = this;
     if (!layout) return;
+    this.session!.staffView?.setInks(this.lostInks);
     const { noteNaming } = contextOf(this).profiles, left = Math.min(...layout.staffLines.map((l) => l.x1)) / scale;
     const name = (line: number, which: 'written' | 'turned') => {
       const system = layout.systems[line];
       if (system) image(left, Math.max(STAFF_TOP + PAPER_EDGE, STAFF_TOP + (system.topLineY - CLEF_TOP * layout.staffSpace) / scale - NAME - NAME_GAP), keyMark(colourName(round, which, noteNaming), NAME), `key:${which}`);
     };
-    if (step.answer === 'turned') {
+    if (this.offPage) {
+      // the line read stands in the one key and is played in the other
+      const [from, to] = [colourName(round, 'written', noteNaming), colourName(round, 'turned', noteNaming)];
+      image(left, Math.max(STAFF_TOP + PAPER_EDGE, STAFF_TOP + (layout.systems[0]!.topLineY - CLEF_TOP * layout.staffSpace) / scale - NAME - NAME_GAP), keyMark(`${from} → ${to}`, NAME), 'key:turned');
+    } else if (step.answer === 'turned') {
       name(0, 'written');
       name(1, 'turned');
     } else if (this.phase === 'over') name(0, 'turned');

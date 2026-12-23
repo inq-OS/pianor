@@ -7,7 +7,7 @@ import { WaitMode } from '../../src/core/judge';
 import { layoutForSettings } from '../../src/core/layout/staffSettings';
 import { gapCharts } from '../../src/core/learn/gaps';
 import { compilePiece } from '../../src/core/piece/compile';
-import { MODE_OPEN, modeMiss, modePage, nextModeRound } from '../../src/core/mode';
+import { MODE_STEPS, modeMiss, modePage, nextModeRound } from '../../src/core/mode';
 import { roundKey, type TransposeTune } from '../../src/core/transpose';
 import { MODE_COLOURS } from '../../src/core/variation';
 import { listPieceFolders } from '../../tools/piece/folder';
@@ -21,7 +21,7 @@ const tunes: TransposeTune[] = listPieceFolders('content/pieces').flatMap((id) =
 const VIEWPORT = { width: 1920, height: 850 };
 
 describe('turning the shipped pieces minor and major', () => {
-  it.each(MODE_OPEN.map((s) => [s.id, s] as const))('ft_1_76.AC2 ft_1_76.AC5 step %s: rounds in either colour lie on the page and are played to the end by their own keys, each wrong key named', (_id, step) => {
+  it.each(MODE_STEPS.map((s) => [s.id, s] as const))('ft_1_76.AC2 ft_1_76.AC5 step %s: rounds in either colour lie on the page and are played to the end by their own keys, each wrong key named', (_id, step) => {
     const pieces = new Set<string>();
     for (const to of [MODE_COLOURS.minor, MODE_COLOURS.major]) {
       let last: string | undefined;

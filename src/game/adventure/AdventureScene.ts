@@ -44,7 +44,7 @@ import { inHours, keptStanding, wandererPlay, type CastToday } from '../../core/
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
-import { giveKeepsake, keptToday, wandererVerdict, wanderersAiling } from '../../core/island/wanderer';
+import { giveKeepsake, keptToday, wandererVerdict, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castHere, needsAnswered } from '../visit/castHere';
 import { shownExits } from '../visit/islandVisit';
@@ -108,7 +108,7 @@ const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
 const WANDERER_WORD_ROWS = 11;
 /** The screen whose rounds answer each need (ft_1_73 rule 4). */
-const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes' } as const satisfies Record<AilmentNeed, string>;
+const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 'steady' } as const satisfies Record<AilmentNeed, string>;
 /** How long an unwell character's thought stands before it rises or sinks. */
 const THOUGHT_BOB_MS = 700;
 /** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */
@@ -368,7 +368,7 @@ export class AdventureScene extends PixelScene {
 
   /** The words of one just made well (ft_1_73): a character's in its talk, a wanderer's over its head. */
   private async thankedBy(id: string): Promise<void> {
-    const words = WANDERER_RULES.wanderers.find((w) => w.id === id)?.unwell?.well;
+    const words = this.world && wandererWords(WANDERER_RULES, id, this.world.helped?.[id]?.of)?.well;
     if (words === undefined) {
       await this.talkTo(id);
       return;
@@ -1211,7 +1211,7 @@ export class AdventureScene extends PixelScene {
       step(this.time.now);
       this.animators.push(step);
       const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
-      const headX = Math.round((origin.x + place.x) / ART_DETAIL), who: Ailing = { id, ...(def.unwell ? { ailments: [def.unwell.ailment] } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
+      const headX = Math.round((origin.x + place.x) / ART_DETAIL), who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
       const press = this.thoughtOver(who, headX, box, () => this.wandererLine?.id !== id);
       this.button({ ...rectCentre(press), label: lineText(def.name), picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => this.pressWanderer(id) });
       const line = this.wandererLine;
@@ -1301,7 +1301,7 @@ export class AdventureScene extends PixelScene {
     if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
-    const own = this.unwell?.id === id ? WANDERER_RULES.wanderers.find((w) => w.id === id)?.unwell : undefined;
+    const own = this.unwell?.id === id ? wandererWords(WANDERER_RULES, id, this.unwell.ailment.picture) : undefined;
     if (own) this.sayWanderer(id, t(own.ask as StringKey), true);
     else if (keptToday(this.world, id, this.todayString())) this.sayWanderer(id, t('wanderer.thanks'), false);
     else {
