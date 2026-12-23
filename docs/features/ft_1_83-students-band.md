@@ -37,25 +37,38 @@ Everything here is a proposal, `AX-3 provisional:`.
 
 8. **Playing in a band pays like the playing it is:** a part is judged as a piece; choosing and listening pay nothing, as with a backing track (d379).
 
-## How the band changes (being thought through with the maintainer)
+## Seats, and who sits in them
 
-Decided (d380): the band is never finished. It changes as the student and the characters grow, and it leans toward the characters and instruments the student is drawn to. How is open; the ways weighed:
+Decided (d380): friends are many, seats are few, and the student chooses who sits in them. Seats are won by skill shown to others. The band is never finished: it leans toward the characters and instruments the student is drawn to.
 
-| Way | What happens | Good | Weak |
-|---|---|---|---|
-| A. It drifts | the musicians the student played with lately step forward (the tune, a solo, a fuller part), the others play quieter | no menu; the sound is an honest picture of the last weeks | nobody decided it; it rewards doing only what is easy already |
-| B. The student chooses | friends are many, seats are few (three, later more), and each tune is set with who plays which job | a guitar trio is a choice; thinking about parts is music | a favourite line-up is never changed |
-| C. Styles | musicians of one kind bring a style (sea songs, old folk, swing, ballads), and two kinds mixed make a new way to play a tune | the band gets a character of its own | each style needs its own arrangements |
-
-- **Proposed:** B as the rule, with A inside it: friends stay, seats change, and a musician's part grows with its level, which is the student's own level on what that character teaches ([ft_1_52](ft_1_52-concept-character.md)). C comes with the tunes, later.
-- **What keeps a leaning player whole:** the leaning is in who plays and on what, never in what is learned. Each of the four jobs asks for another skill (the tune: reading a line; the second voice: intervals and the ear; the chords: the left hand and harmony; the bass: the bass clef and the pulse), and a full band needs all four, whoever plays them.
+- **Seats** `AX-3 provisional:` the student and one musician at first, then two, three, five.
+- **A name is made by playing for others,** so it is no number: it is the hosts who heard the band and would ask it again, each with what was played for them. It never falls. A new seat comes with enough different hosts, so one easy event played again and again wins none (AX-1).
+- **Seats lock nothing** (the rule that levels never lock): they only say how many play at an event. Every piece, part, musician and place is open as before, and in the student's own room any band of any size may be tried.
+- **The band drifts by itself inside the choice:** a musician's part grows with its level, which is the student's own level on what that character teaches ([ft_1_52](ft_1_52-concept-character.md)), so those the student plays with most have the richest parts.
+- **What keeps a leaning student whole:** each of the four jobs asks for another skill (the tune: reading a line; the second voice: intervals and the ear; the chords: the left hand and harmony; the bass: the bass clef and the pulse), and a full band needs all four, whoever plays them.
 - No class is picked at the start (ft_1_22.AC8): what the student has played is what they are.
+- IDEA: styles that belong to kinds of musicians, two kinds mixed making a new way to play a tune; each needs its own arrangements.
+
+## Events: somebody needs a band
+
+The maintainer's idea: a character asks the student to play at its event some days from now, would like a certain instrument to be there and songs of a certain style, if it can be done. How it could work, `AX-3 provisional:`
+
+1. **The ask** has one must and up to two wishes, in pictures: the day; an instrument; a style. The must is to come and play. A wish met is a richer evening and a better keepsake; a wish missed is only not there.
+2. **An ask is made from the student's own state,** never at random: something they can do already and one thing just out of reach (a musician not won yet, a style with one tune too few). So it is the reason for the next days' practice.
+3. **The days between** are practice as it is today: win the musician by its part, learn a tune of the style, try the band in the room.
+4. **The event** is played live: the student reads their part from the staff, the band plays the others. The event has the length the student can fill, one tune at first, three later.
+5. **The day is a real day, and it waits.** A student who does not come loses nothing: the host moves the event, as an outdoor evening is moved for rain, and says the new day. No event is failed, none is cancelled.
+6. **What it leaves:** a host who would ask again, a keepsake, sometimes a guest who plays an instrument the band lacks and can be won. XP is that of the pieces played, no more.
+7. **A booking is not a new system.** The host and the ask for a piece are the wanderers' ([ft_1_37](ft_1_37-teacher-runs-the-cast.md)); the day, the list and moving it on work as those of an errand ([ft_Y_17](ft_Y_17-errands-from-home.md)), whose core may be shared, but no parent's page is needed for it.
+8. IDEA: **a real event.** A teacher or parent sets one with a real day (a birthday, a school concert): the band rehearses it with the student, who then plays it for real people.
+9. More events need no new place (d353): the same few places with another host, style, instrument and hour.
 
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | One tune written in four parts, a part for each job at two levels; a musician of today (fisherman, oak spirit, traveler) joins by its part being learned; the band kept in the save | large |
+| 1b | The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
 | 2 | The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
 | 3 | Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character | large |
@@ -71,3 +84,5 @@ Decided (d380): the band is never finished. It changes as the student and the ch
 - **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band.
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
+- **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing.
+- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any band.
