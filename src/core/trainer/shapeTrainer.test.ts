@@ -1,5 +1,6 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
+import type { ExerciseAnswer } from '../progression/exercisePay.ts';
 import { SHAPE_REWARD } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { chartSchema } from '../chart/schema.ts';
@@ -96,18 +97,15 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.state().xp).toBeGreaterThan(0);
   });
 
-  it('ft_1_29.AC9: a clean, even C major scale pays about 10 XP, not 45; the hardest key pays about twice that', () => {
+  it('ft_1_29.AC9: a C major scale holds about 10 XP, the hardest key about twice that, and an even round reads 100', () => {
     const c = new ShapeRound(shapeChart(C_MAJOR));
     playScale(c, C_SCALE);
-    expect(c.settle()).toBe(Math.round(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR))));
-    expect(c.state().xp).toBeGreaterThanOrEqual(9);
-    expect(c.state().xp).toBeLessThanOrEqual(11);
     expect(c.state().even).toBe(100);
-    const hard = shapeChart({ ...C_MAJOR, fifths: 7 });
-    const sharp = new ShapeRound(hard);
-    playScale(sharp, hard.notes.map((n) => n.midi));
-    expect(sharp.settle()).toBeGreaterThan(1.6 * c.state().xp);
-    expect(sharp.state().xp).toBeLessThanOrEqual(3 * c.state().xp);
+    const holds = (round: ShapeRound) => Object.values(round.worth)[0]!;
+    expect(Math.round(holds(c))).toBe(9);
+    const hard = holds(new ShapeRound(shapeChart({ ...C_MAJOR, fifths: 7 })));
+    expect(hard).toBeGreaterThan(1.6 * holds(c));
+    expect(hard).toBeLessThanOrEqual(3 * holds(c));
   });
 
   it('ft_1_29.AC9: more sharps or flats pay more, one step at a time', () => {
@@ -146,17 +144,36 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(shown((i) => (i % 2 === 0 ? 300 : 900))).toBeLessThan(75);
   });
 
-  it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round with its XP before newness', () => {
-    const asked: [string, number][] = [];
-    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, base) => { asked.push([key, base]); return 7; });
+  it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round, against what a clean, even round is worth', () => {
+    const asked: [string, ExerciseAnswer][] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, answer) => { asked.push([key, answer]); return 7; });
     playScale(round, [60, 62]);
     expect(asked).toEqual([]);
     expect(round.settle()).toBe(7);
     expect(round.settle()).toBe(0);
     expect(asked).toHaveLength(1);
     expect(asked[0]![0]).toBe('shape:C');
-    expect(asked[0]![1]).toBeGreaterThan(0);
+    const { how, share, full } = asked[0]![1];
+    expect(how).toBe('left');
+    expect(share).toBeCloseTo(2 / 15);
+    expect(round.worth).toEqual({ 'shape:C': full });
+    expect(full).toBeCloseTo(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR)));
     expect(round.state().xp).toBe(7);
+  });
+
+  it('ft_1_29.AC9: a clean round counts for three right answers, a wrong key for one fewer, and a lost one for one', () => {
+    const play = (wrong: number) => {
+      const told: ExerciseAnswer[] = [];
+      const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (_key, answer) => { told.push(answer); return 0; });
+      const [first, ...rest] = stepKeys(C_MAJOR).flat();
+      playScale(round, [first!]);
+      for (let i = 0; i < wrong; i++) { round.press(on(63)); round.press(off(63)); }
+      playScale(round, rest);
+      round.settle();
+      return told[0]!;
+    };
+    expect([0, 1, 2].map(play)).toMatchObject([{ how: 'right', counts: 3, share: 1 }, { how: 'missed', counts: 2 }, { how: 'missed', counts: 1 }]);
+    expect(play(3)).toMatchObject({ how: 'missed', counts: 1 });
   });
 
   it('a round with no right note pays nothing and asks no pay', () => {
@@ -168,7 +185,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
   });
 
   it('a wrong key costs a life, says why, and the cursor stays; the third ends the round, and the notes played right keep their XP', () => {
-    const round = new ShapeRound(shapeChart(C_MAJOR));
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (_key, { how, share }) => { expect(how).toBe('missed'); expect(share).toBeCloseTo(1 / 15); return 1; });
     round.press(on(60));
     const wrong = round.press(on(63));
     expect(wrong).toMatchObject({ verdict: 'wrong', reason: expect.any(String) });
