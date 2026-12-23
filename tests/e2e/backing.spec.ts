@@ -38,8 +38,10 @@ test.describe('backing tracks (ft_1_81)', () => {
     // a walking bass swings by itself; the switch evens it out
     await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: true, sound: 'guitar' });
     await press(page, 'Swing');
-    await press(page, 'The chords are played on: Guitar');
-    await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: false, sound: 'piano' });
+    await pick(page, 'The chords are played on: Nylon strings', 'Jazz guitar');
+    await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: false, sound: 'guitar', guitar: 'jazz' });
+    await pick(page, 'The chords are played on: Jazz guitar', 'Piano');
+    await expect.poll(() => track(page)).toMatchObject({ sound: 'piano' });
 
     // a section taken out by a slip comes back whole
     const whole = await track(page);

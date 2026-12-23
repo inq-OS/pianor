@@ -294,3 +294,43 @@ describe('SamplerPiano loading only when asked (ft_0_07.AC4)', () => {
     expect(ctx.decoded.length).toBe(decodedBefore + 21);
   });
 });
+
+describe('SamplerPiano with an instrument of several strokes (ft_1_81 rule 5)', () => {
+  const recordings = {
+    midis: [60], strokes: [50, 127], names: (midi: number, stroke: number) => [`${midi}-${'x'.repeat(stroke + 1)}`],
+    stopped: { names: (midi: number) => [`${midi}-stop`], gain: 0.5 },
+  };
+  /** Each recording is known by the length of its file's name. */
+  const fetchFn = ((url: RequestInfo | URL) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(urlOf(url).length)) })) as unknown as typeof fetch;
+  const idOf = (name: string) => `/a/${name}.mp3`.length;
+  const guitar = async () => {
+    const ctx = new FakeContext();
+    const sampler = new SamplerPiano(ctx.asAudioContext(), { baseUrl: '/a/', fetchFn, recordings });
+    await sampler.ready;
+    return { ctx, sampler, played: () => ctx.sources.map((s) => (s.buffer as FakeBuffer).id) };
+  };
+
+  it('ft_1_81.AC13 takes the recording of the stroke the velocity asks for', async () => {
+    const { sampler, played } = await guitar();
+    for (const velocity of [1, 50, 51, 127]) sampler.noteOn(60, velocity);
+    expect(played()).toEqual([idOf('60-x'), idOf('60-x'), idOf('60-xx'), idOf('60-xx')]);
+  });
+
+  it('ft_1_81.AC13 the string is heard being stopped when the note ends, quieter than the note', async () => {
+    const { ctx, sampler, played } = await guitar();
+    sampler.noteOn(60, 80, 100);
+    sampler.noteOff(60, 900);
+    expect(played().at(-1)).toBe(idOf('60-stop'));
+    expect(ctx.sources.at(-1)!.startedAt).toBeCloseTo(0.9);
+    expect(ctx.gains.at(-1)!.gain.calls[0]!.args[0]).toBeCloseTo(velocityToGain(80) * 0.5);
+  });
+
+  it('allNotesOff also calls off a stop that is set for later', async () => {
+    const { ctx, sampler } = await guitar();
+    ctx.currentTime = 0.5;
+    sampler.noteOn(60, 80, 500);
+    sampler.noteOff(60, 900);
+    sampler.allNotesOff();
+    expect(ctx.sources.at(-1)!.stoppedAt).toBe(0.5);
+  });
+});

@@ -17,14 +17,15 @@ const track = trackFrom({ id: 'one', mode: 'major', step: 1, bars: 'I' });
 const note = (part: RoundNote['part'], midi: number, startMs: number): RoundNote => ({ part, midi, velocity: 70, startMs, endMs: startMs + 200 });
 /** Bars of one second; the bass plays its bar's number on the first beat. */
 const round = (bars: number, sound: Round['sound'] = 'guitar', from = 0): Round =>
-  ({ track, barMs: 1000, bars, sound, notes: Array.from({ length: bars }, (_, i) => note('bass', from + i, i * 1000)).concat(note('chords', 60, 500)) });
+  ({ track, barMs: 1000, bars, sound, guitar: 'nylon', notes: Array.from({ length: bars }, (_, i) => note('bass', from + i, i * 1000)).concat(note('chords', 60, 500)) });
 
 function rig() {
   const timers = new FakeTimers();
   let held = 0;
-  const players = { guitar: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+  const guitar = new Recorder();
+  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
   const player = new BackingPlayer(players, { nowMs: () => timers.now + held }, timers);
-  return { player, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
+  return { player, guitar, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
 }
 
 describe('BackingPlayer (ft_1_81 rule 5)', () => {
@@ -34,6 +35,17 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(8000);
     expect(bass.ons.slice(0, 7)).toEqual([0, 1, 2, 0, 1, 2, 0].map((midi, i) => ({ midi, at: 1000 + i * 1000 })));
     expect(bass.offs[0]).toEqual({ midi: 0, at: 1180 });
+  });
+
+  it('ft_1_81.AC5 the chords go over to the guitar the track asks for', () => {
+    const { player, nylon, jazz, run } = rig();
+    player.start(round(2), 1000);
+    run(1000);
+    player.change({ ...round(2), guitar: 'jazz' });
+    run(4000);
+    expect(nylon.ons.map((n) => n.at)).toEqual([1500]);
+    // a round of two bars has its chord in the first
+    expect(jazz.ons.map((n) => n.at)).toEqual([3500]);
   });
 
   it('ft_1_81.AC3 begins at the section asked for', () => {

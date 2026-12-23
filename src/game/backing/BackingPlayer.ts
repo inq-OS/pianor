@@ -1,4 +1,5 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
+import type { Guitar } from '../../core/backing/track';
 import type { PianoSound, SongClock } from '../../io/audio';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -12,12 +13,12 @@ const RELEASE_MS = 60;
 /** Times this close are one: a bar line reached by adding bars and one reached by multiplying them differ in the last digits. */
 const SAME_MS = 0.01;
 
-export type Players = Readonly<Record<'guitar' | 'piano' | 'bass', Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>>>;
+export type Players = Readonly<Record<Guitar | 'piano' | 'bass', Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>>>;
 
-const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound);
+const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
 /** Who leads over the band: the one of the two that does not play its chords, so the two voices are told apart. */
-const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? 'guitar' : 'piano');
+const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? round.guitar : 'piano');
 
 /** Where a round lies on the song clock: when its bar 0 began, or would have, and which bar of the play that was. */
 interface Laid {

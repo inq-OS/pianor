@@ -5,21 +5,30 @@ import { SAMPLE_MIDIS, playbackRate, sampleName, velocityToGain } from './mappin
 import { promptStart } from './promptStart';
 import { MS_PER_SECOND } from '../../core/chart';
 
+/** The recordings of an instrument: which notes there are of it, and their files' names without `.mp3`. */
+export interface Recordings {
+  readonly midis: readonly number[];
+  /** One file for each take of a note: struck again, it takes its next, so a strum repeated does not sound like one sound copied. */
+  names(midi: number, stroke: number): readonly string[];
+  /** Struck again, a note goes round this many of the recorded notes nearest to it, where there are not takes enough. One when not given. */
+  readonly neighbours?: number;
+  /** The hardest velocity each stroke was recorded for, softest first: a hard stroke has another sound, not only more of it. One stroke when not given. */
+  strokes?: readonly number[];
+  /** The sound of a string being stopped, heard as a note ends, and its loudness beside the note's. */
+  stopped?: { names(midi: number): readonly string[]; readonly gain: number };
+}
+
 export interface SamplerOptions {
   /** Folder with the sample MP3s, ending in a slash, e.g. "/audio/salamander/". */
   baseUrl: string;
   fetchFn?: typeof fetch;
-  /**
-   * The recorded MIDI notes and their files' names without `.mp3`, one for each take of a note; the grand piano's by default.
-   * Another instrument plays the same way (ft_1_81); a note struck again takes its next take, so a strum repeated does not
-   * sound like one sound copied.
-   */
-  recordings?: { readonly midis: readonly number[]; names(midi: number): readonly string[] };
+  /** The grand piano's by default; another instrument plays the same way (ft_1_81). */
+  recordings?: Recordings;
   /** Simultaneous voices; the oldest is released when more are needed. */
   maxVoices?: number;
   /** Where the piano is connected. Defaults to the context destination. */
   output?: AudioNode;
-  /** How dull a note is at a velocity, as the frequency a lowpass leaves it, in Hz: a string plucked softly has fewer overtones. None when not given. */
+  /** How dull a note is at a velocity, as the frequency a lowpass leaves it, in Hz, for an instrument recorded at one loudness. None when not given. */
   toneHz?: (velocity: number) => number;
   /** Release time constant in seconds: how fast the damper silences a released note. */
   releaseSeconds?: number;
@@ -27,6 +36,25 @@ export interface SamplerOptions {
   sound?: PianoSoundKind;
   /** Fetch nothing until `load()` is called (ft_0_07.AC4: no samples while the EZ-220 plays the game's notes). */
   deferLoad?: boolean;
+}
+
+/** What is kept of one recorded note: the takes of each stroke, and those of its string being stopped. */
+interface Recorded<T> {
+  readonly strokes: readonly (readonly T[])[];
+  readonly stopped: readonly T[];
+}
+
+async function eachTake<T, U>(from: Recorded<T>, make: (take: T) => Promise<U>): Promise<Recorded<U>> {
+  const all = (takes: readonly T[]) => Promise.all(takes.map(make));
+  const [strokes, stopped] = await Promise.all([Promise.all(from.strokes.map(all)), all(from.stopped)]);
+  return { strokes, stopped };
+}
+
+/** How many times `midi` came before, counting this one from now on. */
+function nextTurn(turns: Map<number, number>, midi: number): number {
+  const turn = turns.get(midi) ?? 0;
+  turns.set(midi, turn + 1);
+  return turn;
 }
 
 /** A recording ready to play, and where in it the sound begins, in seconds (`promptStart.ts`). */
@@ -39,6 +67,8 @@ interface Voice {
   midi: number;
   source: AudioBufferSourceNode;
   gain: GainNode;
+  /** How loud it was struck. */
+  velocity: number;
   released: boolean;
   /** When it begins, in the context's seconds: it may be set ahead. */
   startsAt: number;
@@ -63,11 +93,13 @@ export class SamplerPiano implements PianoSound {
   private loading: Promise<void> | null = null;
   private readonly loaded$: () => void;
 
-  private samples = new Map<number, Sample[]>();
+  private samples = new Map<number, Recorded<Sample>>();
   /** How many times each recorded note has been struck, to go round its takes. */
   private readonly struck = new Map<number, number>();
+  /** How many times each note has been asked for, to go round the recorded notes near it. */
+  private readonly asked = new Map<number, number>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
-  private readonly encoded = new Map<number, ArrayBuffer[]>();
+  private readonly encoded = new Map<number, Recorded<ArrayBuffer>>();
   private kind: PianoSoundKind;
   /** The latest switch: an older one that finishes after it does not replace its samples. */
   private switching = 0;
@@ -100,7 +132,7 @@ export class SamplerPiano implements PianoSound {
   }
 
   noteOn(midi: number, velocity: number, atMs?: number): void {
-    const sampleMidi = this.pickSample(midi);
+    const sampleMidi = this.pickSample(midi, nextTurn(this.asked, midi));
     if (sampleMidi === null) return; // nothing loaded yet: stay silent rather than fail
     const when = this.when(atMs);
 
@@ -109,38 +141,55 @@ export class SamplerPiano implements PianoSound {
       this.release(this.voices.find((v) => !v.released)!, when, QUICK_RELEASE_S);
     }
 
+    const strokes = this.samples.get(sampleMidi)!.strokes;
+    const hardest = this.options.recordings?.strokes ?? [];
+    const stroke = hardest.findIndex((v) => velocity <= v);
+    const voice = this.start(midi, sampleMidi, strokes[stroke < 0 ? strokes.length - 1 : stroke]!, velocityToGain(velocity), when, this.options.toneHz?.(velocity));
+    this.voices.push({ ...voice, velocity, released: false, endsAt: Infinity });
+  }
+
+  /** The next of `takes`, begun at `when`; its voice ends by itself when the recording does. */
+  private start(midi: number, sampleMidi: number, takes: readonly Sample[], loudness: number, when: number, toneHz?: number): Pick<Voice, 'midi' | 'source' | 'gain' | 'startsAt'> {
     const source = this.context.createBufferSource();
-    const takes = this.samples.get(sampleMidi)!;
-    const turn = this.struck.get(sampleMidi) ?? 0;
-    this.struck.set(sampleMidi, turn + 1);
-    const sample = takes[turn % takes.length]!;
+    const sample = takes[nextTurn(this.struck, sampleMidi) % takes.length]!;
     source.buffer = sample.buffer;
     source.playbackRate.value = playbackRate(midi, sampleMidi);
     const gain = this.context.createGain();
-    gain.gain.setValueAtTime(velocityToGain(velocity), when);
+    gain.gain.setValueAtTime(loudness, when);
     source.connect(gain);
-    const tone = this.options.toneHz && this.context.createBiquadFilter();
+    const tone = toneHz === undefined ? null : this.context.createBiquadFilter();
     if (tone) {
       tone.type = 'lowpass';
       tone.Q.value = TONE_Q;
-      tone.frequency.value = this.options.toneHz!(velocity);
+      tone.frequency.value = Math.min(toneHz!, this.context.sampleRate / 2);
       gain.connect(tone);
       tone.connect(this.master);
     } else gain.connect(this.master);
-    const voice: Voice = { midi, source, gain, released: false, startsAt: when, endsAt: Infinity };
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
       tone?.disconnect();
-      this.voices = this.voices.filter((v) => v !== voice);
+      this.voices = this.voices.filter((v) => v.source !== source);
     };
-    this.voices.push(voice);
     source.start(when, sample.startS);
+    return { midi, source, gain, startsAt: when };
   }
 
   noteOff(midi: number, atMs?: number): void {
     const when = this.when(atMs);
-    for (const voice of this.voices) if (voice.midi === midi && !voice.released) this.release(voice, when, this.releaseSeconds);
+    for (const voice of this.voices.filter((v) => v.midi === midi && !v.released)) {
+      this.release(voice, when, this.releaseSeconds);
+      this.stopString(voice, when);
+    }
+  }
+
+  /** The hand on the string, where the instrument was recorded with it. */
+  private stopString(voice: Voice, when: number): void {
+    const { stopped } = this.options.recordings ?? {};
+    const sampleMidi = this.pickSample(voice.midi);
+    if (!stopped || sampleMidi === null) return;
+    const sound = this.start(voice.midi, sampleMidi, this.samples.get(sampleMidi)!.stopped, velocityToGain(voice.velocity) * stopped.gain, when);
+    this.voices.push({ ...sound, velocity: voice.velocity, released: true, endsAt: when });
   }
 
   allNotesOff(keep?: number): void {
@@ -176,10 +225,10 @@ export class SamplerPiano implements PianoSound {
     const switching = ++this.switching;
     if (!this.loading) return; // not loaded yet: they load as this sound
     await this.loading;
-    const next = new Map<number, Sample[]>();
+    const next = new Map<number, Recorded<Sample>>();
     await Promise.all([...this.encoded].map(async ([midi, bytes]) => {
       try {
-        next.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
+        next.set(midi, await eachTake(bytes, (take) => this.unpack(take)));
       } catch {
         // a file that unpacked once and not now: keep what it had
         const old = this.samples.get(midi);
@@ -217,28 +266,26 @@ export class SamplerPiano implements PianoSound {
     voice.source.stop(when + timeConstant * 8);
   }
 
-  /** The nearest loaded sample, so a missing file only means a slightly bigger pitch shift. */
-  private pickSample(midi: number): number | null {
-    let best: number | null = null;
-    for (const m of this.samples.keys()) {
-      if (best === null || Math.abs(midi - m) < Math.abs(midi - best) || (Math.abs(midi - m) === Math.abs(midi - best) && m < best)) best = m;
-    }
-    return best;
+  /** The nearest loaded sample, so a missing file only means a slightly bigger pitch shift; by `turn`, one of the `neighbours` nearest. */
+  private pickSample(midi: number, turn = 0): number | null {
+    const near = [...this.samples.keys()].sort((a, b) => Math.abs(midi - a) - Math.abs(midi - b) || a - b).slice(0, this.options.recordings?.neighbours ?? 1);
+    return near[turn % near.length] ?? null;
   }
 
   private async fetchAll(): Promise<void> {
     const fetchFn = this.options.fetchFn ?? ((input: RequestInfo | URL) => fetch(input));
-    const { midis, names } = this.options.recordings ?? { midis: SAMPLE_MIDIS, names: (midi: number) => [sampleName(midi)] };
+    const { midis, names, strokes, stopped }: Recordings = this.options.recordings ?? { midis: SAMPLE_MIDIS, names: (midi) => [sampleName(midi)] };
     await Promise.all(
       midis.map(async (midi) => {
         try {
-          const bytes = await Promise.all(names(midi).map(async (name) => {
+          const files = { strokes: (strokes ?? [Infinity]).map((_, stroke) => names(midi, stroke)), stopped: stopped?.names(midi) ?? [] };
+          const bytes = await eachTake(files, async (name) => {
             const response = await fetchFn(`${this.options.baseUrl}${name}.mp3`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             return response.arrayBuffer();
-          }));
-          this.encoded.set(midi, bytes.map((take) => take.slice(0)));
-          this.samples.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
+          });
+          this.encoded.set(midi, bytes); // `unpack` copies
+          this.samples.set(midi, await eachTake(bytes, (take) => this.unpack(take)));
         } catch {
           this.failed++;
         }
