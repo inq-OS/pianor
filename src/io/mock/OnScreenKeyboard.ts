@@ -194,10 +194,12 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     const lit = this.lit.has(midi);
     el.setAttribute('data-lit', String(lit));
     el.setAttribute('data-down', String(down));
-    const base = down ? '#6aa8ff' : lit ? '#ffd23f' : black ? '#111' : '#fdfdfd';
     const sticker = this.stickers.get(midi);
+    // a key with a sticker lights whole in its sticker's colour: the plain light's yellow is another note's colour (ft_1_61 rule 10)
+    const base = down ? (sticker ? '#c8c8d0' : '#6aa8ff') : lit ? (sticker ?? '#ffd23f') : black ? '#111' : '#fdfdfd';
     el.setAttribute('data-colour', sticker ?? '');
     // the sticker stays while the key is lit or held, so the key keeps its colour
+    el.style.boxShadow = lit && sticker ? 'inset 0 0 0 6px #fff, inset 0 0 0 8px #222' : '';
     el.style.background = sticker ? `linear-gradient(to top, ${sticker} 0 ${STICKER}, ${base} ${STICKER})` : base;
   }
 }

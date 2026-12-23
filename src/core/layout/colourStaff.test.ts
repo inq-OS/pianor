@@ -31,6 +31,13 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     expect(bottomLine.height).toBeLessThan(bands[0]!.height);
   });
 
+  it('ft_1_61.AC10 tints only the lines and spaces the piece writes a note on, on every line of music', () => {
+    const bands = tintBands(tune, 'used');
+    // C4 lies under the staff's tints; D E F G and the C above are written
+    expect(bands.filter((b) => b.system === 0).map((b) => b.letter).join('')).toBe('DEFGC');
+    expect(new Set(bands.map((b) => b.system)).size).toBe(tune.systems.length);
+  });
+
   it('ft_1_61.AC10 tints a bass staff by its own clef and leaves a resting staff plain', () => {
     const both = layoutStaff(chartSchema.parse(handsTogether), view);
     const bass = tintBands(both).filter((b) => b.system === 0 && b.staff === 1);
