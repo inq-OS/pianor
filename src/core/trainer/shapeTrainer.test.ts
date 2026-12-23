@@ -132,6 +132,20 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(uneven.state().xp).toBeGreaterThan(0);
   });
 
+  it('ft_1_29.AC9: one stop in an even scale takes a tenth off the evenness shown, however long, as it does off the pay', () => {
+    const shown = (gapsMs: (i: number) => number) => {
+      const round = new ShapeRound(shapeChart(C_MAJOR));
+      C_SCALE.forEach((key, i) => playScale(round, [key], gapsMs(i)));
+      return round.state().even!;
+    };
+    expect([1500, 3000, 20_000].map((stop) => shown((i) => (i === 6 ? stop : 600)))).toEqual([90, 90, 90]);
+    // a longer hesitation never shows more
+    const hesitations = [600, 700, 800, 900, 950, 1000, 1200].map((ms) => shown((i) => (i === 6 ? ms : 600)));
+    expect(hesitations).toEqual([...hesitations].sort((a, b) => b - a));
+    // uneven all through is less even than one stop
+    expect(shown((i) => (i % 2 === 0 ? 300 : 900))).toBeLessThan(75);
+  });
+
   it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round with its XP before newness', () => {
     const asked: [string, number][] = [];
     const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, base) => { asked.push([key, base]); return 7; });

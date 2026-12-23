@@ -1,0 +1,48 @@
+{
+  "id": "puddle-jump",
+  "title": "Puddle Jump",
+  "titles": {
+    "et": "Lombihüpe"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Jump",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Splash and home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "eighths",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "jumping over puddles",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

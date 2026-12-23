@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { type Page } from '@playwright/test';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** Taps bar `bar` (0-based) of the staff the helper page shows, as a press on it would. */
 async function tapBar(page: Page, bar: number): Promise<void> {
@@ -129,6 +129,12 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     });
     expect(kept.helpers).toBe(1);
     expect(kept.node).toMatchObject({ kind: 'helper', bars: [3, 4], plays: 3 });
+    // sent, it stands on the page's first view, so the same bars are not sent twice (ft_1_55.AC5)
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacher');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
+    await waitForScene(page, 'teacherHelper');
+    await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContainEqual(expect.stringMatching(/^Au Clair.* ♪3-4/));
     expectNoErrors(errors);
   });
   test('ft_1_55.AC4 ft_1_55.AC12 a helper that went home is listed on the teacher\'s page and one press sends it again with its plays kept', async ({ page }) => {

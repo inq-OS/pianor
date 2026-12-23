@@ -18,6 +18,8 @@ import { weekSummary } from './weekSummary';
 
 export interface PhoneLessonsDeps {
   readonly profiles: {
+    /** The players whose saves this browser holds. */
+    readonly profiles: readonly { readonly id: string }[];
     curriculumOf(id: string): Promise<Curriculum | null>;
     saveCurriculum(id: string, curriculum: Curriculum): Promise<boolean>;
     practiceLogOf(id: string): Promise<PracticeLog | null>;
@@ -61,11 +63,13 @@ export async function playerWeek(deps: PhoneLessonsDeps, player: string): Promis
 /**
  * Applies the book's waiting asks (ft_Y_18.AC9), oldest first, one save a player: an ask for a piece this build lacks is
  * refused with `no-piece`, a curriculum that cannot be read or saved refuses its player's asks with `failed` (nothing
- * changes). Then the book: the settled asks out, the pieces offered, each changed player's week written again. Returns the
+ * changes); an ask for a player whose save this browser does not hold is left waiting, for the browser that has it. Then
+ * the book: the settled asks out, the pieces offered, each changed player's week written again. Returns the
  * players whose curriculum changed.
  */
 export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook): Promise<string[]> {
-  const asks = [...waitingAsks(book)].sort((a, b) => a.sent - b.sent);
+  const here = new Set(deps.profiles.profiles.map((p) => p.id));
+  const asks = waitingAsks(book).filter((a) => here.has(a.player)).sort((a, b) => a.sent - b.sent);
   const settled: Settled[] = [];
   const changed: string[] = [];
   for (const player of [...new Set(asks.map((a) => a.player))]) {

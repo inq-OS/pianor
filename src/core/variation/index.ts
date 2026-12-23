@@ -7,6 +7,7 @@ export { moved, variation } from './variation.ts';
 export { KEYBOARD, MAX_LEAP, MAX_LEDGER, SMALL_HAND, playable } from './gate.ts';
 export { WIDEN_MAX } from './changes.ts';
 export { atHome, SLIP_SHORTEST, slipChoices, slipped, tooShort, type SlipChoice } from './slip.ts';
+export { timeSlipped, timeSlips, type TimeSlip, type TimeSlipBy } from './timeSlip.ts';
 export { handFor, inKey, keyNote, lineOf, tracksOf } from './parts.ts';
 export { DOTTED_ARGS } from './dotted.ts';
 export { MODE_ARGS, MODE_COLOURS } from './mode.ts';
