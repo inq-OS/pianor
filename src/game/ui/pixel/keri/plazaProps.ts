@@ -147,17 +147,17 @@ type Rope = readonly (readonly [number, number])[];
 interface Bunting { rope: Rope; flags: readonly (readonly [number, number, number, Cloth])[] }
 /** Close to the viewer: in from the left edge, sagging, up to the end of the cinema's ridge. */
 const NEAR: Bunting = {
-  rope: [[-4, 299], [42, 315], [92, 324], [150, 330], [212, 338], [262, 340], [294, 329]],
+  rope: [[-4, 299], [42, 315], [92, 324], [150, 330], [212, 338], [262, 338], [291, 326]],
   flags: [[17, 17, 35, 'tile'], [55, 17, 34, 'lime'], [93, 16, 32, 'tin'], [130, 16, 29, 'tan'], [166, 15, 27, 'hut'], [200, 14, 22, 'tile'], [232, 13, 19, 'lime'], [262, 12, 18, 'tin']],
 };
-/** From roof to roof: the boat shed's ridge over the red shed's near end to its ridge; the red shed's ridge to the blue roof; the blue roof to the cinema, under the ball post it passes. No flag has the colour of the roof it hangs before. */
+/** From roof to roof, each tied to a corner: the boat shed's ridge end to the red shed's; the red shed's other ridge end to the blue roof's far corner; the blue roof's gable peak to the cinema's ridge end, under the ball post it passes. No flag has the colour of the roof it hangs before. */
 const ROOFS: readonly Bunting[] = [
-  { rope: [[264, 182], [273, 184], [283, 180], [296, 166], [312, 143]], flags: [[269, 3, 7, 'tile'], [277, 3, 7, 'lime'], [286, 3, 7, 'tin'], [294, 3, 7, 'tan'], [302, 3, 7, 'hut']] },
-  { rope: [[450, 154], [460, 167], [470, 181], [490, 196], [508, 204], [526, 206]], flags: [[456, 3, 8, 'lime'], [464, 3, 8, 'tin'], [473, 4, 9, 'tan'], [483, 4, 9, 'tile'], [494, 4, 10, 'lime'], [505, 4, 10, 'hut'], [516, 4, 10, 'tile']] },
-  { rope: [[302, 331], [345, 336], [390, 334], [430, 327], [467, 318], [494, 308], [518, 291], [538, 271], [555, 246]], flags: [[317, 7, 16, 'lime'], [337, 7, 16, 'tin'], [357, 7, 16, 'tan'], [377, 7, 16, 'hut'], [397, 7, 16, 'lime'], [417, 7, 15, 'tin'], [437, 7, 15, 'tile'], [457, 6, 14, 'tan'], [475, 6, 14, 'hut'], [492, 6, 14, 'tile'], [508, 5, 13, 'tin'], [523, 5, 12, 'lime'], [537, 5, 12, 'tan'], [548, 4, 10, 'tile']] },
+  { rope: [[264, 181], [273, 175], [283, 165], [293, 153], [302, 141]], flags: [[270, 3, 7, 'tile'], [277, 3, 7, 'tin'], [284, 3, 7, 'tan'], [290, 3, 7, 'lime'], [296, 3, 7, 'hut']] },
+  { rope: [[465, 155], [476, 170], [488, 181], [500, 188], [514, 191]], flags: [[470, 3, 8, 'tin'], [477, 3, 8, 'tan'], [485, 4, 9, 'tile'], [494, 4, 9, 'hut'], [503, 4, 9, 'tin'], [511, 3, 9, 'tile']] },
+  { rope: [[291, 326], [340, 334], [390, 333], [430, 327], [467, 318], [497, 306], [525, 287], [548, 263], [566, 238], [582, 210]], flags: [[312, 7, 16, 'lime'], [333, 7, 16, 'tin'], [354, 7, 16, 'tan'], [375, 7, 16, 'hut'], [396, 7, 16, 'lime'], [417, 7, 15, 'tin'], [437, 7, 15, 'tile'], [457, 6, 14, 'tan'], [476, 6, 14, 'hut'], [494, 6, 14, 'tile'], [511, 5, 13, 'tin'], [526, 5, 12, 'lime'], [540, 5, 12, 'tan'], [553, 4, 11, 'tile'], [564, 4, 10, 'lime'], [574, 4, 10, 'tan']] },
 ];
 const ropeAt = (rope: Rope, x: number): number => {
-  const i = Math.max(1, rope.findIndex((q) => q[0] >= x)), [a, p] = rope[i - 1]!, [b, q] = rope[i]!, t = clamp01((x - a) / (b - a)), before = rope[Math.max(0, i - 2)]![1], after = rope[Math.min(rope.length - 1, i + 1)]![1];
+  const next = rope.findIndex((q) => q[0] >= x), i = next < 0 ? rope.length - 1 : Math.max(1, next), [a, p] = rope[i - 1]!, [b, q] = rope[i]!, t = clamp01((x - a) / (b - a)), before = rope[Math.max(0, i - 2)]![1], after = rope[Math.min(rope.length - 1, i + 1)]![1];
   return 0.5 * (2 * p + (q - before) * t + (2 * before - 5 * p + 4 * q - after) * t * t + (3 * p - before - 3 * q + after) * t * t * t);
 };
 /** One worn three-cornered cloth, blown a little its own way, the sun coming through it from behind. `n` is its number. */
@@ -194,5 +194,5 @@ export function bunting(put: Put): void {
   }
   NEAR.flags.forEach((f, n) => flag(put, NEAR.rope, f, n));
   rope(put, NEAR.rope, true);
-  for (const [i, j, t] of KNOT) put(294 + i, 329 + j, of(F.tan, t));
+  for (const [i, j, t] of KNOT) put(291 + i, 326 + j, of(F.tan, t));
 }
