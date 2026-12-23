@@ -208,9 +208,24 @@ function inPlace(base: string[], sides: [string[], string[]], merged: Named[]): 
   });
 }
 
+/** Whether two lines of one text carry the same name and the lines of that name are not the same on all three sides. */
+function sharedName(texts: string[][]): boolean {
+  const byName = texts.map((lines) => {
+    const out = new Map<string, string[]>();
+    for (const line of lines) {
+      const id = isRule(line) ? null : itemId(line);
+      if (id !== null) out.set(id, [...(out.get(id) ?? []), line]);
+    }
+    return out;
+  });
+  const names = byName.flatMap((m) => [...m].filter(([, lines]) => lines.length > 1).map(([id]) => id));
+  return names.some((id) => new Set(byName.map((m) => (m.get(id) ?? []).join('\n'))).size > 1);
+}
+
 /** One conflict merged item by item, or null when the two sides disagree. */
 export function mergeItems(base: string[], ours: string[], theirs: string[], merge: CleanMerge): string[] | null {
   if ([...base, ...ours, ...theirs].some((l) => /^\s*(```|~~~)/.test(l))) return null; // code is not a list of items
+  if (sharedName([base, ours, theirs])) return null;
   const [a, b] = [changes(base, ours), changes(base, theirs)];
   // A table made on both sides is for a person.
   if ([a, b].every((side) => side.added.flat().some(isRule))) return null;

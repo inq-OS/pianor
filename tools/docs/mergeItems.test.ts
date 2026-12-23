@@ -107,6 +107,12 @@ describe('conflicts settled item by item', () => {
     expect(merge([one], [one, two], [one, below])).toEqual([one, below, two]);
   });
 
+  it('stays a conflict when rows or rules share a name and one of them changed, since an edit could land on the other', () => {
+    const row = (kind: string, level: number): string => `| Puuvaim | ${kind} | 2 | right | ${level} |`;
+    expect(merge([row('greeting', 1), row('farewell', 1)], [row('long farewell', 1)], [row('greeting', 3), row('farewell', 1)])).toBeNull();
+    expect(merge([row('greeting', 1), row('farewell', 1), one], [row('greeting', 1), row('farewell', 1)], [row('greeting', 1), row('farewell', 1), one, three])).toEqual([row('greeting', 1), row('farewell', 1), three]);
+  });
+
   it('leaves every line under its own heading and item, or a conflict, for sections, items and lines below them edited at random (property)', () => {
     type Item = { line: string; below: string[] };
     type Section = { heading: string; items: Item[] };

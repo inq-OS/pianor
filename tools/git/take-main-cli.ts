@@ -35,17 +35,22 @@ if (fetching && pulls.length > 0) {
     if (missed > 0) console.error(`main:take: ${missed} of ${specs.length} merged pull requests could not be fetched; their work is merged the ordinary way.`);
   }
 }
+const none = run('hash-object', '-t', 'tree', '--stdin').out;
+/** Whether a commit of main is the merge of `work` into main as it stood, file by file (attributes off: the merge GitHub made). */
+const brings = (sha: string, work: string): boolean => {
+  const merged = run(`--attr-source=${none}`, 'merge-tree', '--write-tree', '--no-messages', `${sha}^`, work);
+  return merged.ok && merged.out === run('rev-parse', `${sha}^{tree}`).out && merged.out !== run('rev-parse', `${sha}^^{tree}`).out;
+};
 /**
- * Whether the squash brings just what this branch shares with the pull request: merging that part into main as it stood
- * gives the squash's files exactly (attributes off: the merge GitHub made). The branch need not hold the pull request's last
- * commit, since main is often merged into it after another branch was built on it.
+ * Whether the squash brings just what this branch shares with the pull request. The branch need not hold the pull request's
+ * last commit, since main is often merged into it after another branch was built on it. Work that landed before is no longer
+ * the branch's own: main took it back in between, so landing it again is news.
  */
 const holds = ({ sha }: MainCommit, pull: number): boolean => {
   const common = run('merge-base', 'HEAD', headRef(pull));
-  if (!common.ok) return false;
-  const none = run('hash-object', '-t', 'tree', '--stdin').out;
-  const merged = run(`--attr-source=${none}`, 'merge-tree', '--write-tree', '--no-messages', `${sha}^`, common.out);
-  return merged.ok && merged.out === run('rev-parse', `${sha}^{tree}`).out && merged.out !== run('rev-parse', `${sha}^^{tree}`).out;
+  if (!common.ok || !brings(sha, common.out)) return false;
+  const before = run('log', '--first-parent', '--format=%H', `${common.out}..${sha}^`).out.split('\n').filter(Boolean);
+  return !before.some((earlier) => brings(earlier, common.out));
 };
 
 // No hooks between the steps: the post-merge hook writes the docs tables, and a changed file would stop the next merge.

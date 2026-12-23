@@ -260,6 +260,50 @@ describe('the update of open pull requests after a merge to main', () => {
   });
 });
 
+describe('npm run main:take', () => {
+  it('takes work that main reverted and landed again as news, not as the branch\'s own', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-take-'));
+    const git = (...args: string[]): string => {
+      const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
+      if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
+      return run.stdout.trim();
+    };
+    const write = (name: string, message: string): void => {
+      writeFileSync(join(dir, name), `${name}\n`);
+      git('add', name);
+      git('commit', '-qm', message);
+    };
+    const land = (message: string): void => {
+      git('merge', '-q', '--squash', 'first');
+      git('commit', '-qm', message);
+    };
+    try {
+      git('init', '-q', '-b', 'main');
+      write('start.txt', 'start');
+      git('checkout', '-q', '-b', 'first');
+      write('feat.txt', 'first');
+      git('update-ref', 'refs/pull-heads/7', 'HEAD');
+      git('update-ref', 'refs/pull-heads/9', 'HEAD');
+      git('checkout', '-q', '-b', 'stack');
+      write('more.txt', 'second');
+      git('checkout', '-q', 'main');
+      land('First (#7)');
+      git('revert', '--no-edit', 'HEAD');
+      land('First again (#9)');
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      git('checkout', '-q', 'stack');
+      const cli = join(process.cwd(), 'tools/git/take-main-cli.ts');
+      const run = spawnSync('node', ['--experimental-strip-types', '--no-warnings', cli, '--no-fetch'], {
+        cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' },
+      });
+      expect([run.status, run.stderr.includes('conflict')]).toEqual([0, false]);
+      expect(git('ls-files').split('\n')).toEqual(['feat.txt', 'more.txt', 'start.txt']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('the weekly test audit (docs/testing.md section 12)', () => {
   it('runs on its schedule and by hand, never on a pull request or a push, and mutates the areas the tool names', () => {
     const on = triggers('test-audit.yml');
