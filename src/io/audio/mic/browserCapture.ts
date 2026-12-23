@@ -7,14 +7,13 @@ const CHUNK = 1024;
 /**
  * The capture worklet, as source text: it runs on the browser's audio thread (like an audio interrupt: 128 samples at a
  * time, never blocking) and only gathers the first channel into chunks, each sent with the audio-clock time of its first
- * sample. A Blob URL keeps it one small string, with no separate file for the build to place.
+ * sample; a block with no input is one of zeros, so the time stays true and the listener sees the hole. A Blob URL keeps it one small string, with no separate file for the build to place.
  */
 const WORKLET = `
 class PianorCapture extends AudioWorkletProcessor {
-  constructor() { super(); this.chunk = new Float32Array(${CHUNK}); this.filled = 0; this.startTime = 0; }
+  constructor() { super(); this.chunk = new Float32Array(${CHUNK}); this.nothing = new Float32Array(128); this.filled = 0; this.startTime = 0; }
   process(inputs) {
-    const channel = inputs[0] && inputs[0][0];
-    if (!channel) return true;
+    const channel = (inputs[0] && inputs[0][0]) || this.nothing;
     for (let i = 0; i < channel.length; i++) {
       if (this.filled === 0) this.startTime = currentTime + i / sampleRate;
       this.chunk[this.filled++] = channel[i];

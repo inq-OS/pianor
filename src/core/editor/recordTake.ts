@@ -8,6 +8,8 @@
  * legato overlap is cut, never written as two voices); the sustain pedal is not read; a run is split into the longest lengths
  * that fit, longest first (TODO(R2) in ft_1_02f: split by the beats).
  */
+import type { Alter } from '../chart/key';
+import type { Spelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import {
   barLength, barStartTick, GRID, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
@@ -32,6 +34,8 @@ export interface TakeOptions {
   readonly grid: TakeGrid;
   /** The tick the take has reached: a key still held ends here. */
   readonly now: number;
+  /** How a key that starts at a tick is written; by the piece's key when absent (`spellKey`). */
+  readonly spell?: (midi: number, tick: number) => Spelling;
 }
 
 /** A key the take could not write, and why. */
@@ -158,7 +162,8 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       continue;
     }
     for (const key of c.keys) {
-      const spelled = spellKey(piece, key.midi);
+      const { step, octave, alter } = o.spell?.(key.midi, c.from) ?? spellKey(piece, key.midi);
+      const spelled = { step, octave, alter: alter as Alter };
       let next = piece;
       let refused: TakeDrop['why'] | null = null;
       for (const [i, part] of parts.entries()) {

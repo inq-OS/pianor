@@ -10,6 +10,8 @@
  * Pure TypeScript (no Phaser, no DOM). The numbers were set by eye in review (passes in projects/painter/notes/
  * characters.md); change one and look at the sheet: `npm run art:render -- figures`.
  */
+import { isSmall, nearTone } from './nearFigure';
+
 /** A point in fine pixels: x toward where the figure faces, y up, the feet on y = 0. */
 export type P = [number, number];
 /** deep (the shaded edge), dark, mid, light, high */
@@ -382,7 +384,7 @@ function headShapes(r: Rig): P {
 }
 
 function hairShapes(r: Rig, tip: P): void {
-  const { k, shY, hr, hw, head, add } = r;
+  const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
   const faceFree: Clip = (x, y) => y > head[1] + hr * 0.42 - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
@@ -401,8 +403,11 @@ function hairShapes(r: Rig, tip: P): void {
     for (const [dx, dy, r] of [[-0.9, 0.5, 0.42], [-0.4, 0.95, 0.42], [0.25, 0.95, 0.4], [-1.0, -0.1, 0.38], [0.6, 0.65, 0.34]] as const)
       add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
   }
-  if (k.hair === 'bald')
+  if (k.hair === 'bald') {
+    // the fringe hangs down the nape to the collar, as it does seen from behind
+    add({ kind: 'poly', z: 5.5, mat: 'hair', gloss: true, pts: [[head[0] - hw * 1.12, head[1]], [head[0] - hw * 0.3, head[1] - hr * 0.2], [neckTop[0] - 0.6, shY + 0.6], [neckTop[0] - 3, shY - 1.2], [head[0] - hw * 1.08, shY + 0.8]] });
     add({ kind: 'ell', z: 6.8, mat: 'hair', c: [head[0] - hw * 0.4, head[1] - hr * 0.02], rx: hw * 0.78, ry: hr * 0.48, clip: (x, y) => x < head[0] - hw * 0.12 && y < head[1] + hr * 0.3 });
+  }
   if (k.beard === 'full')
   {
     add({ kind: 'ell', z: 6.6, mat: 'hair', gloss: true, c: [head[0] + hw * 0.12, head[1] - hr * 0.78], rx: hw * 0.72, ry: hr * 0.52, clip: (x, y) => y < head[1] - hr * 0.42 && x > head[0] - hw * 0.5 && x < head[0] + hw * 0.78 });
@@ -658,7 +663,10 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       if (i < 0) continue;
       const s = shapes[i]!;
       const v = val[py * w + px]!;
-      const band = bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
+      const over = (j: number): boolean => j >= 0 && j !== i && shapes[j]!.z > s.z;
+      const band = g < LIFE_GRID && !s.flat && s.band === undefined && !isSmall(s)
+        ? nearTone(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, v, over(at(px, py - 1)) || over(at(px - 1, py)))
+        : bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
       // a child's skin is never the deepest tone: on a small face it reads as stubble (art review, d154)
       const tone = Math.max(k.child && s.mat === 'skin' ? 1 : 0, Math.min(4, band));
       // a dark hair ramp's two shade tones are near black: on a child figure's big round head they make a black slab, so a
@@ -669,6 +677,20 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
     }
 
   return { rgba, put };
+}
+
+/** The grid of a figure at life size and smaller (MI2's); one larger than life is cast finer. */
+export const LIFE_GRID = 2;
+
+/**
+ * What is set by hand, block by block (an eye, a mouth, a fish), is set on the life-size grid at every size: on a figure cast
+ * finer, `put` fills all the pixels of its block, so an eye stays as large in the face.
+ */
+export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
+  const { g } = r;
+  if (g >= LIFE_GRID) return { r, put };
+  const first = (block: number): number => Math.ceil((block * LIFE_GRID) / g - 0.5);
+  return { r: { ...r, g: LIFE_GRID }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
 }
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
@@ -703,13 +725,8 @@ const HERRING = ['1....1111..', '11.1111111.', '.1122222202', '11.333333..', '1.
 
 function fishOnStick(r: Rig, put: Put, hand: P): void {
   const [x, y] = fishAt(hand);
-  // a block is 2 x 2 fine pixels at life size; a figure cast finer takes it in as many smaller ones
-  const { g, ox, oy } = r, left = (Math.floor((x + ox) / 2) - 5) * 2, top = (Math.floor((oy - y) / 2) - 2) * 2;
-  for (let py = Math.floor(top / g); py * g < top + HERRING.length * 2; py++)
-    for (let px = Math.floor(left / g); px * g < left + HERRING[0]!.length * 2; px++) {
-      const c = HERRING[Math.floor((py * g + g / 2 - top) / 2)]?.[Math.floor((px * g + g / 2 - left) / 2)];
-      if (c !== undefined && c !== '.') put(px, py, GRILLED[Number(c)]!);
-    }
+  const px = Math.floor((x + r.ox) / r.g) - 5, py = Math.floor((r.oy - y) / r.g) - 2;
+  HERRING.forEach((row, dy) => [...row].forEach((c, dx) => { if (c !== '.') put(px + dx, py + dy, GRILLED[Number(c)]!); }));
 }
 
 export function fade(r: Rig, rgba: Uint8Array): void {
@@ -740,8 +757,9 @@ export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   const handN = armShapes(r);
   heldShapes(r, handN);
   const { rgba, put } = paint(r);
-  face(r, put, tip);
-  if (k.held === 'fish') fishOnStick(r, put, handN);
+  const hand = byHand(r, put);
+  face(hand.r, hand.put, tip);
+  if (k.held === 'fish') fishOnStick(hand.r, hand.put, handN);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }
