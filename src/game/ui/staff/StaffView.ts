@@ -16,6 +16,7 @@ import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
+import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
@@ -197,11 +198,6 @@ const TINTED_LINE = 1.6;
 const PLAYED_NAME_ALPHA = 0.85;
 const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
-/** A mark over the bars (A, B, a part's name; text 1.1 spaces high) stands this far over the beat dots, and not above this much from the sheet's top (staff spaces). */
-const MARK_CLEAR = 1.1;
-/** Over a mistake ring it stands further off: the play arrow points down at the ring's note between them. */
-const MARK_OVER_RING = 2.4;
-const MARK_TOP = 0.6;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
 
@@ -638,21 +634,15 @@ export class StaffView {
   /**
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
-   * above its dots they stay where they were. `span`: the mark's own left and right on the staff; it also stands over a
+   * above its dots they stay where they were (`core/layout/markHeight`). `span`: the mark's own left and right on the staff; it also stands over a
    * mistake ring there (`setMarkers`), so neither hides the other.
    */
   private markY(system: number, span?: { left: number; right: number }): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
-    const rings = span === undefined ? [] : this.markers.filter((m) => m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
-    const close = (y: number, clear: number) => Math.abs(y - base) < clear * S;
-    const clear = [
-      ...this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system && close(d.y, MARK_CLEAR)).map((d) => d.y - MARK_CLEAR * S),
-      ...rings.filter((m) => m.system === system && close(m.y, MARK_CLEAR)).map((m) => m.y - MARK_OVER_RING * S),
-    ];
-    if (clear.length === 0) return this.origin.y + base;
-    const above = Math.min(...clear);
-    return this.origin.y + (above >= MARK_TOP * S ? Math.min(base, above) : base);
+    const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
+    const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it. */
