@@ -14,6 +14,18 @@ const press = (page: Page, midi: number) => playWithVirtualPiano(page, [midi]);
 /** The light messages sent to the virtual EZ-220 so far: note-ons and note-offs on channel 0, the light channel. */
 const lightsSent = (page: Page) => page.evaluate(() => (window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } } }).__virtualDevice.output.sent.map((m) => m.data).filter((d) => d[0] === 0x90 || d[0] === 0x80));
 
+/** The key-light switch as it stands on practice's settings bar (lit, and whether it is the bar's first), or null while it is not there. */
+const barLight = (page: Page) => page.evaluate(() => {
+  const cells = (window.__game.scene.getScene('practice') as unknown as { settingCells: { item: { label: string; active?: boolean } }[] }).settingCells;
+  const at = cells.findIndex((c) => c.item.label === 'Light the next key');
+  return at < 0 ? null : { lit: cells[at]!.item.active === true, first: at === 0 };
+});
+const pressBarLight = async (page: Page) => clickButton(page, 'practice', await sceneButton(page, 'practice', 'Light the next key'));
+const shoot = async (page: Page, name: string) => {
+  const dir = process.env.PREVIEW_DIR;
+  if (dir) await page.screenshot({ path: `${dir}/${name}.png` });
+};
+
 /** Turn the key lights on with `afterWrong` for the active player, show the on-screen piano, and open Little Steps. */
 async function practiseWithLights(page: Page, afterWrong: number): Promise<void> {
   await page.evaluate((n) => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: n }), afterWrong);
@@ -180,31 +192,78 @@ test.describe('key-light hints (ft_Y_06)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_Y_06.AC13 the practice settings bar carries a key-light switch that turns the hint off and on, and none with an acoustic piano', async ({ page }) => {
+  test('ft_Y_06.AC13 one press on the settings bar turns the hint off and on in the middle of a piece, on the screen and on the EZ-220, and an acoustic piano has no switch', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await practiseWithLights(page, 0);
-    const item = () => page.evaluate(() => {
-      const options = (window.__game.scene.getScene('practice') as unknown as { settingsItems(): ({ label: string; active?: boolean; menu?: { items(): { label: string }[] } } | null)[] }).settingsItems();
-      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key') ?? null;
-      return hit === null ? null : { active: (hit as { active?: boolean }).active === true };
-    });
-    const press = () => page.evaluate(() => {
-      const options = (window.__game.scene.getScene('practice') as unknown as { settingsItems(): ({ label: string; onClick?: () => void; onPick?: () => void; menu?: { items(): { label: string; onPick?: () => void }[] } } | null)[] }).settingsItems();
-      const hit = options.flatMap((o) => (o?.menu ? o.menu.items() : [o])).find((o) => o?.label === 'Light the next key');
-      const fire = hit as { onPick?: () => void; onClick?: () => void } | undefined;
-      (fire?.onPick ?? fire?.onClick)?.();
-    });
-    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
-    expect(await item()).toEqual({ active: true });
-    await press();
+    await expect.poll(() => barLight(page)).toEqual({ lit: true, first: true });
+    await shoot(page, '1-light-on');
+    await press(page, LITTLE_STEPS[0]!);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[1]]);
+    await pressBarLight(page);
     await expect.poll(() => litKeys(page)).toEqual([]);
-    expect(await item()).toEqual({ active: false });
-    await press();
-    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[0]]);
-    expect(await item()).toEqual({ active: true });
-    // with an acoustic piano chosen the switch is not there
+    expect((await lightsSent(page)).at(-1)).toEqual([0x80, LITTLE_STEPS[1], 0]);
+    expect(await barLight(page)).toEqual({ lit: false, first: true });
+    expect((await keyLights(page)).enabled).toBe(false);
+    await shoot(page, '2-light-off');
+    // the piece went on where it was, dark
+    await press(page, LITTLE_STEPS[1]!);
+    expect(await litKeys(page)).toEqual([]);
+    await pressBarLight(page);
+    await expect.poll(() => litKeys(page)).toEqual([LITTLE_STEPS[2]]);
+    expect((await lightsSent(page)).at(-1)).toEqual([0x90, LITTLE_STEPS[2], 1]);
+    expect(await barLight(page)).toEqual({ lit: true, first: true });
+    // it is on the bar alone, no longer among the hints
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Hints'));
+    await shoot(page, '3-hints-open');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).filter((b) => b.options.label === 'Light the next key').length)).toBe(1);
+    await page.keyboard.press('Escape');
+    // with an acoustic piano chosen the switch goes
     await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
-    expect(await item()).toBeNull();
+    await expect.poll(() => barLight(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC13 the switch comes to the bar of a learning run once the teacher offers it, first, so no other button moves', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?learn=1&device=virtual');
+    const learning = async () => {
+      await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+      await waitForScene(page, 'practice');
+    };
+    const hintsAt = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { options: { label: string }; rect: { x: number } }[]).find((b) => b.options.label === 'Hints')!.rect.x);
+    await learning();
+    await page.waitForTimeout(600);
+    expect(await barLight(page)).toBeNull();
+    const before = await hintsAt();
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { sanctuary: { after: 1, unit: 'piece' } } });
+    });
+    await learning();
+    await page.waitForTimeout(600);
+    expect(await barLight(page)).toBeNull();
+    await press(page, 61);
+    await expect.poll(() => barLight(page)).toEqual({ lit: false, first: true });
+    expect(await hintsAt()).toBe(before);
+    await shoot(page, '4-learning-offered');
+    await pressBarLight(page);
+    await expect.poll(async () => (await barLight(page))?.lit).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_Y_06.AC13 the switch comes by itself when the teacher\'s policy is read after the screen was drawn', async ({ page }) => {
+    const errors = await openGame(page, '?learn=1&device=virtual');
+    await page.evaluate(async () => {
+      const profiles = window.__game.registry.get('context').profiles;
+      const curriculum = { base: 85, pieces: [], calendar: [], keyLights: { allow: true } };
+      profiles.curriculumOf = () => new Promise((done) => { (window as unknown as { __readPolicy: () => void }).__readPolicy = () => done(curriculum); });
+    });
+    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await waitForScene(page, 'practice');
+    expect(await barLight(page)).toBeNull();
+    await page.evaluate(() => (window as unknown as { __readPolicy: () => void }).__readPolicy());
+    await expect.poll(() => barLight(page)).toEqual({ lit: false, first: true });
     expectNoErrors(errors);
   });
 });

@@ -207,8 +207,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
   folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
   unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
-  /** Three piano keys, the middle one pressed: a key lit for the student (ft_Y_06). */
-  keyLight: art(['wwwwwww', 'w.w.w.w', 'w.w.w.w', 'w.www.w', 'w.www.w', 'w.www.w', 'wwwwwww']),
+  /** Three piano keys, the middle one filled with rays over it: a key lit for the student (ft_Y_06). */
+  keyLight: art(['.....w.....', '.w...w...w.', '..w.....w..', '...........', 'wwwwwwwwwww', 'w..wwwww..w', 'w..wwwww..w', 'w..wwwww..w', 'w..wwwww..w', 'wwwwwwwwwww']),
   /** A box with an arrow out of its corner: this button leaves the game for a page in the browser. */
   external: art(['....www', '.....ww', 'ww..w.w', 'w..w..w', 'w.....w', 'w.....w', 'wwwwwww']),
   /** The marks of a link (a curled arrow: the piece again) and a blank (a dashed outline: not written yet) on a song page's row. */

@@ -181,7 +181,10 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, W, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
-  'tool.keyLight': () => icon(7, 7, [loop([pt(0.5, 0.5), pt(6.5, 0.5), pt(6.5, 6.5), pt(0.5, 6.5)], 1, W), column(2, 0.5, 5.5, 0.8), column(4, 0.5, 5.5, 0.8), rect(2, 3, 3, 3.5, W)]),
+  'tool.keyLight': () => icon(11, 10, [
+    line([pt(5.5, 0.4), pt(5.5, 2.4)], 0.9, W), line([pt(1.7, 1.1), pt(3, 2.7)], 0.9, W), line([pt(9.3, 1.1), pt(8, 2.7)], 0.9, W),
+    loop([pt(0.5, 4.4), pt(10.5, 4.4), pt(10.5, 9.5), pt(0.5, 9.5)], 0.9, W), rect(3.7, 4.4, 3.6, 5.1, W),
+  ]),
   // a magnifying glass over a played line
   'tool.analyse': () => icon(10, 10, [
     ellipse(3.8, 3.8, 3.2, 3.2, { stroke: W, width: 1.1 }),
