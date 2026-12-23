@@ -1,0 +1,407 @@
+import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { grain } from '../paint/grain.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { tintedCloud, type CurlSpec } from './curlCloud.ts';
+import { scenePalette } from './keriPalette.ts';
+import { bushAt } from './kit/bushes.ts';
+import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
+import { sea, type SeaGround } from './kit/water.ts';
+
+/**
+ * The village plaza seen from over the cinema's roof, looking west (`shelf/docs/keri/scene-square.md`): the round of worn
+ * cobbles with its rose bed in the middle of the picture, the way in between the red shed and the lighthouse, the path to
+ * the pier round the old boat shed. A first pass: the paving and the rose bed are painted, the houses, the lighthouse and
+ * the land round them are plain blocks that hold their place, their colour and their shade.
+ *
+ * Metres: the lighthouse is the origin, x east, z north, y up from the sea, as in the world model
+ * (`content/world/keri.json`). The paving follows the 1991 game's town streets: a pale ground of worn stone with no
+ * drawn joints, warm rounded cobbles in drifts, and the cast shade carrying the plane.
+ */
+
+export const PLAZA_W = 640, PLAZA_H = 360;
+const DEG = Math.PI / 180;
+type Flat = readonly [number, number];
+
+/** Lime and limestone: violet in its shade, cream in the sun. */
+const LIME = [0x3a3262, 0x6a5e8c, 0x9a92a4, 0xbdb4a6, 0xd9cdb2, 0xf6edd0] as const;
+/** The warm cobbles: plum in the shade, tan and straw in the sun. */
+const TAN = [0x38243a, 0x6c4a52, 0xa27858, 0xcaa468, 0xead69c] as const;
+const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dcc6] as const;
+const TIN = [0x161c48, 0x2a3c80, 0x4468b0, 0x78a4d4] as const;
+const TILE = [0x380a16, 0x741622, 0xb42c2a, 0xd8553a] as const;
+const BOARDS = [0x281c30, 0x4c3844, 0x785e56, 0xa6896c] as const;
+const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS }, ['far', 'grass', 'bush', 'shingle', 'rose'], { sky: 3 });
+const R = SHARED.run, F = SHARED.fine;
+export const plazaRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
+export const plazaPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
+
+/** One tone of a run at `t` (0 dark, 1 light). */
+const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
+
+// ---- where things are
+
+const EYE: V3 = [48, 19, -19], AT: V3 = [8.4, 5.5, -24.8];
+export const plazaView = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG), 320, 230);
+/** The sun stands in the south-west, behind the houses: their near walls lie in shade and their shadows come toward the viewer. */
+const SUN = norm([-0.55, 0.98, -0.7]);
+/** The plaza's level over the sea, its middle and its half widths. */
+const LEVEL = 2.2, MID: Flat = [12, -22.5], WIDE = 12.5, DEEP = 8.6;
+/** The road in from the warden's house, and the path to the pier round the boat shed. */
+const ROAD: readonly Flat[] = [[1.5, -18.5], [-2.5, -13.6], [-8.6, -9.2], [-20, -4.2], [-38, 0.5], [-56, 4], [-76, 8]];
+const PIER: readonly Flat[] = [[14.5, -30.5], [11.2, -35], [10.6, -41], [14, -46.5], [22, -49.5], [30, -51], [36.8, -54]];
+
+/** How far out a place of the plaza lies: 0 in its middle, 1 on its rim, which is an egg and no circle. */
+const out = (x: number, z: number): number => {
+  const a = Math.atan2((z - MID[1]) / DEEP, (x - MID[0]) / WIDE);
+  return Math.hypot((x - MID[0]) / WIDE, (z - MID[1]) / DEEP) / (1 + 0.06 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 7));
+};
+const rim = (a: number, q = 1): Flat => { const m = q * (1 + 0.06 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 7)); return [MID[0] + WIDE * m * Math.cos(a), MID[1] + DEEP * m * Math.sin(a)]; };
+/** How far a place is from a path's middle, in metres. */
+const off = (line: readonly Flat[], x: number, z: number): number => {
+  let best = 1e9;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = line[i - 1]!, [c, d] = line[i]!, dx = c - a, dz = d - b, t = clamp01(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz));
+    best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
+  }
+  return best;
+};
+/** How far inside the coast a place is, in metres (below 0 on the sea). */
+function inland(coast: readonly Flat[], x: number, z: number): number {
+  let best = 1e9, inside = false;
+  for (let i = 0, j = coast.length - 1; i < coast.length; j = i++) {
+    const [a, b] = coast[j]!, [c, d] = coast[i]!, dx = c - a, dz = d - b, t = clamp01(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz + 1e-9));
+    best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
+    if (b > z !== d > z && x < a + ((z - b) / (d - b)) * dx) inside = !inside;
+  }
+  return inside ? best : -best;
+}
+
+/** The nineties' lean: what stands tall fans out from the picture's middle, more the higher it is. */
+const FAN = 0.07, FLAT = norm([AT[0] - EYE[0], 0, AT[2] - EYE[2]]), ACROSS = cross([0, 1, 0], FLAT);
+const fan = (p: V3): V3 => {
+  const q = sub(p, EYE), side = Math.max(-1.2, Math.min(1.2, dot(q, ACROSS) / Math.max(1, dot(q, FLAT))));
+  return add(p, mul(ACROSS, FAN * side * Math.max(0, p[1] - LEVEL)));
+};
+
+// ---- the blocks
+
+const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7 } as const;
+
+interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; eaves: number; hip: boolean; walls: readonly number[]; tiles: readonly number[] }
+const HOUSES: readonly House[] = [
+  // the lighthouse's side building, the cinema, the red shed, the old boat shed
+  { at: [12.3, -6.7], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin },
+  { at: [31.4, -11.8], long: 12.4, short: 7.8, turn: -76, wall: 4.3, roof: 4.1, flare: 0.23, lean: [0.9, -0.55], eaves: 1, hip: true, walls: F.tan, tiles: F.tile },
+  { at: [-8, -21.7], long: 14, short: 6, turn: 71, wall: 3.4, roof: 3.2, flare: 0.15, lean: [-0.7, 0.2], eaves: 0.75, hip: false, walls: F.tan, tiles: F.tile },
+  { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards },
+  { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards },
+  // the warden's house, drawn where the road leads to it
+  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin },
+];
+
+const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
+/** A plain house: four walls that widen upward, a roof that sags along its ridge and curls at its eaves. Its part is its number, twice for walls and roof. */
+function house(b: Build, h: House, k: number): void {
+  const u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], L = h.long / 2, W = h.short / 2;
+  const at = (a: number, c: number, y: number, s: number): V3 => add([h.at[0] + (h.lean[0] * y) / h.wall, LEVEL + y, h.at[1] + (h.lean[1] * y) / h.wall], add(mul(u, a * s), mul(w, c * s)));
+  const wide = (y: number): number => 1 + h.flare * Math.max(0, Math.min(1, y / h.wall)) ** 1.6;
+  const rings: readonly (readonly [Flat, Flat, V3])[] = [[[-1, 1], [1, 1], w], [[1, -1], [-1, -1], mul(w, -1)], [[1, 1], [1, -1], u], [[-1, -1], [-1, 1], mul(u, -1)]];
+  for (const [f, [from, to, n]] of rings.entries()) for (let i = 0; i < 6; i++) for (let j = -1; j < 5; j++) {
+    const c = (di: number, dj: number): Corner => { const t = (i + di) / 6, y = j + dj < 0 ? -1.5 : (h.wall * (j + dj)) / 5; return corner(at((from[0] + (to[0] - from[0]) * t) * L, (from[1] + (to[1] - from[1]) * t) * W, y, wide(y)), t, y / h.wall, n); };
+    b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), MADE.wall, k * 10 + f);
+  }
+  const EX = 1 + h.eaves / L, EY = 1 + h.eaves / W, ridge = h.hip ? Math.max(0.12, 1 - (1.05 * W) / L) : EX;
+  const roofAt = (s: number, a: number, q: number): V3 => {
+    const sg = s % 2 ? -1 : 1, al = s < 2 ? a * (EX * (1 - q) + ridge * q) : sg * (EX * (1 - q) + ridge * q), be = s < 2 ? sg * EY * (1 - q) : a * EY * (1 - q);
+    const y = h.wall - 0.35 + (h.roof + 0.35) * q ** 1.22 - 0.18 * h.roof * (1 - Math.min(1, (al * al) / (EX * EX))) * q + 0.4 * Math.abs(al / EX) ** 6 * (1 - q);
+    return at(al * L, be * W, y, 1 + h.flare);
+  };
+  for (let s = 0; s < (h.hip ? 4 : 2); s++) for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) {
+    const n0 = norm(cross(sub(roofAt(s, 0.2, 0.5), roofAt(s, -0.2, 0.5)), sub(roofAt(s, 0, 0.7), roofAt(s, 0, 0.3)))), n = n0[1] < 0 ? mul(n0, -1) : n0;
+    const c = (di: number, dj: number): Corner => corner(roofAt(s, -1 + (2 * (i + di)) / 14, (j + dj) / 6), (i + di) / 14, (j + dj) / 6, n);
+    b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), MADE.roof, k * 10 + 4 + s);
+    if (j === 0) { const lip = (q: Corner): Corner => ({ ...q, p: add(q.p, [0, -0.24, 0]), v: -0.1 }); b.quad(lip(c(0, 0)), lip(c(1, 0)), c(1, 0), c(0, 0), MADE.roof, k * 10 + 4 + s); }
+  }
+  if (!h.hip) for (const g of [-1, 1]) for (let i = 0; i < 10; i++) {
+    const c = (t: number, top: boolean): Corner => { const y = top ? h.wall - 0.1 + (h.roof - 0.2) * (1 - Math.abs(t)) ** 1.22 : h.wall; return corner(at(g * L, t * W, y, 1 + h.flare), t, y / h.wall, mul(u, g)); };
+    b.quad(c(-1 + i / 5, false), c(-1 + (i + 1) / 5, false), c(-1 + (i + 1) / 5, true), c(-1 + i / 5, true), MADE.wall, k * 10 + (g > 0 ? 2 : 3));
+  }
+}
+
+/** A round thing turned on its own upright: rings of [half width, height]. `u` is the turn in radians, `v` the height. */
+function lathe(b: Build, foot: V3, rings: readonly Flat[], made: (i: number) => number, part: number, sides: number): void {
+  for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
+    const [r0, y0] = rings[i - 1]!, [r1, y1] = rings[i]!, c = (j: number, r: number, y: number): Corner => {
+      const a = (j / sides) * Math.PI * 2;
+      return corner(add(foot, [r * Math.cos(a), y, r * Math.sin(a)]), a, y, norm([(y1 - y0) * Math.cos(a), r0 - r1, (y1 - y0) * Math.sin(a)]));
+    };
+    b.quad(c(k, r0, y0), c(k + 1, r0, y0), c(k + 1, r1, y1), c(k, r1, y1), made(i), part);
+  }
+}
+const TALL = 1.2;
+function tower(b: Build): void {
+  const body = Array.from({ length: 13 }, (_, i): Flat => { const y = (15.7 * i) / 12; return [TALL * (6.9 - 1.2 * (y / 15.7) ** 0.8 + 0.21 * Math.sin((Math.PI * y) / 15.7)), TALL * y]; });
+  lathe(b, [0, LEVEL, 0], body, () => MADE.tower, 900, 64);
+  lathe(b, [0, LEVEL, 0], [[5.7 * TALL, 15.6 * TALL], [6.35 * TALL, 15.9 * TALL], [6.35 * TALL, 16.5 * TALL], [0, 16.5 * TALL]], () => MADE.tower, 901, 64);
+  for (const y of [1.5, 5.8]) lathe(b, [0, LEVEL, 0], [[TALL * (6.95 - 0.09 * y), TALL * y], [TALL * (6.95 - 0.09 * y), TALL * (y + 0.22)]], () => MADE.iron, 902 + y, 64);
+}
+const BED = 2.25, KERB = 0.52, FOOT: V3 = [MID[0], LEVEL, MID[1]];
+const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
+
+/** The twelve kerb stones round the rim, like the hours of a clock; the rose bush; the wild bushes: round things, told by their middle and how far round they are. */
+interface Round { x: number; y: number; z: number; r: number }
+const HOURS: readonly Round[] = Array.from({ length: 12 }, (_, i) => { const [x, z] = rim((i * Math.PI) / 6 + 0.26, 1.01), r = 0.5 + 0.14 * hash2(i, 1, 301); return { x, y: LEVEL + r * 0.6, z, r }; });
+const ROSE: readonly Round[] = [
+  { x: 0, y: 1.6, z: 0, r: 1.15 }, { x: -0.5, y: 1.5, z: 0.95, r: 0.86 }, { x: 0.2, y: 1.35, z: -0.82, r: 0.82 }, { x: -0.2, y: 2.5, z: -0.35, r: 0.8 }, { x: 0.1, y: 2.2, z: 0.45, r: 0.7 }, { x: 0.8, y: 0.95, z: 0.35, r: 0.72 }, { x: 0.8, y: 0.9, z: -0.6, r: 0.6 }, { x: 0.75, y: 0.62, z: 0.95, r: 0.62 },
+].map((s) => ({ x: MID[0] + s.x, y: LEVEL + s.y, z: MID[1] + s.z, r: s.r }));
+const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [0.5, -29.3, 1.1], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [14.6, -43.5, 1.4], [-34, -7, 2.2], [-46, -4, 1.8], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
+
+// ---- the paint
+
+interface Ground { p: V3; far: number; inland: number }
+
+/** Paints the plaza at an hour. `coast` is the island's outline from the world model, in metres. */
+export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day'): Uint8Array {
+  const w = PLAZA_W, h = PLAZA_H, view = plazaView(), stage = new Stage(w, h, view), pic = new Uint8Array(w * h), b = new Build();
+  b.bend = fan;
+  HOUSES.forEach((q, k) => house(b, q, k + 1));
+  tower(b);
+  bed(b);
+  stage.lay(b.tris);
+  // what the sun does not reach: the same shapes seen from the sun
+  const from = add([10, LEVEL, -20], mul(SUN, 300)), dark = new Stage(1100, 1100, viewFrom(from, [10, LEVEL, -20], 3300, 550, 550));
+  dark.lay(b.tris);
+  const shaded = (p: V3): boolean => {
+    const s = seen(dark.view, p), x = Math.floor(s[0]), y = Math.floor(s[1]);
+    if (x >= 0 && y >= 0 && x < 1100 && y < 1100 && dark.far[y * 1100 + x]! < s[2] - 0.2) return true;
+    return [...ROSE, ...HOURS, ...WILD].some((q) => { const d = sub([q.x, q.y, q.z], p), t = dot(d, SUN); return t > 0 && dot(d, d) - t * t < q.r * q.r * 0.9; });
+  };
+  const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
+  const brush = brushOn({ width: w, height: h, pixels: pic }, SHARED, phase, -0.7);
+  const horizon = Math.round(seen(view, add(EYE, mul(FLAT, 5000)))[1]);
+  const ground = new Array<Ground | undefined>(w * h);
+  for (let y = horizon + 1; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = rayOf(view, x, y), hit = (lvl: number): V3 => add(EYE, mul(d, (lvl - EYE[1]) / d[1]));
+    let p = hit(LEVEL), deep = inland(coast, p[0], p[2]);
+    if (deep < 14) for (let k = 0; k < 3; k++) { p = hit(Math.max(0, Math.min(LEVEL, 0.17 * deep))); deep = inland(coast, p[0], p[2]); }
+    ground[y * w + x] = { p, far: dot(sub(p, EYE), view.ahead), inland: deep };
+  }
+  paintSky(put, w, horizon);
+  paintSea(brush, ground, horizon);
+  for (let i = 0; i < pic.length; i++) {
+    const g = ground[i];
+    if (g && g.inland > 0 && g.far < stage.far[i]! - 0.02) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
+    const made = stage.made[i]!, x = i % w, y = Math.floor(i / w);
+    if (made) pic[i] = block(stage, i, shaded);
+    else if (g && g.inland > 0) pic[i] = land(g, x, y, shaded);
+  }
+  const hidden = (x: number, y: number, far: number): boolean => stage.far[Math.round(y) * w + Math.round(x)]! < far;
+  growth(put, ground, hidden, shaded);
+  for (const q of [...HOURS, ...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
+    const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
+    if (HOURS.includes(q)) hourStone(clear.put, x, y + r * 0.5, r, Math.round(q.x * 7), shaded([q.x, q.y + q.r, q.z]));
+    else bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
+  }
+  outline(stage, pic);
+  rose(brush, view);
+  grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  grain(pic, w, [F.tan, F.crag, F.shingle, F.far, F.grass, F.bush], { seed: 9, strength: 0.1 });
+  grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
+  grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
+  return pic;
+}
+
+const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
+  { at: [330, 30], spec: { length: 82, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
+  { at: [168, 6], spec: { length: 112, girth: 17, belly: 0.75, neck: 0.9, taper: 1, bend: 5, wave: 1, phase: 0.2, head: { size: 15, turns: 1.2 } } },
+];
+function paintSky(put: (x: number, y: number, c: number) => void, w: number, horizon: number): void {
+  for (let y = 0; y <= horizon; y++) for (let x = 0; x < w; x++) {
+    const row = y >> 1;
+    put(x, y, of(F.sky, clamp01(0.42 + 0.54 * (y / horizon) + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
+  }
+  for (const { at, spec } of CLOUDS) {
+    const c = tintedCloud(spec, true, R.cloud);
+    c.pixels.forEach((v, i) => { if (v) put(at[0] + (i % c.width), at[1] + Math.floor(i / c.width), v); });
+  }
+}
+
+function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number): void {
+  const w = PLAZA_W, side = (p: V3): Flat => { const d = sub(p, EYE); return [dot(d, ACROSS), dot(d, FLAT)]; };
+  const region: SeaGround = {
+    width: w, height: PLAZA_H, horizon, glint: 120, stands: [],
+    place(x, y) {
+      const g = x >= 0 && x < w && y > horizon && y < PLAZA_H ? ground[Math.floor(y) * w + Math.floor(x)] : undefined;
+      if (!g || g.inland > 0) return null;
+      const [gx, gz] = side(g.p);
+      return { shore: Math.max(0.01, -g.inland), gx, gz };
+    },
+  };
+  for (let y = horizon + 1; y < PLAZA_H; y++) for (let x = 0; x < w; x++) brush.put(x, y, of(F.sea, 0.6));
+  sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, region, optionsOf(sea, undefined, { band: 40, way: 1, mix: 0 }), 0);
+}
+
+/** A house or the lighthouse as a plain block: a sunny side and a shady one, the shade a step darker under the eaves; and the bed's kerb. */
+function block(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
+  const made = stage.made[i]!, part = stage.part[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
+  const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!];
+  const face = dot(n, SUN), dark = face <= 0.02 || shaded(add(p, mul(n, 0.12)));
+  if (made === MADE.kerbSide || made === MADE.kerbTop) return kerb(made, u, v, dark, n);
+  if (made === MADE.soil) return of(F.tan, dark ? 0.06 : 0.16);
+  if (made === MADE.tower) {
+    // broad upright planes, light to dark round the wall
+    const c = dark ? 0.34 - 0.1 * clamp01(-face) : 0.5 + 0.42 * clamp01(face);
+    return of(F.crag, Math.round((c + 0.03 * (noise2(u * 9, v / 3, 311) - 0.5)) * 9) / 9);
+  }
+  if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.24);
+  const h = HOUSES[Math.floor(part / 10) - 1]!;
+  if (made === MADE.roof) return of(h.tiles, v < 0 ? 0.08 : dark ? 0.26 : h.tiles === F.boards ? 0.62 : 0.66);
+  return of(h.walls, dark ? (v > 0.86 ? 0.12 : 0.26) : v > 0.9 ? 0.5 : 0.84);
+}
+
+/** The bed's kerb: a ring of cut stones, no two as long, each its own near tone; pale on top, a dark joint between them, moss at its foot. */
+const CUTS = ((): readonly number[] => { const at = [0]; for (let k = 0; at[k]! < Math.PI * 2 - 0.3; k++) at.push(at[k]! + 0.3 + 0.2 * hash2(k, 1, 321)); return at; })();
+function kerb(made: number, u: number, v: number, dark: boolean, n: V3): number {
+  const k = CUTS.findIndex((a, j) => u >= a && u < (CUTS[j + 1] ?? 7)), start = CUTS[k]!, end = CUTS[k + 1] ?? Math.PI * 2, own = 0.13 * (hash2(k, 2, 321) - 0.5);
+  const joint = Math.min(u - start, end - u) < 0.026;
+  if (made === MADE.kerbTop) return joint ? of(F.lime, dark ? 0.12 : 0.44) : of(F.lime, (dark ? 0.36 : 0.9) + own);
+  if (v < 0.3 * noise2(u * 5, 1, 322) - 0.06) return of(F.bush, dark ? 0.3 : 0.5);
+  if (v > KERB - 0.09 && !joint) return of(F.crag, (dark ? 0.5 : 0.82) + own);
+  return joint ? of(F.crag, 0.12) : of(F.crag, (dark ? 0.36 : 0.56 + 0.2 * clamp01(dot(n, SUN))) + own);
+}
+
+/** The land round the plaza, plain: the meadow in a few flat tones laid in strokes, the shingle, and the paved places on it. */
+function land({ p, inland: deep }: Ground, x: number, y: number, shaded: (p: V3) => boolean): number {
+  const [gx, , gz] = p, q = out(gx, gz), rag = 0.5 * (fbm(gx / 1.6, gz / 1.6, 2, 331) - 0.5) + 0.3 * (noise2(gx * 2.6, gz * 2.6, 332) - 0.5);
+  // the border of the shade is a little ragged, as it falls over uneven stones
+  const dark = shaded([gx + 0.24 * (noise2(gx * 2.2, gz * 2.2, 333) - 0.5), p[1] + 0.06, gz + 0.24 * (noise2(gx * 2.2 + 40, gz * 2.2, 333) - 0.5)]);
+  if (q < 1 + rag * 0.22) return paving(gx, gz, dark, clamp01((q - 0.8) / 0.22));
+  const way = Math.min(off(ROAD, gx, gz) / 1.15, off(PIER, gx, gz) / 0.95);
+  if (way < 1 + rag) return trodden(gx, gz, dark, clamp01((way - 0.4) / 0.6));
+  if (deep < 5.5 + 5 * (fbm(gx / 7, gz / 7, 2, 334) - 0.5)) {
+    const pebble = hash2(Math.floor(gx * 2.6), Math.floor(gz * 2.6), 335), band = noise2(gx / 9 + deep, deep * 0.9, 336);
+    return of(F.shingle, (dark ? 0.1 : 0.58) + 0.3 * band + (pebble > 0.8 ? 0.16 : pebble < 0.14 ? -0.24 : 0));
+  }
+  return meadow(gx, gz, dark, x, y);
+}
+
+function meadow(gx: number, gz: number, dark: boolean, x: number, y: number): number {
+  const drift = fbm(gx / 6.5, gz / 4.5, 2, 341), stroke = noise2(x / 5, y / 1.3, 342) - 0.5, c = drift + 0.26 * stroke;
+  if (dark) return of(F.bush, c > 0.55 ? 0.38 : 0.26);
+  return c > 0.68 ? of(F.far, 0.66) : c > 0.54 ? of(F.far, 0.42) : c > 0.36 ? of(F.far, 0.18) : of(F.bush, 0.64);
+}
+
+/** The pale ground between and under the cobbles, in broad soft patches of three near tones; violet in the shade. */
+const pale = (gx: number, gz: number, dark: boolean): number => {
+  // paler where feet go: in from the road, round the bed and out to the pier
+  const worn = smooth(4.2, 1.2, Math.min(off(WALK, gx, gz), 9)), mottle = Math.round((fbm(gx / 2.6, gz / 2.2, 2, 351) - 0.5) * 5) / 2;
+  return dark ? 0.26 + 0.05 * mottle + 0.03 * worn : 0.8 + 0.06 * mottle + 0.1 * worn;
+};
+const WALK: readonly Flat[] = [[1.5, -18.5], [6, -19.2], [8.4, -24.6], [11.5, -27], [14.5, -30.5]];
+
+/**
+ * The plaza: worn cobbles in rings round the rose bed. They show in drifts, so here the ground is busy with stones and
+ * there it is worn pale; each is one flat tone with a lit edge toward the sun and a dark one away from it. Warm ones
+ * mostly, some pale, some grey, a rusty one here and there. `edge` is 0 inside and 1 at the rim, where the stones thin out.
+ */
+function paving(gx: number, gz: number, dark: boolean, edge: number): number {
+  const a = Math.atan2((gz - MID[1]) / DEEP, (gx - MID[0]) / WIDE), r = out(gx, gz) * 10.4 + 0.26 * (noise2(gx / 1.7, gz / 1.7, 352) - 0.5);
+  const course = Math.floor(r / 0.9), v = r / 0.9 - course, count = Math.max(8, Math.round(((course + 0.5) * 0.9 * 2 * Math.PI) / 1.16)), turn = (a / (2 * Math.PI) + 1) * count + 0.5 * (course % 2) + 0.6 * hash2(course, 1, 353);
+  const stone = Math.floor(turn) % count, s = turn - Math.floor(turn), h = (k: number): number => hash2(stone * 7 + k, course, 354);
+  const base = pale(gx, gz, dark), near = smooth(5.4, 3, r);
+  const shows = h(1) < 0.62 + 1.5 * (fbm(gx / 4.4 + 3, gz / 3.4, 2, 355) - 0.45) + 0.5 * near - 0.3 * edge;
+  // a rounded block, worn askew
+  const dx = (s - 0.5 - 0.08 * (h(2) - 0.5)) / (0.41 + 0.06 * h(3)), dv = (v - 0.5 - 0.08 * (h(4) - 0.5)) / (0.39 + 0.06 * h(5)), wide = (Math.abs(dx) ** 3 + Math.abs(dv) ** 3) ** (1 / 3) + 0.14 * (noise2(gx * 3, gz * 3, 356) - 0.5);
+  // where the sun's side of the stone is: the lit edge, and the dark one that is its line
+  const sunward = dv * (Math.cos(a) * SUN[0] + Math.sin(a) * SUN[2]) + dx * (-Math.sin(a) * SUN[0] + Math.cos(a) * SUN[2]);
+  if (!shows || wide > 1.16 || (wide > 1 && sunward > -0.12)) return of(F.lime, base);
+  const kind = h(6), own = 0.12 * (h(7) - 0.5);
+  if (wide > 1) return dark ? of(F.lime, 0.13) : of(F.tan, 0.42);
+  const lip = dark || wide < 0.62 ? 0 : sunward > 0.3 ? 0.13 : sunward < -0.36 ? -0.1 : 0;
+  if (kind < 0.46) return of(F.tan, (dark ? 0.27 : 0.74) + own + lip);
+  if (kind < 0.74) return dark ? of(F.lime, 0.38 + own * 0.6) : of(F.shingle, 0.6 + own + lip);
+  if (kind < 0.92) return of(F.crag, (dark ? 0.4 : 0.64) + own + lip);
+  return of(F.tan, (dark ? 0.2 : 0.54) + own + lip);
+}
+
+/** The road and the pier's path: the same pale ground, beaten bare, a flat stone showing here and there; earthy at its edges. */
+function trodden(gx: number, gz: number, dark: boolean, edge: number): number {
+  const i = Math.floor(gx / 0.9), j = Math.floor(gz / 0.8), d = Math.hypot(gx / 0.9 - i - 0.5, gz / 0.8 - j - 0.5) + 0.16 * (noise2(gx * 3, gz * 3, 361) - 0.5);
+  if (hash2(i, j, 362) > 0.62 && d < 0.44) return of(F.tan, (dark ? 0.27 : 0.7) + 0.12 * (hash2(i, j, 363) - 0.5));
+  return edge > 0.55 && noise2(gx * 1.4, gz * 1.4, 364) > 0.4 ? of(F.tan, dark ? 0.24 : 0.78) : of(F.lime, pale(gx, gz, dark) - 0.04);
+}
+
+/** Grass that has come up at the plaza's rim, along the paths and in a joint here and there: tufts of a few blades, all leaning with the wind. */
+function growth(put: (x: number, y: number, c: number) => void, ground: readonly (Ground | undefined)[], hidden: (x: number, y: number, far: number) => boolean, shaded: (p: V3) => boolean): void {
+  const all = Array.from({ length: 5200 }, (_, i) => ({ x: Math.floor(hash2(i, 1, 371) * PLAZA_W), y: Math.floor(60 + hash2(i, 2, 371) * 300), i })).sort((a, b) => a.y - b.y);
+  for (const { x, y, i } of all) {
+    const g = ground[y * PLAZA_W + x];
+    if (!g || g.inland < 4 || hidden(x, y, g.far)) continue;
+    const q = out(g.p[0], g.p[2]), path = Math.min(off(ROAD, g.p[0], g.p[2]), off(PIER, g.p[0], g.p[2]));
+    const chance = q < 0.93 ? (path < 1 ? 0 : 0.035) : q < 1.1 ? 0.95 : path < 0.9 ? 0.03 : path < 1.8 ? 0.7 : 0.2;
+    if (hash2(i, 3, 371) > chance) continue;
+    const dark = shaded(g.p), scale = 420 / g.far / 14, tall = Math.max(1.4, (2 + 4.5 * hash2(i, 4, 371) ** 2) * scale), blades = q < 0.93 ? 2 : 3 + Math.floor(3 * hash2(i, 5, 371));
+    for (let k = 0; k < blades; k++) for (let s = 0; s < tall * (0.6 + 0.5 * hash2(i, k, 372)); s++) {
+      const px = x + (k - blades / 2) * 1.4 + s * (0.22 + 0.2 * (k - blades / 2)), t = s / tall;
+      if (!hidden(px, y - s, g.far)) put(px, y - s, dark ? of(F.bush, 0.1 + 0.26 * t) : t > 0.6 ? of(F.far, 0.5) : of(F.bush, 0.4 + 0.3 * t));
+    }
+  }
+}
+
+/** One of the twelve stones round the rim: a squat broken block with a flat-lit top, one face to the sun and one from it, a crack in the bigger ones and a dark foot; no two alike. */
+function hourStone(put: (x: number, y: number, c: number) => void, cx: number, foot: number, r: number, seed: number, dark: boolean): void {
+  const h = (k: number): number => hash2(seed, k, 381), wide = r * (2.1 + 0.6 * h(8)), high = r * (1.2 + 0.5 * h(1)), l = 0.1 + 0.22 * h(2), e = 0.66 + 0.22 * h(4), tilt = 0.7 * (h(5) - 0.5), split = 0.36 + 0.34 * h(6), crack = 0.2 + 0.6 * h(7);
+  for (let dx = -Math.floor(wide / 2); dx <= wide / 2; dx++) {
+    const u = dx / wide + 0.5, back = u < l ? (u + 0.03) / (l + 0.03) : u > e ? (1.03 - u) / (1.03 - e) : 1;
+    const top = Math.round(high * clamp01(back) ** 0.55 * (1 + tilt * (u - 0.5) + 0.34 * (noise2(u * 4 + seed, 1, 382) - 0.5)));
+    for (let k = 0; k <= top; k++) {
+      const cap = k > top - Math.max(2, high * 0.3) - 1.6 * noise2(u * 5, seed, 383), left = u + 0.16 * (k / high - 0.5) < split;
+      let t = dark ? (cap ? 0.42 : left ? 0.32 : 0.22) : cap ? 0.9 : left ? 0.64 : 0.4;
+      if (!cap && Math.abs(u + 0.1 * (k / high) - crack) < 0.6 / wide) t -= 0.24;
+      if (cap && noise2((cx + dx) / 2.6, (foot - k) / 1.3, 384) > 0.7) t -= 0.12;
+      put(cx + dx, foot - k, k === 0 && noise2(u * 6, seed, 385) > 0.35 ? of(F.crag, 0.16) : of(F.crag, t));
+    }
+  }
+}
+
+/** The rose bush in the bed, and the low flowers round its foot. */
+function rose(brush: KitBrush, view: View): void {
+  const at = (q: Round): { x: number; y: number; r: number } => { const [x, y, far] = seen(view, [q.x, q.y, q.z]); return { x, y, r: (q.r * view.k) / far }; };
+  // the low growth on the soil, far to near; the bush stands in the middle of it
+  const low = Array.from({ length: 26 }, (_, i): Round => { const a = i * 2.4, r = BED * (0.42 + 0.3 * hash2(i, 1, 391)); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + 0.05, z: MID[1] + r * Math.sin(a), r: 0.24 + 0.14 * hash2(i, 2, 391) }; }).sort((p, q) => dot(sub([q.x, 0, q.z], [p.x, 0, p.z]), FLAT));
+  const tuft = (q: Round, i: number): void => {
+    const c = at(q);
+    bushAt(brush, [c], F.grass.slice(1, -2), 40 + i, c.y + c.r * 0.5, 0.6);
+    if (i % 3 !== 1) { const petal = i % 3 ? R.rose[3]! : of(F.lime, 1); brush.put(c.x - 1, c.y - c.r * 0.7, petal); brush.put(c.x, c.y - c.r * 0.7, petal); }
+  };
+  const behind = (q: Round): boolean => dot(sub([q.x, 0, q.z], [MID[0], 0, MID[1]]), FLAT) > 0;
+  low.filter(behind).forEach(tuft);
+  const lumps = ROSE.map(at);
+  bushAt(brush, lumps, F.bush, 17, undefined, 0.7);
+  low.filter((q) => !behind(q)).forEach((q, i) => tuft(q, i + 30));
+  // full-blown roses in loose bunches on the sunny side: pale on top, deep pink in the heart and under
+  const blown: Flat[] = [];
+  lumps.forEach((l, k) => { for (let n = 0; n < 9; n++) {
+    const a = -Math.PI * (0.1 + 1.02 * hash2(k, n, 392)), r = l.r * (0.2 + 0.68 * hash2(k, n, 393)), x = Math.round(l.x + Math.cos(a) * r), y = Math.round(l.y + Math.sin(a) * r * 0.86);
+    if (blown.some(([p, q]) => Math.hypot(p - x, q - y) < (n % 3 === 2 ? 4 : 6)) || lumps.some((m, j) => j > k && Math.hypot(m.x - x, m.y - y) < m.r * 0.7)) continue;
+    blown.push([x, y]);
+    bloom(brush, x, y, hash2(k, n, 394) > 0.3);
+  } });
+}
+function bloom(brush: KitBrush, x: number, y: number, full: boolean): void {
+  const [deep, , pink, light] = R.rose as readonly number[], rows = full ? ['.ll.', 'lpdl', 'pdpp', '.dd.'] : ['ll', 'pd'];
+  rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') brush.put(x + i - 2, y + j - 2, c === 'l' ? light! : c === 'p' ? pink! : deep!); }));
+}
+
+/** A dark line round each block in the darkest tone of its own colour, open here and there toward the sun. */
+function outline(stage: Stage, pic: Uint8Array): void {
+  const { w, h } = stage;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, made = stage.made[i]!;
+    if (!made || made >= MADE.kerbTop) continue;
+    const run = made === MADE.tower || made === MADE.iron ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
+    for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(j === i - w && hash2(x >> 2, y >> 2, 95) < 0.4)) { pic[i] = run[0]!; break; }
+  }
+}
