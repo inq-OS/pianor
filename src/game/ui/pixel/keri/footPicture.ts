@@ -5,7 +5,7 @@ import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, rayOf, seen, Stage, type V3, type View } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { anchorTone, layArch } from './footArch.ts';
+import { anchorTone, layBack, underAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, saltOf, type Side, SMALL, SUN } from './footSet.ts';
@@ -29,7 +29,7 @@ const CLOUDS: Readonly<Record<Side, readonly { at: readonly [number, number]; sp
   { at: [452, 300], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
   { at: [430, 96], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
   { at: [-30, 572], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
-], arch: [
+], back: [
   { at: [470, 322], spec: { length: 260, girth: 32, belly: 0.5, neck: 0.4, taper: 1.2, bend: 9, wave: 1, phase: 1.3 } },
   { at: [18, 236], spec: { length: 150, girth: 15, belly: 0.5, neck: 0.4, taper: 1.2, bend: 6, wave: 0.9, phase: 0.7 } },
   { at: [70, 70], spec: { length: 128, girth: 8, belly: 0.6, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 2.6 } },
@@ -54,12 +54,11 @@ function castOn(turn: number, y: number): boolean {
  */
 const WAY = { from: 8.95, to: 11.1 } as const;
 function groundTone(p: V3, x: number, y: number, side: Side): number {
-  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), turn = real + saltOf(side), cast = side === 'doors' && Math.abs(real - DOOR) < 0.3 && castGround(p), left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
+  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : underAnchor(real, r), left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
   const shade = cast || (left > 0 && r < 10.2 + 0.5 * left);
   // blades lean in over the way's edge, unevenly
   const rag = 0.5 * (noise2(turn * 13, 3, 682) - 0.5) + 0.22 * (noise2(x / 3.2, y / 9, 683) - 0.5);
-  // before the arch's sill the way comes up to the wall
-  const near = side === 'arch' && Math.abs(real - DOOR) < 0.13 ? 0.6 : 0, inside = Math.min(r - WAY.from + near, WAY.to - r) + rag;
+  const inside = Math.min(r - WAY.from, WAY.to - r) + rag;
   if (inside < 0) {
     const field = 0.4 * (fbm(turn * 26, r * 4, 3, 684) - 0.5) + 0.34 * (hash2(x, y >> 1, 685) - 0.5) + (inside > -0.07 ? -0.16 : 0);
     return of(shade ? F.bush : F.grass, clamp01((shade ? 0.18 : 0.34) + field));
@@ -145,15 +144,14 @@ function outline(stage: Stage, out: Uint8Array): void {
 }
 
 /** Grass at the wall's foot: blades that lean together, rooted in a dark line. The wall itself is clean. */
-function tufts(out: Uint8Array, view: View, side: Side): void {
-  const put = (x: number, y: number, c: number): void => { if (x >= 0 && y >= 0 && x < FOOT_W && y < FOOT_H) out[y * FOOT_W + x] = c; };
+function tufts(out: Uint8Array, stage: Stage, view: View, side: Side): void {
+  const put = (x: number, y: number, c: number): void => { if (x >= 0 && y >= 0 && x < FOOT_W && y < FOOT_H && stage.made[y * FOOT_W + x] !== MADE.anchor) out[y * FOOT_W + x] = c; };
   const blade = (x: number, y: number, tall: number, lean: number, tone: number, run: readonly number[]): void => {
     for (let k = 0; k <= tall; k++) put(Math.round(x + lean * (k / tall) ** 2), Math.round(y - k), of(run, clamp01(tone + 0.3 * (k / tall))));
   };
   for (let k = 0; k < 1100; k++) {
     const turn = DOOR + (hash2(k, 1, 701) - 0.5) * 1.3, off = Math.abs(turn - DOOR) * 8.6, thick = noise2((turn + saltOf(side)) * 13, 2, 702);
-    // nobody has gone in by the arch for long: the grass stands before it too, but on its sill
-    if (off < (side === 'doors' ? 1.22 : 1.04) || thick < 0.36) continue;
+    if ((side === 'doors' && off < 1.22) || thick < 0.36) continue;
     const r = reach(0) + 0.04 + 0.28 * hash2(k, 3, 701) ** 2, [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)]);
     const shade = (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1;
     blade(x, y + 1, (4 + 17 * hash2(k, 4, 701) ** 2) * (0.5 + thick), 7 * (hash2(k, 5, 701) - 0.62), shade ? 0.12 : 0.08 + 0.36 * hash2(k, 6, 701), shade ? F.bush : F.grass);
@@ -164,7 +162,7 @@ function tufts(out: Uint8Array, view: View, side: Side): void {
  * What stands right before the viewer, cut by the picture's lower corners (`docs/keri.md`: the dog rose and the yellow
  * flowers grow thick round the lighthouse): dark flat shapes that push the tower back. The middle stays free to walk.
  */
-function nearPlants(out: Uint8Array, side: Side): void {
+function nearPlants(out: Uint8Array): void {
   const put = (x: number, y: number, c: number): void => { const i = Math.round(x), j = Math.round(y); if (i >= 0 && j >= 0 && i < FOOT_W && j < FOOT_H) out[j * FOOT_W + i] = c; };
   /** A pointed leaf from its stalk's end, folded along its rib: one half takes a little light. */
   const leaf = (x: number, y: number, way: number, long: number, tone: number): void => {
@@ -172,9 +170,8 @@ function nearPlants(out: Uint8Array, side: Side): void {
     for (let a = 0; a <= long; a += 0.5) { const half = long * 0.31 * Math.sin(Math.PI * (a / long) ** 0.8); for (let b = -half; b <= half; b += 0.5) put(x + a * c - b * s, y + a * s + b * c, of(F.bush, tone + (Math.abs(b) > half - 0.6 ? -0.2 : b * c < -0.4 ? 0.2 : 0))); }
   };
   // the dog rose, low in the left corner: arching canes with leaves in threes, darkest inside
-  // on the arch's side only a few, for the anchor stands there
-  for (let k = 0; k < (side === 'doors' ? 20 : 9); k++) {
-    const h = (n: number): number => hash2(k, n, 711), root = -26 + (side === 'doors' ? 74 : 30) * h(1), long = (side === 'doors' ? 46 : 26) + 58 * h(2) * (side === 'doors' ? 1 : 0.5), lean = 0.15 + 0.75 * h(3), tone = 0.02 + 0.26 * (k / 20) * h(4);
+  for (let k = 0; k < 20; k++) {
+    const h = (n: number): number => hash2(k, n, 711), root = -26 + 74 * h(1), long = 46 + 58 * h(2), lean = 0.15 + 0.75 * h(3), tone = 0.02 + 0.26 * (k / 20) * h(4);
     for (let t = 0; t < 1; t += 0.012) {
       const x = root + lean * long * t ** 1.5, y = FOOT_H + 6 - long * (t - 0.34 * lean * t * t);
       put(x, y, of(F.bush, tone)); put(x + 1, y, of(F.bush, 0));
@@ -202,11 +199,11 @@ function turnedOver(from: Bitmap): Bitmap {
   return { ...from, pixels };
 }
 
-/** The picture of one side of the foot. The arch's `stage` is as it was painted, before the picture was turned over. */
+/** The picture of one side of the foot. The back's `stage` is as it was painted, before the picture was turned over. */
 export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
-  const view = footView(), stage = new Stage(FOOT_W, FOOT_H, view), out = new Uint8Array(FOOT_W * FOOT_H), bitmap: Bitmap = { width: FOOT_W, height: FOOT_H, pixels: out }, over = side === 'arch';
+  const view = footView(), stage = new Stage(FOOT_W, FOOT_H, view), out = new Uint8Array(FOOT_W * FOOT_H), bitmap: Bitmap = { width: FOOT_W, height: FOOT_H, pixels: out }, over = side === 'back';
   const set = buildFoot(side);
-  if (over) layArch(set);
+  if (over) layBack(set);
   layTower(set);
   stage.lay(set.tris);
   sky(out);
@@ -220,8 +217,8 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
     else if (stage.made[i]) out[i] = toneAt(stage, i, x, side);
   }
   outline(stage, out);
-  tufts(out, view, side);
-  nearPlants(out, side);
+  tufts(out, stage, view, side);
+  nearPlants(out);
   grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.18 });
   return { bitmap: over ? turnedOver(bitmap) : bitmap, clouds, palette: footPalette(phase), stage };
 }

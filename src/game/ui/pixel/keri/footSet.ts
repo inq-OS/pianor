@@ -24,12 +24,12 @@ export const MADE = { none: 0, wall: 1, rim: 2, under: 3, rail: 4, iron: 5, door
 
 /**
  * The two sides of the foot that are painted. Both are looked at from the same distance, so both are built and painted
- * alike; the side of the arch lies opposite the doors, so its picture is turned over at the end: the sun and what hangs on
+ * alike; the side called 'back' lies opposite the doors, so its picture is turned over at the end: the sun and what hangs on
  * the tower come to the other hand, as they do when one walks round.
  */
-export type Side = 'doors' | 'arch';
+export type Side = 'doors' | 'back';
 /** What the strokes and stones of a side are shifted by, so that no two sides have the same ones. */
-export const saltOf = (side: Side): number => (side === 'arch' ? 53.7 : 0);
+export const saltOf = (side: Side): number => (side === 'back' ? 53.7 : 0);
 
 /** The turn the doors stand at, and the scale of what a person uses. */
 export const DOOR = 116 * DEG;
@@ -140,9 +140,7 @@ function doorway(b: Build): void {
  * A step, worn by feet: a slab with round corners that dips in the middle and lies askew on the one below; the lowest is the
  * fattest and juts out to one side. On its front `v` runs from 0 to 1, on its tread from 1 to 2; `u` is metres across.
  */
-const STEPS = [{ left: 1.17, right: 0.98, out: 0.76, low: -0.02, high: 0.105, skew: 0.016 }, { left: 0.86, right: 0.99, out: 0.53, low: 0.09, high: 0.19, skew: -0.02 }, { left: 0.84, right: 0.77, out: 0.32, low: 0.18, high: 0.272, skew: 0.014 },
-  // the worn sill of the arch
-  { left: 1.06, right: 0.99, out: 0.3, low: -0.02, high: 0.062, skew: -0.006 }] as const;
+const STEPS = [{ left: 1.17, right: 0.98, out: 0.76, low: -0.02, high: 0.105, skew: 0.016 }, { left: 0.86, right: 0.99, out: 0.53, low: 0.09, high: 0.19, skew: -0.02 }, { left: 0.84, right: 0.77, out: 0.32, low: 0.18, high: 0.272, skew: 0.014 }] as const;
 function step(b: Build, i: number): void {
   const s = STEPS[i]!, part = 140 + i, across: V3 = [-Math.sin(DOOR), 0, Math.cos(DOOR)], ahead: V3 = [Math.cos(DOOR), 0, Math.sin(DOOR)], sides = 40;
   const at = (x: number, out: number, y: number): V3 => add(add(mul(across, x), mul(ahead, reach(0) + out)), [0, y, 0]);
@@ -180,6 +178,5 @@ export function buildFoot(side: Side): Build {
   // taller than a true one, or from down here it would hardly show
   rail(b, LIP - 0.1, 15.98, 1.9, 78, 4, 0.034);
   if (side === 'doors') doorway(b);
-  else step(b, 3);
   return b;
 }

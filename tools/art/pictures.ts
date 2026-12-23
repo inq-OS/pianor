@@ -198,7 +198,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
   'lighthouse-foot': (phase) => footOf(phase, 'doors'),
-  'lighthouse-arch': (phase) => footOf(phase, 'arch'),
+  'lighthouse-back': (phase) => footOf(phase, 'back'),
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);

@@ -1,6 +1,6 @@
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { anchorShade, archTone, underRung } from './footArch.ts';
+import { anchorShade, backTone, underRung } from './footBack.ts';
 import { brushed, F, of } from './footInks.ts';
 import { bent, DOOR, FIELD_STONES, footView, HOOPS, reach, saltOf, type Side, SUN, TOP, WINDOW } from './footSet.ts';
 import { seen } from '../paint/stage.ts';
@@ -121,7 +121,7 @@ function lightAt(turn: number, y: number, cast: boolean, side: Side): Light {
   const a = off * (off < 0 ? 1.2 + 1.0 * smoothstep(7, 0.5, y) : 1 + 0.4 * smoothstep(6, 0.5, y)) + stroke;
   if (a < -1.08 - 0.3 * smoothstep(7, 0.5, y)) return 'glow';
   // by the door the shade runs up to the doorway's own
-  if (cast || a < -0.42 + (side === 'arch' ? 0.2 : 0.44) * smoothstep(2.9, 2.1, y + 6 * (off + 0.12))) return 'dark';
+  if (cast || a < -0.42 + (side === 'back' ? 0.1 : 0.44) * smoothstep(2.9, 2.1, y + 6 * (off + 0.12))) return 'dark';
   return a < 0.04 || a > 0.88 ? 'middle' : 'bright';
 }
 /** Each light's tone, how far its stones stray from it, its stone's run, and how many of them (0 to 1) are of the cool bed. None is ochre: a single one reads as a stain. */
@@ -145,13 +145,13 @@ function weather(turn: number, y: number, own: number): number {
 const jointAt = (light: Light, own: number): number => (light === 'bright' ? (own > 0.5 ? 0.94 : 0.68) : light === 'middle' ? (own > 0.5 ? 0.72 : 0.46) : 0.12);
 
 /** How much darker a stone is for the thin shade of a hoop, or of the anchor that leans there. */
-const shadeAt = (turn: number, y: number, side: Side): number => (underHoop(turn, y) || (side === 'arch' && anchorShade(turn, y)) ? 0.16 : 0);
+const shadeAt = (turn: number, y: number, side: Side): number => (underHoop(turn, y) || (side === 'back' && anchorShade(turn, y)) ? 0.16 : 0);
 
 export function wallTone(spot: WallSpot): number {
   const { turn, y, wide, tall, side } = spot, k = brushAt(y), flat = sheetTurn(turn) + saltOf(side), along = flat * 26 * k, up = y * 16 * k, s = stoneAt(flat, sheetHeight(turn, y)), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
   // the light's border bends a little to the stones it crosses
-  const cast = spot.cast || underLip(turn, y, h(6)) || (side === 'arch' && underRung(turn, y)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast, side), dark = light === 'dark' || light === 'glow';
-  const other = (side === 'arch' ? archTone(turn, y) : windowTone({ ...spot, cast })) ?? hoopTone(spot, !dark);
+  const cast = spot.cast || underLip(turn, y, h(6)) || (side === 'back' && underRung(turn, y)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast, side), dark = light === 'dark' || light === 'glow';
+  const other = (side === 'back' ? backTone(turn, y) : windowTone({ ...spot, cast })) ?? hoopTone(spot, !dark);
   if (other !== null) return other;
   // a stone is of one colour, and nearly all of them of one family
   const { tone, stray, run: body, cool } = LIGHTS[light], run = dark && h(4) < cool ? F.slate : body;
