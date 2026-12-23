@@ -3,8 +3,8 @@ id: "core_24"
 title: "Guessed numbers held against real play"
 scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; and the simulated learners fitted to the same backup"
 effort: "medium"
-status: "slice 1 built: the register with 15 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); no real backup or recording read yet"
-completeness: 80
+status: "slice 1 built: the register with 18 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); slice 5 built: the report reads them; no real backup or recording read yet"
+completeness: 90
 depends_on: ["core_22", "ft_1_32", "ft_1_71"]
 ---
 # core_24: Guessed numbers held against real play
@@ -19,7 +19,8 @@ little nor too much), so nothing waits on a tool then.
    holds the guess, today's value read from the code (never copied), what is measured in plain words, the range it was meant to
    bring about, what to change when play lies under or over it, and a pure reader of a player's backup. The guess's own file names
    the entry beside the number. Entries read from the timing lab's CSV files (`logs/playlogs`, ft_Y_27 rule 1) are in
-   `timingNumbers.ts`; the command takes backups, CSV files and folders of them together.
+   `timingNumbers.ts`; the command takes backups, CSV files and folders of them together, and a
+   System config export (or `logs/system-config`), whose newest file says which numbers the student really played by.
 2. **Only a number whose value matters gets an entry:** it steers what the student is asked, how often, or what it pays, and another
    value would change that by much. The others keep their value and have no tag: those that only store, sort or show; the chord
    change's time limits and the tempo a lesson's line is priced at, whose pay `xp.trainers` or a small line of a lesson carries; how
@@ -57,6 +58,7 @@ little nor too much), so nothing waits on a tool then.
 | 2 | The timing lab's recordings: second touches judged wrong, neighbour keys struck beside a right one, the jitter on the way to the game, keys judged early or late in Tempo mode | built |
 | 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
 | 4 | The round log of rule 6, and the time a passage and an exchange took | built |
+| 5 | Read from it: how many rounds count, by quest and step (`rounds.counted`), a looped note after its loop (`learn.loop`), what the placing round found after its day (`placing.held`), and the pay of quests, passages and exchanges beside the trainers' (`xp.trainers`) | built |
 
 ## Acceptance criteria
 

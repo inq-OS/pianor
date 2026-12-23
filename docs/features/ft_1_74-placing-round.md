@@ -29,7 +29,7 @@ AX-0: the made phrases, the characters and the trainers then ask at the edge of 
 9. **On the screen** (`src/game/KiurTunesScene.ts`): the tune on the staff, Kiur and a pile of sheets that grows by one a tune; no score, count or sentence (d312). The next tune comes by itself; tunes are made ahead in the generator's worker, for a tune that comes out well and for one that does not. A page can be turned before its end: what was played counts, and what it asked counts as not read at once; until a key is pressed it can be turned back. A tune pays XP as a line read. At the end, or on leaving, each ladder that rose is shown with its found levels, not with how many are left; when none rose the student is back in the room.
 10. **The teacher's page** (`src/game/TeacherStartLevelsScene.ts`, "Starting levels"): when the tunes come (Kiur decides, next visit, never), the last round's day, minutes and tunes, the levels found and not yet earned, and a button to remove them, all kept on Save.
 
-`AX-3 provisional:` `PLACING_RULES`, `PLACING_LIKELY`, `ANSWER_RULES`, `OFFER_RULES`, `PLACING_RUN`, the simulated students.
+`AX-3 provisional:` `PLACING_RULES` (held against play as `placing.held`, [core_24](core_24-real-play.md)), `PLACING_LIKELY`, `ANSWER_RULES`, `OFFER_RULES`, `PLACING_RUN`, the simulated students.
 
 ## Slices
 
