@@ -819,6 +819,20 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60']);
   });
 
+  it('core_11.AC8 writes made together on a late claim are saved in the order they were made: a bar then XP, two bars', async () => {
+    const plays = (bar: number): BarPlay[] => [{ at: `1998-10-05T12:00:0${bar}.000Z`, pieceId: 'a', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    for (const second of ['xp', 'bar'] as const) {
+      const { a, b, repository } = await twoWindows();
+      const sam = a.profile.id;
+      await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+      const saved = await Promise.all([b.recordBarPlays(plays(1)), second === 'bar' ? b.recordBarPlays(plays(2)) : b.addTrainerXp(5).then((x) => x.saved)]);
+      expect(saved).toEqual([true, true]);
+      const loaded = await repository.load(sam);
+      expect(loaded.ok && [loaded.profile.practice.bars.map((x) => x.bar), loaded.profile.trainerXp], second).toEqual([b.profile.practice.bars.map((x) => x.bar), b.profile.trainerXp]);
+      expect(b.profile.practice.bars, second).toHaveLength(second === 'bar' ? 2 : 1);
+    }
+  });
+
   it('core_11.AC7 a switch made while a late write waits stands, and the player left behind is not written', async () => {
     const { a, b, repository } = await twoWindows();
     const sam = a.profile.id;

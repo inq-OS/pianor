@@ -1316,15 +1316,19 @@ export class ProfileService {
    * save is gone or cannot be read, or this window went on to another. A window that claims late must never write the copy it
    * read at its start over what was played since.
    */
-  private async claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
-    if (this.held === id && this.active.id === id) return 'mine';
+  private claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
+    // every caller gets the one promise itself, so the writes go on in the order they were asked for: a bar's write holds the
+    // player as the bar left them, and must not land on a newer one
     if (this.claiming?.id === id) return this.claiming.answer; // the change of this call was made on the same copy
+    if (this.held === id && this.active.id === id) return Promise.resolve('mine');
     const answer = this.inTurn(() => this.claimLate(id));
     const claiming = { id, answer };
     this.claiming = claiming;
-    return answer.finally(() => {
+    const done = () => {
       if (this.claiming === claiming) this.claiming = null;
-    });
+    };
+    answer.then(done).catch(done);
+    return answer;
   }
 
   private async claimLate(id: string): Promise<'mine' | 'busy' | 'newer'> {
