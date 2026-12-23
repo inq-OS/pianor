@@ -4,7 +4,7 @@ import type { Curriculum } from '../curriculum/curriculum.ts';
 import { TRAINER_SESSIONS_EACH } from '../progression/profile.ts';
 import { SIGHT_LOG_LIMIT } from '../sight/log.ts';
 import { checkPlan, PLAN_ROUNDS_MAX, type Plan } from './plan.ts';
-import { playerRoads, type PlayerRoadInput } from './playerRoad.ts';
+import { nextRoad, playerRoads, type PlayerRoadInput } from './playerRoad.ts';
 
 const shipped: Plan = checkPlan({
   schemaVersion: 1, id: 'scales', nodes: [
@@ -51,6 +51,17 @@ describe('the plans on the student\'s road (ft_1_45)', () => {
     const own: Plan = { ...shipped, nodes: [shipped.nodes[0]!], links: [] };
     expect(playerRoads(input({ plans: [{ plan: 'scales', own }] }))[0]!.plan.nodes).toHaveLength(1);
     expect(playerRoads(input({ plans: [{ plan: 'gone' }] }))).toEqual([]);
+  });
+});
+
+describe('the plan with the next step', () => {
+  it('core_26.AC2 is the first with a step to take, and none once every plan is done', () => {
+    const both = (piecesDone: string[], medals: PlayerRoadInput['medals'] = {}) =>
+      nextRoad(playerRoads(input({ pieces: [piece('gentle-tide', '2000-02-20')] as never, plans: [{ plan: 'scales' }] }, { piecesDone: new Set(piecesDone), medals })))?.plan.id;
+    expect(both([])).toBe('default');
+    expect(both(['gentle-tide'])).toBe('scales');
+    expect(both(['gentle-tide', 'fern-path'], { 'half-step': 'gold' })).toBeUndefined();
+    expect(nextRoad([])).toBeNull();
   });
 });
 

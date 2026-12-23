@@ -13,7 +13,8 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf, readOtherWeekPiece, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf } from './pieceMap/pieceInHand';
+import { readHand, readOtherWeekPiece, type HeldPiece } from './pieceMap/hand';
 import { startScene } from './scenes';
 import type { Chart } from '../core/chart';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
@@ -124,7 +125,7 @@ export class PieceMapScene extends PixelScene {
 
   override create(): void {
     super.create();
-    void readPieceInHand(contextOf(this)).then((held) => {
+    void readHand(contextOf(this)).then(({ held }) => {
       if (!this.scene.isActive()) return;
       this.held = held;
       this.read = true;

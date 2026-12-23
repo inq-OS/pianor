@@ -8,7 +8,7 @@ export const LIST_BOTTOM_MARGIN = 6;
 export const PAGER_HEIGHT = 18;
 export const PAGER_BUTTON_WIDTH = 60;
 /** Previous and Next sit this far left and right of the screen's centre. */
-export const PAGER_OFFSET = 62;
+export const PAGER_OFFSET = 70;
 /** What the pager row takes from the list: the row itself and a gap above it. */
 const PAGER_RESERVE = PAGER_HEIGHT + 4;
 /** The page label's top sits this far above the pager's centre line, so a line of text is centred on it. */

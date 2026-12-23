@@ -3,8 +3,8 @@ id: "ft_1_70"
 title: "Character voices: the traits of a set of pieces given to a character"
 scope: "A character's voice: the musical traits a set of pieces shares (its own tunes and the pieces that fit it), found by six analysers, kept as a voice pack and drawn by the phrase generator, so each character's made phrases sound like its music inside the student's levels and its concept; a phrase now and then quotes a voice's piece and the character names it; asked how it plays, the character tells its traits and the history and artists of its pieces; one real player's style is the same engine on that player's pieces"
 effort: "large"
-status: "two voices built from tunes to game: packs mined from 25 sea songs and 27 old folk tunes, the generator mixing them with the books, a program naming the right character about nine times in ten from eighth notes on; the oak spirit asks in its voice, the fisherman's waits for him to ask; home notes other than C and A, motif moves, quotes, the talk, the dashboard and the border guard not built; nobody has listened yet"
-completeness: 35
+status: "two voices built from tunes to game: packs mined from 25 sea songs and 27 old folk tunes, the generator mixing them with the books, a program naming the right character about nine times in ten from eighth notes on; the oak spirit and the fisherman each ask in their own; home notes other than C and A, motif moves, quotes, the talk, the dashboard and the border guard not built; nobody has listened yet"
+completeness: 38
 depends_on: ["core_21", "ft_1_22", "ft_1_50", "ft_1_58"]
 ---
 # ft_1_70: Character voices
@@ -36,7 +36,7 @@ Each slice puts something in the game that can be heard, and the analysers come 
 |---|---|---|
 | 1 | Two characters who sound different: two sets of tunes, the packs, the mixed draw, the measure of who is who, the oak spirit asking in its voice | built |
 | 2 | Home notes other than C and A: a phrase on D, F or G with the white keys (Dorian, Lydian, Mixolydian), so the first levels, where only C major fits the hand, can tell the characters apart, and a mood can move along the colours (ft_1_73) | next, large |
-| 3 | The second character asks: the fisherman's voice is ready; he is met round the island (d376); what he asks is the maintainer's word | small |
+| 3 | The second character asks: the fisherman, met round the island (d376), asks note values (`content/concepts/note-values.json`, ft_1_52) in his sea songs' voice | built |
 | 4 | Motif moves and signatures: how a voice brings a figure back, and its own endings in place | medium |
 | 5 | Quotes with their piece's name, and the copy guard while drawing | medium |
 | 6 | "How do you play?" and "What was that?" in each character's talk | small |
@@ -46,6 +46,7 @@ Each slice puts something in the game that can be heard, and the analysers come 
 | 10 | One player's style: the guitarist's private voice from the tabs, with the public pack's test | small |
 
 - **How the first two sound** (`voices:measure`, 576 phrases over four seeds): a program taught only the tunes names the right character for 92 in 100 phrases with eighth or dotted notes and 72 in 100 at the first notes, where chance is 50. The phrases are about as good as plain ones, not better: two reviewer agents, blind and from the notes only, gave voiced phrases 3.5 of 5 and plain ones 3.5 (24 and 18 phrases). A third, on an earlier draw, named the right character for 16 of 24, with 6 undecided. Nobody has listened yet.
+- **The fisherman's questions** were made and held to their band at all 17 levels of the note values (three seeds a level, for no known student and for a young one; 0.2 to 2.7 s each on the cloud machine), and two reviewer agents, half of the board each, refused none of its one question a level and called four weak (`made-pair-sheet-cli values --board --voice fisherman`, seed `sea-values-1`): notes read, nothing heard.
 - NEEDS-HUMAN: listen to the oak spirit's exchange on the knoll and say whether it sounds like old folk music (AC7).
 - TODO(R2): a voiced question takes three to four times as long to make as a plain one (0.2 s at the first notes, 0.8 with eighths, 2.4 with dotted notes on the cloud machine); they are made ahead and the book's pairs stand in until then. Share the plain draws of `voicedPool` between the questions of one visit.
 - TODO(R2): the oak spirit's nine Dorian tunes are drawn in natural minor until slice 2.
@@ -61,4 +62,5 @@ Each slice puts something in the game that can be heard, and the analysers come 
 - **ft_1_70.AC5** The public pack of a set with protected pieces holds no shape longer than `publicShapeNotes` notes or met in fewer than three pieces, and the private pack and set stay under `private/` (slice 10).
 - **ft_1_70.AC6** Asked "How do you play?", a character with a voice names its traits and the history and artists of its pieces; after a quote, "What was that?" names the piece (slice 6).
 - **ft_1_70.AC8** Adding or removing a piece of a voice on the character dashboard shows the new voice's sample phrases before it is saved, and a teacher's off switch makes that player's character draw plain phrases (slice 7).
+- **ft_1_70.AC9** (built, `tests/e2e/exchange.spec.ts`) A student who knows the fisherman reaches his exchange from the menu; two of its questions are made in his voice at the student's level of the note values and the next one, and a won one gives his prize.
 - **ft_1_70.AC7** The by-ear board of each voice passes, and a listener tells the characters apart [human].

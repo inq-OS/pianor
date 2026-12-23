@@ -57,6 +57,7 @@ import {
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
+import { withTaken, type Suggested } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
@@ -66,6 +67,8 @@ import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
 const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+/** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
+const NO_SUGGESTIONS: readonly Suggested[] = [];
 /** The ladders a played piece's demand is weighed on (ft_0_10.AC12). */
 const PIECE_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 
@@ -562,10 +565,32 @@ export class ProfileService {
     return this.active.inHand;
   }
 
-  /** Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. */
+  /**
+   * Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. The
+   * piece suggested today is marked as taken with it (core_26 rule 5).
+   */
   async holdPiece(pieceId: string): Promise<boolean> {
     if (this.active.inHand === pieceId) return true;
-    this.active = { ...this.active, inHand: pieceId };
+    const today = dayString(this.options.now?.() ?? new Date());
+    const suggested = withTaken(this.suggestions, pieceId, today);
+    this.active = { ...this.active, inHand: pieceId, inHandOn: today, ...(suggested === this.suggestions ? {} : { suggested: [...suggested] }) };
+    return this.persist();
+  }
+
+  /** The day the piece in hand became it (core_26 rule 6); undefined in a save from before it was kept. */
+  get inHandSince(): string | undefined {
+    return this.active.inHandOn;
+  }
+
+  /** The pieces suggested to the active player, by day (core_26 rule 5). */
+  get suggestions(): readonly Suggested[] {
+    return this.active.suggested ?? NO_SUGGESTIONS;
+  }
+
+  /** Keep the suggestions of the active player and save (core_26 rule 5); nothing is written when none is new. */
+  async keepSuggestions(log: readonly Suggested[]): Promise<boolean> {
+    if (log === this.suggestions) return true;
+    this.active = { ...this.active, suggested: [...log] };
     return this.persist();
   }
 

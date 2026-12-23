@@ -357,8 +357,9 @@ test.describe('the player room', () => {
     // with no strip (nothing pinned, ft_1_20.AC22) the tall picture fills the screen's main rows (d111)
     expect(picture.y).toBe(Math.floor((height - picture.h) / 2));
     // piano, door, stand, the shield, which opens the player's card (ft_1_20.AC13), Kiur the trainer (ft_1_21.AC14) and
-    // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62); the window is no button since d117
-    expect(buttons).toHaveLength(7);
+    // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62) with its lit gate over it, as a new player has one suggested
+    // (core_26); the window is no button since d117
+    expect(buttons).toHaveLength(8);
     for (const b of buttons) {
       expect(b.x).toBeGreaterThanOrEqual(picture.x);
       expect(b.y).toBeGreaterThanOrEqual(picture.y);
