@@ -202,6 +202,13 @@ describe('chords (ft_1_30.AC5)', () => {
     expect(bestFingering('RH', thirds([[60, 64], [60, 64], [59, 62], [60, 64]])).fingers).toEqual([[2, 4], [2, 4], [1, 3], [2, 4]]);
   });
 
+  it('keeps the textbook waltz bass and the minor arpeggio of the left hand', () => {
+    const played = (bars: number[][]) => bestFingering('LH', bars.map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }))).fingers.map((f) => f!.join(''));
+    const tonic = [[48], [52, 55], [52, 55]];
+    expect(played([...tonic, [43], [53, 55], [53, 55], ...tonic])).toEqual(['5', '31', '31', '5', '21', '21', '5', '31', '31']);
+    expect(played([36, 39, 43, 48, 51, 55, 60].map((p) => [p]))).toEqual(['5', '4', '2', '1', '3', '2', '1']);
+  });
+
   it('leaves a chord of more than five keys unfingered', () => {
     const result = bestFingering('RH', [{ pitches: [60, 62, 64, 65, 67, 69], start: 0, end: QUARTER }]);
     expect(result.fingers[0]).toBeNull();

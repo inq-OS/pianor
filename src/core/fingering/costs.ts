@@ -10,7 +10,7 @@
  * the thumb reaches, a cost for every thumb passing (the paper counts moves over three notes), a span cost capped at a leap,
  * one finger to a white key, and wider relaxed spans for 2-3 and 3-4 (a minor third, an augmented second).
  *
- * AX-3 provisional: the point values are the paper's where kept; five of them are tuned on the numbers printed in the old
+ * AX-3 provisional: the point values are the paper's where kept; four of them are tuned on the numbers printed in the old
  * teaching books of `content/corpus` (`tools/analysis/finger-bench-cli.ts`, ft_1_30 rule 7), the other extras are guesses.
  */
 import { isBlackKey } from '../chart/pitch.ts';
@@ -79,15 +79,13 @@ export const SAME_FINGER = 10;
 export const REPEAT_CHANGE = 4;
 /** The same finger on two keys when a chord is on either side: the hand moves as a block, so it costs less (not in the paper). */
 export const SAME_FINGER_CHORD = 4;
-/** The share of `POSITION` that counts between the two keys of a chord of two: the old books' thirds are 1 3, 2 4 and 3 5 as the line goes, a third alone still 1 3. */
-export const PAIR_POSITION = 0.5;
 /**
  * Points per white key that two fingers lie apart from their natural place, one finger to a white key (a black key counts
  * as half a white key): 3 then 1 on C and G in the left hand, or 2 then 4 on a step, leave the hand off its five keys.
  * Between two notes in a row that do not cross, and between neighbouring keys of a chord (not in the paper, which reads
  * this over three notes in its position-change rules).
  */
-export const POSITION = 0.75;
+export const POSITION = 0.5;
 /** A move after a rest or a lift at least this long costs `REST_RELIEF` of its points: the hand has time to move. */
 export const REST_TICKS = PPQ;
 export const REST_RELIEF = 0.5;
@@ -177,14 +175,13 @@ export const CHORD_FOUR = 1;
  * keys, the thumb on a black key (rule 10's own point and `THUMB_BLACK`) and `CHORD_FOUR`.
  */
 export function sliceCost(hand: FingerHand, placed: Placed): number {
-  const chord = placed.fingers.length > 2;
-  let points = chord && placed.fingers.includes(4) && !placed.fingers.includes(5) ? CHORD_FOUR : 0;
+  let points = placed.fingers.length > 2 && placed.fingers.includes(4) && !placed.fingers.includes(5) ? CHORD_FOUR : 0;
   for (let i = 0; i < placed.fingers.length; i++) {
     const f = placed.fingers[i]!;
     const p = placed.pitches[i]!;
     if (f === 1 && isBlackKey(p)) points += 1 + THUMB_BLACK;
     for (let j = i + 1; j < placed.fingers.length; j++) points += pairCost(hand, f, p, placed.fingers[j]!, placed.pitches[j]!);
-    if (i + 1 < placed.fingers.length) points += (chord ? 1 : PAIR_POSITION) * positionCost(hand, f, p, placed.fingers[i + 1]!, placed.pitches[i + 1]!);
+    if (i + 1 < placed.fingers.length) points += positionCost(hand, f, p, placed.fingers[i + 1]!, placed.pitches[i + 1]!);
   }
   return points;
 }
