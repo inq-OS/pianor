@@ -1,4 +1,4 @@
-// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6, core_26.AC7, core_26.AC8, core_26.AC9: the piece suggested to play next, from the menu to the keys.
+// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6, core_26.AC7, core_26.AC8, core_26.AC9, core_26.AC10: the piece suggested to play next, from the menu to the keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -160,15 +160,15 @@ const readerWith = (page: Page, piece: string) => page.evaluate(async (id) => {
 
 test('core_26.AC9 beside a piece that asks a whole scale the card opens the trainer at that scale, and beside one with chords at a step that asks them', async ({ page }) => {
   const errors = await toRoom(page);
-  await readerWith(page, 'up-she-rises-both-hands');
+  await readerWith(page, 'yankee-doodle');
   await roomAgain(page);
-  await expect.poll(() => nextLabels(page)).toEqual(['Next: Scales and chords']);
+  await expect.poll(() => nextLabels(page)).toEqual(['Next: Scale of F major']);
   await shot(page, 'room-scale-beside');
-  await press(page, 'profile', 'Next: Scales and chords');
+  await press(page, 'profile', 'Next: Scale of F major');
   await waitForScene(page, 'shapeTrainer');
-  // the piece is in D minor
+  // the piece is in F
   const shape = () => page.evaluate(() => { const scene = window.__game.scene.getScene('shapeTrainer') as unknown as { choice: object; round: { chart: { notes: { midi: number }[] } } }; return { choice: scene.choice, keys: scene.round.chart.notes.map((n) => n.midi) }; });
-  expect((await shape()).choice).toEqual({ fifths: -1, mode: 'minor', shape: 'scale', hand: 'RH' });
+  expect((await shape()).choice).toEqual({ fifths: -1, mode: 'major', shape: 'scale', hand: 'RH' });
   await shot(page, 'scale-of-the-piece');
   await playWithVirtualPiano(page, (await shape()).keys);
   await page.keyboard.press('Escape');
@@ -186,6 +186,32 @@ test('core_26.AC9 beside a piece that asks a whole scale the card opens the trai
   await shot(page, 'room-chord-beside');
   await press(page, 'profile', 'Next: Chord from its name');
   await waitForScene(page, 'chordTrainer');
+  // its first step, C major first: the chord in the most bars of the piece, or its G
+  const chord = await page.evaluate(() => { const scene = window.__game.scene.getScene('chordTrainer') as unknown as { stepIndex: number; wanted: string[]; round: { target(): { name: string } } }; return { step: scene.stepIndex, wanted: scene.wanted, first: scene.round.target().name }; });
+  expect(chord).toMatchObject({ step: 0, wanted: expect.arrayContaining(['chord:C-major', 'chord:G-major']) });
+  expect(['C', 'G']).toContain(chord.first);
+  expectNoErrors(errors);
+});
+
+test('core_26.AC10 with every step of a plan done the map opens the piece\'s own stages and its swap, and the finished road from there', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [], plans: [{ plan: 'own-steps', own: { schemaVersion: 1, id: 'own-steps', nodes: [{ id: 'half-step', kind: 'lesson', ref: 'half-step' }], links: [] } }] });
+  });
+  await roomAgain(page);
+  await expect.poll(() => sceneButton(page, 'profile', 'Your road')).toBeGreaterThanOrEqual(0);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.keepLessonMedal('half-step', 'gold'));
+  await roomAgain(page);
+  await press(page, 'profile', 'The piece\'s map');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Another piece')).toBeGreaterThanOrEqual(0);
+  await shot(page, 'map-with-finished-road');
+  await press(page, 'pieceMap', 'Your road');
+  await waitForScene(page, 'road');
+  // Back returns to the map it was opened from
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'pieceMap');
   expectNoErrors(errors);
 });
 

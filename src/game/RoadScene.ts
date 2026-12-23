@@ -18,6 +18,8 @@ import { roadPicture, type RoadLook } from './ui/sharp/roadShapes';
 export interface RoadSceneData {
   /** The plan to open at, by its index among the player's plans; the first when left out. */
   plan?: number;
+  /** Opened from the piece's map: Back returns there, not to the room. */
+  from?: 'pieceMap';
 }
 
 
@@ -29,7 +31,7 @@ const DAY_MS = 86_400_000;
  * The student's road full screen (ft_1_45, the application layer, d338): the plan drawn as nodes and links from its data
  * (`roadLayout`, `roadPicture`), every node a button that opens it (rule 4), the suggested one marked. No sentence on the
  * road (AC3): names only in tooltips. A long plan is paged with the arrows (rule 6) and several plans with the plan
- * buttons in the bar; Left and Right turn the page, Enter opens the suggested node, Esc goes back to the room. A press on
+ * buttons in the bar; Left and Right turn the page, Enter opens the suggested node, Esc goes back to the room, or to the piece's map it was opened from. A press on
  * a milestone shows its prize beside it, a press on a closed group the count it holds. Plain: TODO(painter, R3) in ft_1_45.
  */
 export class RoadScene extends PixelScene {
@@ -37,6 +39,7 @@ export class RoadScene extends PixelScene {
   protected override keyboardNavigation = true;
   private roadData: RoadData | null = null;
   private plan = 0;
+  private backTo: 'pieceMap' | 'profile' = 'profile';
   private page: number | undefined = undefined;
   /** The milestone whose prize is shown. */
   private shownPrize: string | null = null;
@@ -47,6 +50,7 @@ export class RoadScene extends PixelScene {
 
   init(data: RoadSceneData | undefined): void {
     this.plan = data?.plan ?? 0;
+    this.backTo = data?.from ?? 'profile';
     this.page = undefined;
     this.roadData = null;
     this.shownPrize = null;
@@ -64,7 +68,7 @@ export class RoadScene extends PixelScene {
   }
 
   protected override back(): void {
-    startScene(this, 'profile');
+    startScene(this, this.backTo);
   }
 
   /** The layout shown, for the tests. */

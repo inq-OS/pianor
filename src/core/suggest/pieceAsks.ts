@@ -2,17 +2,18 @@
  * What a piece asks that a trainer can practise on its own (core_26 rule 11): the scale of its key and its chords, as the items
  * of the scales and the chords trainer. Read from the notes alone, a hand at a time. Pure.
  */
+import type { Spelling } from '../chart/pitch';
 import type { Chart, ChartNote } from '../chart/schema';
 import { itemOfChord, parseChord, type ChordContent } from '../trainer/chordTrainer';
 import { nameChord } from '../trainer/chordNamer';
+import { scaleSpellings } from '../trainer/scaleChart';
 import { shapeItem } from '../trainer/trainerItems';
 
 /** `AX-3 provisional`: a chord counts from this many bars of the piece on; one met in passing is not worth an exercise. */
 export const CHORD_BARS = 2;
-const LETTERS = 7;
 
 export interface PieceAsks {
-  /** The key's scale for each hand whose part goes through all of its notes. */
+  /** The key's scale for each hand whose part goes through all of its notes; a minor key's as written by its signature, so not for a part that only has its raised notes. */
   readonly shape: readonly string[];
   /** The chords one hand strikes together, or breaks over a bar with nothing else in it, the one in the most bars first. */
   readonly chord: readonly string[];
@@ -27,7 +28,10 @@ export const chordStepOf = (content: ChordContent, item: string): number =>
 /** What `chart` asks of the scales and the chords trainer, only what they can ask. */
 export function pieceAsks(chart: Chart, content: ChordContent): PieceAsks {
   const hands = handsOf(chart), key = chart.keyMap[0];
-  const shape = key === undefined ? [] : hands.filter(({ notes }) => new Set(notes.map((n) => n.spelling.step)).size === LETTERS)
+  const named = ({ step, alter }: Pick<Spelling, 'step' | 'alter'>) => `${step}${alter}`;
+  const scale = key === undefined ? [] : scaleSpellings(key.fifths, key.mode).map(named);
+  const holdsScale = (notes: readonly ChartNote[]) => { const has = new Set(notes.map((n) => named(n.spelling))); return scale.every((note) => has.has(note)); };
+  const shape = key === undefined ? [] : hands.filter(({ notes }) => holdsScale(notes))
     .map(({ hand }) => shapeItem({ fifths: key.fifths, mode: key.mode, shape: 'scale', hand }));
   const bars = new Map<string, Set<number>>();
   const name = (notes: readonly ChartNote[]) => {

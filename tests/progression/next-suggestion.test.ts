@@ -136,13 +136,13 @@ describe('the piece suggested to play next', () => {
   /** The name of the exercise beside `id`, just taken in hand; its tune holds one note the student has not read yet. */
   const beside = async (g: Awaited<ReturnType<typeof game>>, id = 'hard', now = NOW) => {
     await g.profiles.holdPiece(id);
-    return (await readExercise(g.context, PIECES.find((p) => p.chart.id === id)!.chart, now))?.name ?? null;
+    return (await readExercise(g.context, PIECES.find((p) => p.chart.id === id)!.chart, now))?.name('B') ?? null;
   };
   const session = (trainer: 'note' | 'shape', at = NOW) => ({ trainer, at: at.toISOString(), ms: 60_000, items: 20, firstTry: 15, xp: 0, best: 5 });
 
   it('core_26.AC7 beside a piece being worked on whose notes the student does not read yet stands the note trainer, never a teacher\'s plan\'s step beside it', async () => {
     const g = await game();
-    expect(await beside(g, 'across')).toBe('room.theory');
+    expect(await beside(g, 'across')).toBe('Note names');
     await teacherGives(g.profiles, [{ piece: 'easy', deadline: '1998-10-09' }]);
     expect(await beside(g, 'across')).toBeNull();
     g.profiles.curriculumOf = () => Promise.resolve(null);
@@ -161,11 +161,11 @@ describe('the piece suggested to play next', () => {
   it('core_26.AC9 for a student who reads it all, the scale of the piece until its item has paid all it holds', async () => {
     const g = await game();
     Object.defineProperty(g.profiles, 'ladderLevels', { value: Object.fromEntries([...READING_LADDERS, EAR_LADDER].map((l) => [l.id, l.levels.length])) });
-    expect(await beside(g, 'whole-scale')).toBe('room.shapes');
+    expect(await beside(g, 'whole-scale')).toBe('Scale of C major');
     // a round pays a part of it: tomorrow it is asked again
     await g.profiles.addTrainerSession(session('shape'));
     expect(await beside(g, 'whole-scale')).toBeNull();
-    expect(await beside(g, 'whole-scale', day(1))).toBe('room.shapes');
+    expect(await beside(g, 'whole-scale', day(1))).toBe('Scale of C major');
     g.profiles.exercisePot = (worth) => (Object.keys(worth)[0] === 'shape:0_major_scale_RH' ? { paid: 10, full: 10 } : { paid: 0, full: 10 });
     expect(await beside(g, 'whole-scale', day(2))).toBeNull();
   });
@@ -182,7 +182,7 @@ describe('the piece suggested to play next', () => {
     expect(await beside(g, 'across')).toBeNull();
     const again = await game(g.store);
     expect(again.profiles.exerciseSuggestions).toEqual([{ day: '1998-10-05', trainer: 'note', lag: expect.any(Number), taken: true }]);
-    expect(await beside(again, 'across', day(1))).toBe('room.theory');
+    expect(await beside(again, 'across', day(1))).toBe('Note names');
   });
 
   it('core_26.AC8 a session that runs past midnight counts for the day it began, when the exercise was suggested', async () => {
@@ -190,7 +190,7 @@ describe('the piece suggested to play next', () => {
     await beside(g, 'across', new Date('1998-10-05T23:55:00'));
     await g.profiles.addTrainerSession({ ...session('note', new Date('1998-10-06T00:05:00')), ms: 15 * 60_000 });
     expect(g.profiles.exerciseSuggestions).toEqual([expect.objectContaining({ day: '1998-10-05', taken: true })]);
-    expect(await beside(g, 'across', day(1))).toBe('room.theory');
+    expect(await beside(g, 'across', day(1))).toBe('Note names');
   });
 
   it('core_26.AC8 a record that cannot be read costs only itself', async () => {

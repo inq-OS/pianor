@@ -23,6 +23,8 @@ describe('what a piece asks of the scales and the chords trainer', () => {
   it('core_26.AC9 a hand that goes through every note of its key asks that key\'s scale, one that leaves a note out does not', () => {
     expect(pieceAsks(shapeChart({ fifths: -1, mode: 'minor', shape: 'scale', hand: 'LH' }), content).shape).toEqual(['shape:-1_minor_scale_LH']);
     expect(pieceAsks(piece([['C4', 'D4', 'E4', 'F4'], ['G4', 'A4']]), content).shape).toEqual([]);
+    // a sharp in the note's place is another note: D E F# G A B C# is not the scale of C
+    expect(pieceAsks(piece([['C4', 'D4', 'E4', 'F#4'], ['G4', 'A4', 'B4']]), content).shape).toEqual([]);
   });
 
   it('core_26.AC9 a chord struck together or broken over a bar is asked from two bars on, the most frequent first', () => {

@@ -5,7 +5,9 @@ import { suggestOn } from '../../core/learn/progress';
 import { nextRoad } from '../../core/plans/playerRoad';
 import { chordStepOf, exerciseToday, pieceAsks, type SuggestedTrainer } from '../../core/suggest';
 import type { ExerciseWorth } from '../../core/progression/exercisePay';
-import type { StringKey } from '../../core/text/strings';
+import { keyName } from '../../core/editor/key';
+import type { NoteNaming } from '../../core/text/noteName';
+import { t } from '../../core/text/strings';
 import { chordWorth, loadChordContent } from '../../core/trainer/chordTrainer';
 import { loadEarLevels } from '../../core/trainer/earLevels';
 import { earLevelOf, earRowFor, earWorth, rowQuestions } from '../../core/trainer/earTrainer';
@@ -29,9 +31,9 @@ const earRows = loadEarLevels(earLevelsJson).levels;
 const chords = loadChordContent(chordsJson);
 const topOf = (ladder: (typeof READING_LADDERS)[number]) => ({ id: ladder.id, top: ladder.levels.length });
 
-/** An exercise as the room's map shows it: the name the stand gives its trainer, its card, and what a press opens. */
+/** An exercise as the room's map shows it: its name, the stand's for its trainer or the very scale's, its card, and what a press opens. */
 export interface RoomExercise {
-  readonly name: StringKey;
+  readonly name: (naming: NoteNaming) => string;
   readonly picture: () => Bitmap;
   readonly open: (from: Phaser.Scene) => void;
 }
@@ -57,7 +59,9 @@ export async function readExercise(context: Context, inHand: Chart, now: Date = 
     return paid < full;
   };
   const asks = pieceAsks(inHand, chords);
-  const scales = asks.shape.filter(open((item) => shapeWorth(shapeOfItem(item)!)));
+  // the scale played longest ago first, so the hands take turns
+  const lastDay = (item: string) => profiles.trainerItemSeen(item)?.day ?? '';
+  const scales = asks.shape.filter(open((item) => shapeWorth(shapeOfItem(item)!))).sort((a, b) => lastDay(a).localeCompare(lastDay(b)));
   const triads = asks.chord.filter(open((item) => ({ [item]: chordWorth(chords, chordStepOf(chords, item))[item]! })));
   const found = exerciseToday({
     played: played.map(demandOn), levels, reading: READING_LADDERS.map(topOf), ear: topOf(EAR_LADDER), open: { shape: scales.length, chord: triads.length },
@@ -71,12 +75,13 @@ export async function readExercise(context: Context, inHand: Chart, now: Date = 
   if (found === null) return null;
   // a save that fails costs only the record: the same exercise is chosen again on the next visit
   void profiles.keepExerciseSuggestions(found.log);
+  const scale = () => shapeOfItem(scales[0]!)!;
   const exercises: Readonly<Record<SuggestedTrainer, RoomExercise>> = {
-    note: { name: 'room.theory', picture: noteCard, open: (from) => startScene(from, 'noteTrainer') },
-    ear: { name: 'room.ear', picture: earCard, open: (from) => startScene(from, 'earTrainer') },
-    // at the very scale, and at the step that asks the chord
-    shape: { name: 'room.shapes', picture: scaleCard, open: (from) => startScene(from, 'shapeTrainer', { choice: shapeOfItem(scales[0]!)! }) },
-    chord: { name: 'room.chords', picture: chordCard, open: (from) => startScene(from, 'chordTrainer', { step: chordStepOf(chords, triads[0]!) }) },
+    note: { name: () => t('room.theory'), picture: noteCard, open: (from) => startScene(from, 'noteTrainer') },
+    ear: { name: () => t('room.ear'), picture: earCard, open: (from) => startScene(from, 'earTrainer') },
+    // at the very scale, and at the step that asks the chord, the piece's chords every other time
+    shape: { name: (naming) => t('room.scaleOf', { key: keyName(scale().fifths, scale().mode, naming) }), picture: scaleCard, open: (from) => startScene(from, 'shapeTrainer', { choice: scale() }) },
+    chord: { name: () => t('room.chords'), picture: chordCard, open: (from) => startScene(from, 'chordTrainer', { step: chordStepOf(chords, triads[0]!), wanted: triads }) },
   };
   return exercises[found.shown.trainer];
 }

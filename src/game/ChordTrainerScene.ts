@@ -54,6 +54,8 @@ const DRILL_MARK_WIDTH = 30;
 export interface ChordTrainerData {
   /** The step to open at, by its place in the content (core_26 rule 11); the one last played when left out. */
   readonly step?: number;
+  /** The chords to ask every other time on that step, by their items. */
+  readonly wanted?: readonly string[];
 }
 
 /**
@@ -68,6 +70,9 @@ export class ChordTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
+  /** The chords the piece in hand asks (core_26 rule 11), on the step the trainer was opened at. */
+  private wanted: readonly string[] = [];
+  private wantedOn = 0;
   private round!: ChordRound;
   private roundCount = 0;
   protected override autoPlayHere = true;
@@ -102,6 +107,8 @@ export class ChordTrainerScene extends PixelScene {
 
   init(data?: ChordTrainerData): void {
     if (data?.step !== undefined) this.stepIndex = data.step;
+    this.wanted = data?.wanted ?? [];
+    this.wantedOn = this.stepIndex;
   }
 
   override create(): void {
@@ -263,7 +270,7 @@ export class ChordTrainerScene extends PixelScene {
     // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
     const pay = this.exercisePay(() => this.chords.waited(performance.now()));
-    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay);
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : []);
     this.chords.show(itemOfChord(content, this.round.target()), performance.now());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
     const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
