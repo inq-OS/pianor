@@ -113,9 +113,8 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
   });
 
   it('says whether a costly finger is one also after a lift, so a run of five keys after a chord is told from a wrong finger', () => {
-    const run = costlyFingers(chartFromAbc('V:LH\n[!5!A,!2!D!1!F]2 !1!E, D, | C, B,, A,,2 |]', { hands: ['LH'] }));
-    expect(run.length).toBeGreaterThan(0);
-    expect(run.every((c) => !c.alsoLifted)).toBe(true);
+    const run = costlyFingers(chartFromAbc('V:LH\n[!5!A,!2!D!1!F] !1!E, D, C, | B,, A,,3 |]', { hands: ['LH'] }));
+    expect(run.find((c) => c.note === 3)).toMatchObject({ written: 1, alsoLifted: false });
     const wrong = costlyFingers(chartFromAbc('!1!C !2!D !5!E !4!F | !5!G4 |]'));
     expect(wrong.some((c) => c.written === 5 && c.alsoLifted)).toBe(true);
   });
