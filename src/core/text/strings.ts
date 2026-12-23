@@ -83,6 +83,8 @@ export const strings = {
   'road.plan': 'Road {n}',
   'room.roadChart': 'Your road',
   'room.roadNext': 'Next on your road',
+  // the piece the room's map suggests to play next (core_26)
+  'room.suggested': 'Next: {title}',
   'room.shield': 'Your card',
   // the teacher in the doorway while her check-up waits (ft_1_27.AC2): a press starts it
   'room.teacher': 'Teacher',
@@ -686,6 +688,8 @@ export const strings = {
   'teacher.learnHelp.line.pulseClick': 'Pulse: help click',
   'teacher.learnHelp.line.tidyCard': 'Book: tidy card',
   'teacher.learnHelp.note.tidyCard': 'Over {n} pieces in a workset: once a day the book offers to tidy it.',
+  'teacher.learnHelp.line.suggest': 'Room: next piece',
+  'teacher.learnHelp.note.suggest': 'With no plan from you, the room\'s map suggests a piece one step up. Off: the student picks the piece.',
   'teacher.learnHelp.line.conceptExchange': 'Oak spirit: new tunes',
   'teacher.learnHelp.note.conceptExchange': 'The oak spirit makes up two of its questions at the player\'s level. Off: phrase book only.',
   'teacher.learnHelp.line.transpose': 'Transpose',
@@ -705,7 +709,7 @@ export const strings = {
   'medal.silver': 'Silver',
   'medal.bronze': 'Bronze',
   'teacher.learnHelp.note.pulseClick': 'After {n} uneven {n|run|runs}, a click keeps the player\'s own pace. A helped run is bronze at most.',
-  'teacher.learnHelp.book': 'Book and oak spirit',
+  'teacher.learnHelp.book': 'Book, room and oak spirit',
   'teacher.learnHelp.stand': 'Exercises on the stand',
   'teacher.learnHelp.tempo': 'Tempo aids',
   'teacher.learnHelp.numbers': 'Tempo numbers {page} of {pages}',

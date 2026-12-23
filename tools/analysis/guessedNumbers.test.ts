@@ -135,6 +135,18 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
     }
     return backup({ curriculum });
   },
+  'suggest.taken': (truth, random) => backup({ profile: { suggested: Array.from({ length: DAYS }, (_, i) => {
+    // each stands two days, and is taken on the second or not at all
+    const taken = random.chance(truth);
+    return [0, 1].map((d) => ({ day: dayOf(at(2 * i + d)), piece: `piece-${i}`, step: 8, ...(taken && d === 1 ? { taken: true as const } : {}) }));
+  }).flat() } }),
+  'suggest.step': (truth, random) => {
+    const pieces = Array.from({ length: 30 }, (_, i) => `piece-${i}`);
+    const met = pieces.flatMap((pieceId, i) => Array.from({ length: 8 }, (_, b) => bar(i, b, { pieceId, notes: 8, firstTry: right(8, truth, random) })));
+    // the bars played again, and a play from before the piece was suggested, say nothing of the step
+    const other = pieces.flatMap((pieceId, i) => [bar(i, 0, { pieceId, at: at(i, 30), notes: 8, firstTry: 8 }), ...(i > 0 ? [bar(i - 1, 0, { pieceId, notes: 8, firstTry: 8 })] : [])]);
+    return backup({ bars: [...met, ...other].sort((a, b) => a.at.localeCompare(b.at)), profile: { suggested: pieces.map((piece, i) => ({ day: dayOf(at(i)), piece, step: 8, taken: true as const })) } });
+  },
 };
 
 const round = (day: number, change: Partial<Round> = {}, i = 0): Round => ({ at: at(day + 1, i % 3), kind: 'mend', step: 'far', piece: PIECE, of: 4, right: 4, wrong: 0, counted: true, ms: 60_000, ...change });

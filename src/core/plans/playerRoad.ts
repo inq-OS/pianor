@@ -81,3 +81,8 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
     return [{ plan, due, seals, road: road(plan, { medals: input.medals, teacher, done, due, today: input.today, tests: input.tests }) }];
   });
 }
+
+/** The first plan on the road with a step to take next, a node or a link's test; null when no plan has one. */
+export function nextRoad(roads: readonly PlayerRoad[]): PlayerRoad | null {
+  return roads.find((r) => r.road.suggested !== null || r.road.suggestedTest !== null) ?? null;
+}
