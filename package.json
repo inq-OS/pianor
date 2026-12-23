@@ -46,6 +46,7 @@
     "docs:check": "tsx tools/docs/cli.ts check",
     "docs:criteria": "tsx tools/docs/cli.ts criteria",
     "todo": "tsx tools/docs/todo-cli.ts",
+    "features": "tsx tools/docs/features-cli.ts",
     "docs:touched": "tsx tools/docs/touched-cli.ts",
     "art:render": "tsx tools/art/render-cli.ts",
     "art:finger-marks": "tsx tools/art/finger-marks-cli.ts",
