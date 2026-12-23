@@ -61,4 +61,4 @@ None is left. A new one gets a table here: the function, its complexity, why it 
 - **The full `strictTypeChecked` preset**: 2,200 findings on the first run, 1,000 of them the `!` non-null assertion that
   `noUncheckedIndexedAccess` makes necessary for array access, and 470 template literals with numbers. The rules above are
   the subset with real bug-finding value and no noise.
-- **SonarQube / CodeQL**: server-side, heavier; not set up.
+- **SonarQube**: server-side, heavier; not set up. CodeQL runs on GitHub, beside CI.

@@ -24,6 +24,7 @@ false there.
 | `debug=1` | Keeps the built-in debug log (ft_Y_15): the last 500 screens, keys, presses, notes played, piece-maker edits and errors, copied to the tab's session storage so a reload keeps them; a small down-arrow button in the bottom-left corner saves them as `pianor-debug-<time>.txt`. Works in `npm run start:local`. Off, nothing listens and a log call is one test | no | `src/config.ts` |
 | `intro=1`, `intro=0` | The first-run intro (ft_1_31): `1` plays it on the next visit to the room whatever the player has played (to show it again), `0` never (the end-to-end tests set it, as every test page starts with a new player). Without it a new player gets it once | no | `src/config.ts` |
 | `newcard=0` | A new piece in the piece maker opens without the new piece card (ft_1_02f.AC8), whatever the device's setting; the end-to-end tests set it | yes | `src/config.ts` |
+| `fill=0` | The piece book opens at All instead of filling itself from the worksets once a piece was played (ft_1_65 rule 3); the end-to-end tests of other tools set it | yes | `src/config.ts` |
 | `autoplay=1` | The game plays itself from the menu to the results with a virtual player and an in-memory profile (ft_Y_09); `npm run demo` opens it | yes | `src/config.ts` |
 | `scenario=<id>` | With `autoplay=1`: which scenario from `content/dev/scenarios.json` (`clean-wait` by default) | yes | `src/config.ts` |
 | `piece=<id>`, `speed=<n>`, `seed=<n>` | With `autoplay=1`: override the scenario's piece, speed (Wait mode) and random seed | yes | `src/config.ts` |
@@ -33,6 +34,7 @@ false there.
 | `demo=preview` | The piece review page (`npm run piece:preview` opens it): staff, lint output, listen, play along, approve | yes | `src/main.ts` |
 | `demo=analyse` | Score MusicXML files (`.musicxml`, `.xml`, `.mxl`) for difficulty, easiest first, with what the reader simplified and the difficulty panel per file; learned models from `private/models/` show as columns (ft_Y_04 slice 1, core_08) | yes | `src/main.ts` |
 | `demo=staff` | The staff renderer on its own, piece by piece (switches below) | yes | `src/game/BootScene.ts` |
+| `lesson=<id>&step=<n>` | Plays a lesson of the studio from step `n` (from 0): the address behind Play this step, only while the studio is open in the same browser (ft_1_43.AC2) | no | `src/studio/preview.ts` |
 | `sky=dawn\|day\|dusk\|night` | Forces the hour of the sky (ft_1_14, d097) instead of the real sun over Keri: for the painted room, map of Keri and scenes, which each have one picture for every hour (d111) | yes | `src/config.ts` |
 | `wind=0..3` or `wind=calm\|waves\|restless\|stormy` | Forces the wind over Keri's scenery (ft_1_14 AC9): in the knoll the grass, the sea, the clouds and the smoke follow it, on the map the clouds; without it each day has its own wind | yes | `src/config.ts` |
 | `now=<ISO time>` | Sets the instant the sky phase is worked out from (an ISO date and time in UTC), for screenshots and tests (ft_1_14); the room also takes today from it for Kiur's reminders and the teacher's check-up (ft_1_27) | yes | `src/config.ts` |
@@ -54,6 +56,14 @@ With `demo=staff`, `src/game/StaffDemoScene.ts` also reads `piece=<n>` (the nth 
 | Switch | What it does | Read in |
 |---|---|---|
 | `device=virtual` | Runs the page against the simulated EZ-220 | `src/timing/main.ts` |
+
+## The other pages
+
+| Page | Switch | What it does | Read in |
+|---|---|---|---|
+| `system.html` | `device=virtual` | Tries the settings against the simulated EZ-220 | `src/sysconfig/main.ts` |
+| `studio.html`, `manager.html`, the phone page (`home/`) | `lang=en` | English instead of Estonian; the game passes it on when it opens the page | `src/studio/main.ts`, `src/manager/main.ts`, `src/home/main.ts` |
+| the phone page (`home/`) | `desk=1` | The power user's desk: the page opened in the game's own window on the laptop (ft_Y_17.AC27); ignored on any other machine | `src/home/main.ts` |
 
 ## Adding a switch
 
