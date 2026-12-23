@@ -98,6 +98,9 @@ describe('what a wrong key missed, and the count (ft_1_76 rules 5 and 6)', () =>
     expect(modeMiss(grey, i, 64)).toEqual({ miss: 'sign', alter: -1 });
     expect(modeMiss(grey, i, 62)).toEqual({ miss: 'away', up: true, letters: 1 });
     expect(modeMiss(grey, i, 67)).toEqual({ miss: 'away', up: false, letters: 2 });
+    expect(modeMiss(grey, i, 65)).toEqual({ miss: 'away', up: false, letters: 1 });
+    const kept = round(sevenths, 'seventh'), b = kept.asked.find((n) => kept.turned.notes[n]!.spelling.step === 'B')!;
+    expect(modeMiss(kept, b, 58)).toEqual({ miss: 'sign', alter: 0 });
     const bright = round(thirds, 'thirds', major);
     expect(modeMiss(bright, i, 63)).toEqual({ miss: 'sign', alter: 0 });
     expect(modeMiss(bright, i, 65)).toEqual({ miss: 'away', up: false, letters: 1 });

@@ -34,7 +34,7 @@ describe('turning the shipped pieces minor and major', () => {
         const page = modePage(round, step);
         expect(chartSchema.safeParse(page.chart).success, where).toBe(true);
         const { judged, shown } = gapCharts(page.chart, page.asked);
-        const layout = layoutForSettings(shown, { viewport: VIEWPORT }, { lines: 'all', barsPerLine: 4 });
+        const layout = layoutForSettings(shown, { viewport: VIEWPORT, aligned: true }, { lines: 'all', barsPerLine: 4 });
         expect([layout.fits, layout.systems.length], where).toEqual([true, step.answer === 'same' ? 1 : 2]);
         const mode = new WaitMode(judged);
         const events = judged.notes.flatMap((n, k) => mode.handle({ kind: 'on', midi: n.midi, velocity: 80, timeMs: k * 400, source: 'virtual' }));
