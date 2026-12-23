@@ -8,8 +8,8 @@ import { pictureView } from './room.ts';
  */
 
 /** The scenes' ids in the world model (`scenes` in content/world/keri.json), also their pictures'. */
-export const DOCKS_HUT_ID = 'docks-hut';
-export const DOCKS_HUT_INSIDE_ID = 'docks-hut-inside';
+const DOCKS_HUT_ID = 'docks-hut';
+const DOCKS_HUT_INSIDE_ID = 'docks-hut-inside';
 
 /** Both pictures have the room's size. */
 export const DOCKS_HUT_PICTURE = { w: 320, h: 180 } as const;

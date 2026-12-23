@@ -3,7 +3,7 @@ id: "ft_1_76"
 title: "Major and minor: a known tune in the other colour"
 scope: "A trainer of major and minor: four bars of a tune the student knows stand over the same bars on the same home note turned from major to minor, or from minor to major, with notes missing there, first one changed note with its sign given, at last a whole line for both hands; each right key writes its note; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "built: all eleven steps played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; the fisherman asks for it on grey days once the docks open (ft_1_73); left: the painted picture; verified on the virtual device only, nobody has listened"
+status: "built: all eleven steps played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; the fisherman asks for it on grey days (ft_1_73); left: the painted picture; verified on the virtual device only, nobody has listened"
 completeness: 95
 depends_on: ["core_19", "ft_1_72"]
 ---
