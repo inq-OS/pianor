@@ -28,7 +28,7 @@ export function tuneNotes(sounding: Sounding, harmony: readonly Harmony[]): Tune
   const { tune } = sounding;
   return tune.map((note, i) => {
     const at = lastBy(harmony, (h) => h.pulse.tick, note.tick);
-    const pulse = at.pulse.end - at.pulse.tick;
+    const pulse = at.pulse.length;
     const [before, after] = [tune[i - 1], tune[i + 1]];
     const from = before && note.tick - before.end < pulse ? note.midi - before.midi : null;
     const to = after && after.tick - note.end < pulse ? after.midi - note.midi : null;

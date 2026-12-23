@@ -29,7 +29,7 @@ export interface Harmony {
   readonly chord: Chord | null;
   /** The share of what sounds in this pulse, by length, that the chord holds. */
   readonly fit: number;
-  /** At least three different pitch classes sound from one chord change to the next: the chord is heard, not guessed from a tune. */
+  /** From one chord change to the next at least three different pitch classes sound, one or more of them under the tune: the chord is heard, not guessed from the tune alone. */
   readonly heard: boolean;
 }
 
@@ -62,14 +62,19 @@ export function harmonyOf(chart: Chart, sounding: Sounding): Harmony[] {
   const at = sounding.pulses.map((pulse) => ({ pulse, notes: weighed(sounding.notes, tune, pulse), own: homeClasses(chart, pulse.tick).own }));
   const path = bestPath(at.map(({ pulse, notes, own }) => ({ pulse, scores: CHORDS.map((c) => scoreOf(c, notes, own)) })));
   const spans = path.reduce<number[]>((ids, c, i) => [...ids, i > 0 && path[i - 1] === c ? ids[i - 1]! : i], []);
-  const heardIn = new Map<number, Set<number>>();
-  at.forEach(({ notes }, i) => { for (const n of notes) heardIn.set(spans[i]!, (heardIn.get(spans[i]!) ?? new Set()).add(n.pc)); });
+  const heardIn = new Map<number, { all: Set<number>; under: boolean }>();
+  at.forEach(({ notes }, i) => {
+    const span = heardIn.get(spans[i]!) ?? { all: new Set(), under: false };
+    for (const n of notes) span.all.add(n.pc);
+    heardIn.set(spans[i]!, { all: span.all, under: span.under || notes.some((n) => !n.tune) });
+  });
+  const heard = (i: number) => heardIn.get(spans[i]!)!.under && heardIn.get(spans[i]!)!.all.size >= 3;
   return at.map(({ pulse, notes, own }, i) => {
     const total = notes.reduce((s, n) => s + n.weight, 0);
     if (total === 0) return { pulse, chord: null, fit: 1, heard: false };
     const { root, quality, tones } = CHORDS[path[i]!]!;
     const held = notes.reduce((s, n) => s + (tones.includes(n.pc) ? n.weight : 0), 0);
-    return { pulse, chord: { root, quality, tones, inKey: tones.every((t) => own.has(t)) }, fit: held / total, heard: (heardIn.get(spans[i]!)?.size ?? 0) >= 3 };
+    return { pulse, chord: { root, quality, tones, inKey: tones.every((t) => own.has(t)) }, fit: held / total, heard: heard(i) };
   });
 }
 

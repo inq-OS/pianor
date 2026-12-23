@@ -9,13 +9,13 @@ Rules and numbers: [what-sounds-good.md](../../../docs/knowledge/theory/what-sou
 
 ## 1. Get the facts
 
-`npx tsx tools/analysis/music-facts-cli.ts <piece folder, .abc or .chart.json> [--bars 9-16]` prints each bar's chord, each tune note with its degree, its move and, for a note outside the chord, how it is reached and left, then a `LOOK AGAIN` list. A board may hold the facts already. Never work out an interval, a chord or a key from the ABC by hand: read it off the facts. Never judge a tune before you read the rules page.
+**A piece of 14 bars or more: facts first, always.** A shorter one: read the notes by sections 2 to 4, and take the facts for any bar you doubt; on such passages the facts made reviewers milder, not better.
 
-`LOOK AGAIN` is a list of places, not of faults, and it misses faults too. Each line says how many real passages of the style in a hundred have one. A line marked `RARE` stands until you clear it in writing, in your report, with the step, pattern, style or chord that explains it and its bar. The others are only a hint: nearly half of real passages have one.
+`npx tsx tools/analysis/music-facts-cli.ts <piece folder, .abc or .chart.json> [--bars 9-16] [--style folk]` prints each bar's chord, each tune note with its degree, its move and, for a note outside the chord, how it is reached and left, then a `LOOK AGAIN` list. A board may hold the facts already. Never settle a doubt about an interval, a chord or a key from the ABC by hand: read it off the facts. Never judge a tune before you read the rules page.
+
+`LOOK AGAIN` is a list of places, not of faults, and it misses faults too. Each line says how many real passages in a hundred have one, in the old books or in the style you name. A line marked `RARE` stands until you clear it in writing, in your report, with the step, pattern, style or chord that explains it and its bar. The others are only a hint: more than half of real passages have one.
 
 **Read at most 14 tunes in one go.** Past that a reader begins to pass everything: of 41 tunes in one go reviewers caught just over half the spoiled ones, of 14 about four in five of others like them. Whoever starts a review splits a longer list among fresh reviewers.
-
-The facts pay on pieces of about 14 bars and more (23 of 24 spoiled pieces caught, 14 without them). On passages of 4 to 12 bars they were a tie: there read the notes alone, by sections 2 to 4, and take the facts for a bar you doubt.
 
 ## 2. Say what the tune is
 

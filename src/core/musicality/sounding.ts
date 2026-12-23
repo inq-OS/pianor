@@ -4,7 +4,7 @@
  */
 import type { Chart, ChartNote } from '../chart';
 import { tieChain, tieLinks } from '../chart/ties.ts';
-import { meterAt, pulseTicks } from '../chart/time.ts';
+import { firstPrintedBar, meterAt, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { melodyOf } from '../phrases/index.ts';
 
 /** A note as heard: tied notes are one, from the first one's start to the last one's end. */
@@ -17,10 +17,12 @@ export interface Heard {
   readonly spelling: ChartNote['spelling'];
 }
 
-/** A pulse of the meter, with its place in the bar (0 is the first). */
+/** A pulse of the meter, with its place in the bar (0 is the first; a pick-up holds the last places of a whole bar). */
 export interface Pulse {
   readonly tick: number;
   readonly end: number;
+  /** The length of a whole pulse: a pick-up may start inside one. */
+  readonly length: number;
   readonly bar: number;
   readonly place: number;
   readonly pulses: number;
@@ -78,10 +80,19 @@ function tuneOf(chart: Chart, notes: readonly Heard[]): Heard[] {
 
 function pulsesOf(chart: Chart): Pulse[] {
   return chart.bars.flatMap((bar) => {
-    const pulse = pulseTicks(meterAt(chart.meterMap, bar.startTick), chart.ppq);
-    const pulses = Math.max(1, Math.ceil((bar.endTick - bar.startTick) / pulse));
+    const meter = meterAt(chart.meterMap, bar.startTick);
+    const length = pulseTicks(meter, chart.ppq);
+    const start = barStart(chart, bar.index);
+    const pulses = Math.max(1, Math.ceil((bar.endTick - start) / length));
     return Array.from({ length: pulses }, (_, place) => ({
-      tick: bar.startTick + place * pulse, end: Math.min(bar.endTick, bar.startTick + (place + 1) * pulse), bar: bar.index, place, pulses,
-    }));
+      tick: Math.max(bar.startTick, start + place * length), end: Math.min(bar.endTick, start + (place + 1) * length), length, bar: bar.index, place, pulses,
+    })).filter((p) => p.end > bar.startTick);
   });
+}
+
+/** Where a bar's first beat is: a pick-up is counted back from its bar line, as if the bar were whole. */
+export function barStart(chart: Chart, index: number): number {
+  const bar = chart.bars[index]!;
+  const pickup = index === 0 && firstPrintedBar(chart) === 0;
+  return pickup ? bar.endTick - ticksPerBar(meterAt(chart.meterMap, bar.startTick), chart.ppq) : bar.startTick;
 }

@@ -5,7 +5,7 @@
 import { printedBar } from '../chart/time.ts';
 import { nameOf, sameChord, type Read } from './findings.ts';
 import { homeClasses, romanOf } from './harmony.ts';
-import { pitchClass, type Heard } from './sounding.ts';
+import { barStart, pitchClass, type Heard } from './sounding.ts';
 import type { TuneNote } from './tune.ts';
 
 const DEGREE = ['1', 'b2', '2', 'b3', '3', '4', '#4', '5', 'b6', '6', 'b7', '7'] as const;
@@ -17,21 +17,22 @@ const ROLE_SAYS: Readonly<Record<TuneNote['role'], string>> = {
 };
 
 /** How to read a fact sheet, once for all of them. */
-export const FACTS_LEGEND = `Each bar: the chords (a "?" marks one guessed from the tune alone), then the tune: beat, note (degree of the key), length in beats, move from the note before (+ up, - down, = same). A * marks a note outside its chord, with how it is reached and left and the notes sounding under it. Then the other notes with their beats.`;
+export const FACTS_LEGEND = `Each bar: the chords (a "?" marks one guessed from the tune alone), then the tune: beat, note (degree of the key), length in beats, move from the note before (+ up, - down, = same). A * marks a note outside its chord, with how it is reached and left and the notes sounding under it. Then what lies under it: beat, notes, length in beats ("held" for what sounds on from the bar before, with what is left of it).`;
 
-export function factSheet(read: Read): string {
+/** The facts of every bar, or of the bars `from` to `to` (0-based), read in their place in the whole. */
+export function factSheet(read: Read, from = 0, to = read.chart.bars.length - 1): string {
   const { chart } = read;
   const key = chart.keyMap[0]!;
   const meter = chart.meterMap[0]!;
   const head = `${chart.bars.length} bars, ${meter.num}/${meter.den}, ${ROOTS[homeClasses(chart, 0).tonic]!} ${key.mode} by its signature`;
-  return [head, ...chart.bars.map((b) => barLine(read, b.index))].join('\n');
+  return [head, ...chart.bars.slice(from, to + 1).map((b) => barLine(read, b.index))].join('\n');
 }
 
 function barLine(read: Read, bar: number): string {
   const { chart } = read;
-  const start = chart.bars[bar]!.startTick;
+  const start = barStart(chart, bar);
   const pulses = read.harmony.filter((h) => h.pulse.bar === bar);
-  const long = pulses[0]!.pulse.end - pulses[0]!.pulse.tick;
+  const long = pulses[0]!.pulse.length;
   const beat = (tick: number) => round((tick - start) / long + 1);
   const chords = pulses.flatMap((h, i) => {
     if (!h.chord || (i > 0 && sameChord(h, pulses[i - 1]))) return [];
@@ -39,13 +40,17 @@ function barLine(read: Read, bar: number): string {
   });
   const tune = read.tune.filter((t) => t.note.bar === bar);
   const mine = new Set(tune.map((t) => t.note));
-  const others = read.sounding.notes.filter((n) => n.bar === bar && !mine.has(n));
   const line = tune.map((t) => tuneText(read, t, beat(t.note.tick), long)).join(', ');
-  const under = [...new Set(others.map((n) => n.tick))].map((tick) => {
-    const here = others.filter((n) => n.tick === tick);
-    return `${beat(tick)} ${here.map(nameOf).join('+')} ${round((here[0]!.end - tick) / long)}`;
-  });
-  return `bar ${printedBar(chart, bar)} [${chords.join('; ')}] ${line || '(no tune)'}${under.length > 0 ? `\n    under: ${under.join(', ')}` : ''}`;
+  const first = chart.bars[bar]!.startTick;
+  const under = new Map<string, Heard[]>();
+  for (const n of read.sounding.notes) {
+    const held = n.tick < first && n.end > first;
+    if (mine.has(n) || (n.bar !== bar && !held)) continue;
+    const key = `${held ? 'held' : beat(n.tick)}|${round((n.end - Math.max(first, n.tick)) / long)}`;
+    under.set(key, [...(under.get(key) ?? []), n]);
+  }
+  const lies = [...under].map(([key, notes]) => `${key.split('|')[0]} ${notes.map(nameOf).join('+')} ${key.split('|')[1]}`);
+  return `bar ${printedBar(chart, bar)} [${chords.join('; ')}] ${line || '(no tune)'}${lies.length > 0 ? `\n    under: ${lies.join(', ')}` : ''}`;
 }
 
 function tuneText(read: Read, t: TuneNote, beat: number, long: number): string {

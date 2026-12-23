@@ -43,6 +43,7 @@ describe('what each tune note does (core_25 rule 3)', () => {
     expect(over('g d e c')).toEqual(['chord', 'leapt-to', 'chord', 'chord']);
     expect(over('e f c g')).toEqual(['chord', 'escape', 'chord', 'chord']);
     expect(over('c a e g')).toEqual(['chord', 'hanging', 'chord', 'chord']);
+    expect(over('c f f e')).toEqual(['chord', 'repeated', 'held', 'chord']);
   });
 });
 
@@ -69,11 +70,27 @@ describe('places worth a second look (core_25 rule 4)', () => {
     expect(kinds(tune('c d e f | g f e d | z/2 c d e f/2 | z/2 c d e f/2 | e d e d | c d e f | g f e d | c4 |]'))).toContain('off-beat');
   });
 
+  it('core_25.AC3 finds a leapt-to note that rubs and leaps away, a bar no chord explains and outer voices in the same fifths', () => {
+    expect(kinds(tune('c f c g | c4 |]', '[C,E,G,]4 | [C,E,G,]4 |]'))).toContain('hanging');
+    expect(kinds(tune('e f ^f g | c4 |]', '[C,^C,D,^D,]4 | [C,E,G,]4 |]'))).toContain('misfit');
+    expect(kinds(tune('g a b a | c4 |]', 'C D E D | C4 |]'))).toContain('parallel');
+    expect(kinds(tune('g a b a | c4 |]', 'E F G F | C4 |]'))).not.toContain('parallel');
+  });
+
+  it('core_25.AC3 finds a chord from outside the key that leads nowhere, not one that falls a fifth', () => {
+    const over = (middle: string, tuneBar: string) => kinds(tune(`c e g e | ${tuneBar} | g4 | c4 |]`, `[C,E,G,]4 | ${middle}4 | [G,B,D]4 | [C,E,G,]4 |]`));
+    expect(over('[E,^G,B,]', 'e ^g b e')).toContain('odd-chord');
+    expect(over('[D,^F,A,]', 'd ^f a d')).not.toContain('odd-chord');
+  });
+
   it('core_25.AC3 tells an end at home, an end on the fifth and an end nowhere apart', () => {
     const end = (last: string, low: string) => kinds(tune(`c e g e | ${last}4 |]`, `[C,E,G,]4 | ${low} |]`)).filter((k) => k.endsWith('end'));
     expect(end('c', '[C,E,G,]4')).toEqual([]);
     expect(end('d', '[G,,B,,D,]4')).toEqual(['half-end']);
     expect(end('a', '[F,,A,,C,]4')).toEqual(['open-end']);
+    expect(end('f', '[D,,F,,A,,]4')).toEqual(['open-end']);
+    expect(kinds(tune('c e g e | f4 |]'))).toContain('open-end');
+    expect(kinds(tune('c e g e | d c B c/ d/ |]'))).toContain('short-end');
   });
 });
 
@@ -98,5 +115,37 @@ describe('the lines a reviewer reads (core_25 rules 5 and 6)', () => {
     expect(sheet).toContain('1 C5(1) 1, 2 F5(4) 2 +4th *no step in or out over G3 m7 E3 m2 C3 4th, 4 C5(1) 1 -4th');
     expect(sheet).toContain('under: 1 G3+E3+C3 4');
     expect(FACTS_LEGEND).toContain('degree of the key');
+  });
+});
+
+describe('where a bar begins and what lies on (core_25 rules 1 and 6)', () => {
+  it('core_25.AC5 counts a pick-up back from its bar line and gives its notes their own length', () => {
+    const sheet = factSheet(readMusic(tune('c/ d/ e/ | f2 e2 | c2- c/ |]')));
+    expect(sheet).toContain('bar 0 [');
+    expect(sheet).toMatch(/3\.5 C5\(1\) 0\.5, 4 D5\(2\) 0\.5 .*, 4\.5 E5\(3\) 0\.5/);
+  });
+
+  it('core_25.AC5 lists a note held over from the bar before, and each note under the tune with its own length', () => {
+    const sheet = factSheet(readMusic(tune('c e g e | c4 |]', '[C,E,]4- | [C,E,]4 |]')));
+    expect(sheet.match(/under: .*/g)).toEqual(['under: 1 E3+C3 8', 'under: held E3+C3 4']);
+    expect(factSheet(readMusic(tune('[cG] e g e | c4 |]', 'C,4 | C,4 |]')))).toContain('under: 1 G4 1, 1 C3 4');
+  });
+
+  it('core_25.AC5 shows some bars in their place in the whole', () => {
+    const lines = factSheet(readMusic(HOME), 1, 2).split('\n').filter((l) => l.startsWith('bar'));
+    expect(lines.map((l) => l.slice(0, 5))).toEqual(['bar 2', 'bar 3']);
+  });
+
+  it('core_25.AC1 marks every chord of a tune alone as guessed, moving or not', () => {
+    expect(readMusic(tune('c d e | f g a | g f e | c3 |]', undefined, 'C', '3/4')).harmony.some((h) => h.heard)).toBe(false);
+  });
+
+  it('reads 6/8 in two pulses, and a new key from where it starts', () => {
+    const { harmony } = readMusic(tune('c3/2 e3/2 | g3/2 e3/2 | c3 |]', '[C,E,G,]3 | [C,E,G,]3 | [C,E,G,]3 |]', 'C', '6/8'));
+    expect(harmony.map((h) => h.pulse.length)).toEqual(Array.from({ length: 6 }, () => 720));
+    const moved = tune('c e g e | ^f d a d | g4 |]', '[C,E,G,]4 | [D,^F,A,]4 | [G,B,D]4 |]');
+    const keyed: Chart = { ...moved, keyMap: [{ tick: 0, fifths: 0, mode: 'major' }, { tick: 1920, fifths: 1, mode: 'major' }] };
+    expect(kinds(moved)).toContain('half-end');
+    expect(kinds(keyed)).toEqual([]);
   });
 });

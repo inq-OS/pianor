@@ -16,6 +16,8 @@ export interface Passage {
   readonly style: string;
   readonly from: string;
   readonly chart: Chart;
+  /** The piece goes on after the last bar shown; the board says so, for a cut end is no ending. */
+  readonly cut?: boolean;
 }
 
 const entrySchema = z.object({ id: z.string(), from: z.string(), style: z.string(), done: z.enum(['real', ...HARMLESS_KINDS, ...SPOIL_KINDS]) });
@@ -47,7 +49,7 @@ export function judgeBoards(passages: readonly Passage[], counts: Readonly<Recor
   const random = new Random(`judge#${seed}`);
   const used = new Map<SpoilKind, number>(kinds.map((k) => [k, 0]));
   const pieces = new Set<string>();
-  const sides: { entry: Omit<JudgeEntry, 'id'>; chart: Chart }[][] = [[], []];
+  const sides: Shown[][] = [[], []];
   let taken = 0;
   for (const [style, count] of Object.entries(counts)) {
     const extra = Math.max(1, Math.round(count * HARMLESS_SHARE)) * 2;
@@ -59,7 +61,7 @@ export function judgeBoards(passages: readonly Passage[], counts: Readonly<Recor
         const kind = HARMLESS_KINDS[copies % HARMLESS_KINDS.length]!;
         const copy = harmless(kind, p.chart, random);
         if (!copy || boardAbc(copy) === null) continue;
-        sides[copies % 2]!.push({ entry: { from: p.from, style, done: kind }, chart: copy });
+        sides[copies % 2]!.push({ entry: { from: p.from, style, done: kind }, chart: copy, cut: p.cut });
         copies++;
       } else if (pairs < count) {
         const made = leastUsed(used, random).flatMap((kind) => {
@@ -68,8 +70,8 @@ export function judgeBoards(passages: readonly Passage[], counts: Readonly<Recor
         })[0];
         if (!made) continue;
         used.set(made.kind, used.get(made.kind)! + 1);
-        sides[taken % 2]!.push({ entry: { from: p.from, style, done: 'real' }, chart: p.chart });
-        sides[1 - (taken % 2)]!.push({ entry: { from: p.from, style, done: made.kind }, chart: made.chart });
+        sides[taken % 2]!.push({ entry: { from: p.from, style, done: 'real' }, chart: p.chart, cut: p.cut });
+        sides[1 - (taken % 2)]!.push({ entry: { from: p.from, style, done: made.kind }, chart: made.chart, cut: p.cut });
         pairs++;
         taken++;
       } else break;
@@ -83,9 +85,15 @@ export function judgeBoards(passages: readonly Passage[], counts: Readonly<Recor
 /** The kinds from the least used, ties in a mixed order. */
 const leastUsed = (used: ReadonlyMap<SpoilKind, number>, random: Random): SpoilKind[] => random.shuffle([...used.keys()]).sort((a, b) => used.get(a)! - used.get(b)!);
 
-function board(tunes: readonly { entry: Omit<JudgeEntry, 'id'>; chart: Chart }[], name: string, rates?: FindingRates): JudgeBoard {
+interface Shown {
+  readonly entry: Omit<JudgeEntry, 'id'>;
+  readonly chart: Chart;
+  readonly cut: boolean | undefined;
+}
+
+function board(tunes: readonly Shown[], name: string, rates?: FindingRates): JudgeBoard {
   const shown = tunes.map((t, i) => ({ ...t, id: `p${String(i + 1).padStart(2, '0')}`, abc: boardAbc(t.chart)!.trim() }));
-  const text = (t: (typeof shown)[number]) => `== ${t.id} (${t.entry.style}) ==\n${t.abc}\n`;
+  const text = (t: (typeof shown)[number]) => `== ${t.id} (${t.entry.style}${t.cut ? ', cut after its last bar here' : ''}) ==\n${t.abc}\n`;
   const parts = Array.from({ length: Math.ceil(shown.length / READ_AT_ONCE) }, (_, i) => shown.slice(i * READ_AT_ONCE, (i + 1) * READ_AT_ONCE));
   return {
     key: { schemaVersion: 1, board: name, tunes: shown.map(({ id, entry }) => ({ id, ...entry })) },
@@ -105,11 +113,11 @@ export function looseAbc(text: string): { chart: Chart | null; errors: string[] 
   return { chart, errors: diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.file}${d.line === undefined ? '' : `:${d.line}`}: ${d.message}`) };
 }
 
-/** The facts of a passage and the places to look at again, as a reviewer reads them. */
-export function factsText(chart: Chart, rates?: FindingRates, style?: string): string {
+/** The facts of a passage and the places to look at again, as a reviewer reads them: all of it, or `bars` (0-based) in their place in the whole. */
+export function factsText(chart: Chart, rates?: FindingRates, style?: string, bars: readonly [number, number] = [0, chart.bars.length - 1]): string {
   const read = readMusic(chart);
-  const lines = findingLines(chart, read.findings, rates, style);
-  return `FACTS: ${factSheet(read)}\nLOOK AGAIN: ${lines.length === 0 ? 'nothing found' : `\n${lines.join('\n')}`}`;
+  const lines = findingLines(chart, read.findings.filter((f) => f.bar >= bars[0] && f.bar <= bars[1]), rates, style);
+  return `FACTS: ${factSheet(read, ...bars)}\nLOOK AGAIN: ${lines.length === 0 ? 'nothing found' : `\n${lines.join('\n')}`}`;
 }
 
 export interface JudgeScore {

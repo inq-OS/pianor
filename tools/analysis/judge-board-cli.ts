@@ -68,7 +68,7 @@ function score(): void {
 }
 
 function writeRates(): void {
-  const passages = [...bookPassages(booksOf(true), levels()), ...privates(true)];
+  const passages = [...bookPassages([...booksOf(true), ...booksOf(false)], levels()), ...privates(true)];
   const read = [...new Set(passages.map((p) => p.style))].map((s) => [s, ratesOf(passages.filter((p) => p.style === s).map((p) => p.chart))] as const);
   const styles = { ...rates().styles, ...Object.fromEntries(read) };
   parseRates({ schemaVersion: RATES_SCHEMA_VERSION, styles });

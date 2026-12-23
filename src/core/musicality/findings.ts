@@ -50,7 +50,7 @@ export function findingsOf(read: Read): Finding[] {
 }
 
 const pulseAt = (read: Read, tick: number): Pulse => lastBy(read.sounding.pulses, (p) => p.tick, tick);
-const long = (p: Pulse) => p.end - p.tick;
+const long = (p: Pulse) => p.length;
 
 /** The note its own hand plays nearest in pitch right after `n` ends (or before it starts), within a pulse. */
 function neighbour(read: Read, n: Heard, side: 'before' | 'after'): Heard | null {
@@ -195,13 +195,18 @@ function endings(read: Read): Finding[] {
   const at = { bar: last.note.bar, tick: last.note.tick };
   const where = `${nameOf(last.note)}${low === last.note ? '' : ` over ${nameOf(low)}`}`;
   const found: Finding[] = [];
-  if (!ends([0, mode === 'minor' ? 3 : 4, 7])) {
-    if (ends([7, 11, 2, 5])) found.push({ kind: 'half-end', ...at, says: `it ends on ${where}, open on the fifth's chord` });
+  // the fifth in both hands is home inside the home chord only
+  const fifthsOwn = low !== last.note && pitchClass(low.midi - tonic) === 7 && last.harmony.chord?.root === pitchClass(tonic + 7);
+  if (!ends([0, mode === 'minor' ? 3 : 4, 7]) || fifthsOwn) {
+    if (onFifth(pitchClass(last.note.midi - tonic), pitchClass(low.midi - tonic))) found.push({ kind: 'half-end', ...at, says: `it ends on ${where}, open on the fifth's chord` });
     else found.push({ kind: 'open-end', ...at, says: `it ends on ${where}, on neither the home chord nor the fifth's` });
   }
   const lengths = read.tune.map(({ note }) => note.end - note.tick).sort((a, b) => a - b);
   if (last.note.end - last.note.tick < lengths[Math.floor(lengths.length / 2)]!) found.push({ kind: 'short-end', ...at, says: 'the last note is shorter than most of the tune' });
   return found;
 }
+
+/** The tune's last note and the lowest under it, in half steps over the home note, spell the fifth's chord: its seventh alone does not. */
+const onFifth = (top: number, low: number) => [7, 11].includes(low) ? [7, 11, 2, 5].includes(top) : low === 2 && [7, 11, 2].includes(top);
 
 const round = (x: number) => Math.round(x * 100) / 100;
