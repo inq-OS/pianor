@@ -137,6 +137,24 @@ describe('core_11.AC8 the practice log in parts', () => {
     }
   });
 
+  it('core_11.AC8 a player opened between another window\'s two writes does not take the old log for the new one', async () => {
+    const { store, repository } = setup();
+    const mia = await playBars(repository, await repository.createProfile('Mia'), [bar(0), bar(1)]);
+    const other = setup(store).repository;
+    let seen: ProfileData | null = null;
+    const set = store.set.bind(store);
+    store.set = async (key, value) => {
+      await set(key, value);
+      if (key.endsWith('/practiceLogStamp') && seen === null) seen = await other.load('mia').then((r) => (r.ok ? r.profile : null));
+    };
+    await setup(store).repository.save({ ...mia, practice: { bars: [bar(7)] } });
+    store.set = set;
+    if (seen === null) throw new Error('the player was not opened');
+    // the last save wins as a whole: that window's own log goes with its profile
+    await other.save(seen);
+    expect((await reopened(store)).practice).toEqual((seen as ProfileData).practice);
+  });
+
   it('core_11.AC8 a damaged part is copied aside and costs only itself; the next bar writes the log whole', async () => {
     const { store, repository } = setup();
     await playBars(repository, await repository.createProfile('Mia'), Array.from({ length: 100 }, (_, i) => bar(i)));
