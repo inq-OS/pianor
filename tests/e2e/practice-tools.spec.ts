@@ -501,10 +501,18 @@ test.describe('practice tools (core_02 and core_03)', () => {
 
   test('ft_1_30.AC10: a piece with no written fingers shows no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&unlock=all');
-    await openPiece(page, 'Twinkle Twinkle Little Star');
+    await openPiece(page, 'Jingle Bells');
     await page.keyboard.press('KeyF');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.fingers as boolean)).toBe(true);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 0, down: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_30.AC10 ft_1_30.AC14: Twinkle, with a few numbers written, shows the hand going up for A and back down for F', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&unlock=all');
+    await openPiece(page, 'Twinkle Twinkle Little Star');
+    await page.keyboard.press('KeyF');
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 1, down: 1 });
     expectNoErrors(errors);
   });
 

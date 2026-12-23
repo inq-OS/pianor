@@ -15,6 +15,8 @@ export interface HandNote {
   tieNext?: boolean | undefined;
   /** The finger the level's hand position names for this note, if any. */
   preferred?: Finger | undefined;
+  /** The hand is lifted and set down anew here (`FingerSlice.setDown`). */
+  setDown?: boolean | undefined;
 }
 
 export interface HandSlices {
@@ -44,6 +46,7 @@ export function handSlices(notes: readonly HandNote[]): HandSlices {
       end: Math.max(...list.map((n) => n.end)),
       fixed: list.map((n) => n.finger),
       preferred: list.map((n) => n.preferred),
+      setDown: list.some((n) => n.setDown === true),
       tied: list.map((n) => prev !== undefined && prev.some((p) => notes[p]!.tieNext === true && notes[p]!.midi === n.midi && notes[p]!.end === n.start)),
     });
   });

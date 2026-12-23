@@ -13,6 +13,7 @@
   "styles": ["folk"],
   "tags": ["preliminary"],
   "source": "traditional melody (Ah! vous dirai-je, maman, France, published 1761), public domain",
+  "contentVersion": 2,
   "license": "public-domain",
   "generator": { "kind": "manual" }
 }

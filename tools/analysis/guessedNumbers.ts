@@ -37,6 +37,7 @@ import { loadRecallConfig } from '../../src/core/recall/recall';
 import { rightShare } from '../../src/core/sight/log';
 import type { Stars } from '../../src/core/scoring/stars';
 import { parseSightRules } from '../../src/core/sight/rules';
+import { SUGGEST_RULES, type Suggested } from '../../src/core/suggest';
 import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
 import { emptyRecord, kindOf } from '../../src/core/trainer/practiceRecord';
@@ -168,6 +169,11 @@ function practicePay({ profile, log }: RealPlay): number | null {
     minutes += ((run.times.at(-1)! - run.times[0]!) / 60_000) * (run.times.length / (run.times.length - 1));
   }
   return minutes < 30 || xp === 0 ? null : xp / minutes;
+}
+
+/** The suggestions with one that stood several days in a row counted once, by its last day. */
+function suggestedOnce(log: readonly Suggested[]): Suggested[] {
+  return log.filter((s, i) => s.taken || log[i + 1]?.piece !== s.piece);
 }
 
 export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
@@ -364,5 +370,23 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
       return state === 'done' || state === 'home' ? [yes(h.opens, state === 'done')] : [];
     })),
   },
+  {
+    id: 'suggest.taken', doc: 'core_26', by: 'share', unit: '%', least: 15,
+    today: () => `SUGGEST_RULES: shown ${SUGGEST_RULES.restAfter} days, then resting ${SUGGEST_RULES.restDays}`,
+    measures: 'of the pieces suggested to play next, those the student took up', meant: () => [0.4, 1],
+    under: "the suggestions are passed by: look in the backup's list at which were (big steps or small), then lower SUGGEST_RULES.nothingNew or restAfter", over: '',
+    // the last one may still be taken
+    read: ({ profile }) => one(suggestedOnce(profile.suggested ?? []).filter((s, i, all) => s.taken || i < all.length - 1).map((s) => yes(s.day, s.taken === true))),
+  },
+  {
+    id: 'suggest.step', doc: 'core_26', by: 'share', unit: '%', least: 60,
+    today: () => `SUGGEST_RULES: a piece with nothing new counts as a step of ${SUGGEST_RULES.nothingNew}, a new skill waits ${SUGGEST_RULES.waitsMost} pieces at most`,
+    measures: "of a suggested piece's notes, right at the first key when each bar is first played after it was taken up", meant: () => [0.6, 0.9],
+    under: 'the steps are too big: lower SUGGEST_RULES.nothingNew', over: 'the steps are too small: raise SUGGEST_RULES.nothingNew',
+    read: ({ profile, log, dayOf }) => one((profile.suggested ?? []).filter((s) => s.taken && !s.again).flatMap(({ piece, day }) => {
+      const met = new Map<number, Answer>();
+      for (const bar of log.bars) if (bar.pieceId === piece && dayOf(bar.at) >= day && bar.notes > 0 && !met.has(bar.bar)) met.set(bar.bar, { on: piece, value: bar.firstTry, of: bar.notes });
+      return [...met.values()];
+    })),
+  },
 ];
-
