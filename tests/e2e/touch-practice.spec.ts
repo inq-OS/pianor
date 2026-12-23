@@ -115,7 +115,7 @@ test.describe('the Touch side quest (ft_1_68)', () => {
   const quests = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { questsShown: { layer: string; beside: string; won: boolean; numbers: { done: number; of: number }[] }[] }).questsShown
     .map((q) => `${q.layer} by ${q.beside} ${q.won ? 'won' : 'open'} ${q.numbers[0]!.done}/${q.numbers[0]!.of}`));
   /** The piece's Mend quest stands there too (ft_1_68 rule 6), its number of steps not this test's. */
-  const MEND = expect.stringMatching(/^mend by performance open 0\/\d$/);
+  const MEND = expect.stringMatching(/^mend by performance open 0\/\d+$/);
   const toMap = async (page: Page) => {
     await page.evaluate((id) => {
       window.__game.registry.get('context').profiles.holdPiece(id);
