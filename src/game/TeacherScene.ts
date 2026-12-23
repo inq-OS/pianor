@@ -1,14 +1,19 @@
+import { lastDays, playedLately, type BarMark, type PlayedPiece } from '../core/analysis/weekPlay';
+import { printedBar } from '../core/chart';
 import { pageOf } from '../core/layout/paging';
 import { flowLine, placeColumns, REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
+import { weekBars } from '../core/layout/weekBars';
 import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
 import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { language } from '../core/text/language';
-import { t } from '../core/text/strings';
+import { t, type StringKey } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
-import { EMPTY_PRACTICE_LOG } from '../core/progression';
+import { formatBarList } from '../core/piece/barList';
+import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
+import { practiceMinutesOn } from '../core/progression/practiceTime';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher, leaveFor } from './adminGuard';
@@ -17,17 +22,21 @@ import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
-import { inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
+import { barBoxes, BAR_MARK_PALETTE, inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
-import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
 
-/** Which player the teacher is looking at, and the page of their list. */
+/** The teacher's three pages of a player: what was played this week, the pieces set, and how the game is set up for them. */
+export type TeacherView = 'week' | 'homework' | 'setup';
+const VIEWS = ['week', 'homework', 'setup'] as const satisfies readonly TeacherView[];
+
+/** Which player the teacher is looking at, which of the pages, and the page of its list. */
 export interface TeacherData {
   player?: string;
+  view?: TeacherView;
   page?: number;
 }
 
@@ -54,19 +63,32 @@ const MEDAL_COLOUR: Readonly<Record<Medal, number>> = { bronze: C.orange, silver
 const SWATCH_COLOUR: Readonly<Record<StatusColour, number>> = { purple: C.purple, green: C.leafLight, strongGreen: C.green };
 const STATUS_COLOURS = ['purple', 'green', 'strongGreen'] as const satisfies readonly StatusColour[];
 
+/** How many days This week looks back, today among them. */
+const WEEK_DAYS = 7;
+/** This week's columns from the page's right edge: the arrow of a line that opens, the date due and the days played; the bars start on the right of the name. */
+const WEEK = { name: 118, due: 36, days: 32, arrow: 8, gap: 6 } as const;
+const BAR_MARKS = ['right', 'missed', 'often'] as const satisfies readonly BarMark[];
+/** The height of a bar's box in a ruled line, and of the key's, in fine pixels. */
+const BOX_ROWS = 20;
+
+/** A line of This week: a piece played, or one set and not played. */
+type WeekRow = PlayedPiece & { readonly due: string | null };
+
 /** A number of a status, or a dash when there is none yet. */
 const shown = (value: number | null): string => (value === null ? '-' : String(Math.round(value)));
 
 /**
- * The teacher's screen behind the academic hat (ft_1_26): the players down the left, and the chosen player's
- * curriculum pieces, most urgent first, each with its colour, deadline, priority, level, expected level, predicted level at
- * the deadline and delta (ft_1_26.AC2), measured from the player's practice log by the queries (`teacherStatuses`). A
- * piece's name opens it for setting; Add puts a new one on (ft_1_26.AC3). An adult's page, so a list with words (as the
- * admin page). Stays open 30 minutes after her password, or until the lock.
+ * The teacher's screen behind the academic hat (ft_1_26), three pages behind three tabs at its head, the players under them:
  *
- * Written in her register (d145): the players along the head of the left page,
- * the chosen one ringed in red ink; then a ruled line a piece, its status's dot, its name and its date on the left page and
- * its marks on the right, as a class register is kept.
+ * - This week (AC12), where the hat opens: every piece played in the last seven days, each bar coloured by how it went, then
+ *   the pieces set and not played. A piece opens on the Analyze screen.
+ * - Homework: the chosen player's curriculum pieces, most urgent first, each with its colour, deadline, priority, level,
+ *   expected level, predicted level at the deadline and delta (AC2), measured from the player's practice log by the queries
+ *   (`teacherStatuses`). A piece's name opens it for setting; Add puts a new one on (AC3).
+ * - Settings: how the game is set up for this player, a line a page with what it is for.
+ *
+ * Each page's tools stand on its toolbar with their words. An adult's page, so a list with words (as the admin page). Stays
+ * open 30 minutes after the last press, or until the lock. Written in her register (d145): ruled lines, no book.
  */
 export class TeacherScene extends TeacherPage {
   /** An administrative screen, no gameplay: the toolbar, no band. */
@@ -75,7 +97,10 @@ export class TeacherScene extends TeacherPage {
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
   private player = '';
+  private view: TeacherView = 'week';
   private page = 0;
+  /** What was played in the last days, and on how many days for how many minutes; null while it is read. */
+  private week: { rows: WeekRow[]; days: number; minutes: number } | null = null;
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
   private curriculum: Curriculum | null = null;
   private statuses: PieceStatus[] | null = null;
@@ -87,6 +112,9 @@ export class TeacherScene extends TeacherPage {
 
   init(data?: TeacherData): void {
     this.player = data?.player ?? '';
+    // back from one of a player's pages she is on the page she left; the hat opens This week, or the list a given piece waits for
+    this.view = data?.view ?? (data?.player ? this.view : giving.piece ? 'homework' : 'week');
+    this.week = null;
     this.page = data?.page ?? 0;
     this.curriculum = null;
     this.statuses = null;
@@ -98,13 +126,14 @@ export class TeacherScene extends TeacherPage {
     if (!profiles.profiles.some((p) => p.id === this.player)) this.player = profiles.profile.id;
     super.create();
     guardTeacher(this);
-    const player = this.player;
+    const { player, visit } = this;
     void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
-      if (!this.scene.isActive() || this.player !== player) return;
+      if (this.visit !== visit) return;
       if (curriculum === null) this.failed = true;
       else {
         const today = dayString(new Date());
         this.curriculum = curriculum;
+        this.week = log === null ? null : this.weekOf(log, curriculum, today);
         this.statuses = teacherStatuses(curriculum, log ?? EMPTY_PRACTICE_LOG, (id) => pieces.find(id)?.chart.bars.length, today, (iso) => dayString(new Date(iso)));
       }
       this.redraw();
@@ -117,18 +146,180 @@ export class TeacherScene extends TeacherPage {
     leaveFor(this, 'teacher');
   }
 
-  protected draw(): void {
+  /** The pieces played in the last seven days, then the pieces set and not played (ft_1_26.AC12), the soonest due first. */
+  private weekOf(log: PracticeLog, curriculum: Curriculum, today: string): NonNullable<TeacherScene['week']> {
     const { pieces } = contextOf(this);
+    const dayOf = (iso: string) => dayString(new Date(iso));
+    const barsOf = (id: string) => pieces.find(id)?.chart.bars.length;
+    const days = lastDays(today, WEEK_DAYS);
+    const due = new Map(curriculum.pieces.map((p) => [p.piece, p.deadline]));
+    const played = playedLately(log, days, dayOf, barsOf);
+    const seen = new Set(played.map((p) => p.piece));
+    const idle = curriculum.pieces.filter((p) => !seen.has(p.piece)).sort((a, b) => a.deadline.localeCompare(b.deadline))
+      .map((p) => ({ piece: p.piece, days: 0, bars: Array.from({ length: barsOf(p.piece) ?? 0 }, () => null), missed: [] }));
+    const minutes = practiceMinutesOn(log, days, dayOf);
+    const playedOn = new Set(log.bars.map((b) => dayOf(b.at)));
+    return {
+      rows: [...played, ...idle].map((p) => ({ ...p, due: due.get(p.piece) ?? null })),
+      days: days.filter((d) => playedOn.has(d)).length, minutes: Math.round(minutes.reduce((sum, m) => sum + m, 0)),
+    };
+  }
+
+  protected draw(): void {
     this.sky();
-    const book = this.register();
+    const book = this.register({ across: true });
     const { left } = book;
-    let below = this.drawPlayers(this.registerTitle(left, book.top, t('teacher.title')), left);
-    // the lesson studio, for every player at once, at the head of the right page (the toolbar holds the player's pages, ft_1_43 rule 2)
-    const studio = t('teacher.studio');
-    const studioWidth = this.textWidth(studio) + 12;
-    this.button({ x: book.right.x + book.right.w - studioWidth / 2, y: book.top + 6, width: studioWidth, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: studio, labelWidth: studioWidth - 6, onClick: () => this.openStudio() });
-    below = this.drawGiving(below, left);
-    if (this.failed) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
+    const below = this.drawPlayers(this.drawTabs(book), left);
+    // a log that cannot be read says so on its own page; the pieces set still stand on theirs
+    if (this.failed || (this.view === 'week' && this.curriculum !== null && this.week === null)) this.label(left.x, below, t('admin.failed'), C.dim, { maxWidth: left.w });
+    else if (this.view === 'week') this.drawWeek(book, below);
+    else if (this.view === 'homework') {
+      this.drawAdd(book);
+      this.drawHomework(book, this.drawGiving(below, left));
+    }
+    else this.drawSetup(book, below);
+  }
+
+  /** The three pages at the head, the one open filled, and the lesson studio, for every player at once, at the right end (ft_1_43 rule 2). */
+  private drawTabs(book: RegisterLayout): number {
+    const y = book.top + 6, height = REGISTER.row;
+    let x = book.left.x;
+    for (const view of VIEWS) {
+      const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 14;
+      this.button({ x: x + width / 2, y, width, height, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: width - 6, onClick: () => startScene(this, 'teacher', { player: this.player, view }) }).setActive(view === this.view);
+      x += width + 5;
+    }
+    const studio = t('teacher.studio'), width = this.textWidth(studio) + 12;
+    this.button({ x: book.right.x + book.right.w - width / 2, y, width, height, look: 'ink', inkBox: true, label: studio, labelWidth: width - 6, onClick: () => this.openStudio() });
+    return y + REGISTER.row;
+  }
+
+  /** This week (ft_1_26.AC12): a ruled line a piece, its bars coloured by how they went, the days it was played on and the date it is due. */
+  private drawWeek(book: RegisterLayout, top: number): void {
+    const { week } = this;
+    if (week === null) return;
+    const { left, right } = book;
+    const end = right.x + right.w;
+    if (week.days > 0) {
+      const said = t('teacher.week.played', { days: week.days, of: WEEK_DAYS, minutes: week.minutes });
+      this.label(end - this.textWidth(said), book.top + REGISTER.row + 6, said, C.umberDark);
+    }
+    if (week.rows.length === 0) {
+      this.note({ x: left.x, w: end - left.x }, top + 2, t('teacher.week.none'), C.dim);
+      return;
+    }
+    const due = end - WEEK.arrow - WEEK.due;
+    const at = { bars: left.x + WEEK.name, days: due - WEEK.gap - WEEK.days, due, end };
+    const barsRoom = at.days - WEEK.gap - at.bars;
+    for (const key of ['bars', 'days', 'due'] as const) this.label(at[key], top + 2, t(`teacher.week.${key}`), C.umberDark);
+    const first = top + REGISTER.row;
+    const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
+    const slice = pageOf(week.rows.length, this.page, { singlePageMax: fit.single, perPage: fit.paged });
+    const rows = week.rows.slice(slice.first, slice.first + slice.count);
+    // one table over both columns: no gutter
+    this.ruling({ ...book, left: { x: left.x, w: end - left.x }, right: { x: end, w: 0 } }, Array.from({ length: rows.length + 1 }, (_, i) => first + i * REGISTER.row - 2), [], top, top);
+    rows.forEach((row, i) => this.drawWeekRow(row, first + i * REGISTER.row, at, barsRoom, left.x));
+    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered));
+    if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'week', page }));
+  }
+
+  private drawWeekRow(row: WeekRow, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
+    const chart = contextOf(this).pieces.find(row.piece)?.chart;
+    const room = at.bars - x - WEEK.gap;
+    // a long name in smaller letters before it is cut: a book piece's number stands at its end
+    const name = clipToWidth(chart ? pieceTitle(chart) : row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
+    this.button({
+      // the whole line, bars and all
+      x: (x - INK_INDENT + at.end) / 2, y: y + 4, width: at.end - x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
+      // a piece not played has nothing to analyse: it opens on what was set
+      onClick: () => (row.days > 0 ? startScene(this, 'analyze', { chartId: row.piece, teacher: this.player }) : startScene(this, 'teacherPiece', { player: this.player, piece: row.piece })),
+    });
+    const played = row.days > 0;
+    this.label(at.days, y, played ? String(row.days) : '-', played ? C.ink : C.dim);
+    const due = row.due === null ? '-' : dayAndMonth(row.due);
+    this.scaled(at.due, y, due, row.due === null ? C.dim : C.ink, fitScale(this.textWidth(due), WEEK.due - 2, SMALLEST_BUTTON_SCALE));
+    if (!chart) return;
+    this.label(at.end - this.textWidth('›'), y, '›', C.ink);
+    const bars = weekBars(row.bars.length, barsRoom);
+    if (bars.strip > 0) this.fineImage(at.bars * 2, y * 2 - 2, barBoxes(row.bars, bars, BOX_ROWS), BAR_MARK_PALETTE);
+    if (bars.numbered) {
+      row.bars.forEach((mark, bar) => {
+        const n = String(printedBar(chart, bar));
+        const scale = SMALLEST_BUTTON_SCALE;
+        this.scaled(at.bars + (bar * bars.step + bars.width / 2) / 2 - (this.textWidth(n) * scale) / 2, y, n, mark === null ? C.dim : C.ink, scale);
+      });
+    } else if (row.missed.length > 0) {
+      const from = at.bars + bars.strip + 4;
+      const worst = formatBarList(row.missed, chart);
+      const scale = fitScale(this.textWidth(worst), at.bars + barsRoom - from, SMALLEST_BUTTON_SCALE);
+      this.scaled(from, y, this.wholeRanges(row.missed.map((r) => formatBarList([r], chart)), (at.bars + barsRoom - from) / scale), C.redDark, scale);
+    }
+  }
+
+  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
+  private wholeRanges(ranges: readonly string[], room: number): string {
+    let shown = ranges[0] ?? '';
+    for (const range of ranges.slice(1)) {
+      if (this.textWidth(`${shown}, ${range}`) > room) break;
+      shown = `${shown}, ${range}`;
+    }
+    return shown;
+  }
+
+  /** What the bars' marks say, a box and its words each, under the list. */
+  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean): void {
+    const boxes = [...BAR_MARKS.map((mark) => ({ mark, words: t(`teacher.week.${mark}`) })), { mark: null, words: t('teacher.week.unplayed') }];
+    // the red numbers beside a long piece's strip, said in their own red
+    const worst = numbers ? t('teacher.week.worst') : '';
+    const written = [...boxes.map((b) => b.words), worst].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
+    const gap = Math.min(10, (line.w - written - boxes.length * 10) / boxes.length);
+    let x = line.x;
+    for (const { mark, words } of boxes) {
+      this.fineImage(Math.round(x * 2), y * 2 - 1, barBoxes([mark], { step: 16, width: 16 }, 18), BAR_MARK_PALETTE);
+      this.scaled(x + 10, y, words, C.umberDark, SMALLEST_BUTTON_SCALE);
+      x += 10 + this.textWidth(words) * SMALLEST_BUTTON_SCALE + gap;
+    }
+    if (numbers) this.scaled(x, y, worst, C.redDark, SMALLEST_BUTTON_SCALE);
+  }
+
+  /** How the game is set up for this player: a line a page, its button and what it is for. */
+  private drawSetup(book: RegisterLayout, top: number): void {
+    const ready = this.curriculum !== null;
+    const lines = [
+      // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
+      { key: 'cast', to: 'teacherCast', disabled: !ready },
+      // the key-light policy for this player's teaching runs (ft_Y_06 rule 6), only where the device lights keys (rule 8)
+      ...(keyLightsOnDevice(contextOf(this)) ? [{ key: 'keys', to: 'teacherKeyLights', disabled: !ready } as const] : []),
+      // a young player: the key light after a wait, colour notes (ft_1_61)
+      { key: 'young', to: 'teacherYoung', disabled: !ready },
+      { key: 'learnHelp', to: 'teacherLearnHelp', disabled: false },
+      // Kiur's placing round: when it comes, what it found, its levels taken back (ft_1_74)
+      { key: 'startLevels', to: 'teacherStartLevels', disabled: false },
+    ] as const;
+    const width = Math.max(...lines.map(({ key }) => this.textWidth(t(`teacher.${key}`)))) + 14;
+    const x = book.left.x, note = { x: x + width + 8, w: book.right.x + book.right.w - x - width - 8 };
+    lines.forEach(({ key, to, disabled }, i) => {
+      const y = top + 4 + i * (REGISTER.row + 5);
+      const label = t(`teacher.${key}`);
+      this.button({ x: x + width / 2, y: y + 4, width, height: REGISTER.row + 3, look: 'ink', inkBox: true, label, labelWidth: width - 6, disabled, onClick: () => startScene(this, to, { player: this.player }) });
+      this.note(note, y, t(`teacher.setup.${key}`), C.umberDark);
+    });
+  }
+
+  /** A piece put on this player's curriculum (AC3), beside the names: the page's first tool stands by its list. */
+  private drawAdd(book: RegisterLayout): void {
+    const label = t('teacher.add'), width = this.textWidth(label) + 12;
+    this.button({
+      x: book.right.x + book.right.w - width / 2, y: book.top + REGISTER.row + 10, width, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: width - 6,
+      // no curriculum read, nothing to put it on
+      disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }),
+    });
+  }
+
+  /** The curriculum pieces (AC2), most urgent first: a ruled line a piece. */
+  private drawHomework(book: RegisterLayout, below: number): void {
+    const { pieces } = contextOf(this);
+    const { left } = book;
     const { statuses, curriculum } = this;
     if (statuses === null || curriculum === null) return;
     if (statuses.length === 0) {
@@ -167,7 +358,7 @@ export class TeacherScene extends TeacherPage {
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
     });
     this.drawKey(book.right, first + lines * REGISTER.row + 1);
-    if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, page }));
+    if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'homework', page }));
   }
 
   /** What the dots before the names say, a dot and its word each, under the list on the right page. */
@@ -233,7 +424,7 @@ export class TeacherScene extends TeacherPage {
       const chosen = player.id === this.player;
       if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
       this.button({
-        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: player.name,
+        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),
       }).setActive(chosen);
     });
@@ -263,48 +454,52 @@ export class TeacherScene extends TeacherPage {
     window.open(`${new URL('studio.html', contextOf(this).flags.pageBase).href}?lang=${language()}`, '_blank');
   }
 
-  /** Adding a piece (ft_1_26.AC3), her own password, and the lock (ft_1_07.AC8's lock, for her screen): the lock closes it and returns to the main menu. */
+  /** The open page's own tools with their words, and the lock (ft_1_07.AC8's lock, for her screen): it closes the screen and returns to the main menu. */
   protected override toolbarItems(): ToolbarItem[] {
     const { teacher } = contextOf(this);
     return [
-      { label: t('teacher.add'), icon: TOOL_ICONS.add, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPiece', { player: this.player }) },
-      // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
-      { label: t('teacher.tests'), icon: TOOL_ICONS.tick, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherTests', { player: this.player }) },
-      // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
-      { label: t('teacher.plans'), icon: TOOL_ICONS.steps, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherPlans', { player: this.player }) },
-      // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)
-      { label: t('teacher.marks'), icon: TOOL_ICONS.scoreNumber, onClick: () => startScene(this, 'teacherMarks', { player: this.player }) },
-      // the teacher's own recall cards for the player, Kiur asks them as the lessons' (core_15 rule 1)
-      { label: t('teacher.cards'), icon: TOOL_ICONS.orderBook, onClick: () => startScene(this, 'teacherCards', { player: this.player }) },
-      // a radar of what the player can do, estimated from what the save counts (ft_1_47)
-      { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player: this.player }) },
-      // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
-      { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player: this.player }) },
-      // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-      { label: t('teacher.snippet'), icon: TOOL_ICONS.sectionShort, onClick: () => startScene(this, 'teacherSnippet', { player: this.player }) },
-      // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
-      { label: t('teacher.helper'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherHelper', { player: this.player }) },
-      // the characters for this player: on, days, how often, piece, neediness; the wanderers sent (ft_1_37)
-      { label: t('teacher.cast'), icon: TOOL_ICONS.head, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherCast', { player: this.player }) },
-      // the key-light policy for this player's teaching runs (ft_Y_06 rule 6), only where the device lights keys (rule 8)
-      ...(keyLightsOnDevice(contextOf(this))
-        ? [{ label: t('teacher.keys'), icon: TOOL_ICONS.keyLight, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherKeyLights', { player: this.player }) }]
-        : []),
-      // a young player: the key light after a wait, colour notes later (ft_1_61)
-      { label: t('teacher.young'), icon: TOOL_ICONS.young, disabled: this.curriculum === null, onClick: () => startScene(this, 'teacherYoung', { player: this.player }) },
-      { label: t('teacher.learnHelp'), icon: TOOL_ICONS.learn, onClick: () => startScene(this, 'teacherLearnHelp', { player: this.player }) },
-      // Kiur's placing round: when it comes, what it found, its levels taken back (ft_1_74)
-      { label: t('teacher.startLevels'), icon: SIGHT_ICONS.level, onClick: () => startScene(this, 'teacherStartLevels', { player: this.player }) },
-      { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') },
+      ...this.viewItems(),
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { teacher.lock.lock(); giving.piece = null; startScene(this, 'profiles'); } },
     ];
   }
+
+  private viewItems(): ToolbarItem[] {
+    const player = this.player;
+    // no curriculum read, nothing to put it on
+    const disabled = this.curriculum === null;
+    switch (this.view) {
+      case 'week': return [
+        // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
+        { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player }) },
+        // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)
+        { label: t('teacher.marks'), onClick: () => startScene(this, 'teacherMarks', { player }) },
+        // a radar of what the player can do, estimated from what the save counts (ft_1_47)
+        { label: t('teacher.skills'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'teacherSkills', { player }) },
+      ];
+      case 'homework': return [
+        // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
+        { label: t('teacher.helper'), disabled, onClick: () => startScene(this, 'teacherHelper', { player }) },
+        // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
+        { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player }) },
+        // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
+        { label: t('teacher.plans'), disabled, onClick: () => startScene(this, 'teacherPlans', { player }) },
+        // the teacher's own recall cards for the player, Kiur asks them as the lessons' (core_15 rule 1)
+        { label: t('teacher.cards'), onClick: () => startScene(this, 'teacherCards', { player }) },
+        // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
+        { label: t('teacher.tests'), disabled, onClick: () => startScene(this, 'teacherTests', { player }) },
+      ];
+      case 'setup': return [{ label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) }];
+    }
+  }
 }
 
-/** What a piece's row says in each column: a dash where nothing is measured yet. The deadline is written month-day. */
+/** A date as the day and the month's name: numbers alone read as day and month to one, month and day to another. */
+const dayAndMonth = (day: string): string => t('stats.date', { day: Number(day.slice(8)), month: t(`month.${Number(day.slice(5, 7))}` as StringKey) });
+
+/** What a piece's row says in each column: a dash where nothing is measured yet. */
 function rowCells(status: PieceStatus, set: CurriculumPiece, title: string): Record<Column, string> {
   return {
-    piece: title, deadline: set.deadline.slice(5), priority: String(set.priority), level: shown(status.level),
+    piece: title, deadline: dayAndMonth(set.deadline), priority: String(set.priority), level: shown(status.level),
     expected: String(status.expected), predicted: shown(status.predicted), delta: shown(status.delta),
   };
 }

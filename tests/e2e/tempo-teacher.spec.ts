@@ -70,7 +70,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   const errors = await openGame(page);
   await toTeacher(page);
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { player: string }).player);
-  await press(page, 'teacher', 'Add');
+  await press(page, 'teacher', 'Add a piece');
   await waitForScene(page, 'teacherPiece');
   const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
   await clickButton(page, 'teacherPiece', first);

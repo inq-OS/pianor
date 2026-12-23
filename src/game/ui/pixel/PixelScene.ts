@@ -401,7 +401,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** True while a painted picture this screen shows is still loading (d143); end-to-end tests wait until it is false. */
   loading = false;
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
-  private visit = 0;
+  protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
   private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
@@ -764,12 +764,13 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The teacher's pages (d145): a plain cream ground over the whole main area, two columns to write in, and what is
-   * written from here on in ink. No book: the art is for the children's screens. Returns the columns.
+   * written from here on in ink. No book: the art is for the children's screens. Returns the columns. `across`: the screen also
+   * writes lines over both columns (a third page of `bookShown`).
    */
-  protected register(): RegisterLayout {
+  protected register({ across = false }: { across?: boolean } = {}): RegisterLayout {
     const layout = registerLayout(this.px.width, this.mainRows);
     const { book, left, right, top, bottom } = layout;
-    this.bookShown = { book, pages: [{ x: left.x, y: top, w: left.w, h: bottom - top }, { x: right.x, y: top, w: right.w, h: bottom - top }] };
+    this.bookShown = { book, pages: [{ x: left.x, y: top, w: left.w, h: bottom - top }, { x: right.x, y: top, w: right.w, h: bottom - top }, ...(across ? [{ x: left.x, y: top, w: right.x + right.w - left.x, h: bottom - top }] : [])] };
     // a plain ground of the application layer (d145, d338): no book, no cloth, the whole main area for the teacher's work
     const ground = createBitmap(this.px.width, this.mainRows);
     ground.pixels.fill(C.cream);
