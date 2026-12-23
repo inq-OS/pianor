@@ -4,6 +4,7 @@ import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
+import type { ExerciseAnswer } from '../../src/core/progression/exercisePay';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
@@ -21,13 +22,13 @@ const result = (chartId: string, accuracy = 1): PieceResult => ({
   hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
 });
 
-async function setup(store: KeyValueStore = new MemoryStore()) {
+async function setup(store: KeyValueStore = new MemoryStore(), today = () => new Date('1998-10-05T12:00:00.000Z')) {
   let tick = 0;
   const repository = new ProfileRepository(store, config, {
     now: () => new Date(Date.UTC(1998, 9, 5, 10, tick++)),
     idFactory: (() => { let n = 0; return () => `id-${++n}`; })(),
   });
-  const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+  const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: today });
   return { service, store, repository };
 }
 
@@ -1205,14 +1206,50 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ 'reading-c4': 1 });
   });
 
-  it('ft_0_10.AC12 a trainer note above the reading level pays a bonus', async () => {
-    const { service } = await setup();
+  it('ft_0_10.AC11 an exercise pays by the service what the student has shown of its item and it has not paid yet, and its step tells how much is left', async () => {
+    const { service, repository } = await setup();
     await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'note:96'); // C7: far above level 0
-    const above = service.progress.totalXp - start;
-    expect(above).toBeGreaterThan(10);
+    let ms = 5000;
+    const pay = service.exercisePay(() => ms);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    const worth = { 'note:60': 10, 'note:62': 10 };
+    expect([1, 2, 3, 4].map(() => pay('note:60', right))).toEqual([1, 1, 2, 0]);
+    ms = 1000;
+    expect([1, 2, 3].map(() => pay('note:62', right))).toEqual([1, 1, 8]);
+    expect(service.progress.totalXp).toBe(14);
+    expect(service.exercisePot(worth)).toEqual({ paid: 14, full: 20 });
+    await service.updateNoteNaming('H');
+    const saved = await repository.load(service.profile.id);
+    expect(saved.ok && saved.profile.trainerItems?.['note:60']?.paid).toBe(4);
+  });
+
+  it('ft_0_10.AC11 the pay reads the practice record: a later day begun right pays more, a miss kept there closes the short quick way', async () => {
+    let now = new Date(1999, 0, 1, 12);
+    const { service } = await setup(new MemoryStore(), () => now);
+    await service.createPlayer();
+    await service.keepAnswers([{ item: 'note:60', firstTry: true }, { item: 'note:62', firstTry: false }], false, now);
+    now = new Date(1999, 0, 2, 12);
+    const pay = service.exercisePay(() => 1000);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    expect([1, 2, 3].map(() => pay('note:60', right))).toEqual([3, 1, 6]);
+    expect([1, 2, 3, 4, 5, 6].map(() => pay('note:62', right))).toEqual([3, 1, 2, 0, 0, 4]);
+  });
+
+  it('ft_0_10.AC11 a visit past midnight reads the day before with its answers: a miss kept in it closes the short quick way, a right answer counts its day', async () => {
+    let now = new Date(1999, 0, 1, 23, 50);
+    const { service } = await setup(new MemoryStore(), () => now);
+    await service.createPlayer();
+    const pay = service.exercisePay(() => 1000);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    await service.keepAnswers([{ item: 'note:60', firstTry: true }, { item: 'note:62', firstTry: false }], false, now);
+    now = new Date(1999, 0, 2, 0, 5);
+    pay('note:64', right);
+    await service.practiceRecordOf();
+    expect(pay('note:60', right)).toBe(3);
+    expect([1, 2, 3].map(() => pay('note:62', right))).toEqual([3, 1, 2]);
   });
 
   it('core_22.AC15 the ear trainer\'s answers raise the ear level beside the reading level', async () => {
@@ -1253,14 +1290,5 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     };
     expect(await xpOf(sixteenths, 0)).toBe(await xpOf(quarters, 0));
     expect(await xpOf(sixteenths, 1)).toBeGreaterThan(await xpOf(quarters, 1));
-  });
-
-  it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {
-    const { service } = await setup();
-    await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'ear:up24'); // two octaves: far above level 0
-    expect(service.progress.totalXp - start).toBeGreaterThan(10);
   });
 });

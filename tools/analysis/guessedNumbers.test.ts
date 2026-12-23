@@ -118,6 +118,12 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
       trainerSessions: days(1, (day) => ({ trainer: 'note' as const, at: at(day, 40), ms: 300_000, items: 30, firstTry: 28, xp: Math.round(5 * 3 * truth * (0.8 + 0.4 * random.next())), best: 10 })),
     },
   }),
+  'xp.quick': (truth, random) => {
+    // a new note every second day, right each day it is met: its times count from its fourth day on
+    let record = emptyRecord();
+    for (let day = 0; day < DAYS; day++) for (let n = 0; n <= day / 2; n++) record = keepAnswers(record, [{ item: `note:${48 + n}`, firstTry: true, latencyMs: Math.round(2500 * truth * (0.8 + 0.4 * random.next())) }], at(day), dayOf);
+    return backup({ knowledge: { record } });
+  },
   'trainer.summary': (truth, random) => backup({ profile: { trainerSessions: days(3, (day) => ({ trainer: 'note' as const, at: at(day), ms: 300_000, items: 1000, firstTry: Math.round(700 * (1 + truth * (random.chance(0.5) ? 1 : -1))), xp: 5, best: 10 })) } }),
   'piece.levels': (truth) => backup({ profile: { attempts: ['a', 'b', 'c', 'd'].flatMap((piece) => {
     // XP a play so that the steps from level 2 on, 100 to 300 XP wide, take `truth` plays in the middle

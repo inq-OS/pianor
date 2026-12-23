@@ -75,9 +75,41 @@ export function openAdmin(scene: Phaser.Scene, back?: ReturnTo): void {
   startScene(scene, adminEntry(scene));
 }
 
+/** What the teacher's gate opens in place of her screen (`teacherMay`). */
+let onward: ReturnTo | null = null;
+
+/**
+ * Whether the teacher may act on `scene` at once: her screen is open (its 30 minutes start again). Else her gate opens: the
+ * password goes on to `onward`, Back to `back` (ft_1_55.AC17).
+ */
+export function teacherMay(scene: Phaser.Scene, ways: { onward: ReturnTo; back: ReturnTo }): boolean {
+  const { lock } = contextOf(scene).teacher;
+  if (lock.unlockedFor() > 0) {
+    lock.renew();
+    return true;
+  }
+  onward = ways.onward;
+  returns.teacher = ways.back;
+  startScene(scene, 'teacherGate');
+  return false;
+}
+
+/** The teacher's gate was opened with her password: on to what she pressed, or to her screen. */
+export function passTeacherGate(scene: Phaser.Scene): void {
+  const to = onward;
+  onward = null;
+  if (to === null) {
+    startScene(scene, 'teacher');
+    return;
+  }
+  returns.teacher = null;
+  goTo(scene, to);
+}
+
 /** Opens the teacher's screen (through her gate while it is locked) from `scene`, as `openAdmin` does (ft_1_26.AC10). */
 export function openTeacher(scene: Phaser.Scene, back?: ReturnTo): void {
   returns.teacher = back ?? null;
+  onward = null;
   startScene(scene, teacherEntry(scene));
 }
 
@@ -85,6 +117,7 @@ export function openTeacher(scene: Phaser.Scene, back?: ReturnTo): void {
 export function leaveFor(scene: Phaser.Scene, which: 'admin' | 'teacher'): void {
   const back = returns[which];
   returns[which] = null;
+  if (which === 'teacher') onward = null;
   if (back) goTo(scene, back);
   else startScene(scene, 'profiles');
 }

@@ -16,7 +16,7 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import type { RunPay, XpPay } from '../../core/progression/trainerReward';
+import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
 import type { PlayMeasure } from '../../core/progression/playXp';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
@@ -51,7 +51,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -61,7 +61,7 @@ import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './Player
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
-import { demandOf, gapFactor, itemDemand, ladderRows, readingGap, type Ladder, type LadderRow } from '../../core/concepts';
+import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
 import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
@@ -135,6 +135,8 @@ export class ProfileService {
   /** The players whose save could not be read when the game started (copied aside; shown on the main menu, never played). */
   private readonly damagedSummaries: readonly { id: string; name: string }[];
   private derived: ProgressSummary;
+  /** The active player's exercises of the day (`exercisePay`): not saved, the practice record keeps what lasts. */
+  private sitting = { id: '', day: new ExerciseSitting('') };
   private readonly keyboardListeners: (() => void)[] = [];
   private readonly activeListeners: ((id: string) => void)[] = [];
   private constructor(private readonly options: ProfileServiceOptions, active: ProfileData, standIn: boolean, summaries: ProfileSummary[], damaged: readonly { id: string; name: string }[]) {
@@ -361,15 +363,31 @@ export class ProfileService {
   }
 
   /**
-   * How a streak trainer pays a right answer (ft_0_17.AC13, ft_1_10.AC14): the XP it is given, a fraction allowed, through the
-   * trainer XP's buffer (ft_0_10.AC8) and saved at once, so a lost round cannot take it away; it returns the whole XP the
-   * buffer moved on now; an answer with its item's key is priced by how new or due the item is today (ft_0_10.AC11). `saving`
-   * (when given) follows that save.
+   * How an exercise pays an answer, right or wrong (ft_0_10.AC11: a note name, an ear question, a chord, a scale): by what the
+   * student has shown of its item, today here and before in the practice record, less what it has paid already; through the
+   * trainer XP's buffer and saved at once, so a lost round cannot take it away. It returns the whole XP the buffer moved on now.
+   * `answerMs` tells how long the answer being paid took, null where no time is measured; `saving` (when given) follows the save.
    */
-  streakPay(saving?: (saved: Promise<boolean>) => void): XpPay {
-    return (xp, key) => {
-      const now = this.options.now?.() ?? new Date();
-      const outcome = key === undefined ? addTrainerXp(this.active, xp, this.options.config) : payStreak(this.active, xp, key, dayString(now), this.options.config, this.gapOf(key));
+  exercisePay(answerMs: () => number | null = () => null, saving?: (saved: Promise<boolean>) => void): ExercisePay {
+    const { id } = this.active;
+    const dayNow = () => dayString(this.options.now?.() ?? new Date());
+    let record: PracticeRecord | null = null;
+    let readOn = '';
+    const read = (day: string) => {
+      record = null;
+      readOn = day;
+      void this.practiceRecordOf(id).then((of) => {
+        record = of;
+      });
+    };
+    read(dayNow());
+    return (key, answer) => {
+      const today = dayNow();
+      // a visit past midnight: the day before is read with its answers
+      if (today !== readOn) read(today);
+      if (this.sitting.id !== id || this.sitting.day.day !== today) this.sitting = { id, day: new ExerciseSitting(today) };
+      const worth = this.sitting.day.answer(key, answer, answerMs(), record);
+      const outcome = payExercise(this.active, key, answer, worth, today, this.options.config);
       this.active = outcome.profile;
       this.derived = outcome.after;
       const saved = this.persist();
@@ -379,21 +397,9 @@ export class ProfileService {
     };
   }
 
-  /**
-   * How a scale or triad round pays (ft_1_29, ft_0_10 reward signals): the XP it earned before its shape's newness, priced by
-   * how new or due the shape is today, added to the trainer XP with the shape recorded, saved at once; `saving` follows the save.
-   */
-  runPay(saving?: (saved: Promise<boolean>) => void): RunPay {
-    return (key, base) => {
-      const now = this.options.now?.() ?? new Date();
-      const outcome = payTrainerRun(this.active, { key, base }, dayString(now), this.options.config);
-      this.active = outcome.profile;
-      this.derived = deriveProgress(this.active, this.options.config);
-      const saved = this.persist();
-      if (saving) saving(saved);
-      else void saved;
-      return outcome.xp;
-    };
+  /** What the items of an exercise's step have paid the player of what they hold (ft_0_10.AC15). */
+  exercisePot(worth: ExerciseWorth): ExercisePot {
+    return exercisePot(this.active.trainerItems ?? {}, worth);
   }
 
   /** The trainers' finished sessions, the latest last. */
@@ -599,14 +605,22 @@ export class ProfileService {
     return this.persist();
   }
 
-  /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */
-  async saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean> {
+  /**
+   * Keep where the active player is in learning a piece, with the XP of a part just secured (`xp`, ft_0_10.AC16), and save; false
+   * when the save failed (it still holds for this session).
+   */
+  async saveLearnProgress(pieceId: string, progress: LearnProgress, xp = 0): Promise<boolean> {
     // the measured runs are stats: if they do not parse, the progress is saved without them, never lost
     const whole = learnProgressSchema.safeParse(progress);
     const bare = { ...progress };
     delete bare.tests;
     const checked = whole.success ? whole.data : learnProgressSchema.parse(bare);
     this.active = { ...this.active, learning: { ...this.active.learning, [pieceId]: checked } };
+    if (xp > 0) {
+      const paid = addTrainerXp(this.active, xp, this.options.config);
+      this.active = paid.profile;
+      this.derived = paid.after;
+    }
     return this.persist();
   }
 
@@ -1164,16 +1178,6 @@ export class ProfileService {
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
   ladderLevel(id: string): number {
     return this.ladderLevels[id] ?? 0;
-  }
-
-  /**
-   * The gap rule's factor for a trainer item (ft_0_10.AC12): a note's demand on its reading branch against the student's level
-   * there, an ear item's ear demand against the ear level; 1 for other items.
-   */
-  private gapOf(key: string): number {
-    if (key.startsWith('ear:')) return gapFactor(this.ladderLevel(EAR_LADDER.id), itemDemand(EAR_LADDER, key));
-    const gap = key.startsWith('note:') ? readingGap(READING_LADDERS, this.ladderLevels, key) : null;
-    return gap ? gapFactor(gap.student, gap.demand) : 1;
   }
 
   /** A player's record and drill (ft_1_51), the active one when none is named; empty before the first answer or when it cannot be read. */

@@ -1,8 +1,8 @@
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
-  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earQuestionXp, earLevelOf, earRowFor, earStepOf, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
-  startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion, type EarRow,
+  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earLevelOf, earRowFor, earStepOf, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
+  rowQuestions, startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion, type EarRow,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
 import {
@@ -11,7 +11,7 @@ import {
 import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { earItem, earNotesOf, earPairItem, intervalLabel, quizItem } from '../core/trainer/trainerItems';
 import { dayString } from '../io/teacher/teacherDesk';
-import type { XpPay } from '../core/progression/trainerReward';
+import type { ExercisePay } from '../core/progression/exercisePay';
 import { earAnswerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -145,11 +145,9 @@ export class EarTrainerScene extends PixelScene {
   private evidence: RoundEvidence | null = null;
   /** The visit as a session: kept when the student leaves, summed up for the summary screen (ft_0_10 reward signals). */
   private keeper!: SessionKeeper;
-  /** The questions found with no wrong key in a row, this visit: the next pays `streakXp` of it plus one (ft_1_10.AC14). */
-  private streak = 0;
   /** The XP the question just found paid, written by the stars until the next question; 0 with none. */
   private earned = 0;
-  private pay!: XpPay;
+  private pay!: ExercisePay;
   private leaving = false;
   /** The questions asked and how they were found, for the player's practice record (ft_1_51 rule 1). */
   private readonly asked = new ItemTally();
@@ -179,7 +177,7 @@ export class EarTrainerScene extends PixelScene {
   override create(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
-    this.pay = this.streakPay();
+    this.pay = this.exercisePay(() => this.asked.waited(keyClock()));
     this.book = null;
     this.drill = null;
     void this.readBook();
@@ -406,8 +404,9 @@ export class EarTrainerScene extends PixelScene {
     // a growing session: the notes in the set of those picked, `3/5` (AC16)
     if (this.session?.grow.on) {
       const note = this.label(0, LEVEL_Y, `${activeCount(this.session, this.good)}/${this.session.notes.length}`, C.white);
-      note.setPosition(this.titleX(MARGIN), LEVEL_Y + 12);
+      note.setPosition(this.titleX(MARGIN), LEVEL_Y + 25);
     }
+    this.drawPot(this.drill ? null : earWorth(this.session ? sessionQuestions(this.session, 1e9) : rowQuestions(this.row)), LEVEL_Y + 11);
     this.inkWriting = false;
     // a wrong octave as a chip of marks, big on paper under the stars (d312)
     this.missShown = this.wrongOctave ? missMark(this.wrongOctave, contextOf(this).profiles.noteNaming) : null;
@@ -595,6 +594,9 @@ export class EarTrainerScene extends PixelScene {
     if (result.verdict === 'done') {
       this.evidence?.keep();
       this.doneAtMs = keyClock();
+      // the player's XP, by what the student has shown of this note or interval; fractions wait in the buffer and `earned` is
+      // the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8). Paid before the answer's time is taken out of the tally
+      this.earned = this.pay(earItem(this.notes), earAnswer(this.notes, result.question.misses));
       this.asked.right(this.doneAtMs);
       // a drill's question leaves it when found with no wrong key, else it comes back a few questions later; an empty drill ends
       const drilled = this.drill !== null;
@@ -606,11 +608,6 @@ export class EarTrainerScene extends PixelScene {
       const before = this.level;
       const { profiles } = contextOf(this);
       void this.watchSave(`profile:${profiles.profile.id}`, profiles.addEarPoints(pointsForMisses(result.question.misses)));
-      // the player's XP: a question found with no wrong key pays by its place in a run of such questions, one with wrong keys
-      // 1 XP halved for each; fractions wait in the buffer and `earned` is the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8)
-      const paid = earQuestionXp(this.streak, result.question.misses);
-      this.streak = paid.streak;
-      this.earned = this.pay(paid.xp, earItem(this.notes));
       this.keeper.session.right(this.earned);
       if (result.question.misses === 0) this.good += 1;
       if (this.session && quizApplies(this.session, this.notes)) this.quiz = 'open';

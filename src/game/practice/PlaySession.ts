@@ -698,6 +698,7 @@ export class PlaySession {
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
     if (this.colourLook) this.view.setColourLook(this.colourLook);
+    if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
@@ -729,6 +730,13 @@ export class PlaySession {
   private spots: Parameters<PlaySession['setSpots']>[0] = [];
   private unevenBars: readonly number[] = [];
   private wrongKeyBars: readonly number[] = [];
+
+  /** The teacher's hat at the cursor (ft_1_26.AC13), kept for every staff drawn again. */
+  setTeacherPlays(on: boolean): void {
+    this.teacherPlays = on;
+    this.view?.setTeacherPlays(on);
+  }
+  private teacherPlays = false;
 
   /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
   setColourLook(look: ColourLook | null): void {

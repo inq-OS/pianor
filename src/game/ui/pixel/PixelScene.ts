@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -17,11 +17,12 @@ import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
 import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
-import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
+import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
+import { MARK } from '../../../core/text/marks';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
@@ -130,6 +131,8 @@ export interface ToolbarItem {
   shortcut?: string;
   /** The screen's main action (Play again, Done): it stands at the right end of the strip, in the same place on every screen (ft_1_20, d282). */
   main?: boolean;
+  /** Stands in the strip with a little room on both sides, so it is not pressed for its neighbour (the teacher's hat, ft_1_26.AC13). */
+  apart?: boolean;
   /** A worn option (note names, fingers): picked in the bubble it switches and leaves the bubble open, and while on it stands lit beside More. */
   worn?: boolean;
   /** A bubble option's preview (d286): drawn while the pointer rests on it, taken away when it leaves or the bubble closes. */
@@ -192,6 +195,8 @@ const AUTO_BESIDE = 6;
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
 /** A book page's turned-up corner (the pager, ft_1_12 rule 1) takes a press this many cells on a side, its corner on the page's. */
 const FOLD = { size: 17 } as const;
+/** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
+const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
 
@@ -1682,16 +1687,27 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.linePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */
-  protected streakPay(): XpPay {
+  /** How an exercise pays an answer (`ProfileService.exercisePay`), each save followed by the lost-save sign; `answerMs` tells how long it took. */
+  protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
-    return profiles.streakPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a scale or triad round pays when it ends (`ProfileService.runPay`), each save followed by the lost-save sign. */
-  protected runPay(): RunPay {
-    const { profiles } = contextOf(this);
-    return profiles.runPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  /** The step's pot as drawn, for tests; null while a screen shows none. */
+  protected potShown: ExercisePot | null = null;
+
+  /**
+   * What an exercise's step has paid of the XP it holds (ft_0_10.AC15), at the top left: the numbers, a tick once all of it
+   * is the student's, and under them a gold bar that fills and never empties. So they see why the pay gets less, and that another
+   * step still holds more. No worth (a drill, which draws from many steps): nothing drawn. TODO(painter) in ft_0_10.
+   */
+  protected drawPot(worth: ExerciseWorth | null, y: number = POT.y): void {
+    this.potShown = worth && contextOf(this).profiles.exercisePot(worth);
+    if (!this.potShown) return;
+    const { paid, full } = this.potShown;
+    const left = this.titleX(POT.x);
+    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
   }
 
   /** The strip's rows on this screen (none without a strip). */
@@ -1839,6 +1855,11 @@ export abstract class PixelScene extends Phaser.Scene {
     this.toolbarButtons = { ...this.toolbarButtons, back, settings };
   }
 
+  /** Whether the strip may draw nine narrower cells (`PIN_DENSE`) in place of eight. */
+  protected get stripMayNarrow(): boolean {
+    return false;
+  }
+
   /**
    * The strip along the foot (ft_1_20, d282), `top` rows below the main area's top: the pinned actions left to right, More
    * (when the screen has a bubble) after them, the worn options that are on as small lit pictures after More, and the main
@@ -1865,7 +1886,14 @@ export abstract class PixelScene extends Phaser.Scene {
     const plan = (withMore: boolean) => {
       const list = withMore ? [...actions.filter((a) => !a.main), moreItem, ...actions.filter((a) => a.main)] : actions;
       const main = list.findIndex((a) => a.main);
-      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), width, ...(main >= 0 ? { main } : {}) }) };
+      const apart = list.findIndex((a) => a.apart);
+      const at = { width, ...(main >= 0 ? { main } : {}), ...(apart >= 0 ? { apart } : {}) };
+      // one action more than the strip's cells: a screen that asks for it gets narrower ones, so none is pushed into the bubble
+      if (this.stripMayNarrow && list.length === PIN_DENSE.columns) {
+        const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
+        return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
+      }
+      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), ...at }) };
     };
     let { list, flow } = plan(bubble);
     if (!bubble && flow.toBubble.length > 0) {

@@ -40,21 +40,6 @@ export function branchDemand(branches: readonly Ladder[], item: string): { reado
 }
 
 /**
- * What the gap rule weighs a note by (ft_0_10.AC12): the level it needs on its branch and how far the student is. A note
- * above the student counts its own branch only; a note already read counts every level reached after it in teaching order,
- * so an easy note pays less the more the student reads, on whatever branch.
- */
-export function readingGap(branches: readonly Ladder[], levels: Readonly<Record<string, number>>, item: string): { readonly student: number; readonly demand: number } | null {
-  const at = branchDemand(branches, item);
-  if (!at) return null;
-  const student = levels[at.ladder] ?? 0;
-  if (student < at.level) return { student, demand: at.level };
-  const order = readingBranches(branches);
-  const later = order.slice(order.findIndex((l) => l.id === at.ladder) + 1);
-  return { student: student + later.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0), demand: at.level };
-}
-
-/**
  * Where a demand lies on the branches taken as one line in teaching order: the furthest branch it asks for, its level there
  * and that level's place on the line (0 levels before the first); null for a passage that reads nothing.
  */

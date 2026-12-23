@@ -43,9 +43,10 @@ const pathSchema = z.object({
 
 /**
  * A scene (ft_1_19, d112): a place on the island where characters are met, opened from the map once it is built and not
- * `closed` (d113). Its id names its picture and its texts.
+ * `closed` (d113). Its id names its picture and its texts. A scene `within` another is a part of that place (the docks'
+ * hut): the map does not draw it, its characters are the place's, and the way to it is through the place's picture.
  */
-const sceneSchema = z.object({ id: z.string().min(1), x: z.number(), y: z.number(), closed: z.boolean().optional(), note: z.string().optional() });
+const sceneSchema = z.object({ id: z.string().min(1), x: z.number(), y: z.number(), closed: z.boolean().optional(), within: z.string().min(1).optional(), note: z.string().optional() });
 
 export const worldSchema = z.object({
   schemaVersion: z.literal(1),

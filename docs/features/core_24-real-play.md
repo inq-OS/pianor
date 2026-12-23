@@ -3,7 +3,7 @@ id: "core_24"
 title: "Guessed numbers held against real play"
 scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; and the simulated learners fitted to the same backup"
 effort: "medium"
-status: "slice 1 built: the register with 20 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); slice 5 built: the report reads them; no real backup or recording read yet"
+status: "slice 1 built: the register with 21 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); slice 5 built: the report reads them; no real backup or recording read yet"
 completeness: 90
 depends_on: ["core_22", "ft_1_32", "ft_1_71"]
 ---
@@ -59,6 +59,7 @@ little nor too much), so nothing waits on a tool then.
 | 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
 | 4 | The round log of rule 6, and the time a passage and an exchange took | built |
 | 5 | Read from it: how many rounds count, by quest and step (`rounds.counted`), a looped note after its loop (`learn.loop`), what the placing round found after its day (`placing.held`), and the pay of quests, passages and exchanges beside the trainers' (`xp.trainers`) | built |
+| 6 | The time of what the student knows against the time that counts as quick in an exercise (`xp.quick`, ft_0_10) | built |
 
 ## Acceptance criteria
 

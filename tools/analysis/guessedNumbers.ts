@@ -32,7 +32,7 @@ import { legacyPieceXp } from '../../src/core/progression/legacyPieceXp';
 import { barRuns } from '../../src/core/progression/playRuns';
 import { SESSION_GAP_MS } from '../../src/core/progression/practiceTime';
 import { levelForXp } from '../../src/core/progression/xp';
-import { STREAK_REWARD } from '../../src/core/progression/trainerReward';
+import { EXERCISE_PAY, exerciseHistory, QUICK_MS } from '../../src/core/progression/exercisePay';
 import { loadRecallConfig } from '../../src/core/recall/recall';
 import { rightShare } from '../../src/core/sight/log';
 import type { Stars } from '../../src/core/scoring/stars';
@@ -40,7 +40,7 @@ import { parseSightRules } from '../../src/core/sight/rules';
 import { SUGGEST_RULES, type Suggested } from '../../src/core/suggest';
 import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
-import { emptyRecord } from '../../src/core/trainer/practiceRecord';
+import { emptyRecord, kindOf } from '../../src/core/trainer/practiceRecord';
 import { TRANSPOSE_RULES } from '../../src/core/transpose/judge';
 import { loadLadders } from '../piece/ladders';
 import { pieceChart } from './labelledSet';
@@ -304,12 +304,27 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   },
   {
     id: 'xp.trainers', doc: 'ft_0_10', by: 'middle', unit: 'times', least: 10,
-    today: () => `STREAK_REWARD: up to ${STREAK_REWARD.max} XP an answer`,
-    measures: "a trainer's, quest's or exchange's XP a minute over a day, in times of the XP a minute of practising pieces", meant: () => [0.5, 1.25],
-    under: 'it pays too little to be worth it: raise its pay', over: 'it pays better than pieces: lower its pay (STREAK_REWARD.max for the trainers, SHAPE_REWARD.perScore for scales)',
+    today: () => `EXERCISE_PAY: a note holds ${EXERCISE_PAY.full} XP`,
+    measures: "a trainer's, quest's or exchange's XP a minute over a day it paid on, in times of the XP a minute of practising pieces", meant: () => [0.5, 1.25],
+    under: 'it pays too little to be worth it: raise its pay', over: 'it pays better than pieces: lower its pay (EXERCISE_PAY.full for the trainers, SHAPE_REWARD.perScore for scales)',
     read: (play) => {
       const pay = practicePay(play);
-      return pay === null ? new Map() : new Map([...paidDays(play)].map(([kind, days]) => [kind, days.map((d) => ({ ...d, value: d.value / pay }))]));
+      return pay === null ? new Map() : new Map([...paidDays(play)].map(([kind, days]) => [kind, days.filter((d) => d.value > 0).map((d) => ({ ...d, value: d.value / pay }))]));
+    },
+  },
+  {
+    id: 'xp.quick', doc: 'ft_0_10', by: 'middle', unit: 'times', least: 20,
+    today: () => `QUICK_MS: ${Object.entries(QUICK_MS).map(([kind, ms]) => `${kind} ${ms} ms`).join(', ')}`,
+    measures: 'the answer time of what has been right first on three later days in a row, in times of the time that counts as quick', meant: () => [0.4, 1],
+    under: 'one who half knows it is quick too: lower QUICK_MS', over: 'one who knows it is not quick enough to be paid at once: raise QUICK_MS',
+    read: ({ knowledge, today }) => {
+      const record = knowledge.record ?? emptyRecord();
+      const times = Object.entries(record.items).flatMap(([item, { times }]) => {
+        const kind = item.startsWith('ear:up') || item.startsWith('ear:down') ? 'earTwo' : kindOf(item);
+        if (!(kind in QUICK_MS) || exerciseHistory(record, item, shiftDay(today, 1)).daysRight < EXERCISE_PAY.days) return [];
+        return times.map(([on, ms]) => ({ kind, on, value: ms / QUICK_MS[kind as keyof typeof QUICK_MS] }));
+      });
+      return parted(times, (t) => t.kind, ({ on, value }) => ({ on, value }));
     },
   },
   {
