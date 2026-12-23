@@ -11,6 +11,7 @@ import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
 import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
 import { anchor, bunting, creels, flying, gull, net, oars, rack, ring, rock, sailing, shallows, sign, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
+import { vane } from './plazaVane.ts';
 import { paintShoreTree } from './shoreTree.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
@@ -260,6 +261,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   const perch = seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14])));
   gull(put, perch[0], perch[1]);
   bunting(put);
+  vane(put, 292, 327);
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
