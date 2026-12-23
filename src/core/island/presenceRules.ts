@@ -10,7 +10,8 @@ import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
 import { Random } from '../random';
-import { drawScene } from './haunts';
+import { onOuting, PLAIN_OUTING } from './habits';
+import { sceneAt } from './haunts';
 import type { Presence, PresenceInput, Whereabouts } from './presence';
 import { toldSince } from '../dialogue/recall';
 import { teacherDays } from './teacher';
@@ -139,12 +140,12 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
 }
 
 /**
- * Presence today (contract A.9). A character turns up in one of its open scenes, drawn per day by what it likes; until scenes are data
+ * Presence now (contract A.9). A character turns up in one of its open scenes, drawn for the outing by what it likes then; until scenes are data
  * its place is named after the scene. Every character is `present` (arriving and leaving come with the walkers).
  * Kiur's heads-ups name who is in which scene and the teacher's boat. AX-3 provisional.
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
-  const n = dayNumber(input.day);
+  const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING;
   const characters: Record<CharacterId, { where: Whereabouts; phase: 'arriving' | 'present' | 'leaving' }> = {};
   for (const def of input.characters) {
     let where: Whereabouts = { at: 'away' };
@@ -152,7 +153,7 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const cast = castSettingOf(input.curriculum, def.id, rules);
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
     // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
-    const scene = drawScene(Random.derive('presence-scene', def.id, n), def, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
+    const scene = sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
     if (scene !== undefined && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id])
       && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)) {
       where = { at: 'scene', scene, place: scene };

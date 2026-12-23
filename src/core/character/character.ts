@@ -8,6 +8,7 @@ import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
   type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { habitSchema, type Habit } from '../island/habits';
 import { likesSchema, type Likes } from '../island/haunts';
 
 export type CharacterKind = 'spirit' | 'visitor' | 'ghost' | 'teacher';
@@ -49,6 +50,8 @@ export interface CharacterDef {
   readonly scenes?: readonly SceneId[];
   /** The kinds of place that draw it, each with how much more than one not named (d376). */
   readonly likes?: Likes;
+  /** What draws it elsewhere at an hour, in a wind or once the student has played enough for it (ft_1_25.AC8, AC9); the later the stronger. */
+  readonly habits?: readonly Habit[];
   /** Where it stands in a scene, by the scene's place id; absent the scene's last place (`characterPlace`). */
   readonly places?: Readonly<Record<SceneId, PlaceId>>;
 }
@@ -79,6 +82,7 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   voice: z.exactOptional(idSchema),
   scenes: z.exactOptional(z.array(idSchema)),
   likes: z.exactOptional(likesSchema),
+  habits: z.exactOptional(z.array(habitSchema).min(1)),
   places: z.exactOptional(z.record(idSchema, idSchema)),
 });
 

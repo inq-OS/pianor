@@ -110,11 +110,11 @@ import { polygon, pt } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
-import { remindedOn, roomVisit } from './room/kiurDay';
+import { remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
 import { charactersAvailable } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
-import { castHere } from './visit/castHere';
+import { castHere, startOuting } from './visit/castHere';
 import { airOf } from './ui/pixel/windField';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
 import kiurRulesJson from '../../content/world/kiur.json';
@@ -310,7 +310,7 @@ export class ProfileDashboardScene extends PixelScene {
   /** Waits for the teacher's time today when she is not here yet (ft_1_26.AC9). */
   private teacherTimer: Phaser.Time.TimerEvent | null = null;
   /** This visit as Kiur counts it (ft_1_27.AC3): the game opening or a later visit, the visits before it, reminded today. */
-  private moment: ReturnType<typeof roomVisit> = { occasion: 'open', visit: 0, remindedToday: false };
+  private moment: ReturnType<typeof roomVisit> = { occasion: 'open', visit: 0, remindedToday: false, toldHere: {} };
   /** What Kiur and the teacher say on this visit (ft_1_27.AC2, AC3), and the layer it draws on; null when nothing is said. */
   private talk: RoomTalkView | null = null;
   private talkLayer: Phaser.GameObjects.Container | null = null;
@@ -569,6 +569,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.teacherTimer = null;
     this.clockTick = null;
     this.moment = roomVisit(context.profiles.profile.id, this.day);
+    startOuting();
     void this.readWorld(this.worldVisit);
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
@@ -1034,14 +1035,15 @@ export class ProfileDashboardScene extends PixelScene {
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
-    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true } : this.moment;
+    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined } : this.moment;
     const talk = roomTalk({
-      ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
+      here: cast?.characters, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
-      helper: this.helperNote(player, curriculum), here: cast?.characters,
+      helper: this.helperNote(player, curriculum),
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
+    toldOfOn(player, this.day, talk.tellsOf);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
