@@ -74,7 +74,7 @@ A stage puts a new measured demand on every piece; a side quest trains one skill
 - **ft_1_68.AC1** A side quest shows only on a piece it fits, beside its stage, and is never the lit next gate (slice 1).
 - **ft_1_68.AC2** The First sight quest opens First sight on the piece's own focus and is won by the set number of counted passages at or above the player's median (slice 1).
 - **ft_1_68.AC3** Touch asks marked notes their touch and leaves unmarked notes unjudged under "as marked"; "every note portato" asks it of every note; the slur's last note is not judged (slice 2).
-- **ft_1_68.AC4** A Touch run counts at 90% of asked notes in band with every key right first time; a pause counts as out (slice 2).
+- **ft_1_68.AC4** A Touch run counts at 90% of asked notes in band with every key right first time; a pause counts as out; a chunk offered as help is left once it counts or after `touchHelpAfter` tries in a row (slice 2).
 - **ft_1_68.AC5** An Ear round plays four bars with exactly one note changed while the staff stands as written; it counts only when the first bar pressed is the slip's, and ends once that bar was played with every key right (slice 3).
 - **ft_1_68.AC6** Three counted rounds in a row clear a step, a round not counted starts the row again and takes no step away, a step the piece cannot serve is left out, and the last step wins the quest, its fox on the map and the card (slice 3).
 - **ft_1_68.AC7** A Mend round sounds four bars whole while its missing notes stand as empty places that say nothing of their height; only a note with one right answer may be missing; a key counts once the first gap was heard, and the right one writes the note back (slice 6).

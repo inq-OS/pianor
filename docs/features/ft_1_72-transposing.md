@@ -50,7 +50,7 @@ Some keys of a tune are out of reach, and the student moves the tune to where al
 - **ft_1_72.AC4** A round asks one note, one bar, all but the first note, or every note, as its step says, never one that is only held on by a tie; with both hands the left moves along and only the melody is held within reach (slice 1).
 - **ft_1_72.AC5** Both lines stand on one page of eight bars; the same tunes, step and seed give the same round, and no round where no tune serves the step (slice 1).
 - **ft_1_72.AC6** A wrong key is named by what the move missed, and a round counts by the share of asked notes right at the first key (slice 1).
-- **ft_1_72.AC7** From the menu a student opens the trainer on the stand, plays a round of step 1 to its end, and sees it counted (slice 2).
+- **ft_1_72.AC7** From the menu a student opens the trainer on the stand, plays a round of step 1 to its end, and sees it counted; picking the step already open keeps the round begun (slice 2).
 - **ft_1_72.AC8** A right key writes its note at its own place on the moved line; a wrong one writes nothing there and shows its symbol (slice 2).
 - **ft_1_72.AC9** Any key that brings the whole tune within reach is taken as the start, and the line is judged from there (slice 3).
 - **ft_1_72.AC10** The transposing trainer stands among the stand's exercises unless the teacher switched it off for the player (slice 2).
