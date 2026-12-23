@@ -291,23 +291,37 @@ const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
   { at: [[228, 208], [272, 204], [352, 206], [377, 230], [381, 256], [382, 314], [240, 319], [240, 280], [228, 262]], tone: 0.4, run: [0.3, 1] },
   // the cliff at the pier's end: its worn top, the broad face that catches the light and spreads out over the deck, and past a slanting ridge its shade
   { at: [[227, 207], [233, 199], [246, 201], [258, 196], [272, 202], [284, 212], [268, 215], [254, 211], [240, 214], [228, 214]], tone: 0.84, run: [1, 0.1] },
-  { at: [[221, 209], [240, 212], [266, 213], [260, 232], [250, 246], [252, 258], [239, 266], [222, 263], [224, 254], [215, 247], [221, 236], [217, 226], [224, 219]], tone: 0.55, run: [0.08, 1] },
-  { at: [[264, 212], [284, 213], [288, 252], [270, 257], [252, 258], [250, 246], [259, 233]], tone: 0.42, run: [-0.3, 1] },
+  { at: [[221, 209], [240, 212], [266, 213], [260, 232], [250, 246], [252, 258], [239, 266], [222, 263], [224, 254], [215, 247], [221, 236], [217, 226], [224, 219]], tone: 0.6, run: [0.08, 1] },
+  { at: [[264, 212], [284, 213], [288, 252], [270, 257], [252, 258], [250, 246], [259, 233]], tone: 0.3, run: [-0.3, 1] },
   // the block the stairs were cut round: its top, and its front in the shade
   { at: [[222, 260], [238, 254], [256, 254], [253, 264], [240, 269], [229, 267]], tone: 0.8, run: [1, 0.2] },
-  { at: [[229, 266], [240, 268], [254, 263], [246, 279], [240, 292], [234, 281]], tone: 0.4, run: [0.2, 1] },
+  { at: [[229, 266], [240, 268], [254, 263], [246, 279], [240, 292], [234, 281]], tone: 0.24, run: [0.2, 1] },
   // the boulder's right shoulder, the shade side
-  { at: [[338, 232], [352, 204], [366, 214], [377, 230], [381, 256], [366, 250], [352, 242]], tone: 0.5, run: [0.7, 0.8] },
-  { at: [[352, 242], [366, 250], [381, 256], [383, 290], [379, 314], [346, 320], [357, 283]], tone: 0.24, run: [0.25, 1] },
+  { at: [[338, 232], [352, 204], [366, 214], [377, 230], [381, 256], [366, 250], [352, 242]], tone: 0.4, run: [0.7, 0.8] },
+  { at: [[352, 242], [366, 250], [381, 256], [383, 290], [379, 314], [346, 320], [357, 283]], tone: 0.13, run: [0.25, 1] },
   { at: [[330, 226], [344, 207], [354, 202], [367, 214], [354, 226], [338, 240]], tone: 0.82, run: [1, -0.4] },
   { at: [[262, 236], [290, 238], [300, 256], [262, 256]], tone: 0.56, run: [0.4, 1] },
   // the front in few big planes: a pale shelf at her feet, a lit face to the left, one that turns away to the right, and the undercut foot
   { at: [[318, 262], [336, 240], [353, 241], [357, 283], [340, 270]], tone: 0.7, run: [0.5, 0.9] },
-  { at: [[298, 268], [320, 260], [342, 268], [357, 283], [346, 320], [306, 320], [297, 292]], tone: 0.46, run: [0.35, 1] },
-  { at: [[242, 283], [262, 262], [284, 256], [300, 270], [297, 293], [274, 303], [256, 297]], tone: 0.64, run: [0.5, 1] },
+  { at: [[298, 268], [320, 260], [342, 268], [357, 283], [346, 320], [306, 320], [297, 292]], tone: 0.36, run: [0.35, 1] },
+  { at: [[242, 283], [262, 262], [284, 256], [300, 270], [297, 293], [274, 303], [256, 297]], tone: 0.68, run: [0.5, 1] },
   { at: [[250, 270], [262, 252], [276, 248], [292, 246], [308, 253], [322, 262], [300, 271], [284, 262], [264, 265]], tone: 0.86, run: [1, -0.3] },
-  { at: [[238, 320], [242, 282], [256, 296], [274, 302], [297, 292], [310, 320]], tone: 0.32, run: [0.2, 1] },
+  { at: [[238, 320], [242, 282], [256, 296], [274, 302], [297, 292], [310, 320]], tone: 0.18, run: [0.2, 1] },
 ];
+/**
+ * How the rock is split (MI2's cliffs): long slivers down each slab, no two of one width, lit on the side of the sun and dark
+ * on the other, with a deep crack between them that opens and closes, and each broken across here and there with a lit lip
+ * under the break. Returns what the place is lighter or darker than its slab.
+ */
+export function split(x: number, y: number, [ax, ay]: Point, slab: number, tone: number): number {
+  const len = Math.hypot(ax, ay), down = (x * ax + y * ay) / len, side = (x * ay - y * ax) / len + 7 * (noise2(down / 15, slab, 71) - 0.5) + 2 * (noise2(down / 4, slab, 72) - 0.5);
+  const c = side / 14 + 1.5 * noise2(side / 15, slab, 73), id = Math.floor(c), f = c - id, own = 0.16 * (hash2(id, slab, 74) - 0.5);
+  if (f < 0.13 && noise2(down / 8, id + slab * 9, 75) > 0.36) return 0.06 - tone;
+  const across = down / 19 + hash2(id, slab, 76) + 0.04 * (side - 12 * id), g = across - Math.floor(across), broken = noise2(id * 3.1, Math.floor(across) + slab, 77) > 0.42;
+  if (broken && g < 0.09) return 0.1 - tone;
+  if (broken && g < 0.22) return own + 0.2;
+  return own + (f < 0.46 ? 0.12 : f > 0.76 ? -0.2 : -0.03);
+}
 function boulder(b: Block): void {
   const worn = (x: number, y: number): Point => [x + 0.5 + 3.4 * (noise2(x / 9, y / 9, 81) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 82) - 0.5), y + 0.5 + 3.4 * (noise2(x / 9, y / 9, 83) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 84) - 0.5)];
   const part = ++b.parts;
@@ -320,9 +334,7 @@ function boulder(b: Block): void {
     if (s < 0) continue;
     const { at, tone, run: [ax, ay] } = SLABS[s]!, len = Math.hypot(ax, ay), go = (x * ax + y * ay) / len / 11, over = (y * ax - x * ay) / len / 2, sides = at.map((q, k) => off(px, py, q, at[(k + 1) % at.length]!)), edge = Math.min(...sides), k = sides.indexOf(edge), [qa, qb] = [at[k]!, at[(k + 1) % at.length]!], level = Math.abs(qb[0] - qa[0]) > Math.abs(qb[1] - qa[1]);
     let t = tone + 0.24 * (fbm(go + s * 9, over, 2, 85) - 0.5) + 0.14 * (fbm(x / 20, y / 20, 2, 86) - 0.5);
-    // ledges broken out of the slab, a lit lip along its upper edges
-    const step = fbm(x / 13 + s * 3, y / 7, 2, 87);
-    if (Math.abs(step - 0.5) < 0.012 && tone < 0.8) t -= 0.24; else if (step > 0.5 && step < 0.56 && tone < 0.8) t += 0.14;
+    if (tone < 0.8) t += split(x, y, SLABS[s]!.run, s, tone);
     // one stone, no paving: where two slabs meet the tone turns, here a pale worn lip, there for a while a dark crack
     const meet = noise2(x / 13, y / 13, 88);
     if (s && edge < 0.9 && meet > 0.56) t = 0.1; else if (s && level && edge < 1.7 && meet < 0.5) t += tone > 0.45 ? 0.22 : 0.16;

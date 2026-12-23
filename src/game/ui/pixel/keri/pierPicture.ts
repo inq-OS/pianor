@@ -13,7 +13,7 @@ import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { buildPier, DRUM_K, EYE, HORIZON, HOUSES, MADE, openArch, pierView, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
-import { paintStatue } from './pierStatue.ts';
+import { paintStatue, split } from './pierStatue.ts';
 import { bollardTone, copingTone, deckTone, floorTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 import { roofAlong, shoreOf, type Flat } from './plazaBuild.ts';
 import { brickTone, drumTone } from './plazaTower.ts';
@@ -77,9 +77,13 @@ export function paintPier(world: World, phase: SkyPhase = 'day'): Bitmap {
   gear(put);
   paintStatue(put);
   joined(pic);
-  if (phase === 'day') grain(pic, W, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.24 });
-  grain(pic, W, [F.crag, F.far, F.bush, F.shingle, { run: F.tan, dash: 2 }], { seed: 9, strength: 0.1 });
-  grain(pic, W, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }, { run: F.lime, dash: 2 }], { seed: 10, strength: 0.05 });
+  skerries(put);
+  if (phase === 'day') grain(pic, W, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  // her face, throat and hands stay smooth, she is polished where the masons took most care
+  const smooth = (i: number): boolean => { const x = i % W, y = Math.floor(i / W); return y < 240 && x > 250 && x < 362 && (y < 118 || (x > 268 && x < 344 && hash2(x, y, 98) > 0.35)); };
+  grain(pic, W, [F.crag], { seed: 9, strength: 0.2, keep: smooth });
+  grain(pic, W, [F.far, F.bush, F.shingle, { run: F.tan, dash: 2 }], { seed: 9, strength: 0.27 });
+  grain(pic, W, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }, { run: F.lime, dash: 2 }], { seed: 10, strength: 0.16 });
   return { width: W, height: H, pixels: pic };
 }
 
@@ -99,13 +103,15 @@ function closed(stage: Stage): void {
 function paintSky(put: Put): void {
   for (let y = 0; y <= HORIZON; y++) for (let x = 0; x < W; x++) {
     const row = y >> 1;
-    put(x, y, of(F.sky, clamp01(0.42 + 0.54 * (y / HORIZON) + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
+    put(x, y, of(F.sky, clamp01(0.16 + 0.8 * (y / HORIZON) ** 1.15 + 0.12 * (noise2(x / 90 + row * 0.13, row / 3.5, 76) - 0.5))));
   }
 }
 /** The clouds, back to front, their heads to the right: the wind's way. */
 const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
   { at: [380, 40], spec: { length: 84, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  { at: [6, 16], spec: { length: 70, girth: 4, belly: 0.4, neck: 0.8, taper: 0.8, bend: 1, wave: 2, phase: 0.6 } },
+  { at: [-30, 46], spec: { length: 190, girth: 9, belly: 0.55, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 0.5 } },
+  { at: [120, 58], spec: { length: 118, girth: 6, belly: 0.5, neck: 1, taper: 0.7, bend: 0, wave: 1, phase: 0.1 } },
+  { at: [6, 12], spec: { length: 70, girth: 4, belly: 0.4, neck: 0.8, taper: 0.8, bend: 1, wave: 2, phase: 0.6 } },
   { at: [58, 24], spec: { length: 92, girth: 14, belly: 0.75, neck: 0.9, taper: 1, bend: 5, wave: 1, phase: 0.2, head: { size: 14, turns: 1.25 } } },
 ];
 function clouds(put: Put): void {
@@ -115,10 +121,32 @@ function clouds(put: Put): void {
 /** The rocks that stand in the water, back to front: a column, the row of the foot, half the width, the height. In small groups, all leaning one way. */
 const ROCKS: readonly (readonly [number, number, number, number])[] = [
   [494, 209, 8, 7], [531, 210, 13, 13], [517, 219, 13, 11], [547, 214, 5, 4], [588, 224, 15, 12], [606, 226, 6, 5], [634, 217, 8, 8],
-  [64, 316, 11, 14], [100, 332, 26, 34], [131, 334, 9, 8],
+  [96, 300, 9, 9], [124, 306, 14, 17],
 ];
 function rocks(put: Put): void {
   for (const [i, [x, foot, wide, high]] of ROCKS.entries()) leanRock((px, y, c) => put(2 * x - px, y, c), F.crag, { x, foot, wide, high, lean: -0.55, seed: 41 + i * 7, foam: of(F.sea, 0.9) });
+}
+
+/** The skerries right under the viewer, split like the boulder and nearly black against the light water: they close the picture at its lower corners. Each is its planes, back to front: the corners, the tone, the way the rock is split. */
+const NEAR: readonly { at: readonly Flat[]; tone: number; run: Flat }[] = [
+  { at: [[-2, 318], [9, 309], [27, 298], [35, 309], [44, 311], [52, 330], [61, 338], [70, 362], [-2, 362]], tone: 0.1, run: [0.35, 1] },
+  { at: [[-2, 318], [9, 309], [27, 298], [29, 310], [21, 328], [10, 362], [-2, 362]], tone: 0.24, run: [-0.2, 1] },
+  { at: [[66, 362], [72, 343], [87, 330], [93, 341], [103, 343], [116, 362]], tone: 0.09, run: [0.4, 1] },
+  { at: [[66, 362], [72, 343], [87, 330], [89, 342], [82, 362]], tone: 0.22, run: [-0.1, 1] },
+  { at: [[560, 362], [570, 351], [588, 344], [598, 350], [604, 330], [613, 333], [627, 314], [633, 322], [642, 319], [642, 362]], tone: 0.09, run: [0.3, 1] },
+  { at: [[592, 362], [604, 330], [613, 333], [627, 314], [628, 327], [618, 344], [612, 362]], tone: 0.24, run: [-0.2, 1] },
+  { at: [[560, 362], [570, 351], [588, 344], [586, 352], [576, 362]], tone: 0.22, run: [-0.6, 1] },
+];
+const within = (cut: readonly Flat[], x: number, y: number): boolean => { let is = false; for (let i = 0, j = cut.length - 1; i < cut.length; j = i++) { const [ax, ay] = cut[i]!, [bx, by] = cut[j]!; if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) is = !is; } return is; };
+function skerries(put: Put): void {
+  const at = (x: number, y: number): number => { const px = x + 0.5 + 4 * (noise2(x / 7, y / 7, 801) - 0.5), py = y + 0.5 + 4 * (noise2(x / 7, y / 7, 802) - 0.5); let hit = -1; NEAR.forEach((q, k) => { if (within(q.at, px, py)) hit = k; }); return hit; };
+  for (let y = 295; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = at(x, y);
+    // the sea breaks along their sides
+    if (k < 0) { if ([1, 2, 3].some((d) => at(x - d, y) >= 0 || at(x + d, y) >= 0) && noise2(x / 3, y / 4, 803) > 0.6) put(x, y, of(F.sea, 0.94)); continue; }
+    const { tone, run } = NEAR[k]!, top = at(x, y - 2) < 0;
+    put(x, y, of(F.crag, clamp01(Math.round((top ? tone + 0.3 : tone + 0.8 * split(x, y, run, 40 + k, tone)) * 9) / 9)));
+  }
 }
 
 /** The boulder behind her and beside the pier's end, still raw: on land, so with no foam. */
@@ -198,9 +226,11 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (Water | un
     const near = (y - 190) / 170, k = F.sea.indexOf(pic[y * W + x]!);
     if (k < 0) continue;
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
-    const dx = g.p[0] - STATUE[0], dz = g.p[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 9, Math.floor(out * 1.1), 760);
-    const band = (out > 0.5 && out < 0.85 && wave > 0.36) || (out > 1.7 && out < 2 && wave > 0.5) || (out > 3.2 && out < 3.5 && wave > 0.62);
-    if (band) brush.put(x, y, of(F.sea, out < 1 ? 0.9 : 0.78));
+    const dx = g.p[0] - STATUE[0], dz = g.p[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
+    // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
+    const turn = out * 0.62 + 2.2 * (noise2(g.p[0] / 3.4, g.p[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g.p[0] / 1.2, g.p[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out < 10 && wave > 0.24 + out * 0.045;
+    if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
+    else if (reach && f < 0.36) brush.put(x, y, of(F.sea, 0.3 + out * 0.02));
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
   }
 }
@@ -247,9 +277,9 @@ function landTone(p: V3, inland: number, n: V3, x: number, y: number, dark: bool
     if (inland > 2 && inland < 2.6 && band > 0.45) return of(F.crag, 0.42 + 0.12 * pebble);
     return of(F.shingle, (dark ? 0.14 : 0.62) + 0.26 * band + (pebble > 0.76 ? 0.16 : pebble < 0.14 ? -0.26 : 0));
   }
-  const drift = fbm(gx / 7, gz / 5, 2, 767), stroke = noise2(x / 6, y / 1.2, 768) - 0.5, light = dot(n, SUN), c = 0.2 + 0.62 * light + 0.5 * (drift - 0.5) + 0.3 * stroke;
+  const drift = fbm(gx / 7, gz / 5, 2, 767), stroke = noise2(x / 6, y / 1.2, 768) - 0.5, light = dot(n, SUN), swell = fbm(gx / 13 + gz / 40, gz / 7, 2, 769) - 0.5, c = 0.12 + 0.62 * light + 0.8 * (drift - 0.5) + 1.5 * swell + 0.3 * stroke;
   if (dark) return of(F.bush, c > 0.5 ? 0.4 : 0.28);
-  return c > 0.78 ? of(F.far, 0.84) : c > 0.62 ? of(F.far, 0.6) : c > 0.46 ? of(F.far, 0.36) : c > 0.32 ? of(F.far, 0.12) : of(F.bush, c > 0.18 ? 0.6 : 0.44);
+  return c > 0.78 ? of(F.far, 0.84) : c > 0.62 ? of(F.far, 0.6) : c > 0.46 ? of(F.far, 0.36) : c > 0.32 ? of(F.far, 0.12) : of(F.bush, c > 0.2 ? 0.66 : c > 0.08 ? 0.52 : 0.4);
 }
 
 function tone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {

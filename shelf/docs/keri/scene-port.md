@@ -18,6 +18,8 @@ The scene round her by day: `paintPier` in `pierPicture.ts` (the paint), `pierSh
 
 - **One rock:** no line runs where the pier meets the boulder. The cliff's foot spreads out over the deck, and the pier's courses run a few steps into it and end as cracks. A dark upright patch on the cliff reads as a door, so its shade starts at a slanting ridge.
 - **Ground is darker than she is:** deck, stairs and platform lie a few tones under her robe, so that the eye goes to her.
+- **Rock as in the 1991 game's cliffs** (atlas `cliff`, rooms 1-058 and 1-059): split into long slivers of unlike width (`split` in `pierStatue.ts`), each lit on the sun's side and dark on the other, with near-black cracks that open and close. Smooth slabs in near tones read as bland.
+- **Closed below by dark rocks** right under the viewer in both lower corners, and long curling pale lines on the water round the platform (rooms 1-051 and 2-028). The meadow has deep green swells beside the pale ones.
 - **Moss and lichen** on the boulder are lone specks, the weed sits only at its foot; patches read as paint laid on.
 - Ours, not the island's: the pier's bend, its three arches, the platform, the wooden steps up to the plaza, the creels and the boat.
 - `TODO(painter)`: the other three hours with the live fire, moving water and clouds as layers, the entry in `tools/art/pictures.ts`, the two close-ups, and the walk boxes in `content/scenes/` once the scene format holds them.
