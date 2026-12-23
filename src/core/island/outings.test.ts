@@ -34,9 +34,10 @@ describe('the outing under way (ft_1_25.AC8)', () => {
     }
     expect(outings.onMap()?.outing).toEqual(at(1));
     expect(outings.onMap()?.outing).toEqual(at(3));
-    // the room left before it was read: nothing new is seen
+    // the room left before it was read: the map settles the outing, and shows it once
     outings.start();
     expect(outings.onMap()?.outing).toEqual(at(3));
-    expect(outings.onMap()?.outing).toEqual(at(3));
+    settle(4);
+    expect(outings.onMap()?.outing).toEqual(at(4));
   });
 });

@@ -13,17 +13,21 @@ export class Outings {
   private started = 0;
   private current: Out | null = null;
   private seen: Out | null = null;
+  /** The student has opened the map since they were in the room: what is settled now they see there. */
+  private out = false;
 
   /** The student is in the room: the next outing is settled by the next read. */
   start(): void {
     this.started += 1;
     this.current = null;
+    this.out = false;
   }
 
   /** The student opens the map: the outing they saw on it the last time, for who walks there now (ft_1_24.AC5); null when none. */
   onMap(): Out | null {
     const last = this.seen;
     this.seen = this.current ?? last;
+    this.out = true;
     return last;
   }
 
@@ -36,7 +40,9 @@ export class Outings {
     return (player, day, settle) => {
       if (this.current?.player === player && this.current.day === day) return this.current.outing;
       const outing = settle();
-      if (began === this.started) this.current = { player, day, outing };
+      if (began !== this.started) return outing;
+      this.current = { player, day, outing };
+      if (this.out) this.seen = this.current;
       return outing;
     };
   }

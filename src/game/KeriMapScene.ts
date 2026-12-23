@@ -147,7 +147,7 @@ export class KeriMapScene extends PixelScene {
   /** Counts the visits, so a read that ends after the map was left changes nothing. */
   private mapVisit = 0;
   /** Who walks over the map on this visit, each way and the time it takes (ft_1_24.AC5). */
-  private walks: { readonly who: string; readonly way: readonly WorldPoint[]; readonly ms: number }[] = [];
+  private walks: { readonly who: string; readonly features: Readonly<Record<string, string>>; readonly way: readonly WorldPoint[]; readonly ms: number }[] = [];
   /** When the walks began (the scene's clock); null before the first is shown. */
   private walkingSince: number | null = null;
   /** Where the walkers are drawn, under the clouds, and the picture's corner in it. */
@@ -163,8 +163,9 @@ export class KeriMapScene extends PixelScene {
     if (visit !== this.mapVisit || !this.sys.isActive()) return;
     this.walkingSince = null;
     this.walks = walks.flatMap(({ who, from, to }) => {
-      const way = mapWay(PLAN, from, to);
-      return way ? [{ who, way, ms: walkMs(wayLength(way)) }] : [];
+      const way = mapWay(PLAN, from, to), actor = ACTORS.get(CHARACTERS.get(who)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === who)?.actor ?? '');
+      // who is no person (the oak spirit) is not seen walking
+      return way && actor?.template ? [{ who, features: actor.template.features, way, ms: walkMs(wayLength(way)) }] : [];
     });
     this.drawWalkers();
   }
@@ -173,10 +174,8 @@ export class KeriMapScene extends PixelScene {
   private drawWalkers(): void {
     const layer = this.walkLayer, hour = this.look?.phase;
     if (!layer || !hour) return;
-    for (const { who, way, ms } of this.walks) {
-      const actor = ACTORS.get(CHARACTERS.get(who)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === who)?.actor ?? '');
-      if (!actor?.template) continue;
-      const looks = mapWalkerFrames(actor.template.features, hour).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(0.5, 1).setVisible(false));
+    for (const { features, way, ms } of this.walks) {
+      const looks = mapWalkerFrames(features, hour).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(Math.floor(art.width / 2) / art.width, 1).setVisible(false));
       layer.under.add(looks);
       this.animators.push((time) => {
         this.walkingSince ??= time;

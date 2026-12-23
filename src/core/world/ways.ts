@@ -7,8 +7,8 @@ import { distance, type WorldPoint } from './world.ts';
 
 export interface Path { readonly points: readonly WorldPoint[] }
 
-/** A point of a path this near another path (metres) meets it, for the paths are traced one by one; a path's end reaches further, over the yard or the grass it ends at. */
-export const JOIN_METRES = 8, END_METRES = 50;
+/** A path's end this near another path (metres) meets it, over the yard or the grass it ends at. */
+export const END_METRES = 50;
 
 /** A place on a path: its segment and how far along it (0 to 1). */
 interface Foot { readonly path: number; readonly segment: number; readonly along: number; readonly at: WorldPoint }
@@ -97,12 +97,13 @@ export function wayBetween(paths: readonly Path[], from: WorldPoint, to: WorldPo
     graph.link(here, there);
   };
   paths.forEach((path, i) => paths.slice(0, i).forEach((other, j) => crossings(path.points, i, other.points, j).forEach(([a, b]) => meet(a, b))));
-  paths.forEach((path, i) => path.points.forEach((p, k) => paths.forEach((other, j) => {
-    const foot = nearestOn(other.points, j, p);
-    const last = k === path.points.length - 1;
-    if (i === j || distance(p, foot.at) > (k === 0 || last ? END_METRES : JOIN_METRES)) return;
-    meet({ path: i, segment: last ? k - 1 : k, along: last ? 1 : 0, at: p }, foot);
-  })));
+  paths.forEach((path, i) => {
+    const ends: Foot[] = [{ path: i, segment: 0, along: 0, at: path.points[0]! }, { path: i, segment: path.points.length - 2, along: 1, at: path.points.at(-1)! }];
+    for (const end of ends) paths.forEach((other, j) => {
+      const foot = nearestOn(other.points, j, end.at);
+      if (i !== j && distance(end.at, foot.at) <= END_METRES) meet(end, foot);
+    });
+  });
   paths.forEach((path, i) => {
     let last = -1;
     path.points.forEach((p, k) => {
