@@ -399,6 +399,15 @@ describe('a written finger far from the best (ft_1_30.AC8)', () => {
     for (const line of ['A G F E | D C D E | E D !5!C2 | C4 |]', 'A G F E | D C D E | E !5!D C2 | C4 |]', '!1!C !1!D E F | G A G F | E D C2 | C4 |]', 'A G F E | D C D E | !3!E !3!D !1!C2 | C4 |]']) expect(severities(line).join(), line).toContain('error');
   });
 
+  it('a part wider than an octave and a half has no hand position to break: a finger other than the position’s is a warning there (ft_1_30.AC8)', () => {
+    const wide = { ...level(7) };
+    const found = (abc: string) => lint(abc, { level: wide }).diagnostics.filter((d) => d.rule === 'fingering' && d.message.includes('finger 5 on E4')).map((d) => d.severity);
+    expect(found('G, C E G | c e c G | c G !5!E D | C4 |]')).toEqual(['warning']);
+    expect(found('C G c G | c G E G | c G !5!E D | C4 |]')).toEqual(['error']);
+    // a finger no hand would take stays an error, however far the hand travels
+    expect(found('G, C E G | c e c G | C !5!E !1!G c | C4 |]')).toEqual(['error']);
+  });
+
   it('judges a part that leaves the level’s position by the hand, not by the C position: the five fingers from D pass, a plainly wrong finger is an error', () => {
     const fingering = (abc: string) => lint(abc, { level: 5 }).diagnostics.filter((d) => d.rule === 'fingering' || d.rule === 'fingering-cost');
     const fromD = fingering('!4!G A G F | E F G2 | !1!D E F2 | E2 !1!C2 |]');
