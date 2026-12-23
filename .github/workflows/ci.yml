@@ -61,7 +61,8 @@ jobs:
           jobs=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"') || exit 1
           for kind in e2e visual; do
             case " $labels " in *" ci:$kind "*) ;; *) continue ;; esac
-            if grep -E "^[a-z_]+ browser / $kind( |\$)" <<< "$jobs" | grep -vE '^(success|skipped) '; then
+            # `browser` alone: the tests never started; `browser / e2e report` is no test
+            if grep -E "^[a-z_]+ browser( / $kind( \(.*)?)?\$" <<< "$jobs" | grep -vE '^(success|skipped) '; then
               echo "::error::The browser tests of ci:$kind did not pass. A failure that is not this change's own (red on main too): say so in the pull request and take the label off."
               exit 1
             fi

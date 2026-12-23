@@ -27,7 +27,7 @@ jobs:
         run: |
           jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"')
           earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100&filter=all" --jq ".jobs[] | select(.run_attempt < $ATTEMPT) | \"\(.conclusion) \(.name)\"")
-          if grep -q '^failure browser / ' <<< "$earlier"; then
+          if grep -qE '^(failure|cancelled|timed_out) browser / ' <<< "$earlier"; then
             echo "the browser tests had their second try"
           elif grep -qx 'success quick checks' <<< "$jobs" && grep -qx 'failure check' <<< "$jobs"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"

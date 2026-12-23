@@ -82,6 +82,9 @@ describe('the CI workflows (d042, d090)', () => {
     expect(gate('success', 'failure', 'echo "other ci:e2e"', e2eRed)).toBe(1);
     expect(gate('success', 'cancelled', 'echo ci:e2e', ['cancelled browser / e2e (2/10)'])).toBe(1);
     expect(gate('success', 'failure', 'echo other', e2eRed)).toBe(0);
+    // they never started, so GitHub lists the calling job alone; the joined report is no test
+    for (const never of ['cancelled browser', 'failure browser']) for (const label of ['ci:e2e', 'ci:visual']) expect(gate('success', 'failure', `echo ${label}`, [never])).toBe(1);
+    expect(gate('success', 'failure', 'echo ci:e2e', ['success browser / e2e (1/10)', 'failure browser / e2e report', 'failure browser / visual'])).toBe(0);
     // each label counts for its own tests
     expect(gate('success', 'failure', 'echo ci:visual', e2eRed)).toBe(0);
     expect(gate('success', 'failure', 'echo ci:e2e', ['success browser / e2e (1/10)', 'failure browser / visual'])).toBe(0);
@@ -104,6 +107,7 @@ describe('the CI workflows (d042, d090)', () => {
     const red = ['success quick checks', 'failure browser / e2e (3/10)', 'failure check'];
     expect(reran(red)).toBe(true);
     expect(reran(red, ['success quick checks', 'failure browser / e2e (4/10)', 'failure check'])).toBe(false);
+    for (const end of ['cancelled', 'timed_out']) expect(reran(red, ['success quick checks', `${end} browser / e2e (3/10)`, 'failure check'])).toBe(false);
     // the first attempt ended at the quick checks: this was the browser tests' first try
     expect(reran(red, ['failure quick checks', 'skipped browser', 'failure check'])).toBe(true);
     expect(reran(['failure quick checks', 'skipped browser', 'failure check'])).toBe(false);
