@@ -200,6 +200,22 @@ describe('LearnSession', () => {
     expect(kept.progress.spots).toBeUndefined();
   });
 
+  it('ft_0_10.AC16 a confirmation play that counts though uneven pays its part by the pace it was played at, as an even one does', async () => {
+    const earned = async (before: readonly number[], times: readonly number[]) => {
+      const { session } = open();
+      await session().finish('perfect');
+      for (const run of [before, times, times, times]) {
+        const s = session(), { outcome, bpm } = playRun(s, run);
+        await s.finish(outcome, bpm);
+        if (s.earned > 0) return s.earned;
+      }
+      return 0;
+    };
+    const slow = [0, 4000, 8000, 12000], uneven = [0, 1200, 9200, 10400];
+    expect(await earned(slow, slow)).toBeGreaterThan(0);
+    expect(await earned(uneven, uneven)).toBeLessThanOrEqual(await earned([0, 500, 1000, 1500], [0, 500, 1000, 1500]) - 1);
+  });
+
   it('keeps the pace of the run that learned the piece', async () => {
     const { kept, session } = open({ ...START_PROGRESS, step: 1, wholeStreak: 2, lastDay: '1998-11-22', bpm: [60, 60] });
     const last = session();

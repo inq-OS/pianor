@@ -2037,6 +2037,8 @@ export class PracticeScene extends PixelScene {
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
+    // a part secured pays once (ft_0_10.AC16): the XP stands in the bubble, as after a trainer's answer, until the next run
+    if (learn instanceof LearnSession && learn.earned > 0 && !this.intro) this.playSession.say(t('results.xp', { xp: learn.earned }), LEARN_NEXT_MS, true);
     this.relift = () => this.liftPrize(learn, clefBefore, markBefore);
     this.relift();
     // the Touch quest's hold bars stay as long as a pass's score, to be looked over
