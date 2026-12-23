@@ -71,7 +71,7 @@ One rule for every exercise that asks the same items again and again (AC11, AC15
 | Exercise | Finite | Why |
 |---|---|---|
 | Note names, ear, chords, scales and triads, touch | yes, built | the same items come back until they are known |
-| Transposing, endings, major or minor | TODO(R2): yes, by the step | a small set of rules to master; the tunes only carry them |
+| Transposing, endings, major or minor, a steady beat | TODO(R2): yes, by the step | a small set of rules to master; the tunes only carry them |
 | A lesson's items, the test | TODO(R2): yes, each item once | the same line, read again |
 | Kiur's questions | no | he asks when something is due; that is keeping it, not farming it |
 | Pieces, First sight, exchanges | no | the music is new, or worth playing again; they keep their own guard against repeats |

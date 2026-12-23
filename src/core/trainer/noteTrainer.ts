@@ -2,9 +2,8 @@
  * Note-name trainer rules (ft_0_17). Pure: no DOM, no Phaser, no io.
  * The student names the shown note on the keyboard. A wrong press costs one life and says why (classifyWrongNote);
  * the third lost life ends the round. XP already earned is kept. Keys pressed together are one press (AC8), and a note
- * whose name was shown after a wrong press earns no XP when it is then found (AC9). A right name pays by its place in a run
- * of names read right without help: 1 XP, then 2, up to 10, and a wrong press starts the run again (`streakXp`),
- * less what its note has paid before (`exerciseXp`, ft_0_10.AC11).
+ * whose name was shown after a wrong press earns no XP when it is then found (AC9). A right name pays out of the XP
+ * its note holds, by what the student has shown of that note (`ExercisePay`, ft_0_10.AC11).
  */
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
