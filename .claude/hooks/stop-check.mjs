@@ -2,7 +2,7 @@
 // Unit tests are not run here: they are slow and block the session for minutes. The agent runs the full `npm run check` itself before it says a task is done (CLAUDE.md).
 // If a fast check fails, the agent is told why and keeps working; if it passes, or nothing changed, it may stop.
 // Wired up in .claude/settings.json; see docs/decisions/workflow.md#d041.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const TAIL_LINES = 60;
 
@@ -31,16 +31,28 @@ if (input.stop_hook_active === true) process.exit(0);
 const status = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
 if (status.status === 0 && status.stdout.trim() === '') process.exit(0);
 
-const FAST_CHECK = 'npm run typecheck && npm run lint && npm run docs:check';
-const run = spawnSync(FAST_CHECK, { encoding: 'utf8', shell: true, maxBuffer: 64 * 1024 * 1024 });
-if (run.status === 0) process.exit(0);
+// The three do not depend on each other: side by side the wait is the longest of them, not their sum, and one stop tells of every failure.
+const FAST_CHECKS = ['npm run typecheck', 'npm run lint', 'npm run docs:check'];
 
-const output = `${run.stdout ?? ''}\n${run.stderr ?? ''}`.trim().split(/\r?\n/);
-const tail = output.slice(-TAIL_LINES).join('\n');
+function runCheck(command) {
+  return new Promise((resolve) => {
+    const child = spawn(command, { shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => (output += chunk));
+    child.stderr.on('data', (chunk) => (output += chunk));
+    child.on('error', (error) => resolve({ command, ok: false, output: String(error) }));
+    child.on('close', (code) => resolve({ command, ok: code === 0, output }));
+  });
+}
+
+const failed = (await Promise.all(FAST_CHECKS.map(runCheck))).filter((c) => !c.ok);
+if (failed.length === 0) process.exit(0);
+
+const tail = failed.map((c) => c.output.trim().split(/\r?\n/).slice(-TAIL_LINES).join('\n')).join('\n\n');
 process.stdout.write(
   JSON.stringify({
     decision: 'block',
-    reason: `${FAST_CHECK} failed, so the work is not done. Fix what it reports (or say plainly why a failure is not yours), then finish.\n\n${tail}`,
+    reason: `${failed.map((c) => c.command).join(', ')} failed, so the work is not done. Fix what it reports (or say plainly why a failure is not yours), then finish.\n\n${tail}`,
   }),
 );
 process.exit(0);

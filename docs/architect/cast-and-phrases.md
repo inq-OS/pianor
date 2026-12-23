@@ -33,7 +33,7 @@ The only one of their kind; tough and demanding because the standard is high, ne
 Every character keeps these. The ones a test can judge are held by `src/core/character/content.test.ts` ("every character keeps the character rules"), which runs over every file in `content/characters/`, so a character that misses one cannot merge:
 
 - **"???" until asked** (ft_1_22.AC10): the scene shows `character.unknown` until the flag `known-<id>` is set, and only a node reached by a choice the student picks ("Who are you?") sets it; talking and leaving is not enough. The flag is `knownFlag(id)` in `src/core/character/character.ts`.
-- **Open pieces:** every phrase piece is `public-domain` or `CC0-1.0`, with its `source` named; it stays `draft` until the maintainer approves it in the piece preview (d025).
+- **Open pieces:** every phrase piece is `public-domain` or `CC0-1.0`, with its `source` named; it stays `draft` until it is approved (d262).
 - **It tells about each piece:** a string `piece.<pieceId>.about` (English and Estonian) for every phrase piece, and the node that teaches a piece says that line.
 - **The AX-0 test:** its conversation passes `lintConversation`, every branch playing or leaving within 4 presses.
 
