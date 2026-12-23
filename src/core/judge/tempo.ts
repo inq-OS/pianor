@@ -245,6 +245,12 @@ export class TempoMode implements PlayMode {
     return events;
   }
 
+  /** The following clock stands at the end of the open step's window, also in the moment before `advance` is told so. */
+  standsAt(nowMs: number): number {
+    const step = this.steps[this.stepIndex];
+    return this.follow && step && this.transport.started ? Math.min(nowMs, this.windowOf(step.index).to) : nowMs;
+  }
+
   /** The following clock: the window of `step` ran out at `to`, so the clock stands there, the window's end staying at now. */
   private waitFor(step: PlayStep, nowMs: number, to: number): void {
     this.transport.follow(step.tick, nowMs - (to - this.timeOf(step.index)));

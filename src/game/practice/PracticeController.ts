@@ -1,5 +1,5 @@
 import type { Chart } from '../../core/chart';
-import { WaitMode, type Hints, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlayState } from '../../core/judge';
+import { WaitMode, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type PieceResult, type PlayMode, type PlayState } from '../../core/judge';
 import type { KeyboardInput, Unsubscribe } from '../../io/keyboard';
 
 export interface PracticeCallbacks {
@@ -21,19 +21,45 @@ export class PracticeController {
   private readonly mode: PlayMode;
   private readonly unsubscribe: Unsubscribe;
   private disposed = false;
+  private readonly afterEnd: NoteEvent[] = [];
 
   constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode) {
     this.mode = mode ?? new WaitMode(chart, hints ? { hints } : {});
     this.unsubscribe = keyboard.onNote((event) => {
       if (this.disposed) return;
-      this.dispatch(this.mode.handle(event), true); // every key changes the held keys
+      const events = this.mode.handle(event);
+      this.keepAfterEnd(event, events);
+      this.dispatch(events, true); // every key changes the held keys
     });
   }
 
-  /** Let the mode's clock reach `nowMs` (Tempo mode closes the notes whose time is over). Wait mode does nothing. */
+  /**
+   * Let the mode's clock reach `nowMs` (Tempo mode closes the notes whose time is over): the moment the keys have come up to
+   * (`SongClock.keysUntilMs`), never the clock now. Wait mode does nothing.
+   */
   advance(nowMs: number): void {
     if (this.disposed || !this.mode.advance) return;
     this.dispatch(this.mode.advance(nowMs), false);
+  }
+
+  /** Where the piece stands at `nowMs`, for the playhead (`PlayMode.standsAt`). */
+  standsAt(nowMs: number): number {
+    return this.mode.standsAt?.(nowMs) ?? nowMs;
+  }
+
+  /**
+   * The keys pressed once the last step was over, and what followed them: in a looped section the next lap's, whose judge
+   * hears them first (core_03.AC4), or an early first note would be lost with this one. The list goes on filling until `dispose`.
+   */
+  get keysAfterEnd(): readonly NoteEvent[] {
+    return this.afterEnd;
+  }
+
+  private keepAfterEnd(event: NoteEvent, events: readonly JudgeEvent[]): void {
+    if (this.afterEnd.length === 0) {
+      if (event.kind === 'off' || event.velocity === 0 || events.some((e) => e.type === 'NoteJudged') || !this.mode.getState().done) return;
+    }
+    this.afterEnd.push(event);
   }
 
   private dispatch(events: JudgeEvent[], always: boolean): void {

@@ -21,7 +21,7 @@ class CountingPiano implements PianoSound {
 function rig() {
   const timers = new FakeTimers();
   const piano = new CountingPiano();
-  const clock: SongClock = { nowMs: () => timers.now, fromDomTime: (t) => t };
+  const clock: SongClock = { nowMs: () => timers.now, fromDomTime: (t) => t, keysUntilMs: () => timers.now };
   return { timers, piano, along: new ListenAlong(piano, clock, timers) };
 }
 

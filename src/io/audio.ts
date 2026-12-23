@@ -19,6 +19,12 @@ export interface SongClock {
   nowMs(): number;
   /** Map a DOM timestamp (`event.timeStamp`, the `performance.now()` timeline) onto song time. */
   fromDomTime(domMs: number): number;
+  /**
+   * The song time up to which every key pressed has reached the game (`KeysArrived`), as a key pressed then carries it: a
+   * judge that runs on time is moved to this moment, never to `nowMs`, so a key still waiting behind a slow picture is not
+   * counted as missed (core_01.AC15). Ask once at every picture.
+   */
+  keysUntilMs(): number;
 }
 
 export interface PianoSound {
