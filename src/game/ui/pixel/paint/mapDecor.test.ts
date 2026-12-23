@@ -53,6 +53,9 @@ describe('the room\'s one map\'s ornaments and terrain (ft_1_62)', () => {
     const inRow = (i: number) => keys.filter(([x, y]) => x > box.x + 6 && x < box.x + box.w - 6 && y > box.y + 4 + i * rowH + 2 && y < box.y + 4 + (i + 1) * rowH - 2);
     expect(inRow(0).length).toBeGreaterThan(30);
     expect(inRow(1).length).toBeLessThan(inRow(0).length / 4);
+    // the student's road has its own mark, clear of the swap's (core_26 rule 12)
+    const withRoad = inked((inker) => inkLegend(inker, INKS, box, ['swap', null, 'road', null]));
+    expect(withRoad.size).toBeGreaterThan(marks.size + 100);
     // the cartouche, inked not coloured: scrollwork and acanthus left of the box, a festoon and a shell under it
     const left = keys.filter(([x, y]) => x < box.x - 2 && x > box.x - CARTOUCHE.side - 16 && y > box.y && y < box.y + box.h);
     const under = keys.filter(([x, y]) => y > box.y + box.h + 2 && y < box.y + box.h + CARTOUCHE.foot + 4 && x > box.x && x < box.x + box.w);

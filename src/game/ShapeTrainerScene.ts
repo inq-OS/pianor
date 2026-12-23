@@ -45,6 +45,11 @@ const LEVEL_RIGHT = 8;
 const LEVEL_HALF = 10;
 const CHORDS = loadChordContent(chordsJson);
 
+export interface ShapeTrainerData {
+  /** The scale or triad to open at (core_26 rule 11); the one last chosen when left out. */
+  readonly choice?: ShapeChoice;
+}
+
 /**
  * Play a scale or a chord (ft_1_29 slice A): a key, a shape (the scale up and down, or the triad) and a hand, drawn on the
  * staff and played in Wait mode. Three lives; a wrong key costs one, flashes the awaited note and puts the names on the
@@ -98,6 +103,12 @@ export class ShapeTrainerScene extends PixelScene {
 
   constructor() {
     super('shapeTrainer');
+  }
+
+  init(data?: ShapeTrainerData): void {
+    if (!data?.choice) return;
+    this.choice = data.choice;
+    this.switcher = false;
   }
 
   override create(): void {

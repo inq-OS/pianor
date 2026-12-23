@@ -1,4 +1,4 @@
-// Covers ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6, ft_1_29.AC10, ft_1_29.AC11.
+// Covers core_26.AC9, ft_1_29.AC2, ft_1_29.AC5, ft_1_29.AC6, ft_1_29.AC10, ft_1_29.AC11.
 import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
@@ -20,6 +20,25 @@ const startingWith = (names: string[], first: string) => {
 const press = (round: ChordRound, keys: number[]) => keys.map((k) => round.press(on(k)));
 
 describe('chord content (ft_1_29.AC5)', () => {
+  it('core_26.AC9 the chords the piece asks come every other time from the first on, among the others of the step', () => {
+    const names = ['C', 'F', 'G', 'Am', 'Dm', 'Em'];
+    const asked = (wanted: string[]) => {
+      const round = new ChordRound({ ...content, steps: [{ id: 't', nameKey: 'chords.step.c1', chords: names }] }, 0, 's', undefined, wanted);
+      return Array.from({ length: 12 }, () => {
+        const { name } = round.target(), keys = round.awaitedKeys();
+        for (const midi of keys) round.press(on(midi));
+        for (const midi of keys) round.press(off(midi));
+        return name;
+      });
+    };
+    const one = asked(['chord:G-major']);
+    expect(one.filter((_, i) => i % 2 === 0)).toEqual(Array<string>(6).fill('G'));
+    expect(new Set(one).size).toBeGreaterThan(2);
+    expect(new Set(asked(['chord:G-major', 'chord:C-major']).filter((_, i) => i % 2 === 0))).toEqual(new Set(['G', 'C']));
+    // one the step does not hold changes nothing
+    expect(asked(['chord:D-major'])).toEqual(asked([]));
+  });
+
   it('loads and checks the dictionary and the steps; every chord of every step is a name the dictionary knows', () => {
     for (const step of content.steps) for (const name of step.chords) expect(() => parseChord(content, name)).not.toThrow();
     expect(content.steps.map((s) => s.id)).toEqual(['c1', 'c2', 'c4', 'c3', 'p1', 'p2', 'p3', 'p4']);

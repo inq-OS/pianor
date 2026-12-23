@@ -16,6 +16,7 @@ import { flatExercisePay, type ExercisePay, type ExerciseWorth } from '../progre
 import { shapeFull, steadinessOf, steadinessShare, steadyPercent } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { beatTimes, type Onset } from './evenness.ts';
+import { shapeItem } from './trainerItems.ts';
 
 export const SHAPE_LIVES = 3;
 /** The right answers a clean round counts for in its item's run (ft_0_10.AC11): a scale is many notes. */
@@ -97,6 +98,9 @@ export function shapeChart(choice: ShapeChoice): Chart {
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }
+
+/** What a scale or a triad holds (ft_0_10.AC11), by its item. */
+export const shapeWorth = (choice: ShapeChoice): ExerciseWorth => ({ [shapeItem(choice)]: shapeFull(payScore(shapeChart(choice))) });
 
 export type ShapeOutcome = 'playing' | 'won' | 'lost';
 

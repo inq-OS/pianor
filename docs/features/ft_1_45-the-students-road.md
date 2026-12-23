@@ -15,7 +15,7 @@ AX-0: the road is one press from the keys and never stands between the student a
 
 ## Rules
 
-1. **Where** ([d329](../decisions/game.md#d329)). The road lives in the room's one map at the lower left, the piece map's (ft_1_62): tucked, it shows the suggested node; pulled out, the whole road, where every node can be pressed and a piece's node opens its stages. The lesson book stays the map of everything, unchanged.
+1. **Where** ([d329](../decisions/game.md#d329)). The road lives in the room's one map at the lower left, the piece map's (ft_1_62): tucked, it shows the suggested node; pulled out, the whole road, where every node can be pressed and a piece's node opens its stages; with every step done the map opens the piece in hand, and its legend the road (core_26 rule 12). The lesson book stays the map of everything, unchanged.
 2. **Nodes** are drawn from the plan's data (no picture per node), by kind (a book for a lesson, a clef for a piece, a gate for a test, a circling arrow for a review, a music stand for a trainer, a chest for a milestone) and state from core_16's road: done (its medal's colour), ready, suggested (Kiur's mark beside it), due (a count of due cards or the days left), ahead (opened before its needs: a neutral sign, never one that reads as forbidden or faint), open.
 3. **Links** are drawn as lines; a `needs` link solid, a `suggests` link dotted, a test a small gate on the line, filled when passed.
 4. **Any node opens** with one press, whatever its state (d305). A test opens as a check; a review as the due cards.

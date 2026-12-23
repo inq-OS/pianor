@@ -255,6 +255,8 @@ export function chordWorth(content: ChordContent, stepIndex: number): ExerciseWo
 export class ChordRound {
   private readonly chords: Chord[];
   private current: Chord;
+  /** The chords asked every other time; none in a drill. */
+  private wanted: readonly Chord[] = [];
   private readonly withStaffNote: boolean;
   private note: StaffNote | null = null;
   /** Keys pressed for the current chord, or kept down from the last one and in this one, and still down. */
@@ -278,9 +280,9 @@ export class ChordRound {
    * `pay` pays a right chord (by its key in the practice record) and a pair's change in time (`pair:<a>><b>`), each by what the
    * student has shown of it (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
    * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
-   * when the queue is empty.
+   * when the queue is empty. Of a step's chords, every other one asked is one of `wanted` (their items; core_26 rule 11).
    */
-  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay) {
+  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay, wanted: readonly string[] = []) {
     this.content = content;
     if (typeof stepIndex !== 'number') {
       const chords = stepIndex.queue.flatMap((item) => chordOfItem(content, item) ?? []);
@@ -297,6 +299,7 @@ export class ChordRound {
     this.chords = step.chords.map((name) => parseChord(content, name));
     this.withStaffNote = step.staffNote === true;
     this.progression = step.progression;
+    this.wanted = this.chords.filter((chord) => wanted.includes(itemOfChord(content, chord)));
     this.current = this.pick(null);
     if (this.progression) this.second = this.partnerOf(this.current);
   }
@@ -406,8 +409,9 @@ export class ChordRound {
 
   private pick(previous: Chord | null): Chord {
     const random = Random.derive(this.seed, this.solved);
-    const others = this.chords.filter((c) => c !== previous);
-    const chord = random.pick(others.length > 0 ? others : this.chords);
+    const from = this.wanted.length > 0 && this.solved % 2 === 0 ? this.wanted : this.chords;
+    const others = from.filter((c) => c !== previous);
+    const chord = random.pick(others.length > 0 ? others : from);
     if (this.withStaffNote) {
       const pc = random.pick(chord.pitchClasses);
       const midi = STAFF_NOTE_LOW + pc;

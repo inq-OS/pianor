@@ -201,6 +201,9 @@ describe('what a step has paid of all it holds (ft_0_10.AC15)', () => {
     const item = (paid: number) => ({ n: 1, day: at(0), today: 1, paid });
     expect(exercisePot({ x: item(4), y: item(12) }, { x: 10, y: 10, z: 10 })).toEqual({ paid: 14, full: 30 });
     expect(exercisePot({ y: item(9.4) }, { y: 9.4 })).toEqual({ paid: 9, full: 9 });
+    // rounded up or down, it is used up when all of it is paid and not before
+    expect([13.6, 13.4].map((holds) => exercisePot({ x: item(holds) }, { x: holds }))).toEqual([{ paid: 14, full: 14 }, { paid: 13, full: 13 }]);
+    expect(exercisePot({ x: item(13.2) }, { x: 13.4 })).toEqual({ paid: 12, full: 13 });
     expect(exercisePot({}, {})).toEqual({ paid: 0, full: 0 });
   });
 

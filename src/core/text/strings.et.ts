@@ -104,6 +104,7 @@ export const stringsEt: Record<StringKey, string> = {
   'room.ear': 'Kõrvaharjutus',
   'room.shapes': 'Gammad ja akordid',
   'room.chords': 'Akord nime järgi',
+  'room.scaleOf': '{key} gamma',
   'room.touch': 'Mänguviis: portato, staccato, legato',
   'room.colourRow': 'Värvid reas',
   'room.stand': 'Harjutused',

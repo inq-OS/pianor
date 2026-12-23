@@ -1,4 +1,4 @@
-// Covers core_26.AC2, core_26.AC4 to core_26.AC8: the suggestion over a real save, as the room and the map read it.
+// Covers core_26.AC2, core_26.AC4 to core_26.AC9: the suggestion over a real save, as the room and the map read it.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
@@ -12,6 +12,7 @@ import { readExercise } from '../../src/game/pieceMap/exercise';
 import { readHand } from '../../src/game/pieceMap/hand';
 import { EAR_LADDER, READING_LADDERS } from '../../src/game/profile/ladders';
 import { ProfileService } from '../../src/game/profile/ProfileService';
+import { shapeChart } from '../../src/core/trainer/shapeTrainer';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
 
@@ -26,7 +27,9 @@ const piece = (id: string, difficulty: number, over: Partial<Piece> = {}): Piece
 const PIECES = [piece('phrase', 1, { tags: ['phrase'] }), piece('song-page', 2, { tags: ['song-part'] }), piece('mine', 3, { own: true }), piece('draft', 3, { status: 'draft' }), piece('easy', 4), piece('middle', 8), piece('hard', 12)];
 /** Middle C to G on the treble staff: several levels of reading above a new student. */
 const ACROSS: Piece = { ...piece('across', 14), chart: chartWith([0, 1, 2, 3, 4].map((i) => ({ tick: 480 * i, dur: 480, midi: [60, 62, 64, 65, 67][i]! })), { id: 'across', title: 'across' }) };
-PIECES.push(ACROSS);
+/** The scale of C in the right hand. */
+const SCALE: Piece = { ...piece('whole-scale', 14), chart: { ...shapeChart({ fifths: 0, mode: 'major', shape: 'scale', hand: 'RH' }), id: 'whole-scale' } };
+PIECES.push(ACROSS, SCALE);
 
 async function game(store = new MemoryStore()) {
   const repository = new ProfileRepository(store, config, { now: () => NOW });
@@ -130,16 +133,16 @@ describe('the piece suggested to play next', () => {
     expect((await game(store)).profiles.suggestions).toEqual([{ day: '1998-10-05', piece: 'easy', step: expect.any(Number), taken: true }]);
   });
 
-  /** The exercise beside `id`, just taken in hand; its tune holds one note the student has not read yet. */
+  /** The name of the exercise beside `id`, just taken in hand; its tune holds one note the student has not read yet. */
   const beside = async (g: Awaited<ReturnType<typeof game>>, id = 'hard', now = NOW) => {
     await g.profiles.holdPiece(id);
-    return readExercise(g.context, PIECES.find((p) => p.chart.id === id)!.chart, now);
+    return (await readExercise(g.context, PIECES.find((p) => p.chart.id === id)!.chart, now))?.name('B') ?? null;
   };
   const session = (trainer: 'note' | 'shape', at = NOW) => ({ trainer, at: at.toISOString(), ms: 60_000, items: 20, firstTry: 15, xp: 0, best: 5 });
 
   it('core_26.AC7 beside a piece being worked on whose notes the student does not read yet stands the note trainer, never a teacher\'s plan\'s step beside it', async () => {
     const g = await game();
-    expect(await beside(g, 'across')).toBe('note');
+    expect(await beside(g, 'across')).toBe('Note names');
     await teacherGives(g.profiles, [{ piece: 'easy', deadline: '1998-10-09' }]);
     expect(await beside(g, 'across')).toBeNull();
     g.profiles.curriculumOf = () => Promise.resolve(null);
@@ -155,16 +158,31 @@ describe('the piece suggested to play next', () => {
     expect(await beside(paid, 'across')).toBeNull();
   });
 
-  it('core_26.AC8 a session of it ends it for the day, kept with its record over a restart; another trainer\'s does not', async () => {
+  it('core_26.AC9 for a student who reads it all, the scale of the piece until its item has paid all it holds', async () => {
+    const g = await game();
+    Object.defineProperty(g.profiles, 'ladderLevels', { value: Object.fromEntries([...READING_LADDERS, EAR_LADDER].map((l) => [l.id, l.levels.length])) });
+    expect(await beside(g, 'whole-scale')).toBe('Scale of C major');
+    // a round pays a part of it: tomorrow it is asked again
+    await g.profiles.addTrainerSession(session('shape'));
+    expect(await beside(g, 'whole-scale')).toBeNull();
+    expect(await beside(g, 'whole-scale', day(1))).toBe('Scale of C major');
+    g.profiles.exercisePot = (worth) => (Object.keys(worth)[0] === 'shape:0_major_scale_RH' ? { paid: 10, full: 10 } : { paid: 0, full: 10 });
+    expect(await beside(g, 'whole-scale', day(2))).toBeNull();
+  });
+
+  it('core_26.AC8 a session of it ends it for the day, kept with its record over a restart; another trainer\'s does too, and leaves it not taken', async () => {
     const g = await game();
     await beside(g, 'across');
-    await g.profiles.addTrainerSession(session('shape'));
-    expect(await beside(g, 'across')).toBe('note');
+    const other = await game();
+    await beside(other, 'across');
+    await other.profiles.addTrainerSession(session('shape'));
+    expect(await beside(other, 'across')).toBeNull();
+    expect(other.profiles.exerciseSuggestions[0]).not.toHaveProperty('taken');
     await g.profiles.addTrainerSession(session('note'));
     expect(await beside(g, 'across')).toBeNull();
     const again = await game(g.store);
     expect(again.profiles.exerciseSuggestions).toEqual([{ day: '1998-10-05', trainer: 'note', lag: expect.any(Number), taken: true }]);
-    expect(await beside(again, 'across', day(1))).toBe('note');
+    expect(await beside(again, 'across', day(1))).toBe('Note names');
   });
 
   it('core_26.AC8 a session that runs past midnight counts for the day it began, when the exercise was suggested', async () => {
@@ -172,7 +190,7 @@ describe('the piece suggested to play next', () => {
     await beside(g, 'across', new Date('1998-10-05T23:55:00'));
     await g.profiles.addTrainerSession({ ...session('note', new Date('1998-10-06T00:05:00')), ms: 15 * 60_000 });
     expect(g.profiles.exerciseSuggestions).toEqual([expect.objectContaining({ day: '1998-10-05', taken: true })]);
-    expect(await beside(g, 'across', day(1))).toBe('note');
+    expect(await beside(g, 'across', day(1))).toBe('Note names');
   });
 
   it('core_26.AC8 a record that cannot be read costs only itself', async () => {
