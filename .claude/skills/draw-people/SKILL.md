@@ -65,7 +65,7 @@ No feature may read as a mocking picture of any people: no big, drooping or hook
 
 ## 6. In the scene
 
-A place seen in several pictures is one spot in metres (the outcrop in `hutTimber.ts`): each picture's `x`, `y` and size are that spot seen by its view, never set by eye.
+A place seen in several pictures is one spot in metres (the outcrop in `hutTimber.ts`): each picture's `x`, `y` and size are that spot seen by its view, never set by eye. Ask in every view what of the person still shows, a cap over a rim too: one half hidden is a place with `beyond`, which the picture's front layer covers.
 
 Put the person into the picture at the place's size, by day, idle and talking (`content/scenes/*.json`, `scale`, `facing`, `seat`), and check: the right height for the row they stand on, the seat on the real edge, no post or line of the picture running into the head or a held rod, the words clear of the corner buttons. Look at it in the running game at least once.
 

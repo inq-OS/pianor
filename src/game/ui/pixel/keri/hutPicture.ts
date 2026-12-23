@@ -288,7 +288,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   grained.forEach((c, i) => { if (c !== out[i]) covered[i] = 1; });
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
-  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit), water: glints } };
+  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase, HORIZON), fire: { places: litPlaces(lit), water: glints } };
 }
 
 /** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */
