@@ -5,8 +5,8 @@
     "et": "Ood rõõmule"
   },
   "composer": "Ludwig van Beethoven",
-  "level": 5,
-  "status": "draft",
+  "level": 6,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -17,6 +17,13 @@
       "bars": [
         1,
         4
+      ]
+    },
+    {
+      "name": "Answer",
+      "bars": [
+        5,
+        8
       ]
     }
   ],
