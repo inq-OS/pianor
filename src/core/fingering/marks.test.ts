@@ -85,7 +85,7 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
   });
 
   it('a number on one key of a chord places the hand for the chord\u2019s other keys', () => {
-    expect(fingersOf(chartFromAbc('!1!E4 | [CE!5!G]4 |]'))).toEqual([1, 1, 3, 5]);
+    expect(fingersOf(chartFromAbc('!1!D4 | [CE!5!G]4 |]'))).toEqual([1, 1, 3, 5]);
     expect(fingersOf(chartFromAbc('V:LH\n!1!E,4 | [!5!C,E,G,]4 |]', { hands: ['LH'] }))).toEqual([1, 5, 3, 1]);
   });
 
