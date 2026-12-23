@@ -25,9 +25,11 @@ export class FakeSource extends FakeNode {
   buffer: unknown = null;
   readonly playbackRate = new FakeParam();
   startedAt: number | null = null;
+  /** Where in its buffer it began, in seconds. */
+  startedFrom = 0;
   stoppedAt: number | null = null;
   onended: (() => void) | null = null;
-  start(t: number) { this.startedAt = t; }
+  start(t: number, from = 0) { this.startedAt = t; this.startedFrom = from; }
   stop(t: number) { this.stoppedAt = t; }
   finish() { this.onended?.(); }
 }
@@ -65,6 +67,8 @@ export class FakeContext {
   readonly oscillators: FakeOscillator[] = [];
   outputTimestamp: { contextTime?: number; performanceTime?: number } = {};
   decoded: FakeBuffer[] = [];
+  /** Silence at the start of every decoded recording, in milliseconds. */
+  quietStartMs = 0;
   /** Buffers the code made itself (`createBuffer`), such as the light piano's. */
   readonly created: FakeBuffer[] = [];
 
@@ -74,7 +78,7 @@ export class FakeContext {
   decodeAudioData(data: ArrayBuffer) {
     // a stereo recording of 4 seconds at a low rate, both channels at full level
     const buffer = new FakeBuffer(2, 4 * FAKE_RATE, FAKE_RATE, data.byteLength);
-    buffer.channels.forEach((c) => c.fill(1));
+    buffer.channels.forEach((c) => c.fill(1, (this.quietStartMs * FAKE_RATE) / 1000));
     this.decoded.push(buffer);
     return Promise.resolve(buffer);
   }
