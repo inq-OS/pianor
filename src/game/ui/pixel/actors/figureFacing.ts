@@ -1,5 +1,5 @@
 import {
-  browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, hairShapes, headShapes, ik, INK, lerp, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
+  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, hairShapes, headShapes, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -29,7 +29,7 @@ const SIDES: readonly Side[] = [-1, 1];
 function legs(r: Rig, pose: FacingPose, away: boolean): void {
   const { B, k, b, hipY, legMat, add } = r;
   const front = away ? -1 : 1;
-  const size = B.thigh / 4.2;
+  const size = B.thigh / 4.4;
   for (const s of SIDES) {
     const { swing, lift } = (s > 0 ? pose.right : pose.left) ?? { swing: 0, lift: 0 };
     // a leg before the body (toward the viewer) lies lower on the picture and over the other
@@ -51,9 +51,8 @@ function legs(r: Rig, pose: FacingPose, away: boolean): void {
       [ankle[0] - s * 3 * size, gy],
     ] });
     if (k.feet === 'boots') {
-      const top = lerp(ankle, knee, 0.55);
-      add({ kind: 'cap', z: z + 0.5, mat: 'feet', shift, gloss: true, a: ankle, b: top, r1: B.thigh * 0.8, r2: B.thigh * 0.98 });
-      add({ kind: 'cap', z: z + 0.6, mat: 'feet', shift, band: 3 + shift, a: [top[0] - B.thigh * 1.1, top[1]], b: [top[0] + B.thigh * 1.1, top[1]], r1: 1.1, r2: 1.1 });
+      add({ kind: 'cap', z: z + 0.5, mat: 'feet', shift, a: ankle, b: lerp(ankle, knee, 0.4), r1: B.thigh * 0.66, r2: B.thigh * 0.7 });
+      add({ kind: 'poly', z: z + 0.6, mat: 'feet', shift, pts: bootTop(ankle, knee, B.thigh) });
     }
     // from behind, a foot leaving the ground shows its sole
     if (away && lift > 1.5) add({ kind: 'cap', z: z + 0.7, mat: 'feet', band: 0, a: [ankle[0] - 1.8, gy + 1], b: [ankle[0] + 1.8, gy + 1], r1: 1.3, r2: 1.3 });
@@ -133,15 +132,15 @@ function head(r: Rig, away: boolean): void {
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c, rx: w, ry: hr });
   for (const s of SIDES) add({ kind: 'ell', z: 5.9, mat: 'skin', shift: -1, c: [c[0] + s * w * 1.02, c[1] - hr * 0.08 - low], rx: 1.5, ry: 2.1 });
   if (!away) {
-    const n = k.child ? 1.2 : { button: 1.3, long: 1.3, hook: 1.4, bulb: 2.3 }[k.nose];
-    const drop = k.child ? 1.8 : { button: 3, long: 4.4, hook: 4.4, bulb: 3.8 }[k.nose];
+    const n = k.child ? 1.2 : { button: 1.2, long: 1.3, bulb: 1.9 }[k.nose];
+    const drop = k.child ? 1.8 : { button: 2.4, long: 3.6, bulb: 3.2 }[k.nose];
     add({ kind: 'ell', z: 6.5, mat: 'skin', gloss: true, band: 4, c: [c[0], c[1] - low - drop * 0.62], rx: n, ry: drop * 0.6 });
   }
 
   // --- hair
   const brow = c[1] + hr * 0.4;
   const cap = (extra: number): void => add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0], c[1] + hr * 0.12], rx: w * (1.08 + extra), ry: hr * (1.02 + extra * 0.6),
-    clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.62 : 0.5) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
+    clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.66 : 0.8) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
   if (k.hair === 'short') cap(0);
   if (k.hair === 'bun') {
     cap(0.02);
@@ -251,6 +250,7 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
       add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
     const hand: P = lerp(e, w, 1.22);
     add({ kind: 'ell', z: z + 0.2, mat: 'skin', shift, c: hand, rx: B.hand * 0.92, ry: B.hand * 1.15 });
+    if (r.g < LIFE_GRID) fingers(r, e, hand, z + 0.3);
     hands[s > 0 ? 'right' : 'left'] = hand;
   }
   return hands;
@@ -375,6 +375,7 @@ export function castBrink(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
       add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
     const hand: P = lerp(e, w, 1.2);
     add({ kind: 'ell', z: z + 0.2, mat: 'skin', shift, c: hand, rx: B.hand, ry: B.hand });
+    if (g < LIFE_GRID) fingers(r, e, hand, z + 0.3);
     return hand;
   };
   arm(-1, [AXIS - sh - 1.4 * size, hipY + 0.4 * size], -1, 9, 0);
@@ -389,7 +390,7 @@ export function castBrink(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   }
   const { rgba, put } = paint(r);
   const byhand = byHand(r, put);
-  profile(byhand.r, byhand.put, tip);
+  profile(byhand.r, byhand.put);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }

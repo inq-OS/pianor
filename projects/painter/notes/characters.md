@@ -12,7 +12,7 @@ ft_1_24 (d142, d144). Code: `src/game/ui/pixel/actors/`. Sheet: `npm run art:ren
 
 - No line round a figure; the shaded edge is simply the deepest tone of its material.
 - Strong, saturated bands: five tones per material, cool in the shade and warm in the light.
-- Big noses and big boots, a wide stance, the near foot forward; coats show their lining at the hem.
+- Big boots, a wide stance, the near foot forward; coats show their lining at the hem.
 - One pixel for an eye, one for the mouth, on the 320-wide grid; the face is set by hand, never cast from shapes.
 - People are lit like the picture they stand in: dark at night, warm at dusk.
 
@@ -28,6 +28,8 @@ ft_1_24 (d142, d144). Code: `src/game/ui/pixel/actors/`. Sheet: `npm run art:ren
 
 - About 4.4 heads tall, hair included. The chin lies on the collar: no neck shows.
 - From the side: the shoulders fall from the neck, about a fifth of the height wide under the chin and at most 0.31 at the elbow. One arm shows, hanging over the middle of the body with the hand at the thigh; of the far arm only the hand peeps out in front. Ours had a broad yoke with an arm at each end, which made the shoulders too wide.
+- The face is flat, and the nose small: one or two pixels past the face and as many high, right under the eye. The noses first drawn here stood out three to five pixels and drooped, one of them hooked: a caricature, and not the game's. There is no hooked nose to choose, and there must not be one.
+- A boot's top is folded into a broad, square cuff over a narrow ankle (`bootTop`), with a long pointed foot. A near person's hands show their fingers.
 - From the front: 0.35 wide under the collar, 0.42 at the elbows; the arms hang close, hands beside the hips.
 
 ## A new layer or option

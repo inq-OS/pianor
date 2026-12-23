@@ -155,7 +155,7 @@ describe('the template character', () => {
   it('gives a child a child\'s face: never a beard or a stoop, the same snub nose whatever the nose (d154)', () => {
     const child = { age: 'child' } as const;
     expect(same(figureFrames({ ...child, beard: 'full', stoop: 'stooped' }, 'idle'), figureFrames(child, 'idle'))).toBe(true);
-    expect(same(figureFrames({ ...child, nose: 'hook' }, 'talk'), figureFrames({ ...child, nose: 'bulb' }, 'talk'))).toBe(true);
+    expect(same(figureFrames({ ...child, nose: 'long' }, 'talk'), figureFrames({ ...child, nose: 'bulb' }, 'talk'))).toBe(true);
     // a grown-up on the student's body is not a child: the face is what tells them apart too
     expect(same(figureFrames(child, 'idle'), figureFrames({}, 'idle', { body: BODY_CHILD }))).toBe(false);
     expect(lookFromFeatures(child).child).toBe(true);
@@ -202,6 +202,19 @@ it('never draws a raised brow on a hat', () => {
       if (opaque(up, x, y)) expect(look.ramps.accent).toContain((up.rgba[i]! << 16) | (up.rgba[i + 1]! << 8) | up.rgba[i + 2]!);
     }
   }
+});
+
+describe('the noses, as the 1991 game\'s people have them', () => {
+  it('are all small: two blocks past the face at most, right under the eye, never hanging over the mouth', () => {
+    for (const nose of FEATURE_SET.nose) {
+      const f = figureFrames({ skin: 'fair', hair: 'none', nose, beard: 'none', held: 'none' }, 'idle', { scale: 2 })[0]!, b = box(f), high = b.maxY - b.minY;
+      const front = (part: number): number => { const y = Math.round(b.minY + high * part); let x = f.w - 1; while (!opaque(f, x, y)) x--; return x; };
+      const brow = front(0.1), rows = Array.from({ length: 30 }, (_, i) => 0.1 + i * 0.004), far = Math.max(...rows.map(front));
+      expect(far - brow, nose).toBeGreaterThan(0);
+      expect((far - brow) / high, nose).toBeLessThanOrEqual(0.045);
+      expect(front(0.185), `${nose} over the mouth`).toBeLessThanOrEqual(brow);
+    }
+  });
 });
 
 describe('the build of a person, as the 1991 game\'s people have it', () => {
@@ -255,7 +268,7 @@ describe('a figure larger than life size', () => {
       expect(onGrid(f)).toBe(true);
       expect(b.maxY).toBe(f.anchor.y);
       expect(Math.abs((b.maxY - b.minY) / (one.maxY - one.minY) - scale)).toBeLessThan(0.08);
-      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.12);
+      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.14); // a block of life size is a twentieth of the width
     }
   });
 
