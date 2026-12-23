@@ -41,6 +41,15 @@ describe('the pier from the sea', () => {
     expect(inky.length).toBeLessThan(8);
   });
 
+  it('has the village small on the far hill: the lighthouse whole under the sky, blue and red roofs beside it, the sea behind', () => {
+    expect(share(F.tile, [506, 12, 519, 40])).toBeGreaterThan(0.3);
+    expect(share(F.sky, [490, 0, 530, 7])).toBeGreaterThan(0.9);
+    expect(share(F.crag, [496, 44, 524, 66])).toBeGreaterThan(0.9);
+    expect(share(F.tin, [505, 71, 535, 78])).toBeGreaterThan(0.5);
+    expect(share(F.tile, [450, 72, 484, 84])).toBeGreaterThan(0.2);
+    expect(share(F.sea, [580, HORIZON + 2, 600, 86])).toBeGreaterThan(0.7);
+  });
+
   it('shows water through an arch, darker than the open sea beside it', () => {
     const tone = ([x0, y0, x1, y1]: readonly number[]): number => { let sum = 0, n = 0; for (let y = y0!; y < y1!; y++) for (let x = x0!; x < x1!; x++) { const k = F.sea.indexOf(at(x, y)); if (k >= 0) { sum += k; n++; } } expect(n).toBeGreaterThan(20); return sum / n; };
     expect(tone([392, 192, 412, 201])).toBeLessThan(tone([440, 206, 480, 220]));

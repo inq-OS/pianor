@@ -4,20 +4,18 @@ import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { add, dot, mul, norm, rayOf, seen, Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
+import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
 import { paintBowBoat } from './bowBoat.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
-import { buildPier, DRUM_K, EYE, HORIZON, HOUSES, MADE, openArch, pierView, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
+import { buildPier, EYE, HORIZON, MADE, openArch, pierView, rimAt, STATUE, statueShape, SUN, underPier } from './pierShape.ts';
+import { paintHills } from './pierHills.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import { bollardTone, copingTone, deckTone, floorTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
-import { roofAlong, shoreOf, type Flat } from './plazaBuild.ts';
-import { brickTone, drumTone } from './plazaTower.ts';
-import { boardLeaf, roofTone, wallTone as houseTone } from './plazaHouses.ts';
+import { shoreOf, type Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
 
 /**
@@ -31,11 +29,12 @@ export const PIER_W = 640, PIER_H = 360;
 const W = PIER_W, H = PIER_H;
 type Put = (x: number, y: number, c: number) => void;
 
-/** What the sun does not reach, asked of the same shapes seen from the sun: once for the pier and once for the village. */
+/** What the sun does not reach, asked of the same shapes seen from the sun. */
 function shadeOf(tris: readonly Tri[]): (p: V3) => boolean {
-  const maps = ([[[44, 1, -82], 5200], [[8, 8, -24], 3300]] as const).map(([middle, k]) => { const s = new Stage(1100, 1100, viewFrom(add(middle, mul(SUN, 300)), middle, k, 550, 550)); s.lay(tris, openArch); return s; });
+  const middle: V3 = [44, 1, -82], s = new Stage(1100, 1100, viewFrom(add(middle, mul(SUN, 300)), middle, 5200, 550, 550));
+  s.lay(tris, openArch);
   return (p) => {
-    const s = maps[p[2] < -52 ? 0 : 1]!, q = seen(s.view, p), x = Math.floor(q[0]), y = Math.floor(q[1]);
+    const q = seen(s.view, p), x = Math.floor(q[0]), y = Math.floor(q[1]);
     return x >= 0 && y >= 0 && x < 1100 && y < 1100 && s.far[y * 1100 + x]! < q[2] - 0.22;
   };
 }
@@ -64,10 +63,10 @@ export function paintPier(world: World, phase: SkyPhase = 'day'): Bitmap {
   paintSea(brush, pic, water);
   mirrored(pic, tris, view, water, shaded);
   for (let i = 0; i < pic.length; i++) if (dry(i)) pic[i] = tone(stage, i, shaded);
+  // the hills lie behind the pier and over the flat land; where they give out toward the beach the land itself shows
+  paintHills({ ...brush, put: (x, y, c) => { const i = y * W + x; if (x >= 0 && y >= 0 && x < W && y < H && !(dry(i) && stage.made[i] !== MADE.land) && !(dry(i) && stage.uv[i * 2]! < 5.5) && (dry(i) || y < 165)) pic[i] = c; } });
   outline(stage, pic, dry);
   lapped(stage, pic, dry, water);
-  growth(brush, stage);
-  flags(put);
   rocks(put);
   raw(put);
   const ring = boat(put);
@@ -198,8 +197,6 @@ const COIL = ['....lllllll......', '..llmdddddmll....', '.lmddlllllddml...', '.l
 function gear(put: Put): void {
   creels((x, y, c) => put(x, y, fromVillage(c)), 186, 205);
   COIL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') put(360 + x, 336 + y, c === 'k' ? of(F.crag, 0.2) : of(F.tan, c === 'l' ? 0.98 : c === 'm' ? 0.72 : 0.3)); }));
-  // the boat shed's one small window
-  for (let y = 117; y <= 121; y++) for (let x = 402; x <= 408; x++) put(x, y, x === 402 || x === 408 || y === 117 || y === 121 ? of(F.boards, y === 121 ? 0.9 : 0.62) : of(F.tin, x === 405 ? 0.6 : 0.12));
 }
 
 function paintSea(brush: KitBrush, pic: Uint8Array, water: readonly (Water | undefined)[]): void {
@@ -263,15 +260,10 @@ function mirrored(pic: Uint8Array, tris: readonly Tri[], view: View, water: read
 
 // ---- what stands on the stage
 
-/** The way from the wooden steps to the pier, and the plaza's own way out. */
-const PATH: readonly Flat[] = [[37.4, -45], [38.6, -50], [38.2, -56]];
-const offPath = (x: number, z: number): number => Math.min(...PATH.slice(1).map(([c, d], i) => { const [a, b] = PATH[i]!, t = clamp01(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)); return Math.hypot(x - a - t * (c - a), z - b - t * (d - b)); }));
-
 /** The land: the meadow in a few flat tones brushed along its swells, pale where the ground turns up to the sun; the beach's shingle; the trodden way. */
 function landTone(p: V3, inland: number, n: V3, x: number, y: number, dark: boolean): number {
-  const [gx, , gz] = p, rag = fbm(gx / 6, gz / 6, 2, 761) - 0.5, way = offPath(gx, gz) + 0.9 * (noise2(gx * 1.2, gz * 1.2, 762) - 0.5);
+  const [gx, , gz] = p, rag = fbm(gx / 6, gz / 6, 2, 761) - 0.5;
   if (inland < 0.5) return of(F.crag, 0.3 + 0.2 * hash2(x >> 1, y, 763));
-  if (way < 1.5) return of(noise2(gx * 1.3, gz * 1.3, 764) > 0.62 ? F.tan : F.lime, dark ? 0.3 : 0.84);
   if (inland < 4.6 + 6 * rag) {
     const pebble = hash2((x + 3 * (y & 3)) >> 1, y, 765), band = noise2(gx / 7 + inland, inland * 1.1, 766);
     if (inland > 2 && inland < 2.6 && band > 0.45) return of(F.crag, 0.42 + 0.12 * pebble);
@@ -288,11 +280,8 @@ function tone(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   const sun = dot(n, SUN), dark = sun <= 0.02 || shaded(add(p, mul(n, 0.14)));
   if (made === MADE.land) return landTone(p, u, n, x, y, dark);
   if (made >= MADE.deck && made <= MADE.bollard) return stoneTone(made, part, u, v, n, p, dark);
-  if (made === MADE.plank) return of(F.boards, (dark ? 0.36 : n[1] > 0.6 ? 0.9 : 0.4) + 0.16 * (hash2(part, 1, 771) - 0.5) + (noise2(u * 2, part, 772) > 0.66 ? -0.1 : 0));
   if (made === MADE.post) return of(F.crag, (dark ? 0.34 : n[1] > 0.5 ? 0.98 : 0.74) + 0.16 * (noise2((p[0] + p[2]) * 5, p[1] * 6, 774) - 0.5));
-  if (made === MADE.pale) return of(F.boards, dark ? 0.2 : 0.66);
-  if (made === MADE.keep) { const row = Math.floor(v / 0.6), id = Math.floor(u / 1.2 + 0.5 * (row & 1)); return of(F.crag, (dark ? 0.3 : 0.58) + 0.16 * (hash2(id, row, 773) - 0.5) - (v / 0.6 - row < 0.2 ? 0.14 : 0)); }
-  return fromVillage(villageTone(made, part, u, v, p, n, dark, sun));
+  return of(F.crag, 0.5);
 }
 function stoneTone(made: number, part: number, u: number, v: number, n: V3, p: V3, dark: boolean): number {
   const sun = dot(n, SUN);
@@ -311,27 +300,10 @@ function stoneTone(made: number, part: number, u: number, v: number, n: V3, p: V
   }
 }
 /** The houses and the lighthouse's foot, by the plaza's own painters; the answer is a colour of the village's palette. */
-function villageTone(made: number, part: number, u: number, v: number, p: V3, n: V3, dark: boolean, sun: number): number {
-  if (made === MADE.tower) return drumTone(u, v / DRUM_K, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && sun > 0.02);
-  if (made === MADE.brick) return brickTone(u, p[1], dark);
-  if (made === MADE.rim) return brickTone(0.2, p[1] + n[0], dark);
-  const { h } = HOUSES[Math.floor(part / 10) - 1]!, side = part % 10;
-  if (made === MADE.leaf) return boardLeaf(u, v, dark);
-  if (made === MADE.roof) return roofTone(h.look, { along: roofAlong(h, side - 4, u, v), up: v, dark, sheet: 1.7 });
-  return houseTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark, lit: false });
-}
-
 /** A dark line where one thing stands before another, in the nearer thing's own darkest tone, open here and there toward the sun. The land and the flat stones take none. */
 function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean): void {
-  const wooden = new Set<number>([MADE.plank, MADE.pale, MADE.leaf]), bare = new Set<number>([MADE.land, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
-  // the houses count their parts from 10 each: the first has a tin roof, the others are tiled or of boards
-  const line = (i: number): number | undefined => {
-    const made = stage.made[i]!, part = stage.part[i]!;
-    if (bare.has(made)) return undefined;
-    if (made === MADE.bollard) return F.iron[0];
-    if (made === MADE.roof && part < 30) return (part < 20 ? F.tin : F.tile)[0];
-    return wooden.has(made) || made === MADE.roof || (made === VILLAGE_WALL && part < 1000) ? F.boards[0] : F.crag[0];
-  };
+  const bare = new Set<number>([MADE.land, MADE.vault, MADE.tread, MADE.riser, MADE.deck, MADE.floor]);
+  const line = (i: number): number | undefined => (bare.has(stage.made[i]!) ? undefined : (stage.made[i] === MADE.bollard ? F.iron : F.crag)[0]);
   const { w, h } = stage;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!, ink = dry(i) ? line(i) : undefined;
@@ -339,7 +311,6 @@ function outline(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean): vo
     for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(made === MADE.lip && stage.made[j] === MADE.floor) && (stage.far[j]! > stage.far[i]! + 0.3 || stage.made[j] !== made) && !((j === i - w || j === i - 1) && hash2(x >> 2, y >> 2, 95) < 0.5)) { pic[i] = ink; break; }
   }
 }
-const VILLAGE_WALL = 1;
 /** The pale broken line where the water laps at the stone. */
 function lapped(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean, water: readonly (Water | undefined)[]): void {
   for (let y = HORIZON + 60; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -353,45 +324,6 @@ function lapped(stage: Stage, pic: Uint8Array, dry: (i: number) => boolean, wate
 
 // ---- what is set by eye
 
-/** The bushes on the slopes: a column, the row of the foot, the size. */
-const BUSHES: readonly (readonly [number, number, number])[] = [[449, 129, 7], [497, 57, 5], [496, 97, 7], [372, 125, 8], [582, 115, 13], [488, 140, 14], [631, 170, 17], [556, 142, 5], [600, 134, 6]];
-function growth(brush: KitBrush, stage: Stage): void {
-  // tufts in the meadow first, a few blades each, leaning with the wind
-  for (let k = 0; k < 2400; k++) {
-    const x = Math.floor(330 + 310 * hash2(k, 1, 781)), y = Math.floor(60 + 130 * hash2(k, 2, 781)), i = y * W + x;
-    if (stage.made[i] !== MADE.land || stage.uv[i * 2]! < 5 || offPath(stage.at[i * 3]!, stage.at[i * 3 + 2]!) < 1.6 || noise2(x / 16, y / 6, 782) < 0.52) continue;
-    const tall = 1 + Math.round((180 / stage.far[i]!) * hash2(k, 3, 781));
-    for (let s = 0; s <= tall; s++) brush.put(x + Math.round(s * 0.4), y - s, s === tall && tall > 1 ? of(F.far, 0.7) : of(F.bush, 0.56 + 0.24 * hash2(k, 4, 781)));
-  }
-  // and flowers in drifts, a pixel or two each
-  for (let k = 0; k < 900; k++) {
-    const x = Math.floor(330 + 310 * hash2(k, 5, 781)), y = Math.floor(70 + 125 * hash2(k, 6, 781)), i = y * W + x, kind = noise2(x / 40, y / 16, 783);
-    if (stage.made[i] !== MADE.land || stage.uv[i * 2]! < 7 || offPath(stage.at[i * 3]!, stage.at[i * 3 + 2]!) < 2 || noise2(x / 13, y / 6, 784) < 0.66) continue;
-    const c = kind < 0.42 ? of(F.lime, 1) : kind < 0.6 ? of(F.tan, 0.96) : of(F.tile, 0.9);
-    brush.put(x, y, c);
-    if (stage.far[i]! < 90 && k % 3 === 0) brush.put(x + 1, y, c);
-  }
-  for (const [n, [x, foot, r]] of BUSHES.entries()) {
-    // no two alike: the big lump sits left or right of the middle, the small ones where they grew
-    const h = (k: number): number => hash2(n, k, 785) - 0.5, small = r < 9 ? 0 : r * (0.36 + 0.3 * hash2(n, 6, 785));
-    bushAt(brush, [{ x: x + r * 0.7 * h(1), y: foot - r * (0.72 + 0.2 * h(2)), r }, { x: x - r * (1 + 0.4 * h(3)), y: foot - r * 0.4, r: r * (0.66 + 0.3 * h(4)) }, { x: x + r * (1 + 0.4 * h(5)), y: foot - r * 0.32, r: r * (0.58 - 0.3 * h(4)) }, ...(small ? [{ x: x + r * (h(3) > 0 ? 1.7 : -1.75), y: foot - small * 0.5, r: small }] : [])], F.bush, 90 + n, foot);
-    // the meadow's grass stands up before its foot
-    for (let d = -r * 2.2; d <= r * 2.2; d++) {
-      const tall = Math.round((1 + r * 0.2) * noise2((x + d) / 2.2, n, 786) * (Math.abs(d) < r * 1.8 ? 1 : 0.4)), at = Math.round(x + d);
-      if (at < 0 || at >= W) continue;
-      for (let s = 0; s <= tall; s++) brush.put(at, foot + 1 - s, of(F.far, 0.5 + 0.3 * hash2(at, n, 787) - (s ? 0 : 0.14)));
-    }
-  }
-}
-/** The string of carnival flags from the old boat shed's hill up to the lighthouse, as on the plaza. */
-function flags(put: Put): void {
-  const a: Flat = [445, 80], b: Flat = [590, 64], runs = [F.tile, F.lime, F.tin, F.tan];
-  for (let x = a[0]; x <= b[0]; x++) {
-    const t = (x - a[0]) / (b[0] - a[0]), y = Math.round(a[1] + (b[1] - a[1]) * t + 11 * 4 * t * (1 - t) * 0.5), n = Math.floor((x - a[0]) / 8), k = (x - a[0]) % 8;
-    if (k > 0 && k < 6) for (let d = 1; d <= 6 - 2 * Math.abs(k - 3) + (n % 2); d++) put(x, y + d, of(runs[n % 4]!, k < 3 ? 0.84 : 0.6));
-    put(x, y, of(F.boards, 0.1));
-  }
-}
 /** Two gulls over the sea. */
 function gulls(put: Put): void {
   for (const [x, y, s] of [[224, 36, 8], [251, 50, 5]] as const) for (const g of [-1, 1]) for (let k = 0; k <= s; k++) { const up = Math.round(s * 0.42 * Math.sin((k / s) * 2.6)); put(x + g * k, y - up, k > s * 0.75 ? of(F.crag, 0.3) : R.cloud[0]!); if (k < s * 0.6) put(x + g * k, y - up + 1, of(F.cloud, 0.4)); }

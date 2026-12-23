@@ -13,7 +13,7 @@ import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
-import { chimney, DEG, house, lathe, LEVEL, MADE, onRidge, roofAlong, shoreOf, type Flat, type House } from './plazaBuild.ts';
+import { chimney, DEG, house, HOUSES, lathe, LEVEL, MADE, onRidge, roofAlong, shoreOf, type Flat } from './plazaBuild.ts';
 import { boardLeaf, roofTone, wallTone } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
 import { nightfall, nightSky, unlit, type Lamp } from './plazaNight.ts';
@@ -76,17 +76,6 @@ const fan = (p: V3): V3 => {
 };
 
 // ---- the blocks
-
-const HOUSES: readonly House[] = [
-  // the lighthouse's side building, the cinema, the red shed, the old boat shed
-  { at: [9, -5.6], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin, look: 'tin' },
-  { at: [31.4, -12.4], long: 13, short: 7.8, turn: -76, wall: 4.5, roof: 4.9, flare: 0.2, lean: [0.5, -0.3], eaves: 1, hip: false, walls: F.tan, tiles: F.tile, look: 'cinema' },
-  { at: [-8, -21.7], long: 14, short: 6, turn: 71, wall: 3.4, roof: 3.2, flare: 0.15, lean: [-0.7, 0.2], eaves: 0.75, hip: false, walls: F.tan, tiles: F.tile, look: 'shed' },
-  { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards, look: 'boats' },
-  { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards, look: 'plain' },
-  // the warden's house, drawn where the road leads to it
-  { at: [-102, 16], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'warden' },
-];
 
 function tower(b: Build): void {
   lathe(b, [0, LEVEL, 0], Array.from({ length: 25 }, (_, i): Flat => [drumReach((DRUM * i) / 24), (DRUM * i) / 24]), () => MADE.tower, 900, 96);
