@@ -49,7 +49,7 @@ const RELEASE_SHARE = 0.1;
 /** How often the levels of sounding keys are measured, in onset hops. */
 const RELEASE_EVERY = 4;
 const RING = 1 << 15;
-/** This many exact zeros in a row are a hole (1.3 ms at 48 kHz); a microphone's own noise never gives them. */
+/** This many exact zeros in a row are a hole (1.3 ms at 48 kHz), if they follow a clear sound. */
 const HOLE = 64;
 /** Zeros are a hole only when a sample this loud (-60 dB) came at most `CLEAR_MS` before them; behind a faded sound they are silence. */
 const CLEAR = 0.001;

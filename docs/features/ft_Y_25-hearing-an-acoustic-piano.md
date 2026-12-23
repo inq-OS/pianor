@@ -77,7 +77,8 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    first whole frame behind the join against the last one before it, so a note that goes on is no rise and one struck in the
    hole is. Zeros behind a sound that has already faded, and any run of 200 ms, are true silence and stay in. Limits: holes
    closer than about 60 ms to each other still hide strikes or add false keys; the same key struck inside a shorter hole that
-   cut a loud note is not heard. Tested on synthetic sound only.
+   cut a loud note is not heard; a note that rings on through 200 ms or more of lost sound is let go and heard as struck again;
+   clicks less than 200 ms apart with exact zeros between them keep a key sounding. Tested on synthetic sound only.
 2. TODO(R3): the calibration page (rule 5), sketched for the maintainer first; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
