@@ -147,6 +147,23 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   );
   const found = await find();
   if (found >= 0) return found;
+  // the teacher's tools stand on the toolbar of her three pages (ft_1_26.AC12): open each of them in turn
+  if (sceneKey === 'teacher') {
+    for (const view of ['week', 'homework', 'setup'] as const) {
+      await page.evaluate((v) => {
+        const scene = window.__game.scene.getScene('teacher') as unknown as { player: string; scene: { restart(data: object): void } };
+        scene.scene.restart({ player: scene.player, view: v });
+      }, view);
+      await waitForScene(page, 'teacher');
+      await page.waitForFunction((v) => {
+        const scene = window.__game.scene.getScene('teacher') as unknown as { view: string; curriculum: unknown; failed: boolean };
+        return scene.view === v && (scene.curriculum !== null || scene.failed);
+      }, view);
+      const there = await find();
+      if (there >= 0) return there;
+    }
+    return -1;
+  }
   // the preferences are on the settings bar (ft_1_20.AC31): open each of its buttons in turn
   const set = await inSettings(page, sceneKey, label);
   if (set >= 0) return set;

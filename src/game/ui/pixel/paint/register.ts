@@ -88,3 +88,25 @@ export function inkDot(colour: number, size = 11): Bitmap {
   }
   return out;
 }
+
+/** The bars on the teacher's This week page: place 0 is never painted, the box's ink, then right, missed, missed often. */
+export const BAR_MARK_PALETTE: readonly number[] = [0x000000, 0x6b5a48, 0xcfe6c2, 0xf9bf95, 0xe8705f];
+const BAR_INK = 1;
+const BAR_FILL = { right: 2, missed: 3, often: 4 } as const;
+
+/**
+ * A box for each bar of a piece, `rows` fine pixels tall, `width` wide and `step` from one to the next: filled by how the bar
+ * went, empty for one not played. Boxes too narrow for a rim are bars of colour between two lines of ink.
+ */
+export function barBoxes(marks: readonly (keyof typeof BAR_FILL | null)[], { step, width }: { step: number; width: number }, rows: number): Bitmap {
+  const out = createBitmap(Math.max(1, marks.length * step), rows);
+  const rim = width >= 6;
+  marks.forEach((mark, i) => {
+    for (let y = 0; y < rows; y++) for (let x = 0; x < width; x++) {
+      const edge = y === 0 || y === rows - 1 || (rim && (x === 0 || x === width - 1));
+      if (edge) out.pixels[y * out.width + i * step + x] = BAR_INK;
+      else if (mark !== null) out.pixels[y * out.width + i * step + x] = BAR_FILL[mark];
+    }
+  });
+  return out;
+}
