@@ -192,6 +192,21 @@ describe('the template character', () => {
   });
 });
 
+describe('a figure larger than life size', () => {
+  const guard = SAMPLE_PEOPLE[1]!.features;
+
+  it('is the same figure sampled finer: its build and stance grow with it, at any size', () => {
+    const one = box(figureFrames(guard, 'idle')[0]!);
+    for (const scale of [1.3, 1.7, 2]) {
+      const f = figureFrames(guard, 'idle', { scale })[0]!, b = box(f);
+      expect(onGrid(f)).toBe(true);
+      expect(b.maxY).toBe(f.anchor.y);
+      expect(Math.abs((b.maxY - b.minY) / (one.maxY - one.minY) - scale)).toBeLessThan(0.08);
+      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.12);
+    }
+  });
+});
+
 describe('the template\'s colour ramps', () => {
   const lightness = (c: number): number => Math.max((c >> 16) & 255, (c >> 8) & 255, c & 255) + Math.min((c >> 16) & 255, (c >> 8) & 255, c & 255);
 

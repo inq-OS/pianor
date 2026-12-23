@@ -207,8 +207,8 @@ function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   const H = Math.ceil((96 * size + 8) / g) * g;
   const ox = Math.round(26 * size + 8);
   const oy = H - 3;
-  const w = W / g;
-  const h = H / g;
+  const w = Math.round(W / g);
+  const h = Math.round(H / g);
   const shapes: Shape[] = [];
   const add = (s: Shape): void => void shapes.push(s);
 
