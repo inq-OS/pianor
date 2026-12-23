@@ -59,4 +59,16 @@ describe("the stand's panel of pictures (ft_1_08.AC11)", () => {
     expect(STAND_GAP).toBeGreaterThan(6);
     expect(inside(panel, room)).toBe(true);
   });
+
+  it('ft_1_08.AC11 a list too long for three to a row takes a fourth, so the board stays in the room and clear of the buttons along its top', () => {
+    const room = { x: 0, y: 0, w: 320, h: 180 };
+    // the row of small buttons at the room's top (Back, the hand of a power user, the backpack, the gear) ends here
+    const buttonsFoot = 18;
+    for (let n = 1; n <= 16; n++) {
+      const { panel, cells } = standPanel(room, n, STAND_GAP, STAND_ROW);
+      expect(inside(panel, room)).toBe(true);
+      for (const cell of cells) expect(cell.y).toBeGreaterThanOrEqual(buttonsFoot);
+      expect(cells.filter((c) => c.y === cells[0]!.y).length).toBe(n <= 12 ? Math.min(n, 3) : 4);
+    }
+  });
 });
