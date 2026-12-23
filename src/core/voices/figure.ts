@@ -54,9 +54,11 @@ export type Way = 'whole' | 'head' | 'twice' | 'new';
 
 export interface Figure {
   readonly notes: readonly FigureNote[];
+  /** The tune it is of, which of its lines, and what was made of it. */
   readonly tune: string;
+  readonly line: number;
   readonly way: Way;
-  /** What was said, for `heard`: the same words again are the same text, in whatever key. */
+  /** What was said, for `heard`: the same steps in the same lengths are the same text, whichever line they are of and in whatever key. */
   readonly said: string;
 }
 
@@ -188,7 +190,9 @@ function places(sung: Sung, request: FigureRequest, scale: readonly number[]): (
 function fresh({ notes, beat }: Sung, request: FigureRequest, scale: readonly number[], random: Random): number[] | null {
   const { chord, chords, moves, manner, range } = request;
   const middle = range.low + (range.high - range.low) * between(FIGURE_RULES.middle, manner.high);
-  const home = scale.findIndex((m) => pitchClass(m) === pitchClass(chords[0]!.bass));
+  // the home note is the bass of the first chord; where this chord's scale lacks it, the next one up stands in its place
+  const above = scale.map((m) => pitchClass(m - chords[0]!.bass));
+  const home = above.indexOf(Math.min(...above));
   const degree = (place: number) => (((place - home) % 7) + 7) % 7;
   const size = scale.length;
   const model: ChainModel<number> = {
@@ -251,7 +255,8 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   }
   if (!midis || wrong(sung, midis, request, new Set(scale))) return null;
   const played = ringing(timed(notes, midis, beat, manner, random), request).map((n) => ({ ...n, length: Math.min(n.length, seconds - n.at) }));
-  return { notes: played, tune: line.tune, way, said: `${line.tune}/${line.line} ${way} ${way === 'new' ? midis.join() : `${cut} ${way === 'twice' ? step : ''}`}` };
+  const said = notes.map((n, i) => `${midis[i]! - midis[0]!}:${n.len}`).join(' ');
+  return { notes: played, tune: line.tune, line: line.line, way, said };
 }
 
 /** Beats made seconds, as a person would: no two alike, slower into the last note, which rests; louder toward the top. */

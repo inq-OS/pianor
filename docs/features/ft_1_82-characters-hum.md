@@ -15,12 +15,12 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 
 ## Rules
 
-1. **A figure is one remark:** four to eleven notes over the chord sounding now, a few seconds long, free in time (the music has no beat), then quiet. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
+1. **A figure is one remark:** three to eleven notes over the chord sounding now, a few seconds long, free in time (the music has no beat), then quiet. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
 2. **Its style is its tunes' own lines.** `npm run voices:build` cuts each tune of the character's tunebook after its long notes and writes the lines, counted from the home note, to `content/voices/<id>/sayings.json` (`sayings.ts`). A figure is such a line laid over the chord (**whole**), its beginning (**head**), its beginning again a step away (**twice**), or its rhythm with new notes that move as the character's tunes do (**new**, by the exact chain of core_21).
 3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how many notes), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
 4. **The moment turns the dials.** Alone, a character says more than in company. Weather, hour and mood (ft_1_73) turn the same dials when they come, so there is no second set of figures for a sad day.
-5. **One line is its call,** tried first about three times in ten. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same words do not come again within six figures.
-6. **It fits the chord:** the scale is read from the tune's chords, this chord's notes first; a long note is the chord's, a note off it goes on by step, the end rests on the root, the third or the fifth. What the readers marked as a mistake or a stammer is a rule in `wrong`.
+5. **One line is its call,** tried first about three times in ten. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same notes in the same lengths do not come again within six figures, whichever line they are of.
+6. **It fits the chord:** the scale is read from the tune's chords, this chord's notes first; a long note is the chord's, a note off it goes on by step, a short one from outside the scale only leans into its neighbour a half step away, the end rests on the root, the third or the fifth. What the readers marked as a mistake or a stammer is a rule in `wrong`.
 7. **On strings that ring** (the harp) the chord's notes sound on over one low note, until a neighbour a half step away would rub against them; the notes between are let go.
 8. **The figures written by hand stay** (ft_1_41) as what is played for a character without tunes.
 
@@ -60,7 +60,7 @@ Read blind as notes by reviewer agents, two to an item, in the last of three rou
 ## Acceptance criteria
 
 - **ft_1_82.AC1** Every voice's lines are what its tunes give, cut after the long notes and counted from the home note in any key; its call is one of them.
-- **ft_1_82.AC2** Over every chord of every tune of the quiet music a character has something to say that stays in its instrument, in the scale and in the time given, and rests on the chord; where nothing fits it says nothing.
+- **ft_1_82.AC2** Over every chord of every tune of the quiet music a character has something to say that stays in its instrument, in the time given and in the scale (but for a short note that leans into its neighbour a half step away), and rests on the chord; where nothing fits it says nothing.
 - **ft_1_82.AC3** One seed gives one figure; the same words do not come again within six, and the call comes more than any other line.
 - **ft_1_82.AC4** Each dial moves what it names.
 - **ft_1_82.AC5** Alone a character says more than in company.

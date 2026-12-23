@@ -62,9 +62,23 @@ describe('a figure over the chord (ft_1_82)', () => {
     }
   });
 
+  it('ft_1_82.AC3 the same notes are the same words, whichever line or part of one they are', () => {
+    // two tunes that share a line, and a line that is the beginning of another
+    const shared = [[0, 0], [4, 2], [7, 4]] as const;
+    const twins = parseSayings({ schemaVersion: 1, id: 'twins', lines: [line('one', 0, shared, [1, 1, 2]), line('two', 0, shared, [1, 1, 2]), line('two', 1, [...shared, [4, 2], [0, 0]], [1, 1, 2, 1, 2])] });
+    const all = figures({ sayings: twins, manner: { ...manner, call: 'one' } });
+    const words = new Map<string, Set<string>>();
+    for (const { said, notes } of all) {
+      const heardAs = `${notes.map((n) => n.midi - notes[0]!.midi).join()} ${notes.length}`;
+      words.set(heardAs, (words.get(heardAs) ?? new Set()).add(said));
+    }
+    expect(new Set(all.map((f) => `${f.tune} ${f.way}`)).size).toBeGreaterThan(3);
+    expect(words.get('0,4,7 3')?.size).toBe(1);
+  });
+
   it('ft_1_82.AC3 its call comes back more than any other line', () => {
     const made = figures({}, 300);
-    expect(made.filter((f) => f.said.startsWith('call/0')).length / made.length).toBeGreaterThan(1.2 / sayings.lines.length);
+    expect(made.filter((f) => f.tune === 'call' && f.line === 0).length / made.length).toBeGreaterThan(1.2 / sayings.lines.length);
   });
 
   it('ft_1_82.AC4 each dial moves what it names', () => {
@@ -87,7 +101,23 @@ describe('a figure over the chord (ft_1_82)', () => {
     for (const { notes, said } of made) {
       const rubs = notes.some((n, i) => notes.slice(i + 1).some((m) => Math.abs(m.midi - n.midi) === 1 && m.at < n.at + n.length - 1e-9));
       expect(rubs, said).toBe(false);
+      for (const n of notes.filter((x) => [0, 4, 7, 11].includes(pitchClass(x.midi)))) {
+        const free = Math.min(request.seconds, ...notes.filter((m) => m.at > n.at && Math.abs(m.midi - n.midi) <= 1).map((m) => m.at)) - n.at;
+        expect(n.length, said).toBeGreaterThanOrEqual(Math.min(free, FIGURE_RULES.ring) - 1e-9);
+      }
     }
+  });
+
+  it('ft_1_82.AC2 new notes move as the tunes do over a chord whose scale lacks the home note too', () => {
+    // the scale here is D flat's with C flat, so D flat stands for the home note C; these tunes only go from the first degree to the fifth and back
+    const moves = Array.from({ length: 7 }, (_, from) => Array.from({ length: 7 }, (_u, to) => ((from === 0 && to === 4) || (from === 4 && to === 0) ? 1000 : 0)));
+    const chord = { bass: 37, notes: [61, 65, 68] };
+    const place = [{ bass: 36, notes: [60, 67] }, chord, { bass: 42, notes: [66, 70, 71] }, { bass: 39, notes: [63, 71] }];
+    expect(sceneScale({ ...request, chord, chords: place }).map(pitchClass)).not.toContain(0);
+    const made = figures({ moves, chord, chords: place, manner: { ...manner, wander: 1 } }, 300).filter((f) => f.way === 'new');
+    const steps = made.flatMap(({ notes }) => notes.slice(1).map((n, i) => [notes[i]!.midi, n.midi].map(pitchClass).sort((a, b) => a - b).join()));
+    expect(steps.length).toBeGreaterThan(15);
+    expect(steps.filter((s) => s === '1,8').length / steps.length).toBeGreaterThan(0.5);
   });
 
   it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
