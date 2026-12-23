@@ -25,7 +25,7 @@ AX-0: the road is one press from the keys and never stands between the student a
 ## Acceptance criteria
 
 - **ft_1_45.AC1** Every node of the assigned plan is drawn with its kind and its state from the road, and every node opens with one press.
-- **ft_1_45.AC2** The suggested node is marked, and is one press from the room.
+- **ft_1_45.AC2** The suggested node is marked, and is one press from the room; a piece opens at its first gate not won, where its learning was left, and becomes the piece in hand.
 - **ft_1_45.AC3** No sentence is drawn on the road; states are symbols and numbers only.
 - **ft_1_45.AC4** The room's tucked map shows the assigned plan's next step; pulled out, it shows the whole road. A player with no plan sees the piece in hand alone, and the lesson book opens as before.
 
