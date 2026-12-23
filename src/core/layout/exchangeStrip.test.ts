@@ -30,6 +30,13 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     expect(heads.slice(1).map((h, i) => Math.round((2 * (heads[i]!.y - h.y)) / space))).toEqual([1, 3]);
   });
 
+  it('ft_1_52 rule 8 the mark of the note values is a whole, a half and a quarter note on one line, inside the small staff', () => {
+    const { heads, stems, lines } = conceptPlate(PARCHMENT, 'values', 3, 21);
+    expect(heads.map((h) => [h.open, stems.some((s) => s.x > h.x && s.x <= h.x + h.rx)])).toEqual([[true, false], [true, true], [false, true]]);
+    expect(new Set(heads.map((h) => h.y)).size).toBe(1);
+    for (const s of stems) expect(s.y2).toBeGreaterThanOrEqual(lines[0]!.y);
+  });
+
   it.each([1, 3, 5])('ft_1_21.AC26 the level and the tally (%i tokens a side) lie inside the strip, apart, so the tally never covers a note of the staff under it', (count) => {
     const { visitor, student } = tallyRings(PARCHMENT, count);
     const plate = plateAt(4);
