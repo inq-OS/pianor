@@ -51,6 +51,8 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **Purpose.** The student walks Keri: the map, painted scenes, and close-ups whose painted lines are the staff, where a built trainer runs as a job that changes the island for good (d302). Its minigames and puzzles are solved at the keyboard, by reading and playing, never by combining items; nothing on the island must be solved before the student may play. Later the sea chart takes the student island to island (ft_Y_16). The island's lore opens in layers by player level, and the lighthouse is the summit.
 
+**The story is the maintainer's.** The maintainer writes the adventure's story part by part, beside the other work, and sets bottlenecks that hold the player until the next part is ready. We build what carries it (puzzles, clues, bottlenecks, an easy way to add a part) and write no story unasked. A bottleneck closes the adventure's next part only, never the room, a piece, a trainer or a character. `AX-3 provisional:` it reads as waiting (fog, a boat due back), never as a puzzle, so nobody hunts for an answer that does not exist yet.
+
 **Owns.** The walk (ft_1_17), Keri and its map (ft_1_18), the scenes (ft_1_19), the scene runtime and walkers (ft_1_24), close-ups (ft_1_38), the sea chart (ft_Y_16), the sky (ft_1_14), place sounds and quiet music (ft_1_40, ft_1_41), seasonal looks (ft_Y_14); [art-direction.md](../art-direction.md), [keri.md](../keri.md), [painter-project.md](painter-project.md).
 
 **Never.** Opens a place the maintainer has not confirmed (d113), or grows faster than the painting allows (d353).
@@ -77,7 +79,7 @@ The piece in hand and its map: [ft_1_62](../features/ft_1_62-piece-map.md), firs
 |---|---|---|
 | **Pieces**, one library | the sandbox learns and practises them; the teacher assigns and brings them | concept characters cut their pairs from the learned ones; a close-up's job may run a section of one |
 | **Evidence** of every note (core_14) | every pillar | the teacher (road, marks, skill chart); concept characters (levels, section 5); the adventure (lore by player level) |
-| **XP and the player level** | every pillar, by the same rule: XP for a note played right, never twice for one note (d343) | the rank shield; the island's lore layers |
+| **XP, the skills and the rank** | every pillar, by the same rule: XP for a note played right, never twice for one note (d343) | the rank shield; the island's lore layers |
 | **One cast** | the teacher turns characters on and off and sends helpers; concept characters add visitors | one presence function (ft_1_25) puts each in a scene; only the teacher's review and errand deliveries come into the room, and a helper is a note left behind |
 | **Scenes** | the adventure paints them | concept characters stand in them |
 | **The backpack** | keepsakes (teacher), the phrase book (characters), things from places (adventure), coins (errands) | the student, from every screen |
@@ -128,7 +130,7 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 4. **Each level mixes the old in.** The newest item is asked at least a third of the time, the rest are earlier items, so nothing learned is dropped.
 5. **Nothing locks.** The student may play any level of any concept; the level reached is only where the game starts and what a character asks (d113, d305).
 6. **Bands of ten.** A level up is a small mark (the number ticks up by the concept's symbol, d312); every tenth level closes a band with its own symbol, the bigger moment for a real milestone (AX-2.1).
-7. **Where it shows.** The skill chart's six axes (ft_1_47) group the concepts; pressing an axis shows its concepts and their levels. The player level and the rank shield stay as they are.
+7. **Where it shows.** The skill chart's six axes (ft_1_47) group the concepts; pressing an axis shows its concepts and their levels. The skills have levels of their own, by XP ([ft_1_79](../features/ft_1_79-six-skills.md)).
 
 **Example: reading notes on the staff** (`content/ladders/reading-*.json`, 58 levels on eight branches, drafted): one short ladder a hand position, so a student who learns the position from C5 first climbs there and nowhere else. The table of the branches, what each holds and grows from: [core_22](../features/core_22-concept-ladders.md) rule 19.
 
@@ -137,7 +139,7 @@ The maintainer chose a ladder of small levels per concept, shared by every pilla
 ### 5.3 What it means for XP
 
 - A level up pays no XP: XP stays a reward for what was played right, and a level is evidence, so nothing is paid twice.
-- The player level is the sum of the student's concept levels; XP keeps its own rank on the shield (ft_1_09), the number the student raises by repetition ([d356](../decisions/game.md#d356)).
+- XP goes into six skills whose sum is the rank on the shield (ft_1_09, [ft_1_79](../features/ft_1_79-six-skills.md)), the numbers the student raises by playing ([d356](../decisions/game.md#d356)).
 - A reward weighs what the student is expected to know: bars above the student's level in their concept pay a bonus for the gap, bars far below it pay less (d356; the rule and the farming map are in [ft_0_10](../features/ft_0_10-progression.md)).
 
 ### 5.4 How it fits the concept characters

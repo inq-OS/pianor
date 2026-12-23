@@ -4,7 +4,7 @@ The measure of all work is what the student plays, not what the process produces
 
 ## The barrel
 
-1. **Raise the shortest stave:** every area of the game is kept at a similar level, and the next work is the area that lags most in play, picked with the maintainer when they feel it, not a fixed weekly goal. The levels are at the top of [roadmap.md](architect/roadmap.md). When the maintainer pivots to another area, the work follows; nothing queued is pushed as the current focus.
+1. **Raise the shortest stave:** every area of the game is kept at a similar level, and the next work is the area that lags most in play, picked with the maintainer when they feel it, not a fixed weekly goal. `npm run features` prints the levels; what holds each area back is at the top of [roadmap.md](architect/roadmap.md). When the maintainer pivots to another area, the work follows; nothing queued is pushed as the current focus.
 2. **Playtest notes show which stave is short:** three lines, what worked, what bored, what broke, kept in the gitignored `private/playtests/` (never committed).
 3. **Process is added only when it hurts:** a step, doc, routine or label only after the same thing broke twice, and then as a test or a script when it can be. A line about how work is done stays only if the painter must know it or it changes what is built or checked. Once a day a sweep runs: one rotating focus (smells and dead content, cost, ergonomics of what was built since), small fixes merged on green CI, game questions to the maintainer; what nobody read or used is deleted, git keeps it. Once a week a fault hunt takes one engine area and looks for wrong results that pass every test ([fault-hunt skill](../.claude/skills/fault-hunt/SKILL.md)). Every sweep, whatever its focus, also tends the project's memory outside the repo: its index holds standing rules only and stays under about 8 KB, feature status sits in the status note, each note stays under about 4 KB, and stale or overlapping notes are merged or pruned (a few of the largest each day).
 
@@ -52,14 +52,15 @@ The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what t
 
 ## Merging
 
-A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --squash` at creation, package files included. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
+A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --merge` at creation, package files included. Never a squash (d042). Main is read with `git log --first-parent` (one line a pull request) and searched for a fault with `git bisect start --first-parent`; a merged pull request is undone with `git revert -m 1 <its merge commit>`, and to land it again that revert is reverted first, since git counts the work as merged. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): once `npm run docs:check` passes; the maintainer is told in one line.
-- **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed (a new head gets a new run); it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
-- **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and CI green with the end-to-end tests (`ci:e2e`) too.
+- **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed; a head that only fixes findings gets a second run (`effort: "low"` on the call, the prompt says "second run" with the findings and the head they were on) that reads only the diff since (about a quarter of the first run's cost), any other new head a full one; it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
+- **Save changes** (`[save]` in the title, the `save-format-bump` skill): as code, and CI green with the end-to-end tests (`ci:e2e`) too; they start only after `check`, which is all that auto-merge waits for, so auto-merge is set once the ten `e2e` jobs are green.
 - **Pictures** (a painter pull request): once CI is green and the art review has run (`art-review` skill); the maintainer's taste comes back as a later pull request, not as a gate.
 - **Sensitive paths** (`.github/`, `.claude/`, `CLAUDE.md`, `package.json`, `package-lock.json`, `.npmrc`): as code; the maintainer is told in one line what changed.
 
 ## TODO
 
+- TODO(R2): take `npm run main:take` and `tools/git/` out again (the update workflow then merges plainly) once no open branch was built on a squashed pull request.
 - TODO(R2): after the `researcher` agent's first real job (d364), check its table against what the job then found, and tighten its steps if it missed a source.

@@ -37,7 +37,7 @@ Pianor is built on one rule: every part of the game has to make the student read
 - **Practice tools:** a metronome with count-in and a beat lane that shows the beat beside the notes, looping a section from bar A to bar B, starting slower (a tempo percentage) and speeding up step by step, optional note names and finger numbers, key hints on the on-screen keyboard (a hint costs a share of the piece's XP), and an on-screen keyboard you can hide so the student reads only from the staff.
 - **A right-click bubble instead of menus.** A right click (a long press on a tablet) opens a round bubble of what can be done with the thing under the pointer; each screen pins only its few most-used actions in a slim strip, and a backpack sits in the top-right corner. Menus also work from the PC keyboard (arrows, Enter, Esc).
 - **Learn a new piece bar by bar:** the game adds a bar or two at a time, follows the student's own pace, and lets a two-hand piece be learned with the hands apart. Longer music is kept as a **song** made of short pieces.
-- **Trainers** for the skills around reading: a note-name trainer (find the note shown on the staff), an ear trainer (hear one or two notes and find them on the keys), scales and chords (play a scale or triad, build a chord from its name, name a chord), an interactive circle of fifths that regrows into a chord wheel for the chords of a key, and a lesson book of short theory lessons, each ending in something played on the keys. A first-sight trainer, which composes a passage you have never seen on the spot, is being built.
+- **Trainers** for the skills around reading: a note-name trainer (find the note shown on the staff), an ear trainer (hear one or two notes and find them on the keys), scales and chords (play a scale or triad, build a chord from its name, name a chord), an interactive circle of fifths that regrows into a chord wheel for the chords of a key, and a lesson book of short theory lessons, each ending in something played on the keys. A first-sight trainer composes a passage you have never seen, on the spot.
 
 ### See where practice goes: statistics and analysis
 
@@ -165,10 +165,10 @@ npm run check     # typecheck, lint, unit tests, docs check
 npm run test:e2e  # end-to-end tests in a real browser
 ```
 
-Start with [`docs/architecture.md`](docs/architecture.md), the feature list in [`docs/features/FEATURES.md`](docs/features/FEATURES.md) and how pieces are written in [`docs/authoring/AUTHORING.md`](docs/authoring/AUTHORING.md). Coming from C or C++? [`docs/web-for-c-developers.md`](docs/web-for-c-developers.md) explains the toolchain in those terms. [`CLAUDE.md`](CLAUDE.md) lists every command and the project rules.
+Start with [`docs/architecture.md`](docs/architecture.md), the feature list in [`docs/features/FEATURES.md`](docs/features/FEATURES.md) and how pieces are written in [`docs/authoring/AUTHORING.md`](docs/authoring/AUTHORING.md). Coming from C or C++? [`docs/web-for-c-developers.md`](docs/web-for-c-developers.md) explains the toolchain in those terms. [`docs/commands.md`](docs/commands.md) lists every command, [`CLAUDE.md`](CLAUDE.md) the project rules.
 
 ## Licence and credits
 
 The code is MIT licensed (see [`LICENSE`](LICENSE)). Every piece is original or in the public domain, and records its source and licence in its own file.
 
-Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).
+Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Guitar and double bass of the backing tracks: **Shinyguitar and Meatbass by Karoryfer Samples** (CC0). Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).

@@ -23,10 +23,10 @@ export interface TalkFlow {
   readonly newEffects: readonly Effect[];
 }
 
-type Pages = (line: StringKey) => number;
+type Pages = (line: StringKey, words?: TalkStep['words']) => number;
 
 function lineOf(step: TalkStep, pages: Pages): TalkFlow {
-  return { step, showing: 'line', page: 0, pages: Math.max(1, pages(step.line)), newEffects: step.effects };
+  return { step, showing: 'line', page: 0, pages: Math.max(1, pages(step.line, step.words)), newEffects: step.effects };
 }
 
 /** The talk as it opens; null when the conversation has nothing to say with these facts. */

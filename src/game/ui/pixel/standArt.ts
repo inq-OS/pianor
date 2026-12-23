@@ -236,6 +236,26 @@ export function chordBoard(): Bitmap {
 }
 
 /**
+ * Backing tracks (ft_1_81): a guitar lying aslant, its waisted body, sound hole, neck and head. AX-3 provisional: a first
+ * sketch from shapes; the painter draws the real one (the TODO in the feature file).
+ */
+export function guitar(): Bitmap {
+  const { bitmap, pen } = canvas();
+  // along the string from the bridge (0) to the head: u the way up the neck, v across it
+  for (let y = 0; y < STAND_ART.h; y++) for (let x = 0; x < STAND_ART.w; x++) {
+    const u = (x - 20) * 0.88 - (y - 30) * 0.47, v = (x - 20) * 0.47 + (y - 30) * 0.88;
+    const body = (u / 13) ** 2 + (v / 15) ** 2 <= 1 || ((u - 15) / 10) ** 2 + (v / 11.5) ** 2 <= 1;
+    if (body) pen(x, y, v < -6 ? C.orangeLight : C.orange);
+    if ((u - 13) ** 2 + v ** 2 <= 22) pen(x, y, C.brownDark);
+    if (u > 17 && u < 44 && Math.abs(v) <= 2.4) pen(x, y, Math.abs(((u + 1) % 5) - 1) < 0.6 ? C.silver : C.brown);
+    if (u >= 44 && u < 51 && Math.abs(v) <= 4) pen(x, y, C.brown);
+    if (Math.abs(u + 4) < 1.2 && Math.abs(v) < 6) pen(x, y, C.brownDark);
+  }
+  rimmed(bitmap, (c) => (c === C.orange || c === C.orangeLight ? C.orangeDark : C.brownDark));
+  return bitmap;
+}
+
+/**
  * Kiur's Learn (ft_1_32 rule 14): an open music book, a staff on its right page with a row of notes growing bar by bar
  * (one note, then two, then three). AX-3 provisional: a first sketch from shapes; the painter draws the real one (the
  * TODO in ft_1_32).
@@ -388,6 +408,23 @@ export function openEnding(): Bitmap {
   for (let i = 0; i < 15; i++) if (i % 5 < 3) for (const y of [10, 11, 40, 41]) pen(34 + i, y, C.blue);
   // the end of the tune: a thin line and a thick one
   for (let y = 13; y <= 37; y++) for (const x of [52, 55, 56, 57]) pen(x, y, C.ink);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
+ * A steady beat (ft_1_77 rule 7): four notes at even distances on one line, each over its dot of the beat lane. AX-3 provisional:
+ * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_77).
+ */
+export function evenBeats(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [11, 17, 23, 29]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const cx of [12, 25, 38, 51]) {
+    for (let y = 20; y <= 26; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 23, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 10; y <= 23; y++) pen(cx + 4, y, C.ink);
+    for (let y = 34; y <= 40; y++) for (let x = cx - 3; x <= cx + 3; x++) if (within(x, y, cx, 37, 3.2, 3.2)) pen(x, y, C.blue);
+  }
   rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
   return bitmap;
 }

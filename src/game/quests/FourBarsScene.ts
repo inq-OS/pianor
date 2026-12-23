@@ -19,7 +19,7 @@ import { PlaySession, type WrongKey } from '../practice/PlaySession';
 import { startScene } from '../scenes';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from '../ui/pixel/PixelScene';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { slipRow } from '../ui/sharp/slipShapes';
@@ -103,12 +103,16 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** The notes are lit as they sound. */
   protected lit = false;
   /** This round's count shows from its end on: the row it made, and what it paid. */
-  private ended: { row: number; xp: number; won: boolean } | null = null;
+  private ended: { row: number; xp: number; won: boolean; rose: readonly MarkPart[] } | null = null;
   /** The bars being played: their right keys this time through (one a moment), and the wrong ones, now and in all. */
-  private line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
+  protected line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
   /** The bars are played again for a wrong key: a loop stands over them. */
   protected again = false;
   private overAtMs = 0;
+  /** For the round log (core_24 rule 6): when the round began, how often its bars sounded, and how often those at its end were played. */
+  private startedMs = 0;
+  private heardTimes = 0;
+  private plays = 0;
   private rounds = 0;
 
   protected abstract readonly quest: QuestKind;
@@ -127,6 +131,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   protected abstract startFind(): void;
   /** Whether the round counts, and what it asked (`RowProgress.last`). */
   protected abstract outcome(): { counted: boolean; asked: string };
+  /** What was answered so far of what there is to find, how much of it right at once, and the wrong answers. */
+  protected abstract answers(): { readonly of: number; readonly right: number; readonly wrong: number };
   /** The bars of `written` played at the end. */
   protected abstract get playBars(): Bars;
   /** What stands over the staff now. */
@@ -155,6 +161,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     });
     this.events.once('shutdown', () => {
       unsubscribe();
+      this.logLeft();
       this.listenAlong?.stop();
       this.listenAlong = null;
       this.session?.destroy();
@@ -199,6 +206,9 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     // the scene is one object for every visit: a round left half way leaves nothing behind
     this.again = false;
     this.ended = null;
+    this.startedMs = performance.now();
+    this.heardTimes = 0;
+    this.plays = 0;
     this.startFind();
     this.listenSoon(LISTEN_AFTER_MS);
     return true;
@@ -220,6 +230,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Play `chart` over the staff, stopping what sounds. */
   protected playOut(chart: Chart, onEnd: () => void = () => undefined): void {
     const { piano, clock } = contextOf(this).audio;
+    this.heardTimes += 1;
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(chart, 100, () => {
       this.stopListening();
@@ -231,7 +242,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Silence what sounds, but for the key `keep` the student has just struck. */
   protected stopListening(keep?: number): void {
     this.listenAlong?.stop(keep);
-    if (this.phase === 'find') this.redraw();
+    if (this.phase !== 'over') this.redraw();
   }
 
   /** The bars to play as written, the others dim; `heard` stands beside its note until that is played. */
@@ -268,6 +279,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   private judged(event: NoteJudged, heard: WrongKey | null, until: number): void {
     const { line, session } = this;
+    // the student plays: what still sounds gives way
+    if (this.listenAlong?.isPlaying) this.stopListening(event.midi);
     if (event.verdict !== 'correct') {
       line.wrong += 1;
       line.misses += 1;
@@ -291,16 +304,30 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   /** The bars' last key: with too many a wrong one on the way the same bars again, else the round is over. */
   private barsDone(): void {
+    this.plays += 1;
     if (this.barsEnd(this.line.wrong)) {
       this.finish();
       return;
     }
     this.again = true;
-    this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
     this.redraw();
     // at once, so the first key of a quick student is heard; not inside the judge's own call
-    this.time.delayedCall(0, () => { if (this.phase === 'play') this.session?.restart(); });
+    this.time.delayedCall(0, () => {
+      if (this.phase !== 'play') return;
+      this.fromFirstKey();
+      this.playedAgain();
+    });
   }
+
+  /** The bars wait for their first key again. */
+  protected fromFirstKey(): void {
+    this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
+    this.session?.clearWrongKey();
+    this.session?.restart();
+  }
+
+  /** The bars wait to be played once more. */
+  protected playedAgain(): void {}
 
   /** The kept progress after this round. */
   protected abstract afterRound(progress: RowProgress<S>, counted: boolean, asked: string): RowProgress<S>;
@@ -312,13 +339,31 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const row = rowShown(progress, counted);
     const won = this.keep(this.afterRound(progress, counted, asked));
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
+    const { progress: before } = contextOf(this).profiles;
     const xp = this.linePay()(`${this.quest.pay}:${this.piece.id}:${round.bars.from + this.playBars.from}`, played);
+    this.logRound({ counted, xp });
     this.phase = 'over';
     this.again = false;
     this.overAtMs = performance.now();
     this.session?.stop();
-    this.ended = { row, xp, won };
+    this.ended = { row, xp, won, rose: this.risen(before) ?? [] };
     this.redraw();
+  }
+
+  /** A round left with something answered already is kept as left; one only looked at is none. */
+  private logLeft(): void {
+    if (!this.session || this.phase === 'over' || this.answers().of === 0) return;
+    this.logRound({ counted: false, left: true });
+    // told once: the scene is one object for every visit
+    this.phase = 'over';
+  }
+
+  /** Keep the round for real play to be held against the quest's numbers (core_24 rule 6). */
+  private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
+    void contextOf(this).profiles.logRound({
+      kind: this.quest.id, step: this.round.step, piece: this.piece.id, asked: this.outcome().asked, ...this.answers(), ms: Math.round(performance.now() - this.startedMs),
+      ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.plays > 0 ? { plays: this.plays } : {}), ...end,
+    });
   }
 
   /** The next round; after the one that won the quest, back to the map and its gold seal. */
@@ -363,10 +408,28 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const n = this.steps.indexOf(this.round.step) + 1;
     const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n, of: this.steps.length }))], C.white);
     const row = slipRow(this.ended?.row ?? this.progress.row, this.quest.need(), TICK);
+    this.drawKind(step.x, COUNT_Y);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     // a bar is worth less than a point: what it paid shows when a whole one moved on
-    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+    if (this.ended && this.ended.xp > 0) {
+      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+      this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
+    }
+  }
+
+  /** What kind of thing the round asks, left of the count that begins at `x`; nothing where the quest has one kind only. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected drawKind(x: number, y: number): void {}
+
+  /** Whether the strip's ear can be pressed now. */
+  protected get canListen(): boolean {
+    return this.phase === 'find';
+  }
+
+  /** The strip's words for hearing the round again. */
+  protected get listenLabel(): StringKey {
+    return this.quest.listen;
   }
 
   /** Bars of `written` on the screen, or the part `across` of them (layout x), from over the staff to under it, and the top of their mark, over the notes there. */
@@ -389,10 +452,10 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   protected override stripActions(): ToolbarItem[] {
     const listening = this.listenAlong?.isPlaying === true;
-    const label = t(listening ? 'slip.stop' : this.quest.listen);
+    const label = t(listening ? 'slip.stop' : this.listenLabel);
     const listen: ToolbarItem = {
       label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label,
-      disabled: this.phase !== 'find', main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
+      disabled: !this.canListen, main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
     };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', onClick: () => this.next() };
     return this.phase === 'find' ? [next, listen] : [listen, next];

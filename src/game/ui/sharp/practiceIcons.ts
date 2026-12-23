@@ -69,6 +69,13 @@ const handRight = (): Parts => [
   polygon([pt(2.3, 4.6), pt(10, 4.6), pt(9.7, 8.2), pt(8.8, 10), pt(3.2, 10), pt(2.2, 7.2)], W),
 ];
 
+/** Two white piano keys with the black one between them, and a lightbulb beside: an outline while off, gold while on (ft_Y_06). */
+const keyAndBulb = (on: boolean): Parts => [
+  rect(0, 0.2, 3.2, 9.6, W, 0.4), rect(3.8, 0.2, 3.2, 9.6, W, 0.4), rect(2.1, 0, 2.8, 5.8, K, 0.3),
+  on ? ellipse(10.3, 3.2, 2.7, 2.7, { fill: G }) : ellipse(10.3, 3.2, 2.25, 2.25, { stroke: W, width: 0.9 }),
+  rect(9.1, 6.2, 2.4, 0.9, W, 0.2), rect(9.5, 7.5, 1.6, 0.8, W, 0.3),
+];
+
 /** `parts` mirrored left to right in a box `width` wide. */
 export const mirrored = (width: number, parts: Parts): Parts => parts.map((part): SharpPart => {
   const flip = (p: Pt) => pt(width - p.x, p.y);
@@ -98,6 +105,9 @@ const corners = (out: boolean): Parts => {
 
 /** The page arrow: a shaft and a head pointing down. */
 const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3.2), pt(4.5, 8)], W)];
+
+/** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
+const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
 
 export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the play modes (core_01): Wait's hourglass, Tempo's running note, the note under a fermata that waits, the gold first note
@@ -181,7 +191,8 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, W, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
-  'tool.keyLight': () => icon(7, 7, [loop([pt(0.5, 0.5), pt(6.5, 0.5), pt(6.5, 6.5), pt(0.5, 6.5)], 1, W), column(2, 0.5, 5.5, 0.8), column(4, 0.5, 5.5, 0.8), rect(2, 3, 3, 3.5, W)]),
+  'tool.keyLight': () => icon(13, 10, keyAndBulb(false)),
+  'tool.keyLightOn': () => icon(13, 10, keyAndBulb(true)),
   // a magnifying glass over a played line
   'tool.analyse': () => icon(10, 10, [
     ellipse(3.8, 3.8, 3.2, 3.2, { stroke: W, width: 1.1 }),
@@ -197,6 +208,16 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     loop([pt(1.5, 3.5), pt(6.5, 3.5), pt(6.2, 7.5), pt(1.8, 7.5)], 1, W),
     line([pt(3.4, 4.6), pt(3.4, 6.4)], 0.8, W), line([pt(4.6, 4.6), pt(4.6, 6.4)], 0.8, W),
   ]),
+  'tool.guitar': () => icon(10, 10, [ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }), ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }), line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'), line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt')]),
+  'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  // two beamed eighths over their lengths: long, short
+  'tool.swing': () => icon(10, 10, [...quarterNote(2, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), ...quarterNote(8.1, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), rect(3, 0, 6.8, 1.6, W), rect(0.2, 8.6, 5.6, 1.3, W, 0.4), rect(7.4, 8.6, 2.4, 1.3, W, 0.4)]),
+  // the ways a backing is played: a bar of it, the bass gold below, the chord white above
+  'tool.feelHeld': () => icon(12, 9, [...chordAt(0.4, 11.2), rect(0.4, 7.5, 11.2, 1.3, G, 0.5)]),
+  'tool.feelTurns': () => icon(12, 9, [...chordAt(3.6, 2), ...chordAt(9.6, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  'tool.feelBroken': () => icon(12, 9, [rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(3.4, 5, 2, 1.3, W, 0.5), rect(6.4, 2.5, 2, 1.3, W, 0.5), rect(9.4, 0, 2, 1.3, W, 0.5)]),
+  'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

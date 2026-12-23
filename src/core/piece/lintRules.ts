@@ -3,7 +3,7 @@ import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
-import { costlyFingers, searchedFingerAt } from '../fingering/chart.ts';
+import { costlyFingers, searchedFingers, type CostlyFinger } from '../fingering/chart.ts';
 
 const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
@@ -224,18 +224,65 @@ function checkLengths({ chart, level, metaFile, error, warn }: LintContext): voi
 }
 
 /**
- * Fingerings against the level's hand position: a position note must take the position's finger (an error). One exception
- * (ft_1_30): in a part that leaves the position, a different finger that the fingering search takes there too, such as the
- * thumb turning under on F, is a warning for a person to review.
+ * The tracks with a note outside the level's hand position: the hand lies elsewhere for part of the piece (F to C in F major),
+ * so its fingers are judged by the hand alone, without the search's preference for the level's position.
  */
-function checkFingerings({ chart, level, playTracks, playNotes, error, warn }: LintContext): void {
-  const unchecked = new Set<string>();
+function tracksLeavingPosition({ level, playTracks, playNotes }: LintContext): Set<string> {
   const leaves = new Set<string>();
   for (const e of playNotes) {
     const hand = playTracks.get(e.note.track)!.hand;
     const table = hand ? level.fingerings[hand] : undefined;
     if (table && table[name(e.note)] === undefined) leaves.add(e.note.track);
   }
+  return leaves;
+}
+
+/** A part wider than this many semitones has no hand position to teach: the hand travels all the time (an octave and a half; AX-3 provisional). */
+const TRAVELS = 18;
+/** Points over the best finger from which a finger is plainly wrong however far the hand travels (twice the dearest in the Fantaisie-Impromptu; AX-3 provisional). */
+const PLAINLY_WRONG = 20;
+
+/** The tracks that range over more than `TRAVELS`. */
+function travellingTracks(playNotes: LintContext['playNotes']): Set<string> {
+  const range = new Map<string, { low: number; high: number }>();
+  for (const { note } of playNotes) {
+    const r = range.get(note.track);
+    range.set(note.track, { low: Math.min(note.midi, r?.low ?? note.midi), high: Math.max(note.midi, r?.high ?? note.midi) });
+  }
+  return new Set([...range].filter(([, r]) => r.high - r.low > TRAVELS).map(([track]) => track));
+}
+
+/** The costly fingers of a context, kept: two checks read them, and each search walks the part. */
+const costlyKept = new WeakMap<LintContext, CostlyFinger[]>();
+
+/** The written fingers that cost the hand far more than another: with the level's position preferred, but for `leaves` without. */
+function costlyWritten(context: LintContext, leaves: ReadonlySet<string>): CostlyFinger[] {
+  const kept = costlyKept.get(context);
+  if (kept) return kept;
+  const { chart, level, playNotes } = context;
+  const fingered = new Set(playNotes.filter((e) => e.note.finger !== undefined).map((e) => e.note.track));
+  const inPlace = [...fingered].some((track) => !leaves.has(track)) ? costlyFingers(chart, level) : [];
+  const away = [...fingered].some((track) => leaves.has(track)) ? costlyFingers(chart) : [];
+  const isAway = (c: CostlyFinger) => leaves.has(chart.notes[c.note]!.track);
+  const costly = [...inPlace.filter((c) => !isAway(c)), ...away.filter(isAway)].sort((a, b) => a.note - b.note);
+  costlyKept.set(context, costly);
+  return costly;
+}
+
+/**
+ * Fingerings against the level's hand position: a position note must take the position's finger (an error). One exception
+ * (ft_1_30): in a part that leaves the position, a different finger that the fingering search takes there too, such as the
+ * thumb turning under on F, or that is not costly for the hand, or only for the move from a chord to a run after it, is a warning for a person to review;
+ * so is a finger in a part that ranges over more than an octave and a half (`TRAVELS`), up to `PLAINLY_WRONG` points.
+ */
+function checkFingerings(context: LintContext): void {
+  const { chart, level, playTracks, playNotes, error, warn } = context;
+  const unchecked = new Set<string>();
+  const leaves = tracksLeavingPosition(context);
+  const travels = travellingTracks(playNotes);
+  let search: ReturnType<typeof searchedFingers> | null = null;
+  const searched = () => (search ??= searchedFingers(chart, level)); // only a piece that needs it pays for it
+  const costly = new Map(costlyWritten(context, leaves).filter((c) => !c.afterChord).map((c) => [c.note, c.extra]));
   for (const e of playNotes) {
     const n = e.note;
     if (n.finger === undefined) continue;
@@ -247,7 +294,8 @@ function checkFingerings({ chart, level, playTracks, playNotes, error, warn }: L
       unchecked.add(name(n));
     } else if (expected !== n.finger) {
       const message = `finger ${n.finger} on ${name(n)}; in the ${hand === 'RH' ? 'right' : 'left'}-hand position of level ${level.level} this note uses finger ${expected}`;
-      if (leaves.has(n.track) && searchedFingerAt(chart, e.index, level) === n.finger) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
+      if (travels.has(n.track) && (costly.get(e.index) ?? 0) < PLAINLY_WRONG) warn('fingering', `${message}, but the hand travels over more than an octave and a half here`, at(e));
+      else if (leaves.has(n.track) && (!costly.has(e.index) || searched()(e.index) === n.finger)) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
       else error('fingering', message, at(e));
     }
   }
@@ -269,8 +317,9 @@ function checkChordFingers({ playTracks, playNotes, error }: LintContext): void 
 }
 
 /** A written finger that costs the hand far more than the best one the fingering search finds there (ft_1_30.AC8). */
-function checkCostlyFingers({ chart, level, warn }: LintContext): void {
-  for (const c of costlyFingers(chart, level)) {
+function checkCostlyFingers(context: LintContext): void {
+  const { chart, warn } = context;
+  for (const c of costlyWritten(context, tracksLeavingPosition(context))) {
     warn('fingering-cost', `finger ${c.written} on ${name(chart.notes[c.note]!)} is hard for the hand here; finger ${c.better} is ${fmt(c.extra)} points easier`, { note: c.note });
   }
 }

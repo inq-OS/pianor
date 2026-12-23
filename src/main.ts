@@ -5,6 +5,7 @@ import { KiurDoorScene } from './game/KiurDoorScene';
 import { browserLeaving, leaveGame } from './io/leave';
 import { GoodbyeScene } from './game/GoodbyeScene';
 import { GateChoiceScene } from './game/GateChoiceScene';
+import { HomeworkCardScene } from './game/HomeworkCardScene';
 import { LearnResumeScene } from './game/LearnResumeScene';
 import { TrainerSummaryScene } from './game/TrainerSummaryScene';
 import { EarSessionScene } from './game/EarSessionScene';
@@ -41,15 +42,18 @@ import { ProfilesScene } from './game/ProfilesScene';
 import { ProfileDashboardScene } from './game/ProfileDashboardScene';
 import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
+import { BackingScene } from './game/BackingScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
 import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { ColourRowScene } from './game/ColourRowScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
 import { EndingScene } from './game/EndingScene';
+import { SteadyScene } from './game/SteadyScene';
 import { ModeScene } from './game/ModeScene';
 import { TransposeScene } from './game/TransposeScene';
 import { MixedBarsScene } from './game/MixedBarsScene';
+import { WrongSignatureScene } from './game/WrongSignatureScene';
 import { SpotTheSlipScene } from './game/SpotTheSlipScene';
 import { ChordTrainerScene } from './game/ChordTrainerScene';
 import { LessonBookScene } from './game/LessonBookScene';
@@ -127,6 +131,7 @@ import { gameLoopConfig, keepStepping } from './game/gameLoop';
 import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
 import { SaveSign } from './game/saveSign';
 import { createPieceApprovals } from './io/admin/pieceApprovals';
+import { createVersionsRecord } from './io/admin/versionsByHand';
 import { studioPreview } from './studio/preview';
 
 /** The sign left of the gear: a save or a disk copy that failed, and an error nobody caught once the game is up (d286). */
@@ -258,6 +263,7 @@ async function startGame(): Promise<void> {
     tune: (changes: Parameters<typeof inputs.autoPlay.tune>[0]) => inputs.autoPlay.tune(changes),
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
+  profiles.autoPlayedWithin = (ms) => inputs.autoPlay.playedWithin(ms);
   // Esc stops it, ahead of the screen's own Back (ft_1_57 rule 5)
   stopOnEscape(window, inputs.autoPlay);
   // and stops as soon as the active player is no power user any more (a mark or a password taken away)
@@ -281,7 +287,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, powerLock, castDefaults: createCastDefaults(store), generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults: createCastDefaults(store), generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -304,13 +310,15 @@ async function startGame(): Promise<void> {
     parent: 'game',
     backgroundColor: css(C.night),
     pixelArt: true,
+    // a right click opens the game's own bubble (ft_1_20); said here once, as each call of a screen's own adds one more listener
+    disableContextMenu: true,
     // every step gets its real time, so the game's timers keep real time on a slow or unfocused machine (gameLoop.ts)
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // a step that throws is reported as an error nobody caught (the mark, the debug log) and the loop goes on, never a black frozen window
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, TransposeScene, EndingScene, ModeScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, BackingScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes

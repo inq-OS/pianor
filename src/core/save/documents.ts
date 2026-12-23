@@ -100,6 +100,16 @@ function withoutEntries(value: Record<string, unknown>, rules: readonly EntryRul
   return rules.reduce((out, { path }) => changedAt(out, path, (at) => (Array.isArray(at) ? [] : isRecord(at) ? {} : at)), value);
 }
 
+/** Adds every entry of the lists and tables of `value`, which its schema has just read, to `known`. */
+function remember(value: Record<string, unknown>, rules: readonly EntryRule[], known: WeakSet<object>): void {
+  for (const { path } of rules) {
+    changedAt(value, path, (at) => {
+      if (typeof at === 'object' && at !== null) for (const entry of Object.values(at) as unknown[]) if (typeof entry === 'object' && entry !== null) known.add(entry);
+      return at;
+    });
+  }
+}
+
 /** Builds a document from its version, its steps, a validator of the current shape and the schema its lists and tables are read from. */
 function document<T>(
   name: SaveDocumentName | InstallDocumentName,
@@ -115,7 +125,7 @@ function document<T>(
     schemaVersion,
     migrations,
     empty,
-    parse(text, dropped) {
+    parse(text, dropped, known) {
       if (text === null) return empty();
       let raw: unknown;
       try {
@@ -133,7 +143,9 @@ function document<T>(
       }, (message) => new SaveDocumentError(message));
       const value: Record<string, unknown> = { ...upgraded };
       delete value.schemaVersion;
-      return validate(dropped ? mended(value, lists, dropped) : value);
+      const read = validate(dropped ? mended(value, lists, dropped) : value);
+      if (known) remember(read as Record<string, unknown>, lists, known);
+      return read;
     },
     serialize: (value) => JSON.stringify({ schemaVersion, ...value }),
     checkedText(value, known, dropped) {
@@ -151,10 +163,10 @@ function check<S extends z.ZodType>(name: SaveDocumentName | InstallDocumentName
   return result.data;
 }
 
-/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable entries are left out (`SaveDocument.parse`). */
-export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: DroppedEntry[]): { ok: true; value: T } | { ok: false; errors: string[] } {
+/** A document's stored text read without throwing: the value, or why it cannot be read. With `dropped`, unreadable entries are left out; `known` takes the entries read (`SaveDocument.parse`). */
+export function readDocument<T>(doc: SaveDocument<T>, text: string | null, dropped?: DroppedEntry[], known?: WeakSet<object>): { ok: true; value: T } | { ok: false; errors: string[] } {
   try {
-    return { ok: true, value: doc.parse(text, dropped) };
+    return { ok: true, value: doc.parse(text, dropped, known) };
   } catch (e) {
     return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
   }
@@ -200,6 +212,8 @@ const worldStateSchema = z.object({
   met: z.record(z.string().min(1), z.object({
     firstDay: day,
     lastDay: day,
+    // ft_1_22.AC14: added without a version step (d069.3); absent, memories count from the start of `lastDay`
+    toldAt: z.string().min(1).exactOptional(),
     generatedName: z.string().min(1).exactOptional(),
     taught: z.array(z.string().min(1)),
     taughtOn: z.record(z.string().min(1), day).exactOptional(),

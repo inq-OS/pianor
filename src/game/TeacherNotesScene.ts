@@ -87,6 +87,8 @@ const HEAD_SCALE = 0.6;
 const BUTTON_H = REGISTER.row + 2;
 /** The space between the last kind and the left page's edge (art pixels). */
 const KINDS_GAP = 6;
+/** The space between two kinds. */
+const KINDS_BETWEEN = 3;
 /** The bar under the chosen kind and days: its height (art pixels). */
 const CHOSEN_H = 2;
 /** The columns' right edges as shares of the page's width; the note's name stands at the left. */
@@ -96,7 +98,7 @@ const COLUMNS = { asked: 0.42, missed: 0.6, time: 0.8, late: 1 } as const;
  * The notes a player reads worst and the chords they play worst, and their drill (ft_1_51 rule 3): a grown-up's page, plain
  * (d145, d338). The left page lists every item of the kind shown, kept from the trainers and from played pieces, worst first,
  * a ruled line an item: its name, asked, missed share, the trainer's median answer time and the pieces' median lateness, a *
- * before an item on the drill's cards, and the switch between notes and chords on the name line. The right page reads the last 7 or 30 days or all,
+ * before an item on the drill's cards, and the switch between the kinds under the title. The right page reads the last 7 or 30 days or all,
  * and shows the kind's cards (how many are due today), the items Add would put in (the preview, d286), Add and Empty.
  */
 export class TeacherNotesScene extends TeacherPage {
@@ -178,17 +180,22 @@ export class TeacherNotesScene extends TeacherPage {
     const kind = KINDS[this.kind];
     const nameOf = (item: string) => kind.name(item, naming);
     const below = this.registerTitle(left, layout.top, t(kind.title)) + 4;
-    // the kind shown, a mode of the whole page: on the left page's name line, at its right end, apart from the days' filter
-    // the kinds on the name line, at its right end: a mode of the whole page, apart from the days' filter on the right page
+    this.label(right.x, layout.top, name, C.umberDark, { maxWidth: right.w });
+    // the kinds under the title, across the page so their names read whole: a mode of the whole page, apart from the days'
+    // filter on the right page
     // a gap at the page's edge, so the kinds do not read as one row with the days beyond the gutter
-    const kindW = Math.floor((left.w * 0.8 - KINDS_GAP - (RECORD_KINDS.length - 1) * 4) / RECORD_KINDS.length);
+    const names = RECORD_KINDS.map((k) => t(KINDS[k].title));
+    // each as wide as its own name asks, so the longest is not cut while the shortest has room to spare
+    const spare = (left.w - KINDS_GAP - (names.length - 1) * KINDS_BETWEEN - names.reduce((sum, name) => sum + this.textWidth(name), 0)) / names.length;
+    let kindX = left.x;
     RECORD_KINDS.forEach((k, i) => {
-      const x = left.x + left.w - KINDS_GAP - kindW / 2 - (RECORD_KINDS.length - 1 - i) * (kindW + 4);
-      this.button({ x, y: below + 4, width: kindW, height: BUTTON_H, look: 'ink', inkBox: true, label: t(KINDS[k].title), labelWidth: kindW - 6, onClick: () => { this.kind = k; this.redraw(); } })
+      const width = Math.floor(this.textWidth(names[i]!) + spare);
+      const x = kindX + width / 2;
+      kindX += width + KINDS_BETWEEN;
+      this.button({ x, y: below + 4, width, height: BUTTON_H, look: 'ink', inkBox: true, label: names[i]!, labelWidth: width - 4, onClick: () => { this.kind = k; this.redraw(); } })
         .setActive(this.kind === k);
-      if (this.kind === k) this.chosenBar(x, below + 4, kindW);
+      if (this.kind === k) this.chosenBar(x, below + 4, width);
     });
-    this.label(left.x, below, name, C.umberDark, { maxWidth: left.w - KINDS_GAP - RECORD_KINDS.length * (kindW + 4) - 4 });
     const book = this.book;
     if (book === null) return;
     const day = (iso: string) => dayString(new Date(iso));
@@ -215,7 +222,9 @@ export class TeacherNotesScene extends TeacherPage {
     const keyRows = noteLines(key, left.w, (line) => this.textWidth(line)).lines.length;
     this.note(left, layout.bottom - keyRows * REGISTER.row, key, C.umberDark);
     const room = Math.max(0, Math.floor((layout.bottom - keyRows * REGISTER.row - head - REGISTER.row) / REGISTER.row));
-    rows.slice(0, room).forEach((row, i) => {
+    // the last line says how many more there are
+    const listed = rows.length > room ? Math.max(0, room - 1) : room;
+    rows.slice(0, listed).forEach((row, i) => {
       const y = head + (i + 1) * REGISTER.row;
       // an unranked note (asked too few times) in a paler ink
       const ink = row.trouble === null ? C.umber : C.ink;
@@ -223,7 +232,7 @@ export class TeacherNotesScene extends TeacherPage {
       const cells = noteCells(row);
       for (const key of Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]) right_(at(COLUMNS[key]), y, cells[key], ink);
     });
-    if (rows.length > room && room > 0) this.label(left.x + left.w - this.textWidth(`+${rows.length - room}`), head + (room + 1) * REGISTER.row, `+${rows.length - room}`, C.umber);
+    if (rows.length > listed && room > 0) this.label(left.x + left.w - this.textWidth(`+${rows.length - listed}`), head + (listed + 1) * REGISTER.row, `+${rows.length - listed}`, C.umber);
 
     // the right page: the days read, the drill's cards, the items Add puts in, Add and Empty
     let y = below;

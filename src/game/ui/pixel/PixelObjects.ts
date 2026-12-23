@@ -220,6 +220,8 @@ export interface PixelButtonOptions {
    * line drawn under them; its icon is drawn in the same ink.
    */
   look?: 'button' | 'card' | 'tab' | 'bandCell' | 'bandSlot' | 'ink' | 'bubble' | 'bubbleChoice' | 'bagItem';
+  /** A cell of the strip whose press is offered now, not switched on: the main action's wood and edge, its sign in light gold (core_03 rule 11). */
+  offered?: boolean;
   /** A cell of the strip that is the screen's main action (Play again, Done): a lighter wood with a honey edge (ft_1_20). */
   main?: boolean;
   /** A worn option that is on, beside More on the strip: a gold chip with its picture in dark ink (ft_1_20). */
@@ -552,10 +554,21 @@ export class PixelButton {
     this.layout();
   }
 
-  /** Show its name bubble now, as on hover (a press on a place that only says what it is). */
+  /**
+   * Show its name bubble now, as on hover (a press on a place that only says what it is). A finger that lifts leaves the button
+   * just after its press, which hides the bubble: there it is shown a frame later and stays until the next touch.
+   */
   sayName(): void {
     this.hideTooltip();
-    this.showTooltip();
+    const { scene } = this.panel;
+    if (!scene.input.activePointer.wasTouch) return this.showTooltip();
+    // not `tipTimer`, which the finger's leaving clears
+    scene.time.delayedCall(0, () => {
+      if (!this.panel.active) return;
+      this.hideTooltip();
+      this.showTooltip();
+      scene.input.once('pointerdown', () => this.hideTooltip());
+    });
   }
 
   /** Say something else in the tooltip bubble (the piece maker's Save says which levels the piece fits, ft_1_20). */
@@ -625,7 +638,7 @@ export class PixelButton {
   private labelStyle(): TextOptions {
     const align = this.options.align ?? 'center';
     const base = { maxWidth: this.maxLabelWidth, align, ...(this.options.keepCase ? { keepCase: true } : {}) } as const;
-    if (this.look === 'bandCell' || this.look === 'bandSlot' || this.isBubble()) return { color: this.disabled ? C.honeyDark : this.active ? C.goldLight : this.hover ? C.cream : C.honey, ...base };
+    if (this.look === 'bandCell' || this.look === 'bandSlot' || this.isBubble()) return { color: this.disabled ? C.honeyDark : this.active || this.options.offered ? C.goldLight : this.hover ? C.cream : C.honey, ...base };
     if (this.look === 'ink') return { color: this.filled() ? C.cream : this.inkColour(), ...base };
     if (this.disabled) return { color: C.dim, ...base };
     if (this.active && this.look === 'tab') return { color: C.gold, shadow: C.groove, ...base };
@@ -638,7 +651,8 @@ export class PixelButton {
     const align = this.options.align ?? 'center';
     if (this.disabled) return { color: C.lock, maxWidth, align };
     if (this.active) return { color: C.ink, maxWidth, align };
-    return { color: C.dim, maxWidth, align };
+    // written on parchment, the button's own ink: the plates' dim buff is lost on it
+    return { color: this.options.look === 'ink' ? this.inkColour() : C.dim, maxWidth, align };
   }
 
   /** The ink of a line written on parchment: faded when locked, red under the pointer, black for the one switched on. */
@@ -695,7 +709,7 @@ export class PixelButton {
     // a thing in the open backpack lies on the lining: a patch under it only under the pointer or while pressed
     if (!picture && this.look === 'bagItem') return bagPatch(width, height, this.plateLook());
     if (!picture && this.look === 'bandCell' && this.options.worn) return goldChip(width, height);
-    if (!picture && this.look === 'bandCell') return stripCell(width, height, this.options.main && this.plateLook() === 'plain' ? 'main' : this.plateLook());
+    if (!picture && this.look === 'bandCell') return stripCell(width, height, (this.options.main || this.options.offered) && this.plateLook() === 'plain' ? 'main' : this.plateLook());
     if (!picture && this.look === 'bandSlot') return trayBitmap(width, height, this.trayKind());
     if (!picture) return panelBitmap(width, height, this.panelKind());
     const face = createBitmap(width, height);
@@ -825,7 +839,7 @@ export class PixelButton {
   }
 
   private tooltipText(): string | null {
-    return this.options.tooltip ?? (this.options.iconOnly || this.options.picture ? this.options.label : null);
+    return (this.options.tooltip ?? (this.options.iconOnly || this.options.picture ? this.options.label : null)) || null;
   }
 
   private scheduleTooltip(): void {

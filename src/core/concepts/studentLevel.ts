@@ -2,7 +2,7 @@
  * The student's level on a concept ladder (core_22 rule 13, pillars.md section 5.2 rule 3, program-difficulty 4.8 and slice
  * 1.5): it rises by what was played, never by XP, and is never lowered. The answers are the practice record's items each
  * level adds (`recordItemsOf`, ft_1_51): for reading its notes (`note:<midi>`, the note-name trainer and the played pieces),
- * for the ear ladder the ear trainer's notes and intervals (`ear:60`, `ear:up7`). And how a reward weighs an item's
+ * for the ear ladder the ear trainer's notes and intervals (`ear:60`, `ear:up7`). And how a piece's pay weighs its
  * demand against the level (`gapFactor`, d356, ft_0_10.AC12). Pure: no DOM, no engine.
  *
  * AX-3 provisional: every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
@@ -147,10 +147,6 @@ export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number, 
 }
 
 export const GAP_RULE = {
-  /** Levels below the student's that still pay in full. */
-  freeBelow: 5,
-  /** Each further this many levels below halves the pay. */
-  halveEvery: 5,
   /** The bonus for each level above the student's ... */
   bonusPerLevel: 0.1,
   /** ... up to this many levels. */
@@ -158,14 +154,9 @@ export const GAP_RULE = {
 } as const;
 
 /**
- * How an item's or a passage's demand on a ladder weighs against the student's level there (d356, ft_0_10.AC12): above it
- * pays a bonus, a tenth more for each level up to ten; far below it pays less, half for each five levels past the first five
- * below. A demand of 0 or none weighs nothing.
+ * How a passage's demand on a ladder weighs against the student's level there (d356, ft_0_10.AC12): above it pays a bonus, a
+ * tenth more for each level up to ten; at it or below it weighs nothing.
  */
-export function gapFactor(studentLevel: number, demand: number | null): number {
-  if (demand === null || demand <= 0) return 1;
-  const gap = demand - studentLevel;
-  if (gap > 0) return 1 + GAP_RULE.bonusPerLevel * Math.min(gap, GAP_RULE.bonusLevels);
-  const below = -gap - GAP_RULE.freeBelow;
-  return below <= 0 ? 1 : 0.5 ** Math.ceil(below / GAP_RULE.halveEvery);
+export function gapFactor(studentLevel: number, demand: number): number {
+  return 1 + GAP_RULE.bonusPerLevel * Math.min(GAP_RULE.bonusLevels, Math.max(0, demand - studentLevel));
 }

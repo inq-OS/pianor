@@ -17,7 +17,7 @@ Check: `src/core/scoring/handsBonus.test.ts` "adds up to 50% when every note was
 
 **The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional; a piece's `level` is only the rule set it is linted against.** Features: ft_0_04, ft_0_02.
 
-`docs/authoring/au03-chart-format.md` is the one chart format; level 1 and 2 pieces use steps and repeats only, and thirds come at level 3. `lintPiece` is independent of how a chart was made and reports `piece.abc:line:column` with stable rule codes (capped at 8 per rule). Level switches default off: `handsTogether`, `chords`, `ties`, plus `bars: {min, max}`; a jump is measured in diatonic steps; a note outside a hand position is a warning. Difficulty score is `pitches + 2 x leap points + 3 x rhythm variety + 10 x hand independence + 0.25 x bars` (a first guess); the table awaits a confirmed curriculum. The game does not track a student's level in an outside curriculum: a piece's level is picked for the difficulty it should have, and the maintainer is never asked to map content to a student's progress in outside lessons.
+`docs/authoring/au03-chart-format.md` is the one chart format; level 1 and 2 pieces use steps and repeats only, and thirds come at level 3. `lintPiece` is independent of how a chart was made and reports `piece.abc:line:column` with stable rule codes (capped at 8 per rule). The level switches `handsTogether`, `chords` and `ties` are off where a level leaves them out, and every level of the table turns them on; `bars` is `{min, max}`; a jump is measured in diatonic steps; a note outside a hand position is a warning. Difficulty score is `pitches + 2 x leap points + 3 x rhythm variety + 10 x hand independence + 0.25 x bars` (a first guess); the table awaits a confirmed curriculum. The game does not track a student's level in an outside curriculum: a piece's level is picked for the difficulty it should have, and the maintainer is never asked to map content to a student's progress in outside lessons.
 
 Check: `tools/piece/lint.test.ts` "caps repeated reports of one rule and says how many were left out"; `tools/piece/lint.test.ts` "points at the note in the ABC file with line and column, and names bar and beat"; `tools/piece/lint.test.ts` "describes a leap with its interval, the notes, and what the level allows"
 
@@ -161,7 +161,7 @@ Check: `src/core/layout/mainMenu.test.ts` "the picture is the whole target scree
 
 **A character challenges the student in a scene, and the two trade the phrases of the student's piece; a lost challenge still earns XP and never takes any away.** Features: ft_1_21, ft_1_19, ft_0_10.
 
-A challenge (VÄLJAKUTSE) is held with a character (TEGELANE), over the scene picture where it was met, with no stage of its own. The student's piece is cut into two-bar phrases (a pick-up joins the first bar); the character plays one, the student answers with the next, each answer is an exchange won when the share of notes right first try (on time in Tempo mode) reaches the level's share (60, 80, 95 per cent); a standing of three steps each way moves one step per exchange, the student wins at +3 and the character at -3, and if the part ends first it restarts with roles swapped. Levels are d100's (from memory, no staff; 1 Wait mode, 2 Tempo mode with click, 3 Tempo mode with only the count-in); feedback is one objective fact per exchange and wrong notes keep their reason; a won challenge pays the prize, a lost one half the prize times furthest standing over 3, leaving pays nothing, no total ever goes down (AX-1.1), and a retry is open at once. In every tug, after 4 student phrases with no winner each further phrase needs 5 percentage points more of its notes (`stall` in `content/challenge/rules.json`), up to all of them, so every character eventually overpowers a stalling student (AX-1: harder, never a punishment). Numbers (three steps, the shares) are unverified with children.
+A challenge (VÄLJAKUTSE) is held with a character (TEGELANE), over the scene picture where it was met, with no stage of its own. The student's piece is cut into two-bar phrases (a pick-up joins the first bar); the character plays one, the student answers with the next, each answer is an exchange won when the share of notes right first try (on time in Tempo mode) reaches the level's share (60, 80, 95 per cent); a standing of three steps each way moves one step per exchange, the student wins at +3 and the character at -3, and if the part ends first it restarts with roles swapped. The staff is drawn at every level (d100); level 1 is in Wait mode, 2 in Tempo mode with the click, 3 in Tempo mode with only the count-in; feedback is one objective fact per exchange and wrong notes keep their reason; a won challenge pays the prize, a lost one half the prize times furthest standing over 3, leaving pays nothing, no total ever goes down (AX-1.1), and a retry is open at once. In every tug, after 4 student phrases with no winner each further phrase needs 5 percentage points more of its notes (`stall` in `content/challenge/rules.json`), up to all of them, so every character eventually overpowers a stalling student (AX-1: harder, never a punishment). Numbers (three steps, the shares) are unverified with children.
 
 Check: `src/core/exchange/tug.test.ts` "content/challenge/rules.json parses and holds the defaults: 3 steps, shares 60, 80, 95 per cent"; `src/core/exchange/tug.test.ts` "the student wins at +3 and the character at -3"; `src/core/progression/profile.test.ts` "a lost tug pays what it paid, and nothing is ever taken away"; `src/core/exchange/tug.test.ts` "a won tug pays the prize"; `src/core/exchange/tug.test.ts` "ft_1_21.AC17 the first four student phrases need the level share"
 
@@ -265,7 +265,7 @@ Check: untestable: naming and the content of the characters' answers, judged by 
 
 **The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line.** Features: ft_1_22.
 
-The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Levels 1 to 3: a line in the runo song (regilaul) manner written for Pianor (CC0), the first half of the round Frère Jacques, the opening of Greensleeves in E minor in even quarters, at base tempos 92, 104 and 112 a quarter. Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and the pieces stay drafts until the maintainer approves them in the piece preview (d025).
+The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Today it teaches an own piece (`both-hands`, CC0) at level 1 and the opening of Greensleeves, in E minor in even quarters at base tempo 112 a quarter, at level 2; the runo line is in the runo song (regilaul) manner, and Frère Jacques is its first half. Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and a piece is taught only once approved (d262).
 
 Check: `src/core/character/content.test.ts` "plays only pieces with an open licence and a named source, and tells about each one it teaches"
 
@@ -297,7 +297,7 @@ Check: `src/core/curriculum/phoneCall.test.ts` "ft_1_34.AC1 rings for a curricul
 
 **Actions open in a bubble round the pointer on a right click, a screen pins its few most-used actions in one slim strip, and the items a student keeps are in a backpack.** Features: ft_1_20.
 
-The bubble is one ring of at most eight fixed slots (slot 0 up, then clockwise) with no second page: a screen with more actions groups the rare ones under one slot, and an option with choices or a group opens them on a second, outer ring round the bubble, centred on that option, so a student always knows where they are; a long press or the context-menu key opens it too. The strip is one row of 15-row cells along the foot (17 rows, none on a screen with nothing pinned) and ends with More, which opens the bubble, so nothing is reached by the right click alone; a word is never cut short. Preferences (how a screen looks and sounds) are not in the bubble: they stand on a settings bar at the strip's right end, each a main button whose choices open above it as round options; a group's option steps its setting and the column stays open, a single setting's button pressed again steps to its next value, and a group is lit while one of its switches is on. The bubble keeps what is done with the music. Only practice and the piece maker have a bubble; a screen whose actions fit the strip pins them all. Which action goes where is the table in ft_1_20, AX-3 provisional until the maintainer tunes it on the laptop.
+The bubble is one ring of at most eight fixed slots (slot 0 up, then clockwise) with no second page: a screen with more actions groups the rare ones under one slot, and an option with choices or a group opens them on a second, outer ring round the bubble, centred on that option, so a student always knows where they are; a long press or the context-menu key opens it too. The strip is one row of 15-row cells along the foot (17 rows, none on a screen with nothing pinned) and ends with More, which opens the bubble, so nothing is reached by the right click alone; a word is never cut short. Preferences (how a screen looks and sounds) are not in the bubble: they stand on a settings bar at the strip's right end, each a main button whose choices open above it as round options; a group's option steps its setting and the column stays open, a single setting's button pressed again steps to its next value, a switch flipped often in play (the key light) is a button that one press flips, and a group is lit while one of its switches is on. The bubble keeps what is done with the music. A screen whose actions fit the strip pins them all and has no bubble. Which action goes where is the table in ft_1_20, AX-3 provisional until the maintainer tunes it on the laptop.
 
 Check: `src/core/layout/bubble.test.ts` "ft_1_20.AC31 opens the choices of a setting above its button as a column of round options, none touching, all on the screen"; `src/core/layout/bubble.test.ts` "ft_1_20.AC19 an option keeps its slot whatever how many options the screen has, so the hand learns it"; `src/core/layout/bubble.test.ts` "ft_1_20.AC21 a screen with nothing pinned has no strip, and anything pinned takes one row of 15-row cells"; `src/core/layout/bubble.test.ts` "ft_1_20.AC18 never cuts a word: a word wider than a cell takes as many cells of the row as it needs"; `src/core/layout/bubble.test.ts` "ft_1_20.AC20 an option with choices opens them on an outer ring round the bubble, centred on that option, inside the screen"
 
@@ -361,7 +361,7 @@ Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 a join and the last play o
 
 **Key bashing brings Kiur to the door whenever it happens on a screen the student plays on.** Features: ft_1_15.
 
-On the practice screen in every state but the way out (playing, Kuula, a pass's score, a learning run's line) and in the four trainers; Back goes on where the screen was, the door goes to the room. A bash is a boundary, so it is never ignored because the screen was between two runs.
+On the practice screen in every state but the way out (playing, Kuula, a pass's score, a learning run's line), in every trainer, lesson and quest and in a character's scene; Back goes on where the screen was, the door goes to the room. A bash is a boundary, so it is never ignored because the screen was between two runs.
 
 Check: `tests/e2e/kiur-door.spec.ts` "ft_1_15.AC8 a bash while the score of a pass shows brings Kiur, Back goes on to the next pass and the door to the room"
 
@@ -379,7 +379,7 @@ Check: untestable: a direction for the vision; each slice of ft_1_38 brings its 
 
 The list is `docs/knowledge/theory/learning-catalog.md`, one row per topic with a fixed id and a status (trained, drawn, needs drawing, needs a feature, idea); a topic is added as a row and never deleted for not being built. Seeing the whole map shows what the game covers and keeps wanted topics from being forgotten.
 
-Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 tests it with slice 1.
+Check: `src/core/lessons/catalog.test.ts` "ft_1_39.AC1 holds every topic in eighteen areas, A to R, each id under its own area letter"
 
 ## d305
 
@@ -387,7 +387,7 @@ Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 te
 
 A lesson is ready once every lesson it needs has a medal, and the suggested next lesson is the ready one in the lowest stage; the book stays sorted by area as the map of everything. A tree gives a curriculum that mixes subjects in a sensible order while the student may still open any lesson.
 
-Check: untestable: the tree becomes data with slice 2 of ft_1_39, whose loop check and ready rule get their tests then.
+Check: `src/core/knowledge/topics.test.ts` "core_14.AC1 a loop of needs fails with the ids of the loop named"; `src/core/lessons/path.test.ts` "ft_1_39.AC2 core_16.AC2 suggests, never locks: every lesson of the book is on the road at every point"
 
 ## d307
 
@@ -473,7 +473,7 @@ Check: `tests/e2e/place-sounds.spec.ts` "ft_1_40.AC4 the settings book steps the
 
 **The choices a student feels in the middle of play are changed where the play is, not on the Settings screen; a two-hand piece is learned with both hands together and the live tempo is off unless the player chooses otherwise.** Features: ft_1_20, ft_1_32, ft_0_16.
 
-The learning choices (step bars, markers, where markers start, hands apart, live tempo, pace click) sit in learning's Learning group, and the staff look (lines, staff gap, bar numbers, score view) and when the music moves on in a Staff group, both on the settings bar at the strip's right end (d282), whose settings open above it so the change shows on the staff at once. Settings keeps every one of them as a copy, and keeps the set-once choices (key lights, chord labels, finger numbers, note naming, sound); the piece maker gets no preference of its own. Hands apart (each growing step by the right hand, the left hand, then both) applies to the next piece begun, and a piece in progress keeps the plan it began with; the live tempo, when on, is two small dim lines (the tempo, spread and wobble so far) at the right end of the strip's free stretch, never in the top bar or the stats pane, so it stays out of the student's sight while reading the staff, and a setting saved before the choice reads as off.
+The learning choices (step bars, markers, where markers start, hands apart, live tempo, pace click) sit in learning's Learning group, and the staff look (lines, staff gap, bar numbers, score view) and when the music moves on in a Staff group, both on the settings bar at the strip's right end (d282), whose settings open above it so the change shows on the staff at once. Settings keeps every one of them as a copy, and keeps the set-once choices (after how many misses a key lights, chord labels, finger numbers, note naming, sound); the piece maker gets no preference of its own. Hands apart (each growing step by the right hand, the left hand, then both) applies to the next piece begun, and a piece in progress keeps the plan it began with; the live tempo, when on, is two small dim lines (the tempo, spread and wobble so far) at the right end of the strip's free stretch, never in the top bar or the stats pane, so it stays out of the student's sight while reading the staff, and a setting saved before the choice reads as off.
 
 Check: `src/core/learn/progress.test.ts` "ft_1_32.AC12 a new piece is learned with both hands together unless the player chose hands apart, and a piece begun keeps the plan it began with"; `src/core/learn/progress.test.ts` "ft_1_32.AC17 the live tempo is off unless the player turned it on, and a setting saved before it reads as off"
 
@@ -483,7 +483,7 @@ Check: `src/core/learn/progress.test.ts` "ft_1_32.AC12 a new piece is learned wi
 
 Every node opens at any time; one done before its needs keeps its medal and XP but counts for the plan, its milestone and its prize only once its needs are done (a soft gate, AX-1). A test on a link passes at a first-try share of 90 percent and may be retaken. Two new save documents, `knowledge` per player and `studio` per install, and optional fields on the curriculum document; a wrong key's judge event may gain its onset as an optional field. The plan is [program-curriculum.md](../architect/program-curriculum.md). The first shipped plan follows the order of topics and skills of a public music-school piano curriculum, in our own words, with our own or public-domain pieces in every node; it is the frame of reference of the whole programme (every part is built so that this course runs on it end to end, and a part it does not need is questioned), a first year, then years two and three as the same plan extended with no engine change; no text, chart or repertoire list is copied, and the source and its licence are in [base-curriculum.md](../architect/base-curriculum.md).
 
-Check: untestable: a programme; core_16.AC2 and core_16.AC3 test the open nodes and the soft gate when slice 1 is built, and core_16 slice 4 tests that the shipped plan passes the plan checks.
+Check: `src/core/plans/road.test.ts` "core_16.AC2 every node of a plan has one of the six states, at every point of the road"; `src/core/plans/road.test.ts` "core_16.AC3 a node done before its needs keeps its medal, shows ahead, and counts once its needs are done"
 
 ## d326
 
@@ -495,11 +495,11 @@ Check: untestable: lesson wording and order are content; ft_1_39's lesson linter
 
 ## d329
 
-**The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. No chart hangs on the wall.** Features: ft_1_45, ft_1_62, ft_1_18.
+**The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. With every step of the road done it opens the stages of the piece on it, and the finished road from there. No chart hangs on the wall.** Features: ft_1_45, ft_1_62, ft_1_18.
 
 Always in sight where the student starts, so the next step is seen without looking for it, and one thing to learn in one place; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
 
-Check: untestable: the map does not hold the road yet (ft_1_45.AC4 tests it when built)
+Check: `tests/e2e/next-suggestion.spec.ts` "core_26.AC10 with every step of a plan done"; `tests/e2e/road.spec.ts` "ft_1_45.AC2 the suggested node is one press from the room: the tucked map"; `tests/e2e/road.spec.ts` "map pulls the whole road out, every node drawn with its kind and state"
 
 ## d335
 
@@ -515,7 +515,7 @@ Check: untestable: a statement of purpose, held by the feature files and the rev
 
 A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch, except that marking a player young switches it on once (d366), and the student can still switch it off. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
-Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is built.
+Check: `src/core/lighting/keyLightPolicy.test.ts` "a standalone run is free at any level and for any piece, whatever the teacher set"; `src/core/lighting/keyLightPolicy.test.ts` "a teaching run offers nothing with no policy, or with allow off"
 
 ## d342
 
@@ -527,11 +527,11 @@ Check: `src/core/island/cast.test.ts` "ft_1_50.AC4 the teacher's setting for a p
 
 ## d343
 
-**Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary.** Features: ft_0_10, ft_0_17, ft_1_10, ft_1_29.
+**An exercise is a finite source of XP: each item holds a fixed amount, pays for the step in skill, and is used up once it is known; every session ends in a summary.** Features: ft_0_10, ft_0_17, ft_1_10, ft_1_29, ft_1_60.
 
-The note-name and ear trainers pay a right answer by its place in a run of right answers: 1 XP, then 2, up to 10; a wrong answer starts the run again, and the XP earned stays (`streakXp`); each answer is priced by how new or due its item is that day (d356). A note-name found after its name was shown pays nothing; an ear question found after wrong keys pays 1 XP halved for each (d356). A scale or triad pays once, when the round ends or is left, for the notes played right: the pay ruler's score of its chart times 3, a measure of XP's own that no new fit of the difficulty score moves (ft_0_10.AC14) (more sharps or flats, more leaps and shifts, more XP), by how even the beat was (the spread of the beat-to-beat time; full to a spread of 0.1, a quarter from 0.5) and by how new or due the shape is; a clean even C major scale pays about 10 XP, the hardest key about 25. Leaving a note-name, ear, scale or chord trainer after five or more items shows one summary in symbols and numbers (XP, items, share right the first time, longest run, tempo evenness of a scale), each beside the average of the player's latest ten sessions in that trainer once there are two (`summarise`). A right chord in the chord trainer pays 1 XP for a triad on white keys, 2 for a triad with a black key, 3 for a chord of four notes, times how new or due the chord is; in a step of two chords in a row a change inside the step's time pays a bonus on top (1, 2 or 3 by speed), and a slower change never takes anything away. A finished item of a lesson, of Kiur's questions or of the test pays once by its line, never per note (d356).
+The rule is one for every exercise that asks the same items again: an item (a note name, an ear question, a chord, a scale, a touch, a step of a tune trainer) pays only what an answer adds to the best before, so training the same thing without improving levels off, one who knows it already takes what it holds quickly, and an exercise with nothing left to teach pays nothing, which is wanted. A mistake pays nothing, takes nothing and refills nothing; XP earned stays; a long break gives a little of it back to earn. The screen shows what is paid of what the step holds. Music that is new or worth playing again (pieces, First sight, exchanges) is no finite source. What a scale holds is the pay ruler's score of its chart, a measure of XP's own that no new fit of the difficulty score moves (ft_0_10.AC14), paid by how even the beat was; a chord holds more with a black key and more with four notes, and a quick change of two chords a bonus. Learning a piece pays on the way: each part secured pays once. The numbers and which exercises it fits are in [ft_0_10](../features/ft_0_10-progression.md). Leaving a trainer after five or more items shows one summary in symbols and numbers (XP, items, share right the first time, longest run, tempo evenness of a scale), each but the XP beside the average of the player's latest ten sessions in that trainer once there are two (`summarise`). A finished item of a lesson, of Kiur's questions or of the test pays once by its line, never per note (d356); a lesson's line and a place in the test pay once, and played again only what the answer is better by.
 
-Check: `src/core/progression/trainerReward.test.ts` "ft_0_17.AC13 pays 1 XP for the first right answer, one more each in a row, and 10 at most"; `src/core/trainer/shapeTrainer.test.ts` "ft_1_29.AC9: more sharps or flats pay more, one step at a time"; `src/core/trainer/chordTrainer.test.ts` "ft_1_29.AC10 a triad on white keys pays 1, a triad with a black key 2, a chord of four notes 3"; `src/core/progression/trainerXp.test.ts` "a finished lesson line is paid once by its line and how new or due its item is"
+Check: `src/core/progression/exercisePay.test.ts` "ft_0_10.AC11 each later day in a row begun right adds two, until the note has paid all ten"; `src/core/progression/exercisePay.test.ts` "ft_0_10.AC11 no order of answers pays more than the note holds: answering badly first gains nothing"; `src/core/progression/learnPay.test.ts` "ft_0_10.AC16 a part pays once: started over or learned again, the piece pays nothing more, and the save keeps it"; `src/core/progression/trainerXp.test.ts` "a finished lesson line is paid once by its line and how new or due its item is"
 
 ## d345
 
@@ -607,9 +607,9 @@ Check: untestable: nothing of it is built yet; the ladder's core feature brings 
 
 ## d356
 
-**XP is the student's own rank, raised by repetition and paid for what was hard, never for how many notes; the player level is the sum of the concept levels.** Features: ft_0_10, ft_1_09, ft_1_10, ft_1_13.
+**XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes.** Features: ft_0_10, ft_1_09, ft_1_10, ft_1_13.
 
-The player level is the sum of the student's concept levels (d355), and XP keeps its own rank on the shield (ft_1_09). Trainers pay through a buffer that keeps fractions, so small rewards add up and whole XP moves on; an ear question found after wrong keys pays 1 XP halved for each. Every play of written music pays by the difficulty of the bars played, at the tempo actually played, times the steadiness of the beat, and pieces pay the student again; a reward weighs what the student is expected to know, a bonus for playing above their level in a concept and less for items far below it. The slices, the aim numbers and the farming map are in [ft_0_10](../features/ft_0_10-progression.md).
+XP is the rank on the shield (ft_1_09), and goes into the skill it trained (d361). Trainers pay through a buffer that keeps fractions, so small rewards add up and whole XP moves on; an ear question found after wrong keys is worth 1 XP halved for each. Every play of written music pays by the difficulty of the bars played, at the tempo actually played, times the steadiness of the beat, and pieces pay the student again; a piece above the student's level in a concept pays a bonus, and an exercise's item is used up once it is known (d343). The slices, the aim numbers and the farming map are in [ft_0_10](../features/ft_0_10-progression.md).
 
 Check: `src/core/progression/trainerXp.test.ts` "ft_0_10.AC8 four quarters make one whole XP, and nothing is lost on the way"; `src/core/trainer/earTrainer.test.ts` "ft_1_10.AC14 four questions each found on the third try earn 1 XP between them"
 
@@ -631,19 +631,19 @@ Check: untestable: until the first anchors are in content (core_08, the anchor t
 
 ## d360
 
-**The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level.** Features: core_22, ft_0_10.
+**The student's level on a concept ladder rises by what was played and is never lowered; a piece above that level pays a bonus.** Features: core_22, ft_0_10.
 
-A level passes when the latest forty answers on what it allows, over at least two days, are 95 in 100 right at the first try and twenty of them on what it adds, nine in ten of those right too; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A reward above the student's level pays a tenth more for each level up to ten; more than five levels below, half for each further five. A trainer note weighs both ways; a practice pass takes only the bonus until its other ladders have student levels.
+A level passes when the latest forty answers on what it allows, over at least two days, are 95 in 100 right at the first try and twenty of them on what it adds, nine in ten of those right too; every fifth level also needs a second day. The reading level reads the practice record's notes and is kept on the profile. A practice pass above the student's level pays a tenth more for each level up to ten, and never less for being below it; an exercise needs no such weighing, since what is known is used up (d343).
 
-Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on the keys of level 1 over two days, 95 in 100 right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 an item far below the level of the student pays less, one above it pays a bonus, capped"
+Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on the keys of level 1 over two days, 95 in 100 right, raise the level from 0 to 1"; `src/core/concepts/studentLevel.test.ts` "ft_0_10.AC12 a passage above the level of the student pays a bonus, capped, and one at it or below it pays as it is"
 
 ## d361
 
-**The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield.** Features: ft_0_10, core_22.
+**All XP goes into one of six skills, each with a level of its own, and the rank is their sum; the concept ladders show inside their skill.** Features: ft_0_10, ft_1_79, core_22.
 
-The card shows the level (the sum), then each ladder's symbol, a dot per level (gold reached, ringed the next one) and the level reached; XP, its bar and every XP milestone are called the rank. The sharp application look comes first; a painted tree on the player's card (the page the shield opens, not the room), a branch per concept and a leaf per level, is planned for the painter. Nothing locks: the rows show what was learned and what comes next.
+The skills are reading, rhythm, technique, ear, theory and pieces, so the student sees more than one thing to raise. The player's card shows the rank and a row per skill with its level and bar; a pressed skill shows its ladders, a dot per level (gold reached, ringed the next one), and there is no other player level. A skill's level rises by XP and a ladder's by what was played on it (d360). Nothing locks, and a level reached is an event a later choice may listen to. The sharp application look comes first.
 
-Check: `src/core/concepts/playerLevel.test.ts` "ft_0_10.AC13 the player level is the sum of the levels on every ladder"
+Check: `src/core/progression/skillLevels.test.ts` "ft_1_79.AC1 all XP goes into the skills, whatever paid it"
 
 ## d362
 
@@ -675,7 +675,7 @@ Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never lig
 
 Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece its own time signature (C only for a piece written in C). Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
 
-Check: untestable: until ft_1_64 slice 1; then a test in a new src/core/learn/pulse.test.ts, "ft_1_64.AC1 a constant delay on every key changes no deviation"
+Check: `src/core/learn/pulse.test.ts` "ft_1_64.AC1 a constant delay on every key changes no deviation"
 
 
 ## d370
@@ -702,7 +702,7 @@ Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's 
 
 The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts.
 
-Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrain/medal.test.ts, "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
+Check: `src/core/autotrain/medal.test.ts` "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
 
 ## d373
 
@@ -710,7 +710,7 @@ Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrai
 
 A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is the tightest accuracy line its slips are within (`src/core/learn/accuracy.ts`, for every Learn gate: a 25-step piece allows 0, 1, 3 slips for gold, silver, bronze, a 200-step piece 2, 3, 5); the stage needs silver runs on two days and gold runs on three for silver and gold. Grinding is offered, never started for the student.
 
-Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
+Check: `src/core/learn/performance.test.ts` "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
 
 ## d374
 
@@ -718,7 +718,7 @@ Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/per
 
 A branch adds the white keys of one position (middle C, C5, G, F, the bass C and the others the pieces need), then its black keys and ledger notes, so one high note raises only its own branch and a position learned out of order counts. The player's card shows a row per branch (d361). Why: beginners read and play by position, and the old books open in a position far from middle C.
 
-Check: untestable: until core_22's branch slice; then a test in src/core/concepts/ladder.test.ts, "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
+Check: `src/core/concepts/ladder.test.ts` "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
 
 ## d375
 
@@ -727,3 +727,35 @@ Check: untestable: until core_22's branch slice; then a test in src/core/concept
 The first sets are the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes and the border guard's public-domain jazz tunes with the manouche figures. A quote is welcome at a small share so the student meets the real tune, and the character names it; outside a quote no phrase copies its set. One real player's style is the same engine on that player's pieces and comes second. Why: characters should sound like the music they stand for and connect the student to real music, and they teach music history and its artists.
 
 Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/voices/
+
+## d376
+
+**Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village.** Features: ft_1_25, ft_1_37, ft_1_22.
+
+A place says what it is (water, nature, village) and a character what it likes; the day's place is drawn from the two among the open scenes, so a new scene finds its characters by its own data. A character bound to one spot (the oak spirit and its tree) names it. Nobody lives on one scene for good, and a scene still opens only on the maintainer's word (d113).
+
+Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among the open scenes, most often by the water, then in nature, least in the village, and in the rest with the docks shut"
+
+## d377
+
+**Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing.** Features: ft_1_25, ft_1_24, ft_1_37.
+
+Moves follow the practice and not the clock, and none happens while the student is out on the island. The hour and the weather pull a character by its habits, they never lock it to a place or away from the student.
+
+Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters to other scenes on many days, the same for the same day and move, and the oak spirit stays"
+
+## d379
+
+**A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP.** Features: ft_1_81, ft_1_58.
+
+Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player trading four bars each is the next step.
+
+Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a track of two sections is put together, played along with, and kept @smoke"
+
+## d378
+
+**A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it.** Features: ft_1_80, ft_1_12, ft_1_65.
+
+Each version stays a piece of its own with its own stars, XP, learning and records, so no kept progress changes and a harder version is a new thing to master; only the book and the switch know that they belong together. No level locks a version. Pieces of one title are taken as versions; the parts of a song (ft_1_36) never are.
+
+Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are versions of one song, easiest first"

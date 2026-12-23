@@ -81,6 +81,7 @@
     "imported"
   ],
   "source": "Prelude in C major, BWV 846, public-domain composition; score typeset in LilyPond by volunteers of the Mutopia Project (piece 5, edition: unknown, public domain); converted to MusicXML by our own script and checked against its MIDI, then imported",
+  "contentVersion": 2,
   "license": "public-domain",
   "generator": {
     "kind": "import",

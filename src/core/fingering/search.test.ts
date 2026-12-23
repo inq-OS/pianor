@@ -1,6 +1,6 @@
 // Covers ft_1_30.AC1 to AC6 (the minimum-cost fingering search).
 import { describe, expect, it } from 'vitest';
-import { bestFingering, fingeringCost, type FingerSlice } from './search';
+import { bestFingering, fingeringCost, freedSearch, type FingerSlice } from './search';
 import { pairCost, sliceCost, transitionCost } from './costs';
 import { handSlices } from './slices';
 
@@ -100,6 +100,16 @@ describe('the best fingering of a line (ft_1_30.AC2)', () => {
     for (let i = 1; i < fingers.length; i++) expect(fingers[i]).not.toBe(fingers[i - 1]);
   });
 
+  it('never does so either where the level\'s hand position ends: C D E F G are 1 to 5 and the line steps up to A and back', () => {
+    const position: Record<number, 1 | 2 | 3 | 4 | 5> = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 };
+    for (const pitches of [[60, 64, 67, 69, 67, 65, 64, 62, 60], [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60], [67, 69, 67, 67, 65, 64], [64, 65, 67, 69, 71, 69, 67, 65, 64]]) {
+      const fingers = firsts(bestFingering('RH', line(pitches).map((s, i) => ({ ...s, preferred: [position[pitches[i]!]] }))));
+      pitches.forEach((p, i) => {
+        if (i > 0 && p !== pitches[i - 1]) expect(fingers[i], `${pitches.join(' ')}, note ${i + 1}: ${fingers.join(' ')}`).not.toBe(fingers[i - 1]);
+      });
+    }
+  });
+
   it('keeps one finger on a key struck again, so a beginner does not change fingers on a repeated note', () => {
     const fingers = firsts(bestFingering('RH', line([65, 65, 64, 64, 62, 62, 60])));
     for (let i = 1; i < fingers.length; i += 2) expect(fingers[i]).toBe(fingers[i - 1]);
@@ -180,6 +190,25 @@ describe('chords (ft_1_30.AC5)', () => {
     expect(bestFingering('RH', [{ ...slices[0]!, pitches: [84], end: QUARTER / 2 }, ...slices.slice(1)]).fingers[1]).toEqual([1, 3, 5]);
   });
 
+  it('gives two keys alone their textbook fingers, in both hands', () => {
+    const alone = (hand: 'RH' | 'LH', pitches: number[]) => bestFingering(hand, [{ pitches, start: 0, end: QUARTER }]).fingers[0];
+    expect([alone('RH', [60, 64]), alone('RH', [60, 67]), alone('RH', [60, 72])]).toEqual([[1, 3], [1, 5], [1, 5]]);
+    expect([alone('LH', [48, 52]), alone('LH', [48, 55]), alone('LH', [48, 60])]).toEqual([[3, 1], [5, 1], [5, 1]]);
+  });
+
+  it('walks thirds over the five fingers, not with one pair sliding', () => {
+    const thirds = (pairs: number[][]) => pairs.map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('RH', thirds([[60, 64], [62, 65], [64, 67]])).fingers).toEqual([[1, 3], [2, 4], [3, 5]]);
+    expect(bestFingering('RH', thirds([[60, 64], [60, 64], [59, 62], [60, 64]])).fingers).toEqual([[2, 4], [2, 4], [1, 3], [2, 4]]);
+  });
+
+  it('keeps the textbook waltz bass and the minor arpeggio of the left hand', () => {
+    const played = (bars: number[][]) => bestFingering('LH', bars.map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }))).fingers.map((f) => f!.join(''));
+    const tonic = [[48], [52, 55], [52, 55]];
+    expect(played([...tonic, [43], [53, 55], [53, 55], ...tonic])).toEqual(['5', '31', '31', '5', '21', '21', '5', '31', '31']);
+    expect(played([36, 39, 43, 48, 51, 55, 60].map((p) => [p]))).toEqual(['5', '4', '2', '1', '3', '2', '1']);
+  });
+
   it('leaves a chord of more than five keys unfingered', () => {
     const result = bestFingering('RH', [{ pitches: [60, 62, 64, 65, 67, 69], start: 0, end: QUARTER }]);
     expect(result.fingers[0]).toBeNull();
@@ -223,5 +252,38 @@ describe('notes to slices (ft_1_30.AC5)', () => {
     const kept = fingeringCost('RH', slices, [[1], [3], [3], [2]]).steps[2]!;
     const changed = fingeringCost('RH', slices, [[1], [3], [4], [2]]).steps[2]!;
     expect(changed - kept).toBeGreaterThanOrEqual(50);
+  });
+});
+
+describe('one slice searched anew without walking the part again (ft_1_30.AC1)', () => {
+  /** A made part, the same every run: single notes and chords, rests, written fingers, and one slice no hand can play. */
+  const part = (seed: number): FingerSlice[] => {
+    let x = seed;
+    const roll = (n: number) => (x = (x * 48271) % 2147483647) % n;
+    return Array.from({ length: 30 }, (_, i) => {
+      const low = 55 + roll(20);
+      const keys = i === 14 ? 6 : [1, 1, 1, 2, 3][roll(5)]!;
+      const pitches = Array.from({ length: keys }, (_, k) => low + k * (2 + roll(2)));
+      const written = keys < 6 && roll(3) === 0 ? { fixed: pitches.map((_, k) => (k === 0 ? ([1, 2, 3] as const)[roll(3)] : undefined)) } : {};
+      return { pitches: [...new Set(pitches)].sort((a, b) => a - b), start: i * QUARTER, end: i * QUARTER + (roll(4) === 0 ? 120 : QUARTER), ...written, ...(roll(6) === 0 ? { setDown: true } : {}) };
+    });
+  };
+
+  it.each(['RH', 'LH'] as const)('gives the %s the same saving as a search of the whole part for every slice, freed or lifted', (hand) => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const slices = part(seed);
+      const search = freedSearch(hand, slices);
+      const whole = (i: number, change: Partial<FingerSlice>) => bestFingering(hand, slices.map((s, k) => (k === i ? { ...s, ...change } : s)));
+      slices.forEach((slice, i) => {
+        const asIs = search(i, {});
+        if (whole(i, {}).fingers[i] === null) return expect(asIs).toBeNull();
+        for (const change of [{ fixed: [] }, { setDown: true }, { fixed: [], setDown: true }]) {
+          const freed = search(i, change)!;
+          expect(freed.cost - asIs!.cost, `seed ${seed}, slice ${i}`).toBeCloseTo(whole(i, change).cost - whole(i, {}).cost, 6);
+          // The fingers it names cost no more than the best: equal ones may be named either way.
+          expect(whole(i, { ...change, fixed: freed.fingers }).cost).toBeCloseTo(whole(i, change).cost, 6);
+        }
+      });
+    }
   });
 });

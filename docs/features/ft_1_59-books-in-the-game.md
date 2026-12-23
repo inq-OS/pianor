@@ -3,15 +3,15 @@ id: "ft_1_59"
 title: "The books in the game: the old teaching books as pieces, grades and phrases"
 scope: "The public-domain teaching books of content/corpus (about 400 numbers of eleven books, their profiles from the difficulty evaluator) become part of the game: checked as the game plays them, graded by the accepted fit, offered to the student on a shelf with the next number at their levels marked, learned bar by bar, and read by the trainers, the characters and the teacher"
 effort: "large"
-status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 6's band of load built; slices 3 to 5 and 7 planned"
-completeness: 18
+status: "in progress: slice 1 built (the books checked as the game plays them); slice 2's fit passes the books (Beyer's floor waived) and its weights and cut-offs are in the game, the private collection's check, fair to a better score only since core_08 rule 18, has to be run again (core_08 TODO); slice 6's band of load built; slices 3 to 5 and 7 planned; 22 studies approved into the student's book ahead of the shelf"
+completeness: 20
 depends_on: ["core_08", "core_21", "core_22", "ft_1_32", "ft_1_57"]
 ---
 # ft_1_59: The books in the game
 
 Index: [FEATURES.md](FEATURES.md). The corpus and its rules: [core_08](core_08-difficulty-estimator.md) rules 19 to 22. The evaluator's plan: [program-difficulty.md](../architect/program-difficulty.md).
 
-AX-0: the books are a few hundred numbers of real music written by people who taught beginners, the largest store of reading the game has; today the student reads 35 pieces, only 7 of them at levels 1 to 4. Their grades order what the student meets next, so every number read is one the student can just play. AX-1: the number marked next is the hardest the student's levels allow, never an easier one.
+AX-0: the books are a few hundred numbers of real music written by people who taught beginners, the largest store of reading the game has; without them the student reads 70 pieces, 13 of them at levels 1 to 4. Their grades order what the student meets next, so every number read is one the student can just play. AX-1: the number marked next is the hardest the student's levels allow, never an easier one.
 
 ## Where it stands
 
@@ -19,6 +19,7 @@ AX-0: the books are a few hundred numbers of real music written by people who ta
 - The game reads only `content/pieces/` and a production build holds approved pieces only ([d262](../decisions/workflow.md#d262)); every corpus number is a draft.
 - Slice 1 is built: `npm run books:check` writes the book index `content/corpus/books.index.json` (each number's verdict, the reasons, how it was fitted to the keys, its profile) and prints the per-book report (`npm run books:check -- --report` reads it from the index). Nearly every number plays; most refusals are fingers no hand can play, read from outside files that stacked a chord's fingers the other way.
 - Slice 6's band is built ([core_21](core_21-templates.md) rule 25): the 2,908 phrases found in the numbers that play hold each made pair to the load of the books' phrases at its level and company where the tools make pairs (the made-pair sheet, the by-ear board, the auto-player's check; the game serves no made pair yet); the found phrases in the characters' exchanges come with their cast (TODO below).
+- **22 studies are in the student's book**, ahead of the shelf: Beyer Op. 101 Nos. 1 to 10 (Nos. 1 and 2 in two parts, one a meter) and Czerny Op. 599 Nos. 1 to 10, in `content/pieces/`, each marked as an exercise (rules 4 and 5). Their stars run from 1.75 to 4.25 of the beginner's five (7 to 17 points of 100), beside the easy tunes of levels 4 to 6. Both prints are free: Peters 1895 (its editor died in 1934) and Schirmer 1893 (1914).
 - The evaluator gives every number a profile (demand on each ladder, load, points). Slice 2's acceptance is built (`npx tsx tools/analysis/fit-books-cli.ts --accept`): on the numbers the check plays, joining bars by their plain mean orders held-out books best (pooled 0.85, half way to the hardest bar 0.85, the hardest bar 0.84). Fitted on the other books, the weights of core_08 rule 24 pass 4.4 on the first halves of Czerny Op. 599 (0.89, counting notes 0.68) and Gurlitt Op. 82 (0.88, counting notes 0.75), and Beyer Op. 101 (0.73, counting notes 0.73) passes against today's weights with its floor waived (`ACCEPT_WAIVED`, program-difficulty 4.4). They are in `DIFFICULTY_WEIGHTS` at the size that keeps the median piece's score, with the limits set on the anchors, and the book index and the band of load are read again (409 numbers still play).
 
 ## Slices
@@ -40,6 +41,9 @@ Each slice is one pull request and leaves the game working. Order is the order b
 1. **The next number** in a book is the first one in print order the student has not learned whose demand is at most one level above the student on one ladder and at or below elsewhere (`stretch`, core_22) and whose load is inside the band of their level. `AX-3 provisional:` one level on one ladder; TODO(R2): set it from the share right at first try (program-difficulty 4.8) once students play the books. Nothing locks: any number opens (d113).
 2. **The corpus keeps the print.** What the game needs (the keyboard's range, a repeat played out) is made where a number enters the build, never written back into `content/corpus/`. A number outside the 61 keys moves whole by the fewest octaves that fit it; one no whole octave fits keeps its height and only its notes outside the keys move by octaves (`fitToKeyboard`, a grace or ornament note with its main note). `AX-3 provisional:` octaves before folding; TODO(R2): an 8va sign instead once the game draws one ([ft_Y_04](ft_Y_04-piece-import.md)).
 3. **A number the check of slice 1 refuses** stays out of the game and in the report, with its reason; it is mended in the importer or by hand against the print (core_08 rule 22), never by editing the chart to pass.
+4. **A study is marked as one:** a piece with the style `exercise` carries a small dumbbell on its card in the piece book, and stands after the tunes at its place in the list.
+5. **A study without a tune stays out of what needs a tune:** the rounds of transposing, endings and major and minor, the colour row, and a visitor's or carrier's wish for a piece the student learned. One the reviewer heard a tune in has a second style beside `exercise` (`classical`, `folk`) and is drawn like any tune: Beyer Nos. 1, 8, 9 and 10, Czerny Nos. 1, 4, 7 and 9.
+6. **Level and place of a study:** `level` is the lowest one whose notes, length and page hold it (6 or 7: the hands lie an octave higher than the first levels' position), which says nothing about how hard it is; `unlockLevel` places it by its measured difficulty, 5 up to 12 points and 6 above.
 
 ## Acceptance
 
@@ -47,6 +51,8 @@ Each slice is one pull request and leaves the game working. Order is the order b
 - **ft_1_59.AC2** (slice 1): every corpus number is checked as the game plays it (fitted, written as ABC and compiled back, linted at the last level with the book's own fingers and no length or leap limit, played by the auto-player whole and each hand alone in Wait and Tempo mode with the likely ways of playing right and timing truth) and profiled; the book index holds a verdict for every number of the corpus, and the report gives per book how many play and why the others do not.
 - **ft_1_59.AC3** (slice 1): a number a check refuses is refused with its reason (rule 3), never mended to pass.
 - **ft_1_59.AC4** (slice 2): the fit is accepted only when, each book held out in turn, the weights fitted on the others order the first half of every book long enough to tell (at least `ACCEPT_MIN_PAIRS` pairs, `AX-3 provisional:` 100) at 0.75 or more, 0.05 above counting notes and not clearly worse than today's weights, luck aside (program-difficulty 4.4); a book named in `ACCEPT_WAIVED` with its reason is held only to today's weights; otherwise today's weights stay and the books that failed are named.
+- **ft_1_59.AC5** A study stands in the student's book after the tunes at its place, a book's numbers in the order they count, its card carries the study's sign, and a press opens it.
+- **ft_1_59.AC6** Only a study with a style beside `exercise` is drawn where a tune is needed.
 
 Planned, tagged per slice as each is built: every number in the build plays right whole and hand by hand under the auto-player; the next number is never above the student by more than rule 1 allows; a production build holds only approved numbers.
 
@@ -58,5 +64,7 @@ Planned, tagged per slice as each is built: every number in the build plays righ
 
 - TODO(R2): the 14 numbers refused for fingers (slice 1 report): the importer now turns over a chord's fingers read from the wrong end (`src/core/import/chordFingers.ts`), which is all that is wrong in ten of them (Lemoine Nos. 12, 19, 22, 28, 34, 36, 39 and 49, Schumann Op. 68 Nos. 1 and 4). Read the open files again (`open-import-cli.ts`, on the computer that has them), then make the book index, the found loads and the tonal model anew in the same pull request, since ten more numbers move them. The other four (Lemoine Nos. 2, 35 and 42, Czerny Op. 821 No. 11) give two notes one finger or cross them: compare them with a print.
 
+- TODO(R2): Beyer No. 2 (both parts) and Czerny Nos. 3 and 6 are written in C and come to rest on G, so the linter says they miss the tonic: read the print's key and tell a home from the written key (core_18) before any of them serves a tune trainer.
+- TODO(painter, R2): the study's dumbbell on the card (`DUMBBELL` in `iconArt.ts`) is a plain sketch.
 - TODO(painter, R2): a bookshelf in the room (slice 4), in a corner that is still calm.
 - TODO(R3): found phrases in the exchanges (slice 6): the characters who ask them, such as a historian, an archaeologist or a player of the classics, proposed to the maintainer as a cast before any is built.

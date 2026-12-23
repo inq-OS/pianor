@@ -83,6 +83,10 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     return this.round.missing.length;
   }
 
+  protected get answeredNow(): number {
+    return this.put;
+  }
+
   protected override stopListening(keep?: number): void {
     this.sounding = new Set();
     super.stopListening(keep);

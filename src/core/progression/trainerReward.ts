@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
-import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
+import { evenPercent, MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
 
 /**
- * How new or due an item is (ft_0_10 reward signals): drilling an easy item answered right many times today pays little
- * (AX-1). Pure.
+ * What the trainers pay (ft_0_10 reward signals): a piece, a tug or one of Kiur's questions by how new or due it is, so played many
+ * times today it pays little (`familiarity`, AX-1); a scale by how even it was. What an exercise's item holds and when it pays
+ * it out is `exercisePay.ts`. Pure.
  *
  * AX-3 provisional: until core_15 schedules items, an item is new under `newUntil` right answers and due on its first
  * `fullPerDay` right answers of a day; each further right answer that day pays half the one before.
@@ -17,46 +18,19 @@ export const TRAINER_REWARD = {
   fullPerDay: 2,
 } as const;
 
-/** What the player has answered right of one item: how often in all, and on the last day they did, how often that day. */
-export const trainerItemSeenSchema = z.object({ n: z.int().positive(), day: z.string().min(1), today: z.int().positive() });
+/**
+ * What the player has answered right of one item: how often in all, and on the last day they did, how often that day. `paid`
+ * is the XP an exercise's item has paid of what it holds; optional, no version bump (d069): absent reads as nothing yet.
+ */
+export const trainerItemSeenSchema = z.object({ n: z.int().positive(), day: z.string().min(1), today: z.int().positive(), paid: z.number().min(0).optional() });
 export type TrainerItemSeen = z.infer<typeof trainerItemSeenSchema>;
 /** By item key: `note:60`, `chord:<id>`, `shape:<key>`, `lesson:<id>`. */
 export type TrainerItems = Readonly<Record<string, TrainerItemSeen>>;
 
 /**
- * Streak XP (the note-name and ear trainers, ft_0_17 and ft_1_10): the first right answer pays 1 XP, each next one in a row
- * one more, up to `max`; a wrong answer ends the run, and the next right one pays 1 again. Drilling pays by how long the
- * student keeps reading right, not by how easy the step is (AX-1: more correct answers for the same reward, never a
- * punishment: XP earned stays).
- */
-export const STREAK_REWARD = { first: 1, max: 10 } as const;
-
-/** The XP of the right answer that is number `streak` (1 is the first) in a row of right answers. */
-export function streakXp(streak: number): number {
-  return Math.min(STREAK_REWARD.max, Math.max(STREAK_REWARD.first, Math.floor(streak)));
-}
-
-/**
- * The XP of an answer found after `misses` wrong tries, where the trainer does not show the answer on a miss (the ear
- * trainer): the first right answer's XP halved for each wrong try, so four questions each found on the third try make 1 XP
- * (the maintainer's rule). A run of right answers starts again after it. AX-1: more right answers for the same reward, and
- * never less than nothing.
- */
-export function missedXp(misses: number): number {
-  return STREAK_REWARD.first * 0.5 ** Math.max(0, misses);
-}
-
-/**
- * How a streak trainer pays: the XP of an answer and its item's key in, the whole XP moved out of the buffer out
- * (`ProfileService.streakPay`, which prices the answer by how new or due the item is, ft_0_10.AC11).
- */
-export type XpPay = (xp: number, key?: string) => number;
-export const flatXpPay: XpPay = (xp) => xp;
-
-/**
  * Scale and triad XP (ft_1_29, slice A): a round pays once, when it ends or is left, for the notes played right, by how
  * hard its chart is (`payScore`: more sharps or flats, more leaps and shifts, a longer chart), by how even the tempo
- * was (`evennessFactor`) and by how new or due the shape is (`familiarity`, a run counts as one answer of the shape).
+ * was (`evennessFactor`), and only for more than its shape has paid before (`exercisePay.ts`).
  * AX-3 provisional: `perScore` is chosen so a clean, even C major scale pays about 10 XP (a tenth of player level 2) and the
  * hardest scale about 25; `evenFine`, `evenWorst`, `evenFloor` are the spread of the beat-to-beat time (its standard
  * deviation over its mean) that still pays in full, that pays the least, and the share paid then (never 0: no punishment);
@@ -101,14 +75,27 @@ export function steadinessOf(times: readonly number[]): Steadiness {
   return best;
 }
 
-/** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, how steady it was. */
+/**
+ * How even some beat times are as the whole percent the student sees: the spread's (`evenPercent`), a stop left out for
+ * `stopShare` of it where that shows more, as the pay leaves it out (`steadinessOf`), so a longer stop never shows less. Null
+ * with too few times to tell; a triad's three are too few to tell a stop from an uneven beat.
+ */
+export function steadyPercent(times: readonly number[]): number | null {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best = evenPercent(spreadOf(sorted));
+  for (let stops = 1; best !== null && sorted.length - stops >= MIN_BEAT_TIMES; stops++) {
+    best = Math.max(best, Math.round(evenPercent(spreadOf(sorted.slice(0, -stops)))! * SHAPE_REWARD.stopShare ** stops));
+  }
+  return best;
+}
+
+/** What a shape round is worth, before what its shape has paid already: the chart's `score`, the share of its notes played right, how steady it was. */
 export function shapeRunBase(score: number, share: number, steadiness: Steadiness): number {
   return SHAPE_REWARD.perScore * Math.max(0, score) * Math.min(1, Math.max(0, share)) * steadinessShare(steadiness);
 }
 
-/** How a shape round pays: its item's key and its XP before familiarity in, the whole XP saved out (`ProfileService.runPay`). */
-export type RunPay = (key: string, base: number) => number;
-export const flatRunPay: RunPay = (_key, base) => Math.round(base);
+/** What a shape holds: a clean, even round of a chart of this score. */
+export const shapeFull = (score: number): number => shapeRunBase(score, 1, { spread: 0, stops: 0 });
 
 /**
  * 1 for a new item, and for a known one's first `fullPerDay` right answers of a day (due); each further right answer that
@@ -126,11 +113,6 @@ export const againToday = (answered: number): number => 0.5 ** Math.max(0, answe
 /** Whether an item is new: answered right fewer times than `newUntil`. */
 export function isNewItem(seen: TrainerItemSeen | undefined): boolean {
   return seen === undefined || seen.n < TRAINER_REWARD.newUntil;
-}
-
-/** The XP of a shape round: its base by how new or due the item is; 0 or more, a fraction kept for the buffer (`addTrainerXp`). */
-export function runItemXp(base: number, seen: TrainerItemSeen | undefined, today: DayString): number {
-  return Math.max(0, base * familiarity(seen, today));
 }
 
 /** The items with one more right answer of `key` on `today`. */

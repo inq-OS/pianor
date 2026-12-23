@@ -56,9 +56,6 @@ manager screens (41 kB), zod, `ts-fsrs`, `uqr` and the crypto packages (together
 ## Dependencies
 
 - `npm audit`: 0 vulnerabilities.
-- `npm outdated`: patch releases only (`vite` 8.3.4, `vitest` and `@vitest/coverage-v8` 5.0.5, `zod` 4.6.7,
-  `@playwright/test` 1.64.1, `typescript-eslint` 8.71.2, `@types/node`). TypeScript 7 (the native compiler) is out; moving
-  to it is a stack decision, not a patch.
 - Unused dependencies: none (`npm run analyze:unused`, knip, passes).
 
 ## Hot paths, read and judged
@@ -75,12 +72,34 @@ manager screens (41 kB), zod, `ts-fsrs`, `uqr` and the crypto packages (together
   `AudioContext` uses `latencyHint: 'interactive'`.
 - **Metronome** (`src/io/audio/Metronome.ts`): a look-ahead scheduler on the audio clock, the standard pattern.
 
-Not checked: real frame times on the tablet, the EZ-220's own MIDI latency (ft_0_01 spike), and memory over a long
-session (a heap snapshot after an hour of play would show texture leaks if any). All three need a human or the device.
+## Measured on the built game
+
+Playwright's Chromium at 1536x864, scale 1.25, with a save from a simulated year (six days a week, about 220 bars a day,
+run through the real save code). "Quarter speed" is the browser's own CPU brake (4x). The container draws without a
+graphics card, so drawing looks slower here than on any real machine; the saves were timed with the drawing stopped.
+
+| What | Full speed | Quarter speed |
+| --- | --- | --- |
+| Start to the main menu, new player | 1.1 to 1.3 s | 3.1 to 4.2 s |
+| Start to the main menu, a year's save | 2.0 to 2.3 s (before the two save fixes) | 4.1 to 5.0 s (was 5.9 to 7.0 s) |
+| Open a screen, slowest (the piece list) | | 1.0 s |
+| Work a frame, Wait mode, short piece | | 5.6 ms median, 12 ms p95 (a frame is 16.7 ms) |
+| Work a frame, the game plays 617 notes in 35 bars | | 13 ms median, 24 ms p95 |
+| A finished bar saved, a year's save: the page stands still | | 37 to 49 ms (was 313 to 364 ms, the first one 1.6 s) |
+
+- **The save** grows only by the practice log: about 350 bytes a bar, 13 MB after a year, 39 MB after three. How it is
+  written without costing more each day: [core_11](../features/core_11-save-documents.md).
+- **Memory:** eight screens opened 20 times each: heap 26 to 33 MB, the number of textures flat.
+- **Sound:** the game adds 2 ms before a piano note is heard (it was 6 to 17 ms, ft_0_07.AC5) and 6 ms in the compressor
+  that keeps chords from clipping; the browser's own delay comes on top.
+
+Not checked here: frame times on a real graphics card and on the tablet, a real disk, the sound's whole way to the ear,
+and the EZ-220's own MIDI latency (ft_0_01 spike). They need a human or the device.
 
 ## TODO
 
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN (maintainer): may PDF import require the separate helper? If yes, pdf.js (1.7 MB, two dependencies) can leave the game: Audiveris already reads the PDF, and the helper would draw the page pictures.
-- NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures weigh far more than Phaser (6.6 MB of a 7.1 MB game file), so measure with them; they load per picture and hour (d143), and the game's own file is 0.63 MB.
+- NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures load per picture and hour (d143), so measure with the first scene's.
+- TODO(R3): Phaser sends the staff's still parts (lines, heads, stems) to the graphics card as shapes again every frame; its shape drawing is about two thirds of the 13 ms above. Kept as one picture until something changes, a long piece costs what a short one does. First: measure on the target laptop whether a long piece drops frames at all.

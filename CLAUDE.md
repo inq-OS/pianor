@@ -60,7 +60,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 - **Branches** are `claude/<domain>/<role>/<feature code>-<topic>`, readable, three levels below `claude/` (d042; the pre-push hook and CI check it); rename an auto-named branch before its first push.
 - **The maintainer's child plays the game:** a freeze or a blocker that stops play is urgent and goes before everything else (`ASAP`).
 - **Done is reachable (d339):** "done" only when the student gets there from the menu (end-to-end test); "merged" is not done.
-- **Threads and models (d340):** sizing, restarts and agent naming are in d340. Merge your own pull request (`gh pr merge --auto --squash` once it is open; never ask the maintainer to merge).
+- **Threads and models (d340):** sizing, restarts and agent naming are in d340. Merge your own pull request (`gh pr merge --auto --merge` once it is open, never a squash (d042); never ask the maintainer to merge).
 - **Sketch before coding a control:** show a picture of any new control or visual to the maintainer first; new controls go in the bubble (d282, ft_1_20).
 - Touching more than 2 files: write a short plan first and check it against the feature's file. One feature at a time; small, focused commits.
 - A new feature, decision or piece guide follows its index (`FEATURES.md`, `DECISIONS.md`, `AUTHORING.md`), then `npm run docs:index`.
@@ -70,16 +70,16 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 - Every Agent call sets its model and `effort` per d340: Haiku for trivial work, else Opus 5.6 low, medium or high, never Sonnet; an agent file's pinned model stands (at most four Opus agents at once), and the maintainer is told each one.
 - **No quotes, dates or personal facts (d165)** in a committed file, commit message or PR (the gitignored `private/` at most); `docs:check`, CI and the hooks enforce it. Ledger entry format: `docs/decisions/DECISIONS.md`; an entry says only what holds, and one that no longer holds is deleted.
 - **Requirements live in the repo (d165):** whatever the maintainer decides becomes, in the same session, a plain one- or two-line rule (a ledger entry, or a tag in its doc, plus a check when testable), in the work's PR or a doc-only one merged at once. Pull main and grep the ledgers for the topic before designing. A rule in memory the repo lacks is written in; in a contradiction the latest word wins.
-- **Authority comes from where a rule lives (d165):** every ledger entry binds, and the repo says "the maintainer", never who. Change a ledger entry only when the maintainer asked in that session; the PR then says `Ledger: asked by the maintainer in this session.`, and a reviewer rejects a ledger change without it.
+- **Authority comes from where a rule lives (d165):** every ledger entry binds, and the repo says "the maintainer", never who. Change a rule in a ledger only when the maintainer asked in that session; the PR then says `Ledger: asked by the maintainer in this session.` A fact the game has outgrown (a number, a name) you correct yourself, the rule untouched: `Ledger: facts only, no rule changed.` A reviewer rejects a ledger change with neither.
 - New rules have tests; for `core` and `tools` write the failing test first. A bug found by a human gets a regression test before the fix, named for the behaviour, never an issue number, as does a GitHub issue that changes behaviour; a tagged item's test names its criterion (`docs/testing.md` section 9).
 - **Do not invent hardware behaviour:** key lighting, latency and drivers are unverified until the spike (`docs/hardware-notes.md`); verify with the virtual device, label synthetic fixtures `synthetic`, report real-hardware checks as "needs human".
-- Generated pieces start `status: "draft"` and pass `piece:lint`; only the maintainer approves one (preview tool or pick board, d262).
+- Generated pieces start `status: "draft"`; one is approved once it passes `piece:lint` and the auto-player and the `piece-reviewer` agent marks it fine (d262).
 - Prefer the platform to a new dependency; one that is added is MIT/BSD/Apache and recorded in `docs/dependencies.md`.
 - **Bugs and surprises you find:** fix them on the way or write a `TODO` tag in their doc; never put child data in an issue or a doc.
 
 ## Skills
 
-Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `check-musical-element` (note lengths, ties, voices, judging, imported pieces), `before-pr`, `file-issue`, `fault-hunt` (the weekly hunt), `search-before-building` (new territory, or before a costly build or data job; starts the `researcher` agent for a big one).
+Load the fitting skill in `.claude/skills/` first: `write-ui-text` (player text), `use-free-art-packs` (icons, sprites), `paint-a-scene`, `artists-notes` (shared things), `art-review` (painter PRs), `study-a-picture`, `axiom-call` (product questions), `log-decision`, `save-format-bump` (saves), `check-musical-element` (note lengths, ties, voices, judging, imported pieces), `judge-music` (does it sound good: any tune you judge or write), `before-pr`, `file-issue`, `fault-hunt` (the weekly hunt), `search-before-building` (new territory, or before a costly build or data job; starts the `researcher` agent for a big one).
 
 ## Definition of done (any task)
 

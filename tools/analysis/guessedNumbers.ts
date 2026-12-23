@@ -10,28 +10,38 @@ import { LEVEL_RISE } from '../../src/core/concepts/studentLevel';
 import { AUTOTRAIN_RULES } from '../../src/core/autotrain/rules';
 import { EXCHANGE_RULES } from '../../src/core/exchange/answer';
 import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
+import { median } from '../../src/core/median';
+import { ENDING_RULES } from '../../src/core/ending/progress';
 import { ACCURACY_RULES } from '../../src/core/learn/accuracy';
 import { gateRows } from '../../src/core/learn/gateCheck';
-import { learnPlan } from '../../src/core/learn/plan';
+import { NOTE_LOOP_RULES } from '../../src/core/learn/noteLoop';
+import { learnPlan, type Hand } from '../../src/core/learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands } from '../../src/core/learn/progress';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
+import { SIDE_QUEST_RULES } from '../../src/core/learn/sideQuests';
 import { TEMPO_RULES } from '../../src/core/learn/tempo';
+import { MODE_RULES } from '../../src/core/mode/progress';
+import { PLACING_RULES } from '../../src/core/placing/round';
 import { shiftDay } from '../../src/core/plans/give';
 import { HELPER_RULES, helpersOf, helperState } from '../../src/core/plans/helper';
 import { coldBarsOf } from '../../src/core/progression/coldBars';
 import { parseProgressionConfig } from '../../src/core/progression/config';
+import type { BarPlay } from '../../src/core/progression/practiceLog';
+import type { Round } from '../../src/core/progression/roundLog';
 import { legacyPieceXp } from '../../src/core/progression/legacyPieceXp';
 import { barRuns } from '../../src/core/progression/playRuns';
 import { SESSION_GAP_MS } from '../../src/core/progression/practiceTime';
 import { levelForXp } from '../../src/core/progression/xp';
-import { STREAK_REWARD } from '../../src/core/progression/trainerReward';
+import { EXERCISE_PAY, exerciseHistory, QUICK_MS } from '../../src/core/progression/exercisePay';
 import { loadRecallConfig } from '../../src/core/recall/recall';
 import { rightShare } from '../../src/core/sight/log';
 import type { Stars } from '../../src/core/scoring/stars';
 import { parseSightRules } from '../../src/core/sight/rules';
+import { EXERCISE_RULES, SUGGEST_RULES, type Suggested } from '../../src/core/suggest';
 import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
-import { emptyRecord } from '../../src/core/trainer/practiceRecord';
+import { emptyRecord, kindOf } from '../../src/core/trainer/practiceRecord';
+import { TRANSPOSE_RULES } from '../../src/core/transpose/judge';
 import { loadLadders } from '../piece/ladders';
 import { pieceChart } from './labelledSet';
 import type { Answer, GuessedNumber, RealPlay } from './realPlay';
@@ -82,6 +92,65 @@ function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
   return parted(cold, (c) => c.kind, (c) => yes(c.day, c.right));
 }
 
+/** The placing round is read on each thing's first `days` days with an answer, within `within` days after it: later ones tell what was learned since. */
+const PLACED = { days: 5, within: 14 };
+
+/** The first answers of a day on what the levels the placing round found add, soon after the round. */
+function coldAfterPlacing({ profile, knowledge }: RealPlay): Answer[] {
+  const last = profile.placing?.last;
+  if (!last) return [];
+  const until = shiftDay(last.day, PLACED.within);
+  const added = TAUGHT.flatMap((ladder) => ladder.levels.filter(({ level }) => level === last.levels[ladder.id]).flatMap(({ rule }) => recordItemsOf(rule)));
+  return [...new Set(added)].flatMap((item) => Object.entries(knowledge.record?.items[item]?.cold ?? {}).filter(([day]) => day > last.day && day <= until)
+    .sort(([a], [b]) => a.localeCompare(b)).slice(0, PLACED.days).map(([day, [right]]) => yes(day, right === 1)));
+}
+
+/**
+ * Whether a play of a bar had the notes of `hands` at `tick` (from the bar's start) right at once; null when it never came to
+ * them: the run stopped at a wrong key before, or a hand that plays them rested. The other hand's miss there is not theirs.
+ */
+function rightAt(play: BarPlay, tick: number, hands: ReadonlyMap<string, Hand>): boolean | null {
+  if (play.misses.some((miss) => miss.tick === tick && hands.has(miss.track))) return false;
+  if (play.hands && [...hands.values()].some((hand) => play.hands![hand] === undefined)) return null;
+  const whole = play.firstTry + play.misses.length >= play.notes;
+  return whole || play.misses.some((miss) => miss.tick > tick) ? true : null;
+}
+
+/** After each loop of a missed note, whether that note was right when a play next came to it; a loop from before the log's oldest bar of the piece says nothing. */
+function afterLoops({ profile, log, dayOf }: RealPlay): Answer[] {
+  return (profile.rounds ?? []).filter((round) => round.kind === 'note-loop').flatMap((round) => {
+    const played = log.bars.filter((play) => play.pieceId === round.piece), [tick, alone] = (round.asked ?? '').split(' '), at = Number(tick);
+    const chart = round.piece === undefined ? null : pieceChart(round.piece), bar = chart?.bars.find((b) => at >= b.startTick && at < b.endTick);
+    if (!chart || !bar || !played[0] || played[0].at >= round.at) return [];
+    const tracks = new Set(chart.notes.filter((note) => note.tick === at).map((note) => note.track));
+    const hands = new Map(chart.tracks.flatMap(({ id, hand }) => (tracks.has(id) && (hand === 'LH' || hand === 'RH') && (alone === undefined || hand === alone) ? [[id, hand] as const] : [])));
+    const next = played.filter((play) => play.bar === bar.index && play.at > round.at).map((play) => rightAt(play, at - bar.startTick, hands)).find((right) => right !== null);
+    return next === undefined ? [] : [yes(dayOf(round.at), next)];
+  });
+}
+
+/** Whether a round is one its quest is won by: in Touch a run of the whole piece, not of a chunk that helps after misses. */
+const winsQuest = ({ kind, piece, asked }: Round): boolean => kind !== 'touch' || (piece !== undefined && asked === `0-${(pieceChart(piece)?.bars.length ?? 0) - 1}`);
+
+/** Everything beside pieces that pays XP and keeps its time: its XP a minute on each day. */
+function paidDays({ profile, dayOf }: RealPlay): Map<string, Answer[]> {
+  const rounds = profile.rounds ?? [], paying = new Set(rounds.filter((round) => round.xp !== undefined).map((round) => round.kind));
+  const visits: { kind: string; at: string; ms?: number | undefined; xp?: number | undefined; left?: boolean | undefined }[] = [
+    ...(profile.trainerSessions ?? []).map((s) => ({ ...s, kind: s.trainer })), ...rounds.filter((round) => paying.has(round.kind)),
+    ...(profile.sight?.passages ?? []).map((p) => ({ ...p, kind: 'sight' })), ...(profile.exchanges ?? []).map((e) => ({ ...e, kind: 'exchange', left: e.outcome === 'left' })),
+  ];
+  const days = new Map<string, { kind: string; day: string; ms: number; xp: number }>();
+  // one left open while the student was away would sink its day: over three times the usual one played to its end is left out
+  const usual = new Map([...new Set(visits.map((v) => v.kind))].map((kind) => [kind, median(visits.flatMap((v) => (v.kind === kind && v.ms && !v.left ? [v.ms] : []))) ?? Infinity]));
+  // what a round pays waits in a buffer for whole XP, so a single one tells little: a day's are taken together
+  for (const { kind, at, ms, xp } of visits) {
+    if (!ms || ms > 3 * usual.get(kind)!) continue;
+    const day = dayOf(at), sum = days.get(`${kind} ${day}`) ?? { kind, day, ms: 0, xp: 0 };
+    days.set(`${kind} ${day}`, { ...sum, ms: sum.ms + ms, xp: sum.xp + (xp ?? 0) });
+  }
+  return parted([...days.values()], (d) => d.kind, (d) => ({ on: d.day, value: d.xp / (d.ms / 60_000) }));
+}
+
 /**
  * XP a minute of whole plays of pieces: a pass's XP over the time from its first bar to its last, one bar's time added. Only
  * the run of bars that ends with the pass counts, so a start given up is no part of it; a run the log's cap has cut, or one
@@ -102,6 +171,11 @@ function practicePay({ profile, log }: RealPlay): number | null {
   return minutes < 30 || xp === 0 ? null : xp / minutes;
 }
 
+/** The suggestions with one that stood several days in a row counted once, by its last day. */
+function suggestedOnce(log: readonly Suggested[]): Suggested[] {
+  return log.filter((s, i) => s.taken || log[i + 1]?.piece !== s.piece);
+}
+
 export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'levels.rise', doc: 'core_22', by: 'share', unit: '%', least: 40,
@@ -109,6 +183,13 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     measures: 'of what a level added, right at the first try on a later day', meant: () => [LEVEL_RISE.newFirstTry, 1],
     under: 'levels pass too early: raise LEVEL_RISE.newAnswers', over: '',
     read: ({ knowledge }) => coldAfterLevel(knowledge.record ?? emptyRecord()),
+  },
+  {
+    id: 'placing.held', doc: 'ft_1_74', by: 'share', unit: '%', least: 20,
+    today: () => `PLACING_RULES: a level is given when it is ${percent(PLACING_RULES.sure)} sure`,
+    measures: 'of what the highest levels the placing round found add, right at the first try in the two weeks after it', meant: () => [LEVEL_RISE.newFirstTry, 1],
+    under: 'the round places too high: raise PLACING_RULES.sure', over: '',
+    read: (play) => one(coldAfterPlacing(play)),
   },
   {
     id: 'learn.steps', doc: 'ft_1_32', by: 'share', unit: '%', least: 40,
@@ -121,6 +202,13 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
       const plan = learnPlan(chart, progress.stepBars ?? 1, learnHands(progress, DEFAULT_LEARN_SETTINGS));
       return coldBarsOf(log, id, dayOf).flatMap((cold) => gateRows(chart, plan, progress, [cold], dayOf).map((row) => ({ kind: row.kind, day: dayOf(cold.at), right: row.right === 1 })));
     }), (c) => c.kind, (c) => yes(c.day, c.right)),
+  },
+  {
+    id: 'learn.loop', doc: 'ft_1_32', by: 'share', unit: '%', least: 20,
+    today: () => `NOTE_LOOP_RULES: after ${NOTE_LOOP_RULES.after} misses, until ${NOTE_LOOP_RULES.clean} clean laps, ${NOTE_LOOP_RULES.most} at most`,
+    measures: 'of looped notes, those right when a play next comes to them', meant: () => [0.7, 0.95],
+    under: 'the loop ends before the note is learned: raise NOTE_LOOP_RULES.clean', over: 'the loop asks more than the note needs: lower NOTE_LOOP_RULES.clean or raise after',
+    read: (play) => one(afterLoops(play)),
   },
   {
     id: 'learn.even', doc: 'ft_1_32', by: 'share', unit: '%', least: 30,
@@ -194,6 +282,20 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     },
   },
   {
+    id: 'rounds.counted', doc: 'ft_1_68', by: 'share', unit: '%', least: 20,
+    today: () => `in a row clear a step: ear ${SIDE_QUEST_RULES.slipRow}, mend ${SIDE_QUEST_RULES.mendRow} (${percent(SIDE_QUEST_RULES.mendRight)} right), transpose ${TRANSPOSE_RULES.row} (${percent(TRANSPOSE_RULES.firstTry)}), major and minor ${MODE_RULES.row} (${percent(MODE_RULES.firstTry)}), endings ${ENDING_RULES.row}; touch wins at ${SIDE_QUEST_RULES.touchWins} (${percent(SIDE_QUEST_RULES.touchCount)})`,
+    measures: 'of the rounds of a quest or trainer played to their end, those that count', meant: () => [0.6, 0.9],
+    under: 'its rounds are too hard: lower the share it asks right, or make its first steps easier', over: 'its rounds ask too little: raise the share it asks right, or its rounds in a row',
+    // a step has its own line once it has the answers, so an easy first step hides no hard last one
+    read: ({ profile, dayOf }) => {
+      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && !round.left && winsQuest(round));
+      const answer = (round: (typeof rounds)[number]) => yes(dayOf(round.at), round.counted);
+      const kinds = parted(rounds, (round) => round.kind, answer);
+      const steps = [...parted(rounds, (round) => `${round.kind}, ${round.step}`, answer)].filter(([part, answers]) => answers.length >= 20 && answers.length < kinds.get(part.split(',')[0]!)!.length);
+      return new Map([...kinds, ...steps]);
+    },
+  },
+  {
     id: 'sight.staircase', doc: 'ft_1_49', by: 'middle', unit: '%', least: 20,
     today: () => `sight.json: up at ${percent(SIGHT.up.rightOnTime)} in ${SIGHT.up.need} of ${SIGHT.up.of}, down under ${percent(SIGHT.down.rightOnTime)}`,
     measures: 'of a First sight passage, right and on time', meant: () => [0.7, SIGHT.up.rightOnTime],
@@ -202,12 +304,27 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   },
   {
     id: 'xp.trainers', doc: 'ft_0_10', by: 'middle', unit: 'times', least: 10,
-    today: () => `STREAK_REWARD: up to ${STREAK_REWARD.max} XP an answer`,
-    measures: "a trainer's XP a minute, in times of the XP a minute of practising pieces", meant: () => [0.5, 1.25],
-    under: 'the trainer pays too little to be worth it: raise its pay', over: 'the trainer pays better than pieces: lower STREAK_REWARD.max (SHAPE_REWARD.perScore for scales)',
+    today: () => `EXERCISE_PAY: a note holds ${EXERCISE_PAY.full} XP`,
+    measures: "a trainer's, quest's or exchange's XP a minute over a day it paid on, in times of the XP a minute of practising pieces", meant: () => [0.5, 1.25],
+    under: 'it pays too little to be worth it: raise its pay', over: 'it pays better than pieces: lower its pay (EXERCISE_PAY.full for the trainers, SHAPE_REWARD.perScore for scales)',
     read: (play) => {
       const pay = practicePay(play);
-      return pay === null ? new Map() : parted((play.profile.trainerSessions ?? []).filter((s) => s.ms > 0), (s) => s.trainer, (s) => ({ on: play.dayOf(s.at), value: s.xp / (s.ms / 60_000) / pay }));
+      return pay === null ? new Map() : new Map([...paidDays(play)].map(([kind, days]) => [kind, days.filter((d) => d.value > 0).map((d) => ({ ...d, value: d.value / pay }))]));
+    },
+  },
+  {
+    id: 'xp.quick', doc: 'ft_0_10', by: 'middle', unit: 'times', least: 20,
+    today: () => `QUICK_MS: ${Object.entries(QUICK_MS).map(([kind, ms]) => `${kind} ${ms} ms`).join(', ')}`,
+    measures: 'the answer time of what has been right first on three later days in a row, in times of the time that counts as quick', meant: () => [0.4, 1],
+    under: 'one who half knows it is quick too: lower QUICK_MS', over: 'one who knows it is not quick enough to be paid at once: raise QUICK_MS',
+    read: ({ knowledge, today }) => {
+      const record = knowledge.record ?? emptyRecord();
+      const times = Object.entries(record.items).flatMap(([item, { times }]) => {
+        const kind = item.startsWith('ear:up') || item.startsWith('ear:down') ? 'earTwo' : kindOf(item);
+        if (!(kind in QUICK_MS) || exerciseHistory(record, item, shiftDay(today, 1)).daysRight < EXERCISE_PAY.days) return [];
+        return times.map(([on, ms]) => ({ kind, on, value: ms / QUICK_MS[kind as keyof typeof QUICK_MS] }));
+      });
+      return parted(times, (t) => t.kind, ({ on, value }) => ({ on, value }));
     },
   },
   {
@@ -253,5 +370,31 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
       return state === 'done' || state === 'home' ? [yes(h.opens, state === 'done')] : [];
     })),
   },
+  {
+    id: 'suggest.taken', doc: 'core_26', by: 'share', unit: '%', least: 15,
+    today: () => `SUGGEST_RULES: shown ${SUGGEST_RULES.restAfter} days, then resting ${SUGGEST_RULES.restDays}`,
+    measures: 'of the pieces suggested to play next, those the student took up', meant: () => [0.4, 1],
+    under: "the suggestions are passed by: look in the backup's list at which were (big steps or small), then lower SUGGEST_RULES.nothingNew or restAfter", over: '',
+    // the last one may still be taken
+    read: ({ profile }) => one(suggestedOnce(profile.suggested ?? []).filter((s, i, all) => s.taken || i < all.length - 1).map((s) => yes(s.day, s.taken === true))),
+  },
+  {
+    id: 'suggest.step', doc: 'core_26', by: 'share', unit: '%', least: 60,
+    today: () => `SUGGEST_RULES: a piece with nothing new counts as a step of ${SUGGEST_RULES.nothingNew}, a new skill waits ${SUGGEST_RULES.waitsMost} pieces at most`,
+    measures: "of a suggested piece's notes, right at the first key when each bar is first played after it was taken up", meant: () => [0.6, 0.9],
+    under: 'the steps are too big: lower SUGGEST_RULES.nothingNew', over: 'the steps are too small: raise SUGGEST_RULES.nothingNew',
+    read: ({ profile, log, dayOf }) => one((profile.suggested ?? []).filter((s) => s.taken && !s.again).flatMap(({ piece, day }) => {
+      const met = new Map<number, Answer>();
+      for (const bar of log.bars) if (bar.pieceId === piece && dayOf(bar.at) >= day && bar.notes > 0 && !met.has(bar.bar)) met.set(bar.bar, { on: piece, value: bar.firstTry, of: bar.notes });
+      return [...met.values()];
+    })),
+  },
+  {
+    id: 'suggest.exercise', doc: 'core_26', by: 'share', unit: '%', least: 15,
+    today: () => `EXERCISE_RULES: reading ${EXERCISE_RULES.readingLag} levels behind the pieces, the ear ${EXERCISE_RULES.earLag} behind the reading`,
+    measures: 'of the days an exercise was suggested beside a piece, those it was done on', meant: () => [0.3, 1],
+    under: 'the exercises are passed by: raise EXERCISE_RULES.readingLag and earLag, so they come only for a wider gap', over: '',
+    // the last one may still be done
+    read: ({ profile }) => one((profile.suggestedExercises ?? []).filter((s, i, all) => s.taken || i < all.length - 1).map((s) => yes(s.day, s.taken === true))),
+  },
 ];
-

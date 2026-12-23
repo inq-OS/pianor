@@ -92,10 +92,23 @@ export interface MusicSound {
   setLevel(level: number, seconds?: number): void;
 }
 
+/**
+ * The instruments of a backing track (ft_1_81): a guitar or a piano for its chords, a double bass, and that piano for a song's
+ * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
+ */
+export interface BandSound {
+  readonly guitar: PianoSound;
+  readonly piano: PianoSound;
+  readonly bass: PianoSound;
+  /** Fetches them, the first time a backing opens; resolves when all can play. Never rejects. */
+  load(): Promise<void>;
+}
+
 export interface GameAudio {
   clock: SongClock;
   piano: PianoSound;
   metronome: MetronomeSound;
   ambience: AmbienceSound;
   music: MusicSound;
+  band: BandSound;
 }

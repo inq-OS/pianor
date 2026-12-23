@@ -1,7 +1,8 @@
 // Covers ft_1_21.AC26, AC28 and AC36: the exchange of question and answer opened from Puuvaim's talk over the knoll, lost once
 // and won once, its records kept; and ft_1_52.AC7: the same in the oak spirit's concept form, with questions made at the
-// student's level. The ft_1_21 tests switch the concept form off, so every question is a pair of the book.
+// student's level; and ft_1_70.AC9: the fisherman's. The ft_1_21 tests switch the concept form off, so every question is a pair of the book.
 import { type Page } from '@playwright/test';
+import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
@@ -17,9 +18,9 @@ const answerKeys = (page: Page) => page.evaluate((k) => ((window.__game.scene.ge
 /** Four learned pieces with six sure pairs between them (au-clair 1, both-hands 2, twinkle 1, cave-rumble 2). */
 const LEARNED = ['au-clair-de-la-lune', 'both-hands', 'twinkle-twinkle', 'cave-rumble'];
 
-/** A student with learned pieces who knows Puuvaim; `levels` puts them on the concept ladders and leaves the concept form on. */
-async function seedStudent(page: Page, shown: boolean, learnedPieces: readonly string[], levels: Record<string, number> | null): Promise<void> {
-  await page.evaluate(async ({ learned, shown, levels }) => {
+/** A student with learned pieces who knows the visitor (Puuvaim); `levels` puts them on the concept ladders and leaves the concept form on. */
+async function seedStudent(page: Page, shown: boolean, learnedPieces: readonly string[], levels: Record<string, number> | null, visitor = 'puuvaim'): Promise<void> {
+  await page.evaluate(async ({ learned, shown, levels, visitor }) => {
     const { profiles } = window.__game.registry.get('context');
     if (levels) profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, ...levels } };
     else await profiles.updateLearnSettings({ conceptExchange: false });
@@ -29,12 +30,12 @@ async function seedStudent(page: Page, shown: boolean, learnedPieces: readonly s
     const world = await profiles.worldOf(profiles.profile.id);
     await profiles.saveWorld(profiles.profile.id, {
       ...world,
-      flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', ...(shown ? ['exchange-shown'] : [])],
+      flags: [`met-${visitor}`, `known-${visitor}`, `${visitor}-taught-said`, ...(shown ? ['exchange-shown'] : [])],
       // made well this minute, so his talk is of nothing else first (ft_1_73)
-      helped: { puuvaim: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } },
-      met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+      helped: { [visitor]: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } },
+      met: { [visitor]: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
     });
-  }, { learned: [...learnedPieces], shown, levels });
+  }, { learned: [...learnedPieces], shown, levels, visitor });
 }
 
 async function openExchange(page: Page, shown = true, learnedPieces: readonly string[] = LEARNED, levels: Record<string, number> | null = null): Promise<void> {
@@ -53,11 +54,11 @@ async function walkToKnoll(page: Page): Promise<void> {
   await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
 }
 
-/** On the knoll: Puuvaim's talk to its exchange, once the generator has made its questions. */
-async function askForExchange(page: Page): Promise<void> {
+/** On the knoll: the visitor's talk (Puuvaim's) to its exchange, once the generator has made its questions. */
+async function askForExchange(page: Page, visitor = 'puuvaim'): Promise<void> {
   await waitForScene(page, knoll);
   await letGameRun(page, 3, 50);
-  expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
+  expect(await page.evaluate(([k, who]) => (window.__game.scene.getScene(k!) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo(who!), [knoll, visitor])).toBe(true);
   await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { makingQuestions: boolean }).makingQuestions, knoll), { timeout: 30_000 }).toBe(false);
   for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
   expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { chooseTug(o: string): boolean }).chooseTug('exchange'), knoll)).toBe(true);
@@ -358,8 +359,9 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       return { asked: Object.keys(record?.items ?? {}), outcomes: (profiles.profile.exchanges as { outcome: string }[]).map((e) => e.outcome), made: (profiles.profile.exchanges as { turns: { made?: unknown }[] }[]).at(-1)!.turns.flatMap((t) => (t.made ? [t.made] : [])), items: world.items as string[], pairs: Object.keys(world.pairs ?? {}), practised: (profiles.profile.practice.bars as { pieceId: string }[]).map((b) => b.pieceId) };
     });
     expect(kept.outcomes).toEqual(['lost', 'won']);
-    // each made question is kept with what it was made at (core_22 rule 22)
-    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4 }, { ladder: 'intervals', level: 5 }]);
+    // each made question is kept with what it was made at (core_22 rule 22) and in whose voice (ft_1_70 rule 2)
+    const voiced = { voice: 'oak-spirit', voiceShare: VOICE_RULES.share };
+    expect(kept.made).toEqual([{ ladder: 'intervals', level: 4, ...voiced }, { ladder: 'intervals', level: 5, ...voiced }]);
     // the rung of level 4 is the second (rule 5); made pairs are practice, never in the book (rule 2)
     expect(kept.items).toEqual(['acorn']);
     expect(kept.pairs.length).toBeGreaterThan(0);
@@ -368,6 +370,41 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expect(kept.practised.some((p) => p.startsWith('made-warm-up-'))).toBe(true);
     // the answers feed the ladder of steps and leaps like a played piece (core_22 rule 16)
     expect(kept.asked.some((item) => item.startsWith('step:'))).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice: made questions at the level of the student and the next one, won and kept', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await seedStudent(page, true, LEARNED, { intervals: 4, 'reading-c4': 4, 'reading-g4': 2, values: 3 }, 'fisherman');
+    await walkToKnoll(page);
+    await askForExchange(page, 'fisherman');
+    // the first exchange of the day may start with a warm-up: heard twice, then its half echoed
+    for (const stage of ['plain', 'changed', 'echo']) {
+      if ((await exchange(page))?.warmUp !== stage) continue;
+      if (stage === 'echo') await playWithVirtualPiano(page, await answerKeys(page));
+      else await endPhrase(page);
+      await expect.poll(async () => (await exchange(page))?.warmUp).not.toBe(stage);
+    }
+    const seen: (string | null)[] = [];
+    for (const wrong of [2, 2, 0, 0, 0]) {
+      await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+      const { made, level, pair } = (await exchange(page))!;
+      expect(level).toBe(3);
+      expect(made !== null).toBe(pair!.startsWith('made-values-'));
+      seen.push(made);
+      await turn(page, wrong);
+    }
+    await expect.poll(() => exchange(page)).toBeNull();
+    expect(seen.filter((m) => m !== null)).toEqual(['level', 'next']);
+    const kept = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const [last] = (profiles.profile.exchanges as { visitor: string; outcome: string; turns: { made?: unknown }[] }[]).slice(-1);
+      return { visitor: last!.visitor, outcome: last!.outcome, made: last!.turns.flatMap((t) => (t.made ? [t.made] : [])), items: ((await profiles.worldOf(profiles.profile.id)) as { items: string[] }).items };
+    });
+    const voiced = { voice: 'fisherman', voiceShare: VOICE_RULES.share };
+    // the first rung of his prizes: level 3 of the ladder (ft_1_52 rule 5)
+    expect(kept).toEqual({ visitor: 'fisherman', outcome: 'won', made: [{ ladder: 'values', level: 3, ...voiced }, { ladder: 'values', level: 4, ...voiced }], items: ['net-float'] });
     expectNoErrors(errors);
   });
 

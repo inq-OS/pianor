@@ -1,6 +1,6 @@
 // Covers ft_1_20 (actions in a bubble, a pinned strip and a backpack, d282).
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
+import { BUBBLE_SLOTS, PLATE_REACH, SAUSAGE_REACH, SLIDER_CELLS, PIN_COLUMNS, PIN_DENSE, nextChoice, settingsBar, settingsColumn, sliderArc, sliderFraction, sliderPoint, sliderStep, PINCH_SLIDE, PIN_ROWS, TAP_SLIP, TWO_FINGER_TOGETHER_MS, bubbleLayout, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, crosshairLines, sausageOutline, keyBadgeBox, pinFlow, pinRows, twoFingerTap, twoFingersSlid, wheelChoice } from './bubble';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const SCREEN = { w: 320, h: 180 };
@@ -193,6 +193,19 @@ describe('the pinned strip (ft_1_20, d282)', () => {
       expect(rectBottom(p.rect)).toBeLessThanOrEqual(PIN_ROWS);
     }
     for (let i = 1; i < flow.placed.length; i++) expect(flow.placed[i]!.rect.x).toBeGreaterThan(rectRight(flow.placed[i - 1]!.rect));
+  });
+
+  it('ft_1_26.AC13 nine actions, one standing apart, take the room of eight and leave the settings bar its cells', () => {
+    const spans = Array.from({ length: PIN_DENSE.columns }, () => 1);
+    const flow = pinFlow({ spans, dense: spans.map((_, i) => (i === 5 ? 30 : 0)), apart: 1 });
+    expect(flow.toBubble).toEqual([]);
+    const gaps = flow.placed.slice(1).map((p, i) => p.rect.x - rectRight(flow.placed[i]!.rect));
+    expect(gaps[0]).toBeGreaterThan(gaps[2]!);
+    expect(gaps[1]).toBe(gaps[0]);
+    expect(flow.placed[5]!.rect.w).toBe(30);
+    // practice's bar has four buttons (the key light, Beat, Hints, Staff), three cells clear of More on a 320 cells wide screen
+    expect(settingsBar({ count: 4, left: rectRight(flow.placed.at(-1)!.rect) + 3, right: 316 }).overflow).toBe(0);
+    expect(pinFlow({ spans }).toBubble).toEqual([8]);
   });
 
   it('ft_1_20.AC21 the main action stands at the right end of the strip on every screen, the rest from the left', () => {

@@ -4,6 +4,7 @@ import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
+import type { ExerciseAnswer } from '../../src/core/progression/exercisePay';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
@@ -21,17 +22,32 @@ const result = (chartId: string, accuracy = 1): PieceResult => ({
   hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
 });
 
-async function setup(store: KeyValueStore = new MemoryStore()) {
+async function setup(store: KeyValueStore = new MemoryStore(), today = () => new Date('1998-10-05T12:00:00.000Z')) {
   let tick = 0;
   const repository = new ProfileRepository(store, config, {
     now: () => new Date(Date.UTC(1998, 9, 5, 10, tick++)),
     idFactory: (() => { let n = 0; return () => `id-${++n}`; })(),
   });
-  const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:00:00.000Z') });
+  const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: today });
   return { service, store, repository };
 }
 
 describe('ProfileService', () => {
+  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages and the ear trainer\'s sessions, for the player in play and any other', async () => {
+    const { service } = await setup();
+    const id = service.profile.id;
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0 });
+    const passage = { at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', seed: 's', frame: { level: 1, bars: 2, bpm: 60, climb: 0 as const }, focus: 'plain', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 1 };
+    await service.saveSight({ ...service.sightLog, passages: [passage, passage] });
+    const session = { at: '1998-10-05T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 };
+    await service.addTrainerSession({ trainer: 'ear', ...session });
+    await service.addTrainerSession({ trainer: 'note', ...session });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    expect(service.profile.id).not.toBe(id);
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+  });
+
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
     const store = new MemoryStore();
     const repository = new ProfileRepository(store, config, { idFactory: (() => { let n = 0; return () => `id-${++n}`; })() });
@@ -699,12 +715,14 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
   function sharedLocks() {
     const owners = new Map<string, string>();
     return (window: string) => ({
-      claim: (id: string) => {
+      claim: async (id: string, whileBoth?: () => Promise<void>) => {
         const owner = owners.get(id);
-        if (owner !== undefined && owner !== window) return Promise.resolve(false);
-        for (const [held, by] of owners) if (by === window) owners.delete(held);
+        if (owner !== undefined && owner !== window) return false;
+        const before = [...owners].filter(([held, by]) => by === window && held !== id);
         owners.set(id, window);
-        return Promise.resolve(true);
+        await whileBoth?.();
+        for (const [held] of before) owners.delete(held);
+        return true;
       },
       during: <T>(id: string, work: () => Promise<T>): Promise<T | null> => (owners.has(id) && owners.get(id) !== window ? Promise.resolve(null) : work()),
     });
@@ -813,10 +831,37 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     const b = await open();
     await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
     await Promise.resolve();
-    expect(await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.addTrainerXp(5).then((x) => x.saved)])).toEqual([true, true, true]);
+    expect(await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.addTrainerXp('reading', 5).then((x) => x.saved)])).toEqual([true, true, true]);
     const loaded = await repository.load(sam);
     expect(loaded.ok && [loaded.profile.settings.keyLights.enabled, loaded.profile.trainerXp]).toEqual([true, 5]);
     expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60']);
+  });
+
+  it('core_11.AC8 writes made together on a late claim are saved in the order they were made: a bar then XP, two bars', async () => {
+    const plays = (bar: number): BarPlay[] => [{ at: `1998-10-05T12:00:0${bar}.000Z`, pieceId: 'a', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    for (const second of ['xp', 'bar'] as const) {
+      const { a, b, repository } = await twoWindows();
+      const sam = a.profile.id;
+      await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+      const saved = await Promise.all([b.recordBarPlays(plays(1)), second === 'bar' ? b.recordBarPlays(plays(2)) : b.addTrainerXp('reading', 5).then((x) => x.saved)]);
+      expect(saved).toEqual([true, true]);
+      const loaded = await repository.load(sam);
+      expect(loaded.ok && [loaded.profile.practice.bars.map((x) => x.bar), loaded.profile.trainerXp], second).toEqual([b.profile.practice.bars.map((x) => x.bar), b.profile.trainerXp]);
+      expect(b.profile.practice.bars, second).toHaveLength(second === 'bar' ? 2 : 1);
+    }
+  });
+
+  it('core_11.AC8 a rename and a bar in the same moment are both kept, on a player this window holds and on a late claim', async () => {
+    const play: BarPlay = { at: '1998-10-05T12:00:01.000Z', pieceId: 'a', bar: 1, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] };
+    for (const late of [false, true]) {
+      const { a, b, repository } = await twoWindows();
+      const sam = a.profile.id;
+      if (late) await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+      const service = late ? b : a;
+      expect(await Promise.all([service.renamePlayer(sam, 'Mari'), service.recordBarPlays([play])])).toEqual(['ok', true]);
+      const loaded = await repository.load(sam);
+      expect(loaded.ok && [loaded.profile.name, loaded.profile.practice.bars.length], late ? 'late' : 'held').toEqual(['Mari', 1]);
+    }
   });
 
   it('core_11.AC7 a switch made while a late write waits stands, and the player left behind is not written', async () => {
@@ -1161,14 +1206,50 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ 'reading-c4': 1 });
   });
 
-  it('ft_0_10.AC12 a trainer note above the reading level pays a bonus', async () => {
-    const { service } = await setup();
+  it('ft_0_10.AC11 an exercise pays by the service what the student has shown of its item and it has not paid yet, and its step tells how much is left', async () => {
+    const { service, repository } = await setup();
     await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'note:96'); // C7: far above level 0
-    const above = service.progress.totalXp - start;
-    expect(above).toBeGreaterThan(10);
+    let ms = 5000;
+    const pay = service.exercisePay(() => ms);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    const worth = { 'note:60': 10, 'note:62': 10 };
+    expect([1, 2, 3, 4].map(() => pay('note:60', right))).toEqual([1, 1, 2, 0]);
+    ms = 1000;
+    expect([1, 2, 3].map(() => pay('note:62', right))).toEqual([1, 1, 8]);
+    expect(service.progress.totalXp).toBe(14);
+    expect(service.exercisePot(worth)).toEqual({ paid: 14, full: 20 });
+    await service.updateNoteNaming('H');
+    const saved = await repository.load(service.profile.id);
+    expect(saved.ok && saved.profile.trainerItems?.['note:60']?.paid).toBe(4);
+  });
+
+  it('ft_0_10.AC11 the pay reads the practice record: a later day begun right pays more, a miss kept there closes the short quick way', async () => {
+    let now = new Date(1999, 0, 1, 12);
+    const { service } = await setup(new MemoryStore(), () => now);
+    await service.createPlayer();
+    await service.keepAnswers([{ item: 'note:60', firstTry: true }, { item: 'note:62', firstTry: false }], false, now);
+    now = new Date(1999, 0, 2, 12);
+    const pay = service.exercisePay(() => 1000);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    expect([1, 2, 3].map(() => pay('note:60', right))).toEqual([3, 1, 6]);
+    expect([1, 2, 3, 4, 5, 6].map(() => pay('note:62', right))).toEqual([3, 1, 2, 0, 0, 4]);
+  });
+
+  it('ft_0_10.AC11 a visit past midnight reads the day before with its answers: a miss kept in it closes the short quick way, a right answer counts its day', async () => {
+    let now = new Date(1999, 0, 1, 23, 50);
+    const { service } = await setup(new MemoryStore(), () => now);
+    await service.createPlayer();
+    const pay = service.exercisePay(() => 1000);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    await service.keepAnswers([{ item: 'note:60', firstTry: true }, { item: 'note:62', firstTry: false }], false, now);
+    now = new Date(1999, 0, 2, 0, 5);
+    pay('note:64', right);
+    await service.practiceRecordOf();
+    expect(pay('note:60', right)).toBe(3);
+    expect([1, 2, 3].map(() => pay('note:62', right))).toEqual([3, 1, 2]);
   });
 
   it('core_22.AC15 the ear trainer\'s answers raise the ear level beside the reading level', async () => {
@@ -1209,14 +1290,5 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     };
     expect(await xpOf(sixteenths, 0)).toBe(await xpOf(quarters, 0));
     expect(await xpOf(sixteenths, 1)).toBeGreaterThan(await xpOf(quarters, 1));
-  });
-
-  it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {
-    const { service } = await setup();
-    await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'ear:up24'); // two octaves: far above level 0
-    expect(service.progress.totalXp - start).toBeGreaterThan(10);
   });
 });

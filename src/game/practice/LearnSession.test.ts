@@ -34,10 +34,11 @@ describe('LearnSession', () => {
   const piece = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
 
   function open(saved: LearnProgress = START_PROGRESS, learnSettings = DEFAULT_LEARN_SETTINGS) {
-    const kept = { progress: saved };
+    const kept: { progress: LearnProgress; rounds: Parameters<NonNullable<LearnProfile['logRound']>>[0][] } = { progress: saved, rounds: [] };
     const profileOf: LearnProfile = {
       learnSettings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
       saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+      logRound: (round) => { kept.rounds.push(round); return Promise.resolve(true); },
     };
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
@@ -66,11 +67,28 @@ describe('LearnSession', () => {
     await run(1); // a wrong key in a lap
     await run();
     expect(session().run.kind).toBe('loop');
+    expect(kept.rounds).toEqual([]);
     await run();
     expect(session().run.kind).toBe('step');
+    // core_24.AC6: the loop is kept once, as it ended
+    expect(kept.rounds).toEqual([{ kind: 'note-loop', step: 'grow', piece: piece.id, asked: '960', of: 3, right: 2, wrong: 1, counted: true }]);
     expect(kept.progress).toMatchObject({ step: 0, misses: 2, medals: [] });
     await run();
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
+  });
+
+  it('core_24.AC6 the loop of a step for one hand is kept with that hand', async () => {
+    const both = midis.flatMap((midi, i) => [{ tick: i * 480, dur: 480, midi }, { tick: i * 480, dur: 480, midi: midi - 12, track: 'lh' }]);
+    const twoHands = chartWith(both);
+    const saved: LearnProgress = { ...START_PROGRESS, hands: 'bar', lastDay: '1998-11-22', loop: { tick: 960, from: 480, to: 1440, clean: 1, laps: 1 } };
+    const rounds: string[] = [];
+    const s = LearnSession.open({
+      learnSettings: { ...DEFAULT_LEARN_SETTINGS, hands: 'bar' }, learnProgressOf: () => saved, practiceFor: () => [], recordFor: () => undefined,
+      saveLearnProgress: () => Promise.resolve(true), logRound: (round) => { rounds.push(round.asked!); return Promise.resolve(true); },
+    }, twoHands, '1998-11-22')!;
+    expect(s.run.step.hand).toBe('RH');
+    await s.finish('perfect');
+    expect(rounds).toEqual(['960 RH']);
   });
 
   it('ft_1_32.AC28 loops nothing with the loop switched off, and drops one going on', async () => {
@@ -180,6 +198,22 @@ describe('LearnSession', () => {
     const right = session();
     await right.finish(playRun(right, [0, 500, 1000, 1500]).outcome);
     expect(kept.progress.spots).toBeUndefined();
+  });
+
+  it('ft_0_10.AC16 a confirmation play that counts though uneven pays its part by the pace it was played at, as an even one does', async () => {
+    const earned = async (before: readonly number[], times: readonly number[]) => {
+      const { session } = open();
+      await session().finish('perfect');
+      for (const run of [before, times, times, times]) {
+        const s = session(), { outcome, bpm } = playRun(s, run);
+        await s.finish(outcome, bpm);
+        if (s.earned > 0) return s.earned;
+      }
+      return 0;
+    };
+    const slow = [0, 4000, 8000, 12000], uneven = [0, 1200, 9200, 10400];
+    expect(await earned(slow, slow)).toBeGreaterThan(0);
+    expect(await earned(uneven, uneven)).toBeLessThanOrEqual(await earned([0, 500, 1000, 1500], [0, 500, 1000, 1500]) - 1);
   });
 
   it('keeps the pace of the run that learned the piece', async () => {

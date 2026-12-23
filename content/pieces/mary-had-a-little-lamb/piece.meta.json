@@ -1,0 +1,43 @@
+{
+  "id": "mary-had-a-little-lamb",
+  "title": "Mary Had a Little Lamb",
+  "titles": {
+    "et": "Maril oli väike tall"
+  },
+  "level": 4,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Mary had",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Everywhere",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-position",
+    "bass-clef",
+    "left-hand-tune",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (United States, 19th century; words by Sarah Josepha Hale, 1830), public domain; set for the left hand, loud and soft marks ours",
+  "contentVersion": 2,
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

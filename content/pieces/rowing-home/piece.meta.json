@@ -5,7 +5,7 @@
     "et": "Sõudes koju"
   },
   "level": 5,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "RH"
   ],
@@ -33,6 +33,7 @@
     "pick-up"
   ],
   "source": "original",
+  "contentVersion": 2,
   "license": "CC0-1.0",
   "generator": {
     "kind": "manual"

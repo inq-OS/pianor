@@ -7,6 +7,7 @@ import type { SoundEffects } from './soundEffects';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
 import type { PieceApprovals } from '../io/admin/pieceApprovals';
+import type { VersionsRecord } from '../io/admin/versionsByHand';
 import type { CastDefaultsAccess } from '../io/admin/castDefaults';
 import type { GeneratorMarksAccess } from '../io/admin/generatorMarks';
 import type { PasswordLock } from '../io/admin/passwordLock';
@@ -45,6 +46,8 @@ export interface GameFlags {
   editor: boolean;
   /** A new piece is learned bar by bar before it is practised (ft_1_32); `?learn=0` turns it off. */
   learn: boolean;
+  /** A new piece opened in Learn is played once first (ft_1_32 rule 25); off with `?hear=0` (dev). Absent reads as on. */
+  hearFirst?: boolean;
   /** Dev-only demo scene to open instead of the menu, e.g. "staff"; null in a production build. */
   demo: string | null;
   /** The staff demo's view settings. */
@@ -130,6 +133,8 @@ export interface GameContext {
   powerUsers: PowerUsers;
   /** The device's decisions on draft pieces, made by a superuser under the book's Drafts bookmark (ft_0_11 rule 5). */
   pieceApprovals: PieceApprovals;
+  /** The versions of songs joined and separated by hand (ft_1_80 rule 8). */
+  versionsByHand: VersionsRecord;
   /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
   powerLock: PasswordLock;
   /** The cast's defaults for every player of this device, set on the admin's character dashboard (ft_1_50, d342). */

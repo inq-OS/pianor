@@ -17,9 +17,6 @@ export interface PlayerStats {
   fiveStarPieces: number;
   /** Tugs the student won (ft_1_21). */
   tugsWon: number;
-  /** XP from the note-name trainer (ft_0_17) and points from the ear trainer (ft_1_10). */
-  noteTrainerXp: number;
-  earPoints: number;
 }
 
 export function playerStats(profile: ProfileData, progress: ProgressSummary): PlayerStats {
@@ -33,7 +30,5 @@ export function playerStats(profile: ProfileData, progress: ProgressSummary): Pl
     passes: pieces.reduce((sum, p) => sum + p.completions, 0),
     fiveStarPieces: pieces.filter((p) => p.bestGrade === 5).length,
     tugsWon: profile.tugs.filter((tug) => tug.won).length,
-    noteTrainerXp: profile.trainerXp,
-    earPoints: profile.earPoints,
   };
 }

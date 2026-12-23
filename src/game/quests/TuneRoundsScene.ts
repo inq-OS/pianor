@@ -7,18 +7,22 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
+import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
+import { stepAnswer, stepWorth, type ExercisePay } from '../../core/progression/exercisePay';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
 import { contextOf } from '../context';
+import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
 import { ailmentPicture } from '../ui/pixel/ailmentArt';
+import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from '../ui/pixel/PixelScene';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { gapSlot } from '../ui/sharp/gapShapes';
 import type { SharpIcon } from '../ui/sharp/shapes';
@@ -76,6 +80,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected step!: Step;
   /** The step the student picked on the strip, until its row clears it; null: the first not cleared. */
   private picked: Step | null = null;
+  /** The round asks a cleared step again (ft_0_10.AC18); a visit has one such round, its first. */
+  private again = false;
+  private askedAgain = false;
   protected session: PlaySession | null = null;
   private listenAlong: ListenAlong | null = null;
   protected phase: 'play' | 'over' = 'play';
@@ -83,11 +90,17 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected put = 0;
   protected missed = new Set<number>();
   private miss: { readonly mark: MissMark; readonly note: number } | null = null;
-  /** The right keys of the round, for its pay. */
-  private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
+  /** The wrong keys of the round, for its pay and the round log. */
+  private wrongKeys = 0;
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
-  private ended: { row: number; xp: number } | null = null;
+  private pay!: ExercisePay;
+  private ended: { row: number; xp: number; rose: readonly MarkPart[] } | null = null;
+  /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
+  private startedMs = 0;
+  private total = 0;
+  protected slipped = new Set<number>();
+  private heardTimes = 0;
   /** What sounds first in the round's phase was heard, or stopped: what is asked while the student plays, the whole tune at the end. */
   private heard = false;
   /** The staff's judge: it hears a key only once `heardKey` lets it through. */
@@ -128,6 +141,28 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected meantFor?(event: WrongNoteJudged): number;
   /** What the round tells of a missing note, over its empty place. */
   protected told?(note: number): SharpIcon | null;
+  /** Whether the notes asked are missing on the staff, each an empty place; else they stand there to be read. */
+  protected get emptyPlaces(): boolean {
+    return true;
+  }
+  /** What sounds is played at so many percent of the tune's own pace. */
+  protected get percent(): number {
+    return 100;
+  }
+  /** What the step asks beside its number: the clock. */
+  protected get stepSign(): Bitmap | null {
+    return null;
+  }
+  /** Every note asked was played at last. */
+  protected get allCame(): boolean {
+    return true;
+  }
+  /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
+  protected tickFoot?(): number;
+  /** The round runs on the clock: nothing else sounds, and a wrong key shows no sign before the end. */
+  protected get inTime(): boolean {
+    return false;
+  }
   /** What the staff leaves out: the missing notes, and what would tell them. */
   protected get unseen(): number[] {
     return this.missing;
@@ -146,7 +181,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
-    this.tunes = transposeTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
+    this.askedAgain = false;
+    this.pay = this.exercisePay();
+    this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
       this.leave();
@@ -164,6 +201,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     });
     this.events.once('shutdown', () => {
       unsubscribe();
+      this.logLeft();
       this.listenAlong?.stop();
       this.listenAlong = null;
       this.session?.destroy();
@@ -212,13 +250,19 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The next round of the step now; false when no tune serves any step (a build with no pieces). */
   private newRound(): boolean {
     const { profiles } = contextOf(this), { progress } = this, { steps } = this.kind;
+    this.logLeft();
     this.rounds += 1;
+    // from the stand a step known on an earlier day comes back for the visit's first round, if it still holds XP
+    const due = this.ask || this.picked || this.askedAgain ? null : profiles.stepToAskAgain(this.kind.pay, progress.cleared);
+    this.askedAgain = true;
+    const back = steps.filter((s) => s.id === due);
     const now = this.picked ?? steps.find((s) => s.id === stepNow(steps.map((o) => o.id), progress))!;
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
-    for (const step of [now, ...steps.filter((s) => s !== now)]) {
+    for (const step of [...back, now, ...steps.filter((s) => s !== now && s.id !== due)]) {
       const round = this.makeRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
       if (!round) continue;
       this.step = step;
+      this.again = step.id === due;
       this.start(round);
       return true;
     }
@@ -233,9 +277,13 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.put = 0;
     this.missed = new Set();
     this.miss = null;
-    this.line = { notes: [], ms: [], misses: 0 };
+    this.wrongKeys = 0;
     this.ended = null;
+    this.startedMs = performance.now();
+    this.heardTimes = 0;
+    this.slipped = new Set();
     this.showRound();
+    this.total = this.missing.length;
     this.reminded = 0;
     // what is asked sounds first, so it is a tune and not keys; a key ends it
     this.hearSoon(LISTEN_AFTER_MS);
@@ -256,39 +304,92 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
   protected answered(event: NoteJudged): void {
-    const { line } = this;
     if (event.verdict === 'correct') {
       this.put += 1;
       this.miss = null;
-      line.notes.push(event.midi);
-      line.ms.push(event.timeMs);
     } else {
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
-      line.misses += 1;
-      this.miss = mark && { mark, note };
-      // the round will not count: leaving it now does not save the row
-      if (before && !this.counts()) void this.keep(afterStepMiss(this.progress));
+      this.slipped.add(this.placeInRound(note));
+      this.wrongKeys += 1;
+      this.miss = this.inTime ? null : mark && { mark, note };
+      this.keepMiss(before);
     }
+    if (this.inTime) return;
     this.stopSound(event.midi);
     this.reminded = 0;
     this.remind();
   }
 
+  /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */
+  protected keepMiss(before: boolean): void {
+    if (before && !this.counts() && !this.again) void this.keep(afterStepMiss(this.progress));
+  }
+
+  /** Nothing sounds or will sound by itself while the round runs on the clock, but the key `keep`. */
+  protected hush(keep: number): void {
+    this.hearAgain?.remove();
+    this.miss = null;
+    this.stopSound(keep);
+  }
+
   /** Every note is there: the round is counted, kept and paid, and the whole tune sounds. */
   protected finish(): void {
-    const { round, step, line, progress } = this, counted = this.counts();
-    const next = afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
+    const { round, step, progress } = this, counted = this.counts();
+    // a step asked again leaves the row of the step now as it is
+    const next = this.again ? { ...progress, rounds: progress.rounds + 1, last: roundKey(round) } : afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
-    this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: contextOf(this).profiles.linePay()(`${this.kind.pay}:${roundKey(round)}`, line) };
+    const { profiles } = contextOf(this), before = profiles.progress;
+    // the step is what pays, and its record tells on which days it was known (ft_0_10.AC17)
+    const item = this.stepItem;
+    const xp = this.pay(item, stepAnswer(counted, this.wrongKeys, this.again));
+    void profiles.keepAnswers([{ item, firstTry: counted }], false);
+    this.ended = { row: !counted ? 0 : this.again ? 1 : rowToward(progress, step.id) + 1, xp, rose: this.risen(before) ?? [] };
+    this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
     this.phase = 'over';
     this.heard = false;
     this.session?.stop();
     this.redraw();
     this.time.delayedCall(WHOLE_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('whole'); });
+  }
+
+  /** What the round's step is paid and recorded by: `steady:halves`. */
+  private get stepItem(): string {
+    return `${this.kind.pay}:${this.step.id}`;
+  }
+
+  /** What the round asked, beside its piece and step: its first bar; a trainer that moves the tune says how far. */
+  protected get what(): string {
+    return String(this.round.bars.from);
+  }
+
+  /** The place of the missing note `note` among the round's, the same all through it; a staff made again with fewer missing numbers its notes anew. */
+  protected placeInRound(note: number): number {
+    return note;
+  }
+
+  /** What was answered so far, for the round log. */
+  protected answers(): Pick<KeptRound, 'of' | 'right' | 'spread'> {
+    return roundAnswers(this.total, this.missing.map((note) => this.placeInRound(note)), this.slipped);
+  }
+
+  /** A round left with something answered already is kept as left; one only looked at is none. */
+  private logLeft(): void {
+    if (this.phase !== 'play' || this.put + this.slipped.size === 0) return;
+    this.logRound({ counted: false, left: true });
+    // told once: the scene is one object for every visit
+    this.phase = 'over';
+  }
+
+  /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
+  private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
+    void contextOf(this).profiles.logRound({
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.wrongKeys,
+      ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
+    });
   }
 
   /** A counted round helps the character who asked; the last one makes it well. Kept in the player's world at once. */
@@ -316,9 +417,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private playLine(which: 'asked' | 'whole'): void {
     const { piano, clock } = contextOf(this).audio;
     this.sounds = which;
+    if (which === 'asked') this.heardTimes += 1;
     this.hearAgain?.remove();
     this.listenAlong ??= new ListenAlong(piano, clock);
-    this.listenAlong.start(this.chartOf(which), 100, () => { this.heard = true; this.stopSound(); this.remind(); });
+    this.listenAlong.start(this.chartOf(which), this.percent, () => { this.heard = true; this.stopSound(); this.remind(); });
     this.redraw();
   }
 
@@ -346,11 +448,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
       staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
-      durationHelp: missing.length > 0 ? DEFAULT_DURATION_HELP : durationHelp,
+      durationHelp: missing.length > 0 && this.emptyPlaces ? DEFAULT_DURATION_HELP : durationHelp,
     });
     const view = session.staffView;
     view?.setHidden(this.unseen);
-    view?.setCursor(null);
+    view?.setCursor(this.emptyPlaces || this.listening ? null : this.askedNow);
     this.listenAlong?.relight();
     this.drawMarks(this.overStaff().setName('roundMarks'));
   }
@@ -358,28 +460,44 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The step and the row toward clearing it, or for a character what ails it and the rounds that helped; after a round its XP. */
   private drawCount(): void {
     const { width } = this.px, { ask } = this, { steps, row: need } = this.kind;
+    // a character's ailment shows its own picture and count, not the exercise's pot
+    this.drawPot(ask ? null : stepWorth(this.stepItem));
+    const sign = this.stepSign ? ['  ', this.stepSign] : [];
+    // a step that comes back says so, or it would look like steps lost
+    const back = this.again ? [TOOL_ICONS.repeat, ' '] : [];
     const step = ask
-      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }])
-      : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length }))], C.white);
-    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(this.progress, this.step.id), need(), TICK);
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
+      : this.markLine(width / 2 - 24, COUNT_Y, [...back, TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
+    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
-    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+    if (this.ended && this.ended.xp > 0) {
+      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+      this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
+    }
   }
 
-  /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick, counted or not. */
+  /** What is asked sounds, or is about to. */
+  private get listening(): boolean {
+    return !this.heard || this.listenAlong?.isPlaying === true;
+  }
+
+  /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick where every note came, counted or not. */
   private drawMarks(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px, { missing } = this;
     if (!layout) return;
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
     this.drawUnder?.(layer, image);
-    const listening = !this.heard || this.listenAlong?.isPlaying === true;
-    if (this.phase === 'over') for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
+    const { listening } = this;
+    if (this.phase === 'over' && this.allCame) for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + (this.tickFoot?.() ?? slot.y) / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
     const now = this.askedNow, marked = this.miss?.note ?? now[0];
-    gapSlots(layout, missing).forEach((slot, i) => {
+    // on the clock the staff's own playhead shows where the tune is
+    if (!this.inTime) gapSlots(layout, missing).forEach((slot, i) => {
       const next = now.includes(slot.note) && !listening;
-      const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
-      image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
+      // a note that stands is read: its mark is clear of it
+      const top = this.emptyPlaces ? slot.y : Math.min(slot.y, ...layout.notes.filter((n) => n.index === slot.note).flatMap((n) => [n.y - layout.staffSpace, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]));
+      const x = slot.x / scale, y = STAFF_TOP + top / scale, w = slot.w / scale, h = slot.h / scale;
+      if (this.emptyPlaces) image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
       const told = this.told?.(slot.note), over = (icon: SharpIcon, name: string) => { image(x + (w - MARK) / 2, y - MARK - 1, icon, name); };
       if (slot.note === marked && this.miss) over(missMark(this.miss.mark, MARK), `roundMark:${this.miss.mark.miss}`);
       else if (told) over(told, 'sign');
@@ -401,7 +519,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       menu: { items: () => all.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: all.length },
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];

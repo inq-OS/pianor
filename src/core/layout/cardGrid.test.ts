@@ -63,10 +63,10 @@ describe('cardGrid in a book', () => {
 });
 
 describe('pagerBoxes', () => {
-  it('centres Previous and Next 62 art pixels either side of the middle, on the bottom row', () => {
+  it('centres Previous and Next `PAGER_OFFSET` art pixels either side of the middle, on the bottom row', () => {
     const pager = pagerBoxes(320, 180);
-    expect(rectCentre(pager.previous)).toEqual({ x: 98, y: 165, width: 60, height: 18 });
-    expect(rectCentre(pager.next)).toEqual({ x: 222, y: 165, width: 60, height: 18 });
+    expect(rectCentre(pager.previous)).toEqual({ x: 90, y: 165, width: 60, height: 18 });
+    expect(rectCentre(pager.next)).toEqual({ x: 230, y: 165, width: 60, height: 18 });
     expect(pager).toMatchObject({ labelY: 162, centreX: 160 });
   });
 });

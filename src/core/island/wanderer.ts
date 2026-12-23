@@ -11,6 +11,8 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import { DEFAULT_NEEDINESS, neededShare } from './cast';
+import { habitSchema, onOuting, PLAIN_OUTING, type Outing } from './habits';
+import { likesSchema, sceneAt, type Haunt } from './haunts';
 import type { WorldState } from './worldState';
 
 const wandererSchema = z.strictObject({
@@ -18,10 +20,17 @@ const wandererSchema = z.strictObject({
   /** Its generic name (ft_1_21: a role, never a real person). */
   name: stringKeySchema,
   actor: idSchema,
-  /** The scenes it may stand in; an open one is drawn for the day. */
-  scenes: z.array(idSchema).min(1),
-  /** What it may be unwell with (ft_1_73), the share of days it comes with it by itself, and its own words: asking for help, and once it is well. */
-  unwell: z.strictObject({ ailment: ailmentSchema, chance: z.number().min(0).max(1), ask: stringKeySchema, well: stringKeySchema }).optional(),
+  /** The only scenes it may stand in (absent, any of Keri's), and the kinds of place that draw it (d376); an open one is drawn for the day. */
+  scenes: z.array(idSchema).min(1).optional(),
+  likes: likesSchema.optional(),
+  /** What draws it elsewhere at an hour, in a wind or once the student has played enough (ft_1_25.AC8, AC9). */
+  habits: z.array(habitSchema).min(1).optional(),
+  /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
+  unwell: z.strictObject({
+    chance: z.number().min(0).max(1),
+    ailments: z.array(z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, well: stringKeySchema })).min(1)
+      .refine((all) => new Set(all.map((a) => a.ailment.picture)).size === all.length, 'each ailment of a wanderer has its own picture'),
+  }).optional(),
 });
 
 export const wandererRulesSchema = z.strictObject({
@@ -42,13 +51,20 @@ export function parseWandererRules(raw: unknown): WandererRules {
 /** The defaults; content/world/wanderers.json holds the same (a test keeps them equal). */
 export const DEFAULT_WANDERER_RULES: WandererRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer\'s play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the scenes it may stand in (an open one is drawn for the day).',
+  note: 'AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer\'s play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the kinds of place it likes (an open scene is drawn for the day).',
   share: 0.8,
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads', 'plaza'],
-      unwell: { ailment: { need: 'home', picture: 'far-home' }, chance: 0.25, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
+      habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
+      unwell: {
+        chance: 0.25,
+        ailments: [
+          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.traveller.seasick', well: 'wanderer.traveller.steady' },
+        ],
+      },
     },
   ],
 };
@@ -82,24 +98,23 @@ export function wanderersAlone(curriculum: Curriculum, day: DayString, others: r
   for (const { id, unwell } of rules.wanderers) {
     if (!unwell || sentToday(curriculum, id, day) !== undefined || namedPiece(curriculum, id, day) !== undefined) continue;
     const comes = helpedWith(world, id) > 0 || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
-    const self: Ailing = { id, ailments: [unwell.ailment], visitor: true };
+    const self: Ailing = { id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true };
     if (world.helped?.[id]?.wellOn === day || (comes && unwellToday([...others, self], world, day, can, player) === id)) out.add(id);
   }
   return out;
 }
 
 /**
- * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the day (the same all day). A
+ * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the outing by what it likes then. A
  * wanderer the teacher switched off, or with no open scene, does not come.
  */
-export function wanderersToday(curriculum: Curriculum, day: DayString, openScenes: readonly string[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY): Record<string, string> {
+export function wanderersToday(curriculum: Curriculum, day: DayString, open: readonly Haunt[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY, outing: Outing = PLAIN_OUTING): Record<string, string> {
   const out: Record<string, string> = {};
   for (const def of rules.wanderers) {
     if (sentToday(curriculum, def.id, day) === undefined && !alone.has(def.id)) continue;
     if (curriculum.cast?.characters?.[def.id]?.on === false) continue;
-    const scenes = def.scenes.filter((s) => openScenes.includes(s));
-    if (scenes.length === 0) continue;
-    out[def.id] = Random.derive('wanderer-scene', def.id, dayNumber(day)).pick(scenes);
+    const scene = sceneAt('wanderer-scene', onOuting(def, outing), dayNumber(day), outing.moment, open);
+    if (scene !== undefined) out[def.id] = scene;
   }
   return out;
 }
@@ -115,7 +130,12 @@ function namedPiece(curriculum: Curriculum, wanderer: string, day: DayString): P
  */
 export function wanderersAiling(curriculum: Curriculum, day: DayString, here: Iterable<string>, rules: Pick<WandererRules, 'wanderers'>): Ailing[] {
   const ids = new Set(here);
-  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: [unwell.ailment], visitor: true }] : []));
+  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true }] : []));
+}
+
+/** What the wanderer `id` says of the ailment with `picture`: asking for help, and once it is well; undefined when it has none such. */
+export function wandererWords(rules: Pick<WandererRules, 'wanderers'>, id: string, picture: string | undefined): { readonly ask: string; readonly well: string } | undefined {
+  return rules.wanderers.find((w) => w.id === id)?.unwell?.ailments.find((a) => a.ailment.picture === picture);
 }
 
 /**

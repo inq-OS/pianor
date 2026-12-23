@@ -3,7 +3,8 @@
   "title": "Beyer, Op. 101 No. 9",
   "composer": "Ferdinand Beyer",
   "level": 7,
-  "status": "draft",
+  "unlockLevel": 5,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -95,12 +96,13 @@
     }
   ],
   "styles": [
-    "exercise"
+    "exercise",
+    "classical"
   ],
   "tags": [
     "beyer-op101"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 9, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 9, the pupil's part; Edition Peters 1895, ed. Adolf Ruthardt (1849-1934) (IMSLP #81208); typed from the scan and checked against it bar by bar",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

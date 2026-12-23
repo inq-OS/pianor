@@ -3,7 +3,7 @@
  * staccato: dots; legato: one slur), played in Wait mode at the student's own pace. The keys are judged for pitch as in any
  * piece; how long each right key was held is judged for touch (`touch.ts`). No lives: a wrong key is shown and the cursor
  * waits, as in practice. The round pays once, when it ends or is left: the chart's score by the share of notes played with the
- * asked touch and by the tempo's evenness, then the item's newness (like a scale, ft_1_29). Pure: no DOM, no engine.
+ * asked touch and by the tempo's evenness, less what it has paid before (like a scale, ft_1_29). Pure: no DOM, no engine.
  */
 import type { Articulation } from '../chart/articulations.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -12,9 +12,10 @@ import { PPQ } from '../chart/time.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
-import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
-import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
-import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
+import { flatExercisePay, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay.ts';
+import { shapeFull, steadinessOf, steadinessShare } from '../progression/trainerReward.ts';
+import { beatTimes, type Onset } from './evenness.ts';
+import { beatMs, lineTouches, touchCount, TOUCH_RULES, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
 export const TRAINER_TOUCHES = ['portato', 'staccato', 'legato'] as const satisfies readonly Touch[];
@@ -94,7 +95,6 @@ export interface TouchRoundState {
   right: number;
   judged: number;
   xp: number;
-  even: number | null;
 }
 
 /** One round of the line: Wait mode for the keys, the touch judge for their holds. */
@@ -108,19 +108,20 @@ export class TouchRound {
   private readonly onsets: Onset[] = [];
   private readonly score: number;
   private isDone = false;
+  private wrongKeys = 0;
   private isSettled = false;
   private xp = 0;
 
-  constructor(readonly choice: TouchChoice, private readonly pay: RunPay = flatRunPay) {
+  constructor(readonly choice: TouchChoice, private readonly pay: ExercisePay = flatExercisePay) {
     this.chart = touchChart(choice);
     this.wait = new WaitMode(this.chart);
     this.played = this.chart.notes.map(() => null);
     this.score = payScore(this.chart);
   }
 
-  /** The round's item: the touch and the hand (`touch:portato:RH`). */
+  /** The round's item: the touch and the hand (`touch:portato_RH`). */
   get item(): string {
-    return `touch:${this.choice.touch}:${this.choice.hand}`;
+    return `touch:${this.choice.touch}_${this.choice.hand}`;
   }
 
   press(event: NoteEvent): TouchPress {
@@ -150,6 +151,9 @@ export class TouchRound {
         this.onsets.push({ ms: event.timeMs, beats: note.tick / PPQ });
         result = { verdict: 'correct' };
       } else {
+        this.wrongKeys += 1;
+        const before = this.played.filter((n) => n !== null).at(-1);
+        if (before && before.wrongMs === undefined && event.timeMs - before.pressMs > TOUCH_RULES.slipMs) before.wrongMs = event.timeMs;
         result = { verdict: 'wrong', reason: judged.reason, direction: judged.direction, midi: judged.midi };
       }
     }
@@ -164,17 +168,21 @@ export class TouchRound {
     return this.played.map((n) => (n === null ? null : known[k++] ?? null));
   }
 
+  /** The round's usual time per beat so far (ms), for the bands of the notes to come; null before it is known. */
+  get paceMs(): number | null {
+    return beatMs(this.played.filter((n): n is TouchNote => n !== null));
+  }
+
   /**
    * The live fill (ft_1_60 rule 7): while the last note played is still down, how far it is through its slot, its beats at
    * the round's usual time per beat so far (none for the first note: no pace yet). By chart note; empty once the key is up.
    */
   live(nowMs: number): Map<number, number> {
     const out = new Map<number, number>();
-    const played = this.played.filter((n): n is TouchNote => n !== null);
     let last = this.played.length - 1;
     while (last >= 0 && this.played[last] === null) last -= 1;
     const note = last >= 0 ? this.played[last]! : null;
-    const beat = beatMs(played);
+    const beat = this.paceMs;
     if (note === null || note.releaseMs !== null || beat === null || beat <= 0) return out;
     out.set(last, Math.max(0, (nowMs - note.pressMs) / (beat * note.beats)));
     return out;
@@ -186,17 +194,29 @@ export class TouchRound {
   }
 
   /**
-   * Pay the round, once: the chart's score by the share of its notes played with the asked touch (of all its notes, so an
-   * unfinished round pays less) and the tempo's evenness, then the item's newness. A round with no note in the touch pays
+   * Pay the round, once, by the share of its notes played with the asked touch (of all its notes, so an unfinished round pays
+   * less) and the tempo's evenness, of what the chart's score is worth; a wrong key makes it count for less (as a scale, ft_1_29). A round with no note in the touch pays
    * nothing, as a scale round with no right note (AX-1: the reward is for the touch; nothing is ever taken away).
    */
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
-    const { right } = touchCount(this.touches());
+    const { right } = this;
     if (right === 0) return 0;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, right / this.chart.notes.length, steadinessOf(beatTimes(this.onsets))));
+    const how = this.wrongKeys > 0 ? 'missed' : this.isDone ? 'right' : 'left';
+    const share = (right / this.chart.notes.length) * steadinessShare(steadinessOf(beatTimes(this.onsets)));
+    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share, counts: Math.max(1, 3 - this.wrongKeys) });
     return this.xp;
+  }
+
+  /** The notes played with the asked touch so far. */
+  get right(): number {
+    return touchCount(this.touches()).right;
+  }
+
+  /** What the round's item holds (ft_0_10.AC11). */
+  get worth(): ExerciseWorth {
+    return { [this.item]: shapeFull(this.score) };
   }
 
   get settled(): boolean {
@@ -210,6 +230,6 @@ export class TouchRound {
   state(): TouchRoundState {
     const touches = this.touches();
     const { right, judged } = touchCount(touches);
-    return { done: this.isDone, touches, right, judged, xp: this.xp, even: evenPercent(beatSpread(this.onsets)) };
+    return { done: this.isDone, touches, right, judged, xp: this.xp };
   }
 }

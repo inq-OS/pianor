@@ -2,12 +2,19 @@ import type { PianoSound } from '../audio';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 import { lightBuffer } from './lightSample';
 import { SAMPLE_MIDIS, playbackRate, sampleName, velocityToGain } from './mapping';
+import { promptStart } from './promptStart';
 import { MS_PER_SECOND } from '../../core/chart';
 
 export interface SamplerOptions {
   /** Folder with the sample MP3s, ending in a slash, e.g. "/audio/salamander/". */
   baseUrl: string;
   fetchFn?: typeof fetch;
+  /**
+   * The recorded MIDI notes and their files' names without `.mp3`, one for each take of a note; the grand piano's by default.
+   * Another instrument plays the same way (ft_1_81); a note struck again takes its next take, so a strum repeated does not
+   * sound like one sound copied.
+   */
+  recordings?: { readonly midis: readonly number[]; names(midi: number): readonly string[] };
   /** Simultaneous voices; the oldest is released when more are needed. */
   maxVoices?: number;
   /** Where the piano is connected. Defaults to the context destination. */
@@ -18,6 +25,12 @@ export interface SamplerOptions {
   sound?: PianoSoundKind;
   /** Fetch nothing until `load()` is called (ft_0_07.AC4: no samples while the EZ-220 plays the game's notes). */
   deferLoad?: boolean;
+}
+
+/** A recording ready to play, and where in it the sound begins, in seconds (`promptStart.ts`). */
+interface Sample {
+  buffer: AudioBuffer;
+  startS: number;
 }
 
 interface Voice {
@@ -46,9 +59,11 @@ export class SamplerPiano implements PianoSound {
   private loading: Promise<void> | null = null;
   private readonly loaded$: () => void;
 
-  private buffers = new Map<number, AudioBuffer>();
+  private samples = new Map<number, Sample[]>();
+  /** How many times each recorded note has been struck, to go round its takes. */
+  private readonly struck = new Map<number, number>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
-  private readonly encoded = new Map<number, ArrayBuffer>();
+  private readonly encoded = new Map<number, ArrayBuffer[]>();
   private kind: PianoSoundKind;
   /** The latest switch: an older one that finishes after it does not replace its samples. */
   private switching = 0;
@@ -91,7 +106,11 @@ export class SamplerPiano implements PianoSound {
     }
 
     const source = this.context.createBufferSource();
-    source.buffer = this.buffers.get(sampleMidi)!;
+    const takes = this.samples.get(sampleMidi)!;
+    const turn = this.struck.get(sampleMidi) ?? 0;
+    this.struck.set(sampleMidi, turn + 1);
+    const sample = takes[turn % takes.length]!;
+    source.buffer = sample.buffer;
     source.playbackRate.value = playbackRate(midi, sampleMidi);
     const gain = this.context.createGain();
     gain.gain.setValueAtTime(velocityToGain(velocity), when);
@@ -104,7 +123,7 @@ export class SamplerPiano implements PianoSound {
       this.voices = this.voices.filter((v) => v !== voice);
     };
     this.voices.push(voice);
-    source.start(when);
+    source.start(when, sample.startS);
   }
 
   noteOff(midi: number, atMs?: number): void {
@@ -145,23 +164,25 @@ export class SamplerPiano implements PianoSound {
     const switching = ++this.switching;
     if (!this.loading) return; // not loaded yet: they load as this sound
     await this.loading;
-    const next = new Map<number, AudioBuffer>();
+    const next = new Map<number, Sample[]>();
     await Promise.all([...this.encoded].map(async ([midi, bytes]) => {
       try {
-        next.set(midi, await this.unpack(bytes));
+        next.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
       } catch {
         // a file that unpacked once and not now: keep what it had
-        const old = this.buffers.get(midi);
+        const old = this.samples.get(midi);
         if (old) next.set(midi, old);
       }
     }));
-    if (switching === this.switching) this.buffers = next;
+    if (switching === this.switching) this.samples = next;
   }
 
   /** A kept file unpacked as the current sound. The browser takes the bytes it unpacks, so it gets a copy. */
-  private async unpack(bytes: ArrayBuffer): Promise<AudioBuffer> {
+  private async unpack(bytes: ArrayBuffer): Promise<Sample> {
     const decoded = await this.context.decodeAudioData(bytes.slice(0));
-    return this.kind === 'light' ? lightBuffer(this.context, decoded) : decoded;
+    const buffer = this.kind === 'light' ? lightBuffer(this.context, decoded) : decoded;
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+    return { buffer, startS: promptStart(channels, buffer.sampleRate) };
   }
 
   setVolume(volume: number): void {
@@ -187,7 +208,7 @@ export class SamplerPiano implements PianoSound {
   /** The nearest loaded sample, so a missing file only means a slightly bigger pitch shift. */
   private pickSample(midi: number): number | null {
     let best: number | null = null;
-    for (const m of this.buffers.keys()) {
+    for (const m of this.samples.keys()) {
       if (best === null || Math.abs(midi - m) < Math.abs(midi - best) || (Math.abs(midi - m) === Math.abs(midi - best) && m < best)) best = m;
     }
     return best;
@@ -195,14 +216,17 @@ export class SamplerPiano implements PianoSound {
 
   private async fetchAll(): Promise<void> {
     const fetchFn = this.options.fetchFn ?? ((input: RequestInfo | URL) => fetch(input));
+    const { midis, names } = this.options.recordings ?? { midis: SAMPLE_MIDIS, names: (midi: number) => [sampleName(midi)] };
     await Promise.all(
-      SAMPLE_MIDIS.map(async (midi) => {
+      midis.map(async (midi) => {
         try {
-          const response = await fetchFn(`${this.options.baseUrl}${sampleName(midi)}.mp3`);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const bytes = await response.arrayBuffer();
-          this.encoded.set(midi, bytes.slice(0));
-          this.buffers.set(midi, await this.unpack(bytes));
+          const bytes = await Promise.all(names(midi).map(async (name) => {
+            const response = await fetchFn(`${this.options.baseUrl}${name}.mp3`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.arrayBuffer();
+          }));
+          this.encoded.set(midi, bytes.map((take) => take.slice(0)));
+          this.samples.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
         } catch {
           this.failed++;
         }

@@ -1,10 +1,12 @@
 // Covers ft_1_29.AC9: how even the tempo of a scale or triad was.
 import { describe, expect, it } from 'vitest';
-import { beatSpread, evenPercent, MIN_BEAT_TIMES, type Onset } from './evenness';
+import { beatTimes, evenPercent, MIN_BEAT_TIMES, spreadOf, type Onset } from './evenness';
 
 const at = (times: number[]): Onset[] => times.map((ms, i) => ({ ms, beats: i }));
 
-describe('beatSpread', () => {
+const beatSpread = (onsets: readonly Onset[]) => spreadOf(beatTimes(onsets));
+
+describe('the spread of beat times', () => {
   it('ft_1_29.AC9 is 0 for a metronome, whatever the tempo', () => {
     expect(beatSpread(at([0, 500, 1000, 1500, 2000]))).toBe(0);
     expect(beatSpread(at([0, 900, 1800, 2700]))).toBe(0);

@@ -12,11 +12,15 @@ import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
-import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
+import { flatExercisePay, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay.ts';
+import { shapeFull, steadinessOf, steadinessShare, steadyPercent } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
-import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
+import { beatTimes, type Onset } from './evenness.ts';
+import { shapeItem } from './trainerItems.ts';
 
 export const SHAPE_LIVES = 3;
+/** The right answers a clean round counts for in its item's run (ft_0_10.AC11): a scale is many notes. */
+const SHAPE_COUNTS = 3;
 
 export type Shape = 'scale' | 'triad';
 export type ShapeHand = 'RH' | 'LH';
@@ -95,6 +99,9 @@ export function shapeChart(choice: ShapeChoice): Chart {
   };
 }
 
+/** What a scale or a triad holds (ft_0_10.AC11), by its item. */
+export const shapeWorth = (choice: ShapeChoice): ExerciseWorth => ({ [shapeItem(choice)]: shapeFull(payScore(shapeChart(choice))) });
+
 export type ShapeOutcome = 'playing' | 'won' | 'lost';
 
 export interface ShapeRoundState {
@@ -128,7 +135,7 @@ export class ShapeRound {
   private readonly score: number;
 
   /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
-  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: RunPay = flatRunPay) {
+  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: ExercisePay = flatExercisePay) {
     this.wait = new WaitMode(chart);
     this.score = payScore(chart);
   }
@@ -155,16 +162,23 @@ export class ShapeRound {
   }
 
   /**
-   * Pay the round, once: the chart's score by the share of its notes played right and by the tempo's evenness, then its item's
-   * newness (`pay`). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
+   * Pay the round, once, by the share of its notes played right and by the tempo's evenness, of what the chart's score is worth.
+   * A clean round counts for three right answers, and each wrong key for one fewer (ft_0_10.AC11). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
    */
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, share, steadinessOf(beatTimes(this.onsets))));
+    const slips = SHAPE_LIVES - this.lives;
+    const how = slips > 0 ? 'missed' : this.outcome === 'won' ? 'right' : 'left';
+    this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips) });
     return this.xp;
+  }
+
+  /** What the round's item holds (ft_0_10.AC11). */
+  get worth(): ExerciseWorth {
+    return { [this.item]: shapeFull(this.score) };
   }
 
   /** Whether the round was settled (paid or found to have nothing to pay). */
@@ -178,6 +192,6 @@ export class ShapeRound {
   }
 
   state(): ShapeRoundState {
-    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome, even: evenPercent(beatSpread(this.onsets)) };
+    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome, even: steadyPercent(beatTimes(this.onsets)) };
   }
 }

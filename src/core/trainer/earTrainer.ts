@@ -1,14 +1,15 @@
 /**
  * Pitch trainer by ear rules (ft_1_10). Pure: no DOM, no Phaser, no io.
  * The game sounds one note or two; the student finds them on the keys. Points come from misses per question,
- * and the ear level, stars and the current star's points all come from one total of points that never goes down.
+ * and the step reached, its stars and the current star's points all come from one total of points that never goes down.
  * The ear level table itself is content (content/trainer/ear-levels.json); this file only reads rows.
  */
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
 import { Random } from '../random';
 import { MS_PER_SECOND } from '../chart';
-import { missedXp, streakXp } from '../progression/trainerReward';
+import { EXERCISE_PAY, QUICK_MS, type ExerciseAnswer, type ExerciseWorth } from '../progression/exercisePay';
+import { earItem } from './trainerItems';
 
 /** One star is 100 points (ft_1_10 AC5). */
 export const EAR_STAR_POINTS = 100;
@@ -21,9 +22,9 @@ export function pointsForMisses(misses: number): number {
   return misses < POINTS_BY_MISSES.length ? POINTS_BY_MISSES[misses]! : 0;
 }
 
-/** Ear level N needs 5 + N stars. */
-export function starsNeeded(level: number): number {
-  return 5 + level;
+/** The step after step N is reached by 5 + N stars. */
+export function starsNeeded(step: number): number {
+  return 5 + step;
 }
 
 export interface EarLevel {
@@ -46,16 +47,29 @@ export function earLevelOf(totalPoints: number): EarLevel {
   return { level, stars: Math.floor(rest / EAR_STAR_POINTS), starPoints: rest % EAR_STAR_POINTS };
 }
 
+/** The step the ear points have reached, the last row of the table at most, and how far the way to the next one is gone, 0 to 1; 1 on the last row (ft_1_10 AC5). */
+export function earStepReached(totalPoints: number, tableLength: number): { step: number; toNext: number } {
+  const { level, stars, starPoints } = earLevelOf(totalPoints);
+  if (level >= tableLength) return { step: tableLength, toNext: 1 };
+  return { step: level, toNext: (stars * EAR_STAR_POINTS + starPoints) / (starsNeeded(level) * EAR_STAR_POINTS) };
+}
+
 /**
- * The player's XP for a found question (ft_1_10.AC14): a question found with no wrong key pays by its place in a run of such
- * questions, 1 XP, then 2, up to 10 (`streakXp`); one with a wrong key pays 1 XP halved for each wrong key (`missedXp`: a
- * half, a quarter, ...) and ends the run. The fraction waits in the trainer XP's buffer (`addTrainerXp`). The ear points
- * above are the ear's own level; this is the player's XP, as the note-name trainer's names pay it. `streak` is the run so far.
+ * A found question as the player's XP counts it (ft_1_10.AC14): with no wrong key a right answer of its note or interval; with
+ * some, half a first right answer for one wrong key, a quarter for two, and so on. The fraction waits in the trainer XP's
+ * buffer (`addTrainerXp`). The ear points above lead from step to step; this is the player's XP, whose level is the Ear skill's (ft_1_79).
  */
-export function earQuestionXp(streak: number, misses: number): { xp: number; streak: number } {
+export function earAnswer(notes: readonly number[], misses: number): ExerciseAnswer {
   if (!Number.isInteger(misses) || misses < 0) throw new RangeError('misses must be a whole number, 0 or more');
-  if (misses > 0) return { xp: missedXp(misses), streak: 0 };
-  return { xp: streakXp(streak + 1), streak: streak + 1 };
+  return { how: misses > 0 ? 'missed' : 'right', full: EXERCISE_PAY.full, share: 0.5 ** misses, quickMs: notes.length > 1 ? QUICK_MS.earTwo : QUICK_MS.ear };
+}
+
+/** What the notes and intervals of some questions hold (ft_0_10.AC11): each the same. */
+export const earWorth = (questions: readonly (readonly number[])[]): ExerciseWorth => Object.fromEntries(questions.map((notes) => [earItem(notes), EXERCISE_PAY.full]));
+
+/** Every question a row can ask. */
+export function rowQuestions(row: EarRow): number[][] {
+  return row.keys.flatMap((first) => (row.mode === 'single' ? [[first]] : row.keys.filter((k) => k !== first).map((second) => [first, second])));
 }
 
 export type EarMode = 'single' | 'two';
@@ -80,7 +94,7 @@ function checkStep(step: number, tableLength: number): void {
 
 /**
  * The step (row number, from 1) the questions come from (ft_1_10.AC13): the one the student chose, or with no choice the row
- * the ear level earned. Levels never lock a row: any row can be chosen, up or down.
+ * reached by points. Points never lock a row: any row can be chosen, up or down.
  */
 export function earStepOf(level: number, chosen: number | null, tableLength: number): number {
   if (chosen !== null) {
@@ -90,7 +104,7 @@ export function earStepOf(level: number, chosen: number | null, tableLength: num
   return Math.min(level, tableLength);
 }
 
-/** The choice kept when the student picks `step`: null (follow the ear level again) for the earned row, else the step. */
+/** The choice kept when the student picks `step`: null (follow the points again) for the row reached, else the step. */
 export function chooseEarStep(step: number, level: number, tableLength: number): number | null {
   checkStep(step, tableLength);
   return step === earStepOf(level, null, tableLength) ? null : step;

@@ -5,8 +5,8 @@
     "et": "Ood rõõmule"
   },
   "composer": "Ludwig van Beethoven",
-  "level": 5,
-  "status": "draft",
+  "level": 6,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"
@@ -17,6 +17,13 @@
       "bars": [
         1,
         4
+      ]
+    },
+    {
+      "name": "Answer",
+      "bars": [
+        5,
+        8
       ]
     }
   ],
@@ -29,6 +36,7 @@
     "dotted-quarter"
   ],
   "source": "Beethoven, Symphony No. 9 (1824), theme; public domain. The key, the range and the left hand are our arrangement.",
+  "contentVersion": 2,
   "license": "public-domain",
   "generator": {
     "kind": "manual"

@@ -75,18 +75,22 @@ describe('summarise', () => {
     const earlier = [record({ firstTry: 10, xp: 60, best: 4 }), record({ firstTry: 14, xp: 100, best: 6 }), record({ firstTry: 12, xp: 80, best: 5 })];
     const { against } = summarise(record({ firstTry: 18, xp: 150, best: 9 }), earlier);
     expect(against!.accuracy).toEqual({ value: 90, average: 60, trend: 'up' });
-    expect(against!.xp).toEqual({ value: 150, average: 80, trend: 'up' });
     expect(against!.best).toEqual({ value: 9, average: 5, trend: 'up' });
     const worse = summarise(record({ firstTry: 4, xp: 20, best: 1 }), earlier).against!;
-    expect([worse.accuracy.trend, worse.xp.trend, worse.best.trend]).toEqual(['down', 'down', 'down']);
+    expect([worse.accuracy.trend, worse.best.trend]).toEqual(['down', 'down']);
     const level = summarise(record({ firstTry: 12, xp: 80, best: 5 }), earlier).against!;
-    expect([level.accuracy.trend, level.xp.trend, level.best.trend]).toEqual(['same', 'same', 'same']);
+    expect([level.accuracy.trend, level.best.trend]).toEqual(['same', 'same']);
+  });
+
+  it('ft_0_10.AC7 compares no XP: an exercise the student knows pays less, which is no worse a session', () => {
+    const earlier = [record({ xp: 100 }), record({ xp: 100 })];
+    expect(Object.keys(summarise(record({ xp: 0 }), earlier).against!)).toEqual(['accuracy', 'best']);
   });
 
   it('reads only the latest sessions in the window', () => {
-    const old = Array.from({ length: 5 }, () => record({ xp: 1000 }));
-    const recent = Array.from({ length: SESSION_RULES.window }, () => record({ xp: 50 }));
-    expect(summarise(record({ xp: 50 }), [...old, ...recent]).against!.xp).toEqual({ value: 50, average: 50, trend: 'same' });
+    const old = Array.from({ length: 5 }, () => record({ best: 100 }));
+    const recent = Array.from({ length: SESSION_RULES.window }, () => record({ best: 5 }));
+    expect(summarise(record({ best: 5 }), [...old, ...recent]).against!.best).toEqual({ value: 5, average: 5, trend: 'same' });
   });
 
   it('compares the tempo evenness of scales only against sessions that have one', () => {

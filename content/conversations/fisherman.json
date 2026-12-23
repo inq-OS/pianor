@@ -154,6 +154,7 @@
     "ask": {
       "speaker": "character",
       "line": "talk.fisherman.menu",
+      "recall": true,
       "when": {
         "notFlag": "known-fisherman"
       },
@@ -188,9 +189,16 @@
         },
         {
           "text": "talk.fisherman.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "fisherman-1"
+            "any": [
+              {
+                "taught": "fisherman-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -202,6 +210,7 @@
     "menu": {
       "speaker": "character",
       "line": "talk.fisherman.menu",
+      "recall": true,
       "choices": [
         {
           "text": "talk.fisherman.askTeach",
@@ -209,9 +218,16 @@
         },
         {
           "text": "talk.fisherman.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "fisherman-1"
+            "any": [
+              {
+                "taught": "fisherman-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -226,6 +242,19 @@
       "effects": [
         {
           "teach": "fisherman-1"
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.fisherman.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
+      "effects": [
+        {
+          "exchange": true
         }
       ]
     },
@@ -265,5 +294,64 @@
         }
       ]
     }
+  },
+  "recalls": {
+    "waits": [
+      "talk.fisherman.recall.waits"
+    ],
+    "mine": [
+      "talk.fisherman.recall.mine1",
+      "talk.fisherman.recall.mine2"
+    ],
+    "learned": [
+      "talk.fisherman.recall.learned"
+    ],
+    "newTune": [
+      "talk.fisherman.recall.newTune"
+    ],
+    "healed": [
+      "talk.fisherman.recall.healed"
+    ],
+    "answers": [
+      "talk.fisherman.recall.answers1",
+      "talk.fisherman.recall.answers2"
+    ],
+    "unfinished": [
+      "talk.fisherman.recall.unfinished1",
+      "talk.fisherman.recall.unfinished2"
+    ],
+    "away": [
+      "talk.fisherman.recall.away"
+    ],
+    "again": [
+      "talk.fisherman.recall.again"
+    ],
+    "storm": [
+      "talk.fisherman.recall.storm"
+    ],
+    "calm": [
+      "talk.fisherman.recall.calm"
+    ],
+    "night": [
+      "talk.fisherman.recall.night"
+    ],
+    "dawn": [
+      "talk.fisherman.recall.dawn"
+    ],
+    "dusk": [
+      "talk.fisherman.recall.dusk"
+    ],
+    "plain": [
+      "talk.fisherman.recall.plain",
+      "talk.fisherman.menu"
+    ]
+  },
+  "sees": {
+    "puuvaim": [
+      "talk.fisherman.sees.puuvaim"
+    ],
+    "traveller": [
+      "talk.fisherman.sees.traveller"
+    ]
   }
 }

@@ -16,6 +16,7 @@ import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
+import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
@@ -56,6 +57,11 @@ const CHIP_PAPER = 0xfbf1d3;
 /** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
 const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
+/** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
+const HAT_DISC = 0xffc83d;
+/** A key the teacher plays: how much the hat grows, and for how long (ms). */
+const HAT_NOD = 1.35;
+export const HAT_NOD_MS = 160;
 /** The cursor box's breath while it waits for the first key: down to this alpha and back, each way this long (ms). */
 const BREATH_ALPHA = 0.35;
 const BREATH_MS = 600;
@@ -197,9 +203,6 @@ const TINTED_LINE = 1.6;
 const PLAYED_NAME_ALPHA = 0.85;
 const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
-/** A mark over the bars (A, B, a part's name; text 1.1 spaces high) stands this far over the beat dots, and not above this much from the sheet's top (staff spaces). */
-const MARK_CLEAR = 1.1;
-const MARK_TOP = 0.6;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
 
@@ -382,6 +385,7 @@ export class StaffView {
   private inks: ReadonlyMap<number, number> | null = null;
   /** The cursor's box and arrow in an ink of their own (the visitor's playing note); null: the theme's. */
   private cursorInk: { box: number; arrow: number } | null = null;
+  private teacherPlays = false;
   /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
   private hidden: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
@@ -400,7 +404,7 @@ export class StaffView {
   private loop: LoopSpans | null = null;
   /** The A and B of a section, each with the system of its bar. */
   /** The marks over the bars, each with what it shows (`value`), for tests. */
-  private readonly markTexts: { text: MarkObject; system: number; value: string }[] = [];
+  private readonly markTexts: { text: MarkObject; system: number; value: string; of?: MarkObject }[] = [];
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
@@ -636,15 +640,25 @@ export class StaffView {
   /**
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
-   * above its dots they stay where they were.
+   * above its dots they stay where they were (`core/layout/markHeight`). `span`: the mark's own left and right on the staff; it also stands over a
+   * mistake ring there (`setMarkers`), so neither hides the other.
    */
-  private markY(system: number): number {
+  private markY(system: number, span?: { left: number; right: number }): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
-    const near = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system && Math.abs(d.y - base) < MARK_CLEAR * S).map((d) => d.y);
-    if (near.length === 0) return this.origin.y + base;
-    const above = Math.min(...near) - MARK_CLEAR * S;
-    return this.origin.y + (above >= MARK_TOP * S ? Math.min(base, above) : base);
+    const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
+    const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
+  }
+
+  /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
+  private placeSectionMarks(): void {
+    for (const { text, system, of } of this.markTexts) {
+      const first = of ?? text;
+      const last = this.markTexts.find((m) => m.of === first)?.text ?? text;
+      const left = first.x - this.origin.x;
+      text.setY(this.markY(system, { left, right: last.x - this.origin.x + last.displayWidth }));
+    }
   }
 
   setSectionMarks(marks: SectionMarks | null): void {
@@ -668,11 +682,12 @@ export class StaffView {
       if (goal !== undefined) {
         // a snippet's goal reached (ft_Y_21 rule 6): its count after the mark, in gold
         const gold = this.markImage(end + 0.5 * S, this.markY(bar.system), goal, C.goldDark, SECTION_MARK_SIZE);
-        this.markTexts.push({ text: gold, system: bar.system, value: '' });
+        this.markTexts.push({ text: gold, system: bar.system, value: '', of: label });
         end = gold.x + gold.displayWidth;
       }
-      used.set(index, end + 0.6 * S);
+      used.set(index, end + 1.1 * S);
     }
+    this.placeSectionMarks();
     this.drawRunMark();
     this.drawStaff();
     this.setHints(this.hints);
@@ -968,6 +983,7 @@ export class StaffView {
       const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
       this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
     }
+    this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawMarkers();
   }
@@ -1156,7 +1172,7 @@ export class StaffView {
     }
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
-    for (const mark of this.markTexts) mark.text.setY(this.markY(mark.system));
+    this.placeSectionMarks();
     for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
     if (this.partMarks) this.drawStaff();
     this.drawRunMark();
@@ -1327,6 +1343,12 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** Notes played off their beat in Wait mode (ft_1_77 rule 5), by chart note, in the colour of their dots on the beat lane; the others keep theirs. */
+  setPaceColours(colours: ReadonlyMap<number, number>): void {
+    this.layout.notes.forEach((n, slot) => { this.scoreColours[slot] = colours.get(n.index) ?? null; });
+    this.drawNotes();
+  }
+
   /** Tempo mode: where the piece is now (null shows no grey). The page turns to it, so the grey always meets the notes being played. */
   setPlayhead(playhead: Playhead | null): void {
     this.playhead = playhead;
@@ -1421,6 +1443,7 @@ export class StaffView {
     for (const text of this.bubbleLetters) text?.destroy();
     this.countText?.destroy();
     for (const o of this.chipObjects) o.destroy();
+    this.nod?.remove();
     this.breath?.remove();
     for (const v of this.veils) v.image.destroy();
     for (const v of this.covers) v.image.destroy();
@@ -1770,6 +1793,26 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** The teacher plays (ft_1_26.AC13): the academic hat in place of the cursor's first arrow, so the staff says that nothing is judged. */
+  setTeacherPlays(on: boolean): void {
+    this.teacherPlays = on;
+    this.drawNotes();
+  }
+
+  /** A key the teacher plays: the hat grows for a moment, so a hat left on by mistake is seen at the first key. */
+  nodHat(): void {
+    if (!this.teacherPlays) return;
+    this.nod?.remove();
+    this.hatScale = HAT_NOD;
+    this.drawNotes();
+    this.nod = this.scene.time.delayedCall(HAT_NOD_MS, () => {
+      this.hatScale = 1;
+      this.drawNotes();
+    });
+  }
+  private hatScale = 1;
+  private nod: Phaser.Time.TimerEvent | null = null;
+
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
     this.cursorInk = ink;
@@ -1911,7 +1954,7 @@ export class StaffView {
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n);
+        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : 'arrow');
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
@@ -2183,7 +2226,7 @@ export class StaffView {
    * A highlight box around the awaited note on its own staff, and an arrow on the outer side so it never relies on colour alone.
    * The box is drawn on its own layer between the paper and the staff lines, so the lines and ledger lines always show through it.
    */
-  private drawCursor(n: NoteGlyph): void {
+  private drawCursor(n: NoteGlyph, sign: 'arrow' | 'hat' | 'none'): void {
     const S = this.layout.staffSpace;
     const staff = this.layout.systems[n.system]!.staves[n.staff]!;
     const halfWidth = S * 1.25;
@@ -2193,9 +2236,28 @@ export class StaffView {
     // The arrow is drawn on the notes layer (cleared with it in drawNotes), so it keeps full alpha.
     const a = this.notesGfx;
     const tipY = staff.arrow.tipY;
+    if (sign === 'none') return;
+    if (sign === 'hat') {
+      // under a staff alone between the box and the arrow's place, clear of a note on ledger lines; over a small grand staff larger
+      if (staff.arrow.direction === 'up') this.drawHat(n.column, Math.max(tipY - 1.3 * S, n.y + 1.6 * S), S);
+      else this.drawHat(n.column, tipY + 0.1 * S, 1.35 * S);
+      return;
+    }
     a.fillStyle(this.cursorInk?.arrow ?? this.theme.cursor, 1);
     if (staff.arrow.direction === 'up') a.fillTriangle(n.column, tipY - S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
     else a.fillTriangle(n.column, tipY + S * 0.9, n.column - S * 0.6, tipY, n.column + S * 0.6, tipY);
+  }
+
+  /** The academic hat on a gold disc about (x, y): a flat board, the cap under it and the tassel, in ink. */
+  private drawHat(x: number, y: number, size: number): void {
+    const S = size * this.hatScale, g = this.notesGfx;
+    const at = (dx: number, dy: number) => new Phaser.Math.Vector2(x + dx * S, y + dy * S);
+    g.fillStyle(HAT_DISC, 1).fillCircle(x, y, 0.95 * S);
+    g.lineStyle(this.lineWidth(), this.theme.ink, 1).strokeCircle(x, y, 0.95 * S);
+    g.fillStyle(this.theme.ink, 1);
+    g.fillPoints([at(0, -0.5), at(0.72, -0.15), at(0, 0.2), at(-0.72, -0.15)], true);
+    g.fillPoints([at(-0.38, 0.12), at(0, 0.3), at(0.38, 0.12), at(0.38, 0.4), at(0, 0.56), at(-0.38, 0.4)], true);
+    g.lineBetween(x + 0.62 * S, y - 0.15 * S, x + 0.62 * S, y + 0.4 * S);
   }
 }
 

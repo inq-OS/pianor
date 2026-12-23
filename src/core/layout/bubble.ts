@@ -239,6 +239,13 @@ export function bubblePage(input: { options: number; page: number }): { slots: (
 /** Cells of the pinned strip in one row. */
 export const PIN_COLUMNS = 8;
 const PIN_CELL = { w: 30, h: 15 } as const;
+/**
+ * The strip with one action more (practice, ft_1_26.AC13): nine cells, narrower, so that a settings bar of four buttons still
+ * stands beside them on a 320 cells wide screen (ft_Y_06.AC13); one with a word may be wider.
+ */
+export const PIN_DENSE = { columns: 9, w: 24 } as const;
+/** The room kept on both sides of an action that stands apart. */
+const PIN_APART = 2;
 const PIN_TOP = 1;
 /** The strip's margin at its ends. */
 export const PIN_EDGE = 2;
@@ -259,21 +266,25 @@ export function cellSpan(wordWidth: number, cellWidth: number): number {
 /**
  * The pinned actions in the strip (ft_1_20.AC21), left to right in their order, each `spans[i]` cells wide; from the first
  * that does not fit on, they go to the bubble instead. The screen's main action (`main`: Play again, Done) stands at the
- * strip's right end on a screen `width` cells wide, in the same place on every screen.
+ * strip's right end on a screen `width` cells wide, in the same place on every screen. `dense` lays out `PIN_DENSE`'s
+ * cells, each as wide as it says when that is more. `apart` is an action with a little room on both sides, so it is not pressed for its neighbour.
  */
-export function pinFlow(input: { spans: readonly number[]; width?: number; main?: number }): { placed: { action: number; rect: Rect; span: number }[]; toBubble: number[] } {
+export function pinFlow(input: { spans: readonly number[]; width?: number; main?: number; dense?: readonly number[]; apart?: number }): { placed: { action: number; rect: Rect; span: number }[]; toBubble: number[] } {
   const placed: { action: number; rect: Rect; span: number }[] = [];
   const toBubble: number[] = [];
-  const cellsWide = (span: number) => span * PIN_CELL.w + (span - 1) * PIN_GAP;
-  const span = (i: number) => Math.min(PIN_COLUMNS, Math.max(1, Math.floor(input.spans[i]!)));
+  const columns = input.dense ? PIN_DENSE.columns : PIN_COLUMNS, cell = input.dense ? PIN_DENSE.w : PIN_CELL.w;
+  const wider = (action: number) => Math.max(0, (input.dense?.[action] ?? 0) - cell);
+  const cellsWide = (span: number) => span * cell + (span - 1) * PIN_GAP;
+  const span = (i: number) => Math.min(columns, Math.max(1, Math.floor(input.spans[i]!)));
   const main = input.main !== undefined && input.width !== undefined && input.main >= 0 && input.main < input.spans.length ? input.main : null;
-  let room = PIN_COLUMNS;
+  let room = columns;
   if (main !== null) {
     const w = cellsWide(span(main));
     placed.push({ action: main, rect: { x: input.width! - PIN_EDGE - w, y: PIN_TOP, w, h: PIN_CELL.h }, span: span(main) });
     room -= span(main);
   }
   let column = 0;
+  let extra = 0;
   input.spans.forEach((_, action) => {
     if (action === main) return;
     const s = span(action);
@@ -281,8 +292,11 @@ export function pinFlow(input: { spans: readonly number[]; width?: number; main?
       toBubble.push(action);
       return;
     }
-    placed.push({ action, rect: { x: PIN_EDGE + column * (PIN_CELL.w + PIN_GAP), y: PIN_TOP, w: cellsWide(s), h: PIN_CELL.h }, span: s });
+    if (action === input.apart && column > 0) extra += PIN_APART;
+    placed.push({ action, rect: { x: PIN_EDGE + extra + column * (cell + PIN_GAP), y: PIN_TOP, w: cellsWide(s) + wider(action), h: PIN_CELL.h }, span: s });
     column += s;
+    extra += wider(action);
+    if (action === input.apart) extra += PIN_APART;
   });
   placed.sort((a, b) => a.rect.x - b.rect.x);
   return { placed, toBubble };

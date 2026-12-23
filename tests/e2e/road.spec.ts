@@ -7,8 +7,8 @@ import { expect, test } from './fixtures';
  * the room. The teacher's pieces are the default plan, so a curriculum with two pieces gives a road of two nodes.
  */
 
-async function toRoom(page: Page) {
-  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+async function toRoom(page: Page, query = '?device=virtual') {
+  const errors = await openGame(page, query, 'en', 'profiles');
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
   return errors;
@@ -65,12 +65,31 @@ test.describe('the student\'s road (ft_1_45)', () => {
   });
 
   test('ft_1_45.AC2 the suggested node is one press from the room: the tucked map\'s mark opens it', async ({ page }) => {
-    const errors = await toRoom(page);
+    const errors = await toRoom(page, '?device=virtual&learn=1');
     await withPieces(page);
     await expect.poll(() => roadButton(page)).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Next on your road'));
     await waitForScene(page, 'practice');
-    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { chart: { id: string } }).chart.id)).toBe('breeze-run');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('breeze-run');
+    // the piece opens where its stages stand, to be learned and in hand, not as a plain play; Back returns to the room
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { learn?: boolean } }).startData.learn)).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand as string | undefined)).toBe('breeze-run');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_45.AC2 a piece with its first gate won opens at the next one', async ({ page }) => {
+    const errors = await toRoom(page, '?device=virtual&learn=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveLearnProgress('breeze-run', { step: 40, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: Array.from({ length: 40 }, () => 'gold'), lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z', bpm: [60], stepBars: 1 });
+    });
+    await withPieces(page);
+    await expect.poll(() => roadButton(page)).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Next on your road'));
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string; layer?: string } }).startData)).toMatchObject({ chartId: 'breeze-run', layer: 'pulse' });
     expectNoErrors(errors);
   });
 
@@ -118,6 +137,38 @@ test.describe('the student\'s road (ft_1_45)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { run: { total(): number } }).run.total())).toBe(1);
     await page.keyboard.press('Escape');
     await waitForScene(page, 'road');
+    expectNoErrors(errors);
+  });
+
+  test('core_16.AC9 a given first month shows its first week, and a trainer on the road opens its screen and is done once its rounds are played', async ({ page }) => {
+    const errors = await toRoom(page);
+    const give = (plans: unknown[]) => page.evaluate(async (list) => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: list });
+      for (const key of ['profile', 'road']) window.__game.scene.stop(key);
+      window.__game.scene.start('road');
+    }, plans);
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; state: string }[] } | null }).shown?.nodes.map((n) => [n.id, n.state]) ?? []);
+    await give([{ plan: 'first-month' }]);
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await shown()).find(([, state]) => state === 'suggested')?.[0]).toBe('fisherman-1');
+
+    await give([{ plan: 'mix', own: { schemaVersion: 1, id: 'mix', nodes: [{ id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 1 }, { id: 'new-music', kind: 'trainer', ref: 'sight', plays: 1 }], links: [] } }]);
+    await expect.poll(shown).toEqual([['by-ear', 'suggested'], ['new-music', 'ready']]);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Ear training'));
+    await waitForScene(page, 'earTrainer');
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { addTrainerSession(r: unknown): Promise<unknown> } };
+      await context.profiles.addTrainerSession({ trainer: 'ear', at: '1999-01-02T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 });
+      window.__game.scene.stop('earTrainer');
+      window.__game.scene.start('road');
+    });
+    await waitForScene(page, 'road');
+    await expect.poll(shown).toEqual([['by-ear', 'done'], ['new-music', 'suggested']]);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'First sight'));
+    await waitForScene(page, 'firstSight');
     expectNoErrors(errors);
   });
 });

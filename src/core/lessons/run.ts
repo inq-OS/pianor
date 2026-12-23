@@ -14,6 +14,7 @@ import type { Evidence } from '../knowledge/evidence';
 import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type LinePay } from '../progression/playXp';
+import { skillOfTopic } from '../progression/skillLevels';
 import { lessonItems, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import type { Block, FingerMarkBlock, LessonSource, StepKind } from './source';
 import type { MarksMode } from '../layout/fingerMarks';
@@ -292,7 +293,7 @@ export class LessonRun {
     this.played += 1;
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
-    this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem });
+    this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
 

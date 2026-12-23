@@ -135,10 +135,10 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     });
     expect(shield).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', shield);
-    await expect.poll(async () => (await texts()).includes('Pieces played')).toBe(true);
-    expect(await texts()).toEqual(expect.arrayContaining(['Level 0', 'Rank 1', '0 XP', '0 / 100 to rank 2']));
+    await expect.poll(async () => (await texts()).includes('Reading')).toBe(true);
+    expect(await texts()).toEqual(expect.arrayContaining(['Rank 1', '0 XP', '0 / 100 to rank 2']));
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await texts()).includes('Pieces played')).toBe(false);
+    await expect.poll(async () => (await texts()).includes('Reading')).toBe(false);
     expect(await activeScene(page)).toBe('profile');
     expectNoErrors(errors);
   });
@@ -413,14 +413,16 @@ const WRITTEN: readonly [string, (page: Page) => Promise<object>][] = [
   ['earTrainer', async () => ({})],
   ['results', async () => ({ chartId: 'little-steps' })],
   ['teacherGate', async () => ({})],
-  ['teacher', async () => ({})],
+  ['teacher', async () => ({ view: 'week' })],
+  ['teacher', async () => ({ view: 'homework' })],
+  ['teacher', async () => ({ view: 'setup' })],
   ['teacherPiece', async (page) => ({ player: await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id as string) })],
 ];
 
 test.describe('writing in its place (ft_1_20 rule 3)', () => {
   for (const lang of ['en', 'et'] as const) {
     for (const [key, data] of WRITTEN) {
-      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : data.toString().includes('page: 2') ? '(sound) ' : ''}in ${lang}`, async ({ page }) => {
+      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : data.toString().includes('page: 2') ? '(sound) ' : /view: \W(\w+)/.exec(data.toString())?.[1] ?? ''} in ${lang}`, async ({ page }) => {
         const errors = await openGame(page, '?device=virtual', lang);
         // the teacher's screens are behind her password, pianor by default: the gate opens them
         if (key.startsWith('teacher') && key !== 'teacherGate') {

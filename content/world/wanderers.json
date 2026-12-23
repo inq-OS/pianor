@@ -1,10 +1,17 @@
 {
   "schemaVersion": 1,
-  "note": "AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer's play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the scenes it may stand in (an open one is drawn for the day).",
+  "note": "AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer's play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the kinds of place it likes (an open scene is drawn for the day).",
   "share": 0.8,
   "keepsakes": ["copper-coin", "silver-coin", "glass-bead", "brass-button"],
   "wanderers": [
-    { "id": "traveller", "name": "wanderer.traveller.name", "actor": "traveller", "scenes": ["knoll", "docks", "crossroads", "plaza"],
-      "unwell": { "ailment": { "need": "home", "picture": "far-home" }, "chance": 0.25, "ask": "wanderer.traveller.unwell", "well": "wanderer.traveller.well" } }
+    { "id": "traveller", "name": "wanderer.traveller.name", "actor": "traveller", "likes": { "village": 4 },
+      "habits": [{ "after": { "learned": 3 }, "likes": { "nature": 2 } }, { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } }, { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }],
+      "unwell": {
+        "chance": 0.25,
+        "ailments": [
+          { "ailment": { "need": "home", "picture": "far-home" }, "ask": "wanderer.traveller.unwell", "well": "wanderer.traveller.well" },
+          { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.traveller.seasick", "well": "wanderer.traveller.steady" }
+        ]
+      } }
   ]
 }

@@ -5,7 +5,7 @@ import type { Spelling } from '../chart/pitch';
 import { compilePiece } from '../piece/compile';
 import { melodyIn } from '../transpose';
 import { MODE_COLOURS } from '../variation';
-import { colourName, MODE_OPEN, MODE_STEP_IDS, MODE_STEPS, modeCounts, modeMiss, modePage, modeRound, modeRounds, nextModeRound, type ModeRound, type ModeStep, type ModeStepId } from './index';
+import { colourName, MODE_STEP_IDS, MODE_STEPS, modeCounts, modeMiss, modePage, modeRound, modeRounds, nextModeRound, type ModeRound, type ModeStep, type ModeStepId } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const { major, minor } = MODE_COLOURS;
@@ -85,9 +85,13 @@ describe('a tune in both colours (ft_1_76 rules 1 to 3)', () => {
     expect([page.chart.bars.length, page.movedFrom, page.asked.length]).toEqual([8, thirds.notes.length, 2]);
   });
 
-  it('ft_1_76.AC2 the steps the screen opens are the first nine, in the order they are saved', () => {
+  it('ft_1_76.AC2 off the page every note is asked, the first too', () => {
+    const off = round(sixths, 'page');
+    expect(off.asked).toEqual(off.turned.notes.map((_, i) => i));
+  });
+
+  it('ft_1_76.AC2 the steps stand in the order they are saved', () => {
     expect(MODE_STEPS.map((s) => s.id)).toEqual([...MODE_STEP_IDS]);
-    expect(MODE_OPEN.map((s) => s.id)).toEqual(MODE_STEP_IDS.slice(0, 9));
   });
 });
 

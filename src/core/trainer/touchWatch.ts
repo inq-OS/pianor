@@ -7,9 +7,9 @@
  * A tied note is judged once, over its whole chain. The bands and guards are `touch.ts`'s. Pure: no DOM, no engine.
  */
 import type { Chart } from '../chart/schema.ts';
-import { tieChain, tieLinks } from '../chart/ties.ts';
+import { tiedEnds, tieLinks } from '../chart/ties.ts';
 import type { JudgeEvent, NoteEvent } from '../judge/types.ts';
-import { TOUCH_RULES, touchOf, touchVerdict, type NoteTouch, type Touch, type TouchRules } from './touch.ts';
+import { TOUCH_RULES, judgeTouch, type NoteTouch, type Touch, type TouchRules } from './touch.ts';
 
 /** One chart note as played: its key's press and release (null while down). */
 export interface PlayedKey {
@@ -25,6 +25,8 @@ export class TouchWatch {
   private readonly keys = new Map<number, { onMs: number; offMs: number | null }>();
   /** Per key, the chart note it was last matched to, until its release. */
   private readonly down = new Map<number, number>();
+  /** When each wrong key went down, in time order. */
+  private readonly wrongs: number[] = [];
   private over = false;
 
   constructor(readonly chart: Chart) {
@@ -60,6 +62,10 @@ export class TouchWatch {
   judged(events: readonly JudgeEvent[]): void {
     for (const e of events) {
       if (e.type === 'PieceCompleted') this.over = true;
+      if (e.type === 'NoteJudged' && e.verdict === 'wrong') {
+        const at = this.keys.get(e.midi)?.onMs;
+        if (at !== undefined && at !== this.wrongs.at(-1)) this.wrongs.push(at);
+      }
       if (e.type !== 'NoteJudged' || e.verdict !== 'correct' || this.played[e.noteIndex]) continue;
       const k = this.keys.get(e.midi);
       if (!k) continue;
@@ -74,7 +80,12 @@ export class TouchWatch {
 
   /** Every chart note's touch against `asked` (one touch, or one per chart note; null: that note is not asked). */
   touches(asked: Touch | readonly (Touch | null)[], rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
-    return pieceTouches(this.chart, this.played, asked, this.over, rules);
+    return pieceTouches(this.chart, this.played, asked, this.over, rules, this.wrongs);
+  }
+
+  /** The pass's usual time per beat so far (ms); null before it is known. */
+  get paceMs(): number | null {
+    return pieceFrame(this.chart, this.played, TOUCH_RULES).usual;
   }
 
   /** The live fill of the notes whose keys are down now (`pieceLive`). */
@@ -99,17 +110,15 @@ function pieceFrame(chart: Chart, played: readonly (PlayedKey | null)[], rules: 
   // the first press of every step (onset tick), and which ticks are a step's
   const stepPress = new Map<number, number>();
   const onsets = new Set<number>();
+  /** Whether the judge waits for a press of this note: on a played track, and not tied over from an earlier one. */
+  const awaited = (i: number) => !links.continuations.has(i) && playTracks.has(chart.notes[i]!.track);
   chart.notes.forEach((n, i) => {
-    if (links.continuations.has(i) || !playTracks.has(n.track)) return;
+    if (!awaited(i)) return;
     onsets.add(n.tick);
     const p = played[i];
     if (p) stepPress.set(n.tick, Math.min(stepPress.get(n.tick) ?? Infinity, p.pressMs));
   });
-  const ends = chart.notes.map((n, i) => {
-    const chain = tieChain(links, i);
-    const last = chain.length > 0 ? chart.notes[chain.at(-1)!]! : n;
-    return last.tick + last.dur;
-  });
+  const ends = tiedEnds(chart, links);
   const slots: { ms: number; beats: number }[] = [];
   chart.notes.forEach((n, i) => {
     const start = stepPress.get(n.tick);
@@ -117,15 +126,16 @@ function pieceFrame(chart: Chart, played: readonly (PlayedKey | null)[], rules: 
     if (start !== undefined && end !== undefined && !links.continuations.has(i)) slots.push({ ms: end - start, beats: (ends[i]! - n.tick) / chart.ppq });
   });
   const usual = usualBeatMs(slots, rules);
-  return { links, stepPress, onsets, ends, usual };
+  return { links, stepPress, onsets, ends, usual, awaited };
 }
 
 /**
  * Each chart note's touch: null while not played or not known yet, `paused` for a pause to read or a slip. `done`: the pass
- * is over, so a note whose end step was never played is judged on the usual time per beat.
+ * is over, so a note whose end step was never played is judged on the usual time per beat. `wrongs`: when wrong keys went
+ * down; one pressed for the step where a note ends, every key before it found, counts as `judgeTouch` says.
  */
-export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly (Touch | null)[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
-  const { links, stepPress, onsets, ends, usual } = pieceFrame(chart, played, rules);
+export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[], asked: Touch | readonly (Touch | null)[], done: boolean, rules: TouchRules = TOUCH_RULES, wrongs: readonly number[] = []): (NoteTouch | null)[] {
+  const { links, stepPress, onsets, ends, usual, awaited } = pieceFrame(chart, played, rules);
   return chart.notes.map((n, i) => {
     const p = played[i];
     const want = typeof asked === 'string' ? asked : asked[i] ?? null;
@@ -139,19 +149,25 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
     else if ((!endIsStep || done) && usual !== null) slot = usual * beats;
     else return null;
     if (endPress !== undefined && slot <= rules.slipMs) return { kind: 'paused' };
-    if (endPress !== undefined && usual !== null && slot / beats > rules.pauseFactor * usual) return { kind: 'paused' };
-    if (p.releaseMs === null) {
-      // still down when the next step came: an overlap; else not known yet
-      if (endPress === undefined) return null;
-      return { kind: 'judged', share: 1, gapMs: 0, touch: 'legato', verdict: touchVerdict(want, 'legato') };
-    }
+    // still down when the next step came: an overlap; else not known yet
+    if (p.releaseMs === null && endPress === undefined) return null;
     // the hold runs from the step's first press, as the slot does: a touch is when the key comes up within its step's
     // slot, so a chord key pressed a little late is judged by its release, not by its own shorter hold
-    const held = p.releaseMs - start;
-    const share = held / slot;
-    const gapMs = slot - held;
-    const touch = touchOf(share, gapMs, rules);
-    return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(want, touch) };
+    const held = p.releaseMs === null ? null : p.releaseMs - start;
+    let wrong: number | undefined;
+    if (endPress !== undefined && wrongs.length > 0) {
+      // every key of the note's own step and of the steps under it comes first: a wrong key while one of them is still
+      // looked for (or was never found) is not the one after this note
+      let from = -Infinity;
+      chart.notes.forEach((m, j) => {
+        if (m.tick < n.tick || m.tick >= ends[i]! || !awaited(j)) return;
+        // a key written in both hands at once is judged for one of its notes only
+        const found = played[j] ?? played.find((q, k) => q !== null && chart.notes[k]!.tick === m.tick && chart.notes[k]!.midi === m.midi);
+        from = Math.max(from, found?.pressMs ?? Infinity);
+      });
+      wrong = wrongs.find((ms) => ms > from + rules.slipMs && ms < endPress);
+    }
+    return judgeTouch(want, held, slot, wrong === undefined ? null : wrong - start, endPress !== undefined && usual !== null ? rules.pauseFactor * usual * beats : Infinity, rules);
   });
 }
 

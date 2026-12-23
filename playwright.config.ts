@@ -44,7 +44,7 @@ export default defineConfig({
   // 20.5 to about 16 minutes), never fewer than two and, until more is measured, never more than four.
   // CI: one per runner, and more runners (browser-tests.yml shards). A hosted runner is several times slower than a cloud
   // session: with two or three browsers on one, about 20 tests that wait on the game's clock ran out of time in every run
-  // (its audio clock was measured to run true); with one, none did, and ten shards took about 11 minutes.
+  // (its audio clock was measured to run true); with one, none did (how long the ten shards take: docs/testing.md section 10).
   workers: process.env.CI ? 1 : E2E_GPU ? 2 : Math.min(4, Math.max(2, availableParallelism() - 1)),
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that

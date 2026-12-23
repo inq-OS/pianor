@@ -91,7 +91,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 | 4 | Style weights (generator 3): a manouche and a cool pack drawn by the generator, a by-ear board per style | slices 2, 3 |
 | 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80; made pairs marked swing come with slice 4) | core_01, core_09 |
 | 5a | A tab reader: Guitar Pro files (built) and text tabs into notes, for the guitarist's tunes and solos found openly, kept and mined in `private/` | the importer's triplet work |
-| 6 | Whole pieces: the public-domain tunes of section 1 as our own beginner arrangements (draft until the maintainer approves), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
+| 6 | Whole pieces: the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
 | 7 | A manouche family of concept characters on Keri and a cool one (the border guard of cast-and-phrases is the jazz character already) | slice 4, the concept-character stages |
 | 8 | Chord symbols (pieces 2), la pompe, guide tones | hands ladder |
 | 9 | A style course each (ft_Y_22) | slices 4 to 8 |
@@ -107,4 +107,4 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 
 - The guitarist's own ballads come first (Nuages, Manoir de mes rêves, Anouman), kept private; arranged once the importer's triplet work is in, from tabs or recordings so the melodies are exact.
 - AX-3 provisional: swing ratio 2 to 1 for every tempo; real players swing less at speed ([core_09](../features/core_09-notation-growth.md) keeps the work).
-- IDEA: the shrinking exchange and the pump and the tune (program-concepts section 9) played in the manouche style.
+- IDEA: the student plays the pump (bass note, then chord) under a character's tune, then the two swap, in the manouche style; the turns of an exchange shrink from four bars to two to one and end on the close played three times together.

@@ -300,6 +300,8 @@ export class PlaySession {
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
   private touchLive: ReadonlyMap<number, number> = new Map();
+  /** The click's or the tempo's beat (ms) the hold bars go by; null: the student's own pace. */
+  private touchBeat: number | null = null;
   private markedNow: readonly (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
@@ -696,6 +698,7 @@ export class PlaySession {
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
     if (this.colourLook) this.view.setColourLook(this.colourLook);
+    if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
@@ -727,6 +730,13 @@ export class PlaySession {
   private spots: Parameters<PlaySession['setSpots']>[0] = [];
   private unevenBars: readonly number[] = [];
   private wrongKeyBars: readonly number[] = [];
+
+  /** The teacher's hat at the cursor (ft_1_26.AC13), kept for every staff drawn again. */
+  setTeacherPlays(on: boolean): void {
+    this.teacherPlays = on;
+    this.view?.setTeacherPlays(on);
+  }
+  private teacherPlays = false;
 
   /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
   setColourLook(look: ColourLook | null): void {
@@ -763,6 +773,10 @@ export class PlaySession {
    * the tempo's) or else the student's pace this pass. Drawn again only while a key fills or one just stopped.
    */
   tickTouch(nowMs: number, beatMs: number | null): void {
+    // the bands to come are those of the beat (rule 5): a new one draws them again, before the first key too
+    const newBeat = beatMs !== this.touchBeat;
+    this.touchBeat = beatMs;
+    if (newBeat && this.touchShown) this.drawTouch();
     if (!this.touchHelpOn || !this.touchShown) return;
     const live = this.touchWatch.live(nowMs, beatMs);
     if (live.size === 0 && this.touchLive.size === 0) return;
@@ -837,7 +851,7 @@ export class PlaySession {
     const drawn = this.drawn;
     const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
     const help = this.touchHelpOn ? { live: this.touchLive } : null;
-    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations, help));
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations, help, this.touchBeat ?? this.touchWatch.paceMs));
   }
 
   private applyState(state: PlayState): void {
@@ -921,7 +935,15 @@ export class PlaySession {
     this.mascot?.setMood('hmm', HMM_MS);
     this.view?.flashWrong(awaiting); // MIDI cannot say which hand it was, so every awaited note flashes
     this.wrongTimer?.remove();
-    this.wrongTimer = this.scene.time.delayedCall(WRONG_FLASH_MS, () => this.view?.flashWrong(null));
+    this.wrongTimer = this.scene.time.delayedCall(WRONG_FLASH_MS, () => {
+      this.wrongTimer = null;
+      this.view?.flashWrong(null);
+    });
+  }
+
+  /** Whether a wrong press still flashes: a redraw now would cut it short. */
+  get flashing(): boolean {
+    return this.wrongTimer !== null;
   }
 
   /** The wrong key played last, while it is on the staff (null after a right one): carried to the next learning run. */
@@ -934,6 +956,12 @@ export class PlaySession {
     this.lastWrong = wrong;
     const mark = this.layoutNow ? playedMark(this.layoutNow, this.drawn, wrong.awaiting, wrong.midi, this.options.gaps) : null;
     this.view?.setPlayed(mark, mark ? noteLabel(mark.spelling, this.naming) : '', wrong.reason === 'wrong-octave');
+  }
+
+  /** Take the wrong key off the staff, as a right key does. */
+  clearWrongKey(): void {
+    this.lastWrong = null;
+    this.view?.setPlayed(null);
   }
 
   private showMessage(): void {

@@ -45,7 +45,7 @@ test('ft_1_20.AC31 practice keeps its preferences on the settings bar and what i
   const errors = await openGame(page, '?device=virtual');
   await startScene(page, 'practice', { chartId: 'little-steps' });
   await waitForScene(page, 'practice');
-  expect(await barNames(page, 'practice')).toEqual(['Beat', 'Hints', 'Staff']);
+  expect(await barNames(page, 'practice')).toEqual(['Light the next key', 'Beat', 'Hints', 'Staff']);
   await shoot(page, '1-practice-bar');
   await openBubble(page, 'practice');
   await shoot(page, '2-practice-bubble');
@@ -54,22 +54,24 @@ test('ft_1_20.AC31 practice keeps its preferences on the settings bar and what i
   for (const preference of ['Click', 'Note names', 'Fingers', 'Staff', 'Beat dots']) expect(words.some((w) => w.startsWith(preference)), preference).toBe(false);
   await page.keyboard.press('Escape');
   // the hints: a press switches one, the column stays open, and the group is lit while one is on
-  await step(page, 'practice', 1, 'Note names [A]');
+  await step(page, 'practice', 2, 'Note names [A]');
   await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.noteNames)).toBe(true);
-  await expect.poll(() => settingOpen(page, 'practice')).toBe(1);
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(2);
   await shoot(page, '3-practice-hints-open');
   // the staff's look: each press moves one setting on and leaves the column open
   const before = await profiles(page);
-  await step(page, 'practice', 2, 'Lines of music on the screen');
+  await step(page, 'practice', 3, 'Lines of music on the screen');
   await expect.poll(async () => (await profiles(page)).lines).not.toBe(before.lines);
-  await expect.poll(() => settingOpen(page, 'practice')).toBe(2);
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(3);
   await shoot(page, '4-practice-staff-open');
-  await step(page, 'practice', 2, 'When the music moves on');
+  await step(page, 'practice', 3, 'When the music moves on');
   await expect.poll(async () => (await profiles(page)).follow).not.toBe(before.follow);
-  await step(page, 'practice', 2, 'Bar numbers');
+  // the column opens again a moment after the change: pressing its button before that would close it
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(3);
+  await step(page, 'practice', 3, 'Bar numbers');
   await expect.poll(async () => (await profiles(page)).bars).not.toBe(before.bars);
   // a group's button pressed again closes it
-  await clickButton(page, 'practice', (await settingButtons(page, 'practice'))[2]!);
+  await clickButton(page, 'practice', (await settingButtons(page, 'practice'))[3]!);
   await expect.poll(() => settingOpen(page, 'practice')).toBeNull();
   await shoot(page, '5-practice-hints-lit');
   expectNoErrors(errors);

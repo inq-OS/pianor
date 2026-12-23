@@ -1,4 +1,5 @@
 import { BOARD_ROWS } from './frame';
+import type { Facing } from '../contracts';
 import type { Rect } from './rect';
 
 /**
@@ -100,6 +101,18 @@ export function lineSpot(input: { head: Point; size: Size; area: Size; avoid?: r
   const over = yOver >= m ? { x: xCentred, y: yOver } : null;
   const candidates: Point[] = [...(over ? [over] : []), { x: nearSide, y: ySide }, { x: farSide, y: ySide }];
   return candidates.find(clear) ?? over ?? candidates[0]!;
+}
+
+/**
+ * Where a character's thought stands, `size` large in the picture `area`: over its figure (`box`), its middle on the head's
+ * column. Where the picture has no room above (a figure near the viewer), beside the head on the side the character has
+ * its back to, as high as the figure.
+ */
+export function thoughtSpot(input: { headX: number; box: Rect; size: Size; area: Rect; facing: Facing }): Point {
+  const { headX, box, size, area, facing } = input;
+  if (box.y - size.h >= area.y) return { x: headX - size.w / 2, y: box.y - size.h };
+  const beside = facing === 'left' ? headX + box.w / 6 : headX - box.w / 6 - size.w;
+  return { x: clamp(beside, area.x, area.x + area.w - size.w), y: Math.max(area.y, box.y) };
 }
 
 /** The student has no figure in the scene: their chosen line rises from the band, at the foot of the picture's middle. */

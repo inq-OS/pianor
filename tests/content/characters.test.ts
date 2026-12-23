@@ -7,10 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { characterDefSchema } from '../../src/core/character/character';
 import { castProblems, characterProblems, type CharacterFacts } from '../../src/core/character/rules';
 import { conversationSchema } from '../../src/core/dialogue/conversation';
+import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
+import { tunesAwaited } from '../../src/core/island/habits';
+import { parseWandererRules } from '../../src/core/island/wanderer';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
 import { stringsEt } from '../../src/core/text/strings.et';
 import { PRIZE_PICTURES } from '../../src/game/ui/pixel/prizeArt';
+import { spokenPages } from '../../src/game/ui/pixel/talkArt';
 import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
@@ -18,6 +22,11 @@ const root = join(__dirname, '../..');
 const read = (path: string): unknown => JSON.parse(readFileSync(join(root, path), 'utf8'));
 const piecesDir = join(root, 'content/pieces');
 const { levels } = loadLevelsFile(join(root, 'content/curriculum/levels.json'));
+/** Every title a character may name (`TITLE_FITS`). */
+const titles = listPieceFolders(piecesDir).flatMap((folder) => {
+  const { title, titles: other } = read(`content/pieces/${folder}/piece.meta.json`) as { title: string; titles?: { et?: string } };
+  return [title, other?.et ?? title].filter((s) => s.length <= TITLE_FITS);
+});
 const pieces = new Map(listPieceFolders(piecesDir).flatMap((folder) => {
   const compiled = checkPieceFolder(piecesDir, folder, levels).compiled;
   const chart = compiled?.chart, meta = compiled?.meta;
@@ -63,6 +72,34 @@ describe('every character keeps the character rules (content/characters)', () =>
       const name = `character.${def.id}.name` as StringKey;
       expect(strings[who].toLowerCase(), `${def.id} in English`).toContain(strings[name].toLowerCase());
       expect(stringsEt[who].toLowerCase(), `${def.id} in Estonian`).toContain(stringsEt[name].toLowerCase());
+    }
+  });
+
+  it('ft_1_22.AC14 a character has a line for all it remembers and every moment, each naming only what its kind knows and one page long, so a memory costs no press', () => {
+    for (const def of characters) {
+      const long: string[] = [];
+      const { recalls = {} } = conversations.get(def.conversation)!;
+      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => kind !== 'waits' || tunesAwaited(def, 0) !== null).sort());
+      for (const [kind, keys] of Object.entries(recalls)) {
+        for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
+          const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);
+          expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
+          for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')]) if (spokenPages(said).length > 1) long.push(said);
+        }
+      }
+      expect(long, def.id).toEqual([]);
+    }
+  });
+
+  it('ft_1_22.AC15 what a character says of another names one who comes to the island and where it stands, one page long at every place', () => {
+    const others = new Set([...characters.map((c) => c.id), ...parseWandererRules(read('content/world/wanderers.json')).wanderers.map((w) => w.id)]);
+    for (const def of characters) for (const [id, keys] of Object.entries(conversations.get(def.conversation)!.sees ?? {})) {
+      expect(id !== def.id && others.has(id), `${def.id} of ${id}`).toBe(true);
+      for (const lines of [strings, stringsEt]) for (const key of keys) {
+        const text = lines[key as StringKey], places = Object.keys(strings).filter((k) => /^map\.scene\..*\.at$/.test(k)).map((k) => lines[k as StringKey]);
+        expect(text).toContain('{place}');
+        for (const place of places) expect(spokenPages(text.replace('{place}', place)).length, `${text} ${place}`).toBe(1);
+      }
     }
   });
 

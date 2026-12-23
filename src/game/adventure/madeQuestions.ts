@@ -9,8 +9,8 @@ import type { Chart } from '../../core/chart';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../../core/templates';
 import { BenchClient } from '../bench/benchClient';
 
-/** The same request in any order of its levels. */
-const keyOf = (r: MadeRequest): string => JSON.stringify([r.ladder, r.level, r.count, r.seed, Object.entries(r.levels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))]);
+/** The same request in any order of its levels, in the same voice. */
+const keyOf = (r: MadeRequest): string => JSON.stringify([r.ladder, r.level, r.count, r.seed, Object.entries(r.levels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)), r.voice?.id, r.voice?.share]);
 
 export class MadeQuestions {
   private readonly kept = new Map<string, readonly MadeQuestion[]>();

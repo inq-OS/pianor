@@ -7,7 +7,9 @@ import { handChart, LEARN_RULES, learnPlan, type LearnStep } from '../../core/le
 import {
   afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnedSince, learnHands, learnNoteLoop, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
-import { afterLap, afterMisses, loopChart, loopedRun, loopShown, withoutLoop } from '../../core/learn/noteLoop';
+import { afterLap, afterMisses, loopChart, loopedRun, loopShown, NOTE_LOOP_RULES, withoutLoop, type NoteLoop } from '../../core/learn/noteLoop';
+import { learnedPart } from '../../core/progression/learnPay';
+import type { Round } from '../../core/progression/roundLog';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
 import { layerAfterRun } from '../../core/learn/stageOrder';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
@@ -20,9 +22,11 @@ import type { BarPlay } from '../../core/progression/practiceLog';
 export interface LearnProfile {
   readonly learnSettings: LearnSettings;
   learnProgressOf(pieceId: string): LearnProgress;
-  saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean>;
+  saveLearnProgress(pieceId: string, progress: LearnProgress, xp?: number): Promise<boolean>;
   practiceFor(pieceId: string): BarPlay[];
   recordFor(pieceId: string): { completions: number } | undefined;
+  /** Keep a round that no other list keeps (core_24 rule 6). */
+  logRound?(round: Omit<Round, 'at' | 'auto'>): Promise<boolean>;
 }
 
 /**
@@ -255,6 +259,7 @@ export class LearnSession {
     if (loop) {
       // a lap moves nothing but its loop: no step, no medal, no mistake cleared (rule 24)
       this.progress = afterLap(this.progress, outcome, this.today);
+      if (!this.progress.loop) this.logLoop(loop, outcome === 'perfect');
       return this.save();
     }
     const outcomes = keyOutcomes(this.piece, handChart(sliceChart(this.piece, firstBar, lastBar), step.hand), firstBar, this.events);
@@ -262,13 +267,24 @@ export class LearnSession {
       this.progress = withSpots(this.progress, clearedSpots(this.progress.spots, 'notes', outcomes));
     }
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
-    const after = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
+    // a play that counts though uneven gives the step no tempo (`bpm`), but the pace it was played at still prices its part
+    const { xp, progress: after } = learnedPart(this.piece, this.plan, kept, afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString()), this.measured?.bpm ?? bpm);
+    this.earned = Math.round(xp);
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
     this.measured = null;
     if (this.takesTurns) this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'pulse') this.confirmed = step;
-    return this.save();
+    return this.save(xp);
   }
+
+  /** The loop that ended with this lap, by its tick and the hand when one played alone, for real play to say whether its numbers do what they should (core_24 rule 6). */
+  private logLoop(loop: NoteLoop, clean: boolean): void {
+    const laps = loop.laps + 1, right = clean ? loop.clean + 1 : 0;
+    void this.profile.logRound?.({ kind: 'note-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
+  }
+
+  /** The XP the part this run secured paid (ft_0_10.AC16); 0 for any other run. */
+  earned = 0;
 
   /** Notes and Pulse take turns, chunk by chunk: only for the piece in hand, whose map has both gates (ft_1_64 rule 17). */
   takesTurns = false;
@@ -280,8 +296,8 @@ export class LearnSession {
   nextLayer: 'notes' | 'pulse' = 'notes';
 
   /** Keep the progress; a failed save resolves false. */
-  private save(): Promise<boolean> {
-    return this.profile.saveLearnProgress(this.piece.id, this.progress).catch((error: unknown) => {
+  private save(xp = 0): Promise<boolean> {
+    return this.profile.saveLearnProgress(this.piece.id, this.progress, xp).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
     });

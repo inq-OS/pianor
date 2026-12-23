@@ -23,6 +23,13 @@ const learning = (page: Page) => page.evaluate(() => (window.__game.scene.getSce
 test('ft_1_62.AC5 ft_1_62.AC4 the room\'s empty sheet opens Kiur\'s Learn book, and the piece learned becomes the piece in hand', async ({ page }) => {
   const errors = await toRoom(page);
   expect(await inHand(page)).toBeUndefined();
+  // nothing suggested either (core_26): the teacher's switch
+  await page.evaluate(async () => {
+    await window.__game.registry.get('context').profiles.updateLearnSettings({ suggest: false });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('profile');
+  });
+  await waitForScene(page, 'profile');
   await press(page, 'profile', 'Pick a piece to learn');
   await waitForScene(page, 'menu');
   expect(await sceneTexts(page, 'menu')).toContain('Learn with Kiur');
@@ -464,7 +471,7 @@ test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC9 ft_1_32.AC29 the teacher turns the help click and the loop of a missed note off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
+test('ft_1_64.AC9 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the help click, the new piece heard first and the loop of a missed note off for a player on the Learn help page, and Save keeps it', async ({ page }) => {
   const errors = await openGame(page);
   await goToMainMenu(page);
   await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
@@ -474,22 +481,30 @@ test('ft_1_64.AC9 ft_1_32.AC29 the teacher turns the help click and the loop of 
   await waitForScene(page, 'teacher');
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Notes: loop a missed note', 'Pulse: help click']));
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'New piece: hear it once', 'Notes: loop a missed note']));
+  // what each does is written under them
+  const words = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
+  expect(await words()).toContain('it is played whole, once. Any key stops it.');
+  expect(await words()).toContain('6 tries at most.');
   if (process.env.WORKSET_SHOTS) await page.screenshot({ path: 'test-logs/worksets/12-teacher-aids.png' });
-  // the first two lines' No: the loop, then the click
+  // the lines' No: the new piece and the loop, then the click on the next page
   const no = (nth: number) => page.evaluate((n) => (window.__game.scene.getScene('teacherLearnHelp').buttons as { options: { label: string } }[]).flatMap((b, i) => (b.options.label === 'No' ? [i] : []))[n]!, nth);
   const draft = () => page.evaluate(() => {
-    const help = (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { noteLoop?: boolean; pulseHelp?: boolean } | null }).learnHelp;
-    return [help?.noteLoop, help?.pulseHelp];
+    const help = (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { hearFirst?: boolean; noteLoop?: boolean; pulseHelp?: boolean } | null }).learnHelp;
+    return [help?.hearFirst, help?.noteLoop, help?.pulseHelp];
   });
   await clickButton(page, 'teacherLearnHelp', await no(0));
-  await expect.poll(draft).toEqual([false, undefined]);
+  await expect.poll(draft).toEqual([false, undefined, undefined]);
   await clickButton(page, 'teacherLearnHelp', await no(1));
-  await expect.poll(draft).toEqual([false, false]);
+  await expect.poll(draft).toEqual([false, false, undefined]);
+  await press(page, 'teacherLearnHelp', 'Next');
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toContain('Pulse: help click');
+  await clickButton(page, 'teacherLearnHelp', await no(0));
+  await expect.poll(draft).toEqual([false, false, false]);
   if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/4-teacher.png` });
   await press(page, 'teacherLearnHelp', 'Save');
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { player: string }).player);
-  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { noteLoop?: boolean; pulseHelp?: boolean } | null) => [s?.noteLoop, s?.pulseHelp]), player)).toEqual([false, false]);
+  await expect.poll(() => page.evaluate((id) => window.__game.registry.get('context').profiles.learnSettingsOf(id).then((s: { hearFirst?: boolean; noteLoop?: boolean; pulseHelp?: boolean } | null) => [s?.hearFirst, s?.noteLoop, s?.pulseHelp]), player)).toEqual([false, false, false]);
   expectNoErrors(errors);
 });
 
@@ -513,7 +528,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   });
   await waitForScene(page, 'pieceMap');
   // beside Notes with its count, never a gate: the lit next gate is still Notes
-  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
+  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d+$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);

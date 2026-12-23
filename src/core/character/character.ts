@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { ailmentsSchema, type Ailment } from '../ailment/ailment';
 import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
-  type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type SceneId, type StringKey, type StyleTag,
+  type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { habitSchema, type Habit } from '../island/habits';
+import { likesSchema, type Likes } from '../island/haunts';
 
 export type CharacterKind = 'spirit' | 'visitor' | 'ghost' | 'teacher';
 
@@ -42,8 +44,16 @@ export interface CharacterDef {
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number };
   /** What it may be unwell with (ft_1_73), one on a day: the musical need and its own picture of it; its name and cause are in its talk. */
   readonly ailments?: readonly Ailment[];
-  /** Where it may be present. */
-  readonly scenes: readonly SceneId[];
+  /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
+  readonly voice?: string;
+  /** The only scenes it may be present in; absent, any scene of Keri (d376). */
+  readonly scenes?: readonly SceneId[];
+  /** The kinds of place that draw it, each with how much more than one not named (d376). */
+  readonly likes?: Likes;
+  /** What draws it elsewhere at an hour, in a wind or once the student has played enough for it (ft_1_25.AC8, AC9); the later the stronger. */
+  readonly habits?: readonly Habit[];
+  /** Where it stands in a scene, by the scene's place id; absent the scene's last place (`characterPlace`). */
+  readonly places?: Readonly<Record<SceneId, PlaceId>>;
 }
 
 const characterNameSchema = z.discriminatedUnion('kind', [
@@ -69,7 +79,11 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   lessons: z.exactOptional(z.array(stringKeySchema).min(1)),
   meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0) }),
   ailments: z.exactOptional(ailmentsSchema),
-  scenes: z.array(idSchema),
+  voice: z.exactOptional(idSchema),
+  scenes: z.exactOptional(z.array(idSchema)),
+  likes: z.exactOptional(likesSchema),
+  habits: z.exactOptional(z.array(habitSchema).min(1)),
+  places: z.exactOptional(z.record(idSchema, idSchema)),
 });
 
 /** The prize a won tug at `level` gives (ft_1_21.AC18): that rung of the character's ladder, none past its top or without one. */

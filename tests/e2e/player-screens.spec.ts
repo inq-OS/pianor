@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -208,11 +208,13 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     [drawn.queued, ...drawn.left].forEach((n, i, all) => { if (i > 0) expect(all[i - 1]! - n).toBeLessThanOrEqual(1); });
     expect(await letteredTexts(page, 'profiles')).toEqual(expect.arrayContaining(['ÕNNE', 'ÄÄRE-ÜLO', 'ŠÖÖR', 'ŽÜRII']));
     // a screen left removes the pictures its lettering made
-    const lettering = () => page.evaluate(() => window.__game.textures.getTextureKeys().filter((k) => k.startsWith('lettering:')).length);
-    expect(await lettering()).toBeGreaterThan(0);
+    const lettering = () => page.evaluate(() => window.__game.textures.getTextureKeys().filter((k) => k.startsWith('lettering:')));
+    const menu = await lettering();
+    expect(menu.length).toBeGreaterThan(0);
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
-    expect(await lettering()).toBe(0);
+    // the room letters the title on its map itself (core_26)
+    expect((await lettering()).filter((k) => menu.includes(k))).toEqual([]);
     expectNoErrors(errors);
   });
 
@@ -624,6 +626,27 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('a choice whose save ends after the student left the screen does not bring that screen back over the one shown', async ({ page }) => {
+    const errors = await openGame(page);
+    await openProfiles(page);
+    await openAdminPage(page);
+    // the save waits until it is let go, as a slow disk or home server makes it wait
+    await page.evaluate(() => {
+      const { admin } = window.__game.registry.get('context') as { admin: { setPianoSound(to: string): Promise<void> } };
+      const save = admin.setPianoSound.bind(admin);
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      admin.setPianoSound = (to) => free.then(() => save(to));
+    });
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await page.keyboard.press('Escape');
+    const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
+    await expect.poll(shown).toEqual(['profiles']);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toEqual(['profiles']);
+    expectNoErrors(errors);
+  });
+
   test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
@@ -738,7 +761,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.', 'Press + at the top to add one.']));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['This week', 'Nothing played in the last 7 days.']));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Homework'));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['No curriculum pieces yet.', 'Start with Add a piece.']));
     await page.screenshot({ path: 'test-results/teacher-empty.png' });
     expectNoErrors(errors);
   });
@@ -761,7 +786,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
           { piece: 'zz-nope', deadline: '1998-12-01', priority: 9 },
         ],
       });
-      window.__game.scene.start('teacher', { player: id });
+      window.__game.scene.start('teacher', { player: id, view: 'homework' });
     });
     await waitForScene(page, 'teacher');
     await expect.poll(async () => (await sceneTexts(page, 'teacher')).includes('zz-nope')).toBe(true);
@@ -769,8 +794,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const first = texts.indexOf('zz-nope');
     expect(first).toBeGreaterThan(-1);
     // the more urgent (here: higher priority) piece first, then the other, each with its deadline, priority and expected level
-    expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '12-01', '9', '-', '94', '-', '-']);
-    expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '12-20', '2', '-', '87', '-', '-']);
+    expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '1 Dec', '9', '-', '94', '-', '-']);
+    expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '20 Dec', '2', '-', '87', '-', '-']);
     expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
     // the key of the dots under the list
     expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
@@ -786,7 +811,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add'));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add a piece'));
     await waitForScene(page, 'teacherPiece');
     // the first piece offered (the toolbar's Back is button 0 or later; the pieces are written in her register, d145)
     const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
@@ -814,7 +839,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       const context = window.__game.registry.get('context');
       await context.teacher.lock.check('pianor');
       for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
-      window.__game.scene.start('teacher');
+      window.__game.scene.start('teacher', { view: 'homework' });
     });
     await waitForScene(page, 'teacher');
     // the list shows it with its expected level, base 80 + priority 6
@@ -1176,6 +1201,19 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
     await clickButton(page, 'menu', songs);
     await waitForScene(page, 'songs');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs'); // the pointer comes over the handle and draws the ribbon out
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
     expectNoErrors(errors);
   });
 

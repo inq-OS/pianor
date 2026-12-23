@@ -1,6 +1,7 @@
 import type { Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
-import { afterMendRound, isMix, mendCounts, type MendStep } from '../../core/learn/mendProgress';
+import { slipLines } from '../../core/learn/accuracy';
+import { afterMendRound, isMix, isSign, mendCounts, type MendStep } from '../../core/learn/mendProgress';
 import { mendSteps } from '../../core/learn/mendQuest';
 import { afterMiss, type RowProgress } from '../../core/learn/rowQuest';
 import { SIDE_QUEST_RULES } from '../../core/learn/sideQuests';
@@ -12,11 +13,11 @@ import { FourBarsScene, LISTEN_AFTER_MS, MARK, type FourBarsRound, type QuestKin
 /** With no key for so long what is asked sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
 const REMIND = { afterMs: 5000, times: 3 } as const;
 
-const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : 'mend');
+const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : isSign(step) ? 'wrongSignature' : 'mend');
 
 /**
- * What the two scenes of the Mend quest share (ft_1_68 rule 6): the bars sound whole, the keys count once what is asked was heard,
- * what is asked sounds again after a wrong key or after none, and both keep one progress. Each step opens in the scene of its kind.
+ * What the three scenes of the Mend quest share (ft_1_68 rule 6): the bars sound whole, the keys count once what is asked was heard,
+ * what is asked sounds again after a wrong key or after none, and all keep one progress. Each step opens in the scene of its kind.
  */
 export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound<S> & { readonly gap: string }> extends FourBarsScene<MendStep, R, S> {
   protected readonly quest: QuestKind = { id: 'mend', pay: 'mend', listen: 'mend.listen', need: () => SIDE_QUEST_RULES.mendRow };
@@ -43,8 +44,11 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   protected askedHeard(): void {}
   /** How many choices the round asks. */
   protected abstract get choices(): number;
-  /** Those answered wrong first. */
+  /** How many of them are answered. */
+  protected abstract get answeredNow(): number;
+  /** Those answered wrong first, and the wrong answers in all. */
   protected missed = new Set<number>();
+  private wrong = 0;
 
   protected stepsOf(piece: Chart): MendStep[] {
     return mendSteps(piece);
@@ -60,6 +64,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
 
   protected startFind(): void {
     this.missed = new Set();
+    this.wrong = 0;
     this.open = false;
     this.reminded = 0;
     this.showStaff();
@@ -100,6 +105,7 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   protected miss(n: number, midi: number): void {
     const before = mendCounts(this.choices, this.missed.size);
     this.missed.add(n);
+    this.wrong += 1;
     if (before && !mendCounts(this.choices, this.missed.size)) this.keep(afterMiss(this.progress));
     this.soundAgain(midi);
   }
@@ -145,8 +151,20 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
     return { counted: mendCounts(this.choices, this.missed.size), asked: this.round.gap };
   }
 
+  protected answers(): { of: number; right: number; wrong: number } {
+    const { answeredNow, missed, wrong } = this, of = answeredNow + (missed.has(answeredNow) ? 1 : 0);
+    return { of, right: of - missed.size, wrong };
+  }
+
   protected afterRound(progress: RowProgress<MendStep>, counted: boolean, asked: string): RowProgress<MendStep> {
     return afterMendRound(progress, this.round.step, counted, asked);
+  }
+
+  /** Whether a phrase longer than a bar, played with `wrong` wrong keys, ends the round: it may slip as a joined run in learning may. */
+  protected phraseEnds(wrong: number): boolean {
+    const { from, to } = this.playBars;
+    const moments = new Set(this.round.written.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => n.tick)).size;
+    return wrong <= slipLines(moments).silver;
   }
 
   /** The loop over the bars that are played again. */

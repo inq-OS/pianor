@@ -128,4 +128,10 @@ describe('the learning switch', () => {
     expect(createConfig('?learn=0', false).flags.learn).toBe(false);
     expect(createConfig('?autoplay=1', true).flags.learn).toBe(false);
   });
+
+  it('ft_1_32.AC30 plays a new piece first unless a test switches it off with ?hear=0, never in a production build', () => {
+    expect(createConfig('', false).flags.hearFirst).toBe(true);
+    expect(createConfig('?hear=0', true).flags.hearFirst).toBe(false);
+    expect(createConfig('?hear=0', false).flags.hearFirst).toBe(true);
+  });
 });

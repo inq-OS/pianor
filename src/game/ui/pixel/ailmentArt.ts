@@ -58,8 +58,14 @@ function sea(pen: Pen, level: number, sky: number, water: number, crest: number)
   for (let y = 0; y < PICTURE.h; y++) for (let x = 0; x < PICTURE.w; x++) pen(x, y, y < level ? sky : (x + 3 * y) % 11 < 3 && (y - level) % 3 === 0 ? crest : water);
 }
 
-/** A rowing boat with one who sits in it; `x`, `y` the left end of its rim. */
-function boat(pen: Pen, x: number, y: number): void {
+/** The sky, and under it water with its surface at `top` of each column, foam along it. */
+function waves(pen: Pen, sky: number, top: (x: number) => number): void {
+  for (let x = 0; x < PICTURE.w; x++) for (let y = 0, at = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y < at ? sky : y < at + 2 ? C.white : C.blue);
+}
+
+/** A rowing boat with one who sits in it; `x`, `y` the left end of its rim; `lean`, the rows it rises (below 0) or falls a column. */
+function boat(level: Pen, x: number, y: number, lean = 0): void {
+  const pen: Pen = (px, py, colour) => { level(px, py + Math.round((px - x) * lean), colour); };
   for (let j = 0; j < 4; j++) for (let i = j; i < 13 - j; i++) pen(x + i, y + j, j === 0 ? C.brownLight : j === 3 ? C.umberDark : C.brown);
   for (let j = 1; j <= 4; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, C.blueDark);
   for (let j = 5; j <= 7; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, j === 7 ? C.blueLight : C.cream);
@@ -110,6 +116,11 @@ const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     cloud(pen, [[6, 2, 7], [17, 3, 8], [29, 2, 7]]);
     boat(pen, 11, 17);
   },
+  // the boat thrown up a steep wave, its bow in the air
+  'rough-sea': (pen) => {
+    waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
+    boat(pen, 6, 9, -0.55);
+  },
 };
 
 /** The same made well. */
@@ -142,6 +153,11 @@ const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     sea(pen, 13, C.blueLight, C.blue, C.goldLight);
     blob(pen, 28, 5, 4.4, 4.4, C.goldLight, C.gold);
     boat(pen, 8, 17);
+  },
+  // the same boat level on a flat sea
+  'rough-sea': (pen) => {
+    waves(pen, C.blueLight, () => 17);
+    boat(pen, 11, 14);
   },
 };
 

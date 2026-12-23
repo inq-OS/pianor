@@ -1,9 +1,11 @@
-# Keeps open pull requests current with main, so that threads and the maintainer stop fixing doc conflicts by hand.
-# After every merge to main, each open pull request of this repository is brought up to date here with the same merge
-# helper the repo uses locally for the generated docs tables (tools/docs/merge-driver-cli.ts; GitHub's own "update
-# branch" button ignores it, so FEATURES.md and the other indexes conflicted there). The tables are then written again
-# with `npm run docs:index`. Only a pull request that changes a file main changed since it forked is touched, so a thread's
-# local branch is moved only when it would have conflicted anyway (it then runs `git pull --no-rebase` before its next push). A pull request whose hand-written text really conflicts is left alone (its thread fixes it).
+# Clears the conflicts of open pull requests that only look like conflicts, so that no thread solves them by hand.
+# GitHub's merge knows neither the merge helper of the docs (item by item, tools/docs/merge-driver-cli.ts) nor that a
+# branch may hold work that main has as a squash (tools/git/takeMain.ts), so a pull request can stand in conflict there
+# although nobody disagrees. After every merge to main, each one GitHub cannot merge (drafts left out) takes main in here
+# with both, and its docs tables are written again. A pull request GitHub can merge is left alone: main asks for no
+# up-to-date branch, and every push starts its checks over at the back of the queue. A real conflict is left to its
+# thread. What two pull requests that pass alone break together shows in the smoke tests after each merge
+# (main-smoke.yml) and in the nightly full run (d090).
 # Pushes made with the default token do not start CI; set the repository secret UPDATE_TOKEN (a token that can write
 # contents) and the push starts CI like any other.
 name: Update pull requests
@@ -42,8 +44,12 @@ jobs:
         run: |
           git config user.name "pianor-update-bot"
           git config user.email "noreply@github.com"
-          git config merge.docs-index.name "generated docs blocks"
-          git config merge.docs-index.driver "node --experimental-strip-types --no-warnings tools/docs/merge-driver-cli.ts %O %A %B"
+          # The tools as they are on main, kept aside: a branch in work may hold older ones, or an older .gitattributes.
+          tools="${RUNNER_TEMP}/main-tools"
+          mkdir -p "${tools}" && cp -rL tools/docs tools/git "${tools}/" && echo '{"type":"module"}' > "${tools}/package.json"
+          node="node --experimental-strip-types --no-warnings"
+          git config merge.docs-index.name "docs item by item"
+          git config merge.docs-index.driver "${node} ${tools}/docs/merge-driver-cli.ts %O %A %B"
           repo="${GITHUB_REPOSITORY}"
           gh api "repos/${repo}/pulls?state=open&base=main&per_page=100" \
             --jq '.[] | select(.head.repo.full_name == "'"${repo}"'") | select(.draft | not) | .head.ref' |
@@ -51,20 +57,17 @@ jobs:
             echo "::group::${branch}"
             git fetch -q origin "${branch}" || { echo "::endgroup::"; continue; }
             if git merge-base --is-ancestor origin/main "origin/${branch}"; then echo "up to date"; echo "::endgroup::"; continue; fi
-            # Only a branch that touches a file main changed since the fork point can conflict: leave the others alone,
-            # so a thread's local branch is not moved under it for nothing.
-            base=$(git merge-base origin/main "origin/${branch}")
-            if [ -z "$(comm -12 <(git diff --name-only "${base}" origin/main | sort) <(git diff --name-only "${base}" "origin/${branch}" | sort))" ]; then
-              echo "no shared files with main; left alone"; echo "::endgroup::"; continue
-            fi
+            # The merge as GitHub does it, so with no attributes read (they name the helper). 0 is a clean merge, 1 a
+            # conflict, anything else an error of git: only a conflict is touched.
+            code=0
+            git --attr-source="$(git hash-object -t tree /dev/null)" merge-tree --write-tree origin/main "origin/${branch}" >/dev/null || code=$?
+            if [ "${code}" != 1 ]; then echo "no conflict on GitHub (${code}); left alone"; echo "::endgroup::"; continue; fi
             git checkout -q -B work "origin/${branch}"
-            if git merge --no-edit origin/main -m "Merge main into ${branch}"; then
-              npm run -s docs:index >/dev/null 2>&1 || true
-              if ! git diff --quiet; then git commit -qam "Docs: write the generated tables again after merging main"; fi
+            if GIT_ATTR_SOURCE=origin/main ${node} "${tools}/git/take-main-cli.ts"; then
               git push origin "work:${branch}" && echo "updated" || echo "push refused"
             else
-              echo "real conflict in hand-written text; left to its thread"
-              git merge --abort
+              echo "real conflict; left to its thread"
+              git merge --abort || git reset -q --hard
             fi
             git checkout -q --detach origin/main
             echo "::endgroup::"

@@ -35,7 +35,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
 | [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json`; trainer XP is kept beside it | ft_0_10, ft_0_15, ft_0_17 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
-| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview` | ft_0_11, ft_0_12, ft_Y_04 |
+| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and are approved as d262 says, in the preview tool at `/?demo=preview` or in a pull request that names the review | ft_0_11, ft_0_12, ft_Y_04 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
 | [d029](game.md#d029) | The staff shows one line of the piece at a time, so the notes stay big | ft_0_16 |
 | [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save | ft_0_16 |
@@ -44,10 +44,10 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/` | all |
 | [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event, and is a per-player setting, not a second screen | core_01 |
 | [d041](workflow.md#d041) | Docs are checked and generated from front matter: one source per fact, `docs:check` in CI |  |
-| [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
+| [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by pull request, merged with a merge commit and never squashed |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
-| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator |  |
+| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by `npm run features` |  |
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
 | [d058](saves.md#d058) | Profile settings added by save bumps: `pieces.hidden` (v6), `keyboard.onScreen` (v9), `barNumbers.mode` (v10), `noteNaming`, `staffGap` and `keyLights` (v11) | ft_1_02c, ft_Y_12, ft_0_16, ft_0_17, ft_Y_06, core_03 |
 | [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings` (v12) and the ids of the helps in force in `helps` (v13) | core_01, core_07 |
@@ -58,7 +58,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d068](stack.md#d068) | Pianor is never hosted: it runs locally, every third-party part is FOSS-licensed, laptops are the target | ft_0_14 |
 | [d069](saves.md#d069) | One shared save-format bump per round: the first pull request to land owns the version | core_04 |
 | [d070](stack.md#d070) | Scene flow: screens are modules, start switches, overlays push and return a typed result, input goes through intents | ft_Y_13 |
-| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored as own-piece record 2 and piece file 2 | core_09 |
+| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored in the own-piece record and the piece file | core_09 |
 | [d077](stack.md#d077) | The pure piece compiler and linter live in src/core/piece; tools/piece keeps the CLIs and file access | ft_0_03, ft_0_04, core_08, ft_1_02b |
 | [d078](notation.md#d078) | The piece maker writes notes in order on shadow notes, on a staff that never resizes; a new piece opens on its staff, multi-choice tools open a drop-down, and entry items stay few, each cycling | ft_1_02a, ft_1_02d |
 | [d080](saves.md#d080) | Saves live in IndexedDB behind KeyValueStore, copied once from localStorage |  |
@@ -197,7 +197,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d326](game.md#d326) | Kiur teaches the shipped theory lessons in at most twelve stoic words a step, naming and pointing rather than describing; words the teacher writes in a lesson show on a plain card marked with the teacher's academic hat, spoken by no character | core_17, ft_1_43, ft_1_39 |
 | [d327](play.md#d327) | Recall of what was learned is scheduled by FSRS per card, with the rating derived from the first try and the answer time; playing a piece stays on the evaluator of d139 and gives its topics review credit instead | core_15, core_14, ft_1_46, ft_1_39 |
 | [d328](stack.md#d328) | The teacher's lesson studio is a plain DOM and SVG page of the game with ordinary controls in the colours of the teacher's register, drawing the staff and keyboard from the core's own layouts, with perfect-freehand for strokes and dagre for laying out a plan; no framework | ft_1_43, ft_1_44 |
-| [d329](game.md#d329) | The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. No chart hangs on the wall | ft_1_45, ft_1_62, ft_1_18 |
+| [d329](game.md#d329) | The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. With every step of the road done it opens the stages of the piece on it, and the finished road from there. No chart hangs on the wall | ft_1_45, ft_1_62, ft_1_18 |
 | [d332](notation.md#d332) | Every meter has a pulse that is counted and a beam group that our own renderer beams by the common engraving rules, and a tempo stays kept in quarter beats a minute | core_09, core_13, core_01, ft_Y_04 |
 | [d333](art.md#d333) | The look and feel of the game rank with its teaching: art is never cut or parked as non-essential, and fine tuning a picture is worth the time it takes | ft_0_13, ft_1_18, ft_1_19 |
 | [d334](play.md#d334) | The browser stack is a go on the EZ-220, judged with the standalone spike page `spike.html`; real EZ-220 behaviour is never claimed from a virtual run | ft_0_01, core_01 |
@@ -209,7 +209,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d340](workflow.md#d340) | Threads are sized to the job and restarted after five failed tries; every agent is named and every completion marked |  |
 | [d341](play.md#d341) | An acoustic piano is a keyboard heard through the microphone: `MicrophoneKeyboard` joins the merged `KeyboardInput` and sends ordinary key events from `microphone`, and a screen steers it only through `MicrophoneInput` (on and off, the awaited keys) | ft_Y_25, ft_0_06 |
 | [d342](game.md#d342) | The admin's character dashboard sets each character's defaults for every player of the device; a player's teacher's cast lies over them field by field | ft_1_50, ft_1_37, ft_Y_26 |
-| [d343](game.md#d343) | Trainer XP rewards what the trainer asks: a run of right names, the difficulty and evenness of a scale, the size of a chord and the speed of a change; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29 |
+| [d343](game.md#d343) | An exercise is a finite source of XP: each item holds a fixed amount, pays for the step in skill, and is used up once it is known; every session ends in a summary | ft_0_10, ft_0_17, ft_1_10, ft_1_29, ft_1_60 |
 | [d344](play.md#d344) | The keyboard's and the computer's delays are measured on the timing lab page, and a measured offset is only proposed: the judge takes none unless the maintainer sets it on the System config page (d368) | ft_Y_27, core_01, ft_1_63 |
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once | ft_Y_17, ft_1_42 |
@@ -222,12 +222,12 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d353](game.md#d353) | The world grows through who arrives and what they ask, never through new painted places | ft_1_18, ft_1_21, ft_1_22 |
 | [d354](game.md#d354) | The game is four pillars of play on one shared ground: the sandbox, the teacher, concept characters and the adventure, and none needs another to be playable | ft_1_07, ft_1_18, ft_1_21, ft_1_26 |
 | [d355](game.md#d355) | Each musical concept has its own ladder of ten to fifty or more small levels, each adding one new thing, shared by the trainers, the concept characters, the teacher's plans and the close-ups | ft_0_17, ft_1_10, ft_1_21, core_14, core_16 |
-| [d356](game.md#d356) | XP is the student's own rank, raised by repetition and paid for what was hard, never for how many notes; the player level is the sum of the concept levels | ft_0_10, ft_1_09, ft_1_10, ft_1_13 |
+| [d356](game.md#d356) | XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes | ft_0_10, ft_1_09, ft_1_10, ft_1_13 |
 | [d357](workflow.md#d357) | Every report on finished work says progress against the feature's full roadmap, in two to four short bullets |  |
 | [d358](game.md#d358) | Phrases, drills and made pieces are instances of one repository of templates, constrained by concepts and read back from written music by reflection | core_08, core_18, ft_0_12 |
 | [d359](game.md#d359) | The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier | core_08 |
-| [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; the gap rule weighs a reward by the demand against that level | core_22, ft_0_10 |
-| [d361](game.md#d361) | The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield | ft_0_10, core_22 |
+| [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; a piece above that level pays a bonus | core_22, ft_0_10 |
+| [d361](game.md#d361) | All XP goes into one of six skills, each with a level of its own, and the rank is their sum; the concept ladders show inside their skill | ft_0_10, ft_1_79, core_22 |
 | [d362](game.md#d362) | The phrase book holds two kinds of pair, a question with its answer and a phrase with how it goes on; the exchange opens from three askable pairs; a piece played well in practice counts beside one learned | core_18, ft_1_21, ft_1_22 |
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |
@@ -242,4 +242,8 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d373](game.md#d373) | Learn has four stages every piece has (notes, pulse, tempo, performance) and side quests shown only on pieces they fit; Performance plays the whole piece on the strict clock with nothing waiting, counts a run at the medal the player counts from (gold, silver or bronze by accuracy lines that grow with the piece's length, default silver, the teacher's choice over the student's), and counts every stage's slips back to the earlier stage of their cause, where the student can grind them on a screen of proposed loops | ft_1_67, ft_1_68, ft_1_62 |
 | [d374](game.md#d374) | The reading ladder grows as branches: a short ladder per five-key hand position from a middle-C trunk, with a passage's reading demand and the student's reading level kept per branch | core_22 |
 | [d375](game.md#d375) | A character has a voice: the musical traits of a set of pieces (its own tunes and pieces that fit it), drawn by the phrase generator; its phrases now and then quote one of those pieces, and the character tells its traits and the history and artists of its pieces when asked | ft_1_70, ft_1_22, core_21 |
+| [d376](game.md#d376) | Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village | ft_1_25, ft_1_37, ft_1_22 |
+| [d377](game.md#d377) | Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing | ft_1_25, ft_1_24, ft_1_37 |
+| [d378](game.md#d378) | A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it | ft_1_80, ft_1_12, ft_1_65 |
+| [d379](game.md#d379) | A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP | ft_1_81, ft_1_58 |
 <!-- /docs:index -->

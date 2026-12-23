@@ -9,6 +9,7 @@ import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane'
 import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
+import { lapSettingsSchema } from '../transport/lapStreak';
 import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
@@ -89,6 +90,8 @@ export interface LearnProgress {
   ear?: SlipProgress;
   /** Where the piece stands in the Mend side quest (ft_1_68 rule 6). Absent before its first round; no version bump (d069.3). */
   mend?: MendProgress;
+  /** The parts (chunks) that have paid their XP, by their first bar: each pays once (ft_0_10.AC16). Absent: none; no version bump (d069.3). */
+  paid?: number[];
   /**
    * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
    * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
@@ -176,6 +179,7 @@ export const learnProgressSchema = z.object({
   ear: slipProgressSchema.exactOptional(),
   mend: mendProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
+  paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
 });
@@ -236,6 +240,11 @@ export const learnSettingsSchema = z.object({
    */
   noteLoop: z.boolean().optional(),
   /**
+   * A new piece sounds once, whole, before its learning begins (ft_1_32 rule 25): the teacher's switch per player. Absent or
+   * true: on. An optional field, no version bump (d069.3).
+   */
+  hearFirst: z.boolean().optional(),
+  /**
    * The teacher's Autotrainer settings for the player (ft_1_35 rule 18): aids switched off and numbers set over the System config
    * values (`autotrainRulesFor`). Absent: every aid on, every number as configured. An optional field, no version bump (d069.3).
    */
@@ -248,6 +257,8 @@ export const learnSettingsSchema = z.object({
    * as on). AX-3 provisional: kept with the Learn aids, on the teacher's one page of a player's aids.
    */
   tidyCard: z.boolean().optional(),
+  /** The suggestion of what to play next on the room's map (core_26), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  suggest: z.boolean().optional(),
   /**
    * The concept form of a character's exchange (ft_1_52 rule 7), the teacher's switch per player; absent reads as the System
    * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
@@ -259,6 +270,13 @@ export const learnSettingsSchema = z.object({
   ending: z.boolean().optional(),
   /** The major and minor trainer on the stand (ft_1_76 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   modes: z.boolean().optional(),
+  /** The steady-beat trainer on the stand (ft_1_77 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  steady: z.boolean().optional(),
+  /**
+   * The laps in a row of a section (core_03 rule 11): the count and the slower tempo offered, each switched off for the player by
+   * the teacher, and their numbers over the System config values. Absent: both on, as configured. An optional field, no version bump (d069.3).
+   */
+  laps: lapSettingsSchema.optional(),
   /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
@@ -314,6 +332,17 @@ export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
 }
 
+/** The day the piece was last practised in learning, in whichever stage; null before its first run. */
+export function lastPractised(progress: LearnProgress): DayString | null {
+  const days = [progress.lastDay, progress.pulse?.lastDay, progress.tempo?.lastDay, progress.performance?.lastDay].filter((day) => day != null);
+  return days.sort().at(-1) ?? null;
+}
+
+/** Whether the room's map suggests what to play next (core_26 rule 6): unless the teacher switched it off. */
+export function suggestOn(settings: LearnSettings): boolean {
+  return settings.suggest !== false;
+}
+
 /** Whether the transposing trainer stands among the stand's pictures (ft_1_72 rule 7): on unless the teacher switched it off. */
 export function transposeOn(settings: { readonly transpose?: boolean | undefined }): boolean {
   return settings.transpose !== false;
@@ -327,6 +356,11 @@ export function endingOn(settings: { readonly ending?: boolean | undefined }): b
 /** Whether the major and minor trainer stands among the stand's pictures (ft_1_76 rule 7): on unless the teacher switched it off. */
 export function modesOn(settings: { readonly modes?: boolean | undefined }): boolean {
   return settings.modes !== false;
+}
+
+/** Whether the steady-beat trainer stands among the stand's pictures (ft_1_77 rule 7): on unless the teacher switched it off. */
+export function steadyOn(settings: { readonly steady?: boolean | undefined }): boolean {
+  return settings.steady !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
@@ -644,6 +678,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.touch ? { touch: progress.touch } : {}),
     ...(progress.ear ? { ear: progress.ear } : {}),
     ...(progress.mend ? { mend: progress.mend } : {}),
+    // a part paid once is not paid again (ft_0_10.AC16)
+    ...(progress.paid ? { paid: progress.paid } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
     ...(progress.spots ? { spots: progress.spots } : {}),
   };

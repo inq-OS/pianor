@@ -1,6 +1,6 @@
 // Covers the ft_0_10 reward signals: trainer and lesson XP by the step's difficulty and by how new or due an item is.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, steadinessOf, steadinessShare, streakXp, type TrainerItems } from './trainerReward';
+import { SHAPE_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, shapeRunBase, steadinessOf, steadinessShare, type TrainerItems } from './trainerReward';
 
 const DAY = '1998-10-03';
 const NEXT = '1998-10-04';
@@ -31,14 +31,6 @@ describe('familiarity', () => {
     expect(familiarity(items['note:60'], NEXT)).toBe(1);
     for (let i = 0; i < TRAINER_REWARD.fullPerDay; i++) items = recordTrainerItem(items, 'note:60', NEXT);
     expect(familiarity(items['note:60'], NEXT)).toBe(0.5);
-  });
-});
-
-// Covers ft_0_17.AC13 and ft_1_10.AC14: the streak XP of the note-name and ear trainers.
-describe('streakXp', () => {
-  it('ft_0_17.AC13 pays 1 XP for the first right answer, one more each in a row, and 10 at most', () => {
-    expect([1, 2, 3, 9, 10, 11, 50].map(streakXp)).toEqual([1, 2, 3, 9, 10, 10, 10]);
-    expect(streakXp(0)).toBe(STREAK_REWARD.first);
   });
 });
 
@@ -96,18 +88,5 @@ describe('shapeRunBase', () => {
     expect(shapeRunBase(3.33, 0.5, even)).toBeCloseTo((SHAPE_REWARD.perScore * 3.33) / 2);
     expect(shapeRunBase(3.33, 1, { spread: 1, stops: 0 })).toBeCloseTo(SHAPE_REWARD.perScore * 3.33 * SHAPE_REWARD.evenFloor);
     expect(shapeRunBase(-1, 2, even)).toBe(0);
-  });
-});
-
-describe('runItemXp', () => {
-  it('ft_1_29.AC9 pays a shape by how new or due it is: three full runs, then a quarter and less on one day', () => {
-    let items: TrainerItems = {};
-    const paid: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      paid.push(runItemXp(10, items['shape:C'], DAY));
-      items = recordTrainerItem(items, 'shape:C', DAY);
-    }
-    expect(paid).toEqual([10, 10, 10, 2.5, 1.25, 0.625]);
-    expect(runItemXp(10, items['shape:C'], NEXT)).toBe(10);
   });
 });

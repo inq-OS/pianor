@@ -17,7 +17,7 @@ describe('how the made questions went, by their level (core_22.AC24)', () => {
   });
 
   it('core_22.AC24 a saved exchange keeps the level, and one saved before it still reads', () => {
-    for (const saved of [record('1998-10-01T10:00:00Z', turn(0, { ladder: 'intervals', level: 3 })), record('1998-10-01T10:00:00Z', turn(0))]) {
+    for (const saved of [record('1998-10-01T10:00:00Z', turn(0, { ladder: 'intervals', level: 3 })), record('1998-10-01T10:00:00Z', turn(0, { ladder: 'intervals', level: 3, voice: 'oak-spirit', voiceShare: 0.75 })), record('1998-10-01T10:00:00Z', turn(0))]) {
       expect(exchangeRecordSchema.parse(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
     }
   });

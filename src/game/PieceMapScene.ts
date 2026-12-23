@@ -13,7 +13,9 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { timesMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
-import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf, readOtherWeekPiece, readPieceInHand, type HeldPiece } from './pieceMap/pieceInHand';
+import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf } from './pieceMap/pieceInHand';
+import { readHand, readOtherWeekPiece, type HeldPiece } from './pieceMap/hand';
+import { loadRoad } from './road/roadData';
 import { startScene } from './scenes';
 import type { Chart } from '../core/chart';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
@@ -70,6 +72,9 @@ const PULL_MS = 420;
 /** How far round the legend's box its cartouche runs (flat cells: `CARTOUCHE` and a little more), the terrain kept off. */
 const LEGEND_ROOM = { side: 33, foot: 27 } as const;
 
+/** The legend's row of the student's road: an empty one between it and the swap, so the two marks are not read as one. */
+const ROAD_ROW = 2;
+
 /** The piece map takes no data: it always shows the active player's piece in hand (ft_1_62 rule 1). */
 export interface PieceMapData {
   /** Opened from the student's road: Back returns there, not to the room. */
@@ -96,6 +101,8 @@ export class PieceMapScene extends PixelScene {
   private read = false;
   /** The teacher's week piece while another is in hand: its hat stands by the swap; null with none. */
   private week: Chart | null = null;
+  /** The student has a road (ft_1_45): the legend's lower rows open it. */
+  private hasRoad = false;
   /** Whether the map has been drawn up from the room's foot this visit: it is drawn up once, then stays open. */
   private pulled = false;
   /** The hour the room under the map is painted for: the map's paper takes the room's light. */
@@ -116,6 +123,7 @@ export class PieceMapScene extends PixelScene {
     this.backTo = data?.from === 'road' ? 'road' : 'profile';
     this.held = null;
     this.week = null;
+    this.hasRoad = false;
     this.read = false;
     this.pulled = false;
     this.gatesShown = [];
@@ -124,13 +132,17 @@ export class PieceMapScene extends PixelScene {
 
   override create(): void {
     super.create();
-    void readPieceInHand(contextOf(this)).then((held) => {
+    void readHand(contextOf(this)).then(({ held }) => {
       if (!this.scene.isActive()) return;
       this.held = held;
       this.read = true;
       if (!held) startScene(this, 'menu', { forKiur: 'hand' });
       else {
         this.redraw();
+        void loadRoad(contextOf(this)).then(({ roads }) => {
+          this.hasRoad = roads.length > 0;
+          if (this.hasRoad && this.scene.isActive()) this.redraw();
+        }).catch(() => undefined);
         void readOtherWeekPiece(contextOf(this), held).then((week) => {
           this.week = week;
           if (week && this.scene.isActive()) this.redraw();
@@ -178,9 +190,10 @@ export class PieceMapScene extends PixelScene {
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
     const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
-    // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first; the
+    // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first, then
+    // the student's road when they have one, a row between them, so a finished road stays in reach (core_26 rule 12); the
     // other rows wait for what the map will do
-    const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : null));
+    const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : i === ROAD_ROW && this.hasRoad ? 'road' : null));
     const sheet = this.mapPaper(flat, this.phase, stages, written, { legend: { box: legend.box, marks } });
     const onPaper = this.root.length;
     // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its row shows only
@@ -190,6 +203,12 @@ export class PieceMapScene extends PixelScene {
     // the teacher's week piece waits for the swap: the hat its card wears in the book, its title in the swap's bubble
     if (this.week) this.root.add(new PixelImage(this, Math.round(rowSeen.x + rowSeen.w - HAT.w), Math.round(rowSeen.y + (rowSeen.h - HAT.h) / 2), hatPicture()).setName('weekHat'));
     this.button({ ...rectCentre(rowSeen), label: swap, tooltip: this.week ? `${swap}: ${pieceTitle(this.week)}` : swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    if (this.hasRoad) {
+      // every row under the swap is its press, larger than its mark for a finger
+      const [under] = legend.rows.slice(1), last = legend.rows.at(-1)!;
+      const row = drawnBox(table, { ...under!, h: last.y + last.h - under!.y }), road = t('room.roadChart');
+      this.button({ ...rectCentre(row), label: road, tooltip: road, picture: createBitmap(Math.ceil(row.w), Math.ceil(row.h)), onClick: () => startScene(this, 'road', { from: 'pieceMap' }) });
+    }
     this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
     gates.forEach((gate, i) => {
       const place = layout.gates[i];

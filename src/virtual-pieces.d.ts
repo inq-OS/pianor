@@ -7,7 +7,7 @@ declare module 'virtual:pieces' {
   // into `any`), so the types come in through `import()` type queries.
   type Chart = import('./core/chart').Chart;
   type PieceMeta = import('./core/chart').PieceMeta;
-  /** `difficulty` is in points 0 to 100 (d157): from the meta file's confirmed half stars, else the estimator's proposal (core_08). */
+  /** `difficulty` is in points 0 to 100 (d157): from the meta file's confirmed half stars, else the estimator's proposal joined with outside grades (core_08 rule 26). */
   const pieces: { meta: PieceMeta; chart: Chart; difficulty?: number }[];
   /** Ids of the pieces this build left out (the drafts, in a production build). */
   export const omittedIds: string[];

@@ -95,8 +95,6 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 
 ## Assumptions (unverified)
 
-- The keys at the ends of the range (MIDI 36 and 96) arrive like the others (only MIDI 52 to 81 were played).
-- The sustain pedal (CC 64) arrives over USB (manual: yes; not tried).
 - Edge behaves like Chrome (not tried).
 - **Channel 1 sounds without lighting keys**: verified (Live check above). The game's own notes go out on channel 1 when the admin screen's piano switch is on "EZ-220" (ft_0_07.AC4), so confirm it: with that setting, play a piece preview and check that the keys stay dark and the notes sound, and whether they come late. Needs human.
 
@@ -131,7 +129,7 @@ The timing lab (`timing.html`, ft_Y_27) measures the parts of the delay without 
 - Not yet run: the metronome match and the keyboard against the speakers by ear.
 
 
-Measured on the reference laptop in Chrome (tap test, four runs, table above): **median 77 to 129 ms, spread 8 to 15 ms per run**; browser delivery delay after the MIDI timestamp, median 28 ms (not part of the judged time). Not yet measured: Edge, the tablet, the delay of sounds sent to the keyboard (section 11), whether the echo with Local Control off feels late.
+Measured on the reference laptop in Chrome (tap test, four runs, table above): **median 77 to 129 ms, spread 8 to 15 ms per run**; browser delivery delay after the MIDI timestamp, median 28 ms (not part of the judged time). Not yet measured: Edge, the tablet, whether the echo with Local Control off feels late.
 
 ## Go / no-go for the browser stack
 

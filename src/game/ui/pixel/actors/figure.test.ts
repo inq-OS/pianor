@@ -192,6 +192,70 @@ describe('the template character', () => {
   });
 });
 
+describe('a figure larger than life size', () => {
+  const guard = SAMPLE_PEOPLE[1]!.features;
+
+  it('has the face and outline it has at life size, the nose too', () => {
+    const one = figureFrames(guard, 'idle')[0]!, two = figureFrames(guard, 'idle', { scale: 2 })[0]!;
+    const solid = (f: FigureFrame, x: number, y: number) => f.rgba[(y * f.w + x) * 4 + 3]! > 0;
+    // every pixel of the small one beside the pixel at its place in the large one, both counted from the feet
+    let differs = 0, all = 0;
+    for (let y = 0; y < one.h; y++) for (let x = 0; x < one.w; x++) {
+      const X = Math.round((x + 0.5 - one.anchor.x) * 2 + two.anchor.x), Y = Math.round((y + 0.5 - one.anchor.y - 1) * 2 + two.anchor.y + 1);
+      const big = X >= 0 && Y >= 0 && X < two.w && Y < two.h && solid(two, X, Y), small = solid(one, x, y);
+      if (small) all++;
+      if (small !== big) differs++;
+    }
+    expect(differs / all).toBeLessThan(0.15);
+    const reach = (f: FigureFrame) => { const b = box(f), low = b.minY + Math.round((b.maxY - b.minY) * 0.18); let most = 0; for (let y = b.minY; y < low; y++) for (let x = 0; x < f.w; x++) if (solid(f, x, y)) most = Math.max(most, x - f.anchor.x); return most; };
+    expect(Math.abs(reach(two) / 2 - reach(one))).toBeLessThanOrEqual(1.5);
+  });
+
+  it('is the same figure sampled finer: its build and stance grow with it, at any size', () => {
+    const one = box(figureFrames(guard, 'idle')[0]!);
+    for (const scale of [1.3, 1.7, 2]) {
+      const f = figureFrames(guard, 'idle', { scale })[0]!, b = box(f);
+      expect(onGrid(f)).toBe(true);
+      expect(b.maxY).toBe(f.anchor.y);
+      expect(Math.abs((b.maxY - b.minY) / (one.maxY - one.minY) - scale)).toBeLessThan(0.08);
+      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.12);
+    }
+  });
+
+  /** How many of a figure's pixels have each tone of a ramp, deep to high; `rim` counts only those on its outline. */
+  const tones = (f: FigureFrame, of: readonly number[], rim = false): number[] => {
+    const n = of.map(() => 0);
+    for (let y = 1; y < f.h - 1; y++) for (let x = 1; x < f.w - 1; x++) {
+      if (!opaque(f, x, y) || (rim && opaque(f, x - 1, y) && opaque(f, x + 1, y) && opaque(f, x, y - 1) && opaque(f, x, y + 1))) continue;
+      const i = (y * f.w + x) * 4, at = of.indexOf(((f.rgba[i]! << 16) | (f.rgba[i + 1]! << 8) | f.rgba[i + 2]!) >>> 0);
+      if (at >= 0) n[at]!++;
+    }
+    return n;
+  };
+
+  it('is painted flat: a coat is one light tone and its folds, with no ring of shade round it', () => {
+    const coat = lookFromFeatures(guard).ramps.top, near = figureFrames(guard, 'idle', { scale: 2 })[0]!;
+    const all = tones(near, coat), rim = tones(near, coat, true), sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
+    expect(all[3]! / sum(all)).toBeGreaterThan(0.4);
+    expect((all[2]! + all[3]!) / sum(all)).toBeGreaterThan(0.75);
+    expect(all[2]! / sum(all)).toBeGreaterThan(0.1);
+    expect(rim[0]! / sum(rim)).toBeLessThan(0.15);
+  });
+
+  it('keeps an eye as large in the face as at life size', () => {
+    const ink = (f: FigureFrame): number => {
+      const b = box(f), low = b.minY + (b.maxY - b.minY) * 0.2;
+      let n = 0;
+      for (let y = Math.round(b.minY + (b.maxY - b.minY) * 0.09); y < low; y++) for (let x = f.anchor.x; x < f.w; x++) { const i = (y * f.w + x) * 4; if (opaque(f, x, y) && f.rgba[i]! + f.rgba[i + 1]! + f.rgba[i + 2]! < 120) n++; }
+      return n;
+    };
+    const bare = SAMPLE_PEOPLE[3]!.features;
+    const one = ink(figureFrames(bare, 'idle')[0]!), two = ink(figureFrames(bare, 'idle', { scale: 2 })[0]!);
+    expect(one).toBeGreaterThan(0);
+    expect(two).toBe(one * 4);
+  });
+});
+
 describe('the template\'s colour ramps', () => {
   const lightness = (c: number): number => Math.max((c >> 16) & 255, (c >> 8) & 255, c & 255) + Math.min((c >> 16) & 255, (c >> 8) & 255, c & 255);
 

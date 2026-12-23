@@ -2,11 +2,13 @@ import type { ActorState } from '../../../../core/scene/actor';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
-import { BODY_A, BODY_CHILD, castFigure, type Body, type Look } from './figureModel';
+import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
+import { castFacing, facingWalk, type Facing } from './figureFacing';
+import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 
 /** MI2's own grid: the figure is sampled on blocks of 2 x 2 fine pixels (d144). */
-export const FIGURE_GRID = 2;
+export const FIGURE_GRID = LIFE_GRID;
 
 /** One frame of a person on the fine grid: RGBA, transparent around it, the feet at `anchor`. */
 export interface FigureFrame {
@@ -17,12 +19,22 @@ export interface FigureFrame {
 }
 
 export interface FigureOptions {
-  /** The size at a standing place (`StandingPlace.scale`): the figure is drawn at that size, never scaled as a bitmap. */
+  /**
+   * The size at a standing place (`StandingPlace.scale`): the figure is drawn at that size, never scaled as a bitmap. A small
+   * one is cast with smaller limbs; one larger than life size is the same figure sampled finer, so it keeps its build, its
+   * stance and what it holds.
+   */
   readonly scale?: number;
   /** The scene's hour: the figure takes the same light as the picture (d123); a ghost keeps its own glow. */
   readonly hour?: SkyPhase;
   /** The body; by default body A, or the student's for a child (d154). */
   readonly body?: Body;
+  /** Seen from the front (coming nearer) or from behind (going into the distance); without it, from the side, facing right. */
+  readonly facing?: Facing;
+  /** Seated, seen from the side: on a log, or on a ledge with the legs over it (the anchor is then the ledge). */
+  readonly seat?: Seat;
+  /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
+  readonly water?: number;
 }
 
 function scaled(body: Body, scale: number): Body {
@@ -40,19 +52,22 @@ function asLook(person: Look | Readonly<Record<string, string>>): Look {
 /** The frames of a state; a state the person has no frames for (play without an instrument) is idle (A.4). */
 export function figureFrames(person: Look | Readonly<Record<string, string>>, state: ActorState, options: FigureOptions = {}): FigureFrame[] {
   const look = asLook(person);
-  const body = scaled(options.body ?? (look.child ? BODY_CHILD : BODY_A), options.scale ?? 1);
+  const scale = options.scale ?? 1, grid = FIGURE_GRID / Math.max(1, scale);
+  const body = scaled(options.body ?? (look.child ? BODY_CHILD : BODY_A), Math.min(1, scale));
   const reach = body.upperArm + body.foreArm;
   let poses = TEMPLATE_STATES[state].frames(look, reach);
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
+  if (options.facing !== undefined && state === 'walk') poses = facingWalk();
+  else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
   return poses.map((pose) => {
-    const coarse = castFigure(body, look, pose, FIGURE_GRID);
-    const frame = doubled(coarse);
+    const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
+    const frame = doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });
 }
 
-/** Every pixel of a figure cast on MI2's grid as a block of 2 x 2 fine pixels. */
-function doubled(f: ReturnType<typeof castFigure>): FigureFrame {
+/** Every pixel of a figure cast on a grid of `cell` as a block of 2 x 2 fine pixels, MI2's grid; the anchor's row is the lowest whose middle is over the ground. */
+function doubled(f: ReturnType<typeof castFigure>, cell: number): FigureFrame {
   const g = FIGURE_GRID;
   const w = f.w * g;
   const h = f.h * g;
@@ -62,7 +77,7 @@ function doubled(f: ReturnType<typeof castFigure>): FigureFrame {
       const from = (Math.floor(y / g) * f.w + Math.floor(x / g)) * 4;
       rgba.set(f.rgba.subarray(from, from + 4), (y * w + x) * 4);
     }
-  return { w, h, rgba, anchor: { x: Math.round(f.ox), y: Math.round(f.oy) } };
+  return { w, h, rgba, anchor: { x: Math.round((f.ox / cell) * g), y: Math.floor(f.oy / cell - 0.5 + 1e-6) * g + 1 } };
 }
 
 /** A frame under an hour's light, as the painted pictures take it (`lit` in keriPalette.ts). */

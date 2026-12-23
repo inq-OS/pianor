@@ -168,7 +168,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     // no pause and no restart of the click: it never stopped, and the next lap takes its first note at once
     expect((await metronome()).running).toBe(true);
     expect(await page.evaluate(() => (window as unknown as { __starts: number }).__starts)).toBe(0);
-    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[])).toContain('A ♩70 ↻2'); // the lap is a mark on A, no line
+    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[])).toContain('A ♩70 ↻2 ✓1/3'); // the lap is a mark on A, no line
     expectNoErrors(errors);
   });
 
@@ -244,7 +244,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expect(await percent(page)).toBe(110);
     expect(await buttonLabels(page)).toEqual(expect.arrayContaining(['+10', 'to 110'])); // the ramp stays for the next laps
     // A carries the tempo and the lap; leaving the section, Kiur sums it up
-    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[])).toContain('A ♩77▲ ↻2'); // ▲: the ramp has just stepped up
+    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[])).toContain('A ♩77▲ ↻2 ✓0/3'); // ▲: the ramp has just stepped up
     // the marks stand over the beat dots, never on them (core_03 rule 7)
     expect(await page.evaluate(() => {
       const view = window.__game.scene.getScene('practice').playSession.staffView as { origin: { y: number }; lanes: { dots: { y: number; system: number }[] }[]; markTexts: { system: number; text: { y: number; displayHeight: number } }[] };
@@ -305,7 +305,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     const section = await view();
     // the ramp strip under the tools (core_03.AC5) takes one row while a section plays, so the staff is a little smaller (32 to 27 px here), never the whole piece shrunk
     expect(section.staffSpace).toBeGreaterThanOrEqual(before.staffSpace * 0.8);
-    expect(section.marks).toEqual(['A ♩70 ↻1', 'B']); // A carries the tempo and the lap
+    expect(section.marks).toEqual(['A ♩70 ↻1 ✓0/3', 'B']); // A carries the tempo and the lap
     expectNoErrors(errors);
   });
 
@@ -318,7 +318,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-2');
     const marks = await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView.markTexts as { value: string; text: { x: number; displayWidth: number } }[])
       .map((m) => ({ text: m.value, x: m.text.x, width: m.text.displayWidth })));
-    expect(marks.map((m) => m.text)).toEqual(['A ♩70 ↻1', 'B']);
+    expect(marks.map((m) => m.text)).toEqual(['A ♩70 ↻1 ✓0/3', 'B']);
     expect(marks[1]!.x).toBeGreaterThan(marks[0]!.x + marks[0]!.width);
     expectNoErrors(errors);
   });
@@ -499,12 +499,27 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_30.AC10: a piece with no written fingers shows no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
+  test('ft_1_30.AC10: notes that show no finger show no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&unlock=all');
+    // Twinkle moves the hand twice; then its arrows are drawn again as if no finger were written
+    await openPiece(page, 'Twinkle Twinkle Little Star');
+    await page.keyboard.press('KeyF');
+    const arrows = () => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown);
+    await expect.poll(arrows).toEqual({ up: 1, down: 1 });
+    await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView as { layout: { notes: object[] }; drawShifts(): void };
+      for (const n of view.layout.notes) Object.assign(n, { finger: null, headFinger: null });
+      view.drawShifts();
+    });
+    expect(await arrows()).toEqual({ up: 0, down: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_30.AC10 ft_1_30.AC14: Twinkle, with a few numbers written, shows the hand going up for A and back down for F', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&unlock=all');
     await openPiece(page, 'Twinkle Twinkle Little Star');
     await page.keyboard.press('KeyF');
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.fingers as boolean)).toBe(true);
-    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 0, down: 0 });
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 1, down: 1 });
     expectNoErrors(errors);
   });
 
@@ -541,6 +556,21 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await expect.poll(judged).toBe(1);
     await letGameRun(page, 10);
     expect(await judged()).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_20.AC31 Fingers is dim for a piece with no finger numbers, and a switch for one with them', async ({ page }) => {
+    const errors = await openGame(page);
+    const dim = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { disabled: boolean; options: { label: string } }[]).find((b) => b.options.label === 'Fingers')?.disabled);
+    const fingered = await page.evaluate(() => (window.__game.registry.get('context').pieces.list() as { chart: { id: string; notes: { finger?: number }[] } }[]).map(({ chart }) => ({ id: chart.id, has: chart.notes.some((n) => n.finger !== undefined) })));
+    for (const has of [false, true]) {
+      const piece = fingered.find((p) => p.has === has)!.id;
+      await page.evaluate((chartId) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId }); }, piece);
+      await waitForScene(page, 'practice');
+      await letGameRun(page, 5);
+      await press(page, 'Hints');
+      await expect.poll(dim).toBe(!has);
+    }
     expectNoErrors(errors);
   });
 

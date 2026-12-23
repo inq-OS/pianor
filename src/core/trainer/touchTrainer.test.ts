@@ -63,6 +63,24 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     expect(short.state().touches[0]).toMatchObject({ verdict: 'short', touch: 'staccato' });
   });
 
+  it('ft_1_60.AC15 a round played portato with a wrong key before every right one but the first is all portato', () => {
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    let ms = 0;
+    round.chart.notes.forEach((n, i) => {
+      if (i > 0) {
+        round.press(on(n.midi + 12, ms));
+        round.press(off(n.midi + 12, ms + 100));
+        ms += 700;
+      }
+      const slot = i === round.chart.notes.length - 1 ? 2 * 1300 : 600;
+      round.press(on(n.midi, ms));
+      round.press(off(n.midi, ms + 0.7 * slot));
+      ms += slot;
+    });
+    expect(round.finished).toBe(true);
+    expect(round.state()).toMatchObject({ right: round.chart.notes.length, judged: round.chart.notes.length });
+  });
+
   it('a wrong key is shown and waited past; it does not change the right key\'s touch', () => {
     const round = new TouchRound({ touch: 'staccato', hand: 'RH' });
     expect(round.press(on(60, 1000))).toEqual({ verdict: 'correct' });
@@ -95,7 +113,7 @@ describe('TouchRound (ft_1_60.AC4)', () => {
   });
 
   it('left before the end, the round pays for the notes judged so far; a release after the end changes nothing', () => {
-    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' }, (_key, { how }) => (how === 'left' ? 1 : 0));
     const [c, d, e] = round.chart.notes;
     round.press(on(c!.midi, 1000));
     round.press(off(c!.midi, 1420));
@@ -103,7 +121,7 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     round.press(off(d!.midi, 2020));
     round.press(on(e!.midi, 2200));
     expect(round.finished).toBe(false);
-    expect(round.settle()).toBeGreaterThan(0);
+    expect(round.settle()).toBe(1);
     expect(round.state().right).toBe(2);
     const done = new TouchRound({ touch: 'portato', hand: 'RH' });
     playLine(done, 0.7);
@@ -113,16 +131,16 @@ describe('TouchRound (ft_1_60.AC4)', () => {
   });
 
   it('pays once, by the share of notes played with the asked touch; nothing right pays nothing', () => {
-    const paid: [string, number][] = [];
-    const round = new TouchRound({ touch: 'portato', hand: 'LH' }, (key, base) => {
-      paid.push([key, base]);
-      return Math.round(base);
+    const paid: string[] = [];
+    const round = new TouchRound({ touch: 'portato', hand: 'LH' }, (key, { how, counts }) => {
+      paid.push(`${key} ${how} ${counts}`);
+      return 4;
     });
     playLine(round, 0.7);
     expect(round.settle()).toBeGreaterThan(0);
     expect(round.settle()).toBe(0);
-    expect(paid).toHaveLength(1);
-    expect(paid[0]![0]).toBe('touch:portato:LH');
+    expect(paid).toEqual(['touch:portato_LH right 3']);
+    expect(Object.keys(round.worth)).toEqual(['touch:portato_LH']);
     const none = new TouchRound({ touch: 'portato', hand: 'RH' });
     playLine(none, 1.0);
     expect(none.settle()).toBe(0);

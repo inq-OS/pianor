@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'keyLight' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert';
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk';
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -111,6 +111,8 @@ const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww
 export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
+  /** The teacher's homework (ft_1_55.AC17): the helper's note, a sheet with its corner turned and a tick on it. */
+  homework: art(['wwwwww...', 'w....ww..', 'w....www.', 'w.......w', 'w.....g.w', 'w.g..gg.w', 'w.gggg..w', 'w..gg...w', 'w.......w', 'wwwwwwwww']),
   /** A medal's ribbon, drawn over a medal chip so the chip reads as the medal itself (ft_1_67 rule 5). */
   ribbon: art(['ww...ww', 'ww...ww', '.ww.ww.', '..www..']),
   handsBoth: art(['.w.ww..ww.w.', '.wwww..wwww.', '.wwww..wwww.', '..ww....ww..']),
@@ -205,8 +207,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** A song page's fold triangle (ft_1_36 rule 10): pointing right while its rows are folded away, down while they show. */
   folded: art(['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']),
   unfolded: art(['wwwwwww', '.wwwww.', '..www..', '...w...']),
-  /** Three piano keys, the middle one pressed: a key lit for the student (ft_Y_06). */
-  keyLight: art(['wwwwwww', 'w.w.w.w', 'w.w.w.w', 'w.www.w', 'w.www.w', 'w.www.w', 'wwwwwww']),
+  /** Two white piano keys with their black one, and a lightbulb beside: the key light off and on (ft_Y_06). */
+  keyLight: fromAscii(['wwkkkww..www.', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww.w...w', 'wwkkkww..www.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
+  keyLightOn: fromAscii(['wwkkkww..ggg.', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww.ggggg', 'wwkkkww..ggg.', 'wwkkkww......', 'www.www..www.', 'www.www...w..', 'www.www......', 'www.www......'], LEGEND),
   /** A box with an arrow out of its corner: this button leaves the game for a page in the browser. */
   external: art(['....www', '.....ww', 'ww..w.w', 'w..w..w', 'w.....w', 'w.....w', 'wwwwwww']),
   /** The marks of a link (a curled arrow: the piece again) and a blank (a dashed outline: not written yet) on a song page's row. */
@@ -223,6 +226,18 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** Write a part in the piece maker (slot 5 and a blank row's button): a note with a pen across its stem, unlike Name's pencil. */
   write: art(['...w....ww', '...w...ww.', '...w..ww..', '...w.ww...', '...www....', '.wwww.....', 'wwwww.....', '.www......']),
   meter: art(['www', '..w', '.ww', '..w', 'www', 'w.w', 'w.w', 'www', '..w', '..w']),
+  /** A song's chords and backing track (ft_1_81): a guitar. AX-3 provisional, TODO(painter, R2) in ft_1_81. */
+  guitar: art(['.......www', '.......ww.', '......w...', '.....w....', '.wwww.....', 'wwwww.....', 'ww..www...', 'ww..www...', 'wwwwww....', '.wwww.....']),
+  /** The backing's chords on the piano (ft_1_81): three white keys and their black ones. */
+  pianoKeys: art(['wwwwwwwwwww', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w...w.w...w', 'w...w.w...w', 'w...w.w...w', 'wwwwwwwwwww']),
+  /** Swing: two beamed eighths, the first long, the second short. */
+  swing: art(['..wwwwwwww', '..wwwwwwww', '..w......w', '..w......w', '..w......w', 'www....www', 'www....www', '..........', 'wwwwww.www', 'wwwwww.www']),
+  /** The ways a backing is played (ft_1_81), each as its bar looks: low dots are the bass, high ones the chord, left to right in time. */
+  feelHeld: art(['wwwwwwwwwwww', '............', 'wwwwwwwwwwww', '............', '............', 'wwwwwwwwwwww', '............', 'gggggggggggg', 'gggggggggggg']),
+  feelTurns: art(['....ww....ww', '....ww....ww', '............', '....ww....ww', '............', '....ww....ww', '............', 'gg....gg....', 'gg....gg....']),
+  feelBroken: art(['.........ww.', '.........ww.', '......ww....', '......ww....', '............', '...ww.......', '...ww.......', 'gg..........', 'gg..........']),
+  feelPompe: art(['w..ww.w..ww.', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'gg....gg....', 'gg....gg....']),
+  feelWalk: art(['...ww....ww.', '...ww....ww.', '............', '.........gg.', '......gggg..', '......gg....', '...gg.......', 'gggg........', 'gg..........']),
   /** Start over (practice, the score's Play again, a trainer's new round): a loop with an arrow. */
   repeat: art(REPEAT),
   /**

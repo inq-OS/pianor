@@ -1,0 +1,42 @@
+{
+  "id": "long-long-ago",
+  "title": "Long, Long Ago",
+  "titles": {
+    "et": "Ammu, ammu"
+  },
+  "composer": "Thomas Haynes Bayly",
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Tell me the tales",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Long, long ago",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Thomas Haynes Bayly, \"Long, Long Ago\" (written 1833, printed 1844), first part; public domain; loud and soft marks ours",
+  "contentVersion": 2,
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

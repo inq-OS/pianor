@@ -5,14 +5,14 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument, worldDocument } from '../save/documents';
 import { setCast } from './cast';
 import {
-  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererPiece, wandererVerdict, wanderersAiling, wanderersToday,
+  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
 } from './wanderer';
 import type { WorldState } from './worldState';
 
 const rules = DEFAULT_WANDERER_RULES;
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
-const open = ['knoll', 'port'];
+const open = [{ id: 'knoll' }, { id: 'port' }];
 
 describe('the wanderers as content', () => {
   it('content/world/wanderers.json holds the defaults, and every keepsake is an item', () => {
@@ -29,7 +29,7 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     const sent = sendWanderer(plain, id, '1998-11-18');
     expect(wanderersToday(sent, '1998-11-17', open, rules)).toEqual({});
     const today = wanderersToday(sent, '1998-11-18', open, rules);
-    expect(open).toContain(today[id]);
+    expect(open.map((s) => s.id)).toContain(today[id]);
     expect(wanderersToday(sent, '1998-11-18', open, rules)).toEqual(today);
     expect(wanderersToday(sent, '1998-11-19', open, rules)).toEqual({});
     expect(wanderersToday(sent, '1998-11-18', [], rules)).toEqual({});
@@ -57,12 +57,16 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererPiece(drawn, id, '1998-11-17', ['a'])).toBeUndefined();
   });
 
-  it('ft_1_73.AC3 may be homesick where it stands, but asks for the piece the teacher named and nothing else', () => {
+  it('ft_1_73.AC3 ft_1_73.AC8 may be homesick or seasick where it stands, but asks for the piece the teacher named and nothing else', () => {
     const id = 'traveller', day = '1998-11-18';
-    const ill = [{ id, ailments: [{ need: 'home', picture: 'far-home' }], visitor: true }];
+    const ill = [{ id, ailments: [{ need: 'home', picture: 'far-home' }, { need: 'pulse', picture: 'rough-sea' }], visitor: true }];
     const sent = sendWanderer(plain, id, day);
     expect(wanderersAiling(sent, day, [id], rules)).toEqual(ill);
     expect(wanderersAiling(sent, day, [], rules)).toEqual([]);
+    // each has its own words
+    const words = ['far-home', 'rough-sea'].map((picture) => wandererWords(rules, id, picture)!);
+    expect(new Set(words.flatMap((w) => [w.ask, w.well])).size).toBe(4);
+    expect(wandererWords(rules, id, 'grey-sky')).toBeUndefined();
     expect(wanderersAiling(sendWanderer(plain, id, day, 'twinkle'), day, [id], rules)).toEqual([]);
     expect(wanderersAiling(setCast(sent, id, { piece: 'lullaby' }), day, [id], rules)).toEqual([]);
   });

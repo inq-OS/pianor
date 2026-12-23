@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tunePieces } from '../../src/game/pieceList';
 import { chartSchema, type Chart } from '../../src/core/chart';
 import { WaitMode } from '../../src/core/judge';
 import { reachBands } from '../../src/core/layout/reachBand';
@@ -9,13 +10,13 @@ import { layoutForSettings } from '../../src/core/layout/staffSettings';
 import { gapCharts } from '../../src/core/learn/gaps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { melodyOf } from '../../src/core/phrases';
-import { firstAsked, missedIn, nextTransposeRound, outOfReach, roundKey, startedAt, transposePage, TRANSPOSE_OPEN, type ChosenRound, type TransposeTune } from '../../src/core/transpose';
+import { firstAsked, missedIn, nextTransposeRound, outOfReach, roundKey, startedAt, transposePage, TRANSPOSE_STEPS, type ChosenRound, type TransposeTune } from '../../src/core/transpose';
 import { listPieceFolders } from '../../tools/piece/folder';
 
 const tunes: TransposeTune[] = listPieceFolders('content/pieces').flatMap((id) => {
   const read = (file: string) => readFileSync(join('content/pieces', id, file), 'utf-8');
   const { chart, meta } = compilePiece({ abc: read('piece.abc'), meta: read('piece.meta.json') });
-  return chart && meta?.status === 'approved' ? [{ chart, learned: false, level: chart.level }] : [];
+  return chart && meta?.status === 'approved' && tunePieces([meta]).length > 0 ? [{ chart, learned: false, level: chart.level }] : [];
 });
 /** The staff's room on a 1920 x 1080 screen. */
 const VIEWPORT = { width: 1920, height: 850 };
@@ -59,7 +60,7 @@ function checkRound(round: ChosenRound, where: string): void {
 }
 
 describe('transposing over the shipped pieces', () => {
-  it.each(TRANSPOSE_OPEN.map((s) => [s.id, s] as const))('ft_1_72.AC5 ft_1_72.AC8 ft_1_72.AC9 step %s: a new student at any level gets rounds that lie on two lines, are played to the end by their own keys, and name every wrong key', (_id, step) => {
+  it.each(TRANSPOSE_STEPS.map((s) => [s.id, s] as const))('ft_1_72.AC5 ft_1_72.AC8 ft_1_72.AC9 step %s: a new student at any level gets rounds that lie on two lines, are played to the end by their own keys, and name every wrong key', (_id, step) => {
     for (const level of [1, 3, 6]) {
       let last: string | undefined;
       for (let i = 0; i < ROUNDS; i++) {

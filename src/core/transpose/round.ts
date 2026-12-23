@@ -15,6 +15,8 @@ import type { TransposeStep } from './steps.ts';
 /** AX-3 provisional: a round's bars, the fewest and most melody notes in them, and the fewest different keys of a tune worth moving. */
 export const ROUND_BARS = 4;
 const NOTES = { least: 6, most: 32, keys: 3 } as const;
+/** The most signs the moved line may open with, the old signature's naturals and the new one's own: more leave no room for four bars. */
+const MOST_SIGNS = 9;
 /** AX-3 provisional: how much wider than the tune the reach is where the student finds one of several starts, in semitones. */
 const REACH_SLACK = 2;
 /** The letters under five fingers. */
@@ -77,7 +79,9 @@ export function transposeRounds(chart: Chart, bars: BarSpan, step: TransposeStep
     const starts = fits.flatMap((by) => places.filter((p) => p.home.semitones === by).map((p) => ({ home: p.home, moved: withSignature(p.chart, written, step) })));
     // each key that fits the reach is a right start, so the tune must stand well at every one
     if (starts.length < fits.length) return [];
-    return [{ bars, written, moved: withSignature(chart, written, step), home, reach, asked: askedOf(chart, step, seed), starts }];
+    const line = withSignature(chart, written, step);
+    if ([line, ...starts.map((s) => s.moved)].some((c) => signsAtChange(written, c) > MOST_SIGNS)) return [];
+    return [{ bars, written, moved: line, home, reach, asked: askedOf(chart, step, seed), starts }];
   });
 }
 
@@ -85,6 +89,12 @@ export function transposeRounds(chart: Chart, bars: BarSpan, step: TransposeStep
 function shiftsWithin(line: readonly ChartNote[], reach: Reach): number[] {
   const midis = line.map((n) => n.midi), least = reach.low - Math.min(...midis), most = reach.high - Math.max(...midis);
   return Array.from({ length: Math.max(0, most - least + 1) }, (_, i) => least + i);
+}
+
+/** How many signs stand where the second line's signature replaces the first's: from flats to sharps each old one is cancelled. */
+function signsAtChange(from: Chart, to: Chart): number {
+  const [old, next] = [from, to].map((c) => c.keyMap[0]!.fifths) as [number, number];
+  return old * next < 0 ? Math.abs(old) + Math.abs(next) : Math.abs(next);
 }
 
 /** Whether the new key is one the step names. */

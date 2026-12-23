@@ -153,27 +153,29 @@ function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Ch
  */
 export function appendBarPlays(log: PracticeLog, plays: readonly BarPlay[], dayOf: (iso: string) => DayString): PracticeLog {
   const all = [...log.bars, ...plays];
-  const kept = new Set<BarPlay>();
-  const keptPerPiece = new Map<string, number>();
-  for (let i = all.length - 1; i >= 0; i--) {
-    const play = all[i]!;
-    const count = keptPerPiece.get(play.pieceId) ?? 0;
-    if (count >= MAX_BAR_PLAYS_PER_PIECE) continue;
-    keptPerPiece.set(play.pieceId, count + 1);
-    kept.add(play);
+  // only the pieces just played can be over the cap: this runs after every bar, on a log of tens of thousands
+  const over = new Map(plays.map((play) => [play.pieceId, -MAX_BAR_PLAYS_PER_PIECE]));
+  for (const { pieceId } of all) {
+    const count = over.get(pieceId);
+    if (count !== undefined) over.set(pieceId, count + 1);
   }
-  const dropped = new Set(all.filter((play) => !kept.has(play)).map((play) => play.pieceId));
+  const dropped = [...over].filter(([, count]) => count > 0).map(([piece]) => piece);
+  if (dropped.length === 0) return { ...log, bars: all };
+  const gone = new Set(all.filter(({ pieceId }) => {
+    const count = over.get(pieceId) ?? 0;
+    if (count > 0) over.set(pieceId, count - 1);
+    return count > 0;
+  }));
   const summaries: PlaySummary[] = [];
   for (const piece of dropped) {
     for (const run of barRuns(all, piece)) {
-      if (!kept.has(run.bars[0]!) && run.bars[0]!.bar === 0) summaries.push(summarize(run));
+      if (gone.has(run.bars[0]!) && run.bars[0]!.bar === 0) summaries.push(summarize(run));
     }
   }
-  const bars = all.filter((play) => kept.has(play));
-  const coldBars = keepColdBars(log, all.filter((play) => !kept.has(play)), dayOf);
+  const bars = all.filter((play) => !gone.has(play));
+  const coldBars = keepColdBars(log, [...gone], dayOf);
   const wholePlays = capSummaries([...(log.wholePlays ?? []), ...summaries]);
-  const gone = dropped.size > 0 ? droppedMs(log, all, kept, dayOf) : log.droppedMs;
-  return { bars, ...(gone ? { droppedMs: gone } : {}), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
+  return { bars, droppedMs: droppedMs(log, all, gone, dayOf), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
 }
 
 /** The newest `MAX_PLAY_SUMMARIES_PER_PIECE` summaries of each piece, in the order they were kept. */

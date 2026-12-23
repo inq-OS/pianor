@@ -24,8 +24,8 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     await waitForScene(page, 'profile');
     // it stands in one of its open scenes, drawn for the day: look in each until it is found
     let key = '';
-    for (const k of ['knoll', 'crossroads', 'plaza']) {
-      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+    for (const k of ['knoll', 'docks', 'crossroads', 'plaza']) {
+      await page.evaluate((s) => { for (const o of ['knoll', 'docks', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
       if ((await here(page, k)).ids.includes('traveller')) { key = k; break; }
@@ -118,7 +118,7 @@ test.describe('a wanderer in any scene', () => {
     const errors = await openGame(page);
     await standTravellerIn(page, 'docks');
     await expect.poll(async () => (await traveller(page, 'docks')).pressable).toBe(true);
-    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the pier at full size (1 / ART_DETAIL)
+    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size (1 / ART_DETAIL)
     expect((await traveller(page, 'docks')).scale).toBe(0.5);
     expectNoErrors(errors);
   });

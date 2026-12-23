@@ -1,0 +1,42 @@
+{
+  "id": "aunt-rhody",
+  "title": "Go Tell Aunt Rhody",
+  "titles": {
+    "et": "Ütle tädi Rhodyle"
+  },
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Go tell",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Go tell again",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-position",
+    "bass-clef",
+    "left-hand-tune"
+  ],
+  "source": "Traditional melody (United States, 19th century; after a gavotte in Rousseau, Le devin du village, 1752), public domain; set for the left hand",
+  "contentVersion": 2,
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

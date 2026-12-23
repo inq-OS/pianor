@@ -5,7 +5,7 @@
  * for a chord), the branch metric is `transitionCost` plus `sliceCost`, and the survivor path is the fingering. Linear in
  * the number of onsets. Pure.
  */
-import { FINGERS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
+import { FINGERS, REST_RELIEF, REST_TICKS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
 
 /** One onset of one hand: the keys struck together, lowest first. Times in ticks. */
 export interface FingerSlice {
@@ -19,6 +19,11 @@ export interface FingerSlice {
   preferred?: readonly (Finger | undefined)[];
   /** The key is tied from the same key in the onset before (not struck again): it keeps that finger. */
   tied?: readonly boolean[];
+  /**
+   * The author wrote a finger where the hand has time to be lifted and set down anew (a phrase begins, or the note before
+   * was long): the move into this slice costs nothing, however far or with the same finger.
+   */
+  setDown?: boolean;
 }
 
 export interface FingeringResult {
@@ -34,6 +39,12 @@ export interface FingeringResult {
 export const POSITION_BIAS = 3;
 /** Points for a tied key that changes finger (a silent substitution; the search avoids it). */
 export const TIE_CHANGE = 50;
+/**
+ * Points, on top of the move's own, for one finger on two neighbouring keys (a step apart) in a row: the hand would hop
+ * where the next finger lies ready. Without it a long stretch of `POSITION_BIAS` outweighs the hop. Eased after a rest like
+ * any other move. AX-3 provisional.
+ */
+export const SAME_FINGER_STEP = 20;
 
 /** Every way to put `k` different fingers on `k` keys in the hand's order (right: low key low finger; left: mirrored). */
 function makePlacings(hand: FingerHand, k: number): readonly (readonly Finger[])[] {
@@ -78,10 +89,15 @@ function ownCost(hand: FingerHand, slice: FingerSlice, fingers: readonly Finger[
 
 /**
  * `points` plus what the move from the slice before into a slice with these fingers costs, a tied key that changes finger
- * included. Added on in this order so the sums are the same floating-point numbers as before the own cost was hoisted.
+ * and one finger on two neighbouring keys included. Added on in this order so the sums are the same floating-point numbers as before the own cost was hoisted.
  */
 function withMoveCost(points: number, hand: FingerHand, prev: { slice: FingerSlice; fingers: readonly Finger[] }, slice: FingerSlice, fingers: readonly Finger[]): number {
+  if (slice.setDown) return points;
   points += transitionCost(hand, { pitches: prev.slice.pitches, fingers: prev.fingers }, { pitches: slice.pitches, fingers }, Math.max(0, slice.start - prev.slice.end));
+  if (fingers.length === 1 && prev.fingers.length === 1 && fingers[0] === prev.fingers[0]) {
+    const apart = Math.abs(slice.pitches[0]! - prev.slice.pitches[0]!);
+    if (apart === 1 || apart === 2) points += SAME_FINGER_STEP * (slice.start - prev.slice.end >= REST_TICKS ? REST_RELIEF : 1);
+  }
   slice.tied?.forEach((tied, i) => {
     if (!tied) return;
     const from = prev.slice.pitches.indexOf(slice.pitches[i]!);
@@ -155,6 +171,49 @@ export function bestFingering(hand: FingerHand, slices: readonly FingerSlice[]):
   });
   closeSegment();
   return { fingers, cost: steps.reduce((a, b) => a + b, 0), steps };
+}
+
+/** One slice searched anew: the cheapest cost of its unbroken run of slices, and the slice's own fingers there. */
+export interface FreedSlice {
+  cost: number;
+  fingers: Finger[];
+}
+
+/**
+ * Searches one slice at a time with other written fingers (or lifted, `setDown`), the rest of the part as it stands, without
+ * walking the part again: the cheapest way to each fingering from the start and from each to the end are worked out once,
+ * so asking about every slice is linear in the part and not a search per slice. Null where no fingering fits.
+ */
+export function freedSearch(hand: FingerHand, slices: readonly FingerSlice[]): (index: number, change: Pick<FingerSlice, 'fixed' | 'setDown'>) => FreedSlice | null {
+  const states = slices.map((slice) => statesOf(hand, slice));
+  const move = (from: number, prev: readonly Finger[], slice: FingerSlice, fingers: readonly Finger[], points: number) => withMoveCost(points, hand, { slice: slices[from]!, fingers: prev }, slice, fingers);
+  /** The cheapest way from the start to these fingers on `slice` at `index`. */
+  const reach = (index: number, slice: FingerSlice, fingers: readonly Finger[]): number => {
+    const own = ownCost(hand, slice, fingers);
+    const before = states[index - 1];
+    if (!before || before.length === 0) return own;
+    return Math.min(...before.map((prev, p) => to[index - 1]![p]! + move(index - 1, prev, slice, fingers, own)));
+  };
+  /** The cheapest way from these fingers at `index` to the end. */
+  const rest = (index: number, fingers: readonly Finger[]): number => {
+    const after = states[index + 1];
+    if (!after || after.length === 0) return 0;
+    return Math.min(...after.map((next, n) => onward[index + 1]![n]! + move(index, fingers, slices[index + 1]!, next, owns[index + 1]![n]!)));
+  };
+  const owns = slices.map((slice, i) => states[i]!.map((f) => ownCost(hand, slice, f)));
+  const to: number[][] = [];
+  slices.forEach((slice, i) => to.push(states[i]!.map((f) => reach(i, slice, f))));
+  const onward: number[][] = slices.map(() => []);
+  for (let i = slices.length - 1; i >= 0; i--) onward[i] = states[i]!.map((f) => rest(i, f));
+  return (index, change) => {
+    const slice = { ...slices[index]!, ...change };
+    let best: FreedSlice | null = null; // of equal costs the first, whatever the rounding
+    for (const fingers of statesOf(hand, slice)) {
+      const cost = reach(index, slice, fingers) + rest(index, fingers);
+      if (best === null || cost < best.cost - 1e-9) best = { cost, fingers: [...fingers] };
+    }
+    return best;
+  };
 }
 
 /** The cost of a given fingering of the same slices, step by step: null (or a wrong count) breaks the chain like a slice nothing fits. */

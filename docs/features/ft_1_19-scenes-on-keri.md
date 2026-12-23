@@ -3,7 +3,7 @@ id: "ft_1_19"
 title: "Scenes on Keri"
 scope: "Places on Keri island, each drawn as one painted picture and opened from the map of Keri, where the student meets the characters"
 effort: "large"
-status: "four scenes built (knoll, docks, crossroads, village plaza; the harbour and terrace are shelved, `shelf/README.md`); live motion, one wind, flocks and glowing motes built (AC11, AC12; not yet seen on the target laptop); the maintainer's look, students' try-out and the next places open"
+status: "four places built (knoll, docks with their hut from the sea and from inside, crossroads, village plaza; the harbour and terrace are shelved, `shelf/README.md`); live motion, one wind, flocks and glowing motes built (AC11, AC12; not yet seen on the target laptop); the maintainer's look, students' try-out and the next places open"
 completeness: 68
 depends_on: ["ft_1_18"]
 ---
@@ -13,17 +13,18 @@ The student opens the map of Keri and goes to a place; each place is one painted
 
 ## Rules
 
-1. A scene is open to every player once it is built; levels open and lock nothing ([d113](../decisions/game.md#d113)). A scene marked `closed` in `content/world/keri.json` stays closed to every player but a power user ([ft_Y_20](ft_Y_20-power-users.md); `openScenes`) until the maintainer opens it: a scene opens only once the maintainer confirms it. Open now: the knoll, the crossroads (the road fork) and the village plaza.
+1. A scene is open to every player once it is built; levels open and lock nothing ([d113](../decisions/game.md#d113)). A scene marked `closed` in `content/world/keri.json` stays closed to every player but a power user ([ft_Y_20](ft_Y_20-power-users.md); `openScenes`) until the maintainer opens it: a scene opens only once the maintainer confirms it. Open now: the knoll, the docks with the hut's two scenes, the crossroads (the road fork) and the village plaza.
 2. A character challenges the student in its scene ([d129](../decisions/game.md#d129), [ft_1_21](ft_1_21-challenges-with-characters.md)); the challenge is drawn over the picture. A character is met only after enough practice and not every day, and pressing it opens a conversation first ([d132](../decisions/game.md#d132), [ft_1_22](ft_1_22-conversations-and-phrase-book.md)).
 3. AX-0: a scene is the way to a piece, never a place to stay: one press starts a character's game, and nothing in a scene must be solved before the student may play. AX-2: a scene gives nothing of its own; a close-up's job (ft_1_38, d302) is playing, and the island's lasting change shows only what was played. AX-3: what is not yet decided is built simply and marked provisional.
 4. The room's screensaver visits the open scenes ([ft_1_17](ft_1_17-a-walk.md)).
-5. A power user ([ft_Y_20](ft_Y_20-power-users.md), [d317](../decisions/game.md#d317)) has every scene open, a closed one included (`openScenes` in `src/core/world/openScenes.ts`, `fullAccess` in `src/game/fullAccess.ts`); the map, the scenes and the island visit read it.
+5. A power user ([ft_Y_20](ft_Y_20-power-users.md), [d317](../decisions/game.md#d317)) has every scene open, a closed one included (`openScenes` in `src/core/world/openScenes.ts`, `seesAllOfKeri` in `src/game/fullAccess.ts`), but while they look at Keri as a student (ft_Y_20 rule 4a); the map, the scenes and the island visit read it.
 6. Scenes built, each one pixel-art picture per sky hour made at build time, in Keri's shared palette (`keri/keriPalette.ts`, d111):
    - **Knoll**: `knollPicture.ts`, `src/core/layout/knoll.ts`; how it is made: [scene-knoll.md](../keri/scene-knoll.md). Clouds are one stroke each, no two alike (`keri/curlCloud.ts`, d111). The right side is open to the sea. A gust runs through the grass, stems and sea in eight looks (faster in more wind), clouds drift behind the stems, smoke is one thin thread bent east (`paint/motion.ts`, `paint/smoke.ts`, `windMotion.ts`). The ground stands still (`GROUND_MOVES`; sky and sea move); sea looks and lights dissolve one into the next (`fadeWeights`); clouds glide on screen pixels. No wind-dependent white caps yet.
-   - **Docks** (closed): the jetty on the north shore behind the warden's house; `docksPicture.ts`, `src/core/layout/docks.ts`, `content/scenes/docks.json` on `src/game/adventure/AdventureScene.ts`; notes [scene-docks.md](../keri/scene-docks.md).
+   - **Docks** (open): the jetty on the north shore behind the warden's house; `docksPicture.ts`, `src/core/layout/docks.ts`, `content/scenes/docks.json` on `src/game/adventure/AdventureScene.ts`; notes [scene-docks.md](../keri/scene-docks.md).
+   - **The docks' hut** (open): two scenes `within` the docks in the world model, so the map has no button for them and the docks' characters stand in them: from the sea (`docks-hut`, `hutPicture.ts`, its live fire `hutFire.ts`) and from inside, with only the bare circles on the floor (`docks-hut-inside`, `hutInside.ts`); `src/core/layout/docksHut.ts`; notes in [scene-docks.md](../keri/scene-docks.md). Shelved until the rune puzzle is designed: the views from under the overhang and of the floor from above.
    - **Crossroads** (open): the path's Y fork by the green hut, the lighthouse at the end of its right arm; `crossroadsPicture.ts`, `src/core/layout/crossroads.ts`; notes [scene-crossroads.md](../keri/scene-crossroads.md).
    - **Village plaza** (open): the cobbled round between the houses at the lighthouse, seen over the cinema's roof; `plazaPicture.ts`, `src/core/layout/plaza.ts`; notes [scene-plaza.md](../keri/scene-plaza.md).
-7. The map paints a place for each scene (the knoll a ring of stones, the docks a jetty of boards, the crossroads a Y of pale slabs, the plaza a small cobbled round with its bed; the deck before the house is a landmark the map already draws). Tests: `src/core/layout/keriMap.test.ts`, `src/game/ui/pixel/keri/mapPicture.test.ts`, `tests/e2e/room.spec.ts`, `tools/art/pictureRules.test.ts`.
+7. The map paints a place for each scene but the ones `within` another (the knoll a ring of stones, the docks a jetty of boards, the crossroads a Y of pale slabs, the plaza a small cobbled round with its bed; the deck before the house is a landmark the map already draws). Tests: `src/core/layout/keriMap.test.ts`, `src/game/ui/pixel/keri/mapPicture.test.ts`, `tests/e2e/room.spec.ts`, `tools/art/pictureRules.test.ts`.
 
 ## Acceptance criteria
 
@@ -50,7 +51,6 @@ The agent does not invent places on Keri or what lives there. Still to come from
 - KERI-TODO: the letters A, B and D on photograph 19 (C is guessed to be the jetty on the north shore): what do they mark?
 - NEEDS-HUMAN: the look on the laptop, with the student (AC7); the screenshot baselines have no picture of the knoll yet.
 - NEEDS-HUMAN: whether the live motion (AC11, AC12) runs smoothly on the target laptop; shaders (Phaser 4 filters) stay out until it is known.
-- NEEDS-HUMAN: the maintainer opens the docks: the fisherman stands in the hut on the boulder ([scene-docks.md](../keri/scene-docks.md)).
 - TODO(painter, R3): the docks' sea swell and the map's surf still go through painted looks; light them live as the water is (AC11).
 - TODO(painter, R3): from art review 1 of the live motion, things that were there before it: the knoll's smoke passes over the tree's crown; the map at 1280 x 720 cuts the lighthouse's lit glass off the top, so the beam seems to start in the sky.
 - TODO(painter, R3): what `sceneLiving.ts` says stands still: the knoll's and the crossroads' grass and roses, the crossroads' window light. The candidates of `projects/painter/artists-notes/living-things.md` wait for the maintainer's look.

@@ -1,8 +1,8 @@
-// Covers core_22.AC19 (d374) and the gap rule's reading side (ft_0_10.AC12).
+// Covers core_22.AC19 (d374).
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import type { PracticeRecord } from '../trainer/noteBook';
-import { bothStavesAt, demandOf, furthestReading, judgeConcept, ladderRows, playerLevel, readingBranches, readingGap, riseLevel } from './index';
+import { bothStavesAt, demandOf, furthestReading, judgeConcept, ladderRows, readingBranches, riseLevel } from './index';
 import { SHIPPED_LADDERS, shippedLadders } from '../../../tests/helpers/ladders';
 
 const branches = readingBranches(SHIPPED_LADDERS);
@@ -57,17 +57,7 @@ describe('the reading ladder as branches (core_22.AC19)', () => {
   it('core_22.AC19 each branch is a row of its own, and the furthest one a passage asks for has its place on the line', () => {
     const rows = ladderRows(branches, { 'reading-c4': 4, 'reading-c5': 2 });
     expect(rows.map((r) => r.reached)).toEqual([4, 0, 0, 2, 0, 0, 0, 0]);
-    expect(playerLevel(rows)).toBe(6);
     expect(furthestReading(branches, { 'reading-c4': 4, 'reading-g4': 1 })).toMatchObject({ level: 1, place: branch('reading-c4').levels.length + branch('reading-c3').levels.length + 1 });
     expect(furthestReading(branches, {})).toBeNull();
-  });
-});
-
-describe('the gap rule on the branches (ft_0_10.AC12)', () => {
-  it('ft_0_10.AC12 a note above the student counts its own branch; a note read long ago counts every level reached after it', () => {
-    expect(readingGap(branches, { 'reading-c4': 4 }, 'note:72')).toEqual({ student: 0, demand: 1 });
-    expect(readingGap(branches, { 'reading-c4': 4 }, 'note:60')).toEqual({ student: 4, demand: 1 });
-    expect(readingGap(branches, { 'reading-c4': 10, 'reading-c3': 5, 'reading-g4': 2 }, 'note:60')).toEqual({ student: 17, demand: 1 });
-    expect(readingGap(branches, {}, 'note:20')).toBeNull();
   });
 });

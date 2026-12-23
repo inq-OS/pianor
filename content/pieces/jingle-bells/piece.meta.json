@@ -1,0 +1,58 @@
+{
+  "id": "jingle-bells",
+  "title": "Jingle Bells",
+  "titles": {
+    "et": "Aisakell"
+  },
+  "composer": "James Pierpont",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Jingle bells",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Oh what fun",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Jingle softly",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-position",
+    "eighths",
+    "dotted-quarter",
+    "loud-and-soft"
+  ],
+  "source": "James Pierpont, \"One Horse Open Sleigh\" (1857); the chorus in its later common form (arranger unknown, known by 1898), public domain; the key and the loud and soft marks are ours",
+  "contentVersion": 2,
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

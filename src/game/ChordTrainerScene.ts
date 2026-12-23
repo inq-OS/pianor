@@ -1,20 +1,19 @@
 import chordsJson from '../../content/trainer/chords.json';
-import { CHORD_LIVES, ChordRound, chordLabel, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { CHORD_LIVES, ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { dayString } from '../io/teacher/teacherDesk';
-import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { roundResultLine } from '../core/trainer/trainerResult';
 import { displayText } from '../core/text/language';
 import { noteLabel, type NoteNaming } from '../core/text/noteName';
 import { notInMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
-import { rankBadge } from './ui/pixel/rankArt';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C, PALETTE } from './ui/pixel/palette';
 import { motionAllowed } from './motion';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { openOverlay, startScene } from './scenes';
@@ -52,6 +51,13 @@ const dayOf = (iso: string): string => dayString(new Date(iso));
 /** How wide the drill's count at the top centre is (art pixels): the auto-player's hand stands right of it. */
 const DRILL_MARK_WIDTH = 30;
 
+export interface ChordTrainerData {
+  /** The step to open at, by its place in the content (core_26 rule 11); the one last played when left out. */
+  readonly step?: number;
+  /** The chords to ask every other time on that step, by their items. */
+  readonly wanted?: readonly string[];
+}
+
 /**
  * Chord from its name (ft_1_29 slice B): the name stands large, and the student plays the chord, any inversion, any octave,
  * all its notes held together. A key outside the chord costs one of three lives and is named; every right chord's XP is saved
@@ -64,6 +70,9 @@ export class ChordTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private stepIndex = 0;
+  /** The chords the piece in hand asks (core_26 rule 11), on the step the trainer was opened at. */
+  private wanted: readonly string[] = [];
+  private wantedOn = 0;
   private round!: ChordRound;
   private roundCount = 0;
   protected override autoPlayHere = true;
@@ -82,7 +91,7 @@ export class ChordTrainerScene extends PixelScene {
   private barStartedAt: number | null = null;
   private overAtMs: number | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
-  private level: number | null = null;
+  private level: readonly MarkPart[] | null = null;
   private unsubscribe: (() => void) | null = null;
   private staff: StaffView | null = null;
   /** The chords asked and how they were played, for the player's practice record (ft_1_51 rule 1). */
@@ -96,7 +105,14 @@ export class ChordTrainerScene extends PixelScene {
     super('chordTrainer');
   }
 
+  init(data?: ChordTrainerData): void {
+    if (data?.step !== undefined) this.stepIndex = data.step;
+    this.wanted = data?.wanted ?? [];
+    this.wantedOn = this.stepIndex;
+  }
+
   override create(): void {
+    this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord');
     this.events.once('shutdown', () => {
@@ -142,6 +158,7 @@ export class ChordTrainerScene extends PixelScene {
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
       this.topCentreTaken = DRILL_MARK_WIDTH;
     }
+    this.drawPot(left === null ? chordWorth(content, this.stepIndex) : null);
     this.notInShown = null;
     if (this.wrong === null && state.solved > 0) this.markLine(width / 2, WORDS_Y, [TOOL_ICONS.triad, String(state.solved)]);
     const pair = this.round.pair();
@@ -164,7 +181,7 @@ export class ChordTrainerScene extends PixelScene {
     if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);
     // a new level: its rank shield and number (d312)
-    if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+    if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, this.level, C.gold);
   }
 
   /**
@@ -251,9 +268,10 @@ export class ChordTrainerScene extends PixelScene {
     this.evidence?.keep();
     void this.keepChords();
     this.keeper.session.nextItem();
-    // a right chord is paid by its notes and how new the chord is (a pair's quick change also), and saved at once (ft_0_10 reward signals)
+    // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
-    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, this.runPay()) : new ChordRound(content, index, seed, this.runPay());
+    const pay = this.exercisePay(() => this.chords.waited(performance.now()));
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : []);
     this.chords.show(itemOfChord(content, this.round.target()), performance.now());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
     const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
@@ -264,7 +282,7 @@ export class ChordTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
-      const levelBefore = contextOf(this).profiles.progress.level.level;
+      const before = contextOf(this).profiles.progress;
       const xpBefore = this.round.state().xp;
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
@@ -289,7 +307,7 @@ export class ChordTrainerScene extends PixelScene {
         } else this.chords.show(itemOfChord(content, this.round.target()), performance.now());
         this.keeper.session.right(this.round.state().xp - xpBefore);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
-        this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
+        this.level = this.risen(before) ?? this.level;
       } else {
         return;
       }

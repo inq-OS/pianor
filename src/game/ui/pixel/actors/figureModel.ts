@@ -10,13 +10,15 @@
  * Pure TypeScript (no Phaser, no DOM). The numbers were set by eye in review (passes in projects/painter/notes/
  * characters.md); change one and look at the sheet: `npm run art:render -- figures`.
  */
+import { isSmall, nearTone } from './nearFigure';
+
 /** A point in fine pixels: x toward where the figure faces, y up, the feet on y = 0. */
 export type P = [number, number];
 /** deep (the shaded edge), dark, mid, light, high */
 export type Ramp = readonly [number, number, number, number, number];
 
 type Clip = (x: number, y: number) => boolean;
-interface Base {
+export interface Base {
   z: number;
   mat: Mat;
   clip?: Clip;
@@ -26,14 +28,16 @@ interface Base {
   shift?: number;
   /** may show the highest tone */
   gloss?: boolean;
+  /** its `band` as it is, with no shaded edge: a thing too thin or small to be shaded */
+  flat?: boolean;
   /** no contact shadow cast onto this shape */
   flatContact?: boolean;
 }
-type Shape =
+export type Shape =
   | (Base & { kind: 'cap'; a: P; b: P; r1: number; r2: number })
   | (Base & { kind: 'ell'; c: P; rx: number; ry: number })
   | (Base & { kind: 'poly'; pts: P[] });
-type Mat = 'skin' | 'hair' | 'top' | 'bottom' | 'feet' | 'accent' | 'held' | 'trim' | 'legwear';
+export type Mat = 'skin' | 'hair' | 'top' | 'bottom' | 'feet' | 'accent' | 'held' | 'trim' | 'legwear' | 'pale';
 
 export interface Body {
   head: number;
@@ -70,7 +74,7 @@ export interface Look {
   bottom: 'trousers' | 'skirt' | 'longskirt';
   feet: 'boots' | 'shoes';
   neckwear: 'none' | 'scarf';
-  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone';
+  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone' | 'fish';
   /** girth: 0.85 thin to 1.3 stout */
   build?: number;
   /** height: 0.9 short to 1.08 tall (legs and torso) */
@@ -114,13 +118,21 @@ export interface Pose {
   sway?: number;
   /** hands clasped in front (listening) */
   clasp?: boolean;
+  /** sitting: how high the hip's middle is above the feet's row (y = 0), instead of the legs' length */
+  seat?: number;
+  /** what the seated hands do with a rod or a stick: how far below y = 0 the float hangs (the water under a ledge) */
+  line?: number;
+  /** more room in the frame, in fine pixels: to the right (what is held out) and below the anchor (legs over a ledge) */
+  room?: { readonly right?: number; readonly below?: number };
 }
 
-const INK = 0x1a100c;
-const MOUTH = 0x4a1612;
-const LIPS = 0xa83a34;
+/** A fishing line keeps its colour whoever holds the rod. */
+const PALE: Ramp = [0x2a2838, 0x5a6480, 0x98a4b0, 0xc8d0cc, 0xf4f0e0];
+export const INK = 0x1a100c;
+export const MOUTH = 0x4a1612;
+export const LIPS = 0xa83a34;
 /** A child's rosy cheek: one pixel under and behind the eye. */
-const CHEEK = 0xe0806a;
+export const CHEEK = 0xe0806a;
 
 function inPoly(x: number, y: number, pts: P[]): boolean {
   let inside = false;
@@ -172,7 +184,7 @@ function hash(x: number, y: number): number {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-function ik(S: P, T: P, l1: number, l2: number, bend: number): { e: P; w: P } {
+export function ik(S: P, T: P, l1: number, l2: number, bend: number): { e: P; w: P } {
   const dx = T[0] - S[0];
   const dy = T[1] - S[1];
   const d = Math.max(0.5, Math.min(Math.hypot(dx, dy), l1 + l2 - 0.05));
@@ -182,7 +194,7 @@ function ik(S: P, T: P, l1: number, l2: number, bend: number): { e: P; w: P } {
   const t2 = Math.atan2(T[1] - e[1], T[0] - e[0]);
   return { e, w: [e[0] + l2 * Math.cos(t2), e[1] + l2 * Math.sin(t2)] };
 }
-const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 export interface Figure {
   w: number;
@@ -192,9 +204,9 @@ export interface Figure {
   oy: number;
 }
 
-type Put = (px: number, py: number, c: number, a?: number) => void;
+export type Put = (px: number, py: number, c: number, a?: number) => void;
 
-function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
+export function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   const b = k.build ?? 1;
   const tall = k.tall ?? 1;
   const B: Body = { ...B0, leg: B0.leg * tall, torso: B0.torso * (0.5 + tall * 0.5) };
@@ -203,18 +215,19 @@ function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   // the frame grows with the body's size (`StandingPlace.scale`), on whole grid blocks, with a margin for the held
   // things, which keep their size; 72 x 104 at size 1
   const size = B0.head / BODY_A.head;
-  const W = Math.ceil((56 * size + 16) / g) * g;
-  const H = Math.ceil((96 * size + 8) / g) * g;
+  const below = Math.ceil((pose.room?.below ?? 0) / g) * g;
+  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : 0)) / g) * g;
+  const H = Math.ceil((96 * size + 8) / g) * g + below;
   const ox = Math.round(26 * size + 8);
-  const oy = H - 3;
-  const w = W / g;
-  const h = H / g;
+  const oy = H - 3 - below;
+  const w = Math.round(W / g);
+  const h = Math.round(H / g);
   const shapes: Shape[] = [];
   const add = (s: Shape): void => void shapes.push(s);
 
   const bob = pose.bob ?? 0;
   const lean = (pose.lean ?? 0.6) + stoop * 2.5;
-  const hipY = B.foot + B.leg + bob;
+  const hipY = (pose.seat ?? B.foot + B.leg) + bob;
   const shY = hipY + B.torso;
   const sx = (y: number) => lean * Math.max(0, (y - hipY) / B.torso); // the torso's lean at height y
   const sh = (B.shoulder * b) / 2;
@@ -241,14 +254,16 @@ function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
 
   return { B, k, pose, g, b, stoop, lean, hipY, shY, sx, sh, hp, waistY, neckTop, hr, hw, head, skirt, legMat, T, coat, topMat, playing, sway, mouth, sxN, sxB, sxU, sxBell, add, shapes, w, h, ox, oy };
 }
-type Rig = ReturnType<typeof rigOf>;
+export type Rig = ReturnType<typeof rigOf>;
 
 function legShapes(r: Rig): void {
   const { B, k, pose, b, hipY, legMat, add } = r;
   // --- legs (IK, knees forward), with boots or shoes
+  // seated, the thighs lie before the belly and the coat's hem
+  const lap = pose.seat === undefined ? 0 : 3.7;
   const legs = [
-    { key: 'far', hipAt: [-2.3 * b, hipY] as P, foot: pose.farFoot ?? ([-4.6 * b, 0] as P), toe: pose.farToe ?? 0, z: 1, shift: -1 },
-    { key: 'near', hipAt: [2.4 * b, hipY] as P, foot: pose.nearFoot ?? ([5.4 * b, 0] as P), toe: pose.nearToe ?? 0, z: 3, shift: 0 },
+    { key: 'far', hipAt: [-2.3 * b, hipY] as P, foot: pose.farFoot ?? ([-4.6 * b, 0] as P), toe: pose.farToe ?? 0, z: 1 + lap, shift: -1 },
+    { key: 'near', hipAt: [2.4 * b, hipY] as P, foot: pose.nearFoot ?? ([5.4 * b, 0] as P), toe: pose.nearToe ?? 0, z: 3 + lap, shift: 0 },
   ];
   for (const l of legs) {
     const ankle: P = [l.foot[0], B.foot + 0.5 + l.foot[1]];
@@ -292,6 +307,12 @@ function bodyShapes(r: Rig): void {
   }
   if (!skirt) {
     add({ kind: 'poly', z: 4.1, mat: 'bottom', pts: [T(-hp * 1.04, hipY + 2.5), T(hp * 1.04, hipY + 2.5), T(hp * 1.08, hipY - 3), T(-hp * 1.08, hipY - 3)] });
+  } else if (r.pose.seat !== undefined) {
+    // seated, the skirt lies over the thighs and falls from the knees
+    const knee = Math.max(r.pose.nearFoot?.[0] ?? 0, hp + 6);
+    const fall = hipY - B.leg * (k.bottom === 'skirt' ? 0.2 : 0.34);
+    add({ kind: 'poly', z: 6.9, mat: 'bottom', pts: [T(-hp * 1.05, hipY + 3), T(hp, hipY + 3), [knee + 1, hipY + 4.4], [knee + 3.6, hipY + 1], [knee + 2.6, fall], [knee - 9, fall - 0.6], [knee - 8, hipY - 4.4], [-hp - 2, hipY - 4.4]] });
+    for (const f of [-2, 1]) add({ kind: 'cap', z: 6.95, mat: 'bottom', band: 1, a: [knee + f - 1, hipY - 1], b: [knee + f - 1.6, fall + 1], r1: 0.4, r2: 0.6 });
   } else {
     const hem = k.bottom === 'skirt' ? B.foot + B.leg * 0.4 : B.foot + 5;
     add({ kind: 'poly', z: 4.1, mat: 'bottom', pts: [T(-hp * 1.05, hipY + 3), T(hp * 1.05, hipY + 3), [hp + 4.5, hem + 1], [hp + 3, hem - 0.5], [-hp - 2.5, hem - 0.5], [-hp - 3.2, hem + 1]] });
@@ -314,7 +335,12 @@ function topShapes(r: Rig): void {
     add({ kind: 'cap', z: 4.36, mat: 'top', band: 3, a: T(sh * 0.62, shY - 1.2), b: T(hp * 0.95, hipY - 4), r1: 0.5, r2: 0.5 });
     for (let i = 0; i < 3; i++) add({ kind: 'ell', z: 4.4, mat: 'held', gloss: true, c: T(hp * 0.25, shY - 5 - i * 5), rx: 0.6, ry: 0.6 });
   }
-  if (coat) {
+  if (coat && r.pose.seat !== undefined) {
+    // seated, the coat's tails lie spread behind, the lining along the open front
+    add({ kind: 'poly', z: 4.3, mat: 'top', pts: [T(-hp - 0.8, hipY + 3), T(hp + 1, hipY + 3), [hp + 2, hipY - 2], [hp - 2, hipY - 4.4], [-hp - 6, hipY - 4.4], [-hp - 4.4, hipY - 1.6]] });
+    add({ kind: 'poly', z: 4.35, mat: 'accent', pts: [T(sh * 0.22, shY - 0.2), T(sh * 0.55, shY - 0.5), T(hp * 0.78, waistY - 4), T(hp * 0.85, hipY), T(hp * 0.45, hipY), T(hp * 0.32, waistY - 3)] });
+    add({ kind: 'cap', z: 4.37, mat: 'top', band: 3, a: T(sh * 0.58, shY - 0.6), b: T(hp * 0.92, waistY - 4), r1: 0.6, r2: 0.6 });
+  } else if (coat) {
     const hem = k.top === 'longcoat' ? B.foot + B.leg * 0.25 : B.foot + B.leg * 0.48;
     add({ kind: 'poly', z: 4.3, mat: 'top', pts: [T(-hp - 0.8, hipY + 3), T(hp + 1, hipY + 3), [hp + 5.5, hem + 1.5], [hp + 3.5, hem], [-hp - 1, hem - 0.6], [-hp - 4, hem + 1]] });
     // the open front: the lining in the accent, the lit edge of the lapel, buttons
@@ -328,12 +354,12 @@ function topShapes(r: Rig): void {
 }
 
 /** How far a child's eye, nose and mouth sit below a grown-up's, in head radii. */
-const CHILD_FACE_LOW = 0.2;
+export const CHILD_FACE_LOW = 0.2;
 /** A child's snub nose: short, one block past the face so the head shows which way it looks. */
 const CHILD_NOSE = { len: 1.1, drop: 1.9, tip: 1.3 };
 
 function headShapes(r: Rig): P {
-  const { k, g, b, shY, neckTop, hr, hw, head, add } = r;
+  const { k, b, shY, neckTop, hr, hw, head, add } = r;
   // --- neck, head, face shapes
   add({ kind: 'cap', z: 5, mat: 'skin', a: [neckTop[0] - 0.6, shY - 1], b: [neckTop[0] - 0.2, neckTop[1] + 1.5], r1: 2.0 * Math.min(b, 1.2), r2: 1.8 });
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c: head, rx: hw, ry: hr });
@@ -348,9 +374,9 @@ function headShapes(r: Rig): P {
     hook: { len: 3.0, drop: 4.6, tip: 1.0 },
     bulb: { len: 2.4, drop: 4.0, tip: 1.9 },
   }[k.nose];
-  // on MI2's grid the nose is drawn bigger, as the 1991 game's are, or it melts into the cheek
-  const nz = g > 1 ? 1.5 : 1;
-  const tip: P = [nb[0] + nose.len * nz + (nz - 1) * 1.2, nb[1] - nose.drop * (g > 1 ? 1.15 : 1)];
+  // the nose is drawn bigger, as the 1991 game's are, or it melts into the cheek; alike at every size
+  const nz = 1.5;
+  const tip: P = [nb[0] + nose.len * nz + (nz - 1) * 1.2, nb[1] - nose.drop * 1.15];
   add({ kind: 'poly', z: 6.5, mat: 'skin', gloss: true, pts: [[nb[0] - 1.6, nb[1] + 0.5], [nb[0] + 0.2, nb[1] + 0.5], [tip[0] + (k.nose === 'hook' ? 0.6 : 0), tip[1] + 0.8], [tip[0] - 0.2, tip[1] - 0.6], [nb[0] - 1.6, tip[1] - 0.8]] });
   add({ kind: 'ell', z: 6.55, mat: 'skin', gloss: true, c: [tip[0] - 0.5, tip[1] - 0.1], rx: nose.tip * nz, ry: nose.tip * 0.9 * nz });
 
@@ -358,7 +384,7 @@ function headShapes(r: Rig): P {
 }
 
 function hairShapes(r: Rig, tip: P): void {
-  const { k, shY, hr, hw, head, add } = r;
+  const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
   const faceFree: Clip = (x, y) => y > head[1] + hr * 0.42 - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
@@ -377,8 +403,11 @@ function hairShapes(r: Rig, tip: P): void {
     for (const [dx, dy, r] of [[-0.9, 0.5, 0.42], [-0.4, 0.95, 0.42], [0.25, 0.95, 0.4], [-1.0, -0.1, 0.38], [0.6, 0.65, 0.34]] as const)
       add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
   }
-  if (k.hair === 'bald')
+  if (k.hair === 'bald') {
+    // the fringe hangs down the nape to the collar, as it does seen from behind
+    add({ kind: 'poly', z: 5.5, mat: 'hair', gloss: true, pts: [[head[0] - hw * 1.12, head[1]], [head[0] - hw * 0.3, head[1] - hr * 0.2], [neckTop[0] - 0.6, shY + 0.6], [neckTop[0] - 3, shY - 1.2], [head[0] - hw * 1.08, shY + 0.8]] });
     add({ kind: 'ell', z: 6.8, mat: 'hair', c: [head[0] - hw * 0.4, head[1] - hr * 0.02], rx: hw * 0.78, ry: hr * 0.48, clip: (x, y) => x < head[0] - hw * 0.12 && y < head[1] + hr * 0.3 });
+  }
   if (k.beard === 'full')
   {
     add({ kind: 'ell', z: 6.6, mat: 'hair', gloss: true, c: [head[0] + hw * 0.12, head[1] - hr * 0.78], rx: hw * 0.72, ry: hr * 0.52, clip: (x, y) => y < head[1] - hr * 0.42 && x > head[0] - hw * 0.5 && x < head[0] + hw * 0.78 });
@@ -449,8 +478,15 @@ function armShapes(r: Rig): P {
   } else if (k.held === 'lantern' && !pose.near?.at) {
     near = ik(shN, [sh + 5, hipY + 3], ua, fa, -1);
   } else if (k.held === 'rod' && !pose.near?.at) {
-    // the rod gripped before the belly, its butt down by the hip
+    // the rod gripped before the belly, its butt down by the hip; seated, in both hands over the knees
+    if (pose.seat !== undefined) far = ik(shF, [sh - 3, hipY + 6], ua, fa, -1);
+    if (pose.seat !== undefined) farHandZ = 9.5;
     near = ik(shN, [sh + 6, hipY + 6], ua, fa, -1);
+  } else if (k.held === 'fish' && !pose.near?.at) {
+    // a stick held out over the fire, the other hand on the knee
+    near = ik(shN, [sh + 6, hipY + 9 + (pose.sway ?? 0)], ua, fa, -1);
+    if (pose.seat !== undefined) far = ik(shF, [sh - 1, hipY + 4], ua, fa, -1);
+    if (pose.seat !== undefined) farHandZ = 8.5;
   } else if ((k.held === 'reel' || k.held === 'cone') && !pose.near?.at) {
     // shown in front of the chest, as a visitor at a door shows what it brings (ft_Y_17)
     near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
@@ -501,13 +537,25 @@ function heldShapes(r: Rig, handN: P): void {
   if (k.held === 'rod') {
     // a long fishing rod in the near hand, its butt by the hip, its tip high and out before him; the line hangs from the
     // tip with a red float on it. The tip keeps inside the frame's margin (`W`, `H`)
-    const butt: P = [handN[0] - 2.5, handN[1] - 9];
-    const tip: P = [r.w * r.g - r.ox - 3, r.oy - 5];
+    // seated he holds it low and far out, over the water
+    const seated = r.pose.seat !== undefined;
+    const butt: P = seated ? [handN[0] - 9, handN[1] - 4] : [handN[0] - 2.5, handN[1] - 9];
+    const tip: P = [r.w * r.g - r.ox - 3, seated ? handN[1] + 21 : r.oy - 5];
     add({ kind: 'cap', z: 9.4, mat: 'held', a: butt, b: handN, r1: 1.2, r2: 1.0 });
     add({ kind: 'cap', z: 9.4, mat: 'held', gloss: true, a: handN, b: tip, r1: 1.3, r2: 1.05 });
-    const float: P = [tip[0], tip[1] - 16];
-    add({ kind: 'cap', z: 9.3, mat: 'held', band: 4, a: tip, b: float, r1: 0.9, r2: 0.9 });
-    add({ kind: 'ell', z: 9.35, mat: 'trim', c: float, rx: 1.6, ry: 2.0 });
+    const float: P = [tip[0], r.pose.line === undefined ? tip[1] - 16 : 1 - r.pose.line];
+    if (seated) {
+      // the line falls in a slack bow
+      const bow: P = [tip[0] - 2.6, float[1] + (tip[1] - float[1]) * 0.45];
+      add({ kind: 'cap', z: 9.3, mat: 'pale', band: 3, a: tip, b: bow, r1: 1.1, r2: 1.1, flat: true });
+      add({ kind: 'cap', z: 9.3, mat: 'pale', band: 3, a: bow, b: float, r1: 1.1, r2: 1.1, flat: true });
+    } else add({ kind: 'cap', z: 9.3, mat: 'held', band: 4, a: tip, b: float, r1: 0.9, r2: 0.9 });
+    add({ kind: 'ell', z: 9.35, mat: 'trim', c: float, rx: seated ? 2.1 : 1.6, ry: 2.0 });
+  }
+  if (k.held === 'fish') {
+    // the peeled stick the fish is grilled on; the fish itself is set by hand (`fishOnStick`)
+    const c = fishAt(handN);
+    add({ kind: 'cap', z: 9.3, mat: 'held', gloss: true, a: [handN[0] - 6, handN[1] - 1.5], b: [c[0] + 15, c[1] + 1], r1: 1.2, r2: 0.9 });
   }
   if (k.held === 'reel') {
     // a film reel held by its rim: a metal disc with six windows round the hub, film hanging from it
@@ -552,6 +600,7 @@ function heldShapes(r: Rig, handN: P): void {
  */
 function bandAt(shapes: readonly Shape[], i: number, v: number, [right, down, left, up]: readonly number[]): number {
   const s = shapes[i]!;
+  if (s.flat) return s.band ?? 2;
   let band = s.band ?? (v > 0.86 ? (s.gloss ? 4 : 3) : v > 0.58 ? 3 : v > 0.2 ? 2 : v > -0.22 ? 1 : 0);
   if (s.band === undefined) band += s.shift ?? 0;
   const outD = down! < 0;
@@ -579,10 +628,10 @@ function childHairShade(hair: Ramp): number {
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }
 
-function paint(r: Rig): { rgba: Uint8Array; put: Put } {
+export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
   const { k, g, shapes, w, h, ox, oy, hipY } = r;
   // --- cast to pixels
-  const ramps: Record<Mat, Ramp> = { ...k.ramps, legwear: k.ramps.feet };
+  const ramps: Record<Mat, Ramp> = { ...k.ramps, legwear: k.ramps.feet, pale: PALE };
   shapes.sort((s1, s2) => s2.z - s1.z);
   const idx = new Int16Array(w * h).fill(-1);
   const val = new Float32Array(w * h);
@@ -614,7 +663,10 @@ function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       if (i < 0) continue;
       const s = shapes[i]!;
       const v = val[py * w + px]!;
-      const band = bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
+      const over = (j: number): boolean => j >= 0 && j !== i && shapes[j]!.z > s.z;
+      const band = g < LIFE_GRID && !s.flat && s.band === undefined && !isSmall(s)
+        ? nearTone(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, v, over(at(px, py - 1)) || over(at(px - 1, py)))
+        : bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
       // a child's skin is never the deepest tone: on a small face it reads as stubble (art review, d154)
       const tone = Math.max(k.child && s.mat === 'skin' ? 1 : 0, Math.min(4, band));
       // a dark hair ramp's two shade tones are near black: on a child figure's big round head they make a black slab, so a
@@ -625,6 +677,20 @@ function paint(r: Rig): { rgba: Uint8Array; put: Put } {
     }
 
   return { rgba, put };
+}
+
+/** The grid of a figure at life size and smaller (MI2's); one larger than life is cast finer. */
+export const LIFE_GRID = 2;
+
+/**
+ * What is set by hand, block by block (an eye, a mouth, a fish), is set on the life-size grid at every size: on a figure cast
+ * finer, `put` fills all the pixels of its block, so an eye stays as large in the face.
+ */
+export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
+  const { g } = r;
+  if (g >= LIFE_GRID) return { r, put };
+  const first = (block: number): number => Math.ceil((block * LIFE_GRID) / g - 0.5);
+  return { r: { ...r, g: LIFE_GRID }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
 }
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
@@ -649,7 +715,21 @@ function face(r: Rig, put: Put, tip: P): void {
   }
 }
 
-function fade(r: Rig, rgba: Uint8Array): void {
+/** The room a fish held out needs in the frame, in fine pixels: like every held thing it keeps its size on a small body. */
+const FISH_ROOM = 34;
+/** The middle of the fish on the stick a hand holds, seen from the side; from the front and behind it is not drawn. */
+const fishAt = (hand: P): P => [hand[0] + 23, hand[1] + 4];
+/** A herring, block by block, its mouth to the fire: a digit is a tone of `GRILLED`. */
+const GRILLED: Ramp = [0x2e1a12, 0x8a4c1c, 0xd8942c, 0xf6cc74, 0xfde8b0];
+const HERRING = ['1....1111..', '11.1111111.', '.1122222202', '11.333333..', '1....333...'];
+
+function fishOnStick(r: Rig, put: Put, hand: P): void {
+  const [x, y] = fishAt(hand);
+  const px = Math.floor((x + r.ox) / r.g) - 5, py = Math.floor((r.oy - y) / r.g) - 2;
+  HERRING.forEach((row, dy) => [...row].forEach((c, dx) => { if (c !== '.') put(px + dx, py + dy, GRILLED[Number(c)]!); }));
+}
+
+export function fade(r: Rig, rgba: Uint8Array): void {
   const { B, g, w, h, oy } = r;
   {
     const kneeY = B.foot + B.leg * 0.5;
@@ -677,7 +757,9 @@ export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   const handN = armShapes(r);
   heldShapes(r, handN);
   const { rgba, put } = paint(r);
-  face(r, put, tip);
+  const hand = byHand(r, put);
+  face(hand.r, hand.put, tip);
+  if (k.held === 'fish') fishOnStick(hand.r, hand.put, handN);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }

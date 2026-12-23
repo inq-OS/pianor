@@ -20,15 +20,20 @@ permissions:
 
 jobs:
   # The browser tests (Playwright, Chromium), screenshot tests included: every run compares the one baseline per screen (d289).
-  # A pull request with the `ci:e2e` label runs the areas its changes touch plus the smoke tests (on adding the label and
-  # on each later push); the nightly and manual runs run every area (docs/testing.md section 10).
+  # A pull request with the `ci:e2e` label runs the areas its changes touch plus the smoke tests (once the
+  # quick checks passed, on each push); the nightly and manual runs run every area (docs/testing.md section 10).
   # Split in ten shards on ten runners (Playwright `--shard`), each with one browser (playwright.config.ts): two browsers on a
-  # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes about 11 minutes. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
+  # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes as long as its slowest shard, 40 to 45 minutes with 980 tests. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
   e2e:
     name: e2e (${{ matrix.shard }}/10)
     if: inputs.e2e
+    # A newer run of the same pull request replaces this one, also when a label started one and a push the other; every full
+    # run stands alone (the nightly and a manual one).
+    concurrency:
+      group: browser-e2e-${{ matrix.shard }}-${{ inputs.full && github.run_id || github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90 # the slowest shard of a full run takes 40 to 45 minutes on a slow runner; a hung test has its own limit
     strategy:
       fail-fast: false # a failure in one shard still lets the others finish, so the report lists every failure
       matrix:
@@ -124,6 +129,9 @@ jobs:
   visual:
     name: visual
     if: inputs.visual
+    concurrency:
+      group: browser-visual-${{ inputs.full && github.run_id || github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

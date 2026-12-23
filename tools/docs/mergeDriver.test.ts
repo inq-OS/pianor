@@ -34,6 +34,11 @@ describe('the merge driver of generated docs blocks', () => {
     expect(result.conflicts).toBe(true);
     expect(result.text).toContain('<<<<<<<');
   });
+
+  it('reports a conflict when git could not merge at all, so no side is lost', () => {
+    const failed = (_b: string, ours: string): { text: string; conflicts: boolean } => ({ text: ours, conflicts: true });
+    expect(mergeGenerated('a\n', 'b\n', 'c\n', failed).conflicts).toBe(true);
+  });
 });
 
 /** The real three-way merge of git, as the command-line driver uses it. */
@@ -44,7 +49,7 @@ function gitMergeFile(base: string, ours: string, theirs: string): { text: strin
   writeFileSync(a, ours);
   writeFileSync(b, theirs);
   try {
-    execFileSync('git', ['merge-file', a, o, b], { stdio: 'ignore' });
+    execFileSync('git', ['merge-file', '--diff3', a, o, b], { stdio: 'ignore' });
     return { text: readFileSync(a, 'utf8'), conflicts: false };
   } catch {
     return { text: readFileSync(a, 'utf8'), conflicts: true };

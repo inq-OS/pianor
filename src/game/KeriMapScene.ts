@@ -1,13 +1,21 @@
 import keriJson from '../../content/world/keri.json';
 import { openScenes } from '../core/world/openScenes';
-import { fullAccess } from './fullAccess';
+import { seesAllOfKeri } from './fullAccess';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { ART_DETAIL } from '../core/layout/frame';
 import { keriMapPlan, keriMapView } from '../core/layout/keriMap';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { t } from '../core/text/strings';
-import { loadWorld, type World } from '../core/world/world';
+import { loadWorld, type World, type WorldPoint } from '../core/world/world';
+import { wayLength } from '../core/world/ways';
+import { feetOnMap, mapWay } from '../core/layout/mapWalk';
+import { walkMs } from '../core/island/walks';
+import { dayString } from '../io/teacher/teacherDesk';
+import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
+import type { Out } from '../core/island/outings';
+import { outOnMap, walksHere } from './visit/castHere';
+import { mapWalkerFrames } from './ui/pixel/actors/mapWalker';
 import { contextOf } from './context';
 import type { WorldState } from '../core/island/worldState';
 import { openOverlay, startScene } from './scenes';
@@ -60,6 +68,10 @@ const BEAM_STEP_MS = 33;
  */
 const CLOUDS = [{ start: 0.08, row: 12, near: 0.7 }, { start: 0.7, row: 244, near: 0.35 }, { start: 0.55, row: 2, near: 1 }] as const;
 const WAY = 1;
+/** How long a walker shows each of its two looks. */
+const STEP_MS = 220;
+/** The views a walker is drawn in, as `feetOnMap` names them. */
+const SEEN = ['side', 'toward', 'away'] as const;
 
 /** The part of `source` inside `box` (the source's own pixels), as a picture of the box's size. */
 function cut(source: Bitmap, box: Rect): Bitmap {
@@ -77,6 +89,10 @@ export class KeriMapScene extends PixelScene {
   protected override keyboardNavigation = true;
   protected override focusLayout: FocusLayout = FOCUS_LAYOUT.picture;
   protected override pianoSign = true;
+  protected override onAsStudent = (turn: () => void): void => {
+    turn();
+    this.redraw();
+  };
   private look: SceneLook | null = null;
   /** The intro's tour of the map is still to run on this visit (`MapData.intro`). */
   private introDue = false;
@@ -120,14 +136,66 @@ export class KeriMapScene extends PixelScene {
     this.look = null;
     this.kept = null;
     const context = contextOf(this);
-    void context.profiles.worldOf(context.profiles.profile.id).then((world) => {
+    this.walks = [];
+    this.walkLayer = null;
+    const { profiles } = context, player = profiles.profile.id, visit = ++this.mapVisit, last = outOnMap();
+    void profiles.worldOf(player).then((world) => {
+      if (visit !== this.mapVisit) return;
       this.kept = world;
+      if (world) void this.readWalks(player, world, last, visit);
     });
     super.create();
   }
 
   /** The world read for the backpack; null until it is read. */
   private kept: WorldState | null = null;
+
+  /** Counts the visits, so a read that ends after the map was left changes nothing. */
+  private mapVisit = 0;
+  /** Who walks over the map on this visit, each way and the time it takes (ft_1_24.AC5). */
+  private walks: { readonly who: string; readonly features: Readonly<Record<string, string>>; readonly way: readonly WorldPoint[]; readonly ms: number }[] = [];
+  /** When the walks began (the scene's clock); null before the first is shown. */
+  private walkingSince: number | null = null;
+  /** Where the walkers are drawn, under the clouds, and the picture's corner in it. */
+  private walkLayer: { readonly under: Phaser.GameObjects.Container; readonly x: number; readonly y: number } | null = null;
+
+  /** Those who moved since the student last saw the map (ft_1_25.AC8) walk to their new places. */
+  private async readWalks(player: string, world: WorldState, last: Out | null, visit: number): Promise<void> {
+    if (last === null || this.introDue || !motionAllowed()) return;
+    const { profiles, flags } = contextOf(this), now = new Date(flags.sky.now ?? Date.now());
+    const [curriculum, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
+    if (!curriculum || !log || visit !== this.mapVisit || !this.sys.isActive()) return;
+    const walks = await walksHere(this, { player, day: dayString(now), minute: now.getHours() * 60 + now.getMinutes(), world, curriculum, log }, last).catch(() => []);
+    if (visit !== this.mapVisit || !this.sys.isActive()) return;
+    this.walkingSince = null;
+    this.walks = walks.flatMap(({ who, from, to }) => {
+      const way = mapWay(PLAN, from, to), actor = ACTORS.get(CHARACTERS.get(who)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === who)?.actor ?? '');
+      // who is no person (the oak spirit) is not seen walking
+      return way && actor?.template ? [{ who, features: actor.template.features, way, ms: walkMs(wayLength(way)) }] : [];
+    });
+    this.drawWalkers();
+  }
+
+  /** The walkers on their ways: small figures along the paths, gone once they are where they go. */
+  private drawWalkers(): void {
+    const layer = this.walkLayer, hour = this.look?.phase;
+    if (!layer || !hour) return;
+    for (const { features, way, ms } of this.walks) {
+      const looks = SEEN.flatMap((seen) => mapWalkerFrames(features, hour, seen)).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(Math.floor(art.width / 2) / art.width, 1).setVisible(false));
+      layer.under.add(looks);
+      this.animators.push((time) => {
+        this.walkingSince ??= time;
+        const part = (time - this.walkingSince) / ms, feet = feetOnMap(PLAN, way, part), steps = looks.length / SEEN.length;
+        const shown = part >= 1 ? -1 : SEEN.indexOf(feet.seen) * steps + (Math.floor(time / STEP_MS) % steps);
+        looks.forEach((look, i) => look.setVisible(i === shown).setFlipX(feet.seen === 'side' && !feet.right).setPosition(Math.round(layer.x + feet.x) / ART_DETAIL, Math.round(layer.y + feet.y) / ART_DETAIL));
+      });
+    }
+  }
+
+  /** Who walks over the map now, for the tests. */
+  get walking(): string[] {
+    return this.walks.filter(({ ms }) => this.walkingSince === null || this.time.now - this.walkingSince < ms).map(({ who }) => who);
+  }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
@@ -195,6 +263,11 @@ export class KeriMapScene extends PixelScene {
       this.gulls(flock, looks, body, { x: at.x - crop.x, y: at.y - crop.y }, palette, air);
     }
 
+    const under = this.add.container(0, 0);
+    this.root.add(under);
+    this.walkLayer = { under, x: at.x - crop.x, y: at.y - crop.y };
+    this.drawWalkers();
+
     /** A box of the picture (fine pixels) in the screen's layout cells. */
     const cells = (r: Rect): Rect => ({ x: (at.x + r.x - crop.x) / ART_DETAIL, y: (at.y + r.y - crop.y) / ART_DETAIL, w: r.w / ART_DETAIL, h: r.h / ART_DETAIL });
     const fromCells = (r: Rect): Rect => cells({ x: r.x * ART_DETAIL, y: r.y * ART_DETAIL, w: r.w * ART_DETAIL, h: r.h * ART_DETAIL });
@@ -204,7 +277,7 @@ export class KeriMapScene extends PixelScene {
     this.spots = { house };
     // the open scenes (ft_1_19.AC2, d113: every one built and not closed): a clear button over each one's painted place;
     // a shut one is a button too, whose name says it is not open yet, on hover and on a press (d113)
-    const open = openScenes(KERI.scenes ?? [], fullAccess(this));
+    const open = openScenes(KERI.scenes ?? [], seesAllOfKeri(this));
     for (const scene of PLAN.scenes) {
       const target = SCENE_SCREENS[scene.id];
       const place = KERI.scenes?.find((s) => s.id === scene.id);

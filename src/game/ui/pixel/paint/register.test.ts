@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HAT, hatPicture } from '../menuArt';
 import { C } from '../palette';
-import { RING_PAD, RULING_PALETTE, inkDot, inkField, inkRing, paintRuling } from './register';
+import { BAR_MARK_PALETTE, RING_PAD, RULING_PALETTE, barBoxes, inkDot, inkField, inkRing, paintRuling } from './register';
 
 /** The teacher's plain pages and the academic hat (d145). */
 describe('the teacher\'s pages', () => {
@@ -25,6 +25,22 @@ describe('the teacher\'s pages', () => {
     expect(quiet.pixels[12 * 60 + 30]).toBe(0);
     expect(active.pixels.filter((p) => p === C.redDark).length).toBeGreaterThan(100);
     expect(active.pixels.every((p) => p === 0 || p === C.redDark)).toBe(true);
+  });
+
+  it('fills a box a bar by how the bar went, empty for one not played, and draws bars too narrow for a rim as bars of colour (ft_1_26.AC12)', () => {
+    const marks = ['right', null, 'often', 'missed'] as const;
+    const wide = barBoxes(marks, { step: 24, width: 22 }, 20);
+    const inside = (n: number) => wide.pixels[10 * wide.width + n * 24 + 11]!;
+    expect(marks.map((_, n) => inside(n))).toEqual([2, 0, 4, 3]);
+    // each with its own rim and bare paper to the next
+    expect([0, 21, 22, 24].map((x) => wide.pixels[10 * wide.width + x])).toEqual([1, 1, 0, 1]);
+    const narrow = barBoxes(marks, { step: 3, width: 3 }, 20);
+    expect(Array.from(narrow.pixels.slice(10 * 12, 11 * 12))).toEqual([2, 2, 2, 0, 0, 0, 4, 4, 4, 3, 3, 3]);
+    expect(Array.from(narrow.pixels.slice(0, 12)).every((p) => p === 1)).toBe(true);
+    expect(wide.pixels.every((p) => p < BAR_MARK_PALETTE.length)).toBe(true);
+    // the marks tell apart without colour: more ink at the foot, the more it was missed
+    const foot = (n: number) => Array.from({ length: 20 }, (_, y) => wide.pixels[y * wide.width + n * 24 + 11]!).filter((p) => p === 1).length;
+    expect([foot(0), foot(1), foot(3), foot(2)]).toEqual([2, 2, 4, 6]);
   });
 
   it('rings a name in red ink, round and open in the middle', () => {

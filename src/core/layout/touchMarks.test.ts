@@ -5,11 +5,15 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { touchBand, touchMarks, touchTarget } from './touchMarks';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { touchChart } from '../trainer/touchTrainer';
-import type { NoteTouch } from '../trainer/touch';
+import { WaitMode } from '../judge/wait';
+import { TouchWatch } from '../trainer/touchWatch';
+import { TOUCH_RULES, TOUCHES, touchOf, type NoteTouch } from '../trainer/touch';
 
 const chart = touchChart({ touch: 'portato', hand: 'RH' });
 const layout = layoutStaff(chart, { viewport: { width: 1366, height: 600 } });
-const judged = (share: number, verdict: 'right' | 'short' | 'long'): NoteTouch => ({ kind: 'judged', share, gapMs: 100, touch: 'portato', verdict });
+/** A slow note's slot (ms): no gap rule ends its band sooner. */
+const SLOT_MS = 600;
+const judged = (share: number, verdict: 'right' | 'short' | 'long'): NoteTouch => ({ kind: 'judged', share, gapMs: (1 - share) * SLOT_MS, touch: 'portato', verdict });
 
 describe('touchMarks (ft_1_60.AC5)', () => {
   it('a bar over every note: those not played yet empty, with their band', () => {
@@ -44,6 +48,48 @@ describe('touchMarks (ft_1_60.AC5)', () => {
     expect(touchBand('staccato').to).toBe(touchBand('portato').from);
     expect(touchBand('portato').to).toBe(touchBand('tenuto').from);
     expect(touchBand('legato').to).toBe(1);
+  });
+
+  it('ft_1_60.AC5 at any speed a band holds the shares the judge calls that touch, so a green bar is never judged too long', () => {
+    for (const slotMs of [160, 200, 240, 300, 400, 500, 700, 1500]) {
+      for (let share = 0.005; share < 1; share += 0.01) {
+        const touch = touchOf(share, slotMs * (1 - share));
+        expect(TOUCHES.filter((t) => { const b = touchBand(t, TOUCH_RULES, slotMs); return share >= b.from && share < b.to; }), `${share.toFixed(3)} of ${slotMs} ms`).toEqual([touch]);
+      }
+      expect(touchTarget('portato', TOUCH_RULES, slotMs)).toBeLessThanOrEqual(touchBand('portato', TOUCH_RULES, slotMs).to);
+    }
+  });
+
+  it('ft_1_60.AC5 a judged note is drawn with the band of its own slot, one to come with that of the pace so far', () => {
+    const touches: (NoteTouch | null)[] = chart.notes.map(() => null);
+    touches[0] = { kind: 'judged', share: 0.8, gapMs: 60, touch: 'portato', verdict: 'right' };
+    const marks = touchMarks(layout, chart, touches, 'portato', new Set(), { live: new Map() }, 200);
+    expect(marks[0]!.band.to).toBeCloseTo(0.8);
+    expect(marks[1]!.band.to).toBeCloseTo(0.7);
+    expect(marks[1]!.target).toBeCloseTo(0.7);
+    // the line's last note is a half: a slot of 400 ms
+    expect(marks.at(-1)!.band.to).toBeCloseTo(0.85);
+  });
+
+  it('ft_1_60.AC5 a tied note\'s band to come is that of its whole held length, as the judge counts it', () => {
+    const tied = chartWith([{ tick: 0, dur: 480, midi: 72, tieNext: true }, { tick: 480, dur: 480, midi: 72 }, { tick: 960, dur: 480, midi: 74 }, { tick: 1440, dur: 480, midi: 76 }]);
+    const watch = new TouchWatch(tied);
+    const wait = new WaitMode(tied);
+    const band = (note: number) => {
+      const touches = watch.touches('legato');
+      return touchMarks(layoutStaff(tied, { viewport: { width: 1366, height: 600 } }), tied, touches, 'legato', new Set([1]), { live: new Map() }, watch.paceMs ?? 374).find((m) => m.note === note)!.band;
+    };
+    // 748 ms for the tied half: the legato band starts at its share limit, for a single quarter 20 ms before its end
+    const before = band(0);
+    expect(before.from).toBeCloseTo(0.97);
+    expect(band(2).from).toBeCloseTo(1 - 20 / 374);
+    for (const e of [['on', 72, 0], ['off', 72, 717], ['on', 74, 748]] as const) {
+      const event = { kind: e[0], midi: e[1], velocity: e[0] === 'on' ? 64 : 0, timeMs: e[2], source: 'test' } as const;
+      watch.key(event);
+      watch.judged(wait.handle(event));
+    }
+    expect(watch.touches('legato')[0]).toMatchObject({ kind: 'judged', touch: 'tenuto', verdict: 'short' });
+    expect(band(0).from).toBeCloseTo(before.from);
   });
 
   it('on a grand staff each staff\'s bars stand over it; a chord\'s bars stack; a note\'s bar reaches the step where it ends', () => {

@@ -30,6 +30,9 @@ export const trainerSessionSchema = z.object({
 });
 export type TrainerSessionRecord = z.infer<typeof trainerSessionSchema>;
 
+/** When a finished session began: one that runs past midnight belongs to the day it was opened on. */
+export const sessionStart = ({ at, ms }: Pick<TrainerSessionRecord, 'at' | 'ms'>): Date => new Date(Date.parse(at) - ms);
+
 /**
  * AX-3 provisional: fewer items than this are a look at the trainer, not a session: nothing is kept or shown. Of the latest
  * `window` sessions in a trainer, an average needs at least `minPast`; a value within `same` (a share, at least 1 point)
@@ -108,7 +111,7 @@ export interface SessionSummary {
   /** The first-try share of the items, whole percent. */
   accuracy: number;
   /** Null until the player has `minPast` earlier sessions in this trainer. */
-  against: { accuracy: Against; xp: Against; best: Against; even?: Against } | null;
+  against: { accuracy: Against; best: Against; even?: Against } | null;
 }
 
 /** The first-try share of a record, whole percent. */
@@ -123,7 +126,10 @@ function compare(value: number, past: readonly number[]): Against {
   return { value, average, trend };
 }
 
-/** The summary of a finished session: against the average of the same trainer's latest earlier sessions (the session itself left out). */
+/**
+ * The summary of a finished session: against the average of the same trainer's latest earlier sessions (the session itself left
+ * out). The XP is not compared: an exercise pays less the more of it is known (ft_0_10.AC11), so less is no worse a session.
+ */
 export function summarise(record: TrainerSessionRecord, earlier: readonly TrainerSessionRecord[]): SessionSummary {
   const past = earlier.filter((s) => s.trainer === record.trainer).slice(-SESSION_RULES.window);
   const accuracy = accuracyOf(record);
@@ -134,7 +140,6 @@ export function summarise(record: TrainerSessionRecord, earlier: readonly Traine
     accuracy,
     against: {
       accuracy: compare(accuracy, past.map(accuracyOf)),
-      xp: compare(record.xp, past.map((s) => s.xp)),
       best: compare(record.best, past.map((s) => s.best)),
       ...(record.even !== undefined && evens.length >= SESSION_RULES.minPast ? { even: compare(record.even, evens) } : {}),
     },

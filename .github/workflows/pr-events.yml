@@ -1,6 +1,7 @@
 # Adding a label to a pull request and editing its description, apart from CI (ci.yml) so that those events never make
 # a CI run whose check job shows as skipped over the real result of the last push (d090).
-#   - label `ci:e2e` or `ci:visual` added: runs that browser job now (browser-tests.yml); later pushes run it from CI
+#   - label `ci:e2e` or `ci:visual` added: runs that browser job now (browser-tests.yml) if CI's check job on the head commit
+#     has passed or is running; while it still waits, CI starts the browser job itself after it, as on every later push
 #   - description edited: if the last CI run on the head commit failed, reruns its failed jobs, so the docs-touched step,
 #     which reads the current description, sees the fix. Costs one minute, and three for the rerun.
 name: PR labels and edits
@@ -37,9 +38,41 @@ jobs:
             gh run rerun -R "$GITHUB_REPOSITORY" "$(echo "$run" | jq -r .databaseId)" --failed
           fi
 
+  when:
+    name: browser tests now or after the check
+    if: github.event.action == 'labeled' && (github.event.label.name == 'ci:e2e' || github.event.label.name == 'ci:visual')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # to see how far the CI run is
+    outputs:
+      start: ${{ steps.when.outputs.start }}
+    steps:
+      # The check job reads the labels when it runs, so one that has not begun will see this label. One that is running may
+      # have read them already: then start here (browser-tests.yml keeps one run, should both start). A failed check starts
+      # nothing: its rerun or the next push reads the label. With no CI run, or no answer, start: twice is better than never.
+      # A draft has no check job to wait for.
+      - name: Has the check job of the head commit run
+        id: when
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          start=true
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId --jq '.[0].databaseId // empty') || run=
+          # a job is not listed before the jobs it needs are done, so an empty answer means: still waiting
+          if [ "$DRAFT" != true ] && [ -n "$run" ] && check=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "check") | "\(.status) \(.conclusion // "")"'); then
+            echo "check job of run $run: ${check:-waits for the jobs it needs}"
+            case "$check" in "completed success" | "completed skipped" | in_progress*) ;; *) start=false ;; esac
+          fi
+          echo "start=$start" >> "$GITHUB_OUTPUT"
+
   browser:
     name: browser
-    if: github.event.action == 'labeled' && (github.event.label.name == 'ci:e2e' || github.event.label.name == 'ci:visual')
+    needs: when
+    if: needs.when.outputs.start == 'true'
     uses: ./.github/workflows/browser-tests.yml
     with:
       e2e: ${{ github.event.label.name == 'ci:e2e' }}

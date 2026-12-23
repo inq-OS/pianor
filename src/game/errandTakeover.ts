@@ -25,7 +25,9 @@ export function staysUnderTakeover(screen: Pick<ShownScreen, 'key' | 'data'>, li
  * new player's name, the goodbye, the settings, and every screen behind a password (the admin's, the teacher's, the
  * errand manager's), so the management is never locked out. Playing from any of them brings the room back.
  */
-export function managementScreen(key: string): boolean {
+export function managementScreen({ key, data }: Pick<ShownScreen, 'key' | 'data'>): boolean {
+  // a player's worst bars opened from the teacher's This week (core_10.AC9): still the teacher's
+  if (key === 'analyze') return typeof data === 'object' && data !== null && (data as { teacher?: unknown }).teacher !== undefined;
   return ['profiles', 'name', 'goodbye', 'settings'].includes(key) || key.startsWith('admin') || key.startsWith('teacher') || key.endsWith('Gate') || key.endsWith('Password');
 }
 
@@ -43,7 +45,7 @@ export function watchErrandTakeover(
   let busy = false;
   const look = async (): Promise<void> => {
     const now = active();
-    if (busy || !now || now.key === 'profile' || managementScreen(now.key)) return;
+    if (busy || !now || now.key === 'profile' || managementScreen(now)) return;
     busy = true;
     try {
       const read = await context.teacher.home.readBook();

@@ -16,9 +16,9 @@ Every sheet: who it is, the name the student sees (`named`, `generic` or `genera
 
 ### Folk: the Prangli fisherman (ft_1_22)
 
-**A fisherman from Prangli,** the inhabited island 7 km south ([keri.md](../keri.md)), who rows over to see his nets near Keri. Generated name (*Ats Kala*-style, drawn once per player). Met at the docks in the morning. Music tie: the old songs sung while hauling nets and rowing, one singer leads a line and the crew answers it, which is the tug itself (the regilaul manner). Phrases: two-bar song lines, stepwise, five notes, the last note repeated. Invites: "Kui võrke veetakse, siis lauldakse. Mina alustan, sina vastad. No näita, mida sa oskad!" Prizes, one per level beaten: a cork net float (*võrguujuk*), a net needle (*võrgunõel*), a gull's feather (*kajakasulg*), a sea stone with a hole (*näkikivi*), the ship's bell (*laevakell*). Look: on the template: an oilskin jacket, rubber boots, a knitted cap; states idle, sing, talk.
+**A fisherman from Prangli,** the inhabited island 7 km south ([keri.md](../keri.md)), who rows over to see his nets near Keri. Generated name (*Ats Kala*-style, drawn once per player). Met by the water and out in nature, seldom in the village (d376). Music tie: the old songs sung while hauling nets and rowing, one singer leads a line and the crew answers it, which is the tug itself (the regilaul manner). Phrases: two-bar song lines, stepwise, five notes, the last note repeated. Invites: "Kui võrke veetakse, siis lauldakse. Mina alustan, sina vastad. No näita, mida sa oskad!" Prizes, one per level beaten: a cork net float (*võrguujuk*), a net needle (*võrgunõel*), a gull's feather (*kajakasulg*), a sea stone with a hole (*näkikivi*), the ship's bell (*laevakell*). Look: on the template: an oilskin jacket, rubber boots, a knitted cap; states idle, sing, talk.
 
-**Built:** `content/characters/fisherman.json`, his talk in `content/conversations/fisherman.json`, his actor on the template (`content/actors/fisherman.json`: a yellow oilskin, a red knitted cap, a white beard, black boots), at the docks, where he stands in the hut on the boulder and his tarred rowing boat is moored alongside the walk. Like every character he shows as "???" until the student asks "Who are you?", and he tells where each of his tunes comes from (`piece.<id>.about`). His tunes are real public-domain tunes of the sea, not original phrases: *Row, Row, Row Your Boat* (level 1, its first and last lines), *Lightly Row* ("Hänschen klein", 8 bars; level 5 because its last bar falls a fifth), the shanty *What Shall We Do with the Drunken Sailor*, titled by its chorus *Hey Ho and Up She Rises* (level 5, in C Dorian). The maintainer picks his name and tunes on a pick board; until then he is the generic *Kalamees* and the tunes stay drafts.
+**Built:** `content/characters/fisherman.json`, his talk in `content/conversations/fisherman.json`, his actor on the template (`content/actors/fisherman.json`: a yellow oilskin, a red knitted cap, a white beard, black boots); he goes round the island by what he likes (ft_1_25), and at the docks, once they open, he stands in the hut on the boulder and his tarred rowing boat is moored alongside the walk. Like every character he shows as "???" until the student asks "Who are you?", and he tells where each of his tunes comes from (`piece.<id>.about`). His tunes are real public-domain tunes of the sea, not original phrases: *Row, Row, Row Your Boat* (level 1, its first and last lines), *Lightly Row* ("Hänschen klein", 8 bars; level 5 because its last bar falls a fifth), the shanty *What Shall We Do with the Drunken Sailor*, titled by its chorus *Hey Ho and Up She Rises* (level 5, in C Dorian). The maintainer picks his name and tunes on a pick board; until then he is the generic *Kalamees* and the tunes stay drafts.
 
 ### Jazz: the border guard on his break (ft_1_22)
 
@@ -33,7 +33,7 @@ The only one of their kind; tough and demanding because the standard is high, ne
 Every character keeps these. The ones a test can judge are held by `src/core/character/content.test.ts` ("every character keeps the character rules"), which runs over every file in `content/characters/`, so a character that misses one cannot merge:
 
 - **"???" until asked** (ft_1_22.AC10): the scene shows `character.unknown` until the flag `known-<id>` is set, and only a node reached by a choice the student picks ("Who are you?") sets it; talking and leaving is not enough. The flag is `knownFlag(id)` in `src/core/character/character.ts`.
-- **Open pieces:** every phrase piece is `public-domain` or `CC0-1.0`, with its `source` named; it stays `draft` until the maintainer approves it in the piece preview (d025).
+- **Open pieces:** every phrase piece is `public-domain` or `CC0-1.0`, with its `source` named; it stays `draft` until it is approved (d262).
 - **It tells about each piece:** a string `piece.<pieceId>.about` (English and Estonian) for every phrase piece, and the node that teaches a piece says that line.
 - **The AX-0 test:** its conversation passes `lintConversation`, every branch playing or leaving within 4 presses.
 
@@ -80,11 +80,11 @@ Nine phrases for the MVP, three per character, **public-domain tunes** or origin
 | Character | Scene | When | Ties to |
 |---|---|---|---|
 | Puuvaim | the knoll, in the tree at its left | dusk, night | the old songs, learned by ear |
-| The Prangli fisherman | the port (southern docks) | morning | hauling songs |
+| The Prangli fisherman | the water first, then nature (d376) | morning | hauling songs |
 | The border guard | the docks | day | trading fours |
 | Õpetaja | the docks (her boat), then the room | toward a deadline | the curriculum |
 
-Presence (ft_1_25) decides which day each one is there; the fisherman and the border guard share the docks and are not there on the same day. A character is only met after practice (d132).
+Presence (ft_1_25) decides which day each one is there; who may share a scene stand on places of their own in it. A character is only met after practice (d132).
 
 ## 5. First lines, in Estonian (drafts for the maintainer to read)
 
