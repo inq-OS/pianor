@@ -34,35 +34,42 @@ function robe(x: number, y: number): number | undefined {
 
 /**
  * Her head and her hair, pixel by pixel: the face pale and clear, looking out over the walk, the hair a tone darker, light and
- * full, blown out behind her into three curls. `#` is the ink, then `d`, `m`, `l` and `w` from dark to light.
+ * full, blown back over her shoulders into two curls. `#` is the ink, then `d`, `m`, `l` and `w` from dark to light.
  */
 const HEAD = [
   '......#####',
-  '....##lllmm##....###',
-  '...#llmmmlllm#.##llm##',
-  '..#lllwwlllmmm#llmdllm#',
-  '..#wwwdmlwwllmmlmdl#dlm#',
-  '.#wwwwwdmmlwwlldmllddlm###',
-  '.#w#wwwdllmmlwwllmmlllm#llm#',
-  '.#wwwwwdmllmdmlwwlldmm#lmdlm#',
-  '#wwwwwldwmmlldmmlwwllmmldl#dl#',
-  '.#wwwwldmwlmmllddmllwllmdl#dl#',
-  '.#ddwwldlmwwlmdlldmmllldmldlm#',
-  '.#wwwwldmllmwwllmmdd##ddmmm##',
-  '..#wwldm#ddmllwwlllmm##.###',
-  '...##wldl#.##ddmllwwllm##',
-  '....#wld##....###ddmlldll#',
-  '....#wld#........##ml#dml#',
-  '....#wwd#.........#mllmm#',
-  '...................#####',
+  '....##lllmm##',
+  '...#llmmmlllm##',
+  '..#lllwwlllmmml#',
+  '..#wwwdmlwwllmmm#',
+  '.#wwwwwdmmlwwllmm#',
+  '.#w#wwwdllmmlwwllm#',
+  '.#wwwwwdmllmdmlwwlm#.##',
+  '#wwwwwldwmmlldmmlwwl#llm#',
+  '.#wwwwldmwlmmllddmlwwlmdlm#',
+  '.#ddwwldmlwwmlmdlldmmllmdl#',
+  '.#wwwwldmllmwwllmmddmlldlm#',
+  '..#wwldmmddmllwwlllmmddmm#',
+  '...##wldmmlldmmllwwllm##',
+  '....#wldmdmlldmmmllwwlm#',
+  '....#wlldmmlllddmmlllwm#',
+  '.........ddmmlllddmmlldm#',
+  '.........dmmlllddmmlldm#',
+  '.........ddmmmlllddmm##',
+  '..........#ddmmlll##lm#',
+  '...........#mdmml#llm#',
+  '...........#ddmml##dm#',
+  '............#mdml#mm#',
+  '.............#dmlm##',
+  '..............####',
 ] as const;
-const HEAD_AT: P = [9, -46], TONES: Readonly<Record<string, number>> = { '#': 0.05, d: 0.24, m: 0.48, l: 0.72, w: 1 };
+const HEAD_AT: P = [9, -45], TONES: Readonly<Record<string, number>> = { '#': 0.05, d: 0.24, m: 0.48, l: 0.72, w: 1 };
 const head = (x: number, y: number): number | undefined => TONES[HEAD[y - HEAD_AT[1]]?.[x - HEAD_AT[0]] ?? ''];
 
 /** The breast and the waist, and the girdle. */
 function body(x: number, y: number): number | undefined {
   if (y < -29 || y >= -16) return undefined;
-  const l = 13.5 + 0.28 * (y + 29), r = y < -27 ? 18 : 21.5;
+  const l = 13 + 0.3 * (y + 29), r = y < -21 ? 18.4 : 21.5;
   if (x < l || x > r) return undefined;
   return y === -17 ? 0.95 : y === -16 || y === -18 ? 0.2 : x < l + 2 ? 0.9 : x < l + 4 ? 0.62 : 0.34;
 }
@@ -80,7 +87,7 @@ function arms(x: number, y: number): number | undefined {
 
 /** Tells every pixel of her: its place from the pan's middle, how light it is and what it is of. */
 export function paintFairyFar(put: (x: number, y: number, light: number, of: FairyStuff) => void): void {
-  const stone = (x: number, y: number): number | undefined => arms(x, y) ?? head(x, y) ?? body(x, y) ?? robe(x, y);
+  const stone = (x: number, y: number): number | undefined => arms(x, y) ?? body(x, y) ?? head(x, y) ?? robe(x, y);
   for (let y = -47; y < 32; y++) for (let x = -8; x < 62; x++) {
     const light = stone(x, y);
     if (light === undefined) {
