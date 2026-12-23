@@ -9,6 +9,7 @@ import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/a
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
 import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/effects';
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
+import type { PlanTrainer } from '../../core/plans/plan';
 import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
@@ -568,6 +569,18 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** The pieces played to the active player as they were first opened in Learn (ft_1_32 rule 25). */
+  get heardFirst(): readonly string[] {
+    return this.active.heardFirst ?? [];
+  }
+
+  /** Keep that `pieceId` was played to the active player (ft_1_32 rule 25), and save; false when the save failed (it still holds for this session). */
+  async markHeardFirst(pieceId: string): Promise<boolean> {
+    if (this.heardFirst.includes(pieceId)) return true;
+    this.active = { ...this.active, heardFirst: [...this.heardFirst, pieceId] };
+    return this.persist();
+  }
+
   /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */
   async saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean> {
     // the measured runs are stats: if they do not parse, the progress is saved without them, never lost
@@ -867,6 +880,12 @@ export class ProfileService {
   async practiceLogOf(id: string): Promise<PracticeLog | null> {
     if (id === this.active.id) return this.active.practice;
     return (await this.loadOk(id))?.practice ?? null;
+  }
+
+  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */
+  async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id);
+    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length };
   }
 
   /**

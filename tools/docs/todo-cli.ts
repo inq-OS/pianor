@@ -65,7 +65,7 @@ try {
   try {
     commit = git('rev-parse', '--verify', `${since}^{commit}`).trim();
   } catch {
-    commit = git('rev-list', '-1', `--before=${since}`, 'HEAD').trim();
+    commit = git('rev-list', '-1', '--first-parent', `--before=${since}`, 'HEAD').trim();
   }
   const then = git('ls-tree', '-r', '--name-only', commit, '--', 'docs', 'projects').split('\n').filter(isDoc).flatMap((path) => itemsIn(path, git('show', `${commit}:${path}`)));
   const { added, gone } = netChange(then, all);

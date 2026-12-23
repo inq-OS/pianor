@@ -43,7 +43,7 @@ const RISING_DRIFT = 14;
 /** How often the box on the staff follows the character's phrase as it plays. */
 const FOLLOW_MS = 40;
 /** The box behind the note the character plays: a pale violet, as the exchange's visitor (program-concepts section 3). */
-const CHARACTER_BOX = 0xe8def5;
+export const CHARACTER_BOX = 0xe8def5;
 
 export interface TugDevices {
   readonly piano: PianoSound;

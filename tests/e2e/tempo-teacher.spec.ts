@@ -33,14 +33,15 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await toTeacher(page);
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: counts from']));
-  // every line of the page has its note
-  const words = (await sceneTexts(page, 'teacherLearnHelp')).join(' ');
-  for (const note of ['notes around it', 'uneven runs', 'student chooses']) expect(words.replace(/\s+/g, ' ')).toContain(note);
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'New piece: hear it once', 'Notes: loop a missed note']));
+  // every line of a page has its note
+  const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
+  for (const note of ['played whole', 'notes around it']) expect(await book()).toContain(note);
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Pulse: help click', 'Performance: counts from', 'uneven runs', 'student chooses']) await expect.poll(book).toContain(note);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
   // the book's and the oak spirit's on the next
   await press(page, 'teacherLearnHelp', 'Next');
-  const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
   // the stand's exercises
   await press(page, 'teacherLearnHelp', 'Next');
