@@ -127,11 +127,13 @@ test.describe('The wrong signature (ft_1_68)', () => {
     expect(round.step).toBe('sign');
     expect(round.marks.filter((m) => m.startsWith('noteMark'))).toEqual([]);
     await shot(page, 'last-open');
-    await playWithVirtualPiano(page, [round.right[0]! + 24]);
+    // two octaves off, on the keyboard whatever key the round stands in
+    const far = round.right[0]! + (round.right[0]! > 72 ? -24 : 24);
+    await playWithVirtualPiano(page, [far]);
     await page.waitForTimeout(300);
     expect(await snap(page)).toMatchObject({ mended: [], missed: [] });
     // again: an arrow shows the way
-    await playWithVirtualPiano(page, [round.right[0]! + 24]);
+    await playWithVirtualPiano(page, [far]);
     await expect.poll(() => snap(page).then((s) => s.marks)).toContain('signMark:octave');
     await shot(page, 'last-octave');
     await playWithVirtualPiano(page, round.right);
