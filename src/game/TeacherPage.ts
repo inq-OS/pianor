@@ -74,7 +74,8 @@ export abstract class TeacherPage extends PixelScene {
   protected valueLine(page: { x: number; w: number }, top: number, name: string, nameColor: number, value: string, valueColor: number): void {
     const room = page.w - this.textWidth(name) - 6;
     const scale = fitScale(this.textWidth(value), room);
-    const shown = clipToWidth(value, room / scale, (v) => this.textWidth(v));
+    // a hair more, so a value shrunk to just fit is never cut by the rounding
+    const shown = clipToWidth(value, room / scale + 1e-6, (v) => this.textWidth(v));
     const wide = this.textWidth(shown) * scale;
     this.scaled(page.x + page.w - wide, top, shown, valueColor, scale);
     this.label(page.x, top, name, nameColor, { maxWidth: page.w - wide - 6 });
