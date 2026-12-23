@@ -52,14 +52,14 @@ describe('rendering', () => {
 
   it('writes the header, links to the file and escapes pipes', () => {
     const out = renderFeatures([f('ft_0_01')], 'ft_0').split('\n');
-    expect(out[0]).toBe('| ID | Feature | Scope | Effort | Done % | Human | Status |');
-    expect(out[1]).toBe('|---|---|---|---|---|---|---|');
-    expect(out[2]).toBe('| [ft_0_01](ft_0_01-x.md) | T | S \\| with pipe | simple | 0 |  | idea |');
+    expect(out[0]).toBe('| ID | Feature | Scope | Effort |');
+    expect(out[1]).toBe('|---|---|---|---|');
+    expect(out[2]).toBe('| [ft_0_01](ft_0_01-x.md) | T | S \\| with pipe | simple |');
   });
 
   it('escapes a backslash before a pipe so the pipe stays inside its cell', () => {
     const out = renderFeatures([f('ft_0_01', { title: 'a\\|b' })], 'ft_0').split('\n');
-    expect(out[2]).toBe('| [ft_0_01](ft_0_01-x.md) | a\\\\\\|b | S \\| with pipe | simple | 0 |  | idea |');
+    expect(out[2]).toBe('| [ft_0_01](ft_0_01-x.md) | a\\\\\\|b | S \\| with pipe | simple |');
   });
 
   it('renders decisions, authoring topics and playtests', () => {
@@ -99,6 +99,11 @@ describe('expandAll and missingBlocks', () => {
     expect(expandAll(repo).changed.get('docs/features/FEATURES.md')).not.toContain('ft_0_01');
   });
 
+  it('leaves the shared index alone when only how far a feature is moves, so two open branches do not collide on it', () => {
+    const index = (over: Record<string, unknown>) => expandAll(makeRepo({ ...base, 'docs/features/ft_0_01-a.md': feature('ft_0_01', over) })).changed.get('docs/features/FEATURES.md');
+    expect(index({ completeness: 80, status: 'slice 3 built' })).toBe(index({ completeness: 10, status: 'slice 1 built' }));
+  });
+
   it('changes nothing once the files are up to date', () => {
     const repo = makeRepo({ ...base, 'docs/features/ft_0_01-a.md': feature('ft_0_01') });
     const { changed } = expandAll(repo);
@@ -114,11 +119,10 @@ describe('expandAll and missingBlocks', () => {
   });
 
   it('lists the index blocks that are missing', () => {
-    expect(requiredBlocks()).toHaveLength(8);
+    expect(requiredBlocks()).toHaveLength(7);
     expect(missingBlocks(makeRepo(base))).toEqual([]);
     const problems = missingBlocks(makeRepo({ 'docs/features/FEATURES.md': '<!-- docs:index features ft_0 -->\n<!-- /docs:index -->' }));
     expect(problems.some((p) => p.includes('features core'))).toBe(true);
-    expect(problems.some((p) => p.includes('<!-- docs:completeness --> block'))).toBe(true);
     expect(problems.some((p) => p.includes('DECISIONS.md: the index file is missing'))).toBe(true);
   });
 });

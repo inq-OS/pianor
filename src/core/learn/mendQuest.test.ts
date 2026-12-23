@@ -4,7 +4,7 @@ import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { diatonicIndex } from '../chart/pitch';
 import { gapCharts } from './gaps';
-import { afterMendRound, isMix, MEND_STEPS, mendCounts, START_MEND, type GapStep, type MendStep } from './mendProgress';
+import { afterMendRound, isGap, MEND_STEPS, mendCounts, START_MEND, type GapStep, type MendStep } from './mendProgress';
 import { fallenChart, mendLit, mendQuestFits, mendQuestStatus, mendRound, mendSteps, type MendRound } from './mendQuest';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
@@ -16,7 +16,7 @@ const rules = { ...SIDE_QUEST_RULES };
 afterEach(() => void Object.assign(SIDE_QUEST_RULES, rules));
 
 const seeds = Array.from({ length: 60 }, (_, i) => `s${i}`);
-const gapSteps = (chart: Chart) => mendSteps(chart).filter((s): s is GapStep => !isMix(s));
+const gapSteps = (chart: Chart) => mendSteps(chart).filter(isGap);
 const rounds = (chart: Chart, step: GapStep): MendRound[] => seeds.flatMap((seed) => mendRound(chart, step, seed) ?? []);
 /** Every note a step may ask, by its key and bar in the piece. */
 const asked = (chart: Chart, step: GapStep) => new Set(rounds(chart, step).flatMap((r) => r.missing.map((i) => `${r.written.notes[i]!.bar + r.bars.from}:${r.written.notes[i]!.midi}`)));
@@ -157,7 +157,8 @@ describe('what a round does to the Mend quest (ft_1_68 rule 6)', () => {
 
 describe('the steps of a piece (ft_1_68 rule 6)', () => {
   it('ft_1_68.AC9 leaves out a step with too few different answers, and a piece with fewer than two steps has no quest', () => {
-    expect(mendSteps(one)).toEqual([...MEND_STEPS]);
+    // of the wrong signatures its phrases have no far key
+    expect(mendSteps(one)).toEqual(MEND_STEPS.filter((s) => s !== 'key'));
     expect(mendQuestFits(chartFromAbc('C2 G2 | A2 E2 | C4 |]'))).toBe(false);
     expect(mendQuestFits(chartFromAbc('C C C C | C C C C | C C C C | C C C C |]'))).toBe(false);
     // many places for one missing note, two answers
@@ -176,7 +177,7 @@ describe('the steps of a piece (ft_1_68 rule 6)', () => {
 
   it('ft_1_68.AC9 is won with every step cleared, stays won, and is kept when Notes starts over', () => {
     const status = (cleared: MendStep[]) => mendQuestStatus(one, { ...START_PROGRESS, mend: { ...START_MEND, cleared } });
-    expect(status(['far'])).toEqual({ won: false, numbers: [{ kind: 'count', done: 1, of: 8 }] });
+    expect(status(['far'])).toEqual({ won: false, numbers: [{ kind: 'count', done: 1, of: mendSteps(one).length }] });
     expect(status([...MEND_STEPS]).won).toBe(true);
     const kept = { ...START_PROGRESS, quests: { mend: '2000-01-02' }, mend: { ...START_MEND, cleared: [...MEND_STEPS] } };
     SIDE_QUEST_RULES.mendChoices = 1000;

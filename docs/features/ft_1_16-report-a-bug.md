@@ -3,7 +3,7 @@ id: "ft_1_16"
 title: "Report a bug from the game"
 scope: "A Report a bug button opens GitHub's new-issue page filled in with where it was pressed (slice A, built); later a bug icon on every screen, a text box, a screenshot with marked areas and picking a button or area on the screen (slices B to D)"
 effort: "medium"
-status: "slice A in review: the settings screen's Report a bug opens a filled-in GitHub issue; slices B to D planned"
+status: "slice A built: the settings screen's Report a bug opens a filled-in GitHub issue; slices B to D planned"
 completeness: 11
 depends_on: ["ft_0_13"]
 ---
