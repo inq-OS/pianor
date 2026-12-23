@@ -56,6 +56,13 @@ describe('lineTouches (ft_1_60.AC2)', () => {
     expect(lineTouches(notes, 'portato', true)[2]).toBeNull();
   });
 
+  it('a line with every key a slip after the one before is over all the same, its last note not judged', () => {
+    const notes = line([0.7, 0.7, 0.7], TOUCH_RULES.slipMs - 10);
+    expect(lineTouches(notes, 'portato', true)).toEqual([{ kind: 'paused' }, { kind: 'paused' }, { kind: 'paused' }]);
+    notes[2]!.releaseMs = null;
+    expect(lineTouches(notes, 'portato', true)[2]).toBeNull();
+  });
+
   it('a pause to read before the next note, or a slip, is not judged', () => {
     const notes = line([0.7, 0.7, 0.7, 0.7, 0.7]);
     // the student stops for three seconds before the fourth note: the third key, let go early, is no staccato
