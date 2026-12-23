@@ -58,6 +58,7 @@ import {
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
+import type { TrainerItemSeen } from '../../core/progression/trainerReward';
 import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
@@ -409,6 +410,11 @@ export class ProfileService {
       else void saved;
       return outcome.paid;
     };
+  }
+
+  /** What the player's save knows of an exercise's item: when it was last right and what it has paid; undefined before the first time. */
+  trainerItemSeen(item: string): TrainerItemSeen | undefined {
+    return this.active.trainerItems?.[item];
   }
 
   /** What the items of an exercise's step have paid the player of what they hold (ft_0_10.AC15). */

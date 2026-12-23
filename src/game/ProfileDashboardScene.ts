@@ -126,8 +126,7 @@ import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
-import type { SuggestedTrainer } from '../core/suggest';
-import { EXERCISE_SCREEN, readExercise } from './pieceMap/exercise';
+import { readExercise, type RoomExercise } from './pieceMap/exercise';
 import { readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
@@ -395,7 +394,7 @@ export class ProfileDashboardScene extends PixelScene {
   /** The piece suggested to play next beside the one in hand (core_26); null while there is none. */
   private suggested: Chart | null = null;
   /** The exercise suggested beside a piece being worked on (core_26 rule 9); null while there is none. */
-  private exercise: SuggestedTrainer | null = null;
+  private exercise: RoomExercise | null = null;
 
   constructor() {
     super('profile');
@@ -865,8 +864,8 @@ export class ProfileDashboardScene extends PixelScene {
       this.fineImage(Math.round(tip.x * ART_DETAIL - pin.width / 2), Math.round(tip.y * ART_DETAIL - pin.height), pin, pushpinPalette(cause, phase)).setName(`pin:${gate.layer}`);
     });
     // the map holds the student's road too (d329, ft_1_45): with a road the strip pulls the whole road out, and a piece on it
-    // opens its stages; with none, this piece's stages at once
-    const hasRoad = (this.road?.roads.length ?? 0) > 0;
+    // opens its stages; with none, or with every step on it done, this piece's stages at once, the finished road in their legend
+    const hasRoad = this.road !== null && this.road.roads.length > 0 && (this.road.unread || nextRoad(this.road.roads) !== null);
     const open = t(hasRoad ? 'room.roadChart' : 'pieceMap.open');
     const press = onScreen(written, screen);
     const strip = this.button({ ...rectCentre(press), label: open, tooltip: `${whole}: ${open}`, picture: createBitmap(Math.ceil(press.w), Math.ceil(press.h)), onClick: () => startScene(this, hasRoad ? 'road' : 'pieceMap') });
@@ -913,7 +912,7 @@ export class ProfileDashboardScene extends PixelScene {
    * dresses it.
    */
   private nextStepMark(layout: TuckedLayout): void {
-    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise && EXERCISE_SCREEN[this.exercise];
+    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise;
     if (step === null && piece === null && exercise === null) return;
     const end = onTable(layout.table, layout.title.to.x, layout.title.to.y);
     // past the title's last letter, larger than it is drawn, up and to the right where nothing else lies, for a young hand (d293)
@@ -925,7 +924,7 @@ export class ProfileDashboardScene extends PixelScene {
       const pointer = { width: 11, height: 11, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
       this.root.add(new SharpImage(this, art.x, art.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
     }
-    const title = piece ? pieceTitle(piece) : exercise ? t(exercise.name) : '';
+    const title = piece ? pieceTitle(piece) : exercise ? exercise.name(contextOf(this).profiles.noteNaming) : '';
     const label = step === null ? t('room.suggested', { title }) : t('room.roadNext');
     // a finger has no hover to read the name by: its first tap says it, the next opens it (the ergonomics review)
     let said = false;
@@ -937,7 +936,7 @@ export class ProfileDashboardScene extends PixelScene {
         said = true;
         button.sayName();
       } else if (piece) openRoadNode(this, { kind: 'piece', id: piece.id, ref: piece.id }, 'profile');
-      else if (exercise) startScene(this, exercise.scene);
+      else if (exercise) exercise.open(this);
     };
     const button: PixelButton = this.button({ ...rectCentre(mark), label, tooltip: label, picture: createBitmap(mark.w, mark.h), onClick: open });
   }

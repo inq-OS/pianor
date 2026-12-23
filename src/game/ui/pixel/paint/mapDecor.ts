@@ -169,8 +169,8 @@ function grass(pen: Pen, x: number, y: number): void {
   }
 }
 
-/** What a row of the map's legend shows: the swap's bundle of sheets, or nothing yet (a row kept for what the map will do). */
-export type LegendMark = 'swap' | null;
+/** What a row of the map's legend shows: the swap's bundle of sheets, the student's road, or nothing yet (a row kept for what the map will do). */
+export type LegendMark = 'swap' | 'road' | null;
 
 /**
  * The map's legend (ft_1_62 rule 6, the maintainer's sketch): a box inked at the sheet's top right, ruled into `marks.length`
@@ -199,7 +199,28 @@ export function inkLegend(inker: Inker, inks: Inks, box: Clear, marks: readonly 
     const top = top0 + i * rowH;
     if (i > 0) for (let x = l + inner; x <= r - (onRight ? 1 : inner); x++) inker.ink(x, Math.round(top), inks.light);
     if (mark === 'swap') sheets(inker, inks, (l + r) / 2, Math.round(top + rowH * 0.04), rowH * 0.92);
+    if (mark === 'road') roadMark(inker, inks, (l + r) / 2, Math.round(top + rowH * 0.5), rowH * 1.3, (r - l) * 0.56);
   });
+}
+
+/**
+ * The road's mark (ft_1_45): three stops on a line up and down, two done and the last a ring, as the road screen draws its
+ * nodes; `w` wide, `h` tall, centred on `cx`, `cy`. A plain sketch: TODO(painter, R2) in core_26.
+ */
+function roadMark(inker: Inker, inks: Inks, cx: number, cy: number, h: number, w: number): void {
+  const at = (u: number) => ({ x: cx + (u - 0.5) * w, y: cy + (Math.abs(u - 0.5) * 2 - 0.5) * h * 0.5 });
+  for (let i = 0; i <= w * 2; i++) {
+    const { x, y } = at(i / (w * 2));
+    for (const d of [0, 1, 2]) inker.ink(Math.round(x), Math.round(y) + d - 1, inks.sepia);
+  }
+  const rx = h * 0.3, ry = h * 0.26;
+  for (const [k, u] of [0, 0.5, 1].entries()) {
+    const { x, y } = at(u);
+    for (let dy = -Math.ceil(ry); dy <= ry; dy++) for (let dx = -Math.ceil(rx); dx <= rx; dx++) {
+      const d = Math.hypot(dx / rx, dy / ry);
+      if (d <= 1 && (k < 2 || d > 0.55)) inker.ink(Math.round(x + dx), Math.round(y + dy), inks.sepia);
+    }
+  }
 }
 
 /** How close (fine pixels) the legend must come to the frame's top rule to grow out of it (twice that for its right rule). */

@@ -49,7 +49,7 @@ if (args.includes('--order')) {
       const shown = (v: number) => (v === Infinity ? 'never' : String(Math.round(v * 10) / 10));
       return `${shown(median(values)!)} (${shown(Math.max(...values))})`;
     };
-    return [name, cell((r) => r.empty), cell((r) => r.learned.length), cell((r) => r.named), cell((r) => r.sameInARow), cell((r) => r.biggest), cell((r) => r.leftHand), cell((r) => r.twoHands), cell((r) => r.exerciseDays), cell((r) => r.noteLag), cell((r) => r.earLag)];
+    return [name, cell((r) => r.empty), cell((r) => r.learned.length), cell((r) => r.named), cell((r) => r.sameInARow), cell((r) => r.biggest), cell((r) => r.leftHand), cell((r) => r.twoHands), cell((r) => r.exerciseDays), cell((r) => r.pieceDays), cell((r) => r.noteLag), cell((r) => r.earLag)];
   });
-  out([`# What to play next, ${days} days, ${seeds * LEARNER_THEORIES.length} simulated students a row: the middle one (the most of any)`, '', ...table(['student', 'days with nothing to play', 'pieces learned', 'pieces suggested', 'same one days in a row', 'biggest step taken', 'left hand from day', 'two hands from day', 'days with an exercise', 'reading lags at the end', 'ear lags at the end'], rows)].join('\n'));
+  out([`# What to play next, ${days} days, ${seeds * LEARNER_THEORIES.length} simulated students a row: the middle one (the most of any)`, '', ...table(['student', 'days with nothing to play', 'pieces learned', 'pieces suggested', 'same one days in a row', 'biggest step taken', 'left hand from day', 'two hands from day', 'days with an exercise', 'of them on a scale or chord of the piece', 'reading lags at the end', 'ear lags at the end'], rows)].join('\n'));
 }

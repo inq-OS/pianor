@@ -176,9 +176,10 @@ export interface ExercisePot {
 
 export function exercisePot(items: TrainerItems, worth: ExerciseWorth): ExercisePot {
   const all = Object.entries(worth);
-  const full = Math.round(all.reduce((sum, [, holds]) => sum + holds, 0));
+  const holds = all.reduce((sum, [, one]) => sum + one, 0), full = Math.round(holds);
   const paid = all.reduce((sum, [key, holds]) => sum + Math.min(holds, items[key]?.paid ?? 0), 0);
-  return { paid: Math.min(full, Math.floor(paid + 1e-6)), full };
+  // a scale holds a part of an XP: used up is all of it, however its whole number was rounded
+  return { paid: paid + 1e-6 >= holds ? full : Math.min(full - 1, Math.floor(paid + 1e-6)), full };
 }
 
 /**

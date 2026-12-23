@@ -114,6 +114,7 @@ export const strings = {
   'room.ear': 'Ear training',
   'room.shapes': 'Scales and chords',
   'room.chords': 'Chord from its name',
+  'room.scaleOf': 'Scale of {key}',
   'room.touch': 'Touch: portato, staccato, legato',
   'room.colourRow': 'Colors in a row',
   // the stand in the room, which opens the panel of trainers (ft_1_08.AC11)

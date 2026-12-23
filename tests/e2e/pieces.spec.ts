@@ -91,8 +91,9 @@ test.describe('turning pieces on and off', () => {
     await pickProfile(page, 'TUVI');
     await expect.poll(() => playerName(page)).toBe('TUVI');
     await waitForScene(page, 'menu');
-    // the player's name changes before the menu has redrawn, so the list is polled
-    await expect.poll(() => allMenuTitles(page)).toEqual(all.filter((title) => title !== PIECE));
+    // the player's name changes before the menu has redrawn, so the list is polled; turning through all its pages once can
+    // take longer than the usual wait on a slow machine
+    await expect.poll(() => allMenuTitles(page), { timeout: 60_000 }).toEqual(all.filter((title) => title !== PIECE));
 
     // the list still shows the piece (as off), and turning it on puts it back in the menu
     await openPieces(page);

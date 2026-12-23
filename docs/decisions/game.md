@@ -495,11 +495,11 @@ Check: untestable: lesson wording and order are content; ft_1_39's lesson linter
 
 ## d329
 
-**The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. No chart hangs on the wall.** Features: ft_1_45, ft_1_62, ft_1_18.
+**The student's road and the piece map are one map at the lower left of the student's room: tucked, it shows the next step; pulled out, it shows the whole road, and a piece on it opens that piece's stages. With every step of the road done it opens the stages of the piece on it, and the finished road from there. No chart hangs on the wall.** Features: ft_1_45, ft_1_62, ft_1_18.
 
 Always in sight where the student starts, so the next step is seen without looking for it, and one thing to learn in one place; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
 
-Check: `tests/e2e/road.spec.ts` "ft_1_45.AC2 the suggested node is one press from the room: the tucked map"; `tests/e2e/road.spec.ts` "map pulls the whole road out, every node drawn with its kind and state"
+Check: `tests/e2e/next-suggestion.spec.ts` "core_26.AC10 with every step of a plan done"; `tests/e2e/road.spec.ts` "ft_1_45.AC2 the suggested node is one press from the room: the tucked map"; `tests/e2e/road.spec.ts` "map pulls the whole road out, every node drawn with its kind and state"
 
 ## d335
 

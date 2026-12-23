@@ -110,6 +110,7 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   override create(): void {
+    this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
     this.events.once('shutdown', () => {

@@ -70,6 +70,8 @@ const CLOUDS = [{ start: 0.08, row: 12, near: 0.7 }, { start: 0.7, row: 244, nea
 const WAY = 1;
 /** How long a walker shows each of its two looks. */
 const STEP_MS = 220;
+/** The views a walker is drawn in, as `feetOnMap` names them. */
+const SEEN = ['side', 'toward', 'away'] as const;
 
 /** The part of `source` inside `box` (the source's own pixels), as a picture of the box's size. */
 function cut(source: Bitmap, box: Rect): Bitmap {
@@ -179,12 +181,13 @@ export class KeriMapScene extends PixelScene {
     const layer = this.walkLayer, hour = this.look?.phase;
     if (!layer || !hour) return;
     for (const { features, way, ms } of this.walks) {
-      const looks = mapWalkerFrames(features, hour).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(Math.floor(art.width / 2) / art.width, 1).setVisible(false));
+      const looks = SEEN.flatMap((seen) => mapWalkerFrames(features, hour, seen)).map((art) => new PixelImage(this, 0, 0, art).setScale(1 / ART_DETAIL).setOrigin(Math.floor(art.width / 2) / art.width, 1).setVisible(false));
       layer.under.add(looks);
       this.animators.push((time) => {
         this.walkingSince ??= time;
-        const part = (time - this.walkingSince) / ms, feet = feetOnMap(PLAN, way, part), shown = part >= 1 ? -1 : Math.floor(time / STEP_MS) % looks.length;
-        looks.forEach((look, i) => look.setVisible(i === shown).setFlipX(!feet.right).setPosition(Math.round(layer.x + feet.x) / ART_DETAIL, Math.round(layer.y + feet.y) / ART_DETAIL));
+        const part = (time - this.walkingSince) / ms, feet = feetOnMap(PLAN, way, part), steps = looks.length / SEEN.length;
+        const shown = part >= 1 ? -1 : SEEN.indexOf(feet.seen) * steps + (Math.floor(time / STEP_MS) % steps);
+        looks.forEach((look, i) => look.setVisible(i === shown).setFlipX(feet.seen === 'side' && !feet.right).setPosition(Math.round(layer.x + feet.x) / ART_DETAIL, Math.round(layer.y + feet.y) / ART_DETAIL));
       });
     }
   }

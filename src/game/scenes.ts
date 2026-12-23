@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
+import type { ChordTrainerData } from './ChordTrainerScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
+import type { ShapeTrainerData } from './ShapeTrainerScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
@@ -69,10 +71,10 @@ export interface SceneData {
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
   'earTrainer': undefined;
-  'shapeTrainer': undefined;
+  'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
   'colourRow': undefined;
-  'chordTrainer': undefined;
+  'chordTrainer': ChordTrainerData | undefined;
   'firstSight': FirstSightData | undefined;
   'spotTheSlip': QuestSceneData;
   'mend': QuestSceneData;

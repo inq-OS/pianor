@@ -11,10 +11,13 @@ import { demandOf, readingBranches, type Ladder } from '../../src/core/concepts'
 import { difficultyOf } from '../../src/core/difficulty';
 import { shiftDay } from '../../src/core/plans/give';
 import { Random } from '../../src/core/random';
-import { exerciseToday, lagsOf, suggestable, suggestToday, withDone, withTaken, workedOn, type OfferedPiece, type Suggested, type SuggestedExercise } from '../../src/core/suggest';
+import { exerciseToday, lagsOf, pieceAsks, suggestable, suggestToday, withDone, withTaken, workedOn, type OfferedPiece, type Suggested, type SuggestedExercise } from '../../src/core/suggest';
+import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { nextNoteLevel } from '../../src/core/trainer/readingRound';
 import { isStudy } from '../../src/game/pieceList';
 import { pieceChart } from './labelledSet';
+
+const CHORDS = loadChordContent(JSON.parse(readFileSync('content/trainer/chords.json', 'utf8')));
 
 /** The approved pieces the suggestion may name, as the game offers them. */
 export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces'): (OfferedPiece & { readonly chart: Chart })[] {
@@ -61,12 +64,16 @@ export interface SuggestRow {
   readonly twoHands: number | null;
   /** Days with an exercise suggested beside the piece, and how many levels the reading and the ear still lag at the end. */
   readonly exerciseDays: number;
+  /** Of them, those on a scale or a chord of the piece. */
+  readonly pieceDays: number;
   readonly noteLag: number;
   readonly earLag: number;
 }
 
 /** Sessions of a trainer that raise its skill a level. `AX-3 provisional`: invented; a level asks forty answers over two days (`LEVEL_RISE`). */
 export const SESSIONS_A_LEVEL = 3;
+/** Sessions that use up a scale's or a chord's XP: a clean one on the first day and on three later ones (`EXERCISE_PAY`). */
+const SESSIONS_AN_ITEM = 4;
 
 /** The share of a piece right at first sight, the less the bigger the step. `AX-3 provisional`: invented. */
 const firstSight = (step: number) => Math.max(0.4, 0.85 - 0.015 * step);
@@ -81,20 +88,31 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
   let log: readonly Suggested[] = [], hand: { piece: string; learnedOn: number } | null = null;
   let empty = 0, biggest = 0, sameInARow = 0, row = 0, before = '';
   const first: Record<string, number> = {};
-  const levels: Record<string, number> = { ...student.levels }, sessions = { note: 0, ear: 0 };
+  const levels: Record<string, number> = { ...student.levels }, sessions = { note: 0, ear: 0 }, shown = new Map<string, number>();
   const branches = readingBranches(ladders.filter((l) => l.kind === 'reading')), ears = ladders.find((l) => l.kind === 'ear')!;
   const tops = { reading: branches.map((l) => ({ id: l.id, top: l.levels.length })), ear: { id: ears.id, top: ears.levels.length } };
-  const lagging = () => ({ played: offered.filter((p) => known.has(p.id) || p.id === hand?.piece).map((p) => p.demand), levels, ...tops });
-  let exercises: readonly SuggestedExercise[] = [], exerciseDays = 0;
+  const lagging = () => ({ played: offered.filter((p) => known.has(p.id) || p.id === hand?.piece).map((p) => p.demand), levels, ...tops, open: { shape: openOf('shape').length, chord: openOf('chord').length } });
+  /** The scales or chords of the piece in hand not used up yet. */
+  const openOf = (kind: 'shape' | 'chord') => {
+    const chart = offered.find((p) => p.id === hand?.piece)?.chart;
+    return chart ? pieceAsks(chart, CHORDS)[kind].filter((item) => (shown.get(item) ?? 0) < SESSIONS_AN_ITEM) : [];
+  };
+  let exercises: readonly SuggestedExercise[] = [], exerciseDays = 0, pieceDays = 0;
   /** The day's exercise beside a piece being worked on, done as often as a suggestion is taken. */
   const exercise = (today: string) => {
     const asked = exerciseToday({ ...lagging(), left: () => true, doneToday: () => false, log: exercises, today });
     if (asked === null) return;
     exercises = asked.log;
     exerciseDays++;
-    if (random.next() >= student.takes) return;
     const { trainer } = asked.shown;
+    if (trainer === 'shape' || trainer === 'chord') pieceDays++;
+    if (random.next() >= student.takes) return;
     exercises = withDone(exercises, trainer, today);
+    if (trainer === 'shape' || trainer === 'chord') {
+      // a scale is a session of its own, a round of chords asks several
+      for (const item of openOf(trainer).slice(0, trainer === 'shape' ? 1 : undefined)) shown.set(item, (shown.get(item) ?? 0) + 1);
+      return;
+    }
     if (++sessions[trainer] % SESSIONS_A_LEVEL !== 0) return;
     const next = trainer === 'ear' ? { ladder: ears.id, level: Math.min(tops.ear.top, (levels[ears.id] ?? 0) + 1) } : nextNoteLevel(branches, levels);
     if (next) levels[next.ladder] = next.level;
@@ -124,5 +142,5 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
     hand = { piece: piece.id, learnedOn: day + took };
     if (student.stagesIn !== null) wins.set(day + Math.max(1, took + student.stagesIn), piece.id);
   }
-  return { days, empty, learned: [...known], sameInARow, named: new Set(log.map((s) => s.piece)).size, biggest, leftHand: first.left ?? null, twoHands: first.two ?? null, exerciseDays, noteLag: lagsOf(lagging()).note, earLag: lagsOf(lagging()).ear };
+  return { days, empty, learned: [...known], sameInARow, named: new Set(log.map((s) => s.piece)).size, biggest, leftHand: first.left ?? null, twoHands: first.two ?? null, exerciseDays, pieceDays, noteLag: lagsOf(lagging()).note, earLag: lagsOf(lagging()).ear };
 }
