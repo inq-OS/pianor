@@ -76,6 +76,16 @@ describe('the voices of those present (ft_1_41)', () => {
     expect(planVoices(tune, 3, 32, ALL, voices, state, rng)[0]!.character).toBe(ALL[1]);
   });
 
+  it('ft_1_41.AC6 a traveler alone leads with a longer figure on every chord but the piano\'s, and answers shortly in company', () => {
+    const span = (t: VoiceTurn) => Math.max(...t.notes.map((n) => n.at + n.length)) - t.notes[0]!.at;
+    for (const tune of tunes) {
+      const chords = whole(tune, ['traveller']);
+      expect(chords.filter((c) => c.turns.length === 0).map((c) => c.place)).toEqual(chords.filter((c) => c.place === 0).map(() => 0));
+      for (const { turns } of chords) for (const t of turns) expect(span(t)).toBeGreaterThan(7);
+      for (const { turns } of whole(tune, ALL)) for (const t of turns) if (t.character === 'traveller') expect(span(t)).toBeLessThan(7);
+    }
+  });
+
   it('a chord with neither root, third nor fifth still gives a figure', () => {
     const odd: Tune = { ...tunes[0]!, chords: [{ bass: 36, notes: [62, 65] }, { bass: 36, notes: [62, 65] }] };
     expect(planVoices(odd, 1, 0, ALL, voices, startVoices(), mulberry32(1))[0]!.notes.length).toBeGreaterThan(0);

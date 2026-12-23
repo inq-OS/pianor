@@ -11,7 +11,7 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('a wanderer the teacher sends (ft_1_37)', () => {
-  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
+  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 ft_1_41.AC6 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -32,8 +32,12 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     }
     expect(key).not.toBe('');
     expect((await here(page, key)).ids).toEqual(['traveller']);
+    // its guitar joins the music of the place, and is silent while it speaks (ft_1_41.AC6, ft_1_41.AC8)
+    const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
+    await expect.poll(heard).toContain('traveller');
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Would you play me Little Steps?', asking: true });
+    await expect.poll(heard).toBeNull();
     // a double tap on the wanderer never answers: another press while it asks does nothing
     expect(await press(page, key)).toBe(false);
     await page.screenshot({ path: 'test-results/wanderer-asks.png' });

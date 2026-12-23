@@ -7,8 +7,8 @@ import { z } from 'zod';
 import { pitchClass } from '../chart/pitch';
 import type { Rng, Tune } from './music';
 
-/** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
-export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80] } as const;
+/** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number; the guitar is the backing band's (ft_1_81). */
+export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80], guitar: [48, 51, 54, 57, 60, 63, 66, 69, 72] } as const;
 export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
 
 const figureNoteSchema = z.object({
@@ -21,16 +21,20 @@ const figureNoteSchema = z.object({
   level: z.number().positive().max(1),
   /** Joined to the note before without a new breath. */
   slur: z.boolean().optional(),
+  /** Half steps a plucked note is slid up from. */
+  slide: z.int().min(1).max(3).optional(),
 });
 
 const voiceSchema = z.object({
   character: z.string().min(1),
-  instrument: z.enum(['harmonica', 'harp']),
+  instrument: z.enum(['harmonica', 'harp', 'guitar']),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
   /** What a step is: the next note of the tune's scale, or the next note of the chord. */
   steps: z.enum(['scale', 'chord']),
   figures: z.array(z.array(figureNoteSchema).min(1)).min(2),
+  /** Longer figures for when nobody else with a voice is there: then the character leads. */
+  alone: z.array(z.array(figureNoteSchema).min(1)).min(2).optional(),
 });
 export type SceneVoice = z.infer<typeof voiceSchema>;
 
@@ -56,6 +60,7 @@ export interface VoiceNote {
   readonly midi: number;
   readonly level: number;
   readonly slur: boolean;
+  readonly slide: number;
 }
 export interface VoiceTurn {
   readonly character: string;
@@ -112,7 +117,7 @@ function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tu
   const home = nearest(voice.home, plain);
   return figure.map((n) => {
     const stepped = walk(home, n.step, voice.steps === 'chord' ? plain : scale);
-    return { at: start + n.at, length: n.length, midi: n.length >= LONG_S ? nearest(stepped, plain) : stepped, level: n.level, slur: n.slur ?? false };
+    return { at: start + n.at, length: n.length, midi: n.length >= LONG_S ? nearest(stepped, plain) : stepped, level: n.level, slur: n.slur ?? false, slide: n.slide ?? 0 };
   });
 }
 
@@ -131,7 +136,8 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   for (const most = here.length > 1 && place % 2 === 0 ? 2 : 1; turns.length < most;) {
     const voice = here[(here.findIndex((v) => v.character === state.last) + 1) % here.length]!;
     const count = state.played.get(voice.character) ?? 0;
-    const notes = figureOver(voice, voice.figures[count % voice.figures.length]!, tune, chord, start);
+    const figures = here.length === 1 ? voice.alone ?? voice.figures : voice.figures;
+    const notes = figureOver(voice, figures[count % figures.length]!, tune, chord, start);
     if (Math.max(...notes.map((n) => n.at + n.length)) > at + tune.chordSeconds - CLEAR_S) break;
     turns.push({ character: voice.character, instrument: voice.instrument, notes });
     state.last = voice.character;
