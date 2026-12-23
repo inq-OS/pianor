@@ -1,0 +1,51 @@
+{
+  "id": "mountain-king",
+  "title": "In the Hall of the Mountain King",
+  "titles": {
+    "et": "Mäekuninga koopas"
+  },
+  "composer": "Edvard Grieg",
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Creeping in",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Higher",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The king wakes",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "d-minor",
+    "left-hand",
+    "eighths",
+    "accidentals",
+    "loud-and-soft"
+  ],
+  "source": "Edvard Grieg (1843-1907), Peer Gynt, Op. 23 (1875), the theme set in D minor for one hand and shortened, public domain; the setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

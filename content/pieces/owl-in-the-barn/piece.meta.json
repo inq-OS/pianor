@@ -1,0 +1,63 @@
+{
+  "id": "owl-in-the-barn",
+  "title": "Owl in the Barn",
+  "titles": {
+    "et": "Kakk küünis"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Dusk",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The owl calls",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "It flies",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Back on the beam",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "a-minor",
+    "three-beats",
+    "left-hand",
+    "eighths",
+    "slurs",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "an owl in a barn at dusk",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

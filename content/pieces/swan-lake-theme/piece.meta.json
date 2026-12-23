@@ -1,0 +1,46 @@
+{
+  "id": "swan-lake-theme",
+  "title": "Swan Lake",
+  "titles": {
+    "et": "Luikede järv"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The lake",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The swans",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "slurs",
+    "eighths",
+    "two-hands",
+    "broken-chords",
+    "loud-and-soft"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky (1840-1893), Swan Lake, Op. 20 (1877), the swans' theme in A minor, public domain; the easy left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

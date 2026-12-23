@@ -1,0 +1,57 @@
+{
+  "id": "skip-to-my-lou",
+  "title": "Skip to My Lou",
+  "titles": {
+    "et": "Hüppa, mu Lou"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Skip, skip",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Skip lower",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Skip again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "My darling",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "two-four",
+    "f-major",
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (USA, 19th century), public domain; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,19 @@
+X:214
+T:Paper Swallows
+M:3/4
+L:1/8
+Q:1/4=92
+K:G
+% A light dance in G: small turns of eighths under a curve, and a left hand that glides in the middle.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!4!B2 (cB A2) | B4 !2!G2 | A2 (BA G2) | A4 !1!D2 |
+!4!B2 (cB A2) | B2 !5!d2 B2 | (cB A2) !2!F2 | G4 z2 |
+!f!!5!e4 c2 | !4!d4 !2!B2 | c2 (BA !2!G2) | A4 !1!D2 |
+!p!!2!B2 (cB A2) | B2 d2 e2 | (dc A2) !3!F2 | !5!G6 |]
+V:LH
+!1!G,4 D,2 | !2!G,4 !1!B,2 | !4!D,4 F,2 | D,2 F,2 !1!A,2 |
+!2!G,4 D,2 | !1!G,4 G,2 | D,4 !1!C2 | B,4 z2 |
+!5!C,E, G,2 E,2 | D,!2!G, !1!B,2 !3!G,2 | E,A, !1!C2 A,2 | !5!D,F, !1!A,2 !2!F,2 |
+!1!G,4 D,2 | !2!G,4 !1!C2 | !4!D,4 D,2 | G,6 |]

@@ -1,0 +1,64 @@
+{
+  "id": "paper-swallows",
+  "title": "Paper Swallows",
+  "titles": {
+    "et": "Paberpääsukesed"
+  },
+  "level": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Folded wings",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Off they go",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Over the roof",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Landing",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "three-beats",
+    "g-major",
+    "slurs",
+    "eighths",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "paper swallows thrown from a window",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

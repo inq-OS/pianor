@@ -1,0 +1,19 @@
+X:203
+T:When Johnny Comes Marching Home
+M:6/8
+L:1/8
+Q:3/8=66
+K:Am
+% A march in A minor, two beats in a bar. It starts with a pick-up of one eighth.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!E | !1!E!2!AA A2 B | c2 B c2 !1!A | !3!G4 z !1!E | !3!G4 z A |
+!1!E!2!AA A2 B | c2 !2!B !3!c2 d | e4 z c | e4 z c |
+!f!!5!e2 e edc | d2 d d2 B | c2 c cBA | B2 B Bcd |
+!5!e3 d3 | c3 B2 !1!E | !1!E!2!AA A2 G | A4 z |]
+V:LH
+z | !1!A,3 !3!E,3 | A,3 E,3 | C,3 G,3 | C,3 !2!G,3 |
+!1!A,3 !3!E,3 | A,3 E,3 | C,3 G,3 | C,3 !2!G,3 |
+!1!A,3 !3!E,3 | G,3 D,3 | !1!A,3 !3!E,3 | E,6 |
+!5!C,3 !2!G,3 | A,3 !3!E,3 | A,3 E,3 | A,4 z |]
