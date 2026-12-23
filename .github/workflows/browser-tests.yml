@@ -23,7 +23,7 @@ jobs:
   # A pull request with the `ci:e2e` label runs the areas its changes touch plus the smoke tests (once the
   # quick checks passed, on each push); the nightly and manual runs run every area (docs/testing.md section 10).
   # Split in ten shards on ten runners (Playwright `--shard`), each with one browser (playwright.config.ts): two browsers on a
-  # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes about 11 minutes. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
+  # runner made about 20 tests run out of time, and one runner would take over an hour. A full run takes as long as its slowest shard, 40 to 45 minutes with 980 tests. The repository is public, so the minutes cost nothing. `e2e-report` joins the shards' reports into one.
   e2e:
     name: e2e (${{ matrix.shard }}/10)
     if: inputs.e2e
