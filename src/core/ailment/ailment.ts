@@ -66,16 +66,17 @@ export function unwellToday(cast: Iterable<Ailing>, world: WorldState, day: DayS
 
 /**
  * What `who` is unwell with on `day`, of what the student can answer (`can`); null when nothing. The one it was helped with in part
- * until it is well; else the day draws one, of another need than the last time where it has one, the same all day.
+ * until it is well; else the day draws one, never the one of the last time where it has another, and of another need where it can; the same all day.
  */
 export function ailmentToday(who: Ailing, world: WorldState, day: DayString, can: ReadonlySet<AilmentNeed>, player: string): Ailment | null {
   const open = (who.ailments ?? []).filter((a) => can.has(a.need)), last = lastAilment(who, world);
   if (open.length === 0) return null;
   // help begun before the ailment was kept with it was for the character's first
   if (helpedWith(world, who.id) > 0) return open.find((a) => a.picture === last?.picture) ?? open[0]!;
-  const needs = [...new Set(open.map((a) => a.need))], others = needs.filter((n) => n !== last?.need);
-  const random = new Random(`ailment#${player}#${day}#${who.id}`), need = random.pick(others.length > 0 ? others : needs);
-  return random.pick(open.filter((a) => a.need === need));
+  const others = open.filter((a) => a.need !== last?.need), fresh = others.length > 0 ? others : open.filter((a) => a.picture !== last?.picture);
+  const from = fresh.length > 0 ? fresh : open;
+  const random = new Random(`ailment#${player}#${day}#${who.id}`), need = random.pick([...new Set(from.map((a) => a.need))]);
+  return random.pick(from.filter((a) => a.need === need));
 }
 
 /** What `who` was last helped with; null when it never was. */

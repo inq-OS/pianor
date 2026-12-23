@@ -81,6 +81,12 @@ describe('what it is unwell with today (ft_1_73 rules 4 and 9)', () => {
     expect(drawn(well, new Set<AilmentNeed>(['reach']))).toEqual(new Set(['broken-branch']));
   });
 
+  it('ft_1_73.AC5 made well of one grey day, the next is the other one', () => {
+    const well = (of: 'lone-boat' | 'grey-sky') => ({ ...empty, helped: { oak: { rounds: 0, wellOn: '1999-05-10', of } } });
+    expect(drawn(well('lone-boat'), colour)).toEqual(new Set(['grey-sky']));
+    expect(drawn(well('grey-sky'), colour)).toEqual(new Set(['lone-boat']));
+  });
+
   it('ft_1_73.AC5 a grey day says which colour it wishes, no other ailment does, and a character\'s pictures differ', () => {
     expect(ailmentSchema.safeParse({ need: 'colour', picture: 'grey-sky' }).success).toBe(false);
     expect(ailmentSchema.safeParse({ need: 'reach', picture: 'broken-branch', wish: 'minor' }).success).toBe(false);
