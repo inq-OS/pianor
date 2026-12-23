@@ -1,11 +1,12 @@
 /**
- * A song's chords as a backing track (ft_1_81): read from its notes, each with how sure the reading is, its phrases as the
- * sections of the form, and its tune to lay over the backing. Pure.
+ * A song's chords as a backing track (ft_1_81): the ones written with it, else read from its notes, each with how sure the
+ * reading is, its phrases as the sections of the form, and its tune to lay over the backing. Pure.
  */
 import type { Chart } from '../chart/schema.ts';
 import { keyAt } from '../chart/key.ts';
 import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
+import { writtenBars } from './chordNames.ts';
 import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
 import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, type BackingBar, type BackingTrack, type Feel } from './track.ts';
 import { tuneChords, type FoundChord } from './tuneChords.ts';
@@ -67,6 +68,12 @@ function readBar(key: BackingKey, pulses: readonly ReadChord[], beats: number): 
   return { chords, sure, text: barsText([chords]) };
 }
 
+/** The song's written chords, all sure, or null where nobody wrote any. */
+function writtenChords(chart: Chart, key: BackingKey, beats: number): ReadBar[] | null {
+  const bars = chart.chords === undefined ? null : writtenBars(key, chart.chords, beats);
+  return bars && bars.map((chords) => ({ chords, sure: chords.map(() => 1), text: barsText([chords]) }));
+}
+
 /** The bars cut where the piece's phrases are, equal ones named by one letter; one section where that asks for too many. */
 function sectionsOf(chart: Chart, bars: readonly ReadBar[], first: number): { name: string; bars: readonly ReadBar[] }[] {
   const cuts = [...new Set([0, ...chart.phrases.map((p) => p.startBar - first), bars.length])].filter((b) => b >= 0 && b <= bars.length).sort((a, b) => a - b);
@@ -106,11 +113,15 @@ export function songBacking(chart: Chart): SongBacking | null {
   const beats = pulsesPerBar(meter);
   const full = ticksPerBar(meter, PPQ);
   const { sounding, harmony } = readMusic(chart);
+  const shown = chart.bars.slice(first, first + BACKING_LIMITS.bars);
   const { fifths, mode } = keyAt(chart.keyMap, 0);
   const key = { fifths, mode };
-  const read = chordsOf(harmony, tuneChords(chart, sounding));
-  const shown = chart.bars.slice(first, first + BACKING_LIMITS.bars);
-  const bars = shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));
+  const readBars = () => {
+    const read = chordsOf(harmony, tuneChords(chart, sounding));
+    return shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));
+  };
+  const written = writtenChords(chart, key, beats)?.slice(0, shown.length);
+  const bars = written?.length === shown.length ? written : readBars();
   const cut = sectionsOf(chart, bars, first);
   const kept = new Map(cut.map((s) => [s.name, s.bars]));
   const start = shown[0]!.startTick;

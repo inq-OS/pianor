@@ -1,4 +1,6 @@
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { writtenBars } from '../backing/chordNames.ts';
+import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
 import { parseAbc, type AbcVoice } from './abc.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
@@ -108,6 +110,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   const firstPrinted = pickup > 0 ? 0 : 1;
   checkPhrases(meta.phrases, barCount, firstPrinted, metaFile, error);
   checkPairs(meta.pairs, barCount, firstPrinted, metaFile, error);
+  checkChords(meta.chords, parsed.key, meterMap, barCount - (pickup > 0 ? 1 : 0), metaFile, error);
   if (hasErrors(diagnostics)) return failedMeta;
 
   const bars = barSpans(pickup, meterMap, barCount, endTick);
@@ -168,6 +171,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     bars,
     phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
     ...pairsField(meta.pairs, firstPrinted),
+    ...(meta.chords ? { chords: meta.chords } : {}),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
@@ -237,6 +241,18 @@ function checkPairs(pairs: PieceMeta['pairs'], barCount: number, firstPrinted: n
     seen.add(key);
     if (!fits(question) || !fits(answer)) error(metaFile, `pair ${i + 1}: bars ${question.join(' to ')} and ${answer.join(' to ')} do not fit a piece of ${firstPrinted === 0 ? `bars 0 to ${lastPrinted}` : `${barCount} bars`}`);
     else if (question[1] >= answer[0]) error(metaFile, `pair ${i + 1}: the question (bars ${question.join(' to ')}) must end before its answer (bars ${answer.join(' to ')}) begins`);
+  });
+}
+
+/** The song's written chords (ft_1_81 rule 7): a bar of them for every whole bar, each one a chord the band can play. */
+function checkChords(chords: PieceMeta['chords'], key: BackingKey, meterMap: readonly MeterChange[], wholeBars: number, metaFile: string, error: (file: string, message: string) => void): void {
+  if (chords === undefined) return;
+  if (meterMap.length > 1) return error(metaFile, 'chords: a piece whose meter changes has no backing track, so it takes no chords');
+  const bars = chords.split('|');
+  if (bars.length !== wholeBars) error(metaFile, `chords: ${bars.length} bars of chords for ${wholeBars} whole bars of music`);
+  const beats = pulsesPerBar(meterMap[0]!);
+  bars.forEach((bar, i) => {
+    if (bar.trim() === '%' ? i === 0 : !writtenBars(key, bar, beats)) error(metaFile, `chords: bar ${i + 1} ("${bar.trim()}") is not one to ${beats} chords the band knows that fill ${beats} beats`);
   });
 }
 

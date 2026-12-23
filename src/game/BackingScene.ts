@@ -101,7 +101,7 @@ export class BackingScene extends PixelScene {
   private opened: BackingData = {};
   private place: BackingPlace = { own: 0 };
   track!: BackingTrack;
-  /** The song as the game reads it: its tune and how sure each chord is. */
+  /** The song's own backing: its tune, its chords, written or read, and how sure each is. */
   private read: SongBacking | null = null;
   private tuneOn = true;
   /** The turn of the form that is open, and the bar of its section shown. */
@@ -389,7 +389,7 @@ export class BackingScene extends PixelScene {
     this.openOwn(book.last);
   }
 
-  /** Forgets every change to the song: its chords, sections, key and tempo as the game reads them. */
+  /** Forgets every change to the song: its own chords, sections, key and tempo are back. */
   private asRead(): void {
     this.remember();
     this.show(this.read!.track, 0, true);
