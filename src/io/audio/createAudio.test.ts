@@ -7,7 +7,7 @@ class UnlockableContext extends FakeContext {
   static last: UnlockableContext | null = null;
   resumes = 0;
   resumeWorks = true;
-  sampleRate = 48000;
+  override sampleRate = 48000;
   baseLatency = 0.01;
   outputLatency = 0.0234;
   constructor() {

@@ -6,10 +6,11 @@ import type { Chart } from '../chart/schema.ts';
 import { markedVelocity } from '../chart/articulations.ts';
 import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { playbackNotes } from '../chart/playback.ts';
-import { PPQ, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
+import { PPQ, isCompound, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
 import type { SongBacking } from './songBacking.ts';
+import { strum, type Stroke } from './strum.ts';
 import { playedBars, type PlayedBar, type BackingInstrument, type BackingTrack } from './track.ts';
 
 const TUNE_TRACK = 'tune';
@@ -65,6 +66,13 @@ function shiftTo(from: BackingKey, to: BackingKey): number {
 /** How far a song's tune moves to lie over `track`. */
 export const tuneShift = (tune: BackingTune, track: BackingKey): number => shiftTo(tune.key, track);
 
+/** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */
+function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
+  if (!note.articulations?.includes('staccato')) return 'ring';
+  if (track.feel !== 'pompe' || isCompound(track.meter)) return 'short';
+  return note.articulations.includes('accent') ? 'back' : 'down';
+}
+
 /** The track's round, with a song's tune over it when one is given, or a voice that goes its own way. */
 export function roundOf(track: BackingTrack, tune: BackingTune | null = null, lead?: Lead): Round {
   const backing = backingChart(track);
@@ -78,12 +86,20 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
     }))],
   };
   const barMs = (perBar / PPQ) * msPerBeat(track.bpm);
-  const notes = playbackNotes(chart).map((n): RoundNote => {
-    const written = chart.notes[n.noteIndexes[0]!]!;
-    const part = written.track as BackingPart;
-    const light = part === 'chords' && track.feel === 'pompe' && written.tick % pulseTicks(track.meter) !== 0;
-    return { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], written.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, backing.bars.length * barMs) };
+  const lengthMs = backing.bars.length * barMs;
+  const strokes = new Map<RoundNote, Stroke>();
+  const written = playbackNotes(chart).map((n): RoundNote => {
+    const note = chart.notes[n.noteIndexes[0]!]!;
+    const part = note.track as BackingPart;
+    const light = part === 'chords' && track.feel === 'pompe' && note.tick % pulseTicks(track.meter) !== 0;
+    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
+    if (part === 'chords') strokes.set(played, light ? 'up' : strokeOf(track, note));
+    return played;
   });
+  const chords = written.filter((n) => n.part === 'chords');
+  // a piano's keys go down together; a guitar's strings are crossed
+  const hand = track.sound === 'guitar' ? strum(chords, (n) => strokes.get(n)!, lengthMs, 'strum') : chords;
+  const notes = [...written.filter((n) => n.part !== 'chords'), ...hand].sort((a, b) => a.startMs - b.startMs);
   return { track, notes, sound: track.sound, barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
