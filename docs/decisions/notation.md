@@ -55,7 +55,7 @@ Check: `src/core/layout/grandStaff.test.ts` "joins the staves with one brace per
 
 ## d025
 
-**Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview`.** Features: ft_0_11, ft_0_12, ft_Y_04.
+**Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and are approved as d262 says, in the preview tool at `/?demo=preview` or in a pull request that names the review.** Features: ft_0_11, ft_0_12, ft_Y_04.
 
 `npm run piece:preview` reuses `checkPiece`, `layoutStaff`, `StaffView` and the real `PracticeScene` (no XP, no save); approval is a button calling dev-server middleware (`GET /__pianor/pieces`, `POST /__pianor/status`) that rewrites only the `status` of `piece.meta.json` after re-checking, a production build has no endpoints, and `checkPiece` (text) and `checkPieceFolder` (files) are the one path for compile, id and level check and lint. Generators (`docs/authoring/au06-generators.md`) output only what the linter accepts, as a pure function of request and seed with no melody in the source, reject a candidate when eight notes in a row also appear in a human-written piece, and a content test regenerates committed generated pieces to catch drift; the agent loop is `docs/authoring/au07-agent-composing.md` (compose, lint until clean, build, never approve). Importers emit ABC and meta, never chart JSON, so the same compiler, linter, preview and approval apply and a person can correct the result in plain text; only pieces you wrote or public-domain files are imported, and `abc.ts`, `compile.ts`, `lintRules.ts`, `difficulty.ts` and `diagnostics.ts` import no Node module (lint rule).
 
@@ -79,7 +79,7 @@ Check: `tools/piece/lint.test.ts` "a style the list does not have is an error th
 
 ## d073
 
-**Editor pieces carry a key and a per-note alter, stored as own-piece record 2 and piece file 2.** Features: core_09.
+**Editor pieces carry a key and a per-note alter, stored in the own-piece record and the piece file.** Features: core_09.
 
 `EditorPiece` has `fifths` (-7 to 7) and `mode` (`major`/`minor`); every `EditorNote` has `alter` (-1, 0, 1), defaulting to the key's alter of its letter. `toAbc` writes `K:` and an accidental (`^`, `_`, `=`) only where a note differs from key and earlier accidentals of its bar; `toChart` uses the same spelling (property-tested equal). Version 1 is migrated by `migrateEditorPieceV1` (`src/core/editor/migrate.ts`: key C major, every note natural), fixtures `piece-file.v1.json` (read only) and `piece-file.v2.json`.
 
@@ -97,7 +97,7 @@ Check: `src/core/editor/staff.test.ts` "a shadow note at every place a note can 
 
 **Ties are drawn and allowed at every level; dynamic marks are shown, not judged.** Features: core_09, core_01.
 
-Ties are drawn (curve away from the stem, split at a line break, one per chord head, first note's accidental carried into the next bar) and `ties: true` at every level in `levels.json`, so a beginner piece with ties can play; the piece maker places ties and dynamics. Dynamics are the closed set `pp p mp mf f ff`, each from its note on, read from ABC `!p!` decorations into the note's `dynamic` field and drawn below the note (between the staves on the grand staff), with the Estonian word beside it when note-name hints are on; they are never judged, as the EZ-220's velocity is unmeasured.
+Ties are drawn (curve away from the stem, split at a line break, one per chord head, first note's accidental carried into the next bar) and `ties: true` at every level in `levels.json`, so a beginner piece with ties can play; the piece maker places ties and dynamics. Dynamics are the closed set `pp p mp mf f ff`, each from its note on, read from ABC `!p!` decorations into the note's `dynamic` field and drawn below the note (between the staves on the grand staff), with the Estonian word beside it when note-name hints are on; they are never judged (how hard a key is played is core_23's).
 
 Check: `src/core/layout/staff.test.ts` "draws one curve from the head to the tied-to head, across the bar line"; `src/core/layout/staff.test.ts` "splits a tie across a line break into two half curves"; `src/core/layout/staff.test.ts` "draws a dynamic mark under the hint labels of the note it starts at, and no other note"
 

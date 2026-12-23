@@ -1,3 +1,4 @@
+import { READ_ALL, type CleanFiles } from './cleanFiles.ts';
 import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
 
@@ -57,17 +58,17 @@ export function oldWordIn(line: string): string | null {
   return null;
 }
 
-export function lintOldWords(repo: Repo): Issue[] {
+export function lintOldWords(repo: Repo, clean: CleanFiles = READ_ALL): Issue[] {
   const issues: Issue[] = [];
   const files = repo.committed ?? [...repo.paths];
   for (const file of files) {
     if (!TEXT.test(file) || allowed(file) || file === 'package-lock.json') continue;
     const text = repo.read(file);
     if (text === null) continue;
-    text.split('\n').forEach((line, n) => {
+    issues.push(...clean.once('old words', file, text, () => text.split('\n').flatMap((line, n): Issue[] => {
       const word = oldWordIn(line);
-      if (word) issues.push({ severity: 'error', file, line: n + 1, message: `"${word}" is a word of the old vision; name the current thing (docs/glossary.md) or delete what nothing uses (d290)` });
-    });
+      return word === null ? [] : [{ severity: 'error', file, line: n + 1, message: `"${word}" is a word of the old vision; name the current thing (docs/glossary.md) or delete what nothing uses (d290)` }];
+    })));
   }
   return issues;
 }

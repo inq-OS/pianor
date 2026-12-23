@@ -37,6 +37,13 @@ export function criteriaOf(items: Item[]): Criterion[] {
   return found;
 }
 
+/** Per feature id, how many of its acceptance criteria are marked `[human]`. */
+export function humanCriteria(items: Item[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const c of criteriaOf(items)) if (c.human) counts.set(c.feature, (counts.get(c.feature) ?? 0) + 1);
+  return counts;
+}
+
 /** Which source files mention which criterion. */
 export function referencesOf(repo: Repo): Map<string, string[]> {
   const refs = new Map<string, string[]>();

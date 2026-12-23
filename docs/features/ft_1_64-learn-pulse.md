@@ -52,7 +52,7 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 - The `floorMs` above is held against the jitter in the timing lab's recordings as `pulse.floor` ([core_24](core_24-real-play.md)); the keyboard's own key scan is not in it.
 - NEEDS-HUMAN: after slice 2, the student plays a chunk on the EZ-220 and the maintainer watches whether the bands feel fair.
 - TODO(R2): play Notes and Pulse in turn on simulated learners (`piece-trial-cli`, whose Pulse stage starts only after Notes) and compare the days to both prizes and the share right and in time a day later with all of Notes first.
-- TODO(R2): say it first: before a bar holding a note value above the student's level on the note values ladder, the rhythm is tapped on one key and sorted by core_22's rhythm by category; a tap run is a step of its own, never a gate (outside review, point 4).
+- TODO(R2): say it first: before a bar holding a note value above the student's level on the note values ladder, the rhythm is tapped on one key and sorted by core_22's rhythm by category; a tap run is a step of its own, never a gate (outside review, point 4). Careful: in the one study of it (Russell 2019, 182 wind players) tapping a rhythm just before reading the bar made the rhythm worse, not better ([beginner-course-order.md](../knowledge/beginner-course-order.md) section 1), so build it so that it can be compared: with the tap on half of such bars and none on the others, the first Pulse run after it says which is right.
 
 ## Acceptance criteria
 
