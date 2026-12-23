@@ -1,11 +1,15 @@
 // Covers ft_1_41.AC2, ft_1_41.AC4 (the player: a tune of the hour, quiet between, nothing fetched while off).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../../../content/music/tunes.json';
+import voicesJson from '../../../../content/music/voices.json';
+import { voicesFileSchema } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext, FakeNode, FakeParam } from '../../../../tests/helpers/fakeAudio';
 import { MusicPlayer } from './MusicPlayer';
 
+/** The size of a voice's file, to tell its notes from the piano's. */
+const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 
 /** The fake context with the few nodes the music needs besides gains and sources. */
@@ -19,9 +23,12 @@ class MusicContext extends FakeContext {
 function setup() {
   const context = new MusicContext();
   const fetched: number[] = [];
+  const instruments: string[] = [];
   const player = new MusicPlayer(context as unknown as BaseAudioContext, {
     tunes: TUNES, live: false, rng: mulberry32(5),
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
+    voices: voicesFileSchema.parse(voicesJson).voices,
+    voiceSample: (instrument) => { instruments.push(instrument); return Promise.resolve(new ArrayBuffer(VOICE_FILE)); },
   });
   /** Moves the audio clock on to `t`, ticking every half second as the live player does. */
   const runTo = async (t: number) => {
@@ -30,7 +37,7 @@ function setup() {
       await Promise.resolve();
     }
   };
-  return { context, player, fetched, runTo };
+  return { context, player, fetched, instruments, runTo };
 }
 
 describe('the music player (ft_1_41)', () => {
@@ -74,6 +81,42 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tune).toBe(tune);
     player.play(null);
     expect(player.tune).toBeNull();
+  });
+
+  it('ft_1_41.AC8 fetches an instrument only once its character is there and the music is on, and plays it from the next chord', async () => {
+    const { context, player, instruments, runTo } = setup();
+    let here: string[] | null = [];
+    player.setPresent(() => here);
+    player.play(() => 'day');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(8);
+    expect(instruments).toEqual([]);
+    const sung = () => context.sources.filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE).length;
+    here = ['fisherman'];
+    await runTo(28);
+    expect(new Set(instruments)).toEqual(new Set(['harmonica']));
+    // nothing new is begun while somebody talks
+    here = null;
+    await runTo(30);
+    const before = sung();
+    await runTo(56);
+    expect(sung()).toBe(before);
+    const talking = player.voicesHushed;
+    here = ['fisherman'];
+    await runTo(100);
+    expect(talking).toBe(true);
+    expect(player.voicesHushed).toBe(false);
+    expect(sung()).toBeGreaterThan(before);
+  });
+
+  it('ft_1_41.AC8 with the music off nobody\'s instrument is fetched', async () => {
+    const { player, instruments, runTo } = setup();
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(() => 'day');
+    player.setLevel(0);
+    await runTo(40);
+    expect(instruments).toEqual([]);
   });
 
   it('stops its timer when its screen is left, so nothing ticks on in the background', () => {

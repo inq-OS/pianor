@@ -35,6 +35,20 @@ test.describe('place sounds (ft_1_40)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_41.AC6 ft_1_41.AC8 the music hears who stands on the knoll, nobody while one of them talks, and nobody in the room', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1');
+    const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
+    await expect.poll(heard).toContain('puuvaim');
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+    await expect.poll(heard).toBeNull();
+    await open(page, 'profile');
+    await waitForScene(page, 'profile');
+    await expect.poll(heard).toEqual([]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_40.AC4 the settings book steps the place sounds and keeps the step for the player', async ({ page }) => {
     // the screens are opened directly, so the page stops at the player list
     const errors = await openGame(page, undefined, 'en', 'profiles');

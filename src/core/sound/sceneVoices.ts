@@ -1,0 +1,124 @@
+/**
+ * The voices of those present (ft_1_41): each character standing in a scene now and then plays a short figure of its own
+ * over the quiet music, so the music tells who is there. The figures are data (`content/music/voices.json`), written as
+ * steps from a note of the chord sounding, so any voice fits any tune; here are their schema and whose turn it is. Pure.
+ */
+import { z } from 'zod';
+import { pitchClass } from '../chart/pitch';
+import type { Rng, Tune } from './music';
+
+/** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
+export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80] } as const;
+export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
+
+const figureNoteSchema = z.object({
+  /** Seconds from the figure's start, and how long it is held. */
+  at: z.number().min(0),
+  length: z.number().positive(),
+  /** Steps up (or down) from the figure's home note. */
+  step: z.int().min(-7).max(7),
+  /** How loud, 0 to 1. */
+  level: z.number().positive().max(1),
+  /** Joined to the note before without a new breath. */
+  slur: z.boolean().optional(),
+});
+
+const voiceSchema = z.object({
+  character: z.string().min(1),
+  instrument: z.enum(['harmonica', 'harp']),
+  /** The key its figures start near. */
+  home: z.int().min(48).max(84),
+  /** What a step is: the next note of the tune's scale, or the next note of the chord. */
+  steps: z.enum(['scale', 'chord']),
+  figures: z.array(z.array(figureNoteSchema).min(1)).min(2),
+});
+export type SceneVoice = z.infer<typeof voiceSchema>;
+
+export const voicesFileSchema = z.object({
+  schemaVersion: z.literal(1),
+  source: z.string().min(1),
+  license: z.string().min(1),
+  voices: z.array(voiceSchema),
+}).refine((file) => new Set(file.voices.map((v) => v.character)).size === file.voices.length, { message: 'one voice for each character' });
+
+/** Seconds into a chord its voice enters: at least, and the most added at random. `AX-3 provisional:` like every number here. */
+const ENTERS = { least: 2, range: 1.5 } as const;
+/** Seconds between the last note one voice begins and the first of the next. */
+const APART_S = 2;
+/** Seconds before the chord's end by which a second voice has let go. */
+const CLEAR_S = 0.5;
+/** A note held this long rests on the chord, whatever step it was written on. */
+const LONG_S = 1.2;
+
+export interface VoiceNote {
+  readonly at: number;
+  readonly length: number;
+  readonly midi: number;
+  readonly level: number;
+  readonly slur: boolean;
+}
+export interface VoiceTurn {
+  readonly character: string;
+  readonly instrument: VoiceInstrument;
+  readonly notes: readonly VoiceNote[];
+}
+
+/** Who played last, and how many figures each has played. */
+export interface VoiceState {
+  last: string | null;
+  readonly played: Map<string, number>;
+}
+export const startVoices = (): VoiceState => ({ last: null, played: new Map() });
+
+/** The key nearest to `near` whose pitch class is in `of`; the lower one on a tie. */
+function nearest(near: number, of: ReadonlySet<number>): number {
+  for (let d = 0; d < 12; d++) for (const key of [near - d, near + d]) if (of.has(pitchClass(key))) return key;
+  return near;
+}
+
+/** The key `steps` places up or down from `from` among the keys whose pitch class is in `of`. */
+function walk(from: number, steps: number, of: ReadonlySet<number>): number {
+  let key = from;
+  for (let left = Math.abs(steps); left > 0;) {
+    key += Math.sign(steps);
+    if (of.has(pitchClass(key))) left--;
+  }
+  return key;
+}
+
+function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tune: Tune, chord: Tune['chords'][number], start: number): VoiceNote[] {
+  const root = pitchClass(chord.bass);
+  // the chord's plain notes: its root, third and fifth, of those the tune gives it
+  const plain = new Set(chord.notes.map(pitchClass).filter((pc) => [0, 3, 4, 7].includes(pitchClass(pc - root))));
+  const scale = new Set(tune.chords.flatMap((c) => c.notes.map(pitchClass)));
+  const home = nearest(voice.home, plain);
+  return figure.map((n) => {
+    const stepped = walk(home, n.step, voice.steps === 'chord' ? plain : scale);
+    return { at: start + n.at, length: n.length, midi: n.length >= LONG_S ? nearest(stepped, plain) : stepped, level: n.level, slur: n.slur ?? false };
+  });
+}
+
+/**
+ * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s). They take turns, one to a
+ * chord; every second chord has room for another once the first has said its figure. The first chord of each round is the
+ * piano's alone, so more characters give more colours, never more sound at once. `state` moves on.
+ */
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng): VoiceTurn[] {
+  const here = voices.filter((v) => present.includes(v.character));
+  const place = played % tune.chords.length;
+  if (here.length === 0 || place === 0) return [];
+  const chord = tune.chords[place]!;
+  const turns: VoiceTurn[] = [];
+  let start = at + ENTERS.least + rng() * ENTERS.range;
+  for (const most = here.length > 1 && place % 2 === 0 ? 2 : 1; turns.length < most;) {
+    const voice = here[(here.findIndex((v) => v.character === state.last) + 1) % here.length]!;
+    const count = state.played.get(voice.character) ?? 0;
+    const notes = figureOver(voice, voice.figures[count % voice.figures.length]!, tune, chord, start);
+    if (Math.max(...notes.map((n) => n.at + n.length)) > at + tune.chordSeconds - CLEAR_S) break;
+    turns.push({ character: voice.character, instrument: voice.instrument, notes });
+    state.last = voice.character;
+    state.played.set(voice.character, count + 1);
+    start = notes.at(-1)!.at + APART_S;
+  }
+  return turns;
+}

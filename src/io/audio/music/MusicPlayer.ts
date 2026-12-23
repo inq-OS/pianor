@@ -6,7 +6,10 @@
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound } from '../../audio';
+import { planVoices, startVoices, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
+import { ScenePlayers } from './ScenePlayers';
+import { hallOf } from './hall';
 
 /** The music at full level, under the piano and the place sounds. AX-3 provisional: tuned by ear on the previews. */
 const MASTER = 0.8;
@@ -46,29 +49,16 @@ class TuneVoice {
     const wet = context.createGain();
     wet.gain.value = tune.wet;
     const hall = context.createConvolver();
-    hall.buffer = this.hall(tune.decay);
+    hall.buffer = hallOf(context, tune.decay, rng);
     this.tone.connect(dry).connect(this.fader);
     this.tone.connect(hall).connect(wet).connect(this.fader);
   }
 
-  /** A long soft hall made from decaying, slightly dulled noise, a little different on each side. */
-  private hall(decay: number): AudioBuffer {
-    const rate = this.context.sampleRate;
-    const buffer = this.context.createBuffer(2, Math.ceil(rate * Math.min(6, decay * 3.5)), rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = buffer.getChannelData(ch);
-      let low = 0;
-      for (let i = 0; i < data.length; i++) {
-        low = 0.7 * low + 0.3 * (this.rng() * 2 - 1);
-        data[i] = low * Math.exp(-i / (rate * decay)) * Math.min(1, i / (rate * 0.02));
-      }
-    }
-    return buffer;
-  }
-
-  /** Places the tune's chords that start before `until`. */
-  schedule(until: number): void {
+  /** Places the tune's chords that start before `until`, and tells of each: its number and when it starts. */
+  schedule(until: number, chordBegins: (played: number, at: number) => void): void {
+    const { chord: at, played: before } = this.state;
     for (const event of planTune(this.tune, this.state, until, this.rng)) this.play(event);
+    for (let played = before; played < this.state.played; played++) chordBegins(played, at + (played - before) * this.tune.chordSeconds);
     this.end = this.state.chord;
   }
 
@@ -149,6 +139,9 @@ export interface MusicPlayerOptions {
   tunes: readonly Tune[];
   /** The piano's samples, fetched the first time a tune is to play: one encoded file for each sampled key. */
   sample: (midi: number) => Promise<ArrayBuffer>;
+  /** The characters' voices, and an instrument's recordings, fetched the first time its character is there (none: no voices). */
+  voices?: readonly SceneVoice[];
+  voiceSample?: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>;
   /** Where the music goes; the context's speakers by default. */
   output?: AudioNode;
   rng?: Rng;
@@ -171,12 +164,17 @@ export class MusicPlayer implements MusicSound {
   private samples: Map<number, AudioBuffer> | null = null;
   private loading: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private readonly players: ScenePlayers;
+  private readonly turns = startVoices();
+  /** Reads who is in the scene now; null while somebody talks there. */
+  private present: () => readonly string[] | null = () => [];
 
   constructor(private readonly context: BaseAudioContext, private readonly options: MusicPlayerOptions) {
     this.rng = options.rng ?? Math.random;
     this.master = context.createGain();
     this.master.gain.value = 0;
     this.master.connect(options.output ?? context.destination);
+    this.players = new ScenePlayers(context, this.master, options.voiceSample ?? (() => Promise.reject(new Error('no voices'))), this.rng);
   }
 
   /** The time of day whose music plays now, or null where a screen has none (for tests and the debug page). */
@@ -187,6 +185,16 @@ export class MusicPlayer implements MusicSound {
   /** The tune playing now, if any (for tests and the debug page). */
   get tune(): string | null {
     return this.current?.tune.id ?? null;
+  }
+
+  /** Who the scene says is there now, null while somebody talks, for the tests. */
+  get whoIsHere(): readonly string[] | null {
+    return this.present();
+  }
+
+  /** Whether the voices are silent because somebody talks, for the tests. */
+  get voicesHushed(): boolean {
+    return this.players.silent;
   }
 
   /**
@@ -200,8 +208,14 @@ export class MusicPlayer implements MusicSound {
     if (hour === null) {
       this.current?.fadeOut(FADE_S);
       this.current = null;
+      this.players.stop(FADE_S);
     } else if (was === null) this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
     this.follow();
+  }
+
+  /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. */
+  setPresent(present: () => readonly string[] | null): void {
+    this.present = present;
   }
 
   /** The overall loudness, 0 to 1, reached smoothly over `seconds`. */
@@ -236,8 +250,10 @@ export class MusicPlayer implements MusicSound {
    */
   tick(now: number = this.context.currentTime): void {
     if (this.hour === null) return;
+    const present = this.level > 0 ? this.present() : [];
+    this.players.hush(present === null);
     if (this.current) {
-      this.current.schedule(now + AHEAD_S);
+      this.scheduleTune(this.current, now);
       if (this.current.done && now >= this.current.end + RING_S) {
         this.current.dispose();
         this.current = null;
@@ -256,7 +272,21 @@ export class MusicPlayer implements MusicSound {
     this.heard.push(tune.id);
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
     this.current = new TuneVoice(this.context, tune, this.samples, this.master, now, this.rng);
-    this.current.schedule(now + AHEAD_S);
+    this.scheduleTune(this.current, now);
+  }
+
+  private scheduleTune(voice: TuneVoice, now: number): void {
+    voice.schedule(now + AHEAD_S, (played, at) => this.sing(voice.tune, played, at));
+  }
+
+  /** The voices of those present over one chord; an instrument not heard before is fetched, and joins at a later chord. */
+  private sing(tune: Tune, played: number, at: number): void {
+    // muted, nothing is fetched and no turn is used up
+    const present = this.level > 0 ? this.present() : null;
+    if (!present) return;
+    const here = (this.options.voices ?? []).filter((v) => present.includes(v.character));
+    for (const { instrument } of here) void this.players.load(instrument);
+    for (const turn of planVoices(tune, played, at, present, here.filter((v) => this.players.has(v.instrument)), this.turns, this.rng)) this.players.play(turn);
   }
 
   private follow(): void {

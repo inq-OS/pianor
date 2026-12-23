@@ -3,6 +3,7 @@ import { AmbiencePlayer } from './ambience/AmbiencePlayer';
 import { MusicPlayer } from './music/MusicPlayer';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
+import type { SceneVoice } from '../../core/sound/sceneVoices';
 import { Band } from './Band';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
@@ -41,6 +42,8 @@ export interface CreateAudioOptions {
   bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
   tunes?: readonly Tune[];
+  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/` and `harp/` of the band's folder. */
+  voices?: readonly SceneVoice[];
 }
 
 /** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus, and the place sounds. */
@@ -58,9 +61,13 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
 
   // the music fetches the piano's samples itself, the first time a tune is to play, so it plays whatever sound the piano has
   const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
-  const music = new MusicPlayer(context, { tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`) });
+  const bandUrl = options.bandUrl ?? '/audio/';
+  const music = new MusicPlayer(context, {
+    tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`),
+    voices: options.voices ?? [], voiceSample: (instrument, midi) => fetchBytes(`${bandUrl}${instrument}/${midi}.mp3`),
+  });
 
-  const band = new Band(context, { baseUrl: options.bandUrl ?? '/audio/', pianoUrl: options.baseUrl, output: bus });
+  const band = new Band(context, { baseUrl: bandUrl, pianoUrl: options.baseUrl, output: bus });
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
