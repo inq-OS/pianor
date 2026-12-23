@@ -22,8 +22,12 @@ const wandererSchema = z.strictObject({
   /** The only scenes it may stand in (absent, any of Keri's), and the kinds of place that draw it (d376); an open one is drawn for the day. */
   scenes: z.array(idSchema).min(1).optional(),
   likes: likesSchema.optional(),
-  /** What it may be unwell with (ft_1_73), the share of days it comes with it by itself, and its own words: asking for help, and once it is well. */
-  unwell: z.strictObject({ ailment: ailmentSchema, chance: z.number().min(0).max(1), ask: stringKeySchema, well: stringKeySchema }).optional(),
+  /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
+  unwell: z.strictObject({
+    chance: z.number().min(0).max(1),
+    ailments: z.array(z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, well: stringKeySchema })).min(1)
+      .refine((all) => new Set(all.map((a) => a.ailment.picture)).size === all.length, 'each ailment of a wanderer has its own picture'),
+  }).optional(),
 });
 
 export const wandererRulesSchema = z.strictObject({
@@ -50,7 +54,13 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   wanderers: [
     {
       id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
-      unwell: { ailment: { need: 'home', picture: 'far-home' }, chance: 0.25, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+      unwell: {
+        chance: 0.25,
+        ailments: [
+          { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+          { ailment: { need: 'pulse', picture: 'rough-sea' }, ask: 'wanderer.traveller.seasick', well: 'wanderer.traveller.steady' },
+        ],
+      },
     },
   ],
 };
@@ -84,7 +94,7 @@ export function wanderersAlone(curriculum: Curriculum, day: DayString, others: r
   for (const { id, unwell } of rules.wanderers) {
     if (!unwell || sentToday(curriculum, id, day) !== undefined || namedPiece(curriculum, id, day) !== undefined) continue;
     const comes = helpedWith(world, id) > 0 || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
-    const self: Ailing = { id, ailments: [unwell.ailment], visitor: true };
+    const self: Ailing = { id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true };
     if (world.helped?.[id]?.wellOn === day || (comes && unwellToday([...others, self], world, day, can, player) === id)) out.add(id);
   }
   return out;
@@ -116,7 +126,12 @@ function namedPiece(curriculum: Curriculum, wanderer: string, day: DayString): P
  */
 export function wanderersAiling(curriculum: Curriculum, day: DayString, here: Iterable<string>, rules: Pick<WandererRules, 'wanderers'>): Ailing[] {
   const ids = new Set(here);
-  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: [unwell.ailment], visitor: true }] : []));
+  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true }] : []));
+}
+
+/** What the wanderer `id` says of the ailment with `picture`: asking for help, and once it is well; undefined when it has none such. */
+export function wandererWords(rules: Pick<WandererRules, 'wanderers'>, id: string, picture: string | undefined): { readonly ask: string; readonly well: string } | undefined {
+  return rules.wanderers.find((w) => w.id === id)?.unwell?.ailments.find((a) => a.ailment.picture === picture);
 }
 
 /**

@@ -7,7 +7,7 @@ import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import type { PresenceInput } from './presence';
 import {
-  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpLine, headsUps, meetCharacter, parsePresenceRules, presence, recordTug, teacherBoat, turnsUp,
+  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpLine, headsUps, longestWait, meetCharacter, parsePresenceRules, presence, recordTug, teacherBoat, turnsUp,
 } from './presenceRules';
 import type { WorldState } from './worldState';
 
@@ -73,6 +73,32 @@ describe('turnsUp: not every day, never more than three days away (ft_1_25.AC2)'
 
   it('with maxDaysAway 0 is there every day', () => {
     expect(year.every((n) => turnsUp('puuvaim', n, { appearChance: 0, maxDaysAway: 0 }))).toBe(true);
+  });
+});
+
+describe('how often a character comes is what was set (ft_1_37.AC3)', () => {
+  const days = Array.from({ length: 6000 }, (_, i) => 9000 + i);
+  const weekend = (n: number) => n % 7 === 2 || n % 7 === 3;
+  /** The share of its days a character comes, its draws taken as three characters' together. */
+  const share = (chance: number, mayCome: (n: number) => boolean) => {
+    const its = days.filter(mayCome), set = { appearChance: chance, maxDaysAway: longestWait(chance, rules) };
+    const came = ['puuvaim', 'fisherman', 'guard'].map((id) => its.filter((n) => turnsUp(id, n, set, mayCome)).length);
+    return came.reduce((a, b) => a + b, 0) / (3 * its.length);
+  };
+
+  it.each([0.1, 0.2, 0.3, 0.5, 0.8, 1])('set to %d it comes on that share of its days, and at most 5 points more for the longest wait', (chance) => {
+    for (const mayCome of [() => true, weekend]) {
+      expect(share(chance, mayCome)).toBeGreaterThan(chance - 0.03);
+      expect(share(chance, mayCome)).toBeLessThan(chance + 0.05 + 0.03);
+    }
+  });
+
+  it('a day it comes for the longest wait starts the wait again, so it does not come every day after that', () => {
+    const set = { appearChance: 0.1, maxDaysAway: 15 };
+    const came = days.map((n) => turnsUp('puuvaim', n, set));
+    // with the draws at 10 per cent two days running are rare, and never a week
+    const runs = came.map((_, i) => came.slice(i, i + 7)).filter((week) => week.length === 7 && week.every(Boolean));
+    expect(runs).toEqual([]);
   });
 });
 

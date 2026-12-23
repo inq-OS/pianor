@@ -842,7 +842,6 @@ function fifthFrom(ladders: readonly Ladder[], levels: Readonly<Record<string, n
   return fifths.sort((a, b) => Math.abs(a - home) - Math.abs(b - home))[0] ?? null;
 }
 
-/** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
 /** Whether the melody goes down to the left hand's notes or under them in a bar (rule 24, from the sixth by-ear board). */
 function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
   return bars.some((b, i) => {
@@ -852,6 +851,50 @@ function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
   });
 }
 
+/** AX-3 provisional: a clash lasting this share of a bar over a held note counts wherever it stands in the bar. */
+const LEAN_SHARE = 1 / 2;
+
+/** A bar as heard: the tune's notes in order, a rest without a pitch, and what each stroke of the left hand under them holds. */
+export interface HeardBar {
+  readonly tune: readonly { readonly midi: number | null; readonly ticks: number; readonly tiedFrom?: boolean }[];
+  readonly under: readonly (readonly number[])[];
+}
+
+/**
+ * Whether a bar of the tune leans on a clash with notes the left hand holds all through it, struck once or again (rule 38): a
+ * half step or a major seventh, in any octave, that starts the bar or fills half of it and does not go on to the held note by
+ * half step. A note tied in from the bar before does not start the bar.
+ */
+export function leansOnClash(bars: readonly HeardBar[]): boolean {
+  const next = (bar: number, slot: number) => bars.slice(bar).flatMap((b, i) => (i === 0 ? b.tune.slice(slot + 1) : b.tune)).find((n) => n.midi !== null && !n.tiedFrom)?.midi ?? null;
+  return bars.some(({ tune, under }, b) => {
+    const held = under[0] ?? [];
+    if (under.some((stroke) => stroke.join() !== held.join())) return false; // the left hand moves in the bar
+    const leans = tune.map(({ midi }, i) => {
+      if (midi === null) return false;
+      const onto = next(b, i);
+      return held.some((low) => [1, 11].includes((midi - low) % 12) && !(onto !== null && Math.abs(onto - midi) === 1 && (onto - low) % 12 === 0));
+    });
+    const ticks = (of: typeof tune) => of.reduce((sum, n) => sum + n.ticks, 0);
+    return (leans[0] === true && !tune[0]!.tiedFrom) || ticks(tune.filter((_, i) => leans[i])) >= ticks(tune) * LEAN_SHARE;
+  });
+}
+
+/** What is wrong between the tune and the left hand under it, or null (rules 24 and 38). In a style's jazz a held major seventh is a colour, not a clash. */
+function handsProblem(drawn: Draw, held: HeldTexture, allowed: Allowed, style?: StyleName): string | null {
+  if (crosses(drawn.bars, held)) return 'the hands cross';
+  if (style) return null;
+  const heard = drawn.bars.map((bar, b): HeardBar => ({
+    tune: placedSlots(bar).map((slot, i) => {
+      const p = bar.pitches[i] ?? null;
+      return { ...slot, midi: p === null ? null : semitoneIn(p, allowed) + (bar.alters?.[i] ?? 0) };
+    }),
+    under: held.bars[b]!.map((stroke) => stroke.notes.map((d) => semitoneIn(d, allowed))),
+  }));
+  return leansOnClash(heard) ? 'a bar leans on a clash with the held left hand' : null;
+}
+
+/** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
 function heldNote(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, key: { fifths: number; minor: boolean; harmonic?: boolean }): number | null {
   const left = allowedAt(ladders, levels, 'LH', key.fifths, key.minor, key.harmonic === true);
   const homes = left.notes.filter((d) => left.degree(d) === 1);
@@ -1737,8 +1780,9 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       continue;
     }
     const { held, turnAt } = hands;
-    if (held && crosses(drawn.bars, held)) {
-      refuse('the hands cross');
+    const clash = held && handsProblem(drawn, held, allowed, request.style);
+    if (clash) {
+      refuse(clash);
       continue;
     }
     const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.notes.join('+')).join(',')).join('/') : ''}|${turnAt}|${hands.kind ?? ''}`;
@@ -2027,7 +2071,8 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   if (both) raiseTo(opened, { [both.ladder]: both.level, ...leftHandPosition(readingBranches(context.ladders), both) });
   const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture);
   if (!hands) return refuse(`no ${texture} under this tune`);
-  if (hands.held && crosses(bars, hands.held)) return refuse('the hands cross');
+  const clash = hands.held && handsProblem(drawn, hands.held, allowed, d.style);
+  if (clash) return refuse(clash);
   const id = `${made.id}-${slug(remakeWord(change))}`;
   const abc = abcOf(bars, drawn.meter, d.hand, id, allowed, hands, context.bpm);
   const meta = madeMeta(id, Math.max(...context.levels.map((l) => l.level)), { twoHands: [hands.kind !== null], hand: d.hand }, form.bars, { seed: d.seed, ...(d.style ? { style: d.style } : {}) });

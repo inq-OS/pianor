@@ -18,7 +18,7 @@ export interface RoadProgress {
   readonly medals?: Readonly<Record<string, unknown>>;
   /** The lesson nodes the teacher grades, by node id: whether the teacher's mark has passed them. For these the medal does not count. */
   readonly teacher?: Readonly<Record<string, boolean>>;
-  /** The ids of the piece, test and review nodes the caller found done (a piece retained at its level, a test passed, a review answered). */
+  /** The ids of the piece, test, review and trainer nodes the caller found done (a piece retained at its level, a test passed, a review answered, a trainer's rounds played). */
   readonly done?: ReadonlySet<string>;
   /** Due days by node id, as ISO days (`YYYY-MM-DD`), from assignments and recall. */
   readonly due?: Readonly<Record<string, string>>;
@@ -79,6 +79,7 @@ export function road(plan: Plan, progress: RoadProgress = {}): Road {
       case 'piece':
       case 'review':
       case 'helper':
+      case 'trainer':
         return progress.done?.has(id) ?? false;
       case 'milestone':
       case 'group':
