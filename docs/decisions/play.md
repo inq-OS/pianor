@@ -31,7 +31,7 @@ Check: `src/core/scoring/stars.test.ts` "gives three stars for 95% and up, two f
 
 ## d016
 
-**Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d380), the attached keyboard, full or light.** Features: ft_0_07.
+**Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d381), the attached keyboard, full or light.** Features: ft_0_07.
 
 Full is 21 MP3 files (C2 to C7 every minor third, Salamander, Yamaha C5, Alexander Holm, CC BY 3.0, credited in the menu) bundled unchanged in `public/audio/salamander/`, other keys played by speed change of at most 1.5 semitones, one velocity layer, velocity as gain; light and keyboard are ft_0_07.AC3 and AC4, the keyboard playing on channel 1 (channels counted from 0) because channel 0 lights the keys and would give answers away (AX-0); channel 1 is the plain piano (`docs/hardware-notes.md`). Song time is `AudioContext` time in ms (`AudioSongClock`), MIDI timestamps map onto it through `toSongTimeMs`, and the metronome wakes every 25 ms and schedules clicks 120 ms ahead on the audio clock. The piano sounds for on-screen and computer keys always, and for real MIDI only with `?monitor=1`, because the EZ-220 sounds itself.
 
@@ -151,7 +151,7 @@ Check: `src/core/timing/delays.test.ts` "ft_Y_27.AC6 proposes the judge offset f
 
 ## d348
 
-**The metronome is a setting on the admin page with three values: the game's own click (default, d380), keyboard follows the game, game follows the keyboard; the game-led one is built first.** Features: core_02, core_01.
+**The metronome is a setting on the admin page with three values: the game's own click (default, d381), keyboard follows the game, game follows the keyboard; the game-led one is built first.** Features: core_02, core_01.
 
 The game sends timing clock (`F8`, 24 per quarter) at the piece's tempo times the tempo percent, scheduled with Web MIDI send timestamps, and Start and Stop (`FA`, `FC`) with play and stop; the keyboard follows only with External Clock switched on in its Function menu. Game-led keeps the piece's tempo, tempo changes and count-in exact and moves the click to the keyboard's faster sound path; the time signature and the metronome button stay on the keyboard, because no message sets them. Game follows the keyboard: the student sets the tempo and starts the click on the keyboard, and the game takes the tempo from the incoming `F8` timestamps (smoothed) and the beat from `FA` or whatever the live check shows; since the click and the keys arrive on one input, most of the judged-late offset cancels. It is built as a second slice. The setting sits beside the keyboard choice on the admin page, because it needs a keyboard setting. Neither is built until the live hardware check in `docs/hardware-notes.md` confirms the keyboard follows; the game's own click stays for every other keyboard.
 
@@ -165,7 +165,7 @@ The raw velocity stays on `NoteEvent.velocity` for logs, replays and sound, and 
 
 Check: `tests/contracts/velocityRule.test.ts` "core_23.AC5 every rule and screen reads the velocity of a key only to tell a press from a release"
 
-## d380
+## d381
 
 **The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise.** Features: ft_0_07, core_02, core_01.
 

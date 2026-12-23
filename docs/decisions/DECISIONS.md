@@ -29,7 +29,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d012](play.md#d012) | Input is `KeyboardInput` events merged by `CompositeKeyboard`, with a virtual EZ-220 for tests | ft_0_06 |
 | [d013](play.md#d013) | The practice slice is a menu, a Practice scene and results, with scenes that only draw and forward | ft_0_09 |
 | [d015](game.md#d015) | Grand staff and two-hand play are in the MVP, with a bonus of up to +50% for notes pressed within 300 ms | ft_0_15 |
-| [d016](play.md#d016) | Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d380), the attached keyboard, full or light | ft_0_07 |
+| [d016](play.md#d016) | Audio is a sampled grand piano on one `AudioContext` song clock, and an admin setting picks the piano sound: by itself (the default, d381), the attached keyboard, full or light | ft_0_07 |
 | [d018](notation.md#d018) | The ABC parser is our own, strict and dependency-free (`src/core/piece/abc.ts`) | ft_0_03 |
 | [d019](game.md#d019) | The linter checks a compiled chart against the level table `content/curriculum/levels.json`, which is provisional; a piece's `level` is only the rule set it is linted against | ft_0_04, ft_0_02 |
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
@@ -214,7 +214,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once | ft_Y_17, ft_1_42 |
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
-| [d348](play.md#d348) | The metronome is a setting on the admin page with three values: the game's own click (default, d380), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
+| [d348](play.md#d348) | The metronome is a setting on the admin page with three values: the game's own click (default, d381), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
 | [d349](workflow.md#d349) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
 | [d350](game.md#d350) | The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right | ft_1_12, ft_1_36 |
 | [d351](game.md#d351) | Every character's challenge has something unique to that character, a signature move, and it is built from the game's own trainers and curriculum | ft_1_21, ft_1_22 |
@@ -247,5 +247,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d378](game.md#d378) | A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it | ft_1_80, ft_1_12, ft_1_65 |
 | [d379](game.md#d379) | A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP | ft_1_81, ft_1_58 |
 | [d380](game.md#d380) | The band is the student's own: it is not there at the start, the student builds it from the island's characters over the whole game, and in the end conducts it | ft_1_83, ft_1_41 |
-| [d380](play.md#d380) | The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise | ft_0_07, core_02, core_01 |
+| [d381](play.md#d381) | The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise | ft_0_07, core_02, core_01 |
 <!-- /docs:index -->

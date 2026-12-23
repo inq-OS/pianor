@@ -8,7 +8,7 @@ completeness: 75
 ---
 # core_02: Metronome in practice
 
-A click the student can switch on in practice, with a count-in that core_01 and core_03 reuse. Built with the game's own click (d043, d380). Index: [FEATURES.md](FEATURES.md).
+A click the student can switch on in practice, with a count-in that core_01 and core_03 reuse. Built with the game's own click (d043, d381). Index: [FEATURES.md](FEATURES.md).
 
 ## Rules
 
