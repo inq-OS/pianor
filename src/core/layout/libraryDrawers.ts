@@ -8,7 +8,7 @@
  * the groups of each second letter are packed, in order, into drawers of up to five, and each drawer is labelled with
  * the range it holds (`Ma-Mi`, a hyphen: the font has no dash), or with the two letters when it holds one group (`Ma`). A second letter that alone holds
  * more than a drawer goes on to the third letter, and so on; titles that are the same as far as they go are cut into
- * drawers of five. Pure: the screen only draws the drawers.
+ * drawers of five. The numbers of one teaching book are split by number, not letter (`Be 4-8`). Pure: the screen only draws the drawers.
  */
 import { pagerBoxes } from './cardGrid';
 
@@ -58,10 +58,30 @@ function groupsBy<P extends DrawerPiece>(pieces: readonly P[], depth: number): {
   return groups;
 }
 
+/** A number of an old teaching book ("Beyer, Op. 101 No. 7"): the book by its first word, and the number. */
+const bookNumber = (title: string): { book: string; number: string } | null => {
+  const found = /^(\p{L}+).*\bNo\. (\d+)/u.exec(title);
+  return found ? { book: found[1]!, number: found[2]! } : null;
+};
+
+/** The drawers of one book's numbers, five a drawer in their order, labelled with the numbers they hold (`Be 4-8`: a whole name is too wide for the plate); null when `pieces` are not all of one book. */
+function numbered<P extends DrawerPiece>(pieces: readonly P[]): Drawer<P>[] | null {
+  const numbers = pieces.map((p) => bookNumber(p.title));
+  if (numbers.some((n) => n === null || n.book !== numbers[0]?.book)) return null;
+  const drawers: Drawer<P>[] = [];
+  for (let i = 0; i < pieces.length; i += DRAWER_SIZE) {
+    const held = numbers.slice(i, i + DRAWER_SIZE), first = held[0]!, last = held.at(-1)!;
+    drawers.push({ label: `${[...first.book].slice(0, 2).join('')} ${first.number === last.number ? first.number : `${first.number}-${last.number}`}`, pieces: pieces.slice(i, i + DRAWER_SIZE) });
+  }
+  return drawers;
+}
+
 /** The drawers for one group of pieces that share their first `depth` letters. */
 function split<P extends DrawerPiece>(pieces: readonly P[], depth: number): Drawer<P>[] {
   const key = keyOf(pieces[0]!.title);
   if (pieces.length <= DRAWER_SIZE) return [{ label: shown(key, depth), pieces }];
+  const book = numbered(pieces);
+  if (book) return book;
   // the same as far as they go: no letter left to split by, so drawers of five with the same label
   if (pieces.every((p) => [...keyOf(p.title)].length <= depth)) {
     const drawers: Drawer<P>[] = [];

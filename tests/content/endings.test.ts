@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tunePieces } from '../../src/game/pieceList';
 import { chartSchema } from '../../src/core/chart';
 import { spellingToMidi, type Spelling } from '../../src/core/chart/pitch';
 import { endedTune, endingAnswer, ENDING_STEPS, nextEndingRound, openPlaces } from '../../src/core/ending';
@@ -14,7 +15,7 @@ import { listPieceFolders } from '../../tools/piece/folder';
 const tunes: TransposeTune[] = listPieceFolders('content/pieces').flatMap((id) => {
   const read = (file: string) => readFileSync(join('content/pieces', id, file), 'utf-8');
   const { chart, meta } = compilePiece({ abc: read('piece.abc'), meta: read('piece.meta.json') });
-  return chart && meta?.status === 'approved' ? [{ chart, learned: false, level: chart.level }] : [];
+  return chart && meta?.status === 'approved' && tunePieces([meta]).length > 0 ? [{ chart, learned: false, level: chart.level }] : [];
 });
 const ROUNDS = 25;
 

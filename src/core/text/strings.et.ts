@@ -839,6 +839,9 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.liveSpread': 'Hajuvus: kui kaugel on nootide vahed tavalisest vahest',
   'practice.liveWobble': 'Kõikumine: hajuvus ilma peatusteta',
   'practice.listen': 'Kuula',
+  'practice.teacherPlays': 'Õpetaja mängib',
+  'practice.teacherPlaysTip': 'Õpetaja mängib: midagi ei hinnata ega loeta',
+  'practice.studentPlays': 'Tagasi õpilase juurde',
   'practice.listenStop': 'Peata',
   'practice.click': 'Klõps',
   // the click button's tooltip adds why the click keys do nothing now (d312: a tooltip, not a line in play)

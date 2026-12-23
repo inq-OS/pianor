@@ -31,6 +31,7 @@ import { BREATH_OUT, ZZZ_BOX, breathAt, steamAt, zzzAt } from './ui/pixel/wisps'
 import { daySky } from './ui/pixel/windMotion';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { contextOf } from './context';
+import { tunePieces } from './pieceList';
 import { startScene } from './scenes';
 import { kiurComes } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
@@ -1563,7 +1564,7 @@ export class ProfileDashboardScene extends PixelScene {
     const visit = this.worldVisit;
     const { profiles, pieces } = contextOf(this);
     if (call.kind === 'deliver') {
-      const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+      const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
       const piece = errandPiece(call.list, learned);
       if (piece === undefined) {
         // AX-3 provisional: with no piece learned yet the list comes with no play
