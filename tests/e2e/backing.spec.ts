@@ -53,6 +53,19 @@ test.describe('backing tracks (ft_1_81)', () => {
     const xp = await totalXp(page);
     await press(page, 'Play');
     await expect.poll(() => playing(page)).toBe(true);
+    // another guitar takes over once it can be heard: until then the one before plays on, and no chord is left out
+    const heard = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { round: { sound: string; guitar: string } } | null } }).player.where()?.round);
+    let arrive = () => undefined as void;
+    const arrived = new Promise<void>((resolve) => { arrive = resolve; });
+    await page.route('**/audio/acoustic/*', async (route) => { await arrived; await route.continue(); });
+    await pick(page, 'The chords are played on: Piano', 'Steel strings');
+    await expect.poll(() => track(page)).toMatchObject({ guitar: 'acoustic' });
+    const bar = await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { bar: number } | null } }).player.where()!.bar);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { bar: number } | null } }).player.where()!.bar), { timeout: 15_000 }).toBeGreaterThan(bar + 2);
+    expect(await heard()).toMatchObject({ sound: 'piano' });
+    arrive();
+    await expect.poll(heard, { timeout: 15_000 }).toMatchObject({ sound: 'guitar', guitar: 'acoustic' });
+
     // a section opened while the band plays stays open until the band is there, and from then on the screen follows it
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
     const turns = await page.evaluate(async () => {
