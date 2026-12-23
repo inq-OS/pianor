@@ -268,7 +268,7 @@ describe('a figure larger than life size', () => {
       expect(onGrid(f)).toBe(true);
       expect(b.maxY).toBe(f.anchor.y);
       expect(Math.abs((b.maxY - b.minY) / (one.maxY - one.minY) - scale)).toBeLessThan(0.08);
-      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.14); // a block of life size is a twentieth of the width
+      expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.12);
     }
   });
 

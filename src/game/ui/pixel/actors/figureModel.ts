@@ -284,7 +284,7 @@ function legShapes(r: Rig): void {
     const fl = k.feet === 'boots' ? B.footLen : B.footLen * 0.8;
     // the foot: heel at the ankle, toe forward; a lifted toe tips it up
     add({ kind: 'poly', z: l.z + 0.4, mat: 'feet', shift: l.shift, gloss: true, pts: [
-      [ankle[0] - 2.8, gy + 4.4], [ankle[0] + 2.4, gy + 4.8], [ankle[0] + fl * 0.7, gy + 2.4 + lift], [ankle[0] + fl * 0.8, gy + 0.2 + lift],
+      [ankle[0] - 2.8, gy + 4.4], [ankle[0] + 2.4, gy + 4.8], [ankle[0] + fl * 0.68, gy + 3 + lift], [ankle[0] + fl * 0.82, gy + 1.7 + lift], [ankle[0] + fl * 0.82, gy + 0.2 + lift],
       [ankle[0] + fl * 0.5, gy + lift * 0.6], [ankle[0] - 2.8, gy],
     ] });
     if (k.feet === 'boots') {
