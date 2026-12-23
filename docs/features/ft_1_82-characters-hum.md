@@ -81,5 +81,5 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC6** On ringing strings the chord's notes ring on over a low one, and none rings against a neighbour a half step away.
 - **ft_1_82.AC9** A character plays on: its phrases fill the time they are given but for a breath, most of them are the next line of the tune before, and hardly a second passes in which nothing of it sounds; strings pick the chord where the tune waits.
 - **ft_1_82.AC8** In a scene a character with tunes plays figures made up from them and hardly ever the same one, in any company, by the rules of ft_1_41.AC6 and AC7; one without tunes plays what is written for it.
-- **ft_1_82.AC10** Every ballad of the traveler is free in the US and in the EU: its source names the year it was published, over 95 years ago, and the people who set it down, each dead over 70 years (d365).
+- **ft_1_82.AC10** Every ballad of the traveler is free in the US and in the EU: its source names the year it was published, over 95 years ago, and the people who set it down, each dead over 70 years or, in a tune over 200 years old, of an unknown year (d365).
 - **ft_1_82.AC7** [human] A listener tells the characters apart by ear.

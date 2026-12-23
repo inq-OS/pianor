@@ -1,6 +1,6 @@
 /**
  * What a character plays into a place's music (ft_1_82): one phrase over the chord sounding now, made of three things
- * kept apart. Its style is its tunes' own lines (`sayings.ts`) and how they move (the voice pack); its nature is a few dials
+ * kept apart. Its style is its tunes' own lines (`sayings.ts`) and how they move (`movesIn`); its nature is a few dials
  * (`manner.ts`); the moment, alone or in company, turns those dials a little. A figure is a line of its tunes laid over the
  * chord, a part of one developed, or a line's rhythm with new notes, so whatever it plays is kin to its call. It says which
  * notes, never when it is its turn nor how they sound. Pure: one seed gives one figure.

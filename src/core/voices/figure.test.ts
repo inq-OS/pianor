@@ -52,6 +52,13 @@ describe('a figure over the chord (ft_1_82)', () => {
     }
   });
 
+  it('ft_1_82.AC2 a phrase leaps between two registers once at most', () => {
+    const wide = parseSayings({ schemaVersion: 1, id: 'wide', lines: [line('call', 0, [[0, 0], [12, 7], [7, 4], [4, 2], [16, 9], [12, 7]], [1, 1, 1, 1, 1, 3])] });
+    const made = figures({ sayings: wide, manner: { ...manner, talk: 1, wander: 0 } });
+    expect(made.length).toBeGreaterThan(0);
+    for (const { notes } of made) expect(notes.filter((n, i) => i > 0 && Math.abs(n.midi - notes[i - 1]!.midi) > FIGURE_RULES.split).length).toBeLessThan(2);
+  });
+
   it('ft_1_82.AC3 one seed gives one figure, and the last six are not said again', () => {
     expect(makeFigure(request, new Random('same'))).toEqual(makeFigure(request, new Random('same')));
     const heard: string[] = [];
