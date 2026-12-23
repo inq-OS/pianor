@@ -39,6 +39,12 @@ describe('who is unwell today (ft_1_73 rule 3)', () => {
     expect(unwellToday([oak], helped, '2000-05-13', can, 'p')).toBe('oak');
   });
 
+  it('ft_1_73.AC2 one who is here for the day only goes first, but never before one helped in part', () => {
+    const guest: Ailing = { id: 'guest', ailment: { need: 'reach', picture: 'sore-throat' }, visitor: true };
+    for (let i = 10; i < 28; i++) expect(unwellToday([oak, singer, guest], empty, `2000-05-${i}`, can, 'p')).toBe('guest');
+    expect(unwellToday([oak, guest], after(empty, 'oak', DAY, 1), DAY, can, 'p')).toBe('oak');
+  });
+
   it('a character helped in part is the one who asks until it is well', () => {
     const begun = after(empty, 'singer', DAY, 1);
     for (let i = 10; i < 28; i++) expect(unwellToday([oak, singer], begun, `2000-05-${i}`, can, 'p')).toBe('singer');

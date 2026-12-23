@@ -1,11 +1,11 @@
 /**
- * Wanderers (ft_1_37): visitors the teacher sends, who teach nothing and have no tug. One stands in an open scene on the day
- * it was sent and asks the student to play one piece with the staff; a play that reaches its neediness's share gives a plain
+ * Wanderers (ft_1_37): visitors the teacher sends, or who come by themselves with an ailment (ft_1_73), who teach nothing and have no tug. One stands in an open scene on the day
+ * it was sent or came and asks the student to play one piece with the staff; a play that reaches its neediness's share gives a plain
  * keepsake into the backpack, one a wanderer a day; one that does not gives none and takes nothing (AX-1, AX-2). Numbers in
  * content/world/wanderers.json. Pure. AX-3 provisional.
  */
 import { z } from 'zod';
-import { ailmentSchema, type Ailing } from '../ailment/ailment';
+import { ailmentSchema, helpedWith, unwellToday, type Ailing, type AilmentNeed } from '../ailment/ailment';
 import { idSchema, stringKeySchema, type DayString, type ItemId, type PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
@@ -20,8 +20,8 @@ const wandererSchema = z.strictObject({
   actor: idSchema,
   /** The scenes it may stand in; an open one is drawn for the day. */
   scenes: z.array(idSchema).min(1),
-  /** What it may be unwell with (ft_1_73), and its own words: asking for help, and once it is well. */
-  unwell: z.strictObject({ ailment: ailmentSchema, ask: stringKeySchema, well: stringKeySchema }).optional(),
+  /** What it may be unwell with (ft_1_73), the share of days it comes with it by itself, and its own words: asking for help, and once it is well. */
+  unwell: z.strictObject({ ailment: ailmentSchema, chance: z.number().min(0).max(1), ask: stringKeySchema, well: stringKeySchema }).optional(),
 });
 
 export const wandererRulesSchema = z.strictObject({
@@ -48,7 +48,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   wanderers: [
     {
       id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'],
-      unwell: { ailment: { need: 'home', picture: 'far-home' }, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
+      unwell: { ailment: { need: 'home', picture: 'far-home' }, chance: 0.25, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
     },
   ],
 };
@@ -66,18 +66,36 @@ export function recallWanderer(curriculum: Curriculum, wanderer: string, day: Da
   return { ...curriculum, cast: { ...(curriculum.cast ?? {}), sent } };
 }
 
+const NOBODY: ReadonlySet<string> = new Set();
+
 function sentToday(curriculum: Curriculum, wanderer: string, day: DayString) {
   return curriculum.cast?.sent?.find((s) => s.wanderer === wanderer && s.day === day);
 }
 
 /**
- * Where each wanderer sent for today stands: one of its scenes that is open, drawn for the day (the same all day). A
+ * The wanderers who come today by themselves, unsent (ft_1_73, d298): each only to be helped with its ailment, so only when it
+ * would be the one unwell among `others` (`unwellToday`), on `chance` of the days, or on every day once it is helped in part.
+ * One made well today is still here.
+ */
+export function wanderersAlone(curriculum: Curriculum, day: DayString, others: readonly Ailing[], world: WorldState, can: ReadonlySet<AilmentNeed>, player: string, rules: Pick<WandererRules, 'wanderers'>): Set<string> {
+  const out = new Set<string>();
+  for (const { id, unwell } of rules.wanderers) {
+    if (!unwell || sentToday(curriculum, id, day) !== undefined || namedPiece(curriculum, id, day) !== undefined) continue;
+    const comes = helpedWith(world, id) > 0 || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
+    const self: Ailing = { id, ailment: unwell.ailment, visitor: true };
+    if (world.helped?.[id]?.wellOn === day || (comes && unwellToday([...others, self], world, day, can, player) === id)) out.add(id);
+  }
+  return out;
+}
+
+/**
+ * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the day (the same all day). A
  * wanderer the teacher switched off, or with no open scene, does not come.
  */
-export function wanderersToday(curriculum: Curriculum, day: DayString, openScenes: readonly string[], rules: WandererRules): Record<string, string> {
+export function wanderersToday(curriculum: Curriculum, day: DayString, openScenes: readonly string[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY): Record<string, string> {
   const out: Record<string, string> = {};
   for (const def of rules.wanderers) {
-    if (sentToday(curriculum, def.id, day) === undefined) continue;
+    if (sentToday(curriculum, def.id, day) === undefined && !alone.has(def.id)) continue;
     if (curriculum.cast?.characters?.[def.id]?.on === false) continue;
     const scenes = def.scenes.filter((s) => openScenes.includes(s));
     if (scenes.length === 0) continue;
@@ -97,16 +115,16 @@ function namedPiece(curriculum: Curriculum, wanderer: string, day: DayString): P
  */
 export function wanderersAiling(curriculum: Curriculum, day: DayString, here: Iterable<string>, rules: Pick<WandererRules, 'wanderers'>): Ailing[] {
   const ids = new Set(here);
-  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailment: unwell.ailment }] : []));
+  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailment: unwell.ailment, visitor: true }] : []));
 }
 
 /**
- * The piece a wanderer sent for today asks for (ft_1_37.AC6): the one the teacher named when sending it, else its piece in
+ * The piece a wanderer sent for today, or come by itself (`alone`), asks for (ft_1_37.AC6): the one the teacher named when sending it, else its piece in
  * the cast, else one of the student's learned
  * pieces drawn for the day (the same whatever their order); none when it was not sent or nothing is learned.
  */
-export function wandererPiece(curriculum: Curriculum, wanderer: string, day: DayString, learned: readonly PieceId[]): PieceId | undefined {
-  if (sentToday(curriculum, wanderer, day) === undefined) return undefined;
+export function wandererPiece(curriculum: Curriculum, wanderer: string, day: DayString, learned: readonly PieceId[], alone: ReadonlySet<string> = NOBODY): PieceId | undefined {
+  if (sentToday(curriculum, wanderer, day) === undefined && !alone.has(wanderer)) return undefined;
   const named = namedPiece(curriculum, wanderer, day);
   if (named !== undefined) return named;
   if (learned.length === 0) return undefined;

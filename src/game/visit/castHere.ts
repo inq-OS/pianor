@@ -1,9 +1,11 @@
+import type { AilmentNeed } from '../../core/ailment/ailment';
 import type { CastToday } from '../../core/island/castToday';
 import { castToday } from '../../core/island/castToday';
 import { withCastDefaults } from '../../core/island/cast';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import type { Curriculum } from '../../core/curriculum/curriculum';
+import { endingOn, transposeOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -23,6 +25,15 @@ export interface CastHereInput {
   readonly log: PracticeLog;
 }
 
+/** The needs the player can answer (ft_1_73): with a tune learned, and the teacher's switch for its rounds on. */
+export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
+  const { profiles, pieces } = contextOf(scene), settings = profiles.learnSettings, can = new Set<AilmentNeed>();
+  if (!pieces.list().some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), settings))) return can;
+  if (transposeOn(settings)) can.add('reach');
+  if (endingOn(settings)) can.add('home');
+  return can;
+}
+
 /**
  * Who stands where today for the player, as the scenes and the room show it (ft_1_37, ft_1_66): the curriculum with the
  * admin's cast defaults under it, the pieces learned, the scenes open to the player. Played, never saved.
@@ -35,7 +46,7 @@ export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promi
   const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const cast = castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
-    curriculum, openScenes: visitable(scene), learned, minute: input.minute, player: input.player,
+    curriculum, openScenes: visitable(scene), learned, minute: input.minute, player: input.player, answers: needsAnswered(scene),
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { cast, curriculum };
 }

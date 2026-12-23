@@ -41,7 +41,7 @@ export function ownPieces(def: Pick<CharacterDef, 'phrases'>): { level: number; 
 /** One row of the dashboard's table: the member's settings as they stand in `holder`, and the pieces it plays now. */
 export interface CastRow {
   readonly on: boolean;
-  /** Its weekdays, Monday first; null for a wanderer, which comes only when sent. */
+  /** Its weekdays, Monday first; null for a wanderer, which has none. */
   readonly days: readonly number[] | null;
   /** How often, in whole per cent; null for a wanderer. */
   readonly often: number | null;

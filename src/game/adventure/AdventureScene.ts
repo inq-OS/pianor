@@ -46,7 +46,7 @@ import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { castHere } from '../visit/castHere';
+import { castHere, needsAnswered } from '../visit/castHere';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
@@ -55,7 +55,6 @@ import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { helpedWith, unwellToday, type Ailment, type AilmentNeed } from '../../core/ailment/ailment';
-import { endingOn, transposeOn } from '../../core/learn/progress';
 import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
@@ -885,7 +884,7 @@ export class AdventureScene extends PixelScene {
     return flags.actors || flags.autoplay || fullAccess(this);
   }
 
-  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
+  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers here today (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const everyone = this.everyoneHere;
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
@@ -1002,21 +1001,15 @@ export class AdventureScene extends PixelScene {
   }
 
   /**
-   * Who is unwell today on the island (ft_1_73): among everyone who comes to it today, at whatever hours, for a need the student can answer: with
-   * a tune the student has learned, and the teacher's switch for its rounds on.
+   * Who is unwell today on the island (ft_1_73): among everyone who comes to it today, at whatever hours, for a need the
+   * student can answer.
    */
   private unwellNow(): CharacterId | null {
-    const { profiles, pieces } = contextOf(this);
     if (!this.world) return null;
-    const can = new Set<AilmentNeed>();
-    if (pieces.list().some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings))) {
-      if (transposeOn(profiles.learnSettings)) can.add('reach');
-      if (endingOn(profiles.learnSettings)) can.add('home');
-    }
     const stands = new Set(Object.keys(this.today?.picked ?? {}));
     const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && c.scenes.includes(this.sceneData.id)));
-    const sent = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
-    return unwellToday([...cast, ...sent], this.world, this.todayString(), can, profiles.profile.id);
+    const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
+    return unwellToday([...cast, ...guests], this.world, this.todayString(), needsAnswered(this), contextOf(this).profiles.profile.id);
   }
 
   /**
@@ -1095,7 +1088,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The teacher's cast for this player and who stands where today (ft_1_37): the curriculum and the practice log read, the
-   * characters presence picks and the wanderers sent; then a wanderer's play is heard when the student comes back from it.
+   * characters presence picks and the wanderers here today; then a wanderer's play is heard when the student comes back from it.
    */
   private async readCast(visit: number): Promise<void> {
     const { profiles, pieces } = contextOf(this);
