@@ -1755,8 +1755,8 @@ export const strings = {
   'intro.skipShort': 'Skip',
   'intro.kiur.hello': 'Hello! I am Kiur. This is your room on Keri island. Let me show you what is here.',
   'intro.kiur.piano': 'The piano. Here you pick a piece and play it from the notes.',
-  'intro.kiur.shield': 'Your shield. Exercises and tugs earn XP, and your rank grows with it.',
-  'intro.kiur.stand': 'The stand. Exercises: note names, and notes by ear.',
+  'intro.kiur.shield': 'Your shield. Pieces, exercises and tugs earn XP, and your rank grows with it.',
+  'intro.kiur.stand': 'The stand. Exercises: note names, notes by ear, scales, chords and more.',
   'intro.kiur.door': 'The door to the island. Out there live characters who teach you tunes and play them with you, taking turns.',
   'intro.kiur.bed': 'And me. Press me, and I take turns with you on any piece.',
   'intro.kiur.outside': 'Let us go out and look at the island.',
@@ -1774,7 +1774,7 @@ export const strings = {
   'intro.teacher.hello': 'Hello. I am your teacher. Today we learn a piece in three steps: learn it, practice it, then play it in turns.',
   'intro.teacher.learn': 'First, learn it, one bar at a time. Read the notes and play them; each time one more bar comes, until you know it all.',
   'intro.teacher.practise': 'You learned it. Now practice it: play it {n} more {n|time|times}.',
-  'intro.teacher.tug': 'Now we take turns. I play a line, you play it back from memory, with no notes. Each right line pulls the rope your way.',
+  'intro.teacher.tug': 'Now we take turns. I play a line, then you play it from the notes. Each right line pulls the rope your way.',
   'intro.teacher.end': 'Every piece goes like this: learn it, practice it, then play it in turns. The characters on the island do the same.',
   'talk.teacher.tugWon': '{right} of {total} {total|line|lines} right.',
   'talk.teacher.tugLost': '{right} of {total} {total|line|lines} right.',
@@ -2572,6 +2572,7 @@ export const strings = {
   'steady.listen': 'Listen to the swaying tune',
   'steady.whole': 'Listen to the tune at your pace',
   'mend.listen': 'Listen again: play the missing notes',
+  'mend.signListen': 'Listen again: play a note the wrong key signature changes',
 } as const;
 
 export type StringKey = keyof typeof strings;
