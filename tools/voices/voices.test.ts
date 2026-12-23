@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../../src/core/chart';
-import { buildVoices, MOST_LIFT } from './build';
+import { parseSayings, type LineNote } from '../../src/core/voices';
+import { buildSayings, buildVoices, MOST_LIFT } from './build';
 import { learnVoices, wordsOf } from './tell';
 import { colourOf, readTunebook } from './tunebook';
 
@@ -53,5 +54,29 @@ describe('building the voices (ft_1_70 rules 3 and 4)', () => {
     expect(teller.name(wordsOf(charts(tune('new', 'C', 'D G D G | C4'))[0]!))).toBe('leaper');
     expect(teller.name(wordsOf(charts(tune('new', 'C', 'E F G A | G4'))[0]!))).toBe('stepper');
     expect(teller.traits('leaper', 1)).toEqual(['degree 1 to 5']);
+  });
+});
+
+describe('the lines a character hums (ft_1_82 rule 2)', () => {
+  const lines = (key: string, body: string) => parseSayings(buildSayings('sailor', readTunebook(tune('one', key, body)))).lines;
+  const play = (notes: readonly LineNote[]) => notes.map((n) => [n.half, n.at, n.len]);
+
+  it('ft_1_82.AC1 cuts a tune after its long notes and counts from its home note, in any key', () => {
+    const inC = lines('C', 'C D E C | G4 | E D C2 | C4');
+    expect(inC.map((l) => play(l.notes))).toEqual([
+      [[0, 0, 1], [2, 1, 1], [4, 2, 1], [0, 3, 1], [7, 4, 4]],
+      [[4, 0, 1], [2, 1, 1], [0, 2, 2], [0, 4, 4]],
+    ]);
+    expect(lines('F', 'F G A F | c4 | A G F2 | F4').map((l) => play(l.notes))).toEqual(inC.map((l) => play(l.notes)));
+  });
+
+  it('ft_1_82.AC1 counts a minor tune from its own home note, and steps by the letters', () => {
+    expect(lines('Am', 'A B c ^G | A4')[0]!.notes.map((n) => [n.half, n.step])).toEqual([[0, 0], [2, 1], [3, 2], [-1, -1], [0, 0]]);
+  });
+
+  it('ft_1_82.AC1 joins ties, keeps the top note of two, and leaves out a line of three notes', () => {
+    expect(play(lines('C', 'C D [EG] F- | F4')[0]!.notes)).toEqual([[0, 0, 1], [2, 1, 1], [7, 2, 1], [5, 3, 5]]);
+    expect(lines('C', 'C D E F | G4 | z E D2 | C D2 z')).toHaveLength(2);
+    expect(lines('C', 'C D E F | G4 | z4 | z E D2-| D4')).toHaveLength(1);
   });
 });

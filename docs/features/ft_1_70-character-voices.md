@@ -9,7 +9,7 @@ depends_on: ["core_21", "ft_1_22", "ft_1_50", "ft_1_58"]
 ---
 # ft_1_70: Character voices
 
-Release R2. Index: [FEATURES.md](FEATURES.md). Decision: [d375](../decisions/game.md#d375). Method, sources and measures: [program-voices.md](../architect/program-voices.md). The cast and the character rules: [cast-and-phrases.md](../architect/cast-and-phrases.md); the concepts each character carries: [program-concepts.md](../architect/program-concepts.md) section 8.
+Release R2. Index: [FEATURES.md](FEATURES.md). Decision: [d375](../decisions/game.md#d375). Method, sources and measures: [program-voices.md](../architect/program-voices.md). The cast and the character rules: [cast-and-phrases.md](../architect/cast-and-phrases.md); the concepts each character carries: [program-concepts.md](../architect/program-concepts.md) section 8. What a character hums in the background, from the same tunes: [ft_1_82](ft_1_82-characters-hum.md).
 
 AX-0: a voice changes how a character's phrases sound, never what they ask; the student reads and plays the same demand, and meets real music through it. AX-1: a voice never raises a level. AX-3: every number below is provisional.
 

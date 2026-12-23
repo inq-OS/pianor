@@ -1,0 +1,59 @@
+{
+  "id": "look-for-the-silver-lining-beginner",
+  "title": "Look for the Silver Lining",
+  "composer": "Jerome Kern",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "standard",
+    "arrangement",
+    "beginner"
+  ],
+  "source": "Jerome Kern (1885-1945), words by B. G. DeSylva (1895-1950) not used; published 1920 (T. B. Harms, New York), checked against that print, public domain. The tune simplified onto the beats; the left hand is ours. Moved from E flat to C.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

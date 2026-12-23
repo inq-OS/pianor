@@ -1,0 +1,60 @@
+{
+  "id": "love-me-or-leave-me-beginner",
+  "title": "Love Me or Leave Me",
+  "composer": "Walter Donaldson",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "minor",
+    "standard",
+    "arrangement",
+    "beginner"
+  ],
+  "source": "Walter Donaldson (1893-1947), words by Gus Kahn (1886-1941) not used; published 1928, checked against a later print of the song (Bregman, Vocco & Conn) and the OpenEWLD lead sheet, public domain. The tune simplified onto the beats; the left hand is ours. Moved from F minor to A minor.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
