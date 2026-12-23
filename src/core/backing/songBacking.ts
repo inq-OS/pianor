@@ -8,7 +8,7 @@ import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/tim
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
 import { writtenBars } from './chordNames.ts';
 import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
-import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, type BackingBar, type BackingTrack, type Feel } from './track.ts';
+import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, playedBars, type BackingBar, type BackingTrack, type Feel } from './track.ts';
 import { tuneChords, type FoundChord } from './tuneChords.ts';
 
 /** From this up a chord is shown as sure, under it as a guess a person may set right. `AX-3 provisional:` */
@@ -140,4 +140,34 @@ export function songBacking(chart: Chart): SongBacking | null {
     sure: Object.fromEntries([...kept].map(([name, own]) => [name, own.map((b) => b.sure)])),
     tune: tune.map((n) => (n.tick < pickUp ? { ...n, end: Math.min(n.end, pickUp) } : n)).filter((n) => n.end > n.tick).sort((a, b) => a.tick - b.tick),
   };
+}
+
+/** A song opened: the track to play, the backing its tune and doubts are told by, and the song's own to go back to. */
+export interface OpenedSong {
+  readonly track: BackingTrack;
+  readonly read: SongBacking;
+  readonly own: SongBacking;
+}
+
+/** The bars a track plays, by section and place: a tune lies over a track only while they are the ones it was read with. */
+export const shapeOf = (track: BackingTrack): string => playedBars(track).map((b) => b.section + b.bar).join(' ');
+
+const sameBars = (a: BackingTrack, b: BackingTrack): number => {
+  const [mine, others] = [a, b].map((t) => playedBars(t).map((p) => barsText([p.chords])));
+  return shapeOf(a) === shapeOf(b) ? mine!.filter((bar, i) => bar === others![i]).length : -1;
+};
+
+/**
+ * The song with the track the player kept of it, if any. One kept before the song had written chords holds the chords the
+ * game read: untouched, they give way to the written ones and the player's key, tempo and way of playing stay; with a chord
+ * the player set, the track stays theirs, and its tune and doubts are those of the reading it was made from.
+ */
+export function openSong(chart: Chart, kept: BackingTrack | null): OpenedSong | null {
+  const own = songBacking(chart);
+  if (!own) return null;
+  if (!kept || chart.chords === undefined) return { track: kept ?? own.track, read: own, own };
+  const guessed = songBacking({ ...chart, chords: undefined })!;
+  const { sections, form } = own.track;
+  if (kept.mode === guessed.track.mode && sameBars(kept, guessed.track) === playedBars(kept).length) return { track: { ...kept, sections, form }, read: own, own };
+  return { track: kept, read: sameBars(kept, guessed.track) > sameBars(kept, own.track) ? guessed : own, own };
 }

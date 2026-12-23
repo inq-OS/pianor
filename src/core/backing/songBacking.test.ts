@@ -8,7 +8,7 @@ import { chordInKey, parseNumeral } from './degree';
 import { roundOf } from './round';
 import { FEELS, backingTrackSchema, playedBars } from './track';
 import { backingChart } from './feel';
-import { SURE_FROM, songBacking } from './songBacking';
+import { SURE_FROM, openSong, shapeOf, songBacking } from './songBacking';
 
 const bars = (abc: string, options: Parameters<typeof chartFromAbc>[1] = {}, extra = {}) => songBacking({ ...chartFromAbc(abc, options), ...extra })!;
 
@@ -35,6 +35,22 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
     expect(sure['A']).toEqual([[1, 1], [1], [1], [1]]);
     // text that does not fit the song: read as if nobody had written any
     expect(bars('C E G E | c4 |]', {}, { chords: 'C' }).track.sections[0]!.bars).toBe('I | I');
+  });
+
+  it('ft_1_81.AC12 a song kept with the chords the game read takes the written ones and stays in the player\'s key and tempo', () => {
+    const before = chartFromAbc('C E G E | F A F A | G B d B | c4 |]');
+    const chart = { ...before, phrases: [0, 2].map((startBar, i) => ({ name: String(i), startBar, endBar: startBar + 1 })), chords: 'C | Dm7 | C | Dm7' };
+    const read = songBacking({ ...chart, chords: undefined })!.track;
+    const opened = openSong(chart, { ...read, fifths: 2, bpm: 60, sound: 'piano' })!;
+    expect(opened.track).toMatchObject({ fifths: 2, bpm: 60, sound: 'piano', form: ['A', 'A'], sections: [{ name: 'A', bars: 'I | ii7' }] });
+    expect(opened.read).toBe(opened.own);
+    // a chord the player set: the track stays theirs, with the tune and the doubts of the reading it came from
+    const theirs = { ...read, sections: read.sections.map((s, i) => (i === 0 ? { ...s, bars: s.bars.replace('IV', 'ii') } : s)) };
+    const kept = openSong(chart, theirs)!;
+    expect(kept.track).toEqual(theirs);
+    expect(shapeOf(kept.read.track)).toBe(shapeOf(theirs));
+    expect(kept.own.track.form).toEqual(['A', 'A']);
+    expect(openSong(chart, null)!.track).toEqual(opened.own.track);
   });
 
   it('ft_1_81.AC7 makes a song\'s phrases its sections, equal ones one letter', () => {
