@@ -734,6 +734,12 @@ export class MenuScene extends PixelScene {
       return kept && at.x >= 0 && at.x < wide && at.y >= top && at.y < top + TAB.h;
     };
     let out = false;
+    /** The pointer's arrival drew the ribbon out: the press that follows it means "open", so it does not shut it again. */
+    let byHover = false;
+    const press = (): void => {
+      if (out && byHover) byHover = false;
+      else draw(!out);
+    };
     const draw = (open: boolean) => {
       if (open === out) return;
       out = open;
@@ -747,6 +753,7 @@ export class MenuScene extends PixelScene {
         inside.add(name);
         this.toolsShut?.remove();
         this.toolsShut = null;
+        if (!out) byHover = true;
         draw(true);
         return;
       }
@@ -763,7 +770,7 @@ export class MenuScene extends PixelScene {
     const handle = this.own(new PixelButton(this, this.root, {
       x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
       // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
-      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
+      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: press, onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it

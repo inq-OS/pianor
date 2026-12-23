@@ -119,13 +119,12 @@ Shares of the marks (a sign of what a board thinks a rounded player is, not of h
 
 ## 5. Beside our ladders
 
-**They agree with us:** quarters, halves and wholes before eighths (5 of 8 methods in a later book); the dotted quarter after the eighths; steps, then skips, then fourths and fifths; black keys early; hands apart, by turns, then together; keys from C to G, F and A minor; syncopation in the middle of the ladder (the old books).
+**They agree with us:** quarters, halves and wholes before eighths (5 of 8 methods in a later book); the dotted quarter after the eighths; steps, then skips, then fourths and fifths; black keys early; hands apart, by turns, then together; contrary motion before two notes at once in one hand (hands levels 6 and 7: all three old books above, and both boards seen start scales in contrary motion); keys from C to G, F and A minor; syncopation in the middle of the ladder (the old books).
 
 **They are split:** where the first notes stand (around middle C: 3 methods and we; landmarks: 5; a place for the hand: 1); the dotted half before or after the eighths; rests with their notes or after them.
 
 **Most do it another way than we:**
 
-- *Contrary motion* comes before two notes at once in one hand (all three old books above; both boards seen start scales in contrary motion). Ours has it after (hands level 7).
 - *The tie* comes before the eighths in the three methods where both were seen, and in one of the three old books. Moved there on simulated learners (`learner-trial-cli`, 80 days) it changed nothing, so ours stays and is marked contested.
 - *The ear* starts with a copied rhythm, then a copied tune, on every board seen; ours starts with single notes.
 - *Loud and soft* come in the first book of all five methods where they were seen; *legato and staccato* before the eighths in all four. We have a touch trainer and no early place for either.

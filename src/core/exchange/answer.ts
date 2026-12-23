@@ -46,6 +46,9 @@ export interface ExchangeTurn {
 export interface MadeAt {
   readonly ladder: string;
   readonly level: number;
+  /** The voice of the character it was drawn in, and how strongly it was mixed in (ft_1_70); absent for a plain draw and in older records. */
+  readonly voice?: string | undefined;
+  readonly voiceShare?: number | undefined;
 }
 
 export interface ExchangeState {

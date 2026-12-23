@@ -10,6 +10,7 @@ export * from './levels';
 export * from './served';
 export * from './placed';
 export * from './learner';
+export * from './habits';
 export * from './trial';
 export * from './pieceStudent';
 export * from './pieceTrial';

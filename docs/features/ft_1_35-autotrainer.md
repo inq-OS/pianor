@@ -93,7 +93,7 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 - The Learn help page (`TeacherLearnHelpScene`, rules in `teacher/learnHelpForm.ts`) is cut into parts, each from a new page with the pager: Notes' loop and Pulse's click with Performance's lowest counting medal (ft_1_67 rule 5, a line of choices), the book's and the oak spirit's aids, the Tempo layer's six aids (Yes and No, as Pulse's line), and every number of `AUTOTRAIN_RULES` (`learnHelpPages`, a long part cut evenly so each page keeps room for its note).
 - A number's line shows the teacher's value in ink, or the live System config value pale while blank; `-` and `+` step it by its tunable's step, disabled where the step would leave the bounds or break an order of `AUTOTRAIN_ORDERS`; `x` clears it back to blank. Shares and the tempo step are written in percent. The System config page's own field is a DOM input, so the teacher's page has its own stepped control with the same bounds.
-- The target and the sore bars are on the teacher's piece page (`TeacherPieceScene`): the target in whole percents from 10% to 100% by 1 and 5 (`stepTempoTarget`), saved with the page's Save into the player's learning records (`withTempoTarget`, src/core/autotrain/teacher.ts; 100% is left out); the sore bars as printed bar numbers in red, `-` for none.
+- The target and the bars missed most (the sore bars and the practice log's weakest, `missedMost`, ft_1_26.AC11) are on the teacher's piece page (`TeacherPieceScene`): the target in whole percents from 10% to 100% by 1 and 5 (`stepTempoTarget`), saved with the page's Save into the player's learning records (`withTempoTarget`, src/core/autotrain/teacher.ts; 100% is left out); the bars as printed bar numbers in red, `-` for none.
 - `AX-3 provisional:` a target below 100% on a piece whose layer never opened opens its Tempo progress (`startTempo`, from the player's Pulse or Notes tempo, at most the target), so the book's card shows the mark's outline from then on.
 
 ## Acceptance criteria
@@ -114,7 +114,7 @@ Slices 2 and 4 can be built side by side once slice 1 is in; slice 3 follows 2; 
 
 - TODO(R2): ergonomics sweep: with the beat lane shown, a run's mark stands under the staff (no room above the lane for a mark bigger than a section's); watch whether the student finds it there, and the review's low findings.
 - How long a real student stays at one tempo (rule 20) is held against play as `learn.tempo-step` ([core_24](core_24-real-play.md)); the sweep's auto-player does not improve with practice, so it cannot show it.
-- TODO(R2): waits on the maintainer's word to build ft_1_35 further: ergonomics sweep: bigger `-` and `+` boxes on the target page, the sore bars' label as "Bars 2, 4" and read-only, the top bar's Remove styling.
+- TODO(R2): waits on the maintainer's word to build ft_1_35 further: ergonomics sweep: bigger `-` and `+` boxes on the target page, the top bar's Remove styling.
 - TODO(R2): Kiur's sore-bar challenge move (rule 10) in ft_1_21; the sore bars are kept in the learning progress (`spots`).
 - IDEA: a fix of a two-hand bar whose mistakes are all in one hand plays one lap of that hand alone first (ft_1_32 rule 13).
 - IDEA: a piece longer than 16 bars passes by halves at each tempo, then whole, if whole passes prove too long for one sitting.

@@ -5,6 +5,7 @@ import { loadModifierTable } from './core/progression/modifiers';
 import { ProfileRepository, TEST_PLAYER_NAMES, parseProgressionConfig, type ProgressionConfig } from './core/progression';
 import type { PieceCatalogue } from './game/pieceCatalogue';
 import { ProfileService } from './game/profile/ProfileService';
+import { dayString } from './io/teacher/teacherDesk';
 import { chooseSaveStore, type ChosenStore } from './io/storage/chooseSaveStore';
 import { openIndexedDbStore } from './io/storage/IndexedDbStore';
 import { LocalStorageStore } from './io/storage/LocalStorageStore';
@@ -57,6 +58,7 @@ export async function createProfileService(pieces: PieceCatalogue, testPlayers =
   const { store, persistent } = await chooseStore();
   const service = await ProfileService.create({
     repository: new ProfileRepository(store, progressionConfig, {
+      dayOf: (iso) => dayString(new Date(iso)),
       seedNames: testPlayers ? TEST_PLAYER_NAMES : [],
       onDropped: (player, dropped) => console.error(`entries of player ${player} cannot be read and are left out; a copy is kept`, dropped),
     }),

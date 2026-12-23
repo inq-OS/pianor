@@ -22,6 +22,7 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
@@ -205,7 +206,9 @@ export const TUNABLES: readonly Tunable[] = [
     touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before the chunks are offered one by one, and tries a chunk gets before the next one', unit: 'count', min: 1, max: 10, step: 1 },
     slipRow: { feature: 'ft_1_68', note: 'Ear quest: rounds found at the first press, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     slipChoices: { feature: 'ft_1_68', note: 'Ear quest: a step needs this many different wrong notes in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
-    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many of the steps with a wrong key (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    timeLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many of the steps with a wrong length (0: never)', unit: 'count', min: 0, max: 3, step: 1 },
+    timeTries: { feature: 'ft_1_68', note: 'Ear quest: times a bar found is played before a wrong rhythm no longer holds the round (1: the rhythm is never asked)', unit: 'count', min: 1, max: 10, step: 1 },
     mendRow: { feature: 'ft_1_68', note: 'Mend quest: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     mendChoices: { feature: 'ft_1_68', note: 'Mend quest: a step needs this many different answers in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
     mendRight: { feature: 'ft_1_68', note: 'Mend quest: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.25, max: 1, step: 0.05 },
@@ -262,6 +265,9 @@ export const TUNABLES: readonly Tunable[] = [
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
+    share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },
+  }, { context: ['CONCEPT_RULES'] }),
   ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
     rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
     wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },

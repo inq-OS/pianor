@@ -42,6 +42,8 @@ export interface CharacterDef {
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number };
   /** What it may be unwell with (ft_1_73), one on a day: the musical need and its own picture of it; its name and cause are in its talk. */
   readonly ailments?: readonly Ailment[];
+  /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
+  readonly voice?: string;
   /** Where it may be present. */
   readonly scenes: readonly SceneId[];
 }
@@ -69,6 +71,7 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   lessons: z.exactOptional(z.array(stringKeySchema).min(1)),
   meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0) }),
   ailments: z.exactOptional(ailmentsSchema),
+  voice: z.exactOptional(idSchema),
   scenes: z.array(idSchema),
 });
 

@@ -30,7 +30,7 @@ export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>,
 export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<LearnProgress, 'bpm'>, gate: LearnGate, fromDay: number, days: number): StageJourney & { readonly progress: PulseProgress } {
   const plan: readonly LearnStep[] = pulsePlan(piece);
   let progress: PulseProgress = START_PULSE;
-  const journey = playDays(plan.length, fromDay, days, {
+  const journey = playDays(plan.length, fromDay, days, student.options, {
     sitDown: (today) => (progress = pulseSitDown(plan, progress, today)),
     won: () => pulseWon(plan, progress),
     run: (at, today) => {
@@ -40,7 +40,7 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
       const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
       const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn.bpm ?? []));
       progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
-      return { reached, step };
+      return { reached, step, passed: step !== null && progress.step > step };
     },
   });
   return { ...journey, progress };
