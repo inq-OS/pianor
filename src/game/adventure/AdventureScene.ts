@@ -1021,6 +1021,12 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
+  /** Who stands in another place of the island now (ft_1_22.AC15), and the words for where. */
+  private elsewhere(): { id: CharacterId; place: string }[] {
+    const stands = Object.entries({ ...this.today?.characters, ...Object.fromEntries(Object.entries(this.today?.wanderers ?? {}).map(([id, w]) => [id, w.scene])) });
+    return stands.filter(([, scene]) => scene !== this.castScene).map(([id, scene]) => ({ id, place: t(`map.scene.${scene}.at` as StringKey) }));
+  }
+
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
   private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
     const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
@@ -1034,7 +1040,7 @@ export class AdventureScene extends PixelScene {
     const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), dayOf }),
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), dayOf }),
       // the same line for a whole hour, so a talk opened again at once does not change its mind
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };

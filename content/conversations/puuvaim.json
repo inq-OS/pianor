@@ -276,5 +276,13 @@
       "talk.puuvaim.recall.plain",
       "talk.puuvaim.menu"
     ]
+  },
+  "sees": {
+    "fisherman": [
+      "talk.puuvaim.sees.fisherman"
+    ],
+    "traveller": [
+      "talk.puuvaim.sees.traveller"
+    ]
   }
 }
