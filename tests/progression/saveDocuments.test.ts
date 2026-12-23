@@ -15,6 +15,7 @@ import knowledgeV1Tests from '../fixtures/saves/documents/knowledge.v1.tests.jso
 import knowledgeV1Record from '../fixtures/saves/documents/knowledge.v1.record.json';
 import practiceLogV1 from '../fixtures/saves/documents/practiceLog.v1.json';
 import practiceLogV1Reasons from '../fixtures/saves/documents/practiceLog.v1.reasons.json';
+import practiceLogV1Rounds from '../fixtures/saves/documents/practiceLog.v1.rounds.json';
 import profileV1 from '../fixtures/saves/documents/profile.v1.json';
 import profileV2 from '../fixtures/saves/documents/profile.v2.json';
 import record from '../fixtures/saves/documents/record.v17.json';
@@ -92,7 +93,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   it('core_14.AC6 golden: each current fixture reads and writes back byte for byte', () => {
-    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [curriculumDocument, curriculumV1Young], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Tests], [knowledgeDocument, knowledgeV1Fit], [knowledgeDocument, knowledgeV1Record], [studioDocument, studioV1], [studioDocument, studioV1Draft]] as const;
+    const cases = [[profileDocument(), profileV2], [practiceLogDocument, practiceLogV1], [practiceLogDocument, practiceLogV1Reasons], [practiceLogDocument, practiceLogV1Rounds], [worldDocument, worldV1], [curriculumDocument, curriculumV1], [curriculumDocument, curriculumV1Pieces], [curriculumDocument, curriculumV1Plans], [curriculumDocument, curriculumV1KeyLights], [curriculumDocument, curriculumV1Young], [knowledgeDocument, knowledgeV1], [knowledgeDocument, knowledgeV1Ladder], [knowledgeDocument, knowledgeV1Recall], [knowledgeDocument, knowledgeV1Tests], [knowledgeDocument, knowledgeV1Fit], [knowledgeDocument, knowledgeV1Record], [studioDocument, studioV1], [studioDocument, studioV1Draft]] as const;
     for (const [doc, fixture] of cases) {
       const value = (doc as typeof worldDocument).parse(JSON.stringify(fixture));
       expect(pretty((doc as typeof worldDocument).serialize(value)), doc.name).toBe(fileText(fixture));
@@ -142,6 +143,14 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(practiceLogDocument.parse(JSON.stringify(practiceLogV1)).bars.some((b) => 'reasons' in b)).toBe(false);
     expect(practiceLogDocument.parse(JSON.stringify(practiceLogV1Reasons)).bars.map((b) => b.reasons)).toEqual([undefined, { 'neighbour-key': 1 }, undefined, { 'wrong-octave': 1, 'wrong-letter': 2 }]);
     expect(readDocument(practiceLogDocument, JSON.stringify({ ...practiceLogV1Reasons, bars: [{ ...practiceLogV1Reasons.bars[1], reasons: { 'neighbour-key': 0 } }] }))).toMatchObject({ ok: false });
+  });
+
+  it('core_24.AC6 the rounds of quests and trainers are an optional list of the practice log version 1 (d069.3): one of a quest that is gone reads, a broken one costs only itself', () => {
+    expect(practiceLogDocument.parse(JSON.stringify(practiceLogV1))).not.toHaveProperty('rounds');
+    const dropped: DroppedEntry[] = [];
+    const [first, ...rest] = practiceLogV1Rounds.rounds;
+    const read = practiceLogDocument.parse(JSON.stringify({ ...practiceLogV1Rounds, rounds: [{ ...first, of: -1 }, ...rest] }), dropped);
+    expect([read.rounds?.map((r) => r.kind), read.bars.length, dropped.map((d) => d.where)]).toEqual([['ear', 'a-quest-that-is-gone'], 1, ['rounds.0']]);
   });
 
   it('core_14.AC6 a filled knowledge document goes round, a missing one is empty, and a wrong one is refused with a reason', () => {

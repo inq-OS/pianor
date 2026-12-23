@@ -189,6 +189,8 @@ export const exchangeRecordSchema = z.object({
     made: z.object({ ladder: z.string().min(1), level: z.int().positive() }).optional(),
   })),
   xp: count,
+  /** From its start to its end, ms (core_24 rule 6); absent in older saves. */
+  ms: count.optional(),
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
 

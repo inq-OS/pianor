@@ -258,6 +258,7 @@ async function startGame(): Promise<void> {
     tune: (changes: Parameters<typeof inputs.autoPlay.tune>[0]) => inputs.autoPlay.tune(changes),
   };
   profiles.onActivePlayer(() => inputs.autoPlay.setGrade(null));
+  profiles.autoPlaying = () => inputs.autoPlay.grade() !== null;
   // Esc stops it, ahead of the screen's own Back (ft_1_57 rule 5)
   stopOnEscape(window, inputs.autoPlay);
   // and stops as soon as the active player is no power user any more (a mark or a password taken away)

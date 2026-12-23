@@ -3,8 +3,8 @@ id: "core_24"
 title: "Guessed numbers held against real play"
 scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; and the simulated learners fitted to the same backup"
 effort: "medium"
-status: "slice 1 built: the register with 15 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); no real backup or recording read yet"
-completeness: 90
+status: "slice 1 built: the register with 15 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); no real backup or recording read yet"
+completeness: 80
 depends_on: ["core_22", "ft_1_32", "ft_1_71"]
 ---
 # core_24: Guessed numbers held against real play
@@ -36,6 +36,16 @@ little nor too much), so nothing waits on a tool then.
 5. **A backup is a player's own data:** it and its report never enter the repository, a pull request or a test. Tests plant
    synthetic students.
 
+6. **What is not written down while the student plays is lost** (`src/core/progression/roundLog.ts`). Every round of a quest or trainer
+   that no other list keeps leaves one small record in the practice log (`rounds`): its kind and step, the piece and what it asked,
+   how much was answered and right at once, wrong answers, whether it counted, its time, the XP it moved on, how often what is asked
+   sounded again, how often its bars were played until right, the character who asked for it, and the auto-player's mark. A round left with
+   something answered is kept as `left`; one only looked at is none. Fox ear, Mend, transposing, endings, major and minor have it
+   from their two base scenes (`FourBarsScene`, `TuneRoundsScene`), so a quest built on either has it with nothing to add; the
+   Touch quest keeps a record a run, and a missed note's loop one when it ends (`of` its laps, `right` the clean ones in a row at
+   its end). A new activity on neither writes its own (`ProfileService.logRound`). The newest 300 of a kind are kept (some 60 KB).
+   A First sight passage and an exchange keep the time they took (`ms`) in their own records.
+
 `AX-3 provisional:` every range a number was meant to bring about (`meant`), the least answers, and five days or pieces.
 
 ## Slices
@@ -45,6 +55,7 @@ little nor too much), so nothing waits on a tool then.
 | 1 | The register, the command `npm run play:report`, 15 numbers read from the backup | built |
 | 2 | The timing lab's recordings: second touches judged wrong, neighbour keys struck beside a right one, the jitter on the way to the game, keys judged early or late in Tempo mode | built |
 | 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
+| 4 | The round log of rule 6, and the time a passage and an exchange took | built |
 
 ## Acceptance criteria
 
@@ -53,6 +64,7 @@ little nor too much), so nothing waits on a tool then.
 - **core_24.AC3** The report says first what to change, with today's value; a number with too little play says how much is missing; a file that is no backup is refused with the reason, and entries of one that the game cannot read are counted.
 - **core_24.AC4** The file that holds a guess names its entry.
 - **core_24.AC5** The timing lab's CSV gives back the sessions the game wrote; another file is refused.
+- **core_24.AC6** A round of a quest or trainer played to its end or left half way is in the practice log, one only looked at is not; the log keeps the newest of each kind, a save from before it opens as ever, and a broken record costs only itself.
 
 ## TODO
 
