@@ -68,7 +68,7 @@ describe('the report (core_24.AC3)', () => {
     const lines = playReport([{ number: { ...number, id: 'thin' }, measured: [measured(1, 12)] }, { number, measured: [measured(0)] }]);
     expect(lines[0]).toMatch(/change/);
     expect(lines[1]).toBe('  planted: answers right: 0 (0 to 20%), meant 60 to 80%; 60 answers in 10 groups. Today GUESS 3. UNDER: lower GUESS');
-    expect(lines.find((l) => l.startsWith('  thin'))).toBe('  thin: 12 of 20 answers, 10 of 5 groups (days, pieces or notes)');
+    expect(lines.find((l) => l.startsWith('  thin'))).toBe('  thin: 12 of 20 answers, 10 of 5 groups (days or pieces)');
   });
 
   it('core_24.AC3 refuses a file that is no backup, or one from before the documents', () => {

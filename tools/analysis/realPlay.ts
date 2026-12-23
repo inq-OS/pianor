@@ -29,8 +29,8 @@ export interface RealPlay {
 }
 
 /**
- * What was measured once: `value` alone, or `value` right of `of` asked. `on` is what the answer hangs together with, a day,
- * a piece or a note: answers of one group say less than as many of several, so the sureness is counted by groups.
+ * What was measured once: `value` alone, or `value` right of `of` asked. `on` is what the answer hangs together with, a day
+ * or a piece: answers of one group say less than as many of several, so the sureness is counted by groups.
  */
 export interface Answer {
   readonly on: string;
@@ -168,7 +168,7 @@ export function playReport(rows: readonly { number: Omit<GuessedNumber, 'read'>;
     ...block('Play says to change (a person decides):', ['under', 'over']),
     ...block('Does what it was meant to:', ['holds']),
     ...block('Not settled yet:', ['open']),
-    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days, pieces or notes)`), '']),
+    ...(few.length === 0 ? [] : ['Too little play to say anything:', ...few.map(({ number, m }) => `  ${number.id}${m.part && ` (${m.part})`}: ${m.answers} of ${number.least} answers, ${m.groups} of ${number.groups ?? LEAST_GROUPS} groups (days or pieces)`), '']),
   ];
 }
 

@@ -91,24 +91,26 @@ function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
   return parted(cold, (c) => c.kind, (c) => yes(c.day, c.right));
 }
 
-/** The days after the placing round that a thing's first answers are read on: later ones tell what was learned since. */
-const PLACED_DAYS = 3;
+/** The placing round is read on each thing's first `days` days with an answer, within `within` days after it: later ones tell what was learned since. */
+const PLACED = { days: 5, within: 14 };
 
-/** The first answers of a day on what the levels the placing round found add, on each thing's first days after the round; a note or length met on three days hangs together, not the day. */
+/** The first answers of a day on what the levels the placing round found add, soon after the round. */
 function coldAfterPlacing({ profile, knowledge }: RealPlay): Answer[] {
   const last = profile.placing?.last;
   if (!last) return [];
+  const until = shiftDay(last.day, PLACED.within);
   const added = TAUGHT.flatMap((ladder) => ladder.levels.filter(({ level }) => level === last.levels[ladder.id]).flatMap(({ rule }) => recordItemsOf(rule)));
-  return [...new Set(added)].flatMap((item) => Object.entries(knowledge.record?.items[item]?.cold ?? {}).filter(([day]) => day > last.day).sort(([a], [b]) => a.localeCompare(b)).slice(0, PLACED_DAYS).map(([, [right]]) => yes(item, right === 1)));
+  return [...new Set(added)].flatMap((item) => Object.entries(knowledge.record?.items[item]?.cold ?? {}).filter(([day]) => day > last.day && day <= until)
+    .sort(([a], [b]) => a.localeCompare(b)).slice(0, PLACED.days).map(([day, [right]]) => yes(day, right === 1)));
 }
 
 /**
- * Whether a play of a bar had the notes at `tick` (from the bar's start) right at once; null when it never came to them: the
- * run stopped at a wrong key before, or the hand that plays them rested.
+ * Whether a play of a bar had the notes of `hands` at `tick` (from the bar's start) right at once; null when it never came to
+ * them: the run stopped at a wrong key before, or a hand that plays them rested. The other hand's miss there is not theirs.
  */
-function rightAt(play: BarPlay, tick: number, hands: readonly Hand[]): boolean | null {
-  if (play.misses.some((miss) => miss.tick === tick)) return false;
-  if (play.hands && hands.some((hand) => play.hands![hand] === undefined)) return null;
+function rightAt(play: BarPlay, tick: number, hands: ReadonlyMap<string, Hand>): boolean | null {
+  if (play.misses.some((miss) => miss.tick === tick && hands.has(miss.track))) return false;
+  if (play.hands && [...hands.values()].some((hand) => play.hands![hand] === undefined)) return null;
   const whole = play.firstTry + play.misses.length >= play.notes;
   return whole || play.misses.some((miss) => miss.tick > tick) ? true : null;
 }
@@ -116,11 +118,11 @@ function rightAt(play: BarPlay, tick: number, hands: readonly Hand[]): boolean |
 /** After each loop of a missed note, whether that note was right when a play next came to it; a loop from before the log's oldest bar of the piece says nothing. */
 function afterLoops({ profile, log, dayOf }: RealPlay): Answer[] {
   return (profile.rounds ?? []).filter((round) => round.kind === 'note-loop').flatMap((round) => {
-    const played = log.bars.filter((play) => play.pieceId === round.piece), at = Number(round.asked);
+    const played = log.bars.filter((play) => play.pieceId === round.piece), [tick, alone] = (round.asked ?? '').split(' '), at = Number(tick);
     const chart = round.piece === undefined ? null : pieceChart(round.piece), bar = chart?.bars.find((b) => at >= b.startTick && at < b.endTick);
     if (!chart || !bar || !played[0] || played[0].at >= round.at) return [];
     const tracks = new Set(chart.notes.filter((note) => note.tick === at).map((note) => note.track));
-    const hands = chart.tracks.flatMap((track) => (tracks.has(track.id) && (track.hand === 'LH' || track.hand === 'RH') ? [track.hand] : []));
+    const hands = new Map(chart.tracks.flatMap(({ id, hand }) => (tracks.has(id) && (hand === 'LH' || hand === 'RH') && (alone === undefined || hand === alone) ? [[id, hand] as const] : [])));
     const next = played.filter((play) => play.bar === bar.index && play.at > round.at).map((play) => rightAt(play, at - bar.startTick, hands)).find((right) => right !== null);
     return next === undefined ? [] : [yes(dayOf(round.at), next)];
   });
@@ -132,13 +134,13 @@ const winsQuest = ({ kind, piece, asked }: Round): boolean => kind !== 'touch' |
 /** Everything beside pieces that pays XP and keeps its time: its XP a minute on each day. */
 function paidDays({ profile, dayOf }: RealPlay): Map<string, Answer[]> {
   const rounds = profile.rounds ?? [], paying = new Set(rounds.filter((round) => round.xp !== undefined).map((round) => round.kind));
-  const visits: { kind: string; at: string; ms?: number | undefined; xp?: number | undefined }[] = [
+  const visits: { kind: string; at: string; ms?: number | undefined; xp?: number | undefined; left?: boolean | undefined }[] = [
     ...(profile.trainerSessions ?? []).map((s) => ({ ...s, kind: s.trainer })), ...rounds.filter((round) => paying.has(round.kind)),
-    ...(profile.sight?.passages ?? []).map((p) => ({ ...p, kind: 'sight' })), ...(profile.exchanges ?? []).map((e) => ({ ...e, kind: 'exchange' })),
+    ...(profile.sight?.passages ?? []).map((p) => ({ ...p, kind: 'sight' })), ...(profile.exchanges ?? []).map((e) => ({ ...e, kind: 'exchange', left: e.outcome === 'left' })),
   ];
   const days = new Map<string, { kind: string; day: string; ms: number; xp: number }>();
-  // one left open while the student was away would sink its day: over three times the usual of its kind is left out
-  const usual = new Map([...new Set(visits.map((v) => v.kind))].map((kind) => [kind, median(visits.flatMap((v) => (v.kind === kind && v.ms ? [v.ms] : []))) ?? 0]));
+  // one left open while the student was away would sink its day: over three times the usual one played to its end is left out
+  const usual = new Map([...new Set(visits.map((v) => v.kind))].map((kind) => [kind, median(visits.flatMap((v) => (v.kind === kind && v.ms && !v.left ? [v.ms] : []))) ?? Infinity]));
   // what a round pays waits in a buffer for whole XP, so a single one tells little: a day's are taken together
   for (const { kind, at, ms, xp } of visits) {
     if (!ms || ms > 3 * usual.get(kind)!) continue;
@@ -179,7 +181,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'placing.held', doc: 'ft_1_74', by: 'share', unit: '%', least: 20,
     today: () => `PLACING_RULES: a level is given when it is ${percent(PLACING_RULES.sure)} sure`,
-    measures: 'of what the highest levels the placing round found add, right at the first try on the first three days each is met after it', meant: () => [LEVEL_RISE.newFirstTry, 1],
+    measures: 'of what the highest levels the placing round found add, right at the first try in the two weeks after it', meant: () => [LEVEL_RISE.newFirstTry, 1],
     under: 'the round places too high: raise PLACING_RULES.sure', over: '',
     read: (play) => one(coldAfterPlacing(play)),
   },
