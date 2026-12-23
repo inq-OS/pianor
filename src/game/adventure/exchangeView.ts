@@ -48,6 +48,8 @@ export const VISITOR_INK = 0x7b3fc4;
 const VISITOR_BOX = 0xe8def5;
 /** The student's answer: the cursor's blue. */
 export const STUDENT_INK = DEFAULT_THEME.cursor;
+/** The line of the open heads and stems of a concept's mark. */
+const MARK_LINE = 3;
 /** The concept's plate (ft_1_52 rule 8): a level not reached yet, and the oak leaf's brown with its rib. */
 const LEVEL_AHEAD = 0xa8966f;
 const OAK_LEAF = { blade: 0x96702a, rib: 0x5e4216 };
@@ -641,7 +643,12 @@ export class ExchangeView {
     g.lineStyle(2, DEFAULT_THEME.ink, 1);
     for (const l of plate.lines) g.lineBetween(l.x1, l.y, l.x2, l.y);
     g.fillStyle(VISITOR_INK, 1);
-    for (const h of plate.heads) g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
+    g.lineStyle(MARK_LINE, VISITOR_INK, 1);
+    for (const h of plate.heads) {
+      if (h.open) g.strokeEllipse(h.x, h.y, h.rx * 2 - MARK_LINE, h.ry * 2);
+      else g.fillEllipse(h.x, h.y, h.rx * 2, h.ry * 2);
+    }
+    for (const s of plate.stems) g.lineBetween(s.x - MARK_LINE / 2, s.y1, s.x - MARK_LINE / 2, s.y2);
     for (const d of plate.dots) {
       if (d.state === 'next') g.lineStyle(Math.max(3, d.r * 0.4), VISITOR_INK, 1).strokeCircle(d.x, d.y, d.r * 0.9);
       else g.fillStyle(d.state === 'reached' ? VISITOR_INK : LEVEL_AHEAD, 1).fillCircle(d.x, d.y, d.r * (d.state === 'reached' ? 1 : 0.85));

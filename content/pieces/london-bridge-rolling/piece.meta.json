@@ -1,0 +1,44 @@
+{
+  "id": "london-bridge-rolling",
+  "title": "London Bridge",
+  "titles": {
+    "et": "Londoni sild"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Falling down",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "My fair lady",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-position",
+    "eighths",
+    "two-hands",
+    "broken-chords",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody (England, 19th-century form), public domain; the broken chords and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

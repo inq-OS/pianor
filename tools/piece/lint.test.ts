@@ -392,6 +392,14 @@ describe('a written finger far from the best (ft_1_30.AC8)', () => {
     expect(wrong.filter((d) => d.rule === 'fingering' && d.severity === 'error').map((d) => d.message).join()).toContain('finger 5 on C4');
   });
 
+  it('judges a part that leaves the level’s position by the hand, not by the C position: the five fingers from D pass, a plainly wrong finger is an error', () => {
+    const fingering = (abc: string) => lint(abc, { level: 5 }).diagnostics.filter((d) => d.rule === 'fingering' || d.rule === 'fingering-cost');
+    const fromD = fingering('!4!G A G F | E F G2 | !1!D E F2 | E2 !1!C2 |]');
+    expect(fromD.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(fromD.filter((d) => d.rule === 'fingering-cost')).toEqual([]);
+    expect(fingering('!4!G A G F | E F G2 | !5!D E F2 | E2 C2 |]').some((d) => d.severity === 'error')).toBe(true);
+  });
+
   it('says nothing for a teacher’s fingering of a scale with a black key, an arpeggio or a chromatic line', () => {
     const cost = (abc: string, key = 'C') => lint(abc, { level: free, key }).diagnostics.filter((d) => d.rule === 'fingering-cost');
     expect(cost('!4!B !1!c !2!d !3!e | !1!f !2!g !3!a !4!b | b a g f | e d c B | B4 |]', 'Bb')).toEqual([]);

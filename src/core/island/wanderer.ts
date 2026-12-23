@@ -11,7 +11,8 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import { DEFAULT_NEEDINESS, neededShare } from './cast';
-import { drawScene, likesSchema, type Haunt } from './haunts';
+import { habitSchema, onOuting, PLAIN_OUTING, type Outing } from './habits';
+import { likesSchema, sceneAt, type Haunt } from './haunts';
 import type { WorldState } from './worldState';
 
 const wandererSchema = z.strictObject({
@@ -22,6 +23,8 @@ const wandererSchema = z.strictObject({
   /** The only scenes it may stand in (absent, any of Keri's), and the kinds of place that draw it (d376); an open one is drawn for the day. */
   scenes: z.array(idSchema).min(1).optional(),
   likes: likesSchema.optional(),
+  /** What draws it elsewhere at an hour, in a wind or once the student has played enough (ft_1_25.AC8, AC9). */
+  habits: z.array(habitSchema).min(1).optional(),
   /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
   unwell: z.strictObject({
     chance: z.number().min(0).max(1),
@@ -54,6 +57,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   wanderers: [
     {
       id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
+      habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
       unwell: {
         chance: 0.25,
         ailments: [
@@ -101,15 +105,15 @@ export function wanderersAlone(curriculum: Curriculum, day: DayString, others: r
 }
 
 /**
- * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the day by what it likes (the same all day). A
+ * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the outing by what it likes then. A
  * wanderer the teacher switched off, or with no open scene, does not come.
  */
-export function wanderersToday(curriculum: Curriculum, day: DayString, open: readonly Haunt[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY): Record<string, string> {
+export function wanderersToday(curriculum: Curriculum, day: DayString, open: readonly Haunt[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY, outing: Outing = PLAIN_OUTING): Record<string, string> {
   const out: Record<string, string> = {};
   for (const def of rules.wanderers) {
     if (sentToday(curriculum, def.id, day) === undefined && !alone.has(def.id)) continue;
     if (curriculum.cast?.characters?.[def.id]?.on === false) continue;
-    const scene = drawScene(Random.derive('wanderer-scene', def.id, dayNumber(day)), def, open);
+    const scene = sceneAt('wanderer-scene', onOuting(def, outing), dayNumber(day), outing.moment, open);
     if (scene !== undefined) out[def.id] = scene;
   }
   return out;

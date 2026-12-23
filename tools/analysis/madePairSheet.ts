@@ -9,6 +9,7 @@ import type { Chart, LevelDefinition } from '../../src/core/chart';
 import type { Ladder } from '../../src/core/concepts';
 import type { StyleList } from '../../src/core/properties/styles';
 import { parseFoundLoads, parseTemplates, parseTonalModel, poolFor, type FoundLoads, type MadePair, type MakingRepository, type TonalModel } from '../../src/core/templates';
+import { VOICE_MARKS, VOICE_RULES, voicedContext, voicedPool, type VoicePack } from '../../src/core/voices';
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
 import { boardAbc, boardId, type BoardEntry } from './boardControls';
 
@@ -126,13 +127,13 @@ export const BOARD_SIZE = 20;
 export const BOARD_MAX_REFUSED = 4;
 
 /** One made pair at every level the ladders serve, in ladder and level order, the same for the same seed. */
-export function madePairsAtEveryLevel(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads; tonal?: TonalModel; selfBand?: boolean }, ladders: readonly Ladder[] = asking): BoardEntry[] {
+export function madePairsAtEveryLevel(asking: readonly Ladder[], repo: MakingRepository, levels: readonly LevelDefinition[], styles: StyleList, options: { seed: string; avoid?: ReadonlySet<string>; found?: FoundLoads; tonal?: TonalModel; selfBand?: boolean; voice?: VoicePack }, ladders: readonly Ladder[] = asking): BoardEntry[] {
+  const context = { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}), ...(options.tonal ? { tonal: options.tonal } : {}), ...(options.selfBand === false ? { selfBand: false } : {}) };
+  const voiced = options.voice ? voicedContext(context, options.voice, { share: VOICE_RULES.share, ...VOICE_MARKS }) : null;
   return asking.flatMap((ladder) =>
     ladder.levels.flatMap((at) => {
-      const result = poolFor(
-        { ladder: ladder.id, level: at.level, count: 1, seed: options.seed },
-        { ladders, repo, levels, styles, maxAttempts: 200, ...(options.avoid ? { avoid: options.avoid } : {}), ...(options.found ? { found: options.found } : {}), ...(options.tonal ? { tonal: options.tonal } : {}), ...(options.selfBand === false ? { selfBand: false } : {}) },
-      );
+      const request = { ladder: ladder.id, level: at.level, count: 1, seed: options.seed };
+      const result = voiced ? voicedPool(request, context, voiced) : poolFor(request, context);
       return result.pairs.map((p): BoardEntry => ({ chart: p.chart, hand: p.derivation.hand, ladder: ladder.id, level: at.level, adds: at.adds, from: p.id, control: null }));
     }),
   );

@@ -552,10 +552,21 @@ export class PixelButton {
     this.layout();
   }
 
-  /** Show its name bubble now, as on hover (a press on a place that only says what it is). */
+  /**
+   * Show its name bubble now, as on hover (a press on a place that only says what it is). A finger that lifts leaves the button
+   * just after its press, which hides the bubble: there it is shown a frame later and stays until the next touch.
+   */
   sayName(): void {
     this.hideTooltip();
-    this.showTooltip();
+    const { scene } = this.panel;
+    if (!scene.input.activePointer.wasTouch) return this.showTooltip();
+    // not `tipTimer`, which the finger's leaving clears
+    scene.time.delayedCall(0, () => {
+      if (!this.panel.active) return;
+      this.hideTooltip();
+      this.showTooltip();
+      scene.input.once('pointerdown', () => this.hideTooltip());
+    });
   }
 
   /** Say something else in the tooltip bubble (the piece maker's Save says which levels the piece fits, ft_1_20). */

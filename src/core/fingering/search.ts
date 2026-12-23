@@ -19,6 +19,11 @@ export interface FingerSlice {
   preferred?: readonly (Finger | undefined)[];
   /** The key is tied from the same key in the onset before (not struck again): it keeps that finger. */
   tied?: readonly boolean[];
+  /**
+   * The author wrote a finger where the hand has time to be lifted and set down anew (a phrase begins, or the note before
+   * was long): the move into this slice costs nothing, however far or with the same finger.
+   */
+  setDown?: boolean;
 }
 
 export interface FingeringResult {
@@ -87,6 +92,7 @@ function ownCost(hand: FingerHand, slice: FingerSlice, fingers: readonly Finger[
  * and one finger on two neighbouring keys included. Added on in this order so the sums are the same floating-point numbers as before the own cost was hoisted.
  */
 function withMoveCost(points: number, hand: FingerHand, prev: { slice: FingerSlice; fingers: readonly Finger[] }, slice: FingerSlice, fingers: readonly Finger[]): number {
+  if (slice.setDown) return points;
   points += transitionCost(hand, { pitches: prev.slice.pitches, fingers: prev.fingers }, { pitches: slice.pitches, fingers }, Math.max(0, slice.start - prev.slice.end));
   if (fingers.length === 1 && prev.fingers.length === 1 && fingers[0] === prev.fingers[0]) {
     const apart = Math.abs(slice.pitches[0]! - prev.slice.pitches[0]!);

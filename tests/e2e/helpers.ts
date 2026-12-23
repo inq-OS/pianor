@@ -428,9 +428,15 @@ export async function activeScenes(page: Page): Promise<string[]> {
   return page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
 }
 
-/** Waits until the scene `key` runs and its painted picture has loaded (`loading`, d143): its buttons are then all there. */
+/**
+ * Waits until the scene `key` runs and its painted picture has loaded (`loading`, d143): its buttons are then all there. The
+ * room's are once the piece on its map is read (`held`): a button counted before that would be another one after it.
+ */
 export async function waitForScene(page: Page, key: string): Promise<void> {
-  await page.waitForFunction((k) => window.__game.scene.getScenes(true).some((s) => s.scene.key === k && (s as unknown as { loading?: boolean }).loading !== true), key);
+  await page.waitForFunction((k) => window.__game.scene.getScenes(true).some((s) => {
+    const { loading, held } = s as unknown as { loading?: boolean; held?: unknown };
+    return s.scene.key === k && loading !== true && (k !== 'profile' || held !== undefined);
+  }), key);
 }
 
 /**
