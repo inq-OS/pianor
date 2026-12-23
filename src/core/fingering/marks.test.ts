@@ -112,6 +112,14 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
     expect(costlyFingers(chartFromAbc('!1!C C !4!G !4!F | E D C2 |]')).length).toBeGreaterThan(0);
   });
 
+  it('says whether a costly finger is one also after a lift, so a run of five keys after a chord is told from a wrong finger', () => {
+    const run = costlyFingers(chartFromAbc('V:LH\n[!5!A,!2!D!1!F]2 !1!E, D, | C, B,, A,,2 |]', { hands: ['LH'] }));
+    expect(run.length).toBeGreaterThan(0);
+    expect(run.every((c) => !c.alsoLifted)).toBe(true);
+    const wrong = costlyFingers(chartFromAbc('!1!C !2!D !5!E !4!F | !5!G4 |]'));
+    expect(wrong.some((c) => c.written === 5 && c.alsoLifted)).toBe(true);
+  });
+
   it('the notes without a number follow the last one, so the arrows stand where the author moves the hand', () => {
     const chart = chartFromAbc(twinkle);
     expect(fingersOf(chart)).toEqual([1, 1, 4, 4, 5, 5, 4, 4, 4, 3, 3, 2, 2, 1]);

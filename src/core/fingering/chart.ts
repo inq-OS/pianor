@@ -92,6 +92,8 @@ export interface CostlyFinger {
   better: Finger;
   /** How many points the written finger costs over the better one, all other written fingers kept. */
   extra: number;
+  /** Whether it still costs that much when the hand is lifted and set down anew on it: then the fault is in what follows, not in the move there. */
+  alsoLifted: boolean;
 }
 
 /** Points over the best before a written finger is reported. AX-3 provisional: about a thumb passing too many (`THUMB_PASS` and rule 12). */
@@ -113,11 +115,13 @@ export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'finge
       const free = bestFingering(hand, withoutFixed(slices, s));
       const extra = asWritten.cost - free.cost;
       if (extra < COSTLY_FINGER) return;
+      const lifted = slices.map((other, i) => (i === s ? { ...other, setDown: true } : other));
+      const alsoLifted = bestFingering(hand, lifted).cost - bestFingering(hand, withoutFixed(lifted, s)).cost >= COSTLY_FINGER;
       slice.fixed.forEach((written, key) => {
         const better = free.fingers[s]?.[key];
         if (written === undefined || better === undefined || better === written) return;
         const k = places.findIndex((p) => p.slice === s && p.key === key);
-        out.push({ note: notes[k]!, written, better, extra });
+        out.push({ note: notes[k]!, written, better, extra, alsoLifted });
       });
     });
   }

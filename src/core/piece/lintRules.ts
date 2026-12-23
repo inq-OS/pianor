@@ -257,13 +257,14 @@ function costlyWritten(context: LintContext, leaves: ReadonlySet<string>): Costl
 /**
  * Fingerings against the level's hand position: a position note must take the position's finger (an error). One exception
  * (ft_1_30): in a part that leaves the position, a different finger that the fingering search takes there too, such as the
- * thumb turning under on F, or that is not costly for the hand, is a warning for a person to review.
+ * thumb turning under on F, or that is not costly for the hand once it is lifted and set down there (a run of five keys
+ * after a chord), is a warning for a person to review.
  */
 function checkFingerings(context: LintContext): void {
   const { chart, level, playTracks, playNotes, error, warn } = context;
   const unchecked = new Set<string>();
   const leaves = tracksLeavingPosition(context);
-  const costly = new Set(costlyWritten(context, leaves).map((c) => c.note));
+  const costly = new Set(costlyWritten(context, leaves).filter((c) => c.alsoLifted).map((c) => c.note));
   for (const e of playNotes) {
     const n = e.note;
     if (n.finger === undefined) continue;
