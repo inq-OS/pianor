@@ -60,12 +60,16 @@ export class FakeBuffer {
 }
 
 export class FakeContext {
+  /** Low, so a made sound such as a hall stays small. */
+  readonly sampleRate: number = 100;
   currentTime = 0;
   state: 'running' | 'suspended' = 'running';
   readonly destination = new FakeNode();
   readonly sources: FakeSource[] = [];
   readonly gains: FakeGain[] = [];
   readonly oscillators: FakeOscillator[] = [];
+  readonly filters: (FakeNode & { frequency: FakeParam })[] = [];
+  readonly panners: (FakeNode & { pan: FakeParam })[] = [];
   outputTimestamp: { contextTime?: number; performanceTime?: number } = {};
   decoded: FakeBuffer[] = [];
   /** Silence at the start of every decoded recording, in milliseconds. */
@@ -76,6 +80,9 @@ export class FakeContext {
   createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
   createBufferSource() { const s = new FakeSource(); this.sources.push(s); return s; }
   createOscillator() { const o = new FakeOscillator(); this.oscillators.push(o); return o; }
+  createBiquadFilter() { const f = Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); this.filters.push(f); return f; }
+  createConvolver() { return Object.assign(new FakeNode(), { buffer: null, normalize: true }); }
+  createStereoPanner() { const p = Object.assign(new FakeNode(), { pan: new FakeParam() }); this.panners.push(p); return p; }
   decodeAudioData(data: ArrayBuffer) {
     // a stereo recording of 4 seconds at a low rate, both channels at full level
     const buffer = new FakeBuffer(2, 4 * FAKE_RATE, FAKE_RATE, data.byteLength);

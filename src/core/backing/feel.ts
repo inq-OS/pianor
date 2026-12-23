@@ -145,9 +145,14 @@ const PLAY: Readonly<Record<Feel, (p: Playing) => Hit[]>> = {
     const [low, high] = [p.voicing[0]!, p.voicing.at(-1)!];
     const middle = p.voicing[1]!;
     const row = p.compound ? [low, middle, high] : [low, high, middle, high];
+    const plucked = Array.from({ length: (p.span.beats * p.beat) / step }, (_, i) => row[i % row.length]!);
     return [
       bassAt(p.span.tick, p.span.beats * p.beat, p.root),
-      ...Array.from({ length: (p.span.beats * p.beat) / step }, (_, i): Hit => ({ tick: p.span.tick + i * step, dur: step, midi: row[i % row.length]!, track: CHORD_TRACK })),
+      // a string plucked rings on until it is plucked again or the chord changes
+      ...plucked.map((midi, i): Hit => {
+        const again = plucked.indexOf(midi, i + 1);
+        return { tick: p.span.tick + i * step, dur: ((again < 0 ? plucked.length : again) - i) * step, midi, track: CHORD_TRACK };
+      }),
     ];
   },
   pompe: (p) => {
