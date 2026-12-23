@@ -5,7 +5,7 @@ import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
-import type { CharacterId, ItemId, ScriptId } from '../../core/contracts';
+import type { CharacterId, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
@@ -92,8 +92,12 @@ import type { Chart } from '../../core/chart';
 import type { TugState } from '../../core/exchange/tug';
 import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
-import { meetCharacter } from '../../core/island/presenceRules';
+import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
+import { recallsOf } from '../../core/dialogue/recall';
+import type { TalkFacts } from '../../core/dialogue/talk';
+import { phraseBook } from '../../core/exchange/phraseBook';
+import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture } from './sceneLife';
 
@@ -971,7 +975,7 @@ export class AdventureScene extends PixelScene {
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id) };
+    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.recallFacts(def, before) };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
@@ -984,6 +988,11 @@ export class AdventureScene extends PixelScene {
         save();
         // asked who it is: its name shows from now on (ft_1_22.AC10)
         if (named && this.sys.isActive()) this.redraw();
+      },
+      remembered: () => {
+        if (!this.world) return;
+        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString());
+        save();
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
@@ -1006,6 +1015,25 @@ export class AdventureScene extends PixelScene {
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
     save();
     return true;
+  }
+
+  /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
+  private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
+    const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
+    const dayOf = (iso: string) => dayString(new Date(iso));
+    const learned = Object.entries(profile.learning ?? {}).flatMap(([id, { learnedAt }]) => {
+      const chart = learnedAt === undefined || met?.taught.includes(id) ? undefined : context.pieces.find(id)?.chart;
+      return chart ? [{ title: pieceTitle(chart), at: learnedAt! }] : [];
+    });
+    const cleanDays = (piece: PieceId) => cleanPlayDays(profile.practice, piece, context.pieces.find(piece)?.chart.bars.length ?? 0, dayOf);
+    // a phrase from a save without the day it was taught has no fixed day it became mine, so it is not told of
+    const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
+    const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
+    return {
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, dayOf }),
+      // the same line for a whole hour, so a talk opened again at once does not change its mind
+      recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
+    };
   }
 
   /**

@@ -12,6 +12,7 @@ import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '.
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
+import { tunePieces } from './pieceList';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { watchKeyBash } from './practice/bashDoor';
 import { startScene } from './scenes';
@@ -139,7 +140,7 @@ export class ColourRowScene extends PixelScene {
       // the on-screen keys wear the row's colours, whatever the teacher set for the staff (ft_1_61 rule 10)
       showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom');
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
-      const pieces = contextOf(this).pieces.list().filter((p) => p.status === 'approved');
+      const pieces = tunePieces(contextOf(this).pieces.list()).filter((p) => p.status === 'approved');
       this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));
       this.startTune();
     });

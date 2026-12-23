@@ -1,8 +1,8 @@
-// Covers ft_0_11.AC2, ft_1_02c.AC1, ft_1_12.AC10.
+// Covers ft_1_59.AC5, ft_1_59.AC6, ft_0_11.AC2, ft_1_02c.AC1, ft_1_12.AC10.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import type { Chart } from '../core/chart';
-import { composersOf, groupsOf, offeredPieces, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Piece } from './pieceList';
+import { composersOf, groupsOf, isStudy, offeredPieces, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const chart = (id: string, title = id): Chart => ({ ...chartWith([{ tick: 0, dur: 1920, midi: 60 }]), id, title });
 
@@ -52,6 +52,12 @@ describe('offeredPieces', () => {
       piece('a1', { chart: chart('a1', 'Almond'), unlockLevel: 1, level: 1 }),
     ];
     expect(offeredPieces(list, false).map((p) => p.chart.title)).toEqual(['Almond', 'Apple', 'Banana', 'Carrot']);
+  });
+
+  it('ft_1_59.AC5 lists the studies after the tunes at the same place, a book\'s numbers as they count', () => {
+    const study = (id: string, unlockLevel: number) => piece(id, { chart: chart(id, id), unlockLevel, level: 6, styles: ['exercise'] });
+    const list = [study('Beyer No. 10', 5), study('Beyer No. 2', 5), piece('Waltz', { unlockLevel: 5, level: 7 }), piece('Song', { unlockLevel: 6, level: 6 })];
+    expect(offeredPieces(list, false).map((p) => p.chart.title)).toEqual(['Waltz', 'Beyer No. 2', 'Beyer No. 10', 'Song']);
   });
 
   it('does not change the list it is given', () => {
@@ -122,5 +128,20 @@ describe('the book filtered by composer (ft_1_12.AC15)', () => {
   it('ft_1_12.AC15 keeps only the chosen composer\'s pieces, in their order, and every piece with no composer chosen', () => {
     expect(piecesByComposer(pieces, 'Carl Czerny').map((p) => p.chart.id)).toEqual(['a', 'd']);
     expect(piecesByComposer(pieces, null).map((p) => p.chart.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+describe('studies', () => {
+  const drill = piece('drill', { styles: ['exercise'] });
+  const tuneful = piece('tuneful', { styles: ['exercise', 'folk'] });
+  const song = piece('song', { styles: ['folk'] });
+  const own = piece('own');
+
+  it('ft_1_59.AC5 a piece with the exercise style is a study, whatever else it is', () => {
+    expect([drill, tuneful, song, own].map(isStudy)).toEqual([true, true, false, false]);
+  });
+
+  it('ft_1_59.AC6 only a study with no other style holds no tune', () => {
+    expect(tunePieces([drill, tuneful, song, own]).map((p) => p.chart.id)).toEqual(['tuneful', 'song', 'own']);
   });
 });

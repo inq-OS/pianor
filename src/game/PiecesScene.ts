@@ -34,6 +34,8 @@ const UNDO_ROOM = 44;
 const STATE_INSET = 6;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
+/** A drawer's label may be smaller than other plates': a book's numbers (`Be 9-10`) stay whole. */
+const DRAWER_LABEL_SCALE = 0.58;
 /** An own piece's bin button on its card, in cells. */
 const BIN_WIDTH = 12;
 
@@ -111,11 +113,6 @@ export class PiecesScene extends PixelScene {
   drawerOf(title: string): { label: string; index: number } | null {
     const index = this.drawers().findIndex((d) => d.pieces.some((p) => p.title === title));
     return index < 0 ? null : { label: this.drawers()[index]!.label, index };
-  }
-
-  /** The page of drawers shown now (for the end-to-end tests). */
-  get cabinetPage(): number {
-    return this.page;
   }
 
   private drawers(): Drawer<Filed>[] {
@@ -205,7 +202,7 @@ export class PiecesScene extends PixelScene {
   /** A drawer's label in the sharp text, shrunk onto its plate when the sharp letters are too wide for it (d338). */
   private sharpLabel(text: string, room: number, capTop: number, centre: number): SceneText {
     this.inkWriting = true;
-    const fit = plateLabel(text, room, 1, sharpMeasure);
+    const fit = plateLabel(text, room, 1, sharpMeasure, DRAWER_LABEL_SCALE);
     const label = this.label(0, capTop + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, C.white).setScale(fit.scale);
     label.x = Math.floor(centre - (label.width * fit.scale) / 2);
     this.inkWriting = false;
