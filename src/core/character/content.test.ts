@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { pieceMetaSchema } from '../chart/schema';
 import { conversationSchema } from '../dialogue/conversation';
 import { continueTalk, lintConversation, startTalk, type TalkFacts } from '../dialogue/talk';
-import { headsUpKey } from '../island/presenceRules';
+import keri from '../../../content/world/keri.json';
+import { mayStandIn } from '../island/haunts';
+import { headsUpLine, placeKey } from '../island/presenceRules';
 import { strings } from '../text/strings';
+import { wholePlaces, type ScenePlace } from '../world/openScenes';
 import itemsJson from '../../../content/items/items.json';
 import { bandInventory, parseItems } from '../item/item';
 import { characterDefSchema, knownFlag, prizeFor, winPrize } from './character';
@@ -14,6 +17,8 @@ const metas = import.meta.glob<unknown>('../../../content/pieces/*/piece.meta.js
 
 const fileId = (path: string) => path.split('/').pop()!.replace(/\.json$/, '');
 const pieces = new Map(Object.values(metas).map((m) => pieceMetaSchema.parse(m)).map((m) => [m.id, m]));
+// the places a character is drawn to; a part of one (the docks' hut) is told of as the place
+const sceneIds = wholePlaces<ScenePlace>(keri.scenes).map((scene) => scene.id);
 const conversationIds = new Set(Object.values(conversations).map((c) => conversationSchema.parse(c).id));
 
 describe('every character in content/characters (ft_1_22.AC2)', () => {
@@ -22,8 +27,8 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
     for (const [path, raw] of Object.entries(characters)) {
       const c = characterDefSchema.parse(raw);
       expect(c.id, path).toBe(fileId(path));
-      // ft_1_25.AC5: Kiur's heads-up about it, one per scene it may be in
-      const keys = [c.musicTie, ...(c.name.kind === 'generated' ? [] : [c.name.name]), ...c.scenes.map((scene) => headsUpKey(c.id, scene))];
+      // ft_1_25.AC5: Kiur's heads-up about it in every scene it may be in, and where that scene is
+      const keys = [c.musicTie, ...(c.name.kind === 'generated' ? [] : [c.name.name]), ...sceneIds.filter((scene) => mayStandIn(c, scene)).flatMap((scene) => [headsUpLine(c.id, scene).line, placeKey(scene)])];
       for (const key of keys) expect(key in strings, `${c.id}: ${key}`).toBe(true);
       expect(conversationIds.has(c.conversation), `${c.id}: conversation ${c.conversation}`).toBe(true);
       for (const [level, ids] of Object.entries(c.phrases)) {

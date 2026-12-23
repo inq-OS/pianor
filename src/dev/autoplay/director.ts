@@ -5,6 +5,7 @@
  * It holds no game rules: the scenes and the judge decide everything; this only presses what a person could press.
  * Scene fields are read through the narrow `SceneLike` view below (the same ones the end-to-end tests read).
  */
+import { mayStandIn } from '../../core/island/haunts';
 import type Phaser from 'phaser';
 import type { Chart } from '../../core/chart';
 import { t } from '../../core/text/strings';
@@ -395,7 +396,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
       const s = scene(scenario.scene!) as ChallengeScene | undefined;
       return s && s.buttons && s.buttons.length > 0 ? s : undefined;
     });
-    const character = [...CHARACTERS.values()].find((c) => c.scenes.includes(scenario.scene!) && Object.values(c.phrases).some((p) => p.includes(scenario.piece!)));
+    const character = [...CHARACTERS.values()].find((c) => mayStandIn(c, scenario.scene!) && Object.values(c.phrases).some((p) => p.includes(scenario.piece!)));
     if (!character) throw new Error(`No character in ${scenario.scene!} plays ${scenario.piece!}`);
     say('playing', `Meeting ${character.id} in ${scenario.scene!}`);
     // the character stands once the scene's picture is painted: try until its talk opens

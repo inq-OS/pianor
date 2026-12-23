@@ -1,3 +1,4 @@
+import { scenesFor } from './visit/islandVisit';
 import { EMPTY_CAST_DEFAULTS, type CastDefaults } from '../core/admin/castDefaults';
 import { placeColumns, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
@@ -118,8 +119,8 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   }
 
   private scenesOf(member: CastMember): string {
-    const scenes = member.kind === 'character' ? CHARACTERS.get(member.id)?.scenes ?? [] : WANDERER_RULES.wanderers.find((w) => w.id === member.id)?.scenes ?? [];
-    return scenes.map((s) => t(`map.scene.${s}` as StringKey)).join(', ');
+    const who = member.kind === 'character' ? CHARACTERS.get(member.id) : WANDERER_RULES.wanderers.find((w) => w.id === member.id);
+    return (who ? scenesFor(who) : []).map((s) => t(`map.scene.${s}` as StringKey)).join(', ');
   }
 
   private difficultyOf(piece: string): number | undefined {

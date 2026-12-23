@@ -1,6 +1,7 @@
+import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { castSceneOf, openScenes, reachableExits } from '../../core/world/openScenes';
+import { castSceneOf, openScenes, reachableExits, wholePlaces } from '../../core/world/openScenes';
 import { fullAccess } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
@@ -44,6 +45,17 @@ export function castSceneHere(id: string): string {
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */
 export function shownExits<E extends { to: string }>(from: Phaser.Scene, exits: readonly E[]): E[] {
   return reachableExits(exits, KERI.scenes ?? [], fullAccess(from));
+}
+
+/** The scenes of Keri `who` may be met in, open or not, in the world model's order (d376). */
+export function scenesFor(who: Roamer): string[] {
+  return wholePlaces(KERI.scenes ?? []).map((s) => s.id).filter((id) => mayStandIn(who, id));
+}
+
+/** The open scenes that have a screen, as places a character is drawn to (d376); a part of a place (the docks' hut) is met through it. */
+export function openHaunts(from: Phaser.Scene): Haunt[] {
+  const open = new Set(visitable(from));
+  return wholePlaces(KERI.scenes ?? []).filter((s) => open.has(s.id));
 }
 
 /** The open scenes (every one built and not closed, d113) that have a screen, in the world model's order. */
