@@ -110,7 +110,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   const firstPrinted = pickup > 0 ? 0 : 1;
   checkPhrases(meta.phrases, barCount, firstPrinted, metaFile, error);
   checkPairs(meta.pairs, barCount, firstPrinted, metaFile, error);
-  checkChords(meta.chords, parsed.key, meterMap, barCount - (pickup > 0 ? 1 : 0), metaFile, error);
+  checkChords(meta.chords, parsed.key, meterMap, barCount - 1 + firstPrinted, metaFile, error);
   if (hasErrors(diagnostics)) return failedMeta;
 
   const bars = barSpans(pickup, meterMap, barCount, endTick);
@@ -171,7 +171,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     bars,
     phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
     ...pairsField(meta.pairs, firstPrinted),
-    ...(meta.chords ? { chords: meta.chords } : {}),
+    ...chordsField(meta.chords),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
@@ -243,6 +243,8 @@ function checkPairs(pairs: PieceMeta['pairs'], barCount: number, firstPrinted: n
     else if (question[1] >= answer[0]) error(metaFile, `pair ${i + 1}: the question (bars ${question.join(' to ')}) must end before its answer (bars ${answer.join(' to ')}) begins`);
   });
 }
+
+const chordsField = (chords: PieceMeta['chords']): Pick<Chart, 'chords'> => (chords === undefined ? {} : { chords });
 
 /** The song's written chords (ft_1_81 rule 7): a bar of them for every whole bar, each one a chord the band can play. */
 function checkChords(chords: PieceMeta['chords'], key: BackingKey, meterMap: readonly MeterChange[], wholeBars: number, metaFile: string, error: (file: string, message: string) => void): void {
