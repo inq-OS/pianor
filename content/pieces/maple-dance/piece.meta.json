@@ -35,6 +35,7 @@
     "two-four"
   ],
   "source": "original",
+  "contentVersion": 2,
   "license": "CC0-1.0",
   "generator": {
     "kind": "manual"
