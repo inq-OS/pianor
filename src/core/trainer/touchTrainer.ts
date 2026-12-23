@@ -13,7 +13,7 @@ import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
-import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
+import { beatTimes, type Onset } from './evenness.ts';
 import { beatMs, lineTouches, touchCount, TOUCH_RULES, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
@@ -94,7 +94,6 @@ export interface TouchRoundState {
   right: number;
   judged: number;
   xp: number;
-  even: number | null;
 }
 
 /** One round of the line: Wait mode for the keys, the touch judge for their holds. */
@@ -216,6 +215,6 @@ export class TouchRound {
   state(): TouchRoundState {
     const touches = this.touches();
     const { right, judged } = touchCount(touches);
-    return { done: this.isDone, touches, right, judged, xp: this.xp, even: evenPercent(beatSpread(this.onsets)) };
+    return { done: this.isDone, touches, right, judged, xp: this.xp };
   }
 }

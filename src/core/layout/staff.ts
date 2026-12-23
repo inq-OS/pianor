@@ -7,7 +7,7 @@
  * and sixteenths are beamed per beat, `beams.ts`; a lone one has its flags), triplets drawn at their written value with a 3 (core_09.AC50), key signatures and key changes at bar lines (core_09.AC57), one meter, sharps,
  * flats and naturals (docs/notation.md sections 4 and 5). Notes of one track that start together and have one length are a chord: one column of heads
  * (a second is drawn with its upper or lower head on the other side of the stem), one stem and its flags or beams, and its accidentals stacked in columns
- * to the left. Anything else throws `UnsupportedNotationError` (double sharps and flats, a key change inside a bar), so a piece the renderer
+ * to the left. Anything else throws `UnsupportedNotationError` (more than two voices in a staff, a key change inside a bar), so a piece the renderer
  * cannot show faithfully never shows wrongly; the piece linter keeps such pieces out of levels.
  */
 import type { Articulation } from '../chart/articulations.ts';
