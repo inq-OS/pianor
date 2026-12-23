@@ -106,7 +106,9 @@ export function lineSpot(input: { head: Point; size: Size; area: LineArea; avoid
   // the spot over the head is clear of it by construction; a spot beside the head must keep off it
   const clear = (spot: Point): boolean => (spot === over || !covers(spot, head)) && !(input.avoid ?? []).some((p) => covers(spot, p));
   const over = yOver >= m ? between({ x: xCentred, y: yOver }) : null;
-  const candidates: Point[] = [...(over ? [over] : []), between({ x: nearSide, y: ySide }), between({ x: farSide, y: ySide })];
+  const sides = [{ x: nearSide, y: ySide }, { x: farSide, y: ySide }];
+  // rather under a button than over the face
+  const candidates: Point[] = [...(over ? [over] : []), ...sides.map(between), ...sides];
   return candidates.find(clear) ?? over ?? candidates[0]!;
 }
 
