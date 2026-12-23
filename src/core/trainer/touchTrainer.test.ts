@@ -113,7 +113,7 @@ describe('TouchRound (ft_1_60.AC4)', () => {
   });
 
   it('left before the end, the round pays for the notes judged so far; a release after the end changes nothing', () => {
-    const round = new TouchRound({ touch: 'portato', hand: 'RH' });
+    const round = new TouchRound({ touch: 'portato', hand: 'RH' }, (_key, { how }) => (how === 'left' ? 1 : 0));
     const [c, d, e] = round.chart.notes;
     round.press(on(c!.midi, 1000));
     round.press(off(c!.midi, 1420));
@@ -121,7 +121,7 @@ describe('TouchRound (ft_1_60.AC4)', () => {
     round.press(off(d!.midi, 2020));
     round.press(on(e!.midi, 2200));
     expect(round.finished).toBe(false);
-    expect(round.settle()).toBeGreaterThan(0);
+    expect(round.settle()).toBe(1);
     expect(round.state().right).toBe(2);
     const done = new TouchRound({ touch: 'portato', hand: 'RH' });
     playLine(done, 0.7);

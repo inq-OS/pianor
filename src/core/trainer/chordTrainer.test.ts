@@ -120,7 +120,7 @@ describe('ChordRound (ft_1_29.AC2)', () => {
 
   it('ft_0_10.AC15 a step holds ten times what each chord pays, and in a step of pairs each change once', () => {
     const steps = [{ id: 'a', nameKey: 'chords.step.c1' as const, chords: ['C', 'D', 'G7'] }, { id: 'b', nameKey: 'chords.step.p1' as const, chords: ['C', 'F'], progression: { limitMs: 2000, bonus: 2 } }];
-    expect(chordWorth({ ...content, steps }, 0)).toEqual({ 'chord:C-major': 10, 'chord:D-major': 20, 'chord:G-dominant7': 30 });
+    expect(chordWorth({ ...content, steps }, 0)).toEqual({ 'chord:C-major': 10, 'chord:D-major': 20, 'chord:G-dominant-seventh': 30 });
     expect(chordWorth({ ...content, steps }, 1)).toEqual({ 'chord:C-major': 10, 'chord:F-major': 10, 'pair:C>F': 2, 'pair:F>C': 2 });
   });
 
