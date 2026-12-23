@@ -44,7 +44,7 @@ function gitMergeFile(base: string, ours: string, theirs: string): { text: strin
   writeFileSync(a, ours);
   writeFileSync(b, theirs);
   try {
-    execFileSync('git', ['merge-file', a, o, b], { stdio: 'ignore' });
+    execFileSync('git', ['merge-file', '--diff3', a, o, b], { stdio: 'ignore' });
     return { text: readFileSync(a, 'utf8'), conflicts: false };
   } catch {
     return { text: readFileSync(a, 'utf8'), conflicts: true };
