@@ -116,7 +116,9 @@ function drawPart(context: CanvasRenderingContext2D, part: SharpPart, paint: (in
       context.textAlign = part.align === 'left' ? 'left' : 'center';
       context.textBaseline = 'alphabetic';
       context.fillStyle = colour;
+      if (part.cut) context.globalCompositeOperation = 'destination-out';
       context.fillText(part.text, part.x * resolution, (part.top + part.cap) * resolution);
+      context.globalCompositeOperation = 'source-over';
       return;
     }
   }

@@ -1,5 +1,6 @@
 import type { Workset } from '../../core/progression/worksets';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
+import { iconNameOf, nameIcon } from '../ui/pixel/iconId';
 import { C } from '../ui/pixel/palette';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 
@@ -11,7 +12,8 @@ export function solidNumeral(numeral: Bitmap): Bitmap {
   const out = createBitmap(numeral.width + 2, numeral.height + 2);
   out.pixels.fill(C.white);
   numeral.pixels.forEach((p, i) => { if (p !== 0) out.pixels[(Math.floor(i / numeral.width) + 1) * out.width + (i % numeral.width) + 1] = 0; });
-  return out;
+  const name = iconNameOf(numeral);
+  return name ? nameIcon(out, `${name.id}.solid`) : out;
 }
 
 /** How far the ribbon slides down when a piece is put in: it hangs lower from then on, as a bookmark pushed into the book. */
@@ -27,5 +29,5 @@ export function worksetAddIcon(n: Workset, inside = false, slide = inside ? RIBB
   ribbon.pixels.forEach((p, i) => { out.pixels[(Math.floor(i / ribbon.width) + slide) * out.width + (i % ribbon.width)] = p; });
   const dy = Math.ceil((out.height - numeral.height) / 2);
   numeral.pixels.forEach((p, i) => { out.pixels[(Math.floor(i / numeral.width) + dy) * out.width + ribbon.width + 2 + (i % numeral.width)] = p; });
-  return out;
+  return nameIcon(out, `worksetAdd.${n}.${inside ? 'in' : 'out'}.${slide}`);
 }

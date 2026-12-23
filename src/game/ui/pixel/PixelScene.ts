@@ -49,10 +49,9 @@ import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
 import { SharpText, type SceneText } from './SharpText';
-import { iconNameOf } from './iconId';
+import { namedIcon } from '../sharp/namedIcon';
 import { SharpImage } from '../sharp/SharpImage';
-import { sharpIcon } from '../sharp/sharpIcons';
-import { iconColours, type SharpIcon } from '../sharp/shapes';
+import type { SharpIcon } from '../sharp/shapes';
 import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
@@ -471,9 +470,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** `iconImage` not yet added: for a layer of its own at the root's zoom (the practice screen's layer over the staff). */
   protected iconObject(x: number, y: number, icon: Bitmap): PixelImage | SharpImage {
-    const name = this.sharpText ? iconNameOf(icon) : undefined;
-    const shape = name ? sharpIcon(name.id) : null;
-    return name && shape ? new SharpImage(this, x, y, shape, iconColours(icon, icon, name.recolour), this.root.scaleX) : new PixelImage(this, x, y, icon);
+    return this.sharpText ? namedIcon(this, x, y, icon, this.root.scaleX) : new PixelImage(this, x, y, icon);
   }
 
   /** How wide `value` is drawn on one line by `label`, in art pixels: in the sharp text on a sharp screen, else in the pixel font. */

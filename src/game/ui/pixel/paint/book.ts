@@ -342,15 +342,6 @@ const FOLIO_DIGITS: Readonly<Record<string, readonly string[]>> = {
 };
 const FOLIO_W = 10, FOLIO_H = 14, FOLIO_GAP = 2;
 
-/** A workset's numeral (ft_1_65 rule 1) in the book's old type and ink, `FOLIO_W` by `FOLIO_H` fine pixels, for its ribbon. */
-export function paintWorksetNumeral(n: number): Bitmap {
-  const out = createBitmap(FOLIO_W, FOLIO_H);
-  FOLIO_DIGITS[String(n)]!.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== '.') out.pixels[y * FOLIO_W + x] = c === '#' ? INK : INK_SOFT;
-  }));
-  return out;
-}
-
 /**
  * A page's number at its foot (ft_1_12.AC12) as an old book prints it: the numerals in the book's ink, a fine swash either
  * side that thickens towards the number and ends in a curl, and a small diamond between swash and number. Fine pixels,
