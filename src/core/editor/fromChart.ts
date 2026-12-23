@@ -170,8 +170,9 @@ class Taker {
       const hand = handOf.get(n.track)!;
       if (n.bar >= bars) pastEnd++;
       else if (!tooLong.has(n.bar)) {
+        const refused = this.problems.length;
         unisons += this.note(n, hand);
-        if (n.articulations !== undefined) marked++;
+        if (n.articulations !== undefined && this.problems.length === refused) marked++;
       }
       else if (!flagged.has(`${hand}${n.bar}`)) {
         flagged.add(`${hand}${n.bar}`);

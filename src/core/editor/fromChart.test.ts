@@ -46,6 +46,9 @@ describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
     expect(marked(0)).toMatchObject({ ok: true, warnings: [] });
     expect(marked(1)).toMatchObject({ ok: true, problems: [], warnings: ['1 note has a staccato, accent or fermata mark, which the piece maker cannot write yet: taken without it'] });
     expect(marked(2)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/^2 notes have /)] });
+    // a note that is not taken at all is listed as a problem, not counted here
+    const triplet = fromChart({ ...chart, notes: chart.notes.map((x, i) => (i === 0 ? { ...x, dur: 160, articulations: ['staccato'] } : x)) });
+    expect(triplet).toMatchObject({ ok: true, warnings: [], problems: [{ bar: 1, beat: 1 }] });
   });
 
   it('ft_Y_04.AC6 keeps chords, accidentals, ties, slurs, dynamics, graces and repeats', () => {

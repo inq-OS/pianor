@@ -5,7 +5,7 @@
  * for a chord), the branch metric is `transitionCost` plus `sliceCost`, and the survivor path is the fingering. Linear in
  * the number of onsets. Pure.
  */
-import { FINGERS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
+import { FINGERS, REST_RELIEF, REST_TICKS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
 
 /** One onset of one hand: the keys struck together, lowest first. Times in ticks. */
 export interface FingerSlice {
@@ -36,7 +36,8 @@ export const POSITION_BIAS = 3;
 export const TIE_CHANGE = 50;
 /**
  * Points, on top of the move's own, for one finger on two neighbouring keys (a step apart) in a row: the hand would hop
- * where the next finger lies ready. Without it a long stretch of `POSITION_BIAS` outweighs the hop. AX-3 provisional.
+ * where the next finger lies ready. Without it a long stretch of `POSITION_BIAS` outweighs the hop. Eased after a rest like
+ * any other move. AX-3 provisional.
  */
 export const SAME_FINGER_STEP = 20;
 
@@ -89,7 +90,7 @@ function withMoveCost(points: number, hand: FingerHand, prev: { slice: FingerSli
   points += transitionCost(hand, { pitches: prev.slice.pitches, fingers: prev.fingers }, { pitches: slice.pitches, fingers }, Math.max(0, slice.start - prev.slice.end));
   if (fingers.length === 1 && prev.fingers.length === 1 && fingers[0] === prev.fingers[0]) {
     const apart = Math.abs(slice.pitches[0]! - prev.slice.pitches[0]!);
-    if (apart === 1 || apart === 2) points += SAME_FINGER_STEP;
+    if (apart === 1 || apart === 2) points += SAME_FINGER_STEP * (slice.start - prev.slice.end >= REST_TICKS ? REST_RELIEF : 1);
   }
   slice.tied?.forEach((tied, i) => {
     if (!tied) return;
