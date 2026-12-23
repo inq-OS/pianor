@@ -80,7 +80,7 @@ export class FakeContext {
   createBufferSource() { const s = new FakeSource(); this.sources.push(s); return s; }
   createOscillator() { const o = new FakeOscillator(); this.oscillators.push(o); return o; }
   createBiquadFilter() { const f = Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); this.filters.push(f); return f; }
-  createConvolver() { return Object.assign(new FakeNode(), { buffer: null as unknown, normalize: true }); }
+  createConvolver() { return Object.assign(new FakeNode(), { buffer: null, normalize: true }); }
   createStereoPanner() { const p = Object.assign(new FakeNode(), { pan: new FakeParam() }); this.panners.push(p); return p; }
   decodeAudioData(data: ArrayBuffer) {
     // a stereo recording of 4 seconds at a low rate, both channels at full level

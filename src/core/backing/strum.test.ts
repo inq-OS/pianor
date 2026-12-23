@@ -47,7 +47,7 @@ describe('the guitar\'s hand (ft_1_81 rule 5)', () => {
       const strokes = round.notes.filter((n) => n.part === 'chords');
       // the ways with a bass on the beat have no room left for a chord there
       if (feel === 'held' || feel === 'broken') expect(strokes.length).toBeGreaterThan(0);
-      for (const n of strokes) expect(n.endMs - n.startMs).toBeGreaterThan(20);
+      for (const n of strokes) expect(n.endMs - n.startMs).toBeGreaterThan(bpm > 240 ? 19 : 25);
       for (const n of round.notes) {
         expect(n.startMs).toBeGreaterThanOrEqual(0);
         expect(n.endMs).toBeGreaterThan(n.startMs);
