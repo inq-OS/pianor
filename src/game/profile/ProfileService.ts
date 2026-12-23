@@ -20,7 +20,7 @@ import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type 
 import type { LinePay } from '../../core/progression/playXp';
 import type { Skill } from '../../core/progression/skillLevels';
 import type { PlayMeasure } from '../../core/progression/playXp';
-import type { TrainerSessionRecord } from '../../core/trainer/session';
+import { sessionStart, type TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } from '../../core/trainer/practiceRecord';
 import type { ItemAnswer } from '../../core/trainer/noteBook';
@@ -412,7 +412,7 @@ export class ProfileService {
   /** Keep a finished trainer session and save; the exercise suggested today is done with it (core_26 rule 10). */
   async addTrainerSession(record: TrainerSessionRecord): Promise<boolean> {
     this.active = addTrainerSession(this.active, record);
-    const exercises = withDone(this.exerciseSuggestions, record.trainer, dayString(new Date(record.at)));
+    const exercises = withDone(this.exerciseSuggestions, record.trainer, dayString(sessionStart(record)));
     if (exercises !== this.exerciseSuggestions) this.active = { ...this.active, suggestedExercises: [...exercises] };
     return this.persist();
   }

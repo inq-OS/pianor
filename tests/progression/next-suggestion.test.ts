@@ -167,6 +167,21 @@ describe('the piece suggested to play next', () => {
     expect(await beside(again, 'across', day(1))).toBe('note');
   });
 
+  it('core_26.AC8 a session that runs past midnight counts for the day it began, when the exercise was suggested', async () => {
+    const g = await game();
+    await beside(g, 'across', new Date('1998-10-05T23:55:00'));
+    await g.profiles.addTrainerSession({ ...session('note', new Date('1998-10-06T00:05:00')), ms: 15 * 60_000 });
+    expect(g.profiles.exerciseSuggestions).toEqual([expect.objectContaining({ day: '1998-10-05', taken: true })]);
+    expect(await beside(g, 'across', day(1))).toBe('note');
+  });
+
+  it('core_26.AC8 a record that cannot be read costs only itself', async () => {
+    const g = await game();
+    await beside(g, 'across');
+    await g.profiles.keepExerciseSuggestions([{ day: '1998-10-04', trainer: 'drums', lag: 2 } as never, ...g.profiles.exerciseSuggestions]);
+    expect((await game(g.store)).profiles.exerciseSuggestions).toEqual([{ day: '1998-10-05', trainer: 'note', lag: expect.any(Number) }]);
+  });
+
   it('core_26.AC6 no exercise for a player whose teacher switched the suggestion off', async () => {
     const g = await game();
     await g.profiles.updateLearnSettings({ ...DEFAULT_LEARN_SETTINGS, suggest: false });

@@ -62,6 +62,17 @@ describe('the exercise suggested beside a piece', () => {
     expect(shown).toEqual([...Array<string>(3).fill('note'), ...Array<string>(3).fill('ear'), ...Array<null>(11).fill(null), ...Array<string>(3).fill('note'), 'ear']);
   });
 
+  it('core_26.AC8 the only one that lags comes back for three days after each rest, not for one', () => {
+    let log: readonly SuggestedExercise[] = [];
+    const days: number[] = [];
+    for (let i = 0; i < 50; i++) {
+      const found = exerciseToday(input({ log, today: shiftDay(DAY, i) }));
+      log = found?.log ?? log;
+      if (found) days.push(i);
+    }
+    expect(days).toEqual([0, 1, 2, 17, 18, 19, 34, 35, 36]);
+  });
+
   it('core_26.AC8 the record is held to its longest', () => {
     const log = Array.from({ length: MAX_EXERCISES }, (_, i): SuggestedExercise => ({ day: shiftDay('1997-01-01', i), trainer: 'note', lag: 2, taken: true }));
     expect(exerciseToday(input({ log }))?.log).toHaveLength(MAX_EXERCISES);

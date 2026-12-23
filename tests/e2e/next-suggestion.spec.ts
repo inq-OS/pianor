@@ -106,6 +106,9 @@ test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
   await expect.poll(() => nextLabels(page)).toEqual(['Next: Note names']);
+  // its own card, not the pointer that leads to a piece
+  const named = (name: string) => page.evaluate((n) => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName(n) !== null, name);
+  expect([await named('exerciseNext'), await named('roadNext')]).toEqual([true, false]);
   await shot(page, 'room-exercise-beside');
   await press(page, 'profile', 'Next: Note names');
   await waitForScene(page, 'noteTrainer');

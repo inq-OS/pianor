@@ -8,8 +8,11 @@ import { loadEarLevels } from '../../core/trainer/earLevels';
 import { earLevelOf, earRowFor, earWorth, rowQuestions } from '../../core/trainer/earTrainer';
 import { noteWorth } from '../../core/trainer/noteTrainer';
 import { readingRange } from '../../core/trainer/readingRound';
+import { sessionStart } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
+import type { Bitmap } from '../ui/pixel/bitmap';
+import { earCard, noteCard } from '../ui/pixel/exerciseArt';
 import { EAR_LADDER, READING_LADDERS } from '../profile/ladders';
 import { loadRoad } from '../road/roadData';
 import { demandOn, knownTo } from './suggestion';
@@ -19,10 +22,10 @@ type Context = Pick<GameContext, 'profiles' | 'pieces' | 'teacher'>;
 const earRows = loadEarLevels(earLevelsJson).levels;
 const topOf = (ladder: (typeof READING_LADDERS)[number]) => ({ id: ladder.id, top: ladder.levels.length });
 
-/** The screen each suggested exercise opens, and the name the stand gives it. */
-export const EXERCISE_SCREEN: Readonly<Record<SuggestedTrainer, { readonly scene: 'noteTrainer' | 'earTrainer'; readonly name: StringKey }>> = {
-  note: { scene: 'noteTrainer', name: 'room.theory' },
-  ear: { scene: 'earTrainer', name: 'room.ear' },
+/** The screen each suggested exercise opens, the name the stand gives it, and the card it has on the map. */
+export const EXERCISE_SCREEN: Readonly<Record<SuggestedTrainer, { readonly scene: 'noteTrainer' | 'earTrainer'; readonly name: StringKey; readonly picture: () => Bitmap }>> = {
+  note: { scene: 'noteTrainer', name: 'room.theory', picture: noteCard },
+  ear: { scene: 'earTrainer', name: 'room.ear', picture: earCard },
 };
 
 /**
@@ -46,7 +49,7 @@ export async function readExercise(context: Context, inHand: Chart, now: Date = 
       const { paid, full } = profiles.exercisePot(worth[trainer]());
       return paid < full;
     },
-    doneToday: (trainer) => profiles.trainerSessions.some((s) => s.trainer === trainer && dayString(new Date(s.at)) === today),
+    doneToday: (trainer) => profiles.trainerSessions.some((s) => s.trainer === trainer && dayString(sessionStart(s)) === today),
     log: profiles.exerciseSuggestions, today,
   });
   if (found === null) return null;
