@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pitchClass } from '../chart/pitch.ts';
 import { Random } from '../random.ts';
-import { FIGURE_RULES, makeFigure, parseManner, parseSayings, sceneScale, type Figure, type FigureRequest, type Manner } from './index.ts';
+import { FIGURE_RULES, makeFigure, mannerNow, parseManner, parseSayings, sceneScale, type Figure, type FigureRequest, type Manner } from './index.ts';
 
 // synthetic tunes: a call that climbs the chord, and lines by step
 const line = (tune: string, at: number, halves: readonly (readonly [number, number])[], lengths: readonly number[]) => {
@@ -154,6 +154,27 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(steps.filter((s) => s === '1,8').length / steps.length).toBeGreaterThan(0.5);
   });
 
+  it('ft_1_82.AC12 it answers the phrase another has just played about every other time, in its rhythm and its shape or that turned over, and its own tune goes on after', () => {
+    const answers = [0, 1.5, 2, 3, 4].map((at, i, all) => ({ at, len: (all[i + 1] ?? 6) - at, midi: [60, 62, 64, 62, 60][i]! }));
+    const after = { tune: 'walk', line: 0, midi: 67 };
+    const made = figures({ answers, after, manner: { ...manner, wander: 0 } });
+    const taken = made.filter((f) => f.way === 'answer');
+    expect(taken.length / made.length).toBeGreaterThan(0.35);
+    expect(taken.length / made.length).toBeLessThan(0.65);
+    for (const f of taken) {
+      // as much of it as it has words for
+      expect(answers.map((n) => n.len).join().startsWith(f.said.split(' ').slice(0, -1).map((n) => n.split(':')[1]).join())).toBe(true);
+      expect(f).toMatchObject({ tune: 'walk', line: 0, phrase: [] });
+    }
+    // up, up, down, down, or the other way about
+    const ways = taken.map((f) => { const m = f.said.split(' ').map((n) => Number(n.split(':')[0])); return m.slice(1).map((x, i) => Math.sign(x - m[i]!)); });
+    const like = ways.map((w) => Math.max(...[1, -1].map((turn) => w.filter((x, i) => x === turn * [1, 1, -1, -1][i]!).length / w.length)));
+    // by chance alone 0.56
+    expect(mean(like)).toBeGreaterThan(0.7);
+    const next = makeFigure({ ...request, after: { tune: taken[0]!.tune, line: taken[0]!.line, midi: taken[0]!.midi }, manner: { ...manner, wander: 0 } }, new Random('on'))!;
+    expect([next.tune, next.line]).toEqual(['walk', 1]);
+  });
+
   it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
     expect(makeFigure({ ...request, seconds: 1 }, new Random('short'))).toBeNull();
     expect(makeFigure({ ...request, range: { low: 60, high: 62 } }, new Random('narrow'))).toBeNull();
@@ -175,5 +196,15 @@ describe('a character\'s nature (ft_1_82 rule 3)', () => {
     expect(parseManner({ schemaVersion: 1, ...manner })).toMatchObject(manner);
     expect(() => parseManner({ schemaVersion: 1, ...manner, pace: 1.2 })).toThrow();
     expect(() => parseManner({ schemaVersion: 2, ...manner })).toThrow();
+  });
+
+  it('ft_1_82.AC11 is turned by what it feels at an hour and in a storm, both together, never past a dial\'s end', () => {
+    const feeling = parseManner({ schemaVersion: 1, ...manner, feels: { night: { pace: -0.3, firm: -0.2 }, storm: { firm: 0.4, talk: 1 } } });
+    expect(mannerNow(feeling, { phase: 'day', wind: 2 })).toEqual(feeling);
+    expect(mannerNow(feeling, { phase: 'dusk', wind: 0 })).toEqual(feeling);
+    const stormyNight = mannerNow(feeling, { phase: 'night', wind: 3 });
+    expect([stormyNight.pace, stormyNight.firm, stormyNight.talk].map((x) => Math.round(x * 100))).toEqual([20, 70, 100]);
+    expect(stormyNight.call).toBe('call');
+    expect(() => parseManner({ schemaVersion: 1, ...manner, feels: { rain: { pace: 0.1 } } })).toThrow();
   });
 });

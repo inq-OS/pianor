@@ -6,6 +6,8 @@
  */
 import { z } from 'zod';
 import { pitchClass } from '../chart/pitch';
+import type { SkyPhase } from '../sky/skyPhase';
+import type { Wind } from '../sky/wind';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number; the guitar is the backing band's (ft_1_81). */
@@ -86,17 +88,27 @@ export interface TunePlace {
   readonly midi: number;
 }
 
-/** Who played last and how many phrases in a row, how many written figures each has played, and what each that makes up its own has said and where in its tunes it is. */
+/** The notes of a made-up phrase, when each begins and how long it is in beats: what another may answer. */
+export type Phrase = readonly { readonly at: number; readonly len: number; readonly midi: number }[];
+
+/** Who played last and how many phrases in a row, how many written figures each has played, what each that makes up its own has said and where in its tunes it is, and the last made-up phrase. */
 export interface VoiceState {
   last: string | null;
   row: number;
+  phrase: Phrase | undefined;
   readonly played: Map<string, number>;
   readonly said: Map<string, string[]>;
   readonly places: Map<string, TunePlace>;
 }
-export const startVoices = (): VoiceState => ({ last: null, row: 0, played: new Map(), said: new Map(), places: new Map() });
+export const startVoices = (): VoiceState => ({ last: null, row: 0, phrase: undefined, played: new Map(), said: new Map(), places: new Map() });
 
-/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before and where in its tunes it is. */
+/** The hour and the wind of the place while a character plays: they turn its nature a little. */
+export interface PlaceNow {
+  readonly phase: SkyPhase;
+  readonly wind: Wind;
+}
+
+/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before and where in its tunes it is, the phrase of the one it takes over from, and the hour and wind of the place. */
 export interface HumRequest {
   readonly chord: Tune['chords'][number];
   readonly chords: Tune['chords'];
@@ -104,9 +116,11 @@ export interface HumRequest {
   readonly seconds: number;
   readonly heard: readonly string[];
   readonly after: TunePlace | undefined;
+  readonly answers: Phrase | undefined;
+  readonly now: PlaceNow | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase }) | null;
 /** How many made-up figures back are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -173,9 +187,9 @@ export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.
  * lasts. One plays at a time, a phrase to a chord and the next right after it, so the tune runs on; in company another takes
  * over after `TURN` phrases. So more characters give more colours, never more sound at once. The tune's first chord is the
  * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
- * One with tunes makes its figures up (`hum`).
+ * One with tunes makes its figures up (`hum`), as the hour and the wind (`now`) let it, and may answer the one it takes over from.
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
@@ -189,7 +203,8 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const room = at + seconds - BREATH_S - start;
   const alone = company.length === 1;
   const said = state.said.get(character) ?? [];
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character) }, rng);
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), answers: character === state.last ? undefined : state.phrase, now }, rng);
+  state.phrase = own?.phrase;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
   if (own) {
