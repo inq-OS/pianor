@@ -406,7 +406,7 @@ export class AdventureScene extends PixelScene {
   /** Every frame: the scene's motion, and the tug's judge on the song clock (Tempo mode, ft_1_21.AC6). */
   override update(time: number): void {
     super.update(time);
-    this.tug?.update(contextOf(this).audio.clock.nowMs());
+    this.tug?.update();
   }
 
   protected override clear(): void {

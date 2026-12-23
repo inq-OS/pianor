@@ -161,12 +161,48 @@ test.describe('practice tools (core_02 and core_03)', () => {
       (window as unknown as { __starts: number }).__starts = 0;
       m.start = (o: unknown) => { (window as unknown as { __starts: number }).__starts++; start(o); };
     });
-    await playWithVirtualPiano(page, [67, 65, 65, 64, 62, 60]);
+    // the next lap's first key comes with the last of this one, before the scene has started again: it is that lap's
+    await playWithVirtualPiano(page, [67, 65, 65, 64, 62, 60, 67]);
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').startData.lap)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.getState().noteProgress[0])).toBe('correct');
     // no pause and no restart of the click: it never stopped, and the next lap takes its first note at once
     expect((await metronome()).running).toBe(true);
     expect(await page.evaluate(() => (window as unknown as { __starts: number }).__starts)).toBe(0);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[])).toContain('A ♩70 ↻2'); // the lap is a mark on A, no line
+    expectNoErrors(errors);
+  });
+
+  test('core_03.AC4 in Tempo mode the next lap starts on the beat, and a key pressed as the section wraps is its first note', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
+    await openPiece(page, 'Little Steps');
+    await press(page, 'Section');
+    await tapBar(page, 1);
+    await tapBar(page, 2);
+    await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+    // the first lap is left unplayed; the moment its end is told, before the scene starts again, the next lap's first key
+    // comes 50 ms early
+    await page.evaluate(() => {
+      const w = window as unknown as { __endMs?: number };
+      const { clock } = window.__game.registry.get('context').audio;
+      window.__game.events.on('poststep', () => {
+        const { playSession } = window.__game.scene.getScene('practice');
+        if (w.__endMs !== undefined || !playSession.controller.getState().done) return;
+        w.__endMs = playSession.transport.endMs as number;
+        const now = performance.now();
+        window.__virtualDevice!.press(67, 80, now + w.__endMs - 50 - clock.fromDomTime(now));
+      });
+      window.__virtualDevice!.press(67);
+      window.__virtualDevice!.release(67);
+    });
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').startData.lap), { timeout: 30_000 }).toBe(1);
+    const lap = await page.evaluate(() => {
+      const { playSession } = window.__game.scene.getScene('practice');
+      return { progress: playSession.getState().noteProgress[0], early: playSession.getState().timings[0]?.errorMs, late: playSession.transport.timeOfTick(0) - (window as unknown as { __endMs: number }).__endMs };
+    });
+    expect(lap.late).toBeCloseTo(0, 3);
+    expect(lap.progress).toBe('correct');
+    expect(Math.abs(lap.early + 50)).toBeLessThan(15);
     expectNoErrors(errors);
   });
 

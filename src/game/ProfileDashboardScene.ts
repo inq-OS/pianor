@@ -595,7 +595,7 @@ export class ProfileDashboardScene extends PixelScene {
     super.update(time);
     // the practice tug's judge follows the song clock (Tempo mode); while it is open the room is not left alone
     if (this.tug) {
-      this.tug.update(contextOf(this).audio.clock.nowMs());
+      this.tug.update();
       this.touched = true;
     }
     // nor while someone speaks

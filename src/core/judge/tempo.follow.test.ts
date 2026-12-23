@@ -51,6 +51,17 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(rights(mode.handle(on(62, 1800)))).toEqual([]);
   });
 
+  it('core_01.AC12 the playhead stands at the window\'s end though the judge is told the time a moment later', () => {
+    const { transport, mode } = following();
+    mode.advance(1700); // the second note's window ends at 1750
+    expect(mode.standsAt(1740)).toBe(1740);
+    expect(transport.tickAt(mode.standsAt(1800))).toBe(480 + 240);
+    mode.advance(1790);
+    expect(transport.tickAt(mode.standsAt(1890))).toBe(480 + 240);
+    const strict = new TempoMode(melody, transport);
+    expect(strict.standsAt(9999)).toBe(9999);
+  });
+
   it('core_01.AC12 while it waits the playhead stands still and a wrong key is a wrong note of that step', () => {
     const { transport, mode } = following();
     mode.advance(2000);

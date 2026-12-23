@@ -27,7 +27,7 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -348,7 +348,7 @@ export interface PracticeData {
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
    * and the click that was running keeps running.
    */
-  wrap?: { atMs: number };
+  wrap?: { atMs: number; keys: readonly NoteEvent[] };
   /** The pass before ran to its end with no note played right (core_01 rule 22): five empty stars and ↻ over bar 1 show it, once, and nothing is scored. */
   emptyPass?: boolean;
   /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
@@ -556,7 +556,9 @@ export class PracticeScene extends PixelScene {
   /** The ramp buttons a mouse wheel changes: the button and what one notch up (1) or down does. */
   private rampWheel: { button: PixelButton; scroll: (direction: 1 | -1) => void }[] = [];
   /** This start wraps on from the lap before (`PracticeData.wrap`); null for any other start. */
-  private wrap: { atMs: number } | null = null;
+  private wrap: PracticeData['wrap'] | null = null;
+  /** The keys the lap before left to this one (`PracticeController.keysAfterEnd`), until the first update hands them on. */
+  private wrapKeys: NoteEvent[] = [];
   /** A section's lap is over and the next one starts at once: the click is left running for it. */
   private wrapping = false;
   /** Kuula: this start plays the piece to the player instead of judging it (`PracticeData.listen`). */
@@ -730,6 +732,7 @@ export class PracticeScene extends PixelScene {
     // the wrap, the step-up note and the summary belong to this start only: a later restart (a tempo change, Whole
     // piece) must not wrap on from an old time or say them again
     this.wrap = data.wrap ?? null;
+    this.wrapKeys = [];
     // a restart between learning runs: the piece was open already, so it never asks to go on (ft_1_32.AC16)
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
     // the Tempo layer sat down once on this visit: no restart sits down again (ft_1_35 rules 10, 14)
@@ -1050,11 +1053,12 @@ export class PracticeScene extends PixelScene {
       this.time.delayedCall(BUBBLE_HINT_MS, () => this.playSession.say(startMessage));
     } else this.playSession.say(startMessage);
     const wrap = this.wrap;
+    this.wrapKeys = [...(wrap?.keys ?? [])];
     if (wrap && this.clickOn) {
       // a section that wraps on keeps its click: Wait mode's runs on as it is, Tempo mode's starts again on the lap's first
-      // beat, which is on its grid (a click already queued for that moment sounds together with it); a lap that starts with
-      // a pick-up keeps beat 1 on the bar after it (core_09.AC23)
-      if (play.mode === 'tempo') context.audio.metronome.start(this.lapClick(wrap.atMs));
+      // beat, which is on its grid, the click of the lap before running on until then; a lap that starts with a pick-up
+      // keeps beat 1 on the bar after it (core_09.AC23)
+      if (play.mode === 'tempo') context.audio.metronome.start({ ...this.lapClick(wrap.atMs), takeOverAtMs: wrap.atMs });
       else context.audio.metronome.setBpm(clickPlan(this.chart, this.percent, this.clickOffset).bpm); // the ramp may have stepped
       this.metronomeOn = true;
     }
@@ -1629,8 +1633,13 @@ export class PracticeScene extends PixelScene {
     }
     const context = contextOf(this);
     const now = context.audio.clock.nowMs();
+    // up to this moment every key pressed has come (core_01.AC15): what ends a wait or a note goes by it, never by the picture's
+    const keysUntil = context.audio.clock.keysUntilMs();
+    // the keys pressed since the lap before was over are this lap's: its first note may come early (core_03.AC4). This is the
+    // step the scene started in, so no later key has come before them
+    for (const key of this.wrapKeys.splice(0)) this.guarded.hear(key);
     // keys held back by the key-bash guard go on to the judge once their wait is over (ft_1_15)
-    this.guarded.release(now);
+    this.guarded.release(keysUntil);
     // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
     if (!this.leaving) this.playSession.tickLights(now);
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
@@ -1639,8 +1648,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.staffView?.setWaitRing(this.young && youngHelpOn(this.young, 'ring') ? this.playSession.lightWaitFraction(now) : null);
     const transport = this.transport;
     if (!transport || this.leaving) return;
-    // a clock-driven judge never runs past a key that still waits, so it is judged at its own time
-    this.playSession.advance(this.guarded.judgeClock(now));
+    // a clock-driven judge never runs past a key that still waits in the guard either, so it is judged at its own time
+    this.playSession.advance(this.guarded.judgeClock(keysUntil));
     if (!transport.started || this.leaving) return;
     this.countInGrace.update(transport, context.audio.piano, now); // the first note's grace takes the count-in's last beat
     if (!this.metronomeOn && this.clickOn) {
@@ -1947,8 +1956,8 @@ export class PracticeScene extends PixelScene {
       // A section is practice, not the piece: no XP and no score, also when it holds the last bar (ft_1_12.AC3); it wraps
       // over to its first bar at once, on the beat, and the click keeps ticking. One hand alone is practice too
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
-      const now = contextOf(this).audio.clock.nowMs();
-      const wrap = { atMs: Math.max(now, this.transport?.endMs ?? now) };
+      // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
+      const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd };
       this.wrapping = this.metronomeOn;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../../src/core/chart';
-import type { NoteJudged, PieceResult, PlayState } from '../../src/core/judge';
+import type { NoteEvent, NoteJudged, PieceResult, PlayState } from '../../src/core/judge';
 import { PracticeController } from '../../src/game/practice/PracticeController';
 import { composePerformance } from '../../src/io/mock/performance';
 import { ScriptedKeyboard } from '../../src/io/mock/ScriptedKeyboard';
@@ -22,7 +22,40 @@ function setup(mistakes: Parameters<typeof composePerformance>[1] = {}) {
   return { keyboard, controller, judged, states, completed };
 }
 
+/** A controller fed key by key, as a real keyboard's events come. */
+function setupLive() {
+  let press!: (event: NoteEvent) => void;
+  const controller = new PracticeController(chart, {
+    id: 'test', getStatus: () => ({ state: 'disconnected', name: null }), onStatus: () => () => undefined, dispose: () => undefined,
+    onNote: (listener) => {
+      press = listener;
+      return () => undefined;
+    },
+  }, { onChange: () => undefined, onJudged: () => undefined, onCompleted: () => undefined });
+  return { controller, press };
+}
+
 describe('PracticeController', () => {
+  it('core_03.AC4 keeps the keys pressed after the last note for the next lap in Wait mode, but not the last key sent twice', () => {
+    const { keyboard, controller } = setup();
+    const last = chart.notes.at(-1)!.midi;
+    keyboard.flush();
+    expect(controller.keysAfterEnd).toEqual([]);
+    const key = (midi: number, timeMs: number, kind: 'on' | 'off' = 'on') => ({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs, source: 'midi' });
+    const hear = setupLive();
+    chart.notes.forEach((n, i) => [key(n.midi, 1000 * i), key(n.midi, 1000 * i + 500, 'off')].forEach(hear.press));
+    const endMs = 1000 * (chart.notes.length - 1);
+    [key(last, endMs + 515), key(last, endMs + 530, 'off')].forEach(hear.press);
+    expect(hear.controller.keysAfterEnd).toHaveLength(2); // half a second later it is a new press
+    const bounced = setupLive();
+    chart.notes.forEach((n, i) => bounced.press(key(n.midi, 1000 * i)));
+    bounced.press(key(last, endMs + 15));
+    expect(bounced.controller.keysAfterEnd).toEqual([]);
+    const next = key(chart.notes[0]!.midi, endMs + 400);
+    bounced.press(next);
+    expect(bounced.controller.keysAfterEnd).toEqual([next]);
+  });
+
   it('plays a whole piece from a keyboard: every note judged, progress updated, completed once', () => {
     const { keyboard, controller, judged, states, completed } = setup();
     keyboard.flush();
