@@ -65,6 +65,17 @@ export function keptStanding(characters: CastToday['characters'], picked: CastTo
   return kept === null || scene === undefined ? characters : { ...characters, [kept]: scene };
 }
 
+/**
+ * Who stands in another place than `here` at this minute (ft_1_22.AC15), the wanderers too, by its scene. Nobody once the day the
+ * cast was read for is over, and nobody of `shown`, who stand before the student whatever the day says (a power user sees all).
+ */
+export function standingElsewhere(cast: CastToday, curriculum: Curriculum, read: DayString, now: { readonly day: DayString; readonly minute: number }, here: { readonly scene: string; readonly shown: ReadonlySet<string> }, rules: PresenceRules): { readonly id: string; readonly scene: string }[] {
+  if (now.day !== read) return [];
+  const wanderers = Object.entries(cast.wanderers).map(([id, { scene }]) => ({ id, scene }));
+  const characters = Object.entries(inHours(cast.picked, curriculum, now.day, now.minute, rules)).map(([id, scene]) => ({ id, scene }));
+  return [...characters, ...wanderers].filter(({ id, scene }) => scene !== here.scene && !here.shown.has(id));
+}
+
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
   const clean: Record<CharacterId, number> = {};

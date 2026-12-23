@@ -345,5 +345,13 @@
       "talk.fisherman.recall.plain",
       "talk.fisherman.menu"
     ]
+  },
+  "sees": {
+    "puuvaim": [
+      "talk.fisherman.sees.puuvaim"
+    ],
+    "traveller": [
+      "talk.fisherman.sees.traveller"
+    ]
   }
 }

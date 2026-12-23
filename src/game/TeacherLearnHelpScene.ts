@@ -4,12 +4,14 @@ import type { LearnSettings } from '../core/learn/progress';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
+import { LAP_RULES, type LapNumber } from '../core/transport/lapStreak';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import {
+  canStepLapNumber, clearLapNumber, ownLapNumber, shownLapNumber, stepLapNumber,
   canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherCounts, shownTempoNumber, stepTempoNumber,
-  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, type LearnHelpLine, type LearnHelpPart,
+  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart,
 } from './teacher/learnHelpForm';
 import { C } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
@@ -26,7 +28,19 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', laps: 'teacher.learnHelp.laps', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+/** A number's line: what it shows, and what its buttons do to the draft. */
+interface SteppedLine {
+  name: string;
+  value: string;
+  /** The System config value, written beside a number the teacher set, with no unit so that it stays on its line. */
+  standard: string;
+  /** The teacher set it for this player. */
+  own: boolean;
+  can(by: 1 | -1): boolean;
+  step(by: 1 | -1): LearnSettings;
+  clear(): LearnSettings;
+}
 /** The Yes and No boxes' width: the same for both, so the chosen one fills a box as wide as the other. */
 const CHOICE_W = 34;
 
@@ -129,11 +143,12 @@ export class TeacherLearnHelpScene extends TeacherPage {
       const y = first + row * REGISTER.row;
       if ('aid' in entry) this.aidLine(book, y, draft, entry.aid);
       else if ('counts' in entry) this.countsLine(book, y, draft);
+      else if ('lap' in entry) this.lapLine(book, y, draft, entry.lap);
       else this.numberLine(book, y, draft, entry.number);
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
-    if (part === 'notes' || part === 'learn' || part === 'book' || part === 'stand') {
+    if (part === 'notes' || part === 'learn' || part === 'book' || part === 'stand' || part === 'laps') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;
@@ -205,21 +220,35 @@ export class TeacherLearnHelpScene extends TeacherPage {
    * right page a step down and up within its tunable's bounds and back to blank, as the System config page's field is.
    */
   private numberLine(book: RegisterLayout, y: number, draft: LearnSettings, key: AutotrainNumber): void {
+    this.steppedLine(book, y, {
+      name: t(`teacher.learnHelp.number.${key}`), value: tempoNumberShown(key, shownTempoNumber(draft, key)), standard: tempoNumberText(key, AUTOTRAIN_RULES[key]),
+      own: ownTempoNumber(draft, key) !== undefined, can: (by) => canStepTempoNumber(draft, key, by), step: (by) => stepTempoNumber(draft, key, by), clear: () => clearTempoNumber(draft, key),
+    });
+  }
+
+  /** A number of the laps of marked bars (core_03 rule 11), stepped as a Tempo number is. */
+  private lapLine(book: RegisterLayout, y: number, draft: LearnSettings, key: LapNumber): void {
+    const laps = (n: number) => t('teacher.learnHelp.unit.laps', { n });
+    this.steppedLine(book, y, {
+      name: t(`teacher.learnHelp.lap.${key}`), value: laps(shownLapNumber(draft, key)), standard: String(LAP_RULES[key]),
+      own: ownLapNumber(draft, key) !== undefined, can: (by) => canStepLapNumber(draft, key, by), step: (by) => stepLapNumber(draft, key, by), clear: () => clearLapNumber(draft, key),
+    });
+  }
+
+  private steppedLine(book: RegisterLayout, y: number, line: SteppedLine): void {
     const { left, right } = book;
-    const own = ownTempoNumber(draft, key);
-    const value = tempoNumberShown(key, shownTempoNumber(draft, key));
-    this.valueLine(left, y, t(`teacher.learnHelp.number.${key}`), C.umberDark, value, own === undefined ? C.buffDeep : C.ink);
+    this.valueLine(left, y, line.name, C.umberDark, line.value, line.own ? C.ink : C.buffDeep);
     let x = right.x;
     const box = (label: string, tooltip: string, onClick: () => void, disabled: boolean) => {
       this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, tooltip, onClick, disabled });
       x += STEP.w + STEP.gap;
     };
-    box('-', t('teacher.learnHelp.down'), () => this.change(stepTempoNumber(draft, key, -1)), !canStepTempoNumber(draft, key, -1));
-    box('+', t('teacher.learnHelp.up'), () => this.change(stepTempoNumber(draft, key, 1)), !canStepTempoNumber(draft, key, 1));
+    box('-', t('teacher.learnHelp.down'), () => this.change(line.step(-1)), !line.can(-1));
+    box('+', t('teacher.learnHelp.up'), () => this.change(line.step(1)), !line.can(1));
     // back to the default only where the number is set; its default is written beside it, pale
-    if (own !== undefined) {
-      box('x', t('teacher.learnHelp.blank'), () => this.change(clearTempoNumber(draft, key)), false);
-      this.label(x + 4, y, t('teacher.learnHelp.default', { value: tempoNumberShown(key, AUTOTRAIN_RULES[key]) }), C.buffDeep, { maxWidth: right.x + right.w - x - 4 });
+    if (line.own) {
+      box('x', t('teacher.learnHelp.blank'), () => this.change(line.clear()), false);
+      this.label(x + 4, y, t('teacher.learnHelp.default', { value: line.standard }), C.buffDeep, { maxWidth: right.x + right.w - x - 4 });
     }
   }
 

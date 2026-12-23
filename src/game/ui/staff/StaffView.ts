@@ -404,7 +404,7 @@ export class StaffView {
   private loop: LoopSpans | null = null;
   /** The A and B of a section, each with the system of its bar. */
   /** The marks over the bars, each with what it shows (`value`), for tests. */
-  private readonly markTexts: { text: MarkObject; system: number; value: string }[] = [];
+  private readonly markTexts: { text: MarkObject; system: number; value: string; of?: MarkObject }[] = [];
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
@@ -651,11 +651,13 @@ export class StaffView {
     return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
   }
 
-  /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it. */
+  /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
   private placeSectionMarks(): void {
-    for (const { text, system } of this.markTexts) {
-      const left = text.x - this.origin.x;
-      text.setY(this.markY(system, { left, right: left + text.displayWidth }));
+    for (const { text, system, of } of this.markTexts) {
+      const first = of ?? text;
+      const last = this.markTexts.find((m) => m.of === first)?.text ?? text;
+      const left = first.x - this.origin.x;
+      text.setY(this.markY(system, { left, right: last.x - this.origin.x + last.displayWidth }));
     }
   }
 
@@ -680,10 +682,10 @@ export class StaffView {
       if (goal !== undefined) {
         // a snippet's goal reached (ft_Y_21 rule 6): its count after the mark, in gold
         const gold = this.markImage(end + 0.5 * S, this.markY(bar.system), goal, C.goldDark, SECTION_MARK_SIZE);
-        this.markTexts.push({ text: gold, system: bar.system, value: '' });
+        this.markTexts.push({ text: gold, system: bar.system, value: '', of: label });
         end = gold.x + gold.displayWidth;
       }
-      used.set(index, end + 0.6 * S);
+      used.set(index, end + 1.1 * S);
     }
     this.placeSectionMarks();
     this.drawRunMark();
