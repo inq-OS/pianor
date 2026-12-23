@@ -286,6 +286,7 @@ export class AdventureScene extends PixelScene {
     this.looking = null;
     this.lookTimer = null;
     this.lookImage = null;
+    this.learnedNow = null;
     this.curriculum = null;
     this.today = null;
     this.unwell = null;

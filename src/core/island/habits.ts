@@ -60,8 +60,8 @@ export function onOuting<T extends { readonly id: CharacterId; readonly likes?: 
   return { ...who, likes: Object.assign({}, who.likes, ...holds.map((h) => h.likes)) as Likes };
 }
 
-/** How many more pieces the student learns before `who` takes up its next habit that waits for them; null when none does. */
+/** How many more pieces the student learns before `who` takes up its next habit that waits for them alone; null when none does. */
 export function tunesAwaited(who: { readonly habits?: readonly Habit[] | undefined }, learned: number): number | null {
-  const left = (who.habits ?? []).flatMap((h) => (h.after?.learned !== undefined && h.after.learned > learned ? [h.after.learned - learned] : []));
+  const left = (who.habits ?? []).flatMap((h) => (h.after?.learned !== undefined && Object.keys(h.after).length === 1 && h.after.learned > learned ? [h.after.learned - learned] : []));
   return left.length > 0 ? Math.min(...left) : null;
 }

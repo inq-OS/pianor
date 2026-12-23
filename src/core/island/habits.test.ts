@@ -60,7 +60,7 @@ describe('a habit (ft_1_25.AC8, AC9)', () => {
 
 describe('what a character waits for (ft_1_25.AC10)', () => {
   it('ft_1_25.AC10 is the pieces left to the nearest habit that asks for them, and nothing once it has opened', () => {
-    const who = { habits: [{ after: { learned: 9 }, likes: {} }, { after: { learned: 5 }, likes: {} }, { after: { well: true as const }, likes: {} }] };
+    const who = { habits: [{ after: { learned: 9 }, likes: {} }, { after: { learned: 5 }, likes: {} }, { after: { well: true as const }, likes: {} }, { after: { well: true as const, learned: 2 }, likes: {} }] };
     expect([0, 4, 5, 8, 9].map((learned) => tunesAwaited(who, learned))).toEqual([5, 1, 4, 1, null]);
     expect(tunesAwaited({}, 0)).toBeNull();
   });
