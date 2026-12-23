@@ -248,7 +248,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const y = first + row * REGISTER.row;
       this.valueLine(left, y, t(`teacher.cast.line.${line}`), C.umberDark, valueOf[line], C.ink);
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
-        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
+        x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
       });
       if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
@@ -331,7 +331,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     catcher.on('pointermove', (p: Phaser.Input.Pointer, x: number, y: number) => { if (p.isDown && this.painting !== null) paint(x, y); });
     const under = top + GRID.row * WEEK_ORDER.length + 3;
     const box = (row: number, i: number, label: string, onClick: () => void, disabled = false) => this.button({
-      x: right.x + i * (STEP.w + STEP.gap) + STEP.w / 2, y: under + row * REGISTER.row + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, onClick, disabled,
+      x: right.x + i * (STEP.w + STEP.gap) + STEP.w / 2, y: under + row * REGISTER.row + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
     });
     this.valueLine(left, under, t('teacher.cast.line.often'), C.umberDark, t('teacher.cast.percent', { n: values.often }), C.ink);
     [-10, 10].forEach((by, i) => box(0, i, t('teacher.cast.percent', { n: by > 0 ? `+${by}` : by }), () => change(stepChance(draft, id, by, FORM_RULES.presence, base))));

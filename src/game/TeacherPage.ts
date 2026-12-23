@@ -37,7 +37,7 @@ export abstract class TeacherPage extends PixelScene {
     const { widths, gap } = boxRow(choices.map((c) => this.textWidth(c.label)), page.x + page.w - x);
     choices.forEach(({ label, chosen, onClick }, i) => {
       const w = widths[i]!;
-      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
+      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
       x += w + gap;
     });
   }
