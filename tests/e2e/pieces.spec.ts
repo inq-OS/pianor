@@ -22,8 +22,7 @@ const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.ge
 async function openDrawerWith(page: Page, title: string): Promise<number> {
   const drawer = await page.evaluate((t) => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { label: string; index: number } | null }).drawerOf(t), title);
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
-  const cabinetPage = () => page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { cabinetPage: number }).cabinetPage);
-  for (let turn = 0; turn < 20 && (await cabinetPage()) < Math.floor(drawer!.index / 24); turn++) {
+  for (let turn = 0; turn < 20 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
     await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Next'));
   }
   await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', drawer!.label));

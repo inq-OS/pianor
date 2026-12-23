@@ -46,6 +46,7 @@
     "docs:check": "tsx tools/docs/cli.ts check",
     "docs:criteria": "tsx tools/docs/cli.ts criteria",
     "todo": "tsx tools/docs/todo-cli.ts",
+    "main:take": "node --experimental-strip-types --no-warnings tools/git/take-main-cli.ts",
     "features": "tsx tools/docs/features-cli.ts",
     "docs:touched": "tsx tools/docs/touched-cli.ts",
     "art:render": "tsx tools/art/render-cli.ts",

@@ -11,8 +11,15 @@ export class TeacherPasswordScene extends PasswordChangeScene {
   protected override inRegister = true;
   protected readonly titleKey = 'teacherPassword.title';
 
+  private player: string | undefined;
+
   constructor() {
     super('teacherPassword');
+  }
+
+  override init(data?: { player?: string }): void {
+    this.player = data?.player;
+    super.init();
   }
 
   protected lock() {
@@ -24,6 +31,7 @@ export class TeacherPasswordScene extends PasswordChangeScene {
   }
 
   protected override back(): void {
-    startScene(this, 'teacher');
+    // the player she was looking at, on the page the password's button stands on
+    startScene(this, 'teacher', { ...(this.player === undefined ? {} : { player: this.player }), view: 'setup' });
   }
 }

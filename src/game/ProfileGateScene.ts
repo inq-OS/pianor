@@ -1,11 +1,14 @@
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import { PasswordGateScene } from './PasswordGateScene';
+import type { PracticeData } from './PracticeScene';
 import { startScene } from './scenes';
 
 /** Which player's password the gate asks. */
 export interface ProfileGateData {
   id: string;
+  /** Practice to open once the gate is passed, in place of the player's room (the teacher's This week, core_10.AC9). */
+  practice?: PracticeData;
 }
 
 /**
@@ -16,6 +19,7 @@ export class ProfileGateScene extends PasswordGateScene {
   protected readonly titleKey = 'profileGate.title';
   protected readonly hintKey = 'profileGate.hint';
   private id = '';
+  private practice: PracticeData | undefined;
 
   constructor() {
     super('profileGate');
@@ -23,6 +27,7 @@ export class ProfileGateScene extends PasswordGateScene {
 
   override init(data?: Partial<ProfileGateData>): void {
     this.id = data?.id ?? '';
+    this.practice = data?.practice;
     super.init();
   }
 
@@ -38,7 +43,8 @@ export class ProfileGateScene extends PasswordGateScene {
 
   protected open(): void {
     void contextOf(this).profiles.switchTo(this.id).catch(() => 'unreadable' as const).then((result) => {
-      if (result === 'ok') startScene(this, 'profile');
+      if (result === 'ok' && this.practice) startScene(this, 'practice', this.practice);
+      else if (result === 'ok') startScene(this, 'profile');
       else startScene(this, 'profiles', { busy: result === 'busy' });
     });
   }

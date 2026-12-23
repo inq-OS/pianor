@@ -115,11 +115,6 @@ export class PiecesScene extends PixelScene {
     return index < 0 ? null : { label: this.drawers()[index]!.label, index };
   }
 
-  /** The page of drawers shown now (for the end-to-end tests). */
-  get cabinetPage(): number {
-    return this.page;
-  }
-
   private drawers(): Drawer<Filed>[] {
     const { pieces, songs } = contextOf(this);
     // a song's pieces are not filed on their own: the song is, by its title
