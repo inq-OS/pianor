@@ -3,7 +3,7 @@ import type { FeatureMeta } from './schemas.ts';
 
 /**
  * Completeness of features (docs/decisions/workflow.md#d048): the front matter of a feature carries `completeness`, an
- * integer 0 to 100; a split parent has none and gets the effort-weighted mean of its parts. The summary of FEATURES.md is
+ * integer 0 to 100; a split parent has none and gets the effort-weighted mean of its parts. The summary (`npm run features`) is
  * the effort-weighted mean of the features, weighted by the effort they were planned with.
  */
 

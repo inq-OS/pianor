@@ -8,7 +8,7 @@ completeness: 100
 ---
 # ft_0_11: Piece preview tool and first content
 
-Index: [FEATURES.md](FEATURES.md). A human reviews and approves the pieces.
+Index: [FEATURES.md](FEATURES.md). Here a person looks at, hears and approves the pieces; the other way to approval is a reviewer agent's (d262).
 
 ## Rules
 

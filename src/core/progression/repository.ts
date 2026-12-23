@@ -92,7 +92,7 @@ export async function peekPlayers(store: KeyValueStore): Promise<{ id: string; n
 }
 const EXPORT_FORMAT = 'pianor-profile';
 /** 1: one profile; 2 (core_11): the player's documents. */
-const EXPORT_VERSION = 2;
+export const EXPORT_VERSION = 2;
 
 /** The value each document holds. */
 export interface PlayerDocuments {
