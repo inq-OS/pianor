@@ -1,0 +1,132 @@
+/**
+ * A song's chords as a backing track (ft_1_81): read from its notes, each with how sure the reading is, its phrases as the
+ * sections of the form, and its tune to lay over the backing. Pure.
+ */
+import type { Chart } from '../chart/schema.ts';
+import { keyAt } from '../chart/key.ts';
+import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
+import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
+import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
+import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, type BackingBar, type BackingTrack, type Feel } from './track.ts';
+import { tuneChords, type FoundChord } from './tuneChords.ts';
+
+/** From this up a chord is shown as sure, under it as a guess a person may set right. `AX-3 provisional:` */
+export const SURE_FROM = 0.7;
+/**
+ * How often a chord read from both hands is the one an expert wrote, over 200 piano pieces with written chords: when the
+ * reading of the sounding notes and the habits of songs name the same chord, and when they do not.
+ */
+const HANDS_SURE = { agree: 0.85, differ: 0.57 } as const;
+
+export interface SongBacking {
+  readonly track: BackingTrack;
+  /** How sure each chord is, 0 to 1: by section name, bar and place in the bar. */
+  readonly sure: Readonly<Record<string, readonly (readonly number[])[]>>;
+  /** The tune over one round of the form, in ticks from the first full bar; a pick-up stands at the round's end, before the bar it leads to. */
+  readonly tune: readonly Pick<Heard, 'tick' | 'end' | 'midi'>[];
+}
+
+type ReadChord = Pick<FoundChord, 'root' | 'suffix' | 'sure'>;
+
+const SUFFIX: Readonly<Record<string, ChordSuffix>> = { aug: '+' };
+
+/** The chord of each pulse: heard from both hands where they spell one, else what the tune asks for. */
+function chordsOf(harmony: readonly Harmony[], habits: readonly FoundChord[]): ReadChord[] {
+  return habits.map((habit, i) => {
+    const { chord, heard } = harmony[i]!;
+    if (!chord || !heard) return habit;
+    const suffix = SUFFIX[chord.quality] ?? (chord.quality as ChordSuffix);
+    const family = (s: ChordSuffix) => (s === 'm7b5' || s === 'dim7' ? 'dim' : s.startsWith('m') && s !== 'maj7' ? 'm' : s === '+' ? '+' : '');
+    const agree = habit.root === chord.root && family(habit.suffix) === family(suffix);
+    return { root: chord.root, suffix, sure: agree ? HANDS_SURE.agree : HANDS_SURE.differ };
+  });
+}
+
+interface ReadBar {
+  readonly chords: BackingBar;
+  readonly sure: readonly number[];
+  readonly text: string;
+}
+
+/** Equal pulses of a bar joined into its chords. */
+function readBar(key: BackingKey, pulses: readonly ReadChord[], beats: number): ReadBar {
+  const chords: { chord: DegreeChord; beats: number }[] = [];
+  const sure: number[] = [];
+  for (let b = 0; b < beats; b++) {
+    const read = pulses[Math.min(b, pulses.length - 1)]!;
+    const chord = degreeIn(key, read.root, read.suffix);
+    const last = chords.at(-1);
+    if (last && numeralOf(last.chord) === numeralOf(chord)) {
+      last.beats++;
+      sure[sure.length - 1] = Math.max(sure.at(-1)!, read.sure);
+    } else {
+      chords.push({ chord, beats: 1 });
+      sure.push(read.sure);
+    }
+  }
+  return { chords, sure, text: barsText([chords]) };
+}
+
+/** The bars cut where the piece's phrases are, equal ones named by one letter; one section where that asks for too many. */
+function sectionsOf(chart: Chart, bars: readonly ReadBar[], first: number): { name: string; bars: readonly ReadBar[] }[] {
+  const cuts = [...new Set([0, ...chart.phrases.map((p) => p.startBar - first), bars.length])].filter((b) => b >= 0 && b <= bars.length).sort((a, b) => a - b);
+  const names = new Map<string, string>();
+  const cut = cuts.slice(0, -1).map((from, i) => {
+    const own = bars.slice(from, cuts[i + 1]);
+    const text = own.map((b) => b.text).join(' | ');
+    if (!names.has(text)) names.set(text, String.fromCharCode(65 + names.size));
+    return { name: names.get(text)!, bars: own };
+  });
+  if (names.size > BACKING_LIMITS.sections || cut.length > BACKING_LIMITS.form) return [{ name: 'A', bars }];
+  return cut;
+}
+
+/** `AX-3 provisional:` the feel a song starts with. */
+function feelFor(chart: Chart): Feel {
+  return chart.swing ? 'pompe' : 'turns';
+}
+
+/** The bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
+function firstBar(chart: Chart): number | null {
+  if (chart.meterMap.length > 1) return null;
+  const { num, den } = meterAt(chart.meterMap, 0);
+  const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ));
+  return first < 0 || first > 1 ? null : first;
+}
+
+/** Whether a piece has a backing at all. */
+export const hasBacking = (chart: Chart): boolean => firstBar(chart) !== null;
+
+/** The song's backing, or null for a piece that has none. */
+export function songBacking(chart: Chart): SongBacking | null {
+  const first = firstBar(chart);
+  if (first === null) return null;
+  const { num, den } = meterAt(chart.meterMap, 0);
+  const meter = { num, den };
+  const beats = pulsesPerBar(meter);
+  const full = ticksPerBar(meter, PPQ);
+  const { sounding, harmony } = readMusic(chart);
+  const { fifths, mode } = keyAt(chart.keyMap, 0);
+  const key = { fifths, mode };
+  const read = chordsOf(harmony, tuneChords(chart, sounding));
+  const shown = chart.bars.slice(first, first + BACKING_LIMITS.bars);
+  const bars = shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));
+  const cut = sectionsOf(chart, bars, first);
+  const kept = new Map(cut.map((s) => [s.name, s.bars]));
+  const start = shown[0]!.startTick;
+  const length = shown.length * full;
+  const tune = sounding.tune.filter((n) => n.tick < start + length).map(({ tick, end, midi }) => {
+    const at = tick - start + (tick < start ? length : 0);
+    return { tick: at, end: Math.min(length, at + end - tick), midi };
+  });
+  // where the last bar's note still sounds as the pick-up begins again, it gives way to it
+  const pickUp = Math.min(length, ...sounding.tune.filter((n) => n.tick < start).map((n) => n.tick - start + length));
+  return {
+    track: {
+      schemaVersion: BACKING_SCHEMA_VERSION, ...key, meter, bpm: Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, chart.tempoMap[0]!.bpm)), feel: feelFor(chart), swing: chart.swing === true, sound: 'guitar',
+      sections: [...kept].map(([name, own]) => ({ name, bars: barsText(own.map((b) => b.chords)) })), form: cut.map((s) => s.name),
+    },
+    sure: Object.fromEntries([...kept].map(([name, own]) => [name, own.map((b) => b.sure)])),
+    tune: tune.map((n) => (n.tick < pickUp ? { ...n, end: Math.min(n.end, pickUp) } : n)).filter((n) => n.end > n.tick).sort((a, b) => a.tick - b.tick),
+  };
+}

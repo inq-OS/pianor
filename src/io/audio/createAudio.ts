@@ -3,6 +3,7 @@ import { AmbiencePlayer } from './ambience/AmbiencePlayer';
 import { MusicPlayer } from './music/MusicPlayer';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
+import { Band } from './Band';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
 import { AudioSongClock } from './SongClock';
@@ -23,6 +24,7 @@ export interface AudioSystem extends GameAudio {
   metronome: Metronome;
   ambience: AmbiencePlayer;
   music: MusicPlayer;
+  band: Band;
   context: AudioContext;
   /** Browsers keep audio suspended until a user gesture: resume on the first click, tap or key press. */
   unlock(target: Window): void;
@@ -36,6 +38,8 @@ export interface CreateAudioOptions {
   deferLoad?: boolean;
   /** The fire's recorded loop for the place sounds (ft_1_40); without it the places play without their fire. */
   fireUrl?: string;
+  /** The folder that holds the backing's `guitar/` and `bass/` (ft_1_81), ending in a slash; `/audio/` by default. */
+  bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
   tunes?: readonly Tune[];
 }
@@ -57,6 +61,8 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
   const music = new MusicPlayer(context, { tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`) });
 
+  const band = new Band(context, { baseUrl: options.bandUrl ?? '/audio/', pianoUrl: options.baseUrl, output: bus });
+
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
     const resume = () => {
@@ -76,5 +82,5 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
     outputLatencyMs: Math.round(((context as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * MS_PER_SECOND * 10) / 10,
   });
 
-  return { clock, piano, metronome, ambience, music, context, unlock, info };
+  return { clock, piano, metronome, ambience, music, band, context, unlock, info };
 }

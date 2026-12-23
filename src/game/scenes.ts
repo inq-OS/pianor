@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { ChordTrainerData } from './ChordTrainerScene';
 import type { FirstSightData } from './FirstSightScene';
+import type { BackingData } from './BackingScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
@@ -81,6 +82,7 @@ export interface SceneData {
   'ending': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
+  'backing': BackingData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;

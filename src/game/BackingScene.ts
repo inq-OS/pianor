@@ -1,0 +1,487 @@
+import progressionsJson from '../../content/backing/progressions.json';
+import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
+import { chordChoices, chordInKey, numeralOf, type DegreeChord } from '../core/backing/degree';
+import { addTurn, barsOf, beatsOf, fillSection, removeTurn, setChord, setFeel, setTempo, toKey, trackFrom } from '../core/backing/edit';
+import { canSwing } from '../core/backing/feel';
+import { fittingNotes } from '../core/backing/fittingNotes';
+import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
+import { SURE_FROM, songBacking, type SongBacking } from '../core/backing/songBacking';
+import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
+import { pitchClass } from '../core/chart/pitch';
+import { beatQuarters, PPQ } from '../core/chart/time';
+import { keyName } from '../core/editor/key';
+import { backingLayout } from '../core/layout/backing';
+import { staffSpaceLimits } from '../core/layout/canvasSize';
+import { CIRCLE_SCALE_BARS } from '../core/layout/circleOfFifths';
+import { rectCentre, type Rect } from '../core/layout/rect';
+import type { StaffLayout } from '../core/layout/staffTypes';
+import { tempoNote } from '../core/text/marks';
+import { noteLabel } from '../core/text/noteName';
+import { pieceTitle } from '../core/text/pieceTitle';
+import { t } from '../core/text/strings';
+import { chordStaffLayout } from '../core/trainer/staffFrame';
+import { BackingPlayer } from './backing/BackingPlayer';
+import { contextOf } from './context';
+import type { PracticeData } from './PracticeScene';
+import { CANCELLED, openOverlay, startScene } from './scenes';
+import { C, PALETTE } from './ui/pixel/palette';
+import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { StaffView } from './ui/staff/StaffView';
+
+export interface BackingData {
+  /** The piece whose chords and tune are the track, and how it was being practised, for the way back; none for the player's own tracks. */
+  piece?: PracticeData & { chartId: string };
+}
+
+const PROGRESSIONS = loadProgressions(progressionsJson);
+/** What a player finds the first time: the four chords most songs of today stand on. */
+const FIRST = PROGRESSIONS.find((p) => p.id === 'round-of-four')!;
+/** Time before the first sound, so the audio clock and the screen are ready. */
+const LEAD_IN_MS = 200;
+const NOTE_FAINT = 0xb9a583;
+const RING = 0x2f6fd6;
+const NOW = 0xffd24a;
+const FEEL_ICONS = { held: 'feelHeld', turns: 'feelTurns', broken: 'feelBroken', pompe: 'feelPompe', walk: 'feelWalk' } as const satisfies Record<Feel, keyof typeof TOOL_ICONS>;
+/** Over the staff, which draws at depth 8 to 10. */
+const STAFF_OVER = 11;
+/** `AX-3 provisional:` how many changes undo goes back. */
+const UNDO_STEPS = 50;
+/** One look at the chord wheel of choices: seven chords a row. */
+const FEEL_CELL = { w: 96, h: 15 };
+const CHORD_CELL = { w: 32, h: 15 };
+const PROGRESSION_CELL = { w: 150, h: 14 };
+
+type MenuAnchor = { rect: { x: number; y: number; width: number; height: number } };
+
+/**
+ * Backing tracks (ft_1_81): a song's chords read from its notes, or a track of the player's own, played round and round by a
+ * guitar and a double bass to play along with. The form's sections stand in a row, the open one's bars under them with their
+ * chords, and on the staff the notes that fit the chord sounding now. Nothing played here is judged and nothing earns XP.
+ */
+export class BackingScene extends PixelScene {
+  /** A screen of the application layer (d338). */
+  protected override sharpText = true;
+  protected override keyboardNavigation = true;
+
+  private opened: BackingData = {};
+  private place: BackingPlace = { own: 0 };
+  track!: BackingTrack;
+  /** The song as the game reads it: its tune and how sure each chord is. */
+  private read: SongBacking | null = null;
+  private tuneOn = true;
+  /** The turn of the form that is open, and the bar of its section shown. */
+  turn = 0;
+  private bar = 0;
+  private player!: BackingPlayer;
+  private round!: Round;
+  private staff: StaffView | null = null;
+  private staffLayout: StaffLayout | null = null;
+  private staffRoom: Rect | null = null;
+  /** The chord whose notes the staff shows. */
+  private shownChord: DegreeChord | null = null;
+  private held = new Set<number>();
+  /** What the screen held before each change of this visit, for undo; the last one is taken back first. */
+  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number }[] = [];
+  private boxes: readonly { bar: number; box: Rect }[] = [];
+  private nowBox: Phaser.GameObjects.Graphics | null = null;
+  private rings: Phaser.GameObjects.Graphics | null = null;
+  /** The bar and chord lit now. */
+  private lit: string | null = null;
+
+  constructor() {
+    super('backing');
+  }
+
+  init(data?: BackingData): void {
+    this.opened = data ?? {};
+    this.turn = 0;
+    this.bar = 0;
+    this.shownChord = null;
+    this.held = new Set();
+    this.tuneOn = true;
+    this.past = [];
+  }
+
+  override create(): void {
+    const { audio, keyboard, profiles, pieces } = contextOf(this);
+    const { piece } = this.opened;
+    const chart = piece ? pieces.find(piece.chartId)?.chart : undefined;
+    this.read = chart ? songBacking(chart) : null;
+    const book = profiles.backings;
+    this.place = piece && this.read ? { song: piece.chartId } : { own: book.last };
+    this.track = trackAt(book, this.place) ?? this.read?.track ?? trackFrom(FIRST);
+    this.player = new BackingPlayer({ guitar: audio.band.guitar, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
+    this.compose();
+    void audio.band.load();
+    const unsubscribe = keyboard.onNote((event) => {
+      if (event.kind === 'on' && event.velocity > 0) this.held.add(event.midi);
+      else this.held.delete(event.midi);
+      this.drawRings();
+    });
+    this.onWindowKey((e) => {
+      if (e.key !== ' ' || e.repeat || this.menuOpen || this.sys.isPaused()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.toggle();
+    });
+    this.events.once('shutdown', () => {
+      unsubscribe();
+      this.stop();
+    });
+    super.create();
+  }
+
+  /** The song's tune while it lies over its own form: a form of other sections or lengths has no tune. */
+  private get tune(): BackingTune | null {
+    const { read } = this;
+    if (!read) return null;
+    const shape = (track: BackingTrack) => playedBars(track).map((b) => b.section + b.bar).join(' ');
+    return this.track.mode === read.track.mode && shape(this.track) === shape(read.track) ? { key: read.track, notes: read.tune } : null;
+  }
+
+  private compose(): void {
+    this.round = roundOf(this.track, this.tuneOn ? this.tune : null);
+  }
+
+  get playing(): boolean {
+    return this.player.isPlaying;
+  }
+
+  toggle(): void {
+    if (this.playing) this.stop();
+    else this.start();
+    this.redraw();
+  }
+
+  /** A bar of clicks, then the form from the open section. */
+  private start(): void {
+    const { clock, metronome } = contextOf(this).audio;
+    const beats = beatsOf(this.track);
+    const at = clock.nowMs() + LEAD_IN_MS;
+    // from the computer, where the band plays, not from the student's keyboard: the two would sound apart
+    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer: true });
+    this.bar = 0;
+    this.player.start(this.round, at + this.round.barMs, this.firstBarOf(this.turn));
+  }
+
+  private stop(): void {
+    if (!this.playing) return;
+    contextOf(this).audio.metronome.stop();
+    this.player.stop();
+  }
+
+  private firstBarOf(turn: number): number {
+    return playedBars(this.track).findIndex((b) => b.turn === turn);
+  }
+
+  /** The track changed: heard from the next bar while it plays, kept, and drawn. */
+  private change(track: BackingTrack, turn = this.turn): void {
+    this.remember();
+    this.show(track, turn, turn !== this.turn);
+    void this.keep(withTrack(contextOf(this).profiles.backings, this.place, track));
+  }
+
+  /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
+  private show(track: BackingTrack, turn: number, jump: boolean): void {
+    this.track = track;
+    this.turn = Math.min(turn, track.form.length - 1);
+    this.compose();
+    this.player.change(this.round, jump ? this.firstBarOf(this.turn) : undefined);
+    this.redraw();
+  }
+
+  private keep(book: BackingBook): Promise<boolean> {
+    return this.watchSave('backing', contextOf(this).profiles.saveBackings(book));
+  }
+
+  private remember(): void {
+    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn }];
+  }
+
+  /** Takes the last change back, whatever it was: a chord, a section or a whole track taken out. */
+  undo(): void {
+    const before = this.past.pop();
+    if (!before) return;
+    this.place = before.place;
+    this.show(before.track, before.turn, true);
+    void this.keep(before.book);
+  }
+
+  protected override back(): void {
+    const { piece } = this.opened;
+    if (piece) startScene(this, 'practice', piece);
+    else startScene(this, 'profile');
+  }
+
+  protected override clear(): void {
+    this.staff?.destroy();
+    this.staff = null;
+    this.rings?.destroy();
+    this.rings = null;
+    this.nowBox = null;
+    this.shownChord = null;
+  }
+
+  // the strip: what is heard
+
+  protected override toolbarItems(): ToolbarItem[] {
+    const { profiles } = contextOf(this);
+    const { track } = this;
+    const beat = beatQuarters(track.meter, PPQ);
+    const items: ToolbarItem[] = [];
+    if ('own' in this.place) items.push(this.tracksItem(this.place.own));
+    items.push(
+      { label: keyName(track.fifths, track.mode, profiles.noteNaming), keepCase: true, tooltip: t('backing.key', { key: keyName(track.fifths, track.mode, profiles.noteNaming) }), onClick: () => void this.chooseKey() },
+      { label: t('backing.slower'), icon: TOOL_ICONS.slower, iconOnly: true, onClick: () => this.change(setTempo(this.track, -1)) },
+      { label: `${tempoNote(beat)}=${Math.round(track.bpm / beat)}`, keepCase: true, disabled: true, onClick: () => undefined },
+      { label: t('backing.faster'), icon: TOOL_ICONS.faster, iconOnly: true, onClick: () => this.change(setTempo(this.track, 1)) },
+    );
+    items.push({ label: t(this.playing ? 'backing.stop' : 'backing.play'), icon: this.playing ? TOOL_ICONS.stop : TOOL_ICONS.play, iconOnly: true, main: true, onClick: () => this.toggle() });
+    return items;
+  }
+
+  /** How it sounds, on the settings bar: the way of playing, swing, the instrument of the chords, the tune. */
+  protected override settingsItems(): ToolbarItem[] {
+    const { track } = this;
+    const swings = canSwing(track);
+    let feel: MenuAnchor | null = null;
+    return [
+      { label: t('backing.feel', { feel: t(`backing.feel.${track.feel}`) }), icon: TOOL_ICONS[FEEL_ICONS[track.feel]], ref: (button) => { feel = button; }, onClick: () => { if (feel) this.openFeels(feel); } },
+      { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
+      { label: t('backing.sound', { sound: t(`backing.sound.${track.sound}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, onClick: () => this.change({ ...this.track, sound: this.track.sound === 'guitar' ? 'piano' : 'guitar' }) },
+      ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
+    ];
+  }
+
+  /** The ways of playing by name: their pictures alone are too alike to choose from. */
+  private openFeels(anchor: MenuAnchor): void {
+    this.openMenu(anchor, FEELS.map((feel) => ({ label: t(`backing.feel.${feel}`), active: feel === this.track.feel, onPick: () => this.change(setFeel(this.track, feel)) })), { cell: FEEL_CELL, columns: 1, open: 'above' });
+  }
+
+  /** The player's own tracks: one opens, a new one begins, the open one goes. */
+  private tracksItem(at: number): ToolbarItem {
+    const { own } = contextOf(this).profiles.backings;
+    const count = Math.max(1, own.length);
+    const items = (): MenuItem[] => [
+      ...Array.from({ length: count }, (_, i) => ({ label: t('backing.own', { n: i + 1 }), active: i === at, onPick: () => this.openOwn(i) })),
+      { label: t('backing.newTrack'), icon: TOOL_ICONS.add, tooltip: t('backing.newTrack'), disabled: own.length >= OWN_TRACKS || own.length === 0, onPick: () => this.openOwn(own.length) },
+      { label: t('backing.removeTrack'), icon: TOOL_ICONS.trash, tooltip: t('backing.removeTrack'), disabled: own.length < 2, onPick: () => this.removeOwn(at) },
+    ];
+    return { label: t('backing.own', { n: at + 1 }), tooltip: t('backing.tracks'), menu: { cell: { w: 60, h: 15 }, columns: 2, items }, onClick: () => undefined };
+  }
+
+  private openOwn(at: number): void {
+    this.stop();
+    const { profiles } = contextOf(this);
+    // a new track is a change of its own, so undoing the one before it does not take it along
+    if (!trackAt(profiles.backings, { own: at })) this.remember();
+    this.place = { own: at };
+    const track = trackAt(profiles.backings, this.place) ?? trackFrom(FIRST);
+    this.show(track, 0, true);
+    void this.keep(withTrack(profiles.backings, this.place, track));
+  }
+
+  private removeOwn(at: number): void {
+    this.remember();
+    const book = withTrack(contextOf(this).profiles.backings, { own: at }, null);
+    void this.keep(book);
+    this.openOwn(book.last);
+  }
+
+  /** Forgets every change to the song: its chords, sections, key and tempo as the game reads them. */
+  private asRead(): void {
+    this.remember();
+    this.show(this.read!.track, 0, true);
+    void this.keep(withTrack(contextOf(this).profiles.backings, this.place, null));
+  }
+
+  private toggleTune(): void {
+    this.tuneOn = !this.tuneOn;
+    this.compose();
+    this.player.change(this.round);
+    this.redraw();
+  }
+
+  private async chooseKey(): Promise<void> {
+    const wasPlaying = this.playing;
+    this.stop();
+    this.redraw();
+    const key = await openOverlay(this, 'circle', { key: { fifths: this.track.fifths, mode: this.track.mode }, choose: true });
+    if (key === CANCELLED) return;
+    if (key !== 'closed') this.change(toKey(this.track, key));
+    if (wasPlaying) this.toggle();
+  }
+
+  // the card: the form, the bars, the staff
+
+  protected draw(): void {
+    const { width, scale } = this.px;
+    this.sky();
+    const { track } = this;
+    const name = track.form[this.turn]!;
+    const bars = barsOf(track, name);
+    const layout = backingLayout({ width, rows: this.mainRows, top: this.cornerStrip.rows + 1 }, { turns: track.form.length, bars: bars.length, bar: Math.min(this.bar, bars.length - 1) });
+    this.boxes = layout.bars;
+    this.parchmentCard(layout.card);
+    this.inkWriting = true;
+    const piece = this.opened.piece ? contextOf(this).pieces.find(this.opened.piece.chartId) : undefined;
+    const { left, right } = this.cornerStrip;
+    this.topBarTitle(piece && this.read ? pieceTitle(piece.chart) : t('backing.tracks'), right - left - 4).x = left + 2;
+
+    track.form.forEach((section, i) => {
+      const button = this.button({ ...rectCentre(layout.turns[i]!), label: section, look: 'ink', inkBox: true, inkFilled: true, keepCase: true, tooltip: t('backing.section', { name: section }), onClick: () => this.openTurn(i) });
+      button.setActive(i === this.turn);
+    });
+    const add = this.button({ ...rectCentre(layout.add), label: t('backing.addSection'), icon: TOOL_ICONS.add, iconOnly: true, tooltip: t('backing.addSection'), onClick: () => this.openAdd(add) });
+    if (track.form.length > 1) this.button({ ...rectCentre(layout.remove), label: t('backing.removeSection'), icon: TOOL_ICONS.trash, iconOnly: true, tooltip: t('backing.removeSection'), onClick: () => this.change(removeTurn(this.track, this.turn)!, Math.max(0, this.turn - 1)) });
+    const chords = this.button({ ...rectCentre(layout.chords), label: 'I IV V', keepCase: true, tooltip: t('backing.chords', { name }), onClick: () => this.openProgressions(chords, name) });
+
+    const undo = this.button({ ...rectCentre(layout.undo), label: t('backing.undo'), icon: TOOL_ICONS.undo, iconOnly: true, tooltip: t('backing.undo'), onClick: () => this.undo() });
+    undo.setDisabled(this.past.length === 0);
+
+    this.nowBox = this.add.graphics();
+    this.root.add(this.nowBox);
+    this.drawBars(layout.bars, bars, name);
+
+    const room = layout.staff;
+    this.staffRoom = { x: this.root.x + room.x * scale, y: this.root.y + room.y * scale, w: room.w * scale, h: room.h * scale };
+    this.rings = this.add.graphics().setDepth(STAFF_OVER);
+    this.follow(true);
+  }
+
+  private drawBars(boxes: readonly { bar: number; box: Rect }[], bars: ReturnType<typeof barsOf>, name: string): void {
+    const { noteNaming } = contextOf(this).profiles;
+    const lines = this.add.graphics();
+    lines.lineStyle(0.75, PALETTE[C.ink]!, 1);
+    this.root.add(lines);
+    const beats = beatsOf(this.track);
+    // how sure the reading is stands by the chords as read; one set by hand is a person's
+    const asRead = this.read?.track.sections.find((s) => s.name === name);
+    const readBars = asRead ? parseBars(asRead.bars, beats) : null;
+    for (const { bar, box } of boxes) {
+      lines.strokeRect(box.x, box.y, box.w, box.h);
+      let x = box.x;
+      bars[bar]!.forEach(({ chord, beats: own }, place) => {
+        const w = (box.w * own) / beats;
+        const read = readBars?.[bar]?.[place];
+        const guessed = read && numeralOf(read.chord) === numeralOf(chord) && this.read!.sure[name]![bar]![place]! < SURE_FROM;
+        const { root, suffix } = chordInKey(this.track, chord);
+        const label = noteLabel({ ...root, octave: 4 }, noteNaming).replace('b', '♭') + suffix.replace('b', '♭');
+        const button = this.button({
+          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: guessed ? `${label} ?` : label, sublabel: numeralOf(chord), keepCase: true, look: 'ink',
+          big: w > 60 && box.h > 26, onClick: () => this.openChords(button, name, bar, place, chord),
+        });
+        x += w;
+      });
+    }
+  }
+
+  private openTurn(turn: number): void {
+    if (turn === this.turn) return;
+    this.turn = turn;
+    this.bar = 0;
+    this.player.change(this.round, this.firstBarOf(turn));
+    this.redraw();
+  }
+
+  private openAdd(anchor: MenuAnchor): void {
+    const { track } = this;
+    const like = PROGRESSIONS.find((p) => p.mode === track.mode && p.step === 1)!;
+    const next = addTurn(track, null, like);
+    this.openMenu(anchor, [
+      ...track.sections.map((s) => ({ label: s.name, keepCase: true, tooltip: t('backing.section', { name: s.name }), disabled: addTurn(track, s.name, like) === null, onPick: () => this.change(addTurn(this.track, s.name, like)!, this.track.form.length) })),
+      ...(next ? [{ label: `${next.form.at(-1)!}+`, keepCase: true, tooltip: t('backing.newSection', { name: next.form.at(-1)! }), onPick: () => this.change(next, next.form.length - 1) }] : []),
+    ], { cell: { w: 24, h: 15 }, columns: 4 });
+  }
+
+  private openProgressions(anchor: MenuAnchor, name: string): void {
+    const from = this.track.sections.find((s) => s.name === name)!.from;
+    const beats = beatsOf(this.track);
+    const changed = this.read !== null && trackAt(contextOf(this).profiles.backings, this.place) !== null;
+    const read: MenuItem[] = changed ? [{ label: t('backing.asRead'), onPick: () => this.asRead() }] : [];
+    this.openMenu(anchor, [...read, ...PROGRESSIONS.filter((p) => p.mode === this.track.mode && parseBars(p.bars, beats)).map((p) => ({
+      label: progressionLabel(p), keepCase: true, active: p.id === from, onPick: () => this.change(fillSection(this.track, name, p)),
+    }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
+  }
+
+  private openChords(anchor: MenuAnchor, name: string, bar: number, place: number, now: DegreeChord): void {
+    const { noteNaming } = contextOf(this).profiles;
+    this.openMenu(anchor, chordChoices(this.track.mode).flat().map((chord) => {
+      const { root, suffix } = chordInKey(this.track, chord);
+      return {
+        label: noteLabel({ ...root, octave: 4 }, noteNaming).replace('b', '♭') + suffix.replace('b', '♭'), keepCase: true, tooltip: numeralOf(chord),
+        active: numeralOf(chord) === numeralOf(now), onPick: () => this.change(setChord(this.track, name, bar, place, chord)),
+      };
+    }), { cell: CHORD_CELL, columns: 7 });
+  }
+
+  // what sounds now
+
+  override update(time: number): void {
+    super.update(time);
+    this.follow(false);
+  }
+
+  /** Shows the bar and the chord that sound now (`shownNow`), or, in silence and while the clicks count in, the first of the open section. */
+  private follow(drawn: boolean): void {
+    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, this.player.where());
+    const turned = now.turn !== this.turn;
+    const moved = now.bar !== this.bar;
+    this.bar = now.bar;
+    if (!drawn && (turned || (moved && !this.boxes.some((b) => b.bar === now.bar))) && !this.menuOpen) {
+      this.turn = now.turn;
+      this.redraw();
+      return;
+    }
+    const lit = place === null || turned ? null : `${now.bar}.${place}`;
+    if (drawn || lit !== this.lit) this.drawNow(lit === null ? null : now, place ?? 0);
+    this.lit = lit;
+    if (this.shownChord === null || numeralOf(chord) !== numeralOf(this.shownChord)) this.showNotes(chord);
+  }
+
+  /** Lights the part of the bar whose chord sounds. */
+  private drawNow(now: PlayedBar | null, chord: number): void {
+    const g = this.nowBox?.clear();
+    const box = now ? this.boxes.find((b) => b.bar === now.bar)?.box : undefined;
+    if (!g || !now || !box) return;
+    const beats = beatsOf(this.track);
+    const before = now.chords.slice(0, chord).reduce((sum, c) => sum + c.beats, 0);
+    g.fillStyle(NOW, 0.75).fillRect(box.x + (box.w * before) / beats, box.y, (box.w * now.chords[chord]!.beats) / beats, box.h);
+  }
+
+  private showNotes(chord: DegreeChord): void {
+    const { staffRoom: room } = this;
+    if (!room) return;
+    const { noteNaming, staffGap } = contextOf(this).profiles;
+    this.shownChord = chord;
+    this.staff?.destroy();
+    const { chart, chord: own } = fittingNotes(this.track, chord);
+    const options = { viewport: { width: room.w, height: room.h }, ...staffSpaceLimits(this.scale.zoom), barsPerLine: CIRCLE_SCALE_BARS, staffGap, noteNaming };
+    this.staffLayout = chordStaffLayout(chart, options);
+    this.staff = new StaffView(this, this.staffLayout, undefined, { noteNames: false, fingers: false }, { x: room.x, y: room.y });
+    this.staff.setInks(new Map(chart.notes.flatMap((_, i) => (own.includes(i) ? [] : [[i, NOTE_FAINT] as const]))));
+    this.drawRings();
+  }
+
+  /** A ring on the note of every key held, whatever its octave: what is played, not whether it is right. */
+  private drawRings(): void {
+    const g = this.rings?.clear();
+    const { staffLayout: layout, staffRoom: room, shownChord } = this;
+    if (!g || !layout || !room || !shownChord) return;
+    const { notes } = fittingNotes(this.track, shownChord).chart;
+    g.lineStyle(layout.staffSpace * 0.22, RING, 1);
+    for (const glyph of layout.notes) {
+      if ([...this.held].some((midi) => pitchClass(midi) === pitchClass(notes[glyph.index]!.midi))) g.strokeCircle(room.x + glyph.column, room.y + glyph.y, layout.staffSpace * 1.1);
+    }
+  }
+}
+
+/** A progression as its numerals, or by its name where nobody would read it from them. */
+function progressionLabel(p: Progression): string {
+  if (p.nameKey) return t(p.nameKey as Parameters<typeof t>[0]);
+  const chords = p.bars.split(/[\s|]+/).filter((c, i, all) => c !== '' && c !== all[i - 1]);
+  // a round that only comes twice is written once
+  const half = chords.slice(0, chords.length / 2);
+  return (half.every((c, i) => c === chords[half.length + i]) && chords.length % 2 === 0 ? half : chords).join('  ');
+}

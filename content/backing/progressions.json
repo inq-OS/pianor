@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "progressions": [
+    { "id": "home-and-fifth", "mode": "major", "step": 1, "bars": "I | V | V | I" },
+    { "id": "three-chords", "mode": "major", "step": 1, "bars": "I | IV | V | I" },
+    { "id": "round-of-four", "mode": "major", "step": 1, "bars": "I | V | vi | IV" },
+    { "id": "old-ballad", "mode": "major", "step": 1, "bars": "I | vi | IV | V" },
+    { "id": "stairs", "mode": "major", "step": 2, "bars": "I | V | vi | iii | IV | I | IV | V" },
+    { "id": "two-five-one", "mode": "major", "step": 2, "bars": "ii7 | V7 | Imaj7 | Imaj7" },
+    { "id": "turnaround", "mode": "major", "step": 2, "bars": "I6 vi7 | ii7 V7 | I6 vi7 | ii7 V7" },
+    { "id": "bridge-of-fifths", "mode": "major", "step": 3, "bars": "III7 | III7 | VI7 | VI7 | II7 | II7 | V7 | V7" },
+    { "id": "blues", "nameKey": "backing.blues", "mode": "major", "step": 2, "bars": "I7 | I7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7" },
+    { "id": "minor-three", "mode": "minor", "step": 1, "bars": "i | iv | V | i" },
+    { "id": "minor-steps-down", "mode": "minor", "step": 1, "bars": "i | VII | VI | V" },
+    { "id": "minor-round", "mode": "minor", "step": 1, "bars": "i | VI | III | VII" },
+    { "id": "minor-two-five-one", "mode": "minor", "step": 3, "bars": "iiø7 | V7 | i6 | i6" },
+    { "id": "minor-swing", "nameKey": "backing.swing", "mode": "minor", "step": 2, "bars": "i6 | i6 | iv6 | iv6 | V7 | V7 | i6 | i6 | iv6 | iv6 | i6 | i6 | VI7 | V7 | i6 | V7" },
+    { "id": "circle-of-fifths", "mode": "minor", "step": 3, "bars": "i7 | iv7 | VII7 | IIImaj7 | VImaj7 | iiø7 | V7 | i" }
+  ]
+}

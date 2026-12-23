@@ -26,7 +26,7 @@ export interface SoundAndInputOptions {
  * one the game knows to sound (`auto`, AC6), and the metronome's click with it (AC7), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes });
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test

@@ -171,4 +171,4 @@ Start with [`docs/architecture.md`](docs/architecture.md), the feature list in [
 
 The code is MIT licensed (see [`LICENSE`](LICENSE)). Every piece is original or in the public domain, and records its source and licence in its own file.
 
-Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).
+Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Guitar and double bass of the backing tracks: **Shinyguitar and Meatbass by Karoryfer Samples** (CC0). Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).
