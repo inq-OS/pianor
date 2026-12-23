@@ -4,8 +4,8 @@ import { expect, test } from './fixtures';
 import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** From the start screen into the room of the first player, who has played nothing. */
-async function toRoom(page: Page) {
-  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
+async function toRoom(page: Page, query = '?device=virtual&learn=1') {
+  const errors = await openGame(page, query, 'en', 'profiles');
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
   return errors;
@@ -63,6 +63,20 @@ test('core_26.AC1 a new student\'s map holds a piece to begin with, one press fr
   expect(await suggestions(page)).toEqual([expect.objectContaining({ piece, taken: true })]);
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('core_26.AC4 a suggested piece the game plays to the student first is only looked at until they play a note of it', async ({ page }) => {
+  const errors = await toRoom(page, '?device=virtual&learn=1&hear=1');
+  await press(page, 'profile', 'Notes');
+  await waitForScene(page, 'practice');
+  const hearing = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { hearing: boolean }).hearing);
+  await expect.poll(hearing).toBe(true);
+  await page.waitForTimeout(2500);
+  expect(await inHand(page)).toBeUndefined();
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  expect(await suggestions(page)).toEqual([expect.not.objectContaining({ taken: true })]);
   expectNoErrors(errors);
 });
 
