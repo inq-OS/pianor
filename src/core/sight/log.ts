@@ -39,6 +39,8 @@ export const sightRecordSchema = z.object({
   slips: count,
   recovered: count,
   xp: count,
+  /** From the passage shown to its end, ms (core_24 rule 6); absent in older saves. */
+  ms: count.optional(),
   /** Part of a baseline set (the reading baseline of ft_1_49). */
   baseline: z.boolean().optional(),
 });
@@ -71,12 +73,12 @@ export const rightShare = (r: Pick<SightRecord, 'notes' | 'rightOnTime'>) => (r.
 export const pulseShare = (r: Pick<SightRecord, 'beats' | 'beatsKept'>) => (r.beats === 0 ? 1 : r.beatsKept / r.beats);
 
 /** The record of a counted passage. */
-export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; baseline?: boolean }): SightRecord {
+export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; ms?: number; baseline?: boolean }): SightRecord {
   const { measures: m } = input;
   return {
     at: input.at.toISOString(), day: input.day, seed: input.seed, frame: input.frame, focus: input.focus, level: input.level, cover: input.cover,
     notes: m.notes, rightOnTime: m.rightOnTime, beats: m.beats, beatsKept: m.beatsKept, slips: m.slips, recovered: m.recovered,
-    xp: Math.max(0, Math.round(input.xp)), ...(input.baseline ? { baseline: true } : {}),
+    xp: Math.max(0, Math.round(input.xp)), ...(input.ms === undefined ? {} : { ms: Math.max(0, Math.round(input.ms)) }), ...(input.baseline ? { baseline: true } : {}),
   };
 }
 

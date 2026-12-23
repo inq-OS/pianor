@@ -47,6 +47,7 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   private lastKeys: readonly number[] = [];
   private readonly down = new Set<number>();
   private moves = 0;
+  private stoppedMs = -Infinity;
   /** The timer that lets go once the game has awaited nothing for a moment. */
   private nothingSince: unknown = null;
 
@@ -58,6 +59,11 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   /** The grade playing now, or null when the auto-player is off. */
   grade(): AbilityGrade | null {
     return this.on;
+  }
+
+  /** Whether it was on at any time in the last `ms`: what a person ends after stopping it is still partly its play. */
+  playedWithin(ms: number): boolean {
+    return this.on !== null || this.timers.now() - this.stoppedMs <= ms;
   }
 
   /** Steps played since the grade was chosen (a person's lap counter). */
@@ -76,6 +82,7 @@ export class AutoPlay implements KeyboardInput, AutoPlayControl {
   setPlayer(player: AbilityGrade | null): void {
     if (player === null && this.on === null) return;
     this.cancel();
+    if (player === null) this.stoppedMs = this.timers.now();
     this.on = player;
     if (player) this.lastPlayer = player;
     this.moves = 0;

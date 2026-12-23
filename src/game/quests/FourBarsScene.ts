@@ -109,6 +109,10 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** The bars are played again for a wrong key: a loop stands over them. */
   protected again = false;
   private overAtMs = 0;
+  /** For the round log (core_24 rule 6): when the round began, how often its bars sounded, and how often those at its end were played. */
+  private startedMs = 0;
+  private heardTimes = 0;
+  private plays = 0;
   private rounds = 0;
 
   protected abstract readonly quest: QuestKind;
@@ -127,6 +131,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   protected abstract startFind(): void;
   /** Whether the round counts, and what it asked (`RowProgress.last`). */
   protected abstract outcome(): { counted: boolean; asked: string };
+  /** What was answered so far of what there is to find, how much of it right at once, and the wrong answers. */
+  protected abstract answers(): { readonly of: number; readonly right: number; readonly wrong: number };
   /** The bars of `written` played at the end. */
   protected abstract get playBars(): Bars;
   /** What stands over the staff now. */
@@ -155,6 +161,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     });
     this.events.once('shutdown', () => {
       unsubscribe();
+      this.logLeft();
       this.listenAlong?.stop();
       this.listenAlong = null;
       this.session?.destroy();
@@ -199,6 +206,9 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     // the scene is one object for every visit: a round left half way leaves nothing behind
     this.again = false;
     this.ended = null;
+    this.startedMs = performance.now();
+    this.heardTimes = 0;
+    this.plays = 0;
     this.startFind();
     this.listenSoon(LISTEN_AFTER_MS);
     return true;
@@ -220,6 +230,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Play `chart` over the staff, stopping what sounds. */
   protected playOut(chart: Chart, onEnd: () => void = () => undefined): void {
     const { piano, clock } = contextOf(this).audio;
+    this.heardTimes += 1;
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(chart, 100, () => {
       this.stopListening();
@@ -291,6 +302,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   /** The bars' last key: with too many a wrong one on the way the same bars again, else the round is over. */
   private barsDone(): void {
+    this.plays += 1;
     if (this.barsEnd(this.line.wrong)) {
       this.finish();
       return;
@@ -313,12 +325,29 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const won = this.keep(this.afterRound(progress, counted, asked));
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
     const xp = this.linePay()(`${this.quest.pay}:${this.piece.id}:${round.bars.from + this.playBars.from}`, played);
+    this.logRound({ counted, xp });
     this.phase = 'over';
     this.again = false;
     this.overAtMs = performance.now();
     this.session?.stop();
     this.ended = { row, xp, won };
     this.redraw();
+  }
+
+  /** A round left with something answered already is kept as left; one only looked at is none. */
+  private logLeft(): void {
+    if (!this.session || this.phase === 'over' || this.answers().of === 0) return;
+    this.logRound({ counted: false, left: true });
+    // told once: the scene is one object for every visit
+    this.phase = 'over';
+  }
+
+  /** Keep the round for real play to be held against the quest's numbers (core_24 rule 6). */
+  private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
+    void contextOf(this).profiles.logRound({
+      kind: this.quest.id, step: this.round.step, piece: this.piece.id, asked: this.outcome().asked, ...this.answers(), ms: Math.round(performance.now() - this.startedMs),
+      ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.plays > 0 ? { plays: this.plays } : {}), ...end,
+    });
   }
 
   /** The next round; after the one that won the quest, back to the map and its gold seal. */

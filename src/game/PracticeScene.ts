@@ -1703,7 +1703,7 @@ export class PracticeScene extends PixelScene {
     contextOf(this).soundEffects?.playNotes(EFFECTS[SHIMMER], 0, true);
   }
 
-  /** A lap of a missed note's loop is played (ft_1_32 rule 24): it earns nothing, and no record is kept of it. */
+  /** A lap of a missed note's loop is played (ft_1_32 rule 24): it earns nothing and is no play of its bars; the loop keeps one record when it ends. */
   private get looping(): boolean {
     return this.learn?.run.kind === 'loop';
   }
