@@ -94,8 +94,76 @@ describe('conflicts settled item by item', () => {
     expect(merge([one, two], [two, one], [two])).toBeNull();
   });
 
+  it('stays a conflict when a side deleted a section the other wrote in, or both made a table, or gave two items the same line below them', () => {
+    const boats = ['## d901', '', '**Boats are blue.**', '', 'Check: untestable: a rule of the work'];
+    expect(merge(['Last.', '', ...boats], ['Last.'], ['Last.', '', ...boats, '', 'A second coat is allowed.'])).toBeNull();
+    const table = (row: string): string[] => ['| A | B |', '|---|---|', row];
+    expect(merge([one], [...table('| boat | blue |'), one], [one, ...table('| door | red |')])).toBeNull();
+    const below = '  - Checked by eye.';
+    expect(merge([], [one, below], [three, below])).toBeNull();
+    expect(merge([two], [one, below, two], [two, three, below])).toBeNull();
+    expect(merge([], [one, below], [one, below])).toEqual([one, below]);
+    // a line below the item above comes before the other side's new item
+    expect(merge([one], [one, two], [one, below])).toEqual([one, below, two]);
+  });
+
+  it('leaves every line under its own heading and item, or a conflict, for sections, items and lines below them edited at random (property)', () => {
+    type Item = { line: string; below: string[] };
+    type Section = { heading: string; items: Item[] };
+    const draw = fc.array(fc.nat(1 << 20), { minLength: 40, maxLength: 40 });
+    fc.assert(
+      fc.property(draw, (numbers) => {
+        let at = 0;
+        const next = (n: number): number => (numbers[at++ % numbers.length] as number) % n;
+        let made = 0;
+        const line = (): string => `w${++made} x${made} y${made}`;
+        const item = (): Item => ({ line: `- ${line()}`, below: next(3) > 0 ? [] : [next(2) > 0 ? `  - ${line()}` : '  - Checked by eye.'] });
+        const section = (): Section => ({ heading: `## ${line()}`, items: Array.from({ length: 1 + next(3) }, item) });
+        const edit = (from: Section[]): Section[] => {
+          const doc = structuredClone(from);
+          for (let n = 1 + next(3); n > 0; n--) {
+            const items = (doc[next(doc.length)] as Section).items;
+            const what = next(5);
+            if (what === 0) doc.splice(1 + next(doc.length), 0, section());
+            else if (what === 1 && doc.length > 1) doc.splice(1, 1);
+            else if (what === 2) items.splice(next(items.length + 1), 0, item());
+            else if (what === 3) items.splice(next(items.length || 1), 1);
+            else items[0]?.below.push(`  - ${line()}`);
+          }
+          return doc;
+        };
+        const text = (doc: Section[]): string[] =>
+          doc.flatMap((s, i) => [...(i > 0 ? ['', s.heading, ''] : []), ...s.items.flatMap((x) => [x.line, ...x.below]), '', 'Check: untestable: a rule of the work']);
+        /** Every line with its heading and the item it stands below, and how often. */
+        const places = (lines: string[]): Map<string, number> => {
+          const out = new Map<string, number>();
+          let [heading, parent] = ['', ''];
+          for (const l of lines.filter((x) => x !== '')) {
+            if (l.startsWith('#')) [heading, parent] = [l, ''];
+            else if (!l.startsWith(' ')) parent = l;
+            const key = [heading, parent, l].join(' > ');
+            out.set(key, (out.get(key) ?? 0) + 1);
+          }
+          return out;
+        };
+        const base = [section(), ...(next(2) > 0 ? [section()] : [])];
+        const sides = [base, edit(base), edit(base)].map(text) as [string[], string[], string[]];
+        const merged = mergeItems(...sides, () => null);
+        if (merged === null) return;
+        const [b, o, t, m] = [...sides, merged].map(places) as [Map<string, number>, Map<string, number>, Map<string, number>, Map<string, number>];
+        for (const key of new Set([...b.keys(), ...o.keys(), ...t.keys(), ...m.keys()])) {
+          const [was, x, y] = [b, o, t].map((p) => p.get(key) ?? 0) as [number, number, number];
+          expect([key, m.get(key) ?? 0]).toEqual([key, x === was ? y : x]);
+        }
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
   it('stays a conflict when a line was added under an item the other side deleted, or inside code', () => {
     expect(merge([one], [one, '  - its size is settled by eye.'], [])).toBeNull();
+    const [boat, eye] = ['- A boat.', '  - Checked by eye.'];
+    expect(merge([one, eye, boat, eye, ''], [one, eye, '', '## New', '', '- A door.', eye, ''], [one, eye, boat, eye, three, eye, ''])).toBeNull();
     expect(merge(['```'], ['```', 'a'], ['```', 'b'])).toBeNull();
     const code = '```\n<<<<<<< ours\na\n||||||| base\n=======\nb\n>>>>>>> theirs\n```';
     expect(settleConflicts(code, clean)).toEqual({ text: code, conflicts: true });

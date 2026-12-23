@@ -25,6 +25,12 @@ export function itemId(line: string): string | null {
   return null;
 }
 
+const isHeading = (line: string): boolean => /^#+ /.test(line);
+/** The row of dashes under a table's head. */
+const isRule = (line: string): boolean => /^\|[\s:|-]+$/.test(line);
+/** A line that belongs to the item above it. */
+const isBelow = (line: string): boolean => /^\s+\S/.test(line);
+
 const words = (line: string): string[] => line.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [];
 
 /** How much of two lines is the same words, 0 to 1. */
@@ -103,7 +109,6 @@ function mergeLine(base: string, ours: string, theirs: string, merge: CleanMerge
 const shared = (ours: string[], theirs: string[]): string[] =>
   pairs(ours, theirs).filter((p) => ours[p.base] === theirs[p.side]).map((p) => ours[p.base] as string);
 
-const isHeading = (line: string): boolean => /^#+ /.test(line);
 
 /**
  * New lines of both sides in one place where one side at least wrote a new section: each side stays whole, a section after
@@ -119,7 +124,7 @@ function mergeSections(ours: string[], theirs: string[]): string[] | null {
 
 /**
  * The new items of both sides in one place, ours first, one that both wrote alike once; null when they gave one name to two
- * items, wrote one item in two ways, or each made a table.
+ * items, wrote one item in two ways, or hold the same line below items that may differ.
  */
 function mergeAdded(ours: string[], theirs: string[], merge: CleanMerge): string[] | null {
   const text = (lines: string[]): string[] => lines.filter((l) => l.trim() !== '');
@@ -127,11 +132,13 @@ function mergeAdded(ours: string[], theirs: string[], merge: CleanMerge): string
   if (a.length === 0) return theirs;
   if (b.length === 0 || ours.join('\n') === theirs.join('\n')) return ours;
   if ([...a, ...b].some(isHeading)) return mergeSections(ours, theirs);
-  if ([a, b].every((lines) => lines.some((l) => /^\|[\s:|-]+$/.test(l)))) return null;
   const both = shared(ours, theirs);
+  if (both.some(isBelow)) return null;
   if (text(both).length > 0) return mergeItems(both, ours, theirs, merge);
   for (const x of a) for (const y of b) if (sameItem(x, y) > 0) return null;
-  return [...ours, ...theirs];
+  // Lines that belong to the item above come right after it, before the other side's new items.
+  if (!isBelow(b[0] as string) || a.every(isBelow)) return [...ours, ...theirs];
+  return isBelow(a[0] as string) ? null : [...theirs, ...ours];
 }
 
 /**
@@ -149,7 +156,7 @@ function moved(base: string[], side: { now: (string | null)[]; added: string[][]
 
 /**
  * An item both sides added at different places is kept once, where ours has it; false when the two are one item in two ways,
- * or when a side wrote a new section, whose lines are its own.
+ * or when the line belongs to a new section or to the item above it.
  */
 function onceOnly(ours: string[][], theirs: string[][]): boolean {
   const sections = [...ours, ...theirs].flat().some(isHeading);
@@ -158,7 +165,7 @@ function onceOnly(ours: string[][], theirs: string[][]): boolean {
       if (x.trim() === '') continue;
       for (const [j, others] of theirs.entries()) {
         if (i === j) continue;
-        if (others.some((y) => (x !== y || sections) && sameItem(x, y) > 0)) return false;
+        if (others.some((y) => (x !== y || sections || isBelow(x)) && sameItem(x, y) > 0)) return false;
         theirs[j] = others.filter((y) => y !== x);
       }
     }
@@ -166,37 +173,67 @@ function onceOnly(ours: string[][], theirs: string[][]): boolean {
   return true;
 }
 
+/** A line and the item of the base it is a version of (itself when it is new). */
+type Named = { line: string; item: string };
+
+type Places = Map<string, number>;
+
+/** How often each item stands under which heading and which item above it. */
+function places(lines: Named[]): Places {
+  const out: Places = new Map();
+  let [heading, above] = ['', ''];
+  for (const { line, item } of lines) {
+    if (line.trim() === '') continue;
+    if (isHeading(line)) [heading, above] = [item, ''];
+    else if (!isBelow(line)) above = item;
+    const place = [heading, above, item].join('\n');
+    out.set(place, (out.get(place) ?? 0) + 1);
+  }
+  return out;
+}
+
+/**
+ * The proof of a merge: every item stands, as often as it should, under the heading and the item it had on the side that
+ * wrote it. Lines are paired by likeness, which can slip on lines that repeat, so no merge is handed out without it.
+ */
+function inPlace(base: string[], sides: [string[], string[]], merged: Named[]): boolean {
+  const named = (side: string[]): Named[] => {
+    const of = new Map(pairs(base, side).map((p) => [p.side, base[p.base] as string]));
+    return side.map((line, i) => ({ line, item: of.get(i) ?? line }));
+  };
+  const [was, x, y, now] = [named(base), named(sides[0]), named(sides[1]), merged].map(places) as [Places, Places, Places, Places];
+  return [...new Set([was, x, y, now].flatMap((p) => [...p.keys()]))].every((place) => {
+    const [w, a, b, n] = [was, x, y, now].map((p) => p.get(place) ?? 0) as [number, number, number, number];
+    return a === w ? n === b : (b === w || a === b) && n === a;
+  });
+}
+
 /** One conflict merged item by item, or null when the two sides disagree. */
 export function mergeItems(base: string[], ours: string[], theirs: string[], merge: CleanMerge): string[] | null {
   if ([...base, ...ours, ...theirs].some((l) => /^\s*(```|~~~)/.test(l))) return null; // code is not a list of items
   const [a, b] = [changes(base, ours), changes(base, theirs)];
+  // A table made on both sides is for a person.
+  if ([a, b].every((side) => side.added.flat().some(isRule))) return null;
   if (moved(base, a) || moved(base, b) || !onceOnly(a.added, b.added)) return null;
-  const out: string[] = [];
+  const out: Named[] = [];
   for (let i = 0; i <= base.length; i++) {
-    const [x, y] = [a.added[i] as string[], b.added[i] as string[]];
-    const added = mergeAdded(x, y, merge);
+    const added = mergeAdded(a.added[i] as string[], b.added[i] as string[], merge);
     if (added === null) return null;
-    // A line added under an item (indented) that the other side deleted has lost its parent.
-    const orphan = (lines: string[], other: (string | null)[]): boolean => i > 0 && other[i - 1] === null && lines.some((l) => /^\s+\S/.test(l));
-    if (orphan(x, b.now) || orphan(y, a.now)) return null;
-    out.push(...added);
+    out.push(...added.map((line) => ({ line, item: line })));
     if (i === base.length) break;
     const was = base[i] as string;
     // Both took the item away and both wrote something in its place: two answers to one question, not two new items.
     const wrote = (side: string[][]): string => [...(side[i] as string[]), ...(side[i + 1] as string[])].filter((l) => l.trim() !== '').join('\n');
     if (was.trim() !== '' && a.now[i] === null && b.now[i] === null && wrote(a.added) && wrote(b.added) && wrote(a.added) !== wrote(b.added)) return null;
     const [p, q] = [a.now[i] as string | null, b.now[i] as string | null];
-    if (p === q || q === was) {
-      if (p !== null) out.push(p);
-    } else if (p === was) {
-      if (q !== null) out.push(q);
-    } else {
-      const both = p === null || q === null ? null : mergeLine(was, p, q, merge);
-      if (both === null) return null;
-      out.push(both);
+    let line = p === was ? q : p;
+    if (p !== q && p !== was && q !== was) {
+      line = p === null || q === null ? null : mergeLine(was, p, q, merge);
+      if (line === null) return null;
     }
+    if (line !== null) out.push({ line, item: was });
   }
-  return out;
+  return inPlace(base, [ours, theirs], out) ? out.map((n) => n.line) : null;
 }
 
 /** A merged text with git's conflict marks in diff3 style: each conflict its items can settle is settled, the others stay. */
