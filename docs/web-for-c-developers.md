@@ -33,7 +33,7 @@ the way a long ISR stalls a firmware.
 - **Web Audio** plays the piano samples. Its clock (`AudioContext.currentTime`) is the hardware timer of this project:
   steady and independent of frame rate, so all musical time is measured on it (in ticks, 480 per quarter note), never in
   frames.
-- **Saves** go to `localStorage`, a small key-value store per website in the browser (think emulated EEPROM). Each
+- **Saves** go to IndexedDB, a database per website in the browser, used here as a key-value store (think emulated EEPROM). Each
   record has a `schemaVersion` and a migration, as a firmware would version its stored config.
 
 ## One key press, end to end
@@ -74,8 +74,3 @@ is why every layer above `io` can be tested on any PC (`docs/testing.md` section
 4. Before `git pull` or an install, stop every running dev server (Ctrl+C in its window). On Windows it holds a native file
    in `node_modules/` open, like a locked DLL, so the pull or install stops half way. If that happened (`tsc` not found,
    a file "in use"), stop the servers and run `npm ci`: it builds `node_modules/` anew.
-
-## TODO
-
-Work tags ([how-we-work.md](how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
-
