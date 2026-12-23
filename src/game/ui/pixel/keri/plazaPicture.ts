@@ -342,11 +342,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i), unlit: Math.floor(stage.part[i]! / 10) === BOATS } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
   live.settle();
-  if (cut && bedMask) {
-    cut('bed', bedMask);
-    for (const [name, is] of CUTS_BY_PART) cut(name, Uint8Array.from(stage.part, (p, i) => (stage.made[i] && is(p) ? 1 : 0)));
-    cut('serpents', high);
-  }
+  if (cut && bedMask) handCuts(cut, stage, bedMask, high);
   const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
   for (let i = 0; i < w * Math.max(...clouds.map((c) => c.y + c.bitmap.height)); i++) if (before[i]) fore.pixels[i] = pic[i]!;
   return {
@@ -364,6 +360,13 @@ const CUTS_BY_PART: readonly (readonly [string, (part: number) => boolean])[] = 
   ['red-shed', (p) => Math.floor(p / 10) === 3],
   ['boat-shed', (p) => Math.floor(p / 10) === 4],
 ];
+
+/** Hands over each thing a walker can pass behind, as the pixels of the picture that are its own. */
+function handCuts(cut: (name: string, mask: Uint8Array) => void, stage: Stage, bed: Uint8Array, serpent: Uint8Array): void {
+  cut('bed', bed);
+  for (const [name, is] of CUTS_BY_PART) cut(name, Uint8Array.from(stage.part, (p, i) => (stage.made[i] && is(p) ? 1 : 0)));
+  cut('serpents', serpent);
+}
 
 /** The strings of flags, every cloth and the ropes on their own; no lamp reaches them by night. */
 function strings(w: number, h: number, night: boolean): Pick<PlazaPicture, 'flags' | 'ropes'> {
