@@ -5,11 +5,15 @@
  */
 import { z } from 'zod';
 import type { CharacterDef } from '../character/character';
-import type { CharacterId, DayString, PieceId } from '../contracts';
+import type { CharacterId, DayString, PieceId, SceneId, StringKey } from '../contracts';
+import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
 import { Random } from '../random';
+import { onOuting, PLAIN_OUTING } from './habits';
+import { sceneAt } from './haunts';
 import type { Presence, PresenceInput, Whereabouts } from './presence';
+import { toldSince } from '../dialogue/recall';
 import { teacherDays } from './teacher';
 import type { MetRecord, WorldState } from './worldState';
 
@@ -108,9 +112,18 @@ export function teacherBoat(day: DayString, deadlines: readonly DayString[], rul
 /** The teacher's id in heads-ups (ft_1_27.AC1: only one exists). */
 export const TEACHER_ID: CharacterId = 'teacher';
 
-/** Kiur's heads-up about a character in a scene (ft_1_25.AC5): one string key per character and scene. */
-export function headsUpKey(character: CharacterId, scene: string): string {
-  return `kiur.headsUp.${character}.${scene}`;
+/**
+ * Kiur's heads-up about a character in a scene (ft_1_25.AC5): its own line for that scene where there is one, else its line
+ * for any scene, whose `{place}` is the scene's (`placeKey`).
+ */
+export function headsUpLine(character: CharacterId, scene: SceneId): { readonly line: StringKey; readonly scene?: SceneId } {
+  const own = `kiur.headsUp.${character}.${scene}`;
+  return own in strings ? { line: own } : { line: `kiur.headsUp.${character}`, scene };
+}
+
+/** Where a scene is, in the words of a sentence ("at the crossroads"). */
+export function placeKey(scene: SceneId): StringKey {
+  return `map.scene.${scene}.at`;
 }
 
 /**
@@ -118,31 +131,31 @@ export function headsUpKey(character: CharacterId, scene: string): string {
  * day), then each character in a scene, in the order of the characters.
  */
 export function headsUps(characters: Presence['characters'], boat: Presence['teacherBoat']): Presence['headsUps'] {
-  const out: { character: CharacterId; line: string }[] = [];
+  const out: { character: CharacterId; line: string; scene?: SceneId }[] = [];
   if (boat !== null) out.push({ character: TEACHER_ID, line: boat.progress >= 1 ? 'kiur.headsUp.teacher.landed' : 'kiur.headsUp.teacher.boat' });
   for (const [id, c] of Object.entries(characters)) {
-    if (c.where.at === 'scene') out.push({ character: id, line: headsUpKey(id, c.where.scene) });
+    if (c.where.at === 'scene') out.push({ character: id, ...headsUpLine(id, c.where.scene) });
   }
   return out;
 }
 
 /**
- * Presence today (contract A.9). A character turns up in one of its scenes, drawn per day; until scenes are data
+ * Presence now (contract A.9). A character turns up in one of its open scenes, drawn for the outing by what it likes then; until scenes are data
  * its place is named after the scene. Every character is `present` (arriving and leaving come with the walkers).
  * Kiur's heads-ups name who is in which scene and the teacher's boat. AX-3 provisional.
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
-  const n = dayNumber(input.day);
+  const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING;
   const characters: Record<CharacterId, { where: Whereabouts; phase: 'arriving' | 'present' | 'leaving' }> = {};
   for (const def of input.characters) {
     let where: Whereabouts = { at: 'away' };
     // the teacher's cast (ft_1_37.AC1 to AC3): off, not one of its weekdays, or its own chance
     const cast = castSettingOf(input.curriculum, def.id, rules);
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
-    if (def.scenes.length > 0 && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id])
+    // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
+    const scene = sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
+    if (scene !== undefined && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id])
       && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)) {
-      // its own stream: the appearance draw must not decide the scene
-      const scene = Random.derive('presence-scene', def.id, n).pick(def.scenes);
       where = { at: 'scene', scene, place: scene };
     }
     characters[def.id] = { where, phase: 'present' };
@@ -155,9 +168,15 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
 export function meetCharacter(world: WorldState, character: CharacterId, day: DayString): WorldState {
   const met = world.met[character];
   const record: MetRecord = met
-    ? { ...met, lastDay: day > met.lastDay ? day : met.lastDay }
-    : { firstDay: day, lastDay: day, taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
+    ? { ...met, toldAt: toldSince(met), lastDay: day > met.lastDay ? day : met.lastDay }
+    : { firstDay: day, lastDay: day, toldAt: toldSince({ lastDay: day }), taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
   return { ...world, met: { ...world.met, [character]: record } };
+}
+
+/** The world once a character it has met told what it remembers of the student (ft_1_22.AC14). */
+export function memoriesTold(world: WorldState, character: CharacterId, at: string): WorldState {
+  const met = world.met[character];
+  return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at } } } : world;
 }
 
 /**

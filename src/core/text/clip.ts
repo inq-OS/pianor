@@ -74,7 +74,8 @@ export function plateLabel(text: string, width: number, rows: number, measure: (
   const lines = wrapToWidth(text, width, measure);
   if (lines.length <= rows && lines.every((line) => measure(line) <= width)) return { text, scale: 1 };
   const scale = Math.max(minScale, Math.min(1, width / measure(text)));
-  const cut = clipToWidth(text, width / scale, measure);
+  // a hair more, so a label that is shrunk to just fit is never cut by the rounding
+  const cut = clipToWidth(text, width / scale + 1e-6, measure);
   // a label too short to cut (a lone ? on a small square) stays whole at the smallest scale: never nothing
   return { text: Array.from(cut).length > 1 ? cut : text, scale };
 }
@@ -86,10 +87,15 @@ export function plateLabel(text: string, width: number, rows: number, measure: (
  */
 export const TITLE_SCALES: readonly number[] = [0.6];
 
-/** `text` broken at the one space that makes its longer line the shortest: two lines of even length, never a lone last word. */
-function balanced(text: string, measure: (text: string) => number): string[] {
-  const words = text.split(' ');
-  let best = [text];
+/** `text` broken at the one space that makes its longer line the shortest: two lines of even length, never a lone last word. An opus or number keeps
+ * its figure (`Op. 101`, `No. 5`) where the lines still fit `room`. */
+function balanced(text: string, room: number, measure: (text: string) => number): string[] {
+  const kept = halves(text.split(/(?<!\b(?:Op|No)\.) /), measure);
+  return kept.length === 2 && kept.every((line) => measure(line) <= room) ? kept : halves(text.split(' '), measure);
+}
+
+function halves(words: readonly string[], measure: (text: string) => number): string[] {
+  let best = [words.join(' ')];
   let bestWidth = Infinity;
   for (let i = 1; i < words.length; i++) {
     const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
@@ -117,7 +123,7 @@ export function titleLines(text: string, width: number, measure: (text: string) 
   if (measure(text) <= width) return { lines: [text], scale: 1 };
   for (const scale of scales) {
     const lines = wrapToWidth(text, width / scale, measure);
-    if (lines.length <= 2 && tall(lines.length, scale) && lines.every((line) => measure(line) <= width / scale)) return { lines: lines.length === 2 ? balanced(text, measure) : lines, scale };
+    if (lines.length <= 2 && tall(lines.length, scale) && lines.every((line) => measure(line) <= width / scale)) return { lines: lines.length === 2 ? balanced(text, width / scale, measure) : lines, scale };
   }
   const scale = scales[scales.length - 1] ?? 1;
   const room = width / scale;

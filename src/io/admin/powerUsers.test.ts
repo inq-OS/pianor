@@ -54,6 +54,15 @@ describe('the power-user marks on a store (ft_Y_20)', () => {
     expect(await users.refresh('p1')).toBe(false);
   });
 
+  it('ft_Y_20.AC8 one player looks at Keri as a student until turned back, and a new start of the game forgets it', () => {
+    const store = new MemoryStore(), passwords = { hasActivePassword: () => Promise.resolve(true) }, users = createPowerUsers(store, passwords);
+    expect(users.asStudent('a')).toBe(false);
+    users.setAsStudent('a', true);
+    expect([users.asStudent('a'), users.asStudent('b'), createPowerUsers(store, passwords).asStudent('a')]).toEqual([true, false, false]);
+    users.setAsStudent('a', false);
+    expect(users.asStudent('a')).toBe(false);
+  });
+
   it('keeps the newest answer when two lookups for one player finish out of order', async () => {
     const answers: ((on: boolean) => void)[] = [];
     const store = new MemoryStore();

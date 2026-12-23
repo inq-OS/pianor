@@ -15,7 +15,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { readRoadInput, roadsOf, type RoadInput } from './road/roadData';
-import { SHIPPED_PLANS } from './road/shippedPlans';
+import { OFFERED_PLANS, SHIPPED_PLANS } from './road/shippedPlans';
 import { startScene } from './scenes';
 import { newStarterDraft, starterWish, stepStarter, STARTER_STEPS, type StarterDraft, type StarterField } from './teacher/starterForm';
 import { listPage, DAY_STEPS, PRIORITY_STEPS, giveDraft, newLessonDraft, newPlanDraft, stepPlanDraft, type PlanDraft, type PlanField } from './teacher/plansForm';
@@ -42,7 +42,7 @@ interface Asked {
 }
 
 /** The shipped plans the starter picks from: those with a version and a fit (core_16 rule 7). */
-const TEMPLATES: readonly Template[] = [...SHIPPED_PLANS.values()].filter(isTemplate);
+const TEMPLATES: readonly Template[] = [...OFFERED_PLANS.values()].filter(isTemplate);
 
 /** A step button and the room between two (an inked box each, as on the tests page). */
 const STEP = { w: 22, gap: 2 } as const;
@@ -273,7 +273,7 @@ export class TeacherPlansScene extends TeacherPage {
     // the plans to give, each opening the form
     let ry = book.top + 2;
     this.heading(right.x, ry, t('teacher.plans.shipped'));
-    for (const plan of SHIPPED_PLANS.values()) {
+    for (const plan of OFFERED_PLANS.values()) {
       ry += REGISTER.row;
       const steps = plan.nodes.filter((n) => n.kind !== 'group').length;
       this.countedRow(right, ry, planName(plan.id), steps, () => this.write(plan.id));

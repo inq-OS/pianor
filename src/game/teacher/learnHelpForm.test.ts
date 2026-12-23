@@ -6,7 +6,7 @@ import { CONCEPT_RULES } from '../../core/exchange/concept';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
-  canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
+  canStepLapNumber, clearLapNumber, LAP_NUMBERS, stepLapNumber, canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
   setTeacherCounts, stepTempoNumber, TEACHER_COUNTS, teacherCountsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
 } from './learnHelpForm';
 
@@ -48,12 +48,28 @@ describe('the teacher\'s Learn help page', () => {
     expect(learnHelpNote('noteLoop')).toContain('2 korda järjest eksitud nooti');
   });
 
+  it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'hearFirst')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'hearFirst', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, hearFirst: false });
+    expect([helpChanged(off, 'hearFirst'), learnHelpChanged(DEFAULT_LEARN_SETTINGS, off)]).toEqual([true, true]);
+    expect(setLearnHelp(off, 'hearFirst', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    expect(learnHelpNote('hearFirst')).toContain('played whole');
+  });
+
   it('ft_1_65.AC10 has the tidy card on unless the teacher turns it off for the player, the other aid kept', () => {
     expect(helpOn(DEFAULT_LEARN_SETTINGS, 'tidyCard')).toBe(true);
     const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseClick', false), 'tidyCard', false);
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+
+  it('core_26.AC6 the next piece is suggested unless the teacher turns it off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'suggest')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'suggest', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, suggest: false });
+    expect(setLearnHelp(off, 'suggest', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
   it('ft_1_52.AC6 the oak spirit\'s new questions are switched per player: only a choice unlike the System config\'s value is kept', () => {
@@ -96,6 +112,20 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, steady: false });
     expect([helpOn(DEFAULT_LEARN_SETTINGS, 'steady'), helpOn(off, 'steady')]).toEqual([true, false]);
     expect(setLearnHelp(off, 'steady', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
+  it('core_03.AC7 the laps of marked bars: the count and the slower offer switched, and their numbers set, for one player only', () => {
+    const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'lapCount', false), 'lapSlower', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, laps: { count: false, slower: false } });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'lapCount'), helpOn(off, 'lapCount'), helpOn(off, 'lapSlower')]).toEqual([true, false, false]);
+    const mine = stepLapNumber(off, 'inRow', 1);
+    expect(mine.laps).toEqual({ count: false, slower: false, inRow: 4 });
+    expect(learnHelpChanged(off, mine)).toBe(true);
+    // back to on and blank leaves nothing in the save
+    expect(setLearnHelp(setLearnHelp(clearLapNumber(mine, 'inRow'), 'lapCount', true), 'lapSlower', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    // the ends of the range
+    expect([canStepLapNumber({ ...mine, laps: { inRow: 2 } }, 'inRow', -1), canStepLapNumber({ ...mine, laps: { slowerAfter: 10 } }, 'slowerAfter', 1)]).toEqual([false, false]);
+    expect(learnHelpPages(8).find((page) => page.part === 'laps')?.entries).toHaveLength(2 + LAP_NUMBERS.length);
   });
 
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {
@@ -163,12 +193,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers']);
-    // Performance's lowest counting medal is a line of the first page (ft_1_67 rule 5)
-    expect(learnHelpPages(20)[0]!.entries).toContainEqual({ counts: true });
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'laps', 'tempo', 'numbers']);
+    // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
+    expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(4).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'laps', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(6).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

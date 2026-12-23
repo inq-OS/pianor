@@ -6,7 +6,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
 import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
-import { castToday, inHours, keptStanding, wandererPlay, type CastTodayInput } from './castToday';
+import { castToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastTodayInput } from './castToday';
 import { DEFAULT_PRESENCE_RULES } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
 import type { WorldState } from './worldState';
@@ -21,9 +21,10 @@ const bar = (n: number, at: string, over: Partial<BarPlay> = {}): BarPlay => ({
 });
 // an hour of practice, a bar every 30 seconds
 const practised: PracticeLog = { bars: Array.from({ length: 121 }, (_, i) => bar(i % 3, new Date(Date.UTC(1998, 10, 17, 9, 0, i * 30)).toISOString())) };
+const haunts = (ids: string[]) => ids.map((id) => ({ id }));
 const input = (over: Partial<CastTodayInput> = {}): CastTodayInput => ({
   day: '1998-11-18', log: practised, dayOf: (iso) => iso.slice(0, 10), barCount: () => 3, characters: [puuvaim, fisherman],
-  world: empty, curriculum: plain, openScenes: ['knoll', 'docks', 'port'], learned: ['a'], ...over,
+  world: empty, curriculum: plain, openScenes: haunts(['knoll', 'docks', 'port']), learned: ['a'], ...over,
 });
 
 describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
@@ -32,7 +33,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
     expect(castToday(input({ curriculum: setCast(always, 'puuvaim', { on: false }) }), rules).characters).toEqual({ fisherman: 'docks' });
     // a scene not open yet holds nobody
-    expect(castToday(input({ curriculum: always, openScenes: ['knoll'] }), rules).characters).toEqual({ puuvaim: 'knoll' });
+    expect(castToday(input({ curriculum: always, openScenes: haunts(['plaza']) }), rules).characters).toEqual({ fisherman: 'plaza' });
     // not enough practice yet: nobody
     expect(castToday(input({ curriculum: always, log: { bars: [] } }), rules).characters).toEqual({});
   });
@@ -108,6 +109,30 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     const at = (minute: number) => inHours(picked, always, '1998-11-18', minute, rules.presence);
     expect(at(16 * 60)).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
     expect(at(18 * 60)).toEqual({ fisherman: 'docks' });
+  });
+
+  describe('who stands in another place now (ft_1_22.AC15)', () => {
+    const day = '1998-11-18', always = setCast(setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[16, 18]] } }), 'fisherman', { chance: 1 });
+    const cast = { ...castToday(input({ curriculum: always, minute: 17 * 60 }), rules), wanderers: { traveller: { scene: 'port', piece: 'a' } } };
+    const from = (scene: string, now: { day?: string; minute?: number } = {}, shown: string[] = []) =>
+      standingElsewhere(cast, always, day, { day, minute: 17 * 60, ...now }, { scene, shown: new Set(shown) }, rules.presence);
+
+    it('ft_1_22.AC15 tells of characters and wanderers by their scene, and of nobody who stands here', () => {
+      expect(from('knoll')).toEqual([{ id: 'fisherman', scene: 'docks' }, { id: 'traveller', scene: 'port' }]);
+      expect(from('docks')).toEqual([{ id: 'puuvaim', scene: 'knoll' }, { id: 'traveller', scene: 'port' }]);
+    });
+
+    it('ft_1_22.AC15 leaves out one whose hours closed since the cast was read', () => {
+      expect(from('docks', { minute: 18 * 60 })).toEqual([{ id: 'traveller', scene: 'port' }]);
+    });
+
+    it('ft_1_22.AC15 tells of nobody once the day has turned', () => {
+      expect(from('docks', { day: '1998-11-19', minute: 5 })).toEqual([]);
+    });
+
+    it('ft_1_22.AC15 leaves out one who is shown here whatever the day says, as to a power user', () => {
+      expect(from('knoll', {}, ['fisherman', 'puuvaim'])).toEqual([{ id: 'traveller', scene: 'port' }]);
+    });
   });
 
   it('ft_1_37.AC6 a wanderer sent for today stands in an open scene and asks for a learned piece; with none learned it does not come', () => {

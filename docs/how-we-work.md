@@ -52,7 +52,7 @@ The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what t
 
 ## Merging
 
-A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --squash` at creation, package files included. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
+A pull request merges once its checks pass; none waits for the maintainer's approval (d166), and the thread that opened it sets `gh pr merge --auto --merge` at creation, package files included. Never a squash (d042). Main is read with `git log --first-parent` (one line a pull request) and searched for a fault with `git bisect start --first-parent`; a merged pull request is undone with `git revert -m 1 <its merge commit>`, and to land it again that revert is reverted first, since git counts the work as merged. The only labels that do something are `ci:e2e` and `ci:visual`, which ask CI for the end-to-end tests of the affected areas or the screenshot tests.
 
 - **Docs only** (`docs/`, `projects/`; no code, content, `.github/`, `.claude/`, `CLAUDE.md` or package files): once `npm run docs:check` passes; the maintainer is told in one line.
 - **Code:** one fresh `reviewer` agent (`.claude/agents/reviewer.md`) runs on the head and what it finds is fixed; a head that only fixes findings gets a second run (`effort: "low"` on the call, the prompt says "second run" with the findings and the head they were on) that reads only the diff since (about a quarter of the first run's cost), any other new head a full one; it merges once the last run says `VERDICT: APPROVE`, CI is green on that head and no review thread is open.
@@ -62,4 +62,5 @@ A pull request merges once its checks pass; none waits for the maintainer's appr
 
 ## TODO
 
+- TODO(R2): take `npm run main:take` and `tools/git/` out again (the update workflow then merges plainly) once no open branch was built on a squashed pull request.
 - TODO(R2): after the `researcher` agent's first real job (d364), check its table against what the job then found, and tighten its steps if it missed a source.

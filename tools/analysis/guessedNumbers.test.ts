@@ -118,6 +118,12 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
       trainerSessions: days(1, (day) => ({ trainer: 'note' as const, at: at(day, 40), ms: 300_000, items: 30, firstTry: 28, xp: Math.round(5 * 3 * truth * (0.8 + 0.4 * random.next())), best: 10 })),
     },
   }),
+  'xp.quick': (truth, random) => {
+    // a new note every second day, right each day it is met: its times count from its fourth day on
+    let record = emptyRecord();
+    for (let day = 0; day < DAYS; day++) for (let n = 0; n <= day / 2; n++) record = keepAnswers(record, [{ item: `note:${48 + n}`, firstTry: true, latencyMs: Math.round(2500 * truth * (0.8 + 0.4 * random.next())) }], at(day), dayOf);
+    return backup({ knowledge: { record } });
+  },
   'trainer.summary': (truth, random) => backup({ profile: { trainerSessions: days(3, (day) => ({ trainer: 'note' as const, at: at(day), ms: 300_000, items: 1000, firstTry: Math.round(700 * (1 + truth * (random.chance(0.5) ? 1 : -1))), xp: 5, best: 10 })) } }),
   'piece.levels': (truth) => backup({ profile: { attempts: ['a', 'b', 'c', 'd'].flatMap((piece) => {
     // XP a play so that the steps from level 2 on, 100 to 300 XP wide, take `truth` plays in the middle
@@ -134,6 +140,18 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
       curriculum = helperPlay(curriculum, `helper-${2 * day + 2}`, true, 1);
     }
     return backup({ curriculum });
+  },
+  'suggest.taken': (truth, random) => backup({ profile: { suggested: Array.from({ length: DAYS }, (_, i) => {
+    // each stands two days, and is taken on the second or not at all
+    const taken = random.chance(truth);
+    return [0, 1].map((d) => ({ day: dayOf(at(2 * i + d)), piece: `piece-${i}`, step: 8, ...(taken && d === 1 ? { taken: true as const } : {}) }));
+  }).flat() } }),
+  'suggest.step': (truth, random) => {
+    const pieces = Array.from({ length: 30 }, (_, i) => `piece-${i}`);
+    const met = pieces.flatMap((pieceId, i) => Array.from({ length: 8 }, (_, b) => bar(i, b, { pieceId, notes: 8, firstTry: right(8, truth, random) })));
+    // the bars played again, and a play from before the piece was suggested, say nothing of the step
+    const other = pieces.flatMap((pieceId, i) => [bar(i, 0, { pieceId, at: at(i, 30), notes: 8, firstTry: 8 }), ...(i > 0 ? [bar(i - 1, 0, { pieceId, notes: 8, firstTry: 8 })] : [])]);
+    return backup({ bars: [...met, ...other].sort((a, b) => a.at.localeCompare(b.at)), profile: { suggested: pieces.map((piece, i) => ({ day: dayOf(at(i)), piece, step: 8, taken: true as const })) } });
   },
 };
 

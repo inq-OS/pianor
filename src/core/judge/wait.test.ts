@@ -552,3 +552,31 @@ describe('WaitMode: grace notes are never required and never wrong (core_09.AC33
     expect(mode.getState().stepIndex).toBe(2);
   });
 });
+
+describe('WaitMode: the student was away (ft_1_15.AC4, ft_1_26.AC13)', () => {
+  const firstOf = (events: JudgeEvent[]) => {
+    const first = judged(events)[0]!;
+    if (first.verdict !== 'correct') throw new Error(`judged ${first.verdict}`);
+    return first;
+  };
+
+  it('the first step after the pause has no interval, and the next is measured from it', () => {
+    const mode = new WaitMode(chart);
+    const at = (i: number) => stepMs(chart.notes[i]!.tick);
+    drive(mode, [on(chart.notes[0]!.midi, at(0)), on(chart.notes[1]!.midi, at(1))]);
+    mode.resumed();
+    const away = 30_000;
+    expect(firstOf(mode.handle(on(chart.notes[2]!.midi, at(2) + away))).intervalErrorMs).toBeNull();
+    expect(firstOf(mode.handle(on(chart.notes[3]!.midi, at(3) + away + 40))).intervalErrorMs).toBeCloseTo(40, 6);
+  });
+
+  it('a chord half played before the pause gives the step after it no interval either', () => {
+    const chord = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 64 }, { tick: 960, dur: 480, midi: 62 }, { tick: 1440, dur: 480, midi: 64 }]);
+    const mode = new WaitMode(chord);
+    drive(mode, [on(60, 0), off(60, 100), on(60, 500)]);
+    mode.resumed();
+    drive(mode, [on(64, 30_000)]);
+    expect(firstOf(mode.handle(on(62, 30_500))).intervalErrorMs).toBeNull();
+    expect(firstOf(mode.handle(on(64, 31_000))).intervalErrorMs).not.toBeNull();
+  });
+});

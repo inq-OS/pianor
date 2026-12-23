@@ -10,6 +10,7 @@ import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { paintSeal } from '../ui/pixel/paint/card';
+import { risenMarks } from '../ui/pixel/risenMarks';
 import { goBackFrom, type SongReturn } from '../songReturn';
 
 /** The big XP line and the steps after it; the level line, the gap to its bar and the gap under the bar. */
@@ -20,13 +21,14 @@ const LINE = 12;
 const BAR_GAP = 14;
 const BAR_WIDTH = 170;
 const BAR_HEIGHT = 9;
-/** Under a line that may wrap (a level-up): its own height and this gap. */
+/** Under what the play raised, and under a line that may wrap: its own height and this gap; and between two things raised. */
 const EVENT_GAP = 4;
+const RISEN_GAP = 10;
 
 /**
  * What a results screen shares: the keyboard and Esc go
  * back to the menu, the two buttons on the left, and in the numbers column the XP line and a level with its bar (the
- * piece's after a piece: ft_1_13), a level-up and a failed save. Positions in art pixels.
+ * piece's after a piece: ft_1_13), what the play raised and a failed save. Positions in art pixels.
  */
 export abstract class OutcomeScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
@@ -94,25 +96,20 @@ export abstract class OutcomeScene extends PixelScene {
     return y + LINE + BAR_GAP;
   }
 
-  /** A green line that may wrap (a level reached); returns the y under it. */
-  protected eventLine(x: number, y: number, room: number, text: string): number {
-    return y + this.label(x, y, text, C.green, { maxWidth: room }).height + EVENT_GAP;
+  /** The new rank and the skills the play raised (ft_1_79), side by side as symbols and numbers; returns the y under them. */
+  protected risenLine(x: number, y: number, outcome: CompletionOutcome): number {
+    const risen = risenMarks(outcome.before, outcome.after, this.inkWriting ? 'paper' : 'card');
+    let left = x;
+    for (const parts of risen) {
+      const width = this.markWidth(parts);
+      this.markLine(left + width / 2, y, parts, C.gold);
+      left += width + RISEN_GAP;
+    }
+    return risen.length > 0 ? y + LINE + EVENT_GAP : y;
   }
 
   /** Says so when the save failed; returns the y under it. */
   protected saveLine(x: number, y: number, room: number, outcome: CompletionOutcome): number {
     return outcome.saved ? y : y + this.label(x, y, t('results.saveFailed'), C.gold, { maxWidth: room }).height + EVENT_GAP;
-  }
-
-  /** The player's level line and its bar, then a level-up, then a failed save; says whether a level was gained and where the lines end. */
-  protected outcomeLines(x: number, y: number, room: number, outcome: CompletionOutcome): { leveledUp: boolean; bottom: number } {
-    y = this.levelLines(x, y, room, outcome.after.level, outcome.after.totalXp);
-    let leveledUp = false;
-    for (const event of outcome.events) {
-      if (event.type !== 'LevelUp') continue;
-      leveledUp = true;
-      y = this.eventLine(x, y, room, t('results.levelUp', { level: event.to }));
-    }
-    return { leveledUp, bottom: this.saveLine(x, y, room, outcome) };
   }
 }

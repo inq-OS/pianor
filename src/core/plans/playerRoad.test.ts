@@ -1,8 +1,10 @@
 // Covers ft_1_45.AC1 and ft_1_45.AC4 (which plans the road draws, and how far each is).
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../curriculum/curriculum.ts';
-import { checkPlan, type Plan } from './plan.ts';
-import { playerRoads, type PlayerRoadInput } from './playerRoad.ts';
+import { TRAINER_SESSIONS_EACH } from '../progression/profile.ts';
+import { SIGHT_LOG_LIMIT } from '../sight/log.ts';
+import { checkPlan, PLAN_ROUNDS_MAX, type Plan } from './plan.ts';
+import { nextRoad, playerRoads, type PlayerRoadInput } from './playerRoad.ts';
 
 const shipped: Plan = checkPlan({
   schemaVersion: 1, id: 'scales', nodes: [
@@ -49,6 +51,44 @@ describe('the plans on the student\'s road (ft_1_45)', () => {
     const own: Plan = { ...shipped, nodes: [shipped.nodes[0]!], links: [] };
     expect(playerRoads(input({ plans: [{ plan: 'scales', own }] }))[0]!.plan.nodes).toHaveLength(1);
     expect(playerRoads(input({ plans: [{ plan: 'gone' }] }))).toEqual([]);
+  });
+});
+
+describe('the plan with the next step', () => {
+  it('core_26.AC2 is the first with a step to take, and none once every plan is done', () => {
+    const both = (piecesDone: string[], medals: PlayerRoadInput['medals'] = {}) =>
+      nextRoad(playerRoads(input({ pieces: [piece('gentle-tide', '2000-02-20')] as never, plans: [{ plan: 'scales' }] }, { piecesDone: new Set(piecesDone), medals })))?.plan.id;
+    expect(both([])).toBe('default');
+    expect(both(['gentle-tide'])).toBe('scales');
+    expect(both(['gentle-tide', 'fern-path'], { 'half-step': 'gold' })).toBeUndefined();
+    expect(nextRoad([])).toBeNull();
+  });
+});
+
+describe('a trainer on the road (core_16 rule 1)', () => {
+  const plan = checkPlan({ schemaVersion: 1, id: 'mix', nodes: [{ id: 'new-music', kind: 'trainer', ref: 'sight', plays: 3 }, { id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 2 }], links: [{ from: 'new-music', to: 'by-ear', kind: 'needs' }] });
+  const states = (rounds?: { sight?: number; ear?: number }) =>
+    playerRoads(input({ plans: [{ plan: 'mix' }] }, { shipped: new Map([['mix', plan]]), ...(rounds ? { rounds } : {}) }))[0]!.road.nodes.map((n) => n.state);
+
+  it('core_16.AC9 is done once its rounds are played, and the next step is suggested then', () => {
+    expect(states()).toEqual(['suggested', 'open']);
+    expect(states({ sight: 2 })).toEqual(['suggested', 'open']);
+    expect(states({ sight: 3, ear: 1 })).toEqual(['done', 'suggested']);
+    expect(states({ sight: 3, ear: 2 })).toEqual(['done', 'done']);
+  });
+
+  it('core_16.AC9 a trainer nobody knows, or one with no number of rounds, fails the plan\'s check', () => {
+    const one = (node: object) => () => checkPlan({ schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'trainer', ...node } as never], links: [] });
+    expect(one({ ref: 'juggling', plays: 3 })).toThrow(/juggling/);
+    expect(one({ ref: 'ear' })).toThrow(/a/);
+    expect(one({ ref: 'ear', plays: 3, bars: [1, 2] })).toThrow(/bars/);
+  });
+
+  it('core_16.AC9 a trainer asks for no more rounds than a profile always keeps, so a node done stays done', () => {
+    const asks = (ref: string, plays: number) => () => checkPlan({ schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'trainer', ref, plays }], links: [] });
+    expect(PLAN_ROUNDS_MAX).toBeLessThanOrEqual(Math.min(TRAINER_SESSIONS_EACH, SIGHT_LOG_LIMIT));
+    expect(asks('ear', PLAN_ROUNDS_MAX)).not.toThrow();
+    expect(asks('ear', PLAN_ROUNDS_MAX + 1)).toThrow(/rounds: a/);
   });
 });
 

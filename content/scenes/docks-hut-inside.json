@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "docks-hut-inside",
+  "picture": "docks-hut-inside",
+  "hotspots": [],
+  "places": [
+    {
+      "id": "by-the-opening",
+      "x": 488,
+      "y": 214,
+      "facing": "left",
+      "scale": 2
+    }
+  ],
+  "exits": [
+    {
+      "id": "to-outside",
+      "area": {
+        "x": 100,
+        "y": 300,
+        "w": 450,
+        "h": 60
+      },
+      "to": "docks-hut",
+      "name": "map.scene.docks-hut",
+      "arrow": "down"
+    }
+  ]
+}

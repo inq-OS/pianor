@@ -10,11 +10,13 @@ import { HEART } from './sprites';
  */
 const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown, r: C.red } as const;
 
-export type IconId = 'autoplay' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear';
+export type IconId = 'autoplay' | 'asStudent' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear';
 
 const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   // a hand pressing a key: the game plays for a power user (ft_1_57; own art)
   autoplay: ['....kk.kk.kk..', '...kwwkwwkwwk.', '.kkkwwkwwkwwk.', 'kwwkwwkwwkwwk.', 'kwwkwwwwwwwwk.', 'kwwwwwwwwwwwk.', '.kwwwwwwwwwk..', '..kwwwwwwwk...', 'kkkkkkkkkkkkkk', 'kwwkwwkwwkwwwk', 'kwwkwwkwwkwwwk', 'kkkkkkkkkkkkkk'],
+  // a student in a red cap: a power user looks at Keri as a student sees it (ft_Y_20; own art)
+  asStudent: ['....kkkkk....', '...krrrrrk...', '..krrrrrrrk..', '.krrrrrrrrrk.', '.kkkkkkkkkkk.', '.krrrrrrrrrk.', '.kkkkkkkkkkk.', '..kckccckck..', '..kckccckck..', '..kccccccck..', '...kccccck...', '....kkkkk....'],
   // a die showing five: the auto-player's dice draws a player inside the grade (ft_1_57; own art)
   dice: ['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwkwwwwk', 'kwwwkkkwwwk', 'kwwwwkwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwwwwwwk', '.kkkkkkkkk.'],
   // a red square: stop the auto-player (ft_1_57; own art)
@@ -44,6 +46,9 @@ export const NOTE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kcccccccccn', 'kckkkkkkck
 
 /** A small pencil for an 11 pixel button: an own piece's edit button on its card (ft_1_12; own art). */
 export const PENCIL: Bitmap = fromAscii(['.....kk', '....kpk', '...kgk.', '..kgk..', '.kgk...', 'kck....', 'kk.....'], LEGEND);
+
+/** A dumbbell: the piece is a study from a teaching book, an exercise and no song (ft_1_59.AC5; own art). */
+export const DUMBBELL: Bitmap = fromAscii(['.kk.......kk.', 'kssk.....kssk', 'kssk.....kssk', 'ksskkkkkkkssk', 'ksskssssskssk', 'ksskkkkkkkssk', 'kssk.....kssk', 'kssk.....kssk', '.kk.......kk.'], LEGEND);
 
 /** The New piece card's pencil, a size up from `PENCIL` (own art): eraser top right, the lead bottom left. */
 const BIG_PENCIL: Bitmap = fromAscii([

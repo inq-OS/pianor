@@ -3,7 +3,7 @@
  * its frame stands so its feet are on a standing place. Pure: the scene (`src/game/adventure/`) draws what these say.
  */
 import type { ActorDef, ActorState } from './actor';
-import type { StandingPlace } from './scene';
+import type { Exit, StandingPlace } from './scene';
 
 /** The state an actor shows when asked for `state`: `idle` when it has no such state (contract A.4). */
 export function actorStateOf(actor: ActorDef, state: ActorState): ActorState {
@@ -18,6 +18,11 @@ export function actorFrame(actor: ActorDef, state: ActorState, ms: number): numb
   const animation = actor.states[actorStateOf(actor, state)]!;
   const step = Math.floor((Math.max(0, ms) * animation.fps) / 1000);
   return animation.loop ? step % animation.frames : Math.min(step, animation.frames - 1);
+}
+
+/** Whether what stands on `place` is seen through a way on (the hut on the boulder, from the docks): that way is what a press there takes. */
+export function behindWay(place: Pick<StandingPlace, 'x' | 'y'>, ways: readonly Pick<Exit, 'area'>[]): boolean {
+  return ways.some(({ area: a }) => place.x >= a.x && place.x < a.x + a.w && place.y >= a.y && place.y < a.y + a.h);
 }
 
 /** Where an actor's frame goes: its top-left corner in fine pixels, its scale, whether it is mirrored, and its depth (its feet). */

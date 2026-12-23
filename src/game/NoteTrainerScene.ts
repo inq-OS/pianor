@@ -1,10 +1,11 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import type { ExercisePay } from '../core/progression/exercisePay';
+import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
-import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
 import { noteTrainerLayout } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
@@ -12,14 +13,13 @@ import { t } from '../core/text/strings';
 import { noteLabel } from '../core/text/noteName';
 import { trainerChart } from '../core/trainer/noteChart';
 import { playedMark } from '../core/layout/playedMark';
-import { rankBadge } from './ui/pixel/rankArt';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
 import { READING_LADDERS } from './profile/ladders';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
@@ -93,7 +93,7 @@ export class NoteTrainerScene extends PixelScene {
   private lastEarned = 0;
   private leaving = false;
   /** The player level the trainer's XP reached in this round, shown under the hearts (ft_0_17.AC12); null when none. */
-  private levelUp: number | null = null;
+  private levelUp: readonly MarkPart[] | null = null;
   /** The lives as last drawn, lit of total (read by the end-to-end test). */
   private shownHearts: { lit: number; total: number } | null = null;
   /** Each shown note's answer, kept in the player's note record when a round ends or is left (ft_1_51 rule 1). */
@@ -102,6 +102,8 @@ export class NoteTrainerScene extends PixelScene {
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
+  private lost: TrainerRound | null = null;
 
   constructor() {
     super('noteTrainer');
@@ -112,6 +114,7 @@ export class NoteTrainerScene extends PixelScene {
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
     this.events.once('shutdown', () => {
       this.stopListening();
+      this.endLost();
       this.evidence?.keep();
       void this.keepNotes();
       this.keeper.finish();
@@ -155,10 +158,12 @@ export class NoteTrainerScene extends PixelScene {
       this.topCentreTaken = heartRowWidth(total);
     }
 
+    this.drawPot(this.round.drill ? null : noteWorth(this.rangeFor(this.stepIndex)));
+
     // one line under the hearts: the round's result once it is over (AC11), else a new level (AC12): the rank shield with
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
     if (this.round.over) this.label(0, LINE_Y, roundResultLine({ unit: 'notes', right: this.round.found, xp: this.round.xp }), C.white).centerAt(width / 2);
-    else if (this.levelUp !== null) this.markLine(width / 2, LINE_Y, [SPARKLE, { fine: rankBadge(this.levelUp) }, String(this.levelUp), SPARKLE], C.gold);
+    else if (this.levelUp !== null) this.markLine(width / 2, LINE_Y, [SPARKLE, ...this.levelUp, SPARKLE], C.gold);
     else if (this.markTip !== null) this.markTipAt(width / 2, LINE_Y, this.markTip);
     // the XP the last name paid, a number only: it grows with the run of right names (ft_0_17.AC13)
     else if (this.lastEarned > 0) this.label(0, LINE_Y, `+${this.lastEarned}`, C.gold).centerAt(width / 2);
@@ -216,11 +221,12 @@ export class NoteTrainerScene extends PixelScene {
     this.lastEarned = 0;
     this.overAtMs = null;
     this.stopListening();
+    this.endLost();
     this.evidence?.keep();
     this.keeper.session.nextItem();
-    // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
+    // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.streakPay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -253,6 +259,10 @@ export class NoteTrainerScene extends PixelScene {
     if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(drillDue(this.book!, new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('theory.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
     if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
     return items;
+  }
+
+  private notePay(): ExercisePay {
+    return this.exercisePay(() => this.notes.waited(performance.now()));
   }
 
   private hasDrill(): boolean {
@@ -294,7 +304,7 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
       const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
       this.drillStep = drillStepIndex(queue.queue);
-      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.notePay()));
     });
   }
 
@@ -329,7 +339,7 @@ export class NoteTrainerScene extends PixelScene {
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
   private press(midi: number, atMs: number): PressVerdict {
-    const levelBefore = contextOf(this).profiles.progress.level.level;
+    const before = contextOf(this).profiles.progress;
     const result = pressKey(this.round, midi, atMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
@@ -348,23 +358,30 @@ export class NoteTrainerScene extends PixelScene {
       this.keeper.session.right(result.earned, result.firstTry);
       this.lastEarned = result.earned;
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
-      this.showLevel(levelReached(levelBefore, contextOf(this).profiles.progress.level.level));
+      this.showLevel(this.risen(before));
     }
     this.round = result.round;
     // the next note is shown: its answer time runs from now (ft_1_51 rule 1)
     if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    this.lost = this.round.over ? this.round : null;
     if (this.round.over) this.evidence?.keep();
     this.redraw();
     return result.verdict;
   }
 
-  /** A new player level reached with the trainer's XP (ft_0_17.AC12): a real milestone, said under the hearts for the rest of the round. */
-  private showLevel(level: number | null): void {
+  /** A new rank or skill level reached with the trainer's XP (ft_0_17.AC12, ft_1_79): a real milestone, said under the hearts for the rest of the round. */
+  private showLevel(level: readonly MarkPart[] | null): void {
     if (level === null || !this.scene.isActive()) return;
     this.levelUp = level;
     this.redraw();
+  }
+
+  /** The lost round is behind: its last note was missed for good. */
+  private endLost(): void {
+    if (this.lost) tellLost(this.lost);
+    this.lost = null;
   }
 
   private stopListening(): void {

@@ -1,4 +1,4 @@
-// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
+// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
@@ -22,9 +22,13 @@ const hidden = (page: Page) => page.evaluate(() => [...window.__game.registry.ge
 async function openDrawerWith(page: Page, title: string): Promise<number> {
   const drawer = await page.evaluate((t) => (window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { label: string; index: number } | null }).drawerOf(t), title);
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
-  const cabinetPage = () => page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { cabinetPage: number }).cabinetPage);
-  for (let turn = 0; turn < 20 && (await cabinetPage()) < Math.floor(drawer!.index / 24); turn++) {
-    await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', 'Next'));
+  // the drawer may stand on a page before this one: turn back to the first page, then on
+  for (const way of ['Previous', 'Next']) {
+    for (let turn = 0; turn < 20 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
+      const button = await buttonIndex(page, 'pieces', way);
+      if (button < 0) break;
+      await clickButton(page, 'pieces', button);
+    }
   }
   await clickButton(page, 'pieces', await buttonIndex(page, 'pieces', drawer!.label));
   await expect.poll(() => buttonIndex(page, 'pieces', title)).toBeGreaterThanOrEqual(0);
@@ -244,6 +248,8 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     const errors = await openGame(page);
     await saveOwn(page);
     await openPieces(page);
+    // the numbers of a teaching book are whole on their drawers' small plates (ft_1_02c.AC7)
+    expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Be 9-10', 'Cz 6-10']));
     await openDrawerWith(page, TITLE);
     // an ordinary player has no bin: the card's tap only turns the piece on or off
     expect(await buttonIndex(page, 'pieces', 'Delete')).toBe(-1);
@@ -276,4 +282,18 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await expect.poll(() => isOwn(page)).toBe(true);
     expectNoErrors(errors);
   });
+});
+
+test('ft_1_59.AC5 a study of an old teaching book stands in the book with its sign after the tunes, and opens to be played', async ({ page }) => {
+  const errors = await openGame(page);
+  const titles = await allMenuTitles(page);
+  expect(titles.filter((title) => /^(Beyer|Czerny), Op\./.test(title))).toHaveLength(22);
+  expect(titles.indexOf('Beyer, Op. 101 No. 3')).toBeGreaterThan(titles.indexOf('Rowing Home'));
+
+  const index = await showMenuPageWith(page, 'Beyer, Op. 101 No. 3');
+  const signs = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { getAll(key: string, value: string): unknown[] } }).root.getAll('name', 'studySign').length);
+  expect(await signs()).toBeGreaterThan(0);
+  await clickButton(page, 'menu', index);
+  await waitForScene(page, 'practice');
+  expectNoErrors(errors);
 });

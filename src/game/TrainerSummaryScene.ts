@@ -5,7 +5,10 @@ import { contextOf } from './context';
 import { C, PALETTE } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
 import { LINE_HEIGHT } from './ui/pixel/font';
+import { PixelBar, PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene } from './ui/pixel/PixelScene';
+import { symbolBitmap } from './ui/pixel/skillArt';
+import { skillOfItem } from '../core/progression/skillLevels';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { CANCELLED, closeOverlay, settleOverlay } from './scenes';
@@ -45,8 +48,8 @@ export function againstMark(against: Against): string {
 
 /**
  * The end of a trainer session (ft_0_10 reward signals): an overlay over the paused trainer, in symbols and numbers only
- * (d312, d338): the XP earned, the items asked, the share right on the first try, the longest run, and for scales how even
- * the tempo was; each beside the average of the player's latest sessions in this trainer (▲ above it, ▼ below it, = level),
+ * (d312, d338): the XP earned, the skill it went into with its level and bar (ft_1_79), the items asked, the share right on the first try, the longest run, and for scales how even
+ * the tempo was; each but the XP beside the average of the player's latest sessions in this trainer (▲ above it, ▼ below it, = level),
  * once the player has two earlier ones. Any key, a click or the button reads it and leaves the trainer; the overlay only
  * shows, the trainer already kept the session.
  */
@@ -117,7 +120,7 @@ export class TrainerSummaryScene extends PixelScene {
     if (record.even !== undefined) rows.push({ parts: [MARK.tempo, `${record.even}%`], text: `${MARK.tempo}${record.even}%`, ...(against?.even ? { against: against.even } : {}) });
 
     const XP_ROW = 2 * LINE_HEIGHT;
-    const panelHeight = PAD + XP_ROW + ROW + rows.length * ROW + PAD + 14 + PAD;
+    const panelHeight = PAD + XP_ROW + ROW + ROW + rows.length * ROW + PAD + 14 + PAD;
     const x0 = Math.floor((width - PANEL_WIDTH) / 2);
     const y0 = Math.max(2, Math.floor((height - panelHeight) / 2));
     this.root.add(this.add.rectangle(x0, y0, PANEL_WIDTH, panelHeight, PALETTE[C.ink]).setOrigin(0, 0));
@@ -130,13 +133,22 @@ export class TrainerSummaryScene extends PixelScene {
     };
     let y = y0 + PAD;
 
-    // the XP earned, big, beside the average of the earlier sessions
-    const xpText = `+${record.xp} XP`;
+    // the XP earned, big, compared with nothing: an exercise pays less the more of it is known (ft_0_10.AC11)
     this.label(x0 + VALUE_AT, y, `+${record.xp}`, C.gold, { big: true });
     this.label(x0 + VALUE_AT + this.textWidth(`+${record.xp}`) * 2 + 3, y + LINE_HEIGHT + 1, 'XP', C.gold);
-    if (against) lineAt(x0 + AGAINST_AT, y + LINE_HEIGHT - 3, [againstMark(against.xp)], colour(against.xp.trend));
-    this.linesShown.push(xpText + (against ? ` ${againstMark(against.xp)}` : ''));
+    this.linesShown.push(`+${record.xp} XP`);
     y += XP_ROW + 4;
+
+    // the skill it trained, its level and how far the next one is (ft_1_79): this always grows
+    const skill = skillOfItem(record.trainer);
+    const { level, intoLevel, forLevel } = contextOf(this).profiles.progress.skills[skill];
+    const symbol = symbolBitmap(skill, true, 'card');
+    this.root.add(new PixelImage(this, x0 + VALUE_AT, y - 1, symbol));
+    const number = this.label(x0 + VALUE_AT + symbol.width + 3, y, String(level), C.gold);
+    const barX = number.x + number.width + 4;
+    this.root.add(new PixelBar(this, barX, y + 1, x0 + PANEL_WIDTH - PAD - barX, 5, intoLevel / forLevel));
+    this.linesShown.push(`${skill} ${level}`);
+    y += ROW;
 
     // the trainer's picture with the items asked
     lineAt(x0 + VALUE_AT, y, [TRAINER_ICON[record.trainer](), String(record.items)]);

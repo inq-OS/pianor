@@ -35,11 +35,25 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
   docks: {
-    fire: 'the lantern\'s light wanders in strength at dusk and night',
+    fire: 'the fire in the stone fairy\'s pan leaps and its light wanders at dusk and night; by day the pan is cold',
     water: 'strokes, glints, rings and surf are lit live; spray flies off the rocks in a gust',
     wind: 'clouds surge with the gusts; the water and the gulls lean with them',
     birds: 'three gulls fly as a flock by day and in the half light',
-    small: 'moths circle the lantern while it is lit',
+    small: 'moths circle the firepan while it burns',
+  },
+  'docks-hut': {
+    fire: 'the fire in the stone fairy\'s pan burns live at dusk and night, blown by the wind, sparks bursting out of it; its light moves over her, the rock, the straw, the walk and the water; by day the pan is cold',
+    water: 'strokes, glints and the bands round the walk\'s legs and the boat are lit live; in the hut\'s shade the water is still',
+    wind: 'clouds surge with the gusts, and the fire leans and curls in its own wind',
+    birds: 'three gulls fly as a flock by day and in the half light; one sits on the roof',
+    small: 'moths circle the firepan while it burns',
+  },
+  'docks-hut-inside': {
+    fire: 'none: no fire burns in the hut, and the fairy\'s stands out of its sight',
+    water: 'the sea beyond the rail is lit live: strokes and glints come and go on their own',
+    wind: 'clouds surge with the gusts behind the posts; the net and the drying fish hang still',
+    birds: 'three gulls fly as a flock by day and in the half light, behind the posts',
+    small: 'none: the floor is what the place is for, so nothing moves over it',
   },
   crossroads: {
     fire: 'none: no fire or lamp burns in this view; the window\'s light stands still until a look of its own is painted',

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { lineXp } from './playXp';
-import { addTrainerSession, addTrainerXp, addTugRecord, payStreak, throughBuffer, deriveProgress, emptyProfile, payLine, payTrainerRun, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
+import type { ExerciseAnswer } from './exercisePay';
+import { addTrainerSession, addTrainerXp, addTugRecord, payExercise, throughBuffer, deriveProgress, emptyProfile, payLine, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
 const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
@@ -10,7 +11,7 @@ const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
 // Covers ft_0_17.AC3: the note-name trainer's XP is saved to the profile, counts towards the level, and is never taken away.
 describe('trainer XP (ft_0_17.AC3)', () => {
   it('adds the XP to the total and the level', () => {
-    const outcome = addTrainerXp(profile(), 30, config);
+    const outcome = addTrainerXp(profile(), 'reading', 30, config);
     expect(outcome.before.totalXp).toBe(0);
     expect(outcome.after.totalXp).toBe(30);
     expect(deriveProgress(outcome.profile, config).totalXp).toBe(30);
@@ -18,22 +19,22 @@ describe('trainer XP (ft_0_17.AC3)', () => {
 
   it('adds up over several right names and never lowers the total', () => {
     let current = profile();
-    for (let i = 0; i < 5; i++) current = addTrainerXp(current, 10, config).profile;
+    for (let i = 0; i < 5; i++) current = addTrainerXp(current, 'reading', 10, config).profile;
     expect(deriveProgress(current, config).totalXp).toBe(50);
-    expect(addTrainerXp(current, 0, config).after.totalXp).toBe(50);
+    expect(addTrainerXp(current, 'reading', 0, config).after.totalXp).toBe(50);
   });
 
   it('ft_0_17.AC12: reports the new player level when the XP reaches it, else none', () => {
     const toLevel2 = config.levels[1]!;
-    const below = addTrainerXp(profile(), toLevel2 - 1, config);
+    const below = addTrainerXp(profile(), 'reading', toLevel2 - 1, config);
     expect(below.levelUp).toBeNull();
-    const reached = addTrainerXp(below.profile, 1, config);
+    const reached = addTrainerXp(below.profile, 'reading', 1, config);
     expect(reached.levelUp).toBe(2);
-    expect(addTrainerXp(reached.profile, 1, config).levelUp).toBeNull();
+    expect(addTrainerXp(reached.profile, 'reading', 1, config).levelUp).toBeNull();
   });
 
   it('ignores negative amounts: XP is never taken away', () => {
-    const outcome = addTrainerXp(profile(), -5, config);
+    const outcome = addTrainerXp(profile(), 'reading', -5, config);
     expect(outcome.after.totalXp).toBe(0);
     expect(outcome.paid).toBe(0);
   });
@@ -41,11 +42,11 @@ describe('trainer XP (ft_0_17.AC3)', () => {
 
 describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', () => {
   it('ft_0_10.AC8 a fraction waits in the buffer and whole XP moves to the player', () => {
-    const a = addTrainerXp(profile(), 10.6, config);
+    const a = addTrainerXp(profile(), 'reading', 10.6, config);
     expect(a.paid).toBe(10);
     expect(a.after.totalXp).toBe(10);
     expect(a.profile.xpCarry).toBeCloseTo(0.6);
-    const b = addTrainerXp(a.profile, 0.5, config);
+    const b = addTrainerXp(a.profile, 'reading', 0.5, config);
     expect(b.paid).toBe(1);
     expect(b.after.totalXp).toBe(11);
     expect(b.profile.xpCarry).toBeCloseTo(0.1);
@@ -55,7 +56,7 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
     let p = profile();
     const paid: number[] = [];
     for (let i = 0; i < 4; i++) {
-      const out = addTrainerXp(p, 0.25, config);
+      const out = addTrainerXp(p, 'reading', 0.25, config);
       paid.push(out.paid);
       p = out.profile;
     }
@@ -70,9 +71,9 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
   });
 
   it('ft_0_10.AC8 the buffer is saved with the profile and an old save without it reads as empty', () => {
-    const out = addTrainerXp(profile(), 0.75, config);
+    const out = addTrainerXp(profile(), 'reading', 0.75, config);
     expect(profileSchema.parse(out.profile).xpCarry).toBeCloseTo(0.75);
-    expect(addTrainerXp(profile(), 0.25, config).profile.xpCarry).toBeCloseTo(0.25);
+    expect(addTrainerXp(profile(), 'reading', 0.25, config).profile.xpCarry).toBeCloseTo(0.25);
   });
 });
 
@@ -81,14 +82,14 @@ describe('a finished lesson line is paid once by its line and how new or due its
   const leaps = { notes: [60, 67, 64, 72, 55, 65, 59, 71], ms: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000], misses: 0 };
   const steps = { notes: [60, 62, 64, 62], ms: [0, 1000, 2000, 3000], misses: 0 };
 
-  it('ft_0_10.AC10 records the item and adds the line\'s XP; a line read again and again the same day pays less each time', () => {
-    const first = payLine(profile(), 'lesson:x:leaps', leaps, DAY, config);
+  it('ft_0_10.AC10 records the item and adds the line\'s XP; a question asked again and again the same day pays less each time', () => {
+    const first = payLine(profile(), 'recall:leaps', leaps, DAY, config);
     expect(first.xp).toBe(Math.floor(lineXp(leaps)));
-    expect(first.profile.trainerItems?.['lesson:x:leaps']).toEqual({ n: 1, day: DAY, today: 1 });
+    expect(first.profile.trainerItems?.['recall:leaps']).toEqual({ n: 1, day: DAY, today: 1 });
     let p = first.profile;
     const paid: number[] = [first.xp];
     for (let i = 0; i < 5; i++) {
-      const out = payLine(p, 'lesson:x:leaps', leaps, DAY, config);
+      const out = payLine(p, 'recall:leaps', leaps, DAY, config);
       paid.push(out.xp);
       p = out.profile;
     }
@@ -96,34 +97,21 @@ describe('a finished lesson line is paid once by its line and how new or due its
     expect(deriveProgress(p, config).totalXp).toBe(paid.reduce((a, b) => a + b, 0));
   });
 
+  it('ft_0_10.AC17 a line of a lesson or of the test pays once: read again on any day, only what it is better by', () => {
+    for (const key of ['lesson:x:leaps', 'test:x:0']) {
+      let p = payLine(profile(), key, { ...leaps, misses: 1 }, DAY, config).profile;
+      p = payLine(p, key, leaps, DAY, config).profile;
+      const once = deriveProgress(p, config).totalXp;
+      expect(once).toBe(Math.floor(lineXp(leaps)));
+      for (const day of [DAY, '1998-10-28', '1999-03-01']) p = payLine(p, key, { ...leaps, misses: day === DAY ? 2 : 0 }, day, config).profile;
+      expect(deriveProgress(p, config).totalXp).toBe(once);
+    }
+  });
+
   it('ft_0_10.AC10 thirty reads of an easy line pay little, never per note', () => {
     let p = profile();
     for (let i = 0; i < 30; i++) p = payLine(p, 'lesson:x:steps', steps, DAY, config).profile;
     expect(deriveProgress(p, config).totalXp).toBeLessThan(15); // one XP a note paid 120
-  });
-});
-
-describe('a scale or triad round is paid once, by how new or due its shape is (ft_1_29.AC9)', () => {
-  const DAY = '1998-10-27';
-
-  it('records the shape and adds its XP: three full runs while it is new, then less', () => {
-    let p = profile();
-    const paid: number[] = [];
-    for (let i = 0; i < 4; i++) {
-      const out = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10.4 }, DAY, config);
-      paid.push(out.xp);
-      p = out.profile;
-    }
-    expect(paid).toEqual([10, 10, 11, 2]);
-    expect(p.trainerItems?.['shape:0:major:scale:RH']).toMatchObject({ n: 4, day: DAY, today: 4 });
-    expect(deriveProgress(p, config).totalXp).toBe(33);
-    expect(p.xpCarry).toBeCloseTo(0.8);
-  });
-
-  it('two clean C major scales no longer reach level 2 (the level needs 100 XP)', () => {
-    let p = profile();
-    for (let i = 0; i < 2; i++) p = payTrainerRun(p, { key: 'shape:0:major:scale:RH', base: 10 }, DAY, config).profile;
-    expect(deriveProgress(p, config).level.level).toBe(1);
   });
 });
 
@@ -138,41 +126,47 @@ describe('finished trainer sessions are kept on the profile (no save version bum
     expect(p.trainerSessions![0]!.xp).toBe(3);
   });
 
+  it('a trainer\'s newest sessions stay however much another is used, so a plan that counted them still does', () => {
+    let p = profile();
+    for (let i = 0; i < 3; i++) p = addTrainerSession(p, { ...record, trainer: 'ear' });
+    for (let i = 0; i < TRAINER_SESSIONS_KEPT * 2; i++) p = addTrainerSession(p, record);
+    expect(p.trainerSessions).toHaveLength(TRAINER_SESSIONS_KEPT);
+    expect(p.trainerSessions!.filter((s) => s.trainer === 'ear')).toHaveLength(3);
+  });
+
   it('a profile without sessions is valid, and one with them survives the profile schema', () => {
     expect(profileSchema.safeParse(profile()).success).toBe(true);
     expect(profileSchema.safeParse(addTrainerSession(profile(), record)).success).toBe(true);
   });
 });
 
-describe('a streak answer is paid by how new or due its item is, so the easiest step is no farm (ft_0_10.AC11)', () => {
+describe('an exercise is paid for doing better than before, through the buffer (ft_0_10.AC11)', () => {
   const DAY = '1998-10-27';
+  const RIGHT: ExerciseAnswer = { how: 'right', full: 10 };
+  const play = (answers: number, keys: number, from = profile()) => {
+    let p = from;
+    for (let i = 0; i < answers; i++) p = payExercise(p, `note:${48 + (i % keys)}`, RIGHT, Math.min(1, (i + 1) / 10), DAY, config).profile;
+    return p;
+  };
+  const xpOf = (p: ReturnType<typeof profile>) => deriveProgress(p, config).totalXp;
 
-  it('ft_0_10.AC11 five keys answered at the top of the streak all day pay a bounded sum, a tenth of the unguarded pay', () => {
+  it('ft_0_10.AC11 five keys answered all day pay fifty XP in all, however long, and nothing the days after', () => {
+    const p = play(500, 5);
+    expect(xpOf(p)).toBe(50); // unguarded: 5000
+    expect(payExercise(p, 'note:48', RIGHT, 1, '1998-10-28', config).paid).toBe(0);
+  });
+
+  it('ft_0_10.AC11 more keys hold more, so the next step pays again', () => {
+    expect(xpOf(play(500, 25))).toBe(250);
+    expect(xpOf(play(500, 7, play(500, 5)))).toBe(70);
+  });
+
+  it('ft_0_10.AC11 the item is saved with what it has paid, fractions wait in the buffer, and the save stays valid', () => {
     let p = profile();
-    let paid = 0;
-    for (let i = 0; i < 500; i++) {
-      const out = payStreak(p, 10, `note:${[60, 62, 64, 65, 67][i % 5]}`, DAY, config);
-      paid += out.paid;
-      p = out.profile;
-    }
-    expect(deriveProgress(p, config).totalXp).toBe(paid);
-    expect(paid).toBeLessThan(500); // unguarded: 5000
-  });
-
-  it('ft_0_10.AC11 a wider step pays more for the same answers, since each key comes back less often', () => {
-    const day = (keys: number) => {
-      let p = profile();
-      for (let i = 0; i < 200; i++) p = payStreak(p, 10, `note:${48 + (i % keys)}`, DAY, config).profile;
-      return deriveProgress(p, config).totalXp;
-    };
-    expect(day(25)).toBeGreaterThan(2 * day(5));
-  });
-
-  it('ft_0_10.AC11 the item is recorded and a new day pays in full again; nothing below 0', () => {
-    const first = payStreak(profile(), 3, 'ear:60', DAY, config);
-    expect(first.paid).toBe(3);
-    expect(first.profile.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1 });
-    expect(payStreak(first.profile, -4, 'ear:60', DAY, config).paid).toBe(0);
+    for (const midi of [60, 62, 64, 65]) p = payExercise(p, `ear:${midi}`, { ...RIGHT, how: 'missed' }, 0.025, DAY, config).profile;
+    expect(xpOf(p)).toBe(1);
+    expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 0.25 });
+    expect(profileSchema.parse(p)).toEqual(p);
   });
 });
 

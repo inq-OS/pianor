@@ -1,0 +1,15 @@
+X:116
+T:London Bridge
+M:4/4
+L:1/8
+Q:1/4=76
+K:C
+% The tune over broken chords: the left hand rolls in even eighths and changes chord twice.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!!4!G3 A G2 F2 | E2 F2 G4 | !p!!1!D2 E2 F4 | E2 F2 G4 |
+!f!G3 A G2 F2 | E2 F2 G4 | !1!D4 G4 | !2!E2 !1!C6 |]
+V:LH
+!5!C,!1!G,!3!E,G, C,G,E,G, | C,G,E,G, C,G,E,G, | !4!D,!1!G,!2!F,G, D,G,F,G, | !5!C,G,!3!E,G, C,G,E,G, |
+C,G,E,G, C,G,E,G, | C,G,E,G, C,G,E,G, | !4!D,G,!2!F,G, D,G,F,G, | !5!C,G,!3!E,G, C,4 |]

@@ -1,6 +1,7 @@
 // Covers ft_1_02c.AC7.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { pagerBoxes } from './cardGrid';
 import { DRAWER_SIZE, cabinetLayout, libraryDrawers, openDrawerLayout } from './libraryDrawers';
 
 const piece = (title: string) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title });
@@ -44,6 +45,11 @@ describe('libraryDrawers (ft_1_02c.AC7)', () => {
     expect(contents(same).map((d) => d.length)).toEqual([5, 2]);
   });
 
+  it('ft_1_59.AC5 splits the numbers of one teaching book by number, in the order they count', () => {
+    const book = Array.from({ length: 10 }, (_, i) => `Beyer, Op. 101 No. ${i + 1}`);
+    expect(labels([...book, 'Beyer, Op. 101 No. 1 (part 2)', 'Beyer, Op. 101 No. 2 (part 2)', 'Bells'])).toEqual(['Bel', 'Be 1-3', 'Be 4-8', 'Be 9-10']);
+  });
+
   it('is empty for no pieces', () => {
     expect(libraryDrawers([])).toEqual([]);
   });
@@ -77,6 +83,16 @@ describe('cabinetLayout and openDrawerLayout (ft_1_02c.AC7)', () => {
         if (a.y === b.y) expect(b.x).toBeGreaterThan(a.x + a.w);
       }
       expect(fronts[0]!.h).toBeGreaterThanOrEqual(18);
+    }
+  });
+
+  it('ends above the pager when the drawers take more pages, its fronts still big enough to press', () => {
+    for (const [w, h] of [[320, 157], [320, 180], [300, 140]] as const) {
+      const { cabinet, fronts } = cabinetLayout(w, h, 40, true);
+      expect(cabinet.y + cabinet.h).toBeLessThan(pagerBoxes(w, h).previous.y);
+      for (const f of fronts) expect(inside(cabinet, f)).toBe(true);
+      expect(fronts[0]!.h).toBeGreaterThanOrEqual(18);
+      expect(fronts.length).toBeGreaterThanOrEqual(18);
     }
   });
 

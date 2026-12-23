@@ -1,7 +1,8 @@
+import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { openScenes, reachableExits } from '../../core/world/openScenes';
-import { fullAccess } from '../fullAccess';
+import { castSceneOf, openScenes, reachableExits, wholePlaces } from '../../core/world/openScenes';
+import { seesAllOfKeri } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
 import { loadWorld, type World } from '../../core/world/world';
@@ -16,11 +17,13 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'crossroads' | 'plaza';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'crossroads' | 'plaza';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
   docks: { scene: 'docks', label: () => t('map.scene.docks') },
+  'docks-hut': { scene: 'docks-hut', label: () => t('map.scene.docks-hut') },
+  'docks-hut-inside': { scene: 'docks-hut-inside', label: () => t('map.scene.docks-hut-inside') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
 };
@@ -34,14 +37,30 @@ export interface VisitData {
   wanderer?: { id: string; piece: string; since: string };
 }
 
+/** The scene of Keri whose characters stand in scene `id` (`castSceneOf`). */
+export function castSceneHere(id: string): string {
+  return castSceneOf(KERI.scenes ?? [], id);
+}
+
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */
 export function shownExits<E extends { to: string }>(from: Phaser.Scene, exits: readonly E[]): E[] {
-  return reachableExits(exits, KERI.scenes ?? [], fullAccess(from));
+  return reachableExits(exits, KERI.scenes ?? [], seesAllOfKeri(from));
+}
+
+/** The scenes of Keri `who` may be met in, open or not, in the world model's order (d376). */
+export function scenesFor(who: Roamer): string[] {
+  return wholePlaces(KERI.scenes ?? []).map((s) => s.id).filter((id) => mayStandIn(who, id));
+}
+
+/** The open scenes that have a screen, as places a character is drawn to (d376); a part of a place (the docks' hut) is met through it. */
+export function openHaunts(from: Phaser.Scene): Haunt[] {
+  const open = new Set(visitable(from));
+  return wholePlaces(KERI.scenes ?? []).filter((s) => open.has(s.id));
 }
 
 /** The open scenes (every one built and not closed, d113) that have a screen, in the world model's order. */
 export function visitable(from: Phaser.Scene): string[] {
-  const open = openScenes(KERI.scenes ?? [], fullAccess(from));
+  const open = openScenes(KERI.scenes ?? [], seesAllOfKeri(from));
   return open.filter((id) => SCENE_SCREENS[id] !== undefined);
 }
 

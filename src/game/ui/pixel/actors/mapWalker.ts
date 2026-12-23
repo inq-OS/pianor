@@ -1,3 +1,8 @@
+import type { SkyPhase } from '../../../../core/sky/skyPhase';
+import { KERI_HOURS, lit } from '../keri/keriPalette';
+import type { RgbaArt } from '../PixelObjects';
+import { lookFromFeatures } from './features';
+import { FIGURE_GRID } from './figure';
 import type { Look, Ramp } from './figureModel';
 
 /**
@@ -52,5 +57,20 @@ export function walkerFrames(k: Look, view: WalkerView): WalkerFrame[] {
       rgba.set([(colour >> 16) & 255, (colour >> 8) & 255, colour & 255, 255], ((HIGH - rows.length + y) * WIDE + x) * 4);
     }));
     return { w: WIDE, h: HIGH, rgba };
+  });
+}
+
+/** A person's two steps on the map in a view (ft_1_24.AC5), on the fine grid and under the hour's light. */
+export function mapWalkerFrames(features: Readonly<Record<string, string>>, hour: SkyPhase, view: WalkerView = 'side'): readonly RgbaArt[] {
+  return walkerFrames(lookFromFeatures(features), view).map((f) => {
+    const g = FIGURE_GRID, width = f.w * g, height = f.h * g, rgba = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
+        const from = (Math.floor(y / g) * f.w + Math.floor(x / g)) * 4;
+        if (!f.rgba[from + 3]) continue;
+        const shown = lit((f.rgba[from]! << 16) | (f.rgba[from + 1]! << 8) | f.rgba[from + 2]!, KERI_HOURS[hour]);
+        rgba.set([(shown >> 16) & 255, (shown >> 8) & 255, shown & 255, 255], (y * width + x) * 4);
+      }
+    return { width, height, rgba };
   });
 }

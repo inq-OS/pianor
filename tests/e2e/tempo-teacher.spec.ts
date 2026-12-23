@@ -33,19 +33,22 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await toTeacher(page);
   await press(page, 'teacher', 'Learn help');
   await waitForScene(page, 'teacherLearnHelp');
-  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'Pulse: help click', 'Performance: counts from']));
-  // every line of the page has its note
-  const words = (await sceneTexts(page, 'teacherLearnHelp')).join(' ');
-  for (const note of ['notes around it', 'uneven runs', 'student chooses']) expect(words.replace(/\s+/g, ' ')).toContain(note);
+  await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'New piece: hear it once', 'Notes: loop a missed note']));
+  // every line of a page has its note
+  const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
+  for (const note of ['played whole', 'notes around it']) expect(await book()).toContain(note);
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Pulse: help click', 'Performance: counts from', 'uneven runs', 'student chooses']) await expect.poll(book).toContain(note);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
   // the book's and the oak spirit's on the next
   await press(page, 'teacherLearnHelp', 'Next');
-  const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
   // the stand's exercises
   await press(page, 'teacherLearnHelp', 'Next');
   for (const note of ['Exercises on the stand', 'Transpose', 'in another key']) await expect.poll(book).toContain(note);
-  // the Tempo layer's aids on the page after it
+  // the laps of marked bars (core_03 rule 11), then the Tempo layer's aids
+  await press(page, 'teacherLearnHelp', 'Next');
+  await expect.poll(book).toContain('Marked bars');
   await press(page, 'teacherLearnHelp', 'Next');
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Tempo aids', 'Click in passes', 'Final pass without click']));
   await press(page, 'teacherLearnHelp', 'No', 2);
@@ -69,7 +72,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   const errors = await openGame(page);
   await toTeacher(page);
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { player: string }).player);
-  await press(page, 'teacher', 'Add');
+  await press(page, 'teacher', 'Add a piece');
   await waitForScene(page, 'teacherPiece');
   const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
   await clickButton(page, 'teacherPiece', first);
@@ -87,9 +90,8 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   await page.evaluate(async ({ id, p }) => {
     const { profiles } = window.__game.registry.get('context');
     const progress = await profiles.learnProgressFor(id, p);
-    const base = await profiles.loadOk(id);
-    await profiles.options.repository.save({ ...base, learning: { ...base.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } });
-    if (profiles.active.id === id) profiles.active = { ...profiles.active, learning: { ...profiles.active.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } };
+    const spots = [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }];
+    await profiles.keeper.changeOther(id, (base: { learning?: object }) => ({ ...base, learning: { ...base.learning, [p]: { ...progress, spots } } }));
     window.__game.scene.stop('teacher');
     window.__game.scene.start('teacherPiece', { player: id, piece: p });
   }, { id: player, p: piece });

@@ -17,8 +17,12 @@ const xml = (measures: string[], title = 'Wish Song') =>
     .map((m, i) => `<measure number="${i + 1}">${i === 0 ? '<attributes><divisions>3</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>' : ''}${m}</measure>`)
     .join('')}</part></score-partwise>`;
 const note = (step: string, octave: number, dur: number, extra = '') => `<note>${extra}<pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${dur}</duration></note>`;
+const NEAR = ['G', 'A'].map((last) => `${note('C', 4, 3)}${note('E', 4, 3)}${note('D', 4, 3)}${note(last, 4, 3)}`);
 const SCORES: Record<string, string> = {
   'chords.musicxml': xml([`${note('C', 4, 6)}${note('E', 4, 6, '<chord/>')}${note('D', 4, 6)}`, note('C', 4, 12)]),
+  // bar 3 is bar 2 but for its last note; the same after a pick-up, so bars 1 and 2 there
+  'near.musicxml': xml([note('G', 4, 12), ...NEAR, note('C', 4, 12)]),
+  'near-pickup.musicxml': xml([note('G', 4, 3), ...NEAR, note('C', 4, 12)]),
   // a triplet of mixed lengths, which the game does not write
   'triplet.musicxml': xml([`${note('C', 4, 2)}${note('D', 4, 1)}${note('E', 4, 1)}${note('F', 4, 2)}${note('G', 4, 6)}`, note('C', 4, 12)]),
 };
@@ -90,6 +94,28 @@ describe('a score imported as a game piece (ft_Y_04.AC12)', () => {
     const chords = run({ file: 'chords.musicxml', out: 'content/pieces', license: 'CC0-1.0', source: 'synthetic' });
     expect(chords.ok).toBe(false);
     expect(chords.text).toContain('it fits no level of the curriculum');
+  });
+});
+
+describe('what piece:import points at (ft_Y_04.AC70)', () => {
+  it('ft_Y_04.AC70 names the bars to compare with the score first, and says nothing where there are none', () => {
+    const r = run({ file: 'near.musicxml' });
+    expect(r.ok).toBe(true);
+    expect(r.text).toContain('Look at these bars in the score first');
+    expect(r.text).toContain('bar 2 (right hand): G4, where bar 3, otherwise the same, has A4');
+    expect(run({ file: 'chords.musicxml' }).text).not.toContain('Look at these bars');
+  });
+
+  it('ft_Y_04.AC70 keeps the numbers of the score when only some bars are taken, also after a pick-up', () => {
+    expect(run({ file: 'near.musicxml', bars: '2-4' }).text).toContain('bar 2 (right hand): G4, where bar 3,');
+    expect(run({ file: 'near-pickup.musicxml' }).text).toContain('bar 1 (right hand): G4, where bar 2,');
+    expect(run({ file: 'near-pickup.musicxml', bars: '2-4' }).text).toContain('bar 1 (right hand): G4, where bar 2,');
+  });
+
+  it("ft_Y_04.AC70 says nothing of a beginner arrangement, whose notes are not the score's", () => {
+    const r = run({ file: 'near.musicxml', beginner: true, chords: 'C | C | C | C' });
+    expect(r.ok).toBe(true);
+    expect(r.text).not.toContain('Look at these bars');
   });
 });
 

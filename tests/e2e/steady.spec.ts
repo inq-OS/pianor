@@ -3,7 +3,7 @@
 import { type Page } from '@playwright/test';
 import { PACE_COLOURS } from '../../src/core/layout/beatLane';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'steady';
 const SHOTS = process.env.SHOT_DIR;
@@ -68,6 +68,13 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(over).toMatchObject({ off: 0, pace: 120, ended: { row: 1 }, marks: ['roundMark:tick'] });
     expect(new Set(over.sides)).toEqual(new Set(['even']));
     expect(await kept(page)).toMatchObject({ cleared: [], row: 1, rounds: 1 });
+    // the step holds 20 XP and has paid the first two (ft_0_10.AC15, AC17)
+    expect(await sceneTexts(page, SCENE)).toContain('2/20 XP');
+    // and the round is in the practice record, whose days pay the rest
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, { days: Record<string, [number, number]> }> }> } };
+      return Object.values((await profiles.practiceRecordOf()).items['steady:beats']?.days ?? {});
+    })).toEqual([[1, 0]]);
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
     await shot(page, '3-even');
     expectNoErrors(errors);
@@ -120,9 +127,11 @@ test.describe('A steady beat (ft_1_77)', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 2; v.redraw(); });
       // a note with no room for it is left out: all four stand, on the 1920x1080 screen where a line is shortest
       const ends = lang === 'en' ? ['another key.', 'finds its end.', 'minor, or back.', 'it evenly.'] : ['helistikus.', 'leiab lõpu.', 'või tagasi.', 'ühtlaselt.'];
+      // the stand's page, wherever the pages before it leave it
+      const next = lang === 'en' ? 'Next' : 'Järgmine';
+      while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(ends[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
       for (const end of ends) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       await shot(page, `teacher-${lang}`);
       expectNoErrors(errors);

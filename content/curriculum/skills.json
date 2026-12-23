@@ -6,7 +6,7 @@
       { "measure": "share", "sources": ["trainer", "lesson", "recall"], "areas": ["B"], "full": 200 },
       { "measure": "share", "sources": ["piece"], "areas": ["B"], "full": 200 }
     ] },
-    { "id": "rhythm", "opens": "piano", "feeds": [
+    { "id": "rhythm", "opens": "steady", "feeds": [
       { "measure": "share", "sources": ["piece"], "areas": ["C"], "full": 200 }
     ] },
     { "id": "technique", "opens": "shapes", "feeds": [

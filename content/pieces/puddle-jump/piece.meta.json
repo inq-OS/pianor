@@ -36,6 +36,7 @@
     "loud-and-soft"
   ],
   "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "contentVersion": 2,
   "license": "CC0-1.0",
   "generator": {
     "kind": "ai",

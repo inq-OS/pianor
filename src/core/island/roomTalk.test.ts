@@ -38,18 +38,43 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
   it('ft_1_27.AC3 a piece the teacher passed is no longer reminded of, and her boat no longer comes for its deadline', () => {
     const world: WorldState = { ...empty, teacherVisits: [{ day: '1998-11-19', piece: 'a', result: 'passed' }] };
     expect(roomTalk(input({ world })).kiur).toEqual([]);
-    expect(roomTalk(input({ world, day: '1998-11-25' }))).toEqual({ kiur: [], checkup: null, next: null });
+    expect(roomTalk(input({ world, day: '1998-11-25' }))).toEqual({ kiur: [], checkup: null, tellsOf: null, next: null });
     // a test day with every piece passed: nothing to check, so no boat lands
     const asked: Curriculum = { ...curriculum, calendar: [{ day: '1998-11-22', kind: 'test' }] };
-    expect(roomTalk(input({ world, curriculum: asked, day: '1998-11-22', remindedToday: true }))).toEqual({ kiur: [], checkup: null, next: null });
+    expect(roomTalk(input({ world, curriculum: asked, day: '1998-11-22', remindedToday: true }))).toEqual({ kiur: [], checkup: null, tellsOf: null, next: null });
   });
 
-  it("ft_1_25.AC5 in the room Kiur gives the teacher's boat as a heads-up; the characters' heads-ups wait for presence in the scenes", () => {
+  it("ft_1_25.AC5 in the room Kiur gives the teacher's boat as a heads-up", () => {
     // the fixture's default day is five days before the deadline: the boat is on the map (boatDays 7)
     expect(roomTalk(input({ remindedToday: true })).kiur).toEqual([{ line: 'kiur.headsUp.teacher.boat', params: {} }]);
     expect(roomTalk(input({ remindedToday: true, day: '1998-11-25' })).kiur).toEqual([{ line: 'kiur.headsUp.teacher.landed', params: {} }]);
     expect(roomTalk(input({ remindedToday: true, day: '1998-11-01' })).kiur).toEqual([]);
     expect(roomTalk(input({ occasion: 'open', remindedToday: true, day: '1998-11-25' })).kiur).toEqual([]);
+  });
+
+  it('ft_1_25.AC5 Kiur tells who stands where, one on each return to the room, and nobody twice at the same place', () => {
+    // the visits before this one told of the first characters
+    const told = [{}, { fisherman: 'knoll' }, { fisherman: 'knoll', puuvaim: 'knoll' }];
+    const says = (visit: number, over: Partial<RoomTalkInput> = {}) => roomTalk(input({ day: '1998-11-01', remindedToday: true, here: { fisherman: 'knoll', puuvaim: 'knoll' }, toldHere: told[visit - 1] ?? {}, visit, ...over })).kiur.map((l) => l.line);
+    expect(says(0, { occasion: 'open' })).toEqual([]);
+    expect([1, 2, 3].map((visit) => says(visit))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], []]);
+    // a boat still coming waits its turn; the teacher at the piano and her helper's note go first
+    expect([1, 2, 3].map((visit) => says(visit, { day: '1998-11-20' }))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], ['kiur.headsUp.teacher.boat']]);
+    expect(says(1, { day: '1998-11-25' })).toEqual(['kiur.headsUp.teacher.landed']);
+    expect(says(1, { helper: { piece: 'a', scene: 'plaza' } })).toEqual(['kiur.headsUp.helper.plaza']);
+  });
+
+  it('ft_1_25.AC8 a character that moved on since Kiur told of it is told of again, where it stands now', () => {
+    const talk = (here: Record<string, string>, toldHere: Record<string, string>) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 5, here, toldHere }));
+    const told = { fisherman: 'knoll', puuvaim: 'knoll' };
+    expect(talk({ fisherman: 'knoll', puuvaim: 'knoll' }, told).tellsOf).toBeNull();
+    const moved = talk({ fisherman: 'crossroads', puuvaim: 'knoll' }, told);
+    expect(moved.tellsOf).toEqual({ id: 'fisherman', scene: 'crossroads' });
+    expect(moved.kiur).toHaveLength(1);
+    // one not told of today goes before one that moved on
+    expect(talk({ fisherman: 'crossroads', puuvaim: 'knoll' }, { fisherman: 'knoll' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
+    // while the teacher is at the piano he tells of nobody, and nobody counts as told
+    expect(roomTalk(input({ day: '1998-11-25', visit: 1, here: told })).tellsOf).toBeNull();
   });
 
   it('ft_1_27.AC2 on the deadline day the teacher is in the room and asks for the piece; not before, and not once she checked it', () => {
@@ -64,12 +89,12 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
   it('ft_1_26.AC9 before her test time she is not here yet and her boat is still coming; after her check-up it is gone', () => {
     const timed: Curriculum = { ...curriculum, testTime: '17:00' };
     const before = roomTalk(input({ day: '1998-11-25', minutes: 600, curriculum: timed, remindedToday: true }));
-    expect(before).toEqual({ kiur: [{ line: 'kiur.headsUp.teacher.boat', params: {} }], checkup: null, next: 1020 });
+    expect(before).toEqual({ kiur: [{ line: 'kiur.headsUp.teacher.boat', params: {} }], checkup: null, tellsOf: null, next: 1020 });
     const at = roomTalk(input({ day: '1998-11-25', minutes: 1020, curriculum: timed, remindedToday: true }));
     expect(at.checkup?.piece).toBe('a');
     expect(at.kiur).toEqual([{ line: 'kiur.headsUp.teacher.landed', params: {} }]);
     const checked: WorldState = { ...empty, teacherVisits: [{ day: '1998-11-25', piece: 'a', result: 'notYet' }] };
-    expect(roomTalk(input({ day: '1998-11-25', minutes: 1100, curriculum: timed, world: checked, remindedToday: true }))).toEqual({ kiur: [], checkup: null, next: null });
+    expect(roomTalk(input({ day: '1998-11-25', minutes: 1100, curriculum: timed, world: checked, remindedToday: true }))).toEqual({ kiur: [], checkup: null, tellsOf: null, next: null });
   });
 
   it('ft_1_27.AC3 a reminder said counts as reminded today; a heads-up does not', () => {

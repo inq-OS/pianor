@@ -64,7 +64,7 @@ const fileText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 const world: WorldState = {
   flags: ['met-puuvaim'], items: ['golden-leaf'],
-  met: { puuvaim: { firstDay: '1998-11-17', lastDay: '1998-11-18', taught: ['puuvaim-1'], taughtOn: { 'puuvaim-1': '1998-11-17' }, tugs: { won: 1, lost: 2, bestLevel: 1 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } },
+  met: { puuvaim: { firstDay: '1998-11-17', lastDay: '1998-11-18', toldAt: '1998-11-18T15:00:00.000Z', taught: ['puuvaim-1'], taughtOn: { 'puuvaim-1': '1998-11-17' }, tugs: { won: 1, lost: 2, bestLevel: 1 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } },
   teacherVisits: [{ day: '1998-11-18', piece: 'little-steps', result: 'notYet' }],
 };
 const knowledge: Knowledge = keepMedal(addEvidence(emptyKnowledge(), [
@@ -153,6 +153,14 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     const [first, ...rest] = profileV2Rounds.rounds;
     const read = profileDocument().parse(JSON.stringify({ ...profileV2Rounds, rounds: [{ ...first, of: -1 }, ...rest] }), dropped);
     expect([read.rounds?.map((r) => r.kind), read.attempts.length, dropped.map((d) => d.where)]).toEqual([['ear', 'a-quest-that-is-gone'], profileV2Rounds.attempts.length, ['rounds.0']]);
+  });
+
+  it('core_26.AC5 the suggestions shown are an optional list of the profile version 2 (d069.3): a broken one costs only itself', () => {
+    expect(profileDocument().parse(JSON.stringify(profileV2)).suggested).toBeUndefined();
+    const dropped: DroppedEntry[] = [];
+    const suggested = [{ day: '1998-11-18', piece: 'a-piece-that-is-gone', step: 8, taken: true }, { day: 'soon', piece: 'x', step: 1 }];
+    const read = profileDocument().parse(JSON.stringify({ ...profileV2, suggested }), dropped);
+    expect([read.suggested, read.attempts.length, dropped.map((d) => d.where)]).toEqual([[suggested[0]], profileV2.attempts.length, ['suggested.1']]);
   });
 
   it('core_14.AC6 a filled knowledge document goes round, a missing one is empty, and a wrong one is refused with a reason', () => {

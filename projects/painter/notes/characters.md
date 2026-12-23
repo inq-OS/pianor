@@ -51,7 +51,7 @@ One person, one `Look`: every view takes the same features, ramps, grid and hour
 
 ## Still to do
 
-- TODO(R3): put the new views in the scenes and the map walker on the map (ft_1_24); nothing in the game shows them yet.
+- TODO(R3): put the views away, toward and seated in the scenes (ft_1_24); no scene shows them yet.
 - `ActorDef.template` in the core contract (the 10x dev, d142).
 - From the student's art review 1, for when figures stand in scenes for real: the red ramp's light tone is salmon and reads as a pink stripe on a red sweater; a bonfire or lamp beside a figure should warm it at dusk and night; the template lights from the upper front, so at dusk a figure can be lit from the side away from the sun.
 - More held things as characters need them (a rake, a fishing net, an accordion), each when its character is built.

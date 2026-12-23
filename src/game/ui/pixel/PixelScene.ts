@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -17,11 +17,14 @@ import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
 import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
-import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
+import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
+import type { ProgressSummary } from '../../../core/progression/profile';
+import { risenMarks } from './risenMarks';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
+import { MARK } from '../../../core/text/marks';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
@@ -66,6 +69,11 @@ import { startScene } from '../../scenes';
 export const QUESTION_FILL = 0xe3ecf7;
 const WRONG_FILL = 0xf4c7c3;
 
+/** Between two parts of a line of marks. */
+const MARK_GAP = 2;
+/** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
+export type MarkPart = string | Bitmap | { fine: Bitmap };
+
 /** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
 export interface AnswerSlot {
   layer: Phaser.GameObjects.Container;
@@ -98,6 +106,8 @@ export interface ToolbarItem {
   width?: number;
   /** Lit, like a tab that is chosen. */
   active?: boolean;
+  /** A press of it is offered now (the slower tempo after missed laps): framed as the main action is, and not lit, for nothing is switched on. */
+  offered?: boolean;
   /** A band slot on a purple ground: the item a click on the staff writes with (`setArmed`). */
   armed?: boolean;
   /** Always the picture only, 22 wide, with the label as its name (a hint switch); otherwise only when the bar is full. */
@@ -130,6 +140,8 @@ export interface ToolbarItem {
   shortcut?: string;
   /** The screen's main action (Play again, Done): it stands at the right end of the strip, in the same place on every screen (ft_1_20, d282). */
   main?: boolean;
+  /** Stands in the strip with a little room on both sides, so it is not pressed for its neighbour (the teacher's hat, ft_1_26.AC13). */
+  apart?: boolean;
   /** A worn option (note names, fingers): picked in the bubble it switches and leaves the bubble open, and while on it stands lit beside More. */
   worn?: boolean;
   /** A bubble option's preview (d286): drawn while the pointer rests on it, taken away when it leaves or the bubble closes. */
@@ -192,6 +204,8 @@ const AUTO_BESIDE = 6;
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
 /** A book page's turned-up corner (the pager, ft_1_12 rule 1) takes a press this many cells on a side, its corner on the page's. */
 const FOLD = { size: 17 } as const;
+/** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
+const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
 
@@ -386,6 +400,12 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoSign = false;
   /** A screen that waits for keys the auto-player may play (ft_1_57): a power user gets the hand at the top's centre. */
   protected autoPlayHere = false;
+  /** A screen of Keri a power user may look at as a student (ft_Y_20.AC8): turns it over with `turn` and shows itself again; null elsewhere. */
+  protected onAsStudent: ((turn: () => void) => void) | null = null;
+  /** Whether something open on the screen holds that press back for now. */
+  protected asStudentWaits(): boolean {
+    return false;
+  }
   /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
   protected topCentreTaken = 0;
   /** The auto-player's grade picker is open under its hand. */
@@ -401,7 +421,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** True while a painted picture this screen shows is still loading (d143); end-to-end tests wait until it is false. */
   loading = false;
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
-  private visit = 0;
+  protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
   private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
@@ -538,19 +558,23 @@ export abstract class PixelScene extends Phaser.Scene {
    * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
    * Returns the line's left edge and width in art pixels.
    */
-  protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
-    const GAP = 2;
-    const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
-    const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
+  protected markLine(cx: number, y: number, parts: readonly MarkPart[], color: number = C.white): { x: number; width: number } {
+    const width = this.markWidth(parts);
     let x = Math.floor(cx - width / 2);
     const left = x;
     for (const part of parts) {
       if (typeof part === 'string') this.label(x, y, part, color);
       else if ('fine' in part) this.fineImage(x * ART_DETAIL, Math.round((y + CAP_HEIGHT / 2) * ART_DETAIL - part.fine.height / 2), part.fine);
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
-      x += widthOf(part) + GAP;
+      x += this.markWidth([part]) + MARK_GAP;
     }
     return { x: left, width };
+  }
+
+  /** How wide `markLine` draws `parts`. */
+  protected markWidth(parts: readonly MarkPart[]): number {
+    const widthOf = (part: MarkPart) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
+    return parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? MARK_GAP : 0), 0);
   }
 
   /** Draw the scene into `this.root` for the current `this.px`. Called again after every resize. */
@@ -764,12 +788,13 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The teacher's pages (d145): a plain cream ground over the whole main area, two columns to write in, and what is
-   * written from here on in ink. No book: the art is for the children's screens. Returns the columns.
+   * written from here on in ink. No book: the art is for the children's screens. Returns the columns. `across`: the screen also
+   * writes lines over both columns (a third page of `bookShown`).
    */
-  protected register(): RegisterLayout {
+  protected register({ across = false }: { across?: boolean } = {}): RegisterLayout {
     const layout = registerLayout(this.px.width, this.mainRows);
     const { book, left, right, top, bottom } = layout;
-    this.bookShown = { book, pages: [{ x: left.x, y: top, w: left.w, h: bottom - top }, { x: right.x, y: top, w: right.w, h: bottom - top }] };
+    this.bookShown = { book, pages: [{ x: left.x, y: top, w: left.w, h: bottom - top }, { x: right.x, y: top, w: right.w, h: bottom - top }, ...(across ? [{ x: left.x, y: top, w: right.x + right.w - left.x, h: bottom - top }] : [])] };
     // a plain ground of the application layer (d145, d338): no book, no cloth, the whole main area for the teacher's work
     const ground = createBitmap(this.px.width, this.mainRows);
     ground.pixels.fill(C.cream);
@@ -1681,16 +1706,33 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.linePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */
-  protected streakPay(): XpPay {
+  /** How an exercise pays an answer (`ProfileService.exercisePay`), each save followed by the lost-save sign; `answerMs` tells how long it took. */
+  protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
-    return profiles.streakPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a scale or triad round pays when it ends (`ProfileService.runPay`), each save followed by the lost-save sign. */
-  protected runPay(): RunPay {
-    const { profiles } = contextOf(this);
-    return profiles.runPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  /** What rose since `before`, all in one line: a new rank, then each skill (`risenMarks`); null when nothing did. */
+  protected risen(before: ProgressSummary): readonly MarkPart[] | null {
+    const risen = risenMarks(before, contextOf(this).profiles.progress);
+    return risen.length === 0 ? null : risen.flatMap((marks, i) => (i === 0 ? marks : [' ', ...marks]));
+  }
+
+  /** The step's pot as drawn, for tests; null while a screen shows none. */
+  protected potShown: ExercisePot | null = null;
+
+  /**
+   * What an exercise's step has paid of the XP it holds (ft_0_10.AC15), at the top left: the numbers, a tick once all of it
+   * is the student's, and under them a gold bar that fills and never empties. So they see why the pay gets less, and that another
+   * step still holds more. No worth (a drill, which draws from many steps): nothing drawn. TODO(painter) in ft_0_10.
+   */
+  protected drawPot(worth: ExerciseWorth | null, y: number = POT.y): void {
+    this.potShown = worth && contextOf(this).profiles.exercisePot(worth);
+    if (!this.potShown) return;
+    const { paid, full } = this.potShown;
+    const left = this.titleX(POT.x);
+    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
   }
 
   /** The strip's rows on this screen (none without a strip). */
@@ -1720,9 +1762,22 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The door and the gear over the top corners (rule 3), and the backpack. Each is the toolbar's own boxed button on its wooden
-   * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
+   * A power user's look at Keri as a student sees it (ft_Y_20.AC8): a student's face left of the hand's place, lit while on,
+   * greyed and shut while the screen has something open (`asStudentWaits`). The screen says what follows a press (`onAsStudent`).
    */
+  private drawAsStudent(layer: Phaser.GameObjects.Container, corner: Rect): void {
+    if (this.onAsStudent === null || !fullAccess(this)) return;
+    const { powerUsers, profiles } = contextOf(this), id = profiles.profile.id, on = powerUsers.asStudent(id);
+    const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w * 1.5) - BACKPACK_GAP };
+    const label = t(on ? 'keri.seeAll' : 'keri.asStudent');
+    const face = this.buttonOn(layer, {
+      ...rectCentre(r), label, tooltip: label, icon: ICONS.asStudent, iconOnly: true,
+      onClick: () => { if (!this.asStudentWaits()) this.onAsStudent?.(() => powerUsers.setAsStudent(id, !on)); },
+    });
+    face.setActive(on);
+    this.animators.push(() => face.setAlpha(this.asStudentWaits() ? STATUS_UNLIT : 1));
+  }
+
   /**
    * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size. Pressed, the panel
    * drops under it: grades 1 to 5 and the dice, a minus and plus for each tunable number (rule 7), the drawn player's seed,
@@ -1798,6 +1853,10 @@ export abstract class PixelScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * The door and the gear over the top corners (rule 3), and the backpack. Each is the toolbar's own boxed button on its wooden
+   * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
+   */
   private drawCorners(): void {
     const corners = frameCorners(this.px.width);
     // over the staff too: a screen whose staff fills the main area (practice, the piece maker) would hide them
@@ -1809,6 +1868,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     this.drawAutoPlay(layer, corners.settings);
+    this.drawAsStudent(layer, corners.settings);
     let left = corners.settings.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
@@ -1838,6 +1898,11 @@ export abstract class PixelScene extends Phaser.Scene {
     this.toolbarButtons = { ...this.toolbarButtons, back, settings };
   }
 
+  /** Whether the strip may draw nine narrower cells (`PIN_DENSE`) in place of eight. */
+  protected get stripMayNarrow(): boolean {
+    return false;
+  }
+
   /**
    * The strip along the foot (ft_1_20, d282), `top` rows below the main area's top: the pinned actions left to right, More
    * (when the screen has a bubble) after them, the worn options that are on as small lit pictures after More, and the main
@@ -1864,7 +1929,14 @@ export abstract class PixelScene extends Phaser.Scene {
     const plan = (withMore: boolean) => {
       const list = withMore ? [...actions.filter((a) => !a.main), moreItem, ...actions.filter((a) => a.main)] : actions;
       const main = list.findIndex((a) => a.main);
-      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), width, ...(main >= 0 ? { main } : {}) }) };
+      const apart = list.findIndex((a) => a.apart);
+      const at = { width, ...(main >= 0 ? { main } : {}), ...(apart >= 0 ? { apart } : {}) };
+      // one action more than the strip's cells: a screen that asks for it gets narrower ones, so none is pushed into the bubble
+      if (this.stripMayNarrow && list.length === PIN_DENSE.columns) {
+        const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
+        return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
+      }
+      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), ...at }) };
     };
     let { list, flow } = plan(bubble);
     if (!bubble && flow.toBubble.length > 0) {
@@ -2534,7 +2606,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const menu = item.menu;
     const button: PixelButton = this.button({
       ...at, label, labelWidth: room, look, ...(item.icon ? { icon: item.fineIcon && look === 'bandCell' ? signOnly(item.icon, STRIP_SIGN, STRIP_SIGN) : item.icon, iconOnly: !valued, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}), ...(tooltip ? { tooltip } : {}),
-      ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}),
+      ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}), ...(item.offered ? { offered: true } : {}),
       // a band item's menu opens above it, toward the staff, where the pointer goes next
       onClick: menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
     });
