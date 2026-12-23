@@ -74,6 +74,26 @@ describe('conflicts settled item by item', () => {
     expect(merge([one], ['5. **Left hand first.**', one], [one, '5. **A slower click.**'])).toBeNull();
   });
 
+  it('keeps two new sections apart, each whole, though they share lines', () => {
+    const section = (id: string, rule: string): string[] => ['', `## ${id}`, '', rule, '', 'Check: untestable: a rule of the work'];
+    const [boats, names] = [section('d901', '**Boats are blue.**'), section('d902', '**Reports name the tester.**')];
+    expect(merge([], boats, names)).toEqual([...boats, ...names]);
+    expect(merge(['Last.'], ['Last.', ...boats], ['Last.', ...names])).toEqual(['Last.', ...boats, ...names]);
+    // a new item goes before the other side's new section, not under it
+    expect(merge([one], [one, ...boats], [one, three])).toEqual([one, three, ...boats]);
+    const table = (row: string): string[] => ['| A | B |', '|---|---|', row];
+    expect(merge([], table('| boat | blue |'), table('| door | red |'))).toBeNull();
+    // the same line in two sections at different places is not one item
+    expect(merge([one], [...boats, one], [one, ...names])).toBeNull();
+  });
+
+  it('stays a conflict when rules were numbered again or an item was moved, since a number then names another rule', () => {
+    const [a, b, c] = ['The left hand waits for the right.', 'A slower click helps nobody here.', 'Every bar pays as a line read does.'];
+    expect(merge([`1. ${a}`, `2. ${b}`, `3. ${c}`], [`1. ${a}`, `2. ${c}`], [`1. ${a}`, `2. ${b}`])).toBeNull();
+    expect(merge([`1. ${a}`, `2. ${b}`], [`1. ${a}`, `2. ${c}`, `3. ${b}`], [`1. ${a}`, `2. ${b} Truly.`])).toBeNull();
+    expect(merge([one, two], [two, one], [two])).toBeNull();
+  });
+
   it('stays a conflict when a line was added under an item the other side deleted, or inside code', () => {
     expect(merge([one], [one, '  - its size is settled by eye.'], [])).toBeNull();
     expect(merge(['```'], ['```', 'a'], ['```', 'b'])).toBeNull();

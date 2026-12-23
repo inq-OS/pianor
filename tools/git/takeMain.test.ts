@@ -17,7 +17,7 @@ describe('taking main into a branch', () => {
   });
 
   it('merges main up to a squash of the branch\'s own work, records the squash with our files, then goes on, oldest first', () => {
-    expect(plan(main, (n) => n === 12, 'origin/main')).toEqual([
+    expect(plan(main, (_, n) => n === 12, 'origin/main')).toEqual([
       { merge: 'c3^', keepOurs: false },
       { merge: 'c3', keepOurs: true },
       { merge: 'origin/main', keepOurs: false },

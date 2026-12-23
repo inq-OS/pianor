@@ -51,6 +51,8 @@ export function mergeGenerated(base: string, ours: string, theirs: string, merge
     const r = merge(b, o, t);
     return r.conflicts ? null : r.text;
   };
-  const result = first.conflicts ? settleConflicts(first.text, clean) : first;
+  // A conflict with no marks in the text is a merge git could not make at all: it stays one, or a side would be lost.
+  const marked = /^<<<<<<< /m.test(first.text);
+  const result = first.conflicts && marked ? settleConflicts(first.text, clean) : first;
   return { text: refillBlocks(result.text, ours), conflicts: result.conflicts };
 }

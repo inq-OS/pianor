@@ -103,30 +103,62 @@ function mergeLine(base: string, ours: string, theirs: string, merge: CleanMerge
 const shared = (ours: string[], theirs: string[]): string[] =>
   pairs(ours, theirs).filter((p) => ours[p.base] === theirs[p.side]).map((p) => ours[p.base] as string);
 
+const isHeading = (line: string): boolean => /^#+ /.test(line);
+
 /**
- * The new items of both sides in one place, ours first, one that both wrote alike
- * once; null when they gave one name to two items or wrote one item in two ways.
+ * New lines of both sides in one place where one side at least wrote a new section: each side stays whole, a section after
+ * the other side's loose items. Null when a side has loose items before its section too, or both use one heading or id.
+ */
+function mergeSections(ours: string[], theirs: string[]): string[] | null {
+  const [a, b] = [ours, theirs].map((lines) => ({ lines, section: lines.some(isHeading), opens: isHeading(lines.find((l) => l.trim() !== '') ?? '') }));
+  if (!a || !b || (a.section && !a.opens) || (b.section && !b.opens)) return null;
+  const names = (lines: string[]): string[] => lines.filter((l) => isHeading(l) || /\.AC\d+$/.test(itemId(l) ?? '')).map((l) => itemId(l) ?? l);
+  if (names(ours).some((n) => names(theirs).includes(n))) return null;
+  return a.section && !b.section ? [...theirs, ...ours] : [...ours, ...theirs];
+}
+
+/**
+ * The new items of both sides in one place, ours first, one that both wrote alike once; null when they gave one name to two
+ * items, wrote one item in two ways, or each made a table.
  */
 function mergeAdded(ours: string[], theirs: string[], merge: CleanMerge): string[] | null {
   const text = (lines: string[]): string[] => lines.filter((l) => l.trim() !== '');
   const [a, b] = [text(ours), text(theirs)];
   if (a.length === 0) return theirs;
-  if (b.length === 0) return ours;
+  if (b.length === 0 || ours.join('\n') === theirs.join('\n')) return ours;
+  if ([...a, ...b].some(isHeading)) return mergeSections(ours, theirs);
+  if ([a, b].every((lines) => lines.some((l) => /^\|[\s:|-]+$/.test(l)))) return null;
   const both = shared(ours, theirs);
-  if (both.some((l) => l.startsWith('#'))) return null; // two sections under one heading, as when two decisions took one number
   if (text(both).length > 0) return mergeItems(both, ours, theirs, merge);
   for (const x of a) for (const y of b) if (sameItem(x, y) > 0) return null;
   return [...ours, ...theirs];
 }
 
-/** An item both sides added at different places is kept once, where ours has it; false when the two are one item in two ways. */
+/**
+ * Whether a side moved an item of the base or gave its text another number: one line of the base is gone from its place,
+ * and nearly the same words stand in a line that is not that item's new version. The other side's change can then not be
+ * laid on it by place or number.
+ */
+function moved(base: string[], side: { now: (string | null)[]; added: string[][] }): boolean {
+  const body = (line: string): string => line.replace(/^\s*\d+\. /, '');
+  const kept = (i: number): boolean => side.now[i] !== null && likeness(body(base[i] as string), body(side.now[i] as string)) >= 0.5;
+  const gone = base.filter((line, i) => words(line).length > 0 && !kept(i));
+  const fresh = [...side.added.flat(), ...side.now.filter((line, i): line is string => line !== null && !kept(i))];
+  return gone.some((x) => fresh.some((y) => likeness(body(x), body(y)) >= 0.8));
+}
+
+/**
+ * An item both sides added at different places is kept once, where ours has it; false when the two are one item in two ways,
+ * or when a side wrote a new section, whose lines are its own.
+ */
 function onceOnly(ours: string[][], theirs: string[][]): boolean {
+  const sections = [...ours, ...theirs].flat().some(isHeading);
   for (const [i, lines] of ours.entries()) {
     for (const x of lines) {
       if (x.trim() === '') continue;
       for (const [j, others] of theirs.entries()) {
         if (i === j) continue;
-        if (others.some((y) => x !== y && sameItem(x, y) > 0)) return false;
+        if (others.some((y) => (x !== y || sections) && sameItem(x, y) > 0)) return false;
         theirs[j] = others.filter((y) => y !== x);
       }
     }
@@ -138,7 +170,7 @@ function onceOnly(ours: string[][], theirs: string[][]): boolean {
 export function mergeItems(base: string[], ours: string[], theirs: string[], merge: CleanMerge): string[] | null {
   if ([...base, ...ours, ...theirs].some((l) => /^\s*(```|~~~)/.test(l))) return null; // code is not a list of items
   const [a, b] = [changes(base, ours), changes(base, theirs)];
-  if (!onceOnly(a.added, b.added)) return null;
+  if (moved(base, a) || moved(base, b) || !onceOnly(a.added, b.added)) return null;
   const out: string[] = [];
   for (let i = 0; i <= base.length; i++) {
     const [x, y] = [a.added[i] as string[], b.added[i] as string[]];

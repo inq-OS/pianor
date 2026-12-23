@@ -226,6 +226,9 @@ describe('the update of open pull requests after a merge to main', () => {
       git('checkout', '-q', 'main');
       git('merge', '-q', '--squash', 'first');
       git('commit', '-qm', 'The first part (#7)');
+      writeFileSync(join(work, 'more.ts'), 'more\n');
+      git('add', 'more.ts');
+      git('commit', '-qm', 'More of it (#7)');
       commit(page('text of main', 'row of main', ['- TODO: a red door', '- TODO: a green boat']));
       git('push', '-q', 'origin', 'main', ...Object.keys(bodies), 'stack', 'first:refs/pull/7/head');
       git('fetch', '-q', 'origin');
@@ -242,6 +245,7 @@ describe('the update of open pull requests after a merge to main', () => {
       expect(git('show', 'origin/table:PAGE.md')).toContain('text of main');
       expect(git('show', 'origin/items:PAGE.md')).toContain('3\n\n- TODO: a green boat\n\n4');
       expect(git('show', 'origin/stack:code.ts')).toBe('one and two');
+      expect(git('show', 'origin/stack:more.ts')).toBe('more');
       for (const name of ['items', 'stack']) expect(git('merge-base', `origin/${name}`, 'origin/main')).toBe(git('rev-parse', 'origin/main'));
     } finally {
       rmSync(dir, { recursive: true, force: true });
