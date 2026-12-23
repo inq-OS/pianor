@@ -8,13 +8,12 @@ import { noteLabel } from '../core/text/noteName';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { ItemTally } from '../core/trainer/practiceRecord';
-import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { roundResultLine } from '../core/trainer/trainerResult';
 import { TRAINER_TOUCHES, TouchRound, type TouchChoice } from '../core/trainer/touchTrainer';
-import { rankBadge } from './ui/pixel/rankArt';
 import { startScene } from './scenes';
 import { contextOf } from './context';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { watchKeyBash } from './practice/bashDoor';
@@ -49,7 +48,7 @@ export class TouchTrainerScene extends PixelScene {
   private staff: StaffView | null = null;
   /** The wrong key on the staff beside the awaited note (d312), until the next right key. */
   private playedWrong: { midi: number; reason: WrongReason } | null = null;
-  private level: number | null = null;
+  private level: readonly MarkPart[] | null = null;
   private readonly asked = new ItemTally();
   private overAtMs: number | null = null;
   private roundCount = 0;
@@ -106,7 +105,7 @@ export class TouchTrainerScene extends PixelScene {
     this.drawPot(this.round.worth);
     // after the round, one objective line: the notes played with the asked touch, of the line's, and the XP
     if (this.overAtMs !== null) this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
-    if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+    if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, this.level, C.gold);
 
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
@@ -174,15 +173,15 @@ export class TouchTrainerScene extends PixelScene {
     this.redraw();
   }
 
-  /** Pay the round once, ended or left; returns the player level reached, null when none. */
-  private settle(): number | null {
+  /** Pay the round once, ended or left; returns the rank or skill level reached, null when none. */
+  private settle(): readonly MarkPart[] | null {
     if (!this.round || this.round.settled) return null;
     const { profiles } = contextOf(this);
-    const before = profiles.progress.level.level;
+    const before = profiles.progress;
     this.round.settle();
     // the line played or left goes into the practice record, whose days the pay reads (ft_0_10.AC11)
     void contextOf(this).profiles.keepAnswers(this.asked.take(), false);
-    return levelReached(before, profiles.progress.level.level);
+    return this.risen(before);
   }
 
   private againIfOver(): void {

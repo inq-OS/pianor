@@ -27,7 +27,7 @@ AX-0: everything here exists to make the student read and play more, in a better
 | [ft_1_44](../features/ft_1_44-marks-on-keys-and-staff.md) | Marks on the keyboard and the staff: finger slots, the fade by step, tie lines, strokes, hidden sounds; add, replace or fade from step to step | 2 |
 | [ft_1_45](../features/ft_1_45-the-students-road.md) | The student's road: the plan drawn as nodes and links on a chart on the room's wall, later on the island | 2 |
 | [ft_1_46](../features/ft_1_46-kiur-asks-on-the-shoulder.md) | Kiur asks on the shoulder: due recall cards answered on the keys, a miss brings the short form | 2 |
-| [ft_1_47](../features/ft_1_47-skill-chart.md) | The skill chart: a radar of the skill axes on the player's card and the teacher's screen | 2 |
+| [ft_1_47](../features/ft_1_47-skill-chart.md) | The skill chart: a radar of the skill axes on the teacher's screen | 2 |
 | [ft_Y_22](../features/ft_Y_22-style-and-artist-courses.md) | Style and artist courses: a plan whose lessons follow a style or a musician through time, with listening, motifs and what never changed | 3 |
 
 Stage 1 is the pure core and the documents (no screen depends on a guess); stage 2 the screens; stage 3 the content that rides on all of it. Sharing a plan or a lesson as a file is [ft_Y_07](../features/ft_Y_07-content-packs-and-sync.md)'s.
