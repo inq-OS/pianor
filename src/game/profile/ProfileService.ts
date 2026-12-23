@@ -160,7 +160,8 @@ export class ProfileService {
     const wanted = fresh ? null : await options.repository.getActiveId();
     const refused = wanted !== null && options.lock !== undefined && !(await options.lock.claim(wanted));
     const active = fresh ? options.repository.newProfile('') : await options.repository.loadActiveOrCreate();
-    const service = new ProfileService(options, active, await options.repository.listProfiles(), await options.repository.damagedProfiles());
+    const { players, damaged } = await options.repository.listPlayers();
+    const service = new ProfileService(options, active, players, damaged);
     service.standIn = fresh;
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
     // window has it, this one shows it but writes nothing until that one lets it go

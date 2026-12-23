@@ -486,6 +486,58 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect([...told].sort()).toEqual(['calendar.1', 'ladderLevels.shapes', 'learning.', 'learning.b', 'medals.x', 'met.x', 'record.items.NOTE 61', 'record.items.note:62', 'sight.passages.1', 'tests.a']);
   });
 
+  it('a save writes the practice log only when it changed, and again after a write that failed', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const written: string[] = [];
+    let full = false;
+    const set = store.set.bind(store);
+    store.set = (at, value) => {
+      if (full) return Promise.reject(new Error('full'));
+      written.push(at.split('/').at(-1)!);
+      return set(at, value);
+    };
+    const taken = () => written.splice(0);
+    await repository.save({ ...p, trainerXp: 1 });
+    expect(taken()).toEqual(['profile']);
+    const practised = { ...p, practice: { bars: [bar(0, 100)] } };
+    full = true;
+    await expect(repository.save(practised)).rejects.toThrow('full');
+    full = false;
+    await repository.save(practised);
+    await repository.save({ ...practised, trainerXp: 2 });
+    expect(taken()).toEqual(['practiceLog', 'profile', 'profile']);
+    const opened = await setup(store).repository.load(p.id);
+    expect(opened).toEqual({ ok: true, profile: { ...practised, trainerXp: 2 } });
+    // a player read from the store: its log is there already, unless an entry had to be left out
+    const loaded = await repository.load(p.id);
+    if (loaded.ok) await repository.save({ ...loaded.profile, trainerXp: 3 });
+    expect(taken()).toEqual(['profile']);
+    await set(key(p.id, 'practiceLog'), (await store.get(key(p.id, 'practiceLog')))!.replace('"notes":4', '"notes":0.5'));
+    const mended = await repository.load(p.id);
+    if (mended.ok) await repository.save(mended.profile);
+    expect(taken().slice(-2)).toEqual(['practiceLog', 'profile']);
+  });
+
+  it('listing the players reads no practice log', async () => {
+    const { store, repository } = setup();
+    for (const name of ['Mia', 'Sam']) await repository.createProfile(name);
+    const read: string[] = [];
+    const get = store.get.bind(store);
+    store.get = (at) => {
+      read.push(at.split('/').at(-1)!);
+      return get(at);
+    };
+    expect((await repository.listProfiles()).map((p) => p.name)).toEqual(['Mia', 'Sam']);
+    expect(read).toEqual(['profile', 'profile']);
+  });
+
+  it('an entry read from a document needs no second check when it is written back', () => {
+    const known = new WeakSet<object>();
+    const log = practiceLogDocument.parse(JSON.stringify({ schemaVersion: 1, bars: [bar(0, 100), bar(1, 100)] }), undefined, known);
+    expect(log.bars.map((b) => known.has(b))).toEqual([true, true]);
+  });
+
   it('a damaged profile document is reported and copied aside; the player is listed as damaged, by the name the text still holds', async () => {
     const { store, repository } = setup();
     const p = await repository.createProfile('Mia');
@@ -495,7 +547,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(loaded).toMatchObject({ ok: false, reason: 'corrupt', errors: [expect.stringContaining('profile')] });
     expect(await store.get((loaded as { backupKey: string }).backupKey)).toBe(broken);
     expect(await repository.listProfiles()).toEqual([]);
-    expect(await repository.damagedProfiles()).toEqual([{ id: p.id, name: 'Mia' }]);
+    expect((await repository.listPlayers()).damaged).toEqual([{ id: p.id, name: 'Mia' }]);
   });
 
   it('a damaged profile with no readable name is listed as damaged under no name; a readable player is never in that list', async () => {
@@ -503,7 +555,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     const p = await repository.createProfile('Mia');
     const q = await repository.createProfile('Sam');
     await store.set(key(p.id, 'profile'), 'xx{');
-    expect(await repository.damagedProfiles()).toEqual([{ id: p.id, name: '' }]);
+    expect((await repository.listPlayers()).damaged).toEqual([{ id: p.id, name: '' }]);
     expect((await repository.listProfiles()).map((s) => s.id)).toEqual([q.id]);
   });
 
