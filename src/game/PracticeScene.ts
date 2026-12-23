@@ -1058,7 +1058,7 @@ export class PracticeScene extends PixelScene {
       // a section that wraps on keeps its click: Wait mode's runs on as it is, Tempo mode's starts again on the lap's first
       // beat, which is on its grid, the click of the lap before running on until then; a lap that starts with a pick-up
       // keeps beat 1 on the bar after it (core_09.AC23)
-      if (play.mode === 'tempo') context.audio.metronome.start({ ...this.lapClick(wrap.atMs), takeOver: true });
+      if (play.mode === 'tempo') context.audio.metronome.start({ ...this.lapClick(wrap.atMs), takeOverAtMs: wrap.atMs });
       else context.audio.metronome.setBpm(clickPlan(this.chart, this.percent, this.clickOffset).bpm); // the ramp may have stepped
       this.metronomeOn = true;
     }

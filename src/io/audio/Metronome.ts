@@ -78,8 +78,8 @@ export class Metronome implements MetronomeSound {
   /** The meter's stretches (core_09.AC78): from click `beat` on, bars of `beatsPerBar` clicks of `beatQuarters`, the first numbered `bar`. */
   private segments: { beat: number; bar: number; beatsPerBar: number; beatQuarters: number }[] = [];
   private interval: unknown = null;
-  /** The click that takes over from this one at its start (`takeOver`). */
-  private follower: (Parameters<MetronomeSound['start']>[0] & { startAtMs: number }) | null = null;
+  /** The click that takes over from this one (`takeOverAtMs`). */
+  private follower: (Parameters<MetronomeSound['start']>[0] & { takeOverAtMs: number }) | null = null;
   /** The latest beat handed to the sound since the click was started from silence. */
   private placedToMs = Number.NEGATIVE_INFINITY;
   private pending = new Set<unknown>();
@@ -93,8 +93,8 @@ export class Metronome implements MetronomeSound {
   }
 
   start(options: Parameters<MetronomeSound['start']>[0]): void {
-    if (options.takeOver && this.running && options.startAtMs !== undefined) {
-      this.follower = { ...options, startAtMs: options.startAtMs };
+    if (options.takeOverAtMs !== undefined && this.running) {
+      this.follower = { ...options, takeOverAtMs: options.takeOverAtMs };
       this.pump();
       return;
     }
@@ -123,10 +123,10 @@ export class Metronome implements MetronomeSound {
     this.beatsLeft = options.beats === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.beats));
   }
 
-  /** The click that takes over takes its place once this one's next beat is at its start or past it. */
+  /** The click that takes over takes its place once this one's next beat is at that moment or past it. */
   private handOver(): void {
     const next = this.follower;
-    if (!next || this.nextBeatMs < next.startAtMs - SAME_BEAT_MS) return;
+    if (!next || this.nextBeatMs < next.takeOverAtMs - SAME_BEAT_MS) return;
     this.follower = null;
     this.setPlan(next);
   }

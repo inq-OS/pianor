@@ -53,7 +53,7 @@ describe('Metronome', () => {
       metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1000 });
       run(stillFromMs);
       ctx.currentTime = toldMs / 1000;
-      metronome.start({ bpm, beatsPerBar: 4, startAtMs: 3000, takeOver: true });
+      metronome.start({ bpm, beatsPerBar: 4, startAtMs: 3000, takeOverAtMs: 3000 });
       run(4200 - stillFromMs);
       return { times: ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000)), beats, metronome };
     }
@@ -73,11 +73,21 @@ describe('Metronome', () => {
       expect(lap(2950, 60).times).toEqual([1000, 1500, 2000, 2500, 3000, 4000]);
     });
 
+    it('a lap that starts off the beat with a pick-up has no click of the lap before in it', () => {
+      const { ctx, metronome, run } = setup();
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1000 });
+      run(1600);
+      // the lap starts at 3000 with half a beat of pick-up: its own first click is at 3250
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 3250, takeOverAtMs: 3000 });
+      run(2200);
+      expect(ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000))).toEqual([1000, 1500, 2000, 2500, 3250, 3750]);
+    });
+
     it('stops whole, the click to come too', () => {
       const { ctx, metronome, run } = setup();
       metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1000 });
       run(1600);
-      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 3000, takeOver: true });
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 3000, takeOverAtMs: 3000 });
       metronome.stop();
       run(4000);
       expect(ctx.oscillators).toHaveLength(2);
