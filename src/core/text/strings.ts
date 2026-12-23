@@ -665,6 +665,8 @@ export const strings = {
   'teacher.learnHelp.note.conceptExchange': 'The oak spirit makes up two of its questions at the player\'s level. Off: phrase book only.',
   'teacher.learnHelp.line.transpose': 'Transpose',
   'teacher.learnHelp.note.transpose': 'A known tune is played in another key. Off: not among the exercises.',
+  'teacher.learnHelp.line.ending': 'Endings',
+  'teacher.learnHelp.note.ending': 'A known tune stops, and the player finds its end. Off: not among the exercises.',
   'teacher.learnHelp.line.counts': 'Performance: counts from',
   'teacher.learnHelp.counts.student': 'Student',
   'teacher.learnHelp.note.counts': 'The lowest medal that counts a Performance. Student: the student chooses.',
@@ -2517,6 +2519,9 @@ export const strings = {
   'transpose.stepTip': 'Step',
   'transpose.listen': 'Listen to the tune as it is written',
   'transpose.moved': 'Listen to the moved tune again',
+  'room.ending': 'Endings: bring the tune home',
+  'ending.listen': 'Listen to the tune up to where it stops',
+  'ending.whole': 'Listen to the tune with your ending',
   'mend.listen': 'Listen again: play the missing notes',
 } as const;
 
