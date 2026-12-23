@@ -2,7 +2,7 @@
 // The Mend quest from the piece map: four bars sound whole with notes missing on the staff, the student plays them back and then plays the bar.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, roundsKept, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 const SCENE = 'mend';
 const PIECE = process.env.MEND_PIECE ?? 'twinkle-twinkle';
@@ -101,7 +101,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
     // found at the second key: the round is played and paid, and does not count
     expect((await snap(page)).ended).toMatchObject({ row: 0, won: false });
     expect((await kept(page)).mend).toMatchObject({ cleared: [], row: 0, rounds: 1, last: round.gap });
-    expect(await sceneTexts(page, SCENE)).toContain('1/7');
+    expect(await sceneTexts(page, SCENE)).toContain('1/10');
     // any key brings the next round, on another gap
     await page.waitForTimeout(1600);
     await playWithVirtualPiano(page, [60]);
@@ -122,11 +122,16 @@ test.describe('Notes fell off (ft_1_68)', () => {
     expect((await snap(page)).marks).toEqual(['gap:0']);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'pieceMap');
+    // core_24.AC6: the round played, the one left half way, and none of the one only looked at
+    expect(await roundsKept(page)).toEqual([
+      { kind: 'mend', step: 'far', of: 1, right: 0, wrong: 2, counted: false, plays: 2 },
+      { kind: 'mend', step: 'far', of: 1, right: 1, wrong: 0, counted: false, plays: 1, left: true },
+    ]);
     expectNoErrors(errors);
   });
 
   test('ft_1_68.AC8 ft_1_68.AC9 a whole bar put back with one slip counts, and the third round in a row clears the last step: its note gold on the map and on the card', async ({ page }) => {
-    const errors = await openQuest(page, { cleared: ['far', 'near', 'follow', 'heard', 'order', 'two', 'halves'], row: 2, rounds: 12 });
+    const errors = await openQuest(page, { cleared: ['far', 'near', 'follow', 'flagged', 'heard', 'order', 'key', 'two', 'halves', 'sign'], row: 2, rounds: 12 });
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
     const round = await snap(page);
     expect(round).toMatchObject({ step: 'bar', fallen: 0 });

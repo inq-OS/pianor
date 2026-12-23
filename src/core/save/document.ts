@@ -27,8 +27,9 @@ export interface SaveDocument<T> {
   /**
    * Any stored text of any released version (or null) to the current value; never throws on old data. With `dropped`, an
    * entry of a list or a table that cannot be read is left out and named there, so it costs itself and never the document.
+   * With `known`, every entry read is added to it: it needs no second check when it is written back (`checkedText`).
    */
-  parse(text: string | null, dropped?: DroppedEntry[]): T;
+  parse(text: string | null, dropped?: DroppedEntry[], known?: WeakSet<object>): T;
   /** Always writes `{ schemaVersion, ...value }`. */
   serialize(value: T): string;
   /**

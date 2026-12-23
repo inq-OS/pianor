@@ -29,18 +29,18 @@
       { "id": "C2", "status": "drawn" },
       { "id": "C3", "status": "drawn" },
       { "id": "C4", "status": "drawn" },
-      { "id": "C5", "status": "needs drawing" },
+      { "id": "C5", "status": "drawn" },
       { "id": "C6", "status": "drawn" },
-      { "id": "C7", "status": "needs drawing" },
+      { "id": "C7", "status": "drawn" },
       { "id": "C8", "status": "drawn" },
-      { "id": "C9", "status": "needs drawing" },
-      { "id": "C10", "status": "needs drawing" },
+      { "id": "C9", "status": "drawn" },
+      { "id": "C10", "status": "drawn" },
       { "id": "C11", "status": "needs a feature" },
       { "id": "C12", "status": "drawn" },
       { "id": "C13", "status": "drawn" },
       { "id": "C14", "status": "drawn" },
       { "id": "C15", "status": "needs drawing" },
-      { "id": "C16", "status": "needs a feature" },
+      { "id": "C16", "status": "drawn" },
       { "id": "C17", "status": "drawn" },
       { "id": "C18", "status": "needs drawing" },
       { "id": "C19", "status": "needs drawing" },
@@ -72,8 +72,8 @@
       { "id": "E13", "status": "drawn" },
       { "id": "E14", "status": "drawn" },
       { "id": "E15", "status": "drawn" },
-      { "id": "E16", "status": "needs drawing" },
-      { "id": "E17", "status": "drawn" }
+      { "id": "E16", "status": "drawn" },
+      { "id": "E17", "status": "trained" }
     ] },
     { "id": "F", "topics": [
       { "id": "F1", "status": "drawn" },
@@ -121,10 +121,10 @@
       { "id": "H15", "status": "idea" }
     ] },
     { "id": "I", "topics": [
-      { "id": "I1", "status": "drawn" },
+      { "id": "I1", "status": "trained" },
       { "id": "I2", "status": "drawn" },
-      { "id": "I3", "status": "needs drawing" },
-      { "id": "I4", "status": "needs drawing" },
+      { "id": "I3", "status": "trained" },
+      { "id": "I4", "status": "drawn" },
       { "id": "I5", "status": "needs drawing" },
       { "id": "I6", "status": "needs drawing" },
       { "id": "I7", "status": "drawn" }
@@ -132,9 +132,9 @@
     { "id": "J", "topics": [
       { "id": "J1", "status": "drawn" },
       { "id": "J2", "status": "needs drawing" },
-      { "id": "J3", "status": "needs drawing" },
-      { "id": "J4", "status": "needs drawing" },
-      { "id": "J5", "status": "needs drawing" },
+      { "id": "J3", "status": "drawn" },
+      { "id": "J4", "status": "drawn" },
+      { "id": "J5", "status": "drawn" },
       { "id": "J6", "status": "needs drawing" }
     ] },
     { "id": "K", "topics": [
@@ -144,7 +144,7 @@
       { "id": "K4", "status": "needs drawing" },
       { "id": "K5", "status": "drawn" },
       { "id": "K6", "status": "needs drawing" },
-      { "id": "K7", "status": "needs drawing" },
+      { "id": "K7", "status": "drawn" },
       { "id": "K8", "status": "idea" },
       { "id": "K9", "status": "needs drawing" },
       { "id": "K10", "status": "needs a feature" }
@@ -176,7 +176,7 @@
     { "id": "O", "topics": [
       { "id": "O1", "status": "trained" },
       { "id": "O2", "status": "trained" },
-      { "id": "O3", "status": "needs a feature" },
+      { "id": "O3", "status": "trained" },
       { "id": "O4", "status": "needs a feature" },
       { "id": "O5", "status": "needs a feature" },
       { "id": "O6", "status": "needs a feature" },

@@ -50,7 +50,7 @@ import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staff
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
   DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
-  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
+  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
@@ -160,7 +160,8 @@ export class ProfileService {
     const wanted = fresh ? null : await options.repository.getActiveId();
     const refused = wanted !== null && options.lock !== undefined && !(await options.lock.claim(wanted));
     const active = fresh ? options.repository.newProfile('') : await options.repository.loadActiveOrCreate();
-    const service = new ProfileService(options, active, await options.repository.listProfiles(), await options.repository.damagedProfiles());
+    const { players, damaged } = await options.repository.listPlayers();
+    const service = new ProfileService(options, active, players, damaged);
     service.standIn = fresh;
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
     // window has it, this one shows it but writes nothing until that one lets it go
@@ -820,6 +821,17 @@ export class ProfileService {
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
     this.active = { ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) };
+    return this.persist();
+  }
+
+  /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
+  autoPlayedWithin: (ms: number) => boolean = () => false;
+
+  /** Keep a round of a quest or a trainer that ends now (core_24 rule 6), and save. False when the save failed. */
+  async logRound(round: Omit<Round, 'at' | 'auto'>): Promise<boolean> {
+    const at = (this.options.now?.() ?? new Date()).toISOString();
+    const kept: Round = { at, ...round, ...(this.autoPlayedWithin(round.ms ?? 60_000) ? { auto: true } : {}) };
+    this.active = { ...this.active, rounds: withRound(this.active.rounds, kept) };
     return this.persist();
   }
 
