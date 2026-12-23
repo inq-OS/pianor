@@ -17,10 +17,11 @@ const atPicture: Told = (_, nowMs) => nowMs;
 
 /**
  * A page that draws a picture every `pictureMs` and is busy all the while: a key pressed meanwhile waits, and `starved`
- * lets the browser draw one more picture before the waiting keys get their turn. Each key of `presses` carries its own time.
+ * lets the browser draw one more picture before the waiting keys get their turn. Each key of `presses` carries its own
+ * time and joins the queue `deliveryMs` after it.
  */
-function play(options: { pictureMs: number; starved?: boolean; follow?: boolean; told?: Told; presses?: readonly { midi: number; at: number }[] }) {
-  const { pictureMs, starved = false, follow = false, told = atArrival } = options;
+function play(options: { pictureMs: number; starved?: boolean; follow?: boolean; told?: Told; presses?: readonly { midi: number; at: number }[]; deliveryMs?: number }) {
+  const { pictureMs, starved = false, follow = false, told = atArrival, deliveryMs = 0 } = options;
   const presses = options.presses ?? MIDIS.map((midi, i) => ({ midi, at: 1000 + i * BEAT }));
   const transport = new Transport(melody, { countInBars: 0 });
   const mode = new TempoMode(melody, transport, { gradeHold: false, ...(follow ? { follow: DEFAULT_FOLLOW_RULES } : {}) });
@@ -34,7 +35,7 @@ function play(options: { pictureMs: number; starved?: boolean; follow?: boolean;
       return () => undefined;
     },
   }, { onChange: () => undefined, onJudged: () => undefined, onCompleted: () => undefined, onEvents: (all) => events.push(...all.map((event) => ({ event, toldAt: now }))) }, undefined, mode);
-  const waiting: { at: number; run: () => void }[] = presses.map(({ midi, at }) => ({ at, run: () => key({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }) }));
+  const waiting: { at: number; run: () => void }[] = presses.map(({ midi, at }) => ({ at: at + deliveryMs, run: () => key({ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }) }));
   const arrived = new KeysArrived(() => now, (run) => waiting.push({ at: now, run }));
   transport.start(1000);
   for (let picture = 0; now < 7000; picture++) {
@@ -80,6 +81,16 @@ describe('a key pressed as a section wraps on (core_03.AC4)', () => {
   });
 });
 
+describe('the edge of a window (core_01.AC15)', () => {
+  it('a key at the very end of its window is found, on its way to the queue still when the picture before was drawn', () => {
+    for (let pictureMs = 200; pictureMs <= 400; pictureMs += 7) {
+      const { rights, missed } = play({ pictureMs, deliveryMs: 50, presses: MIDIS.map((midi, i) => ({ midi, at: 1000 + i * BEAT + 245 })) });
+      expect(missed).toEqual([]);
+      expect(rights.map((t) => t.errorMs)).toEqual(MIDIS.map(() => 245));
+    }
+  });
+});
+
 describe('a key that waits behind a slow picture (core_01.AC15)', () => {
   it('is lost when the judge is told the time of the picture: the fault this guards against', () => {
     expect(play({ pictureMs: 330, told: atPicture }).missed.length).toBeGreaterThan(0);
@@ -87,8 +98,8 @@ describe('a key that waits behind a slow picture (core_01.AC15)', () => {
 
   it.each([16, 50, 100, 250, 330, 600].flatMap((pictureMs) => [{ pictureMs, starved: false }, { pictureMs, starved: true }]))(
     'every key pressed on the beat is on time with a picture every $pictureMs ms, starved $starved', ({ pictureMs, starved }) => {
-      for (const follow of [false, true]) {
-        const { rights, missed } = play({ pictureMs, starved, follow });
+      for (const [follow, deliveryMs] of [[false, 0], [true, 0], [false, 28], [true, 28]] as const) {
+        const { rights, missed } = play({ pictureMs, starved, follow, deliveryMs });
         expect(missed).toEqual([]);
         expect(rights.map((t) => [t.errorMs, t.verdict, t.score])).toEqual(MIDIS.map(() => [0, 'on-time', 100]));
       }

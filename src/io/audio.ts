@@ -60,6 +60,8 @@ export interface BeatInfo {
 
 export interface MetronomeSound {
   readonly running: boolean;
+  /** The song time of the first beat not handed to the sound yet, for a click that takes over from this one; null when not running. */
+  readonly nextBeatAtMs: number | null;
   /**
    * Start clicking. The first beat is at `startAtMs` song time, or as soon as possible; with `beats`, stop after that many.
    * Beats at a time in `silentAtMs` are counted and reported but not clicked (a count-in's grace note, d121).

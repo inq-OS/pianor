@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeContext } from '../../../tests/helpers/fakeAudio';
 import { MIDI_LATENCY } from '../../core/transport/latency';
+import { KEY_DELIVERY_MS } from './KeysArrived';
 import { AudioSongClock } from './SongClock';
 
 describe('AudioSongClock', () => {
@@ -17,9 +18,9 @@ describe('AudioSongClock', () => {
     dom = 5000;
     waiting.splice(0).forEach((run) => run());
     expect(clock.fromDomTime(dom)).toBe(9960);
-    expect(clock.keysUntilMs()).toBe(9860); // the picture 100 ms ago, whose waiting keys have come through
+    expect(clock.keysUntilMs()).toBe(9860 - KEY_DELIVERY_MS); // the picture 100 ms ago, whose waiting keys have come through
     MIDI_LATENCY.lateMs = 80; // taken off every key of a real keyboard, so its keys come up to 80 ms less
-    expect(clock.keysUntilMs()).toBe(9780);
+    expect(clock.keysUntilMs()).toBe(9780 - KEY_DELIVERY_MS);
     MIDI_LATENCY.lateMs = 0;
   });
 

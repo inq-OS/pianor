@@ -11,13 +11,13 @@ function page(startMs = 1000) {
 }
 
 describe('KeysArrived', () => {
-  it('core_01.AC15 on a fast machine lags only by the time a message takes', () => {
+  it('core_01.AC15 on a fast machine lags only by one picture and the time a message takes', () => {
     const { at, arrived, free } = page();
     for (let i = 0; i < 20; i++) {
       at.ms += 16;
       const until = arrived.untilDomMs();
       free();
-      if (i > 5) expect(at.ms - until).toBe(KEY_DELIVERY_MS);
+      if (i > 5) expect(at.ms - until).toBe(16 + KEY_DELIVERY_MS);
     }
   });
 
@@ -27,12 +27,12 @@ describe('KeysArrived', () => {
     arrived.untilDomMs();
     free();
     at.ms = 2300; // the page was busy: whatever was pressed since 2000 still waits
-    expect(arrived.untilDomMs()).toBe(2000);
+    expect(arrived.untilDomMs()).toBe(2000 - KEY_DELIVERY_MS);
     at.ms = 2600; // and the browser drew once more before it let the messages in
-    expect(arrived.untilDomMs()).toBe(2000);
+    expect(arrived.untilDomMs()).toBe(2000 - KEY_DELIVERY_MS);
     free();
     at.ms = 2900;
-    expect(arrived.untilDomMs()).toBe(2300);
+    expect(arrived.untilDomMs()).toBe(2300 - KEY_DELIVERY_MS);
   });
 
   it('has one mark in the queue at a time', () => {

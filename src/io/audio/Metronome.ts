@@ -108,6 +108,10 @@ export class Metronome implements MetronomeSound {
     if (this.running) this.interval = this.timers.setInterval(() => this.pump(), this.tickMs);
   }
 
+  get nextBeatAtMs(): number | null {
+    return this.running ? this.nextBeatMs : null;
+  }
+
   stop(): void {
     this.running = false;
     if (this.interval !== null) this.timers.clearInterval(this.interval);

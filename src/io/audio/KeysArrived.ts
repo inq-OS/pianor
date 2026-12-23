@@ -16,8 +16,8 @@ const afterTimers: AfterWaiting = (run) => void setTimeout(run, 1);
  * 300 ms later" at that picture calls a note missed whose key is still in the queue.
  *
  * So each picture puts a mark at the end of the queue. Once the mark has come through, so has every key that waited before
- * it, and the moment the mark was made is safe. On a fast machine that is one picture ago; on one that stutters it is as
- * long ago as it has to be. A message still on its way through the system is allowed `KEY_DELIVERY_MS`.
+ * it. A message may have been on its way to the queue still when the mark was made, so the safe moment is `KEY_DELIVERY_MS`
+ * before the mark. On a fast machine the mark is one picture old; on one that stutters it is as old as it has to be.
  */
 export class KeysArrived {
   private arrivedMs: number;
@@ -37,6 +37,6 @@ export class KeysArrived {
         this.arrivedMs = now;
       });
     }
-    return Math.min(this.arrivedMs, now - KEY_DELIVERY_MS);
+    return Math.min(this.arrivedMs, now) - KEY_DELIVERY_MS;
   }
 }

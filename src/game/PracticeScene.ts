@@ -27,7 +27,7 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickIntervalMs, clickPlan, lapClicksFromMs, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -108,8 +108,6 @@ import { showKeyStickers } from './young/keyStickers';
 import { lightSettingsFor, youngHelpOn, youngLightPolicy, type YoungPlayer } from '../core/young/youngPlayer';
 
 const RESULTS_DELAY_MS = 1000;
-/** A section whose end is told later than this (the page was stopped, not slow) starts its next lap anew instead of on the beat. AX-3 provisional. */
-const WRAP_LATE_MS = 1000;
 /** Presses this soon after entering the focus are ignored, so a double click on its cell stays in it (ft_0_09 rule 1). AX-3 provisional. */
 const FOCUS_DEAF_MS = 300;
 /** The focus's corner sign: art pixels from the paper's top and right edges, and how faint it is (ft_0_09 rule 1). AX-3 provisional. */
@@ -1058,10 +1056,9 @@ export class PracticeScene extends PixelScene {
     this.wrapKeys = [...(wrap?.keys ?? [])];
     if (wrap && this.clickOn) {
       // a section that wraps on keeps its click: Wait mode's runs on as it is, Tempo mode's starts again on the lap's first
-      // beat, which is on its grid (a click already queued for that moment sounds together with it); a lap that starts with
-      // a pick-up keeps beat 1 on the bar after it (core_09.AC23)
-      // (a beat already past was clicked by the lap before, whose click ran on until here)
-      if (play.mode === 'tempo') context.audio.metronome.start(this.lapClick(Math.max(wrap.atMs, context.audio.clock.nowMs())));
+      // beat, which is on its grid, or after the clicks the lap before has already placed; a lap that starts with a pick-up
+      // keeps beat 1 on the bar after it (core_09.AC23)
+      if (play.mode === 'tempo') context.audio.metronome.start(this.lapClick(wrap.atMs));
       else context.audio.metronome.setBpm(clickPlan(this.chart, this.percent, this.clickOffset).bpm); // the ramp may have stepped
       this.metronomeOn = true;
     }
@@ -1400,7 +1397,9 @@ export class PracticeScene extends PixelScene {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   /** Tempo mode's click for a lap that goes on at `atMs`, on the transport's grid (beat 1 after a pick-up stays accented). */
   private lapClick(atMs: number): MetronomePlan {
-    return this.transport?.metronomeFrom(atMs) ?? { ...clickPlan(this.chart, this.percent, 0), startAtMs: atMs };
+    const plan = clickPlan(this.chart, this.percent, 0);
+    const fromMs = lapClicksFromMs(atMs, contextOf(this).audio.metronome.nextBeatAtMs, clickIntervalMs(plan));
+    return this.transport?.metronomeFrom(fromMs) ?? { ...plan, startAtMs: atMs };
   }
 
   /** What typing a bar number needs: the piece's bars, numbered as printed (a pick-up is 0, core_09.AC25). */
@@ -1636,8 +1635,13 @@ export class PracticeScene extends PixelScene {
     }
     const context = contextOf(this);
     const now = context.audio.clock.nowMs();
+    // up to this moment every key pressed has come (core_01.AC15): what ends a wait or a note goes by it, never by the picture's
+    const keysUntil = context.audio.clock.keysUntilMs();
+    // the keys pressed since the lap before was over are this lap's: its first note may come early (core_03.AC4). This is the
+    // step the scene started in, so no later key has come before them
+    for (const key of this.wrapKeys.splice(0)) this.guarded.hear(key);
     // keys held back by the key-bash guard go on to the judge once their wait is over (ft_1_15)
-    this.guarded.release(now);
+    this.guarded.release(keysUntil);
     // a key whose wait is over lights now, in Wait mode too (ft_Y_06 rule 12)
     if (!this.leaving) this.playSession.tickLights(now);
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
@@ -1646,12 +1650,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.staffView?.setWaitRing(this.young && youngHelpOn(this.young, 'ring') ? this.playSession.lightWaitFraction(now) : null);
     const transport = this.transport;
     if (!transport || this.leaving) return;
-    // the keys pressed since the lap before was over are this lap's: its first note may come early (core_03.AC4). This is the
-    // step the scene started in, so no later key has come before them
-    for (const key of this.wrapKeys.splice(0)) this.guarded.hear(key);
-    // a clock-driven judge never runs past a key that still waits, in the browser's queue (core_01.AC15) or in the guard, so
-    // it is judged at its own time
-    this.playSession.advance(this.guarded.judgeClock(context.audio.clock.keysUntilMs()));
+    // a clock-driven judge never runs past a key that still waits in the guard either, so it is judged at its own time
+    this.playSession.advance(this.guarded.judgeClock(keysUntil));
     if (!transport.started || this.leaving) return;
     this.countInGrace.update(transport, context.audio.piano, now); // the first note's grace takes the count-in's last beat
     if (!this.metronomeOn && this.clickOn) {
@@ -1945,17 +1945,6 @@ export class PracticeScene extends PixelScene {
     return pace === null ? { percentPlayed: tempoPercent, saved: { tempoPercent } } : { percentPlayed: pace, saved: { tempoPercent, pacePercent: pace } };
   }
 
-  /**
-   * Where a section's next lap starts: on the beat where this one ends, also when a slow picture tells of the end a moment
-   * after it, since the lap's first keys carry their own time. Only after a long stop (`WRAP_LATE_MS`), and in Wait mode, it
-   * starts now. `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's.
-   */
-  private nextLap(): NonNullable<PracticeData['wrap']> {
-    const now = contextOf(this).audio.clock.nowMs();
-    const endMs = this.transport?.endMs ?? now;
-    return { atMs: now - endMs > WRAP_LATE_MS ? now : endMs, keys: this.playSession.controller.keysAfterEnd };
-  }
-
   private onCompleted(result: PieceResult): void {
     if (this.leaving) return;
     this.leaving = true;
@@ -1969,7 +1958,8 @@ export class PracticeScene extends PixelScene {
       // A section is practice, not the piece: no XP and no score, also when it holds the last bar (ft_1_12.AC3); it wraps
       // over to its first bar at once, on the beat, and the click keeps ticking. One hand alone is practice too
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
-      const wrap = this.nextLap();
+      // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
+      const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd };
       this.wrapping = this.metronomeOn;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);
