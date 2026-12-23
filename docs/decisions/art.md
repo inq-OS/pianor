@@ -169,7 +169,7 @@ Check: `src/game/ui/pixel/keri/keriPalette.test.ts` "a scene may ask for a smoot
 
 **The garden scene is paused: no passes or pushes on it until the maintainer reopens it.** Features: ft_1_19.
 
-Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace, harbour and plaza scenes are shelved (`shelf/README.md`).
+Its next round is a full rework that starts by asking the maintainer what to change, the earlier garden work being material to reuse, not a draft to refine. No path or stair leads from the terrace deck, the map's landmark before the house, down to the waterfront. The terrace and harbour scenes are shelved (`shelf/README.md`).
 
 Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terrace to the water: no planks on the sea before it"
 
