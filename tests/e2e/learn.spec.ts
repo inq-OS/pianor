@@ -201,6 +201,16 @@ test('a piece left in Kiur\'s Learn goes back to Kiur\'s book, and another piece
   expectNoErrors(errors);
 });
 
+test('ft_1_32.AC13 a character\'s piece picked at the piano goes back to the piano\'s book, not Kiur\'s, so the next piece plays in full', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  await openPiece(page, 'Both Hands');
+  await expect.poll(async () => (await shown(page)).first).toBe(0);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  expect(await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { forKiur: string | null }).forKiur)).toBeNull();
+  expectNoErrors(errors);
+});
+
 test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and asked again', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   // a piece begun earlier, whose confirmation play measured a slow 40 BPM

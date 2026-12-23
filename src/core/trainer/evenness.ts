@@ -27,11 +27,6 @@ export function beatTimes(onsets: readonly Onset[]): number[] {
   return times;
 }
 
-/** The spread of the time one beat took between the onsets, or null with fewer than `MIN_BEAT_TIMES` times. */
-export function beatSpread(onsets: readonly Onset[]): number | null {
-  return spreadOf(beatTimes(onsets));
-}
-
 /** The spread of some times (their standard deviation over their mean), or null with fewer than `MIN_BEAT_TIMES`. */
 export function spreadOf(times: readonly number[]): number | null {
   if (times.length < MIN_BEAT_TIMES) return null;

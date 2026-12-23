@@ -13,6 +13,7 @@ A player is a set of documents, each with its own version. A futureproofing seam
 
 ## Rules
 
+- **A finished bar is saved alone.** While a piece is played, a bar goes into a small part beside the practice log (`pianor/v1/player/<id>/practiceLogPart/<stamp>/<n>`, itself a practice log document of at most 64 bars), and neither the log nor the profile is written; the profile goes along when a change of it is not saved yet (its save failed). The stamp at the head of the log's text says which parts are its own, so a write cut short anywhere loses no bar and counts none twice. Reading joins them; when the player is opened with more than 512 bars in parts, the log is written whole and its parts removed. Exports hold one log, as before. A build from before the parts does not see them: when it has written the log since, this one copies the parts aside (they may be of another log) and goes on with the log it finds.
 - `src/core/save/documents.ts` holds four documents (`profileDocument(config)`, `practiceLogDocument`, `worldDocument`, `curriculumDocument`), each at version 1 with no steps yet; `readDocument` never throws.
 - The repository (`src/core/progression/repository.ts`) stores `pianor/v1/player/<id>/<document>`. `save` writes the profile, and the practice log when it changed since it was last read or written (a year of practice is some 13 MB; an answer or a setting changes none of it). Beside the log stands a random stamp, set anew before each write of it: a window skips the log only while the stamp it knows is still there, so a log another window replaced or removed is written again; `saveDocument` and `loadDocument` the world and the curriculum alone.
 - The first load of a player with only the old record (`pianor/v1/profile/<id>`) migrates it as before and writes all four documents; the record stays untouched; deleting a player removes both.
@@ -34,8 +35,10 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - **core_11.AC5** The next save round (rhythm practice, helper marks, wheel, text settings) lands either before the split or inside the profile-core document, never in both.
 - **core_11.AC6** A save is never written so that it cannot be read again: a play at a fraction of a percent (a ramp in BPM, a phone errand) is kept and opens, and one unreadable entry costs only itself, on reading and on writing.
 - **core_11.AC7** What one window saved is never written over with an older copy by another: not by a change made there, a rename or a teacher's setting.
+- **core_11.AC8** A finished bar writes itself and not the history: under 25 kB however many years the log holds, with no bar lost or doubled wherever the writing is cut or another window writes; without a lock between two windows on one player (d159) the last writer's log stands whole.
 
 ## TODO
 
 - TODO(R3): a scene keeps the world (who was met) it read at its start: a window that gets its player late can still write that older world once, and two world saves during one late claim can land in the wrong order until the next one. Needs two windows on one player; read the world again on a late claim.
 - TODO(R4): waits on the first release on a player's own computer: remove the old profile records (`pianor/v1/profile/<id>`) and their move one release after core_11 reached a real install (d136).
+- TODO(R2): `ProfileService.switchTo` on the player already open, asked for while a save is on its way, puts the older copy back in memory, and the next save writes it: keep the player in memory when the one asked for is already held.

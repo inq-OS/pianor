@@ -1,0 +1,5 @@
+{"schemaVersion": 1, "styles": {
+"book": {"passages":1023,"share":{"grind":0.034,"hanging":0.013,"foreign":0.015,"misfit":0.059,"odd-chord":0.112,"leap":0.043,"parallel":0.003,"off-beat":0.002,"same-bar":0.034,"open-end":0.157,"half-end":0.278,"short-end":0.038}},
+"folk": {"passages":37,"share":{"grind":0,"hanging":0,"foreign":0,"misfit":0.135,"odd-chord":0,"leap":0.027,"parallel":0,"off-beat":0,"same-bar":0,"open-end":0.027,"half-end":0.027,"short-end":0}},
+"jazz": {"passages":12,"share":{"grind":0.583,"hanging":0.417,"foreign":0.083,"misfit":0.083,"odd-chord":0.5,"leap":0.333,"parallel":0,"off-beat":0.5,"same-bar":0,"open-end":0.417,"half-end":0,"short-end":0}}
+}}
