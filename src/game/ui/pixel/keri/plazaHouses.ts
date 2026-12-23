@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './plazaInks.ts';
+import { paneLight } from './plazaNight.ts';
 
 /**
  * How the plaza's houses are painted (`plazaPicture.ts`): the tone at a place on a wall or a roof, told in metres along
@@ -11,7 +12,8 @@ import { F, of } from './plazaInks.ts';
 /** `plain` is a house still to be painted. `boats` is the old boat shed, `shed` the red shed, `tin` the lighthouse's side building. */
 export type Look = 'plain' | 'boats' | 'shed' | 'tin' | 'cinema' | 'warden';
 
-interface Wall { side: number; along: number; high: number; wide: number; wall: number; dark: boolean }
+/** `lit` is whether a lamp burns behind the windows. */
+interface Wall { side: number; along: number; high: number; wide: number; wall: number; dark: boolean; lit: boolean }
 /** `sheet` is how wide its sheets of tin are. */
 interface Roof { along: number; up: number; dark: boolean; sheet?: number | undefined }
 
@@ -42,10 +44,11 @@ export function boardLeaf(u: number, v: number, dark: boolean): number {
 }
 
 /** A window in a wall: `x` and `y` from its middle in metres, `w` and `h` its half sizes; undefined off it. */
-function pane(x: number, y: number, w: number, h: number, frame: number, shade: number): number | undefined {
+function pane(x: number, y: number, w: number, h: number, frame: number, shade: number, lit: boolean): number | undefined {
   if (Math.abs(x) > w + 0.13 || y > h + 0.13 || y < -h - 0.2) return undefined;
   if (y < -h - 0.08) return shade;
   if (Math.abs(x) > w || Math.abs(y) > h || Math.abs(x) < 0.06 || Math.abs(y - h * 0.2) < 0.06) return frame;
+  if (lit) return paneLight(y / h);
   // the glass: the sky's blue from high up, a paler slant across it
   const slant = x * 0.8 + y;
   return slant > 0.1 && slant < 0.5 ? of(F.tin, 0.56) : of(F.tin, y > 0 ? 0.26 : 0.14);
@@ -53,7 +56,7 @@ function pane(x: number, y: number, w: number, h: number, frame: number, shade: 
 
 export const wallTone = (look: Look, at: Wall): number => (look === 'boats' ? boatsWall(at) : look === 'shed' ? shedWall(at) : look === 'warden' ? wardenWall(at) : limeWall(at));
 
-function boatsWall({ side, along, high, wide, wall, dark }: Wall): number {
+function boatsWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
   const mid = along - wide / 2;
   // the gable toward the plaza stands open: dark inside, the stem of the boat on its cradle just showing
   if (side === 2 && Math.abs(mid) < 0.36 * wide && high < 2.75) {
@@ -61,7 +64,7 @@ function boatsWall({ side, along, high, wide, wall, dark }: Wall): number {
     if (high < 0.22) return of(F.tan, 0.3);
     return hull ? of(F.boards, high > 1.62 ? 0.7 : off < 0.1 ? 0.56 : 0.32) : of(F.boards, 0);
   }
-  const glass = side === 1 ? pane(along - 6.7, high - 1.75, 0.5, 0.42, of(F.boards, 0.62), of(F.boards, 0.06)) : undefined;
+  const glass = side === 1 ? pane(along - 6.7, high - 1.75, 0.5, 0.42, of(F.boards, 0.62), of(F.boards, 0.06), lit) : undefined;
   return glass ?? oldBoards(along, high, wall, dark ? 0.4 : 0.76, side);
 }
 
@@ -80,10 +83,10 @@ function shedDoor(x: number, high: number, white: number): number | undefined {
 }
 
 /** The red shed: new boards painted ochre yellow on a low stone foot, white window frames and corners, a red door. */
-function shedWall({ side, along, high, wide, wall, dark }: Wall): number {
+function shedWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
   const white = of(F.lime, dark ? 0.56 : 0.96), under = of(F.tan, dark ? 0.2 : 0.4);
-  const set = side === 1 ? pane(along - 3.5, high - 1.85, 0.72, 0.62, white, under) ?? pane(along - 10.6, high - 1.85, 0.72, 0.62, white, under) ?? shedDoor(along - 7.1, high, white)
-    : side === 2 ? pane(along - wide / 2, high - 3.7, 0.42, 0.42, white, under) : undefined;
+  const set = side === 1 ? pane(along - 3.5, high - 1.85, 0.72, 0.62, white, under, lit) ?? pane(along - 10.6, high - 1.85, 0.72, 0.62, white, under, lit) ?? shedDoor(along - 7.1, high, white)
+    : side === 2 ? pane(along - wide / 2, high - 3.7, 0.42, 0.42, white, under, lit) : undefined;
   if (set !== undefined) return set;
   if (high < 0.32) return of(F.crag, (dark ? 0.3 : 0.6) + 0.16 * (hash2(Math.floor(along / 0.7), side, 455) - 0.5));
   if (along < 0.2 || along > wide - 0.2) return white;
@@ -93,13 +96,13 @@ function shedWall({ side, along, high, wide, wall, dark }: Wall): number {
 }
 
 /** The side building: lime plaster fallen off in patches from its rough stones, its windows boarded over. */
-function limeWall({ side, along, high, wide, wall, dark }: Wall): number {
+function limeWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
   const light = dark ? 0.36 : 0.86, mids = side < 2 ? [wide * 0.23, wide * 0.76] : [wide * 0.5];
   for (const m of mids) {
     const x = along - m, y = high - wall * 0.52;
     // three crooked planks nailed over a dark window
     for (const [k, at] of [0.52, 0, -0.5].entries()) { const d = y - at - x * (0.09 - 0.08 * k); if (Math.abs(d) < 0.15 && Math.abs(x) < 1.02 + 0.12 * k) return of(F.boards, d < -0.09 ? 0.12 : (dark ? 0.62 : 0.94) - 0.08 * k); }
-    if (Math.abs(x) < 0.82 && Math.abs(y) < 0.88) return Math.abs(x) > 0.68 || Math.abs(y) > 0.76 ? of(F.boards, dark ? 0.34 : 0.6) : of(F.tin, 0.04);
+    if (Math.abs(x) < 0.82 && Math.abs(y) < 0.88) return Math.abs(x) > 0.68 || Math.abs(y) > 0.76 ? of(F.boards, dark ? 0.34 : 0.6) : lit ? paneLight(y) : of(F.tin, 0.04);
   }
   if (high > wall * 0.9) return of(F.lime, light - 0.14);
   const bare = noise2(along * 0.7, high * 0.8, 481) + 0.3 * clamp01(1 - high / 1.4) + 0.24 * (noise2(along * 3, high * 3, 482) - 0.5);
@@ -111,9 +114,9 @@ function limeWall({ side, along, high, wide, wall, dark }: Wall): number {
 }
 
 /** The warden's house, far off: pale walls, a window in its gable and one under it. */
-function wardenWall({ side, along, high, wide, dark }: Wall): number {
+function wardenWall({ side, along, high, wide, dark, lit }: Wall): number {
   const x = along - wide / 2;
-  if (side >= 2) for (const [dx, y] of [[0, 5], [-2, 1.9], [2, 1.9]] as const) if (Math.abs(x - dx) < 0.62 && Math.abs(high - y) < 0.72) return of(F.tin, 0.12);
+  if (side >= 2) for (const [dx, y] of [[0, 5], [-2, 1.9], [2, 1.9]] as const) if (Math.abs(x - dx) < 0.62 && Math.abs(high - y) < 0.72) return lit ? paneLight((high - y) / 0.72) : of(F.tin, 0.12);
   return of(F.lime, high < 0.5 ? 0.3 : dark ? 0.46 : 0.9);
 }
 

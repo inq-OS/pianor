@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './plazaInks.ts';
+import { paneLight } from './plazaNight.ts';
 
 /**
  * The lighthouse's stone drum as it stands over the plaza (`plazaPicture.ts`): courses of worn limestone, dark iron hoops
@@ -26,25 +27,25 @@ function stoneAt(turn: number, y: number): Stone {
 }
 
 /** A deep window with a pale sill, or null beside it. */
-function windowTone(near: number, y: number, dark: boolean): number | null {
+function windowTone(near: number, y: number, dark: boolean, lit: boolean): number | null {
   for (const [at, up] of WINDOWS) {
     const x = (near - at) * 7.4, dy = y - up;
     if (Math.abs(x) < 0.72 && dy > -1.02 && dy < 0.98) {
       if (dy < -0.8) return of(F.crag, dark ? 0.5 : 0.95);
       if (Math.abs(x) > 0.52 || dy > 0.76) return of(F.crag, dark ? 0.12 : 0.36);
-      return Math.abs(x) < 0.07 || Math.abs(dy) < 0.07 ? of(F.crag, 0.3) : of(F.tin, x + dy > 0.2 ? 0.3 : 0.08);
+      return Math.abs(x) < 0.07 || Math.abs(dy) < 0.07 ? of(F.crag, 0.3) : lit ? paneLight(dy) : of(F.tin, x + dy > 0.2 ? 0.3 : 0.08);
     }
   }
   return null;
 }
 
-/** `light` is how much of the sun a face at a turn takes (below 0 none); `cast` whether something's shade lies here. */
-export function drumTone(turn: number, y: number, light: (turn: number) => number, cast: boolean): number {
+/** `light` is how much of the sun a face at a turn takes (below 0 none); `cast` whether something's shade lies here, `lit` whether a lamp burns behind the windows. */
+export function drumTone(turn: number, y: number, light: (turn: number) => number, cast: boolean, lit: boolean): number {
   const s = stoneAt(turn, y), h = (k: number): number => hash2(s.id * 5 + k, s.row, 504);
   // the light goes block by block, so its border steps along the stones
   const sun = light(s.turn) + 0.1 * (h(1) - 0.5), dark = cast || sun < 0.04, near = turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
   for (const hoop of HOOPS) if (Math.abs(y - hoop) < 0.15) return y - hoop > 0.05 ? of(F.crag, dark ? 0.3 : 0.46) : of(F.crag, dark ? 0.04 : 0.14);
-  const window = windowTone(near, y, dark);
+  const window = windowTone(near, y, dark, lit);
   if (window !== null) return window;
   const base = dark ? 0.31 - 0.08 * clamp01(-sun) : 0.5 + 0.42 * clamp01(sun);
   // joints open here and closed there; a pale lip on a block's top edge in the sun

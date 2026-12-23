@@ -9,6 +9,7 @@ import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
 import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
+import { nightfall, nightSky, type Lamp } from './plazaNight.ts';
 import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
 import { anchor, bunting, creels, flying, gull, net, oars, rack, ring, rock, sailing, shallows, sign, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
 import { serpents } from './plazaSerpent.ts';
@@ -189,6 +190,23 @@ const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a =
 /** None may look over a roof's edge, or it seems to grow on the roof. */
 const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-2, -31.5, 1.9], [-15.5, -12.5, 1.3], [-30, -44, 1.3], [-32, -46, 1], [-56, -10, 1.7], [6.8, -50.6, 1.2]] as const).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
 
+/** Where a window shines out of a house's long wall toward the plaza (`side` 1) or its near gable (`side` 2), `along` and `high` as its painter tells them. */
+function shining(k: number, side: 1 | 2, along: number, high: number, strong: number, reach: number): Lamp {
+  const h = HOUSES[k]!, u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], wide = 1 + h.flare * (high / h.wall) ** 1.6, L = h.long / 2, W = h.short / 2;
+  const to = side === 1 ? mul(w, -1) : u, on = side === 1 ? add(mul(u, L - along), mul(w, -W)) : add(mul(u, L), mul(w, W - along));
+  const p = fan(add([h.at[0] + (h.lean[0] * high) / h.wall, LEVEL + high, h.at[1] + (h.lean[1] * high) / h.wall], mul(on, wide)));
+  return { at: add(p, mul(to, 0.12)), to, strong, reach };
+}
+/** The windows that light the plaza before the player adds anything: the red shed's two, the boat shed's small one, and what comes between the planks of the side building. */
+const windowLamps = (): Lamp[] => [
+  shining(2, 1, 3.5, 1.85, 1.5, 5), shining(2, 1, 10.6, 1.85, 1.5, 5), shining(3, 1, 6.7, 1.75, 1.6, 2.6),
+  shining(0, 2, 3.4, 2.2, 0.5, 2), shining(0, 1, 3.6, 2.2, 0.6, 2), shining(0, 1, 12, 2.2, 0.6, 2),
+];
+/** Where no lamp reaches: what hangs in the air (the flags, the roofs' ironwork) keeps the night's own colours. */
+const AIR: V3 = [0, 1000, 0];
+/** The lighthouse's own light, over the picture's edge. It is told higher than it hangs, or the gallery's rim would keep it off the whole plaza. */
+const GREAT_LIGHT: Lamp = { at: [2, LEVEL + 46, -3], strong: 1.6, reach: 38 };
+
 // ---- the paint
 
 interface Ground { p: V3; far: number; inland: number }
@@ -217,7 +235,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   };
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: pic }, SHARED, phase, -0.7);
-  const horizon = Math.round(seen(view, add(EYE, mul(FLAT, 5000)))[1]);
+  const night = brush.hour.night, horizon = Math.round(seen(view, add(EYE, mul(FLAT, 5000)))[1]);
   const ground = new Array<Ground | undefined>(w * h);
   for (let y = horizon + 1; y < h; y++) for (let x = 0; x < w; x++) {
     const d = rayOf(view, x, y), hit = (lvl: number): V3 => add(EYE, mul(d, (lvl - EYE[1]) / d[1]));
@@ -233,7 +251,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
     const g = ground[i];
     if (g && g.inland > 0 && g.far < stage.far[i]! - 0.02) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
     const made = stage.made[i]!, x = i % w, y = Math.floor(i / w);
-    if (made) pic[i] = block(stage, i, shaded);
+    if (made) pic[i] = block(stage, i, shaded, night);
     else if (g && g.inland > 0) pic[i] = land(g, x, y, shaded);
   }
   const hidden = (x: number, y: number, far: number): boolean => stage.far[Math.round(y) * w + Math.round(x)]! < far;
@@ -260,12 +278,19 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   gear(put);
   const perch = seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14])));
   gull(put, perch[0], perch[1]);
+  const bare = pic.slice();
   serpents(put);
   bunting(put);
+  const hung = pic.map((c, i) => (c === bare[i] ? 0 : 1));
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
+  if (night) {
+    nightSky(pic, w, horizon);
+    const up: V3 = [0, 1, 0], three = (a: Float32Array, i: number): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
+    nightfall(pic, w, (i) => (hung[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i) } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
+  }
   return pic;
 }
 
@@ -300,20 +325,20 @@ function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], hori
 }
 
 /** A house or the lighthouse as a plain block: a sunny side and a shady one, the shade a step darker under the eaves; and the bed's kerb. */
-function block(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
+function block(stage: Stage, i: number, shaded: (p: V3) => boolean, lit: boolean): number {
   const made = stage.made[i]!, part = stage.part[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
   const n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!];
   const face = dot(n, SUN), dark = face <= 0.02 || shaded(add(p, mul(n, 0.12)));
   if (made === MADE.kerbSide || made === MADE.kerbTop) return kerb(made, u, v, dark, n);
   if (made === MADE.soil) return of(F.tan, dark ? 0.06 : 0.16);
-  if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02);
+  if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02, lit);
   if (made === MADE.rim) return rimTone(part === 901 ? u : 0.1, part === 901 && n[1] < -0.2 ? -0.2 : 0, face, dark);
   if (made === MADE.brick) return brickTone(u, p[1], dark);
   if (made >= MADE.post) return markerTone(made, part, n, p, dark);
   if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.34);
   const h = HOUSES[Math.floor(part / 10) - 1]!, side = part % 10;
   if (made === MADE.leaf) return boardLeaf(u, v, shaded(add(p, mul(sub(EYE, p), 0.004))));
-  if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: roofAlong(h, side - 4, u, v), up: v, dark, sheet: side < 6 ? 1.3 : 0.85 }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark });
+  if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: roofAlong(h, side - 4, u, v), up: v, dark, sheet: side < 6 ? 1.3 : 0.85 }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark, lit });
   if (made === MADE.roof) return of(h.tiles, v < 0 ? 0.08 : dark ? 0.26 : h.tiles === F.boards ? 0.62 : 0.66);
   return of(h.walls, dark ? (v > 0.86 ? 0.12 : 0.26) : v > 0.9 ? 0.5 : 0.84);
 }

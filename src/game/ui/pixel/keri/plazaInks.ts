@@ -12,7 +12,9 @@ const TILE = [0x380a16, 0x741622, 0xb42c2a, 0xd8553a] as const;
 const BOARDS = [0x281c30, 0x4c3844, 0x785e56, 0xa6896c] as const;
 /** The well house's blue-green boards. */
 const HUT = [0x123e30, 0x26705e, 0x56a698, 0xa4d8d2] as const;
-export const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS, hut: HUT }, ['far', 'bush', 'shingle', 'rose'], { sky: 3 });
+/** What lamplight falls on by night, whatever it is made of: umber to straw. */
+const LAMP = [0x543230, 0x6d4436, 0x86573b, 0x9f6b41, 0xb78149, 0xce9851, 0xe3af5f] as const;
+export const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS, hut: HUT, lamp: LAMP }, ['far', 'bush', 'shingle', 'rose'], { sky: 3, burning: ['lamp'] });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */
