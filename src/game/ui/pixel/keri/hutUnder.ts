@@ -90,6 +90,13 @@ function strand(out: Uint8Array, w: number, x: number, y: number, long: number, 
   for (let k = 0; k < long; k++) out[(y + k) * w + Math.round(x + stray * 3 * (k / long) ** 2)] = tone(k / Math.max(1, long - 1));
 }
 
+/** The rock's tone with its own fine strokes, and a pale dry bloom on the faces that catch most light, as on the 1991 game's cliff (mi2-bg-1-058). No rust: beside the signs it reads as scribble. */
+function weathered(c: number, a: number, b: number): number {
+  const streak = noise2(a * 5 + 2 * b, b * 17, 253) - 0.5, t = c + 0.1 * streak + 0.035 * (hash2(Math.floor(a * 62), Math.floor(b * 95), 254) - 0.5);
+  if (t > 0.53 && fbm(a * 2.2, b * 2.2 + 40, 3, 256) + 0.3 * streak > 0.56) return of(F.shingle, clamp01(0.1 + 1.6 * (t - 0.53)));
+  return of(ROCK, clamp01(t));
+}
+
 /** The underside itself: hacked rough from below, lit only by what the water throws up, so it is lightest along its outer edge and sinks into the dark at the stalk. */
 function underside(depth: (x: number, z: number) => number): (p: V3, n: V3, covered: boolean) => number {
   return (p, n, covered) => {
@@ -104,7 +111,7 @@ function underside(depth: (x: number, z: number) => number): (p: V3, n: V3, cove
     if (cut < 0) return of(ROCK, 0.03);
     // the cut's far lip catches the water's light
     if (cut < 0.014) c += 0.12;
-    return of(ROCK, clamp01(banded(c, 14)));
+    return weathered(c, x * 1.3, z * 1.3);
   };
 }
 
@@ -120,7 +127,7 @@ function wall(p: V3, n: V3): number {
   // the stalk stands clear of the dark behind it: a cold light from the open on both its flanks, lightest low down
   const flank = clamp01(1 - Math.abs(n[0] * 0.69 + n[2] * 0.72) * 1.5), low = clamp01((1.9 - y) / 1.4);
   const c = (round ? 0.2 + 0.2 * flank + 0.12 * low : 0.05 + 0.17 * clamp01((r - 1.5) / 2) + 0.05 * low) + (round ? 0.12 : 0.07) * h(1) + (f.dz < -0.1 ? -0.04 : f.dz > 0.12 ? 0.04 : 0) + 0.025 * blows(f);
-  return of(ROCK, clamp01(banded(c + 0.08 * (fbm(r * 3 + deg * 3, y * 5, 2, 242) - 0.5), 18)));
+  return weathered(c + 0.1 * (fbm(r * 3 + deg * 3, y * 5, 2, 242) - 0.5), round ? deg * 1.5 : r, y);
 }
 
 /** The land the hut stands off from: a low piece of shore left of the boulder and the same shore going on right of it. No house shows from here. */
@@ -210,7 +217,7 @@ export function paintHutUnder(phase: SkyPhase = 'day', shown: ReadonlySet<number
   lining(stage, out);
   tufts(stage, out, hidden);
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
-  grain(out, w, [STRAW], { seed: 9, strength: 0.05 });
+  grain(out, w, [STRAW, ROCK, WOODS.slice(1)], { seed: 9, strength: 0.07 });
   return { width: w, height: h, pixels: out };
 }
 
