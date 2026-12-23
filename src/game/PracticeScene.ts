@@ -2,11 +2,11 @@ import { EFFECTS } from '../core/sound/effects';
 import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
+import { hasBacking } from '../core/backing/songBacking';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
-import { complexityOf } from '../core/properties/complexity';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
@@ -94,8 +94,8 @@ import { LAYER_NAME } from './pieceMap/pieceInHand';
 import { arrowShape, chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { VERSION_BUTTON, VERSION_ROW_HEIGHT, versionRowWidth, versionButtonIcon, versionRow, versionsLookAlike, type VersionFacts } from './ui/sharp/versionShapes';
-import { songVersions } from './songVersions';
+import { VERSION_BUTTON, VERSION_ROW_HEIGHT, versionRowWidth, versionButtonIcon, versionRow, type VersionFacts } from './ui/sharp/versionShapes';
+import { songVersions, versionFacts, versionLabel } from './songVersions';
 import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
@@ -2659,17 +2659,14 @@ export class PracticeScene extends PixelScene {
   }
 
   private openVersions(button: PixelButton, versions: readonly Piece[]): void {
-    const facts = versions.map(({ chart, difficulty }): VersionFacts => ({ points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length }));
-    // two that would look the same are told apart by how many notes they have
-    const counted = versionsLookAlike(facts) ? facts.map((f, i) => ({ ...f, notes: versions[i]!.chart.notes.length })) : facts;
+    const counted = versionFacts(versions);
     this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below' });
     this.versionsOpen = true;
   }
 
   private versionChoice({ chart }: Piece, facts: VersionFacts): MenuItem {
     const active = chart.id === this.fullChart.id;
-    const bars = t('practice.versionBars', { n: facts.bars });
-    const label = [...(facts.points === null ? [] : [t(`grade.${complexityOf(facts.points).grade}`)]), bars, ...(facts.notes === undefined ? [] : [t('practice.versionNotes', { n: facts.notes })])].join(', ');
+    const label = versionLabel(facts);
     return { label, tooltip: label, drawing: versionRow(facts, active), active, onPick: () => this.switchVersion(chart.id) };
   }
 
@@ -2915,6 +2912,7 @@ export class PracticeScene extends PixelScene {
     const tools: MenuItem[] = this.preview ? [] : [
       { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
       { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
+      ...(hasBacking(this.fullChart) ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
@@ -3771,6 +3769,13 @@ export class PracticeScene extends PixelScene {
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
     const { section, hand, ramp, fromSong } = this.startData;
     startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
+  }
+
+  /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */
+  private openBacking(): void {
+    this.stopMetronome();
+    this.loopTimer?.remove();
+    startScene(this, 'backing', { piece: { ...this.startData, chartId: this.fullChart.id, percent: this.percent } });
   }
 
   /** The strip under the top bar: the metronome click, the tempo percent, and marking a section to practise. */

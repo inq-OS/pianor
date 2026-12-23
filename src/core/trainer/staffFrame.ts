@@ -72,10 +72,31 @@ const CIRCLE_KEYS = Array.from({ length: 15 }, (_, i) => i - 7).flatMap((fifths)
  */
 export function circleScaleLayout(fifths: number, mode: KeyMode, options: StaffLayoutOptions): StaffLayout {
   const scales = CIRCLE_KEYS.map((key) => scaleChart(key.fifths, key.mode));
-  const positions = scales.flatMap((chart) => chart.notes.map((n) => staffPosition(n.spelling, 'treble')));
-  const reserve: StaffReserve = { shortestTicks: PPQ, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
-  const staffSpace = Math.min(...scales.map((chart) => layoutStaff(chart, { ...options, reserve }).staffSpace));
+  const { staffSpace, reserve } = fixedFrame(scales, options);
   return layoutStaff(scaleChart(fifths, mode), { ...options, reserve, staffSpace });
+}
+
+/**
+ * The notes that fit a chord (`core/backing/fittingNotes.ts`, ft_1_81) on one staff for every key and chord, as the scale's
+ * (`circleScaleLayout`), with room for a sign on every note, so the staff stands still while the chords go by.
+ */
+export function chordStaffLayout(chart: Chart, options: StaffLayoutOptions): StaffLayout {
+  const signed = (key: { fifths: number; mode: KeyMode }): Chart => {
+    const scale = scaleChart(key.fifths, key.mode);
+    // every other note off the key: the widest a chord makes the row
+    return { ...scale, notes: scale.notes.map((n, i) => (i % 2 === 0 ? n : { ...n, spelling: { ...n.spelling, alter: n.spelling.alter > 0 ? 0 : n.spelling.alter + 1 } })) };
+  };
+  const { staffSpace, reserve } = fixedFrame(CIRCLE_KEYS.map(signed), options);
+  const layout = layoutStaff(chart, { ...options, reserve, staffSpace });
+  // a row of notes to choose from, not a tune to play in order: no meter, no stems, no end
+  return { ...layout, timeSignatures: [], notes: layout.notes.map((n) => ({ ...n, stem: null })), barlines: layout.barlines.filter((b) => b.kind === 'start') };
+}
+
+/** Room for every note of `charts`, and the staff size of the one that takes the most. */
+function fixedFrame(charts: readonly Chart[], options: StaffLayoutOptions): { staffSpace: number; reserve: StaffReserve } {
+  const positions = charts.flatMap((chart) => chart.notes.map((n) => staffPosition(n.spelling, 'treble')));
+  const reserve: StaffReserve = { shortestTicks: PPQ, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
+  return { reserve, staffSpace: Math.min(...charts.map((chart) => layoutStaff(chart, { ...options, reserve }).staffSpace)) };
 }
 
 /**

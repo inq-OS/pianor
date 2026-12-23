@@ -106,6 +106,9 @@ const corners = (out: boolean): Parts => {
 /** The page arrow: a shaft and a head pointing down. */
 const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3.2), pt(4.5, 8)], W)];
 
+/** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
+const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
+
 export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the play modes (core_01): Wait's hourglass, Tempo's running note, the note under a fermata that waits, the gold first note
   'tool.wait': () => icon(7, 7, hourglass(7, 7, W)),
@@ -205,6 +208,16 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     loop([pt(1.5, 3.5), pt(6.5, 3.5), pt(6.2, 7.5), pt(1.8, 7.5)], 1, W),
     line([pt(3.4, 4.6), pt(3.4, 6.4)], 0.8, W), line([pt(4.6, 4.6), pt(4.6, 6.4)], 0.8, W),
   ]),
+  'tool.guitar': () => icon(10, 10, [ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }), ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }), line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'), line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt')]),
+  'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  // two beamed eighths over their lengths: long, short
+  'tool.swing': () => icon(10, 10, [...quarterNote(2, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), ...quarterNote(8.1, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), rect(3, 0, 6.8, 1.6, W), rect(0.2, 8.6, 5.6, 1.3, W, 0.4), rect(7.4, 8.6, 2.4, 1.3, W, 0.4)]),
+  // the ways a backing is played: a bar of it, the bass gold below, the chord white above
+  'tool.feelHeld': () => icon(12, 9, [...chordAt(0.4, 11.2), rect(0.4, 7.5, 11.2, 1.3, G, 0.5)]),
+  'tool.feelTurns': () => icon(12, 9, [...chordAt(3.6, 2), ...chordAt(9.6, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  'tool.feelBroken': () => icon(12, 9, [rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(3.4, 5, 2, 1.3, W, 0.5), rect(6.4, 2.5, 2, 1.3, W, 0.5), rect(9.4, 0, 2, 1.3, W, 0.5)]),
+  'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

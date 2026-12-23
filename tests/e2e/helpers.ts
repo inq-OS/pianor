@@ -884,6 +884,23 @@ export async function becomePowerUser(page: Page): Promise<void> {
   });
 }
 
+/** Makes the active player a power user (d317): their own password and the admin's mark; the book is drawn again. */
+export async function makePowerUser(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ctx = window.__game.registry.get('context') as {
+      profiles: { profile: { id: string } };
+      profileLocks: { setPassword: (id: string, old: string, next: string, repeat: string) => Promise<string> };
+      powerUsers: { setMarked: (id: string, on: boolean) => Promise<void>; refresh: (id: string) => Promise<boolean> };
+    };
+    const id = ctx.profiles.profile.id;
+    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
+    await ctx.powerUsers.setMarked(id, true);
+    await ctx.powerUsers.refresh(id);
+    (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
+  });
+  await waitForScene(page, 'menu');
+}
+
 /**
  * A book card's stars pressed with the real mouse (ft_1_12 rule 7): the piece's details screen opens at its info tab;
  * with `tab` 'stats', its stats tab is then pressed (Escape would go back to the book).

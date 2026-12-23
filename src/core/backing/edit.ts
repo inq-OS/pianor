@@ -1,0 +1,66 @@
+/** Changes to a backing track (ft_1_81): each gives a new track, and one the schema takes. Pure. */
+import { PIECE_BPM, pulsesPerBar } from '../chart/time.ts';
+import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, parseBars, type BackingBar, type BackingSection, type BackingTrack, type Feel, type Progression } from './track.ts';
+import { swingsByItself } from './feel.ts';
+import { inOtherMode, type BackingKey, type DegreeChord } from './degree.ts';
+
+const BPM_STEP = 5;
+
+/** A track of one section, from a progression of the library. */
+export function trackFrom(progression: Progression, fifths = 0): BackingTrack {
+  return {
+    schemaVersion: BACKING_SCHEMA_VERSION, fifths, mode: progression.mode, meter: { num: 4, den: 4 }, bpm: 90, feel: 'turns', swing: false, sound: 'guitar',
+    sections: [{ name: 'A', bars: progression.bars, from: progression.id }], form: ['A'],
+  };
+}
+
+export const beatsOf = (track: BackingTrack): number => pulsesPerBar(track.meter);
+export const barsOf = (track: BackingTrack, name: string): BackingBar[] => parseBars(track.sections.find((s) => s.name === name)!.bars, beatsOf(track))!;
+
+const withSection = (track: BackingTrack, section: BackingSection): BackingTrack =>
+  ({ ...track, sections: track.sections.map((s) => (s.name === section.name ? section : s)) });
+
+/** The section filled with a progression's bars. */
+export function fillSection(track: BackingTrack, name: string, progression: Progression): BackingTrack {
+  return withSection(track, { name, bars: progression.bars, from: progression.id });
+}
+
+/** One chord of the section's bar set to another. */
+export function setChord(track: BackingTrack, name: string, bar: number, place: number, chord: DegreeChord): BackingTrack {
+  const bars = barsOf(track, name).map((b, i) => (i === bar ? b.map((c, k) => (k === place ? { ...c, chord } : c)) : b));
+  return withSection(track, { name, bars: barsText(bars) });
+}
+
+/** The track in another key: its chords move with it, and a key of the other mode takes the chords that do the same there. */
+export function toKey(track: BackingTrack, key: BackingKey): BackingTrack {
+  if (key.mode === track.mode) return { ...track, fifths: key.fifths };
+  const sections = track.sections.map((s) => ({ name: s.name, bars: barsText(barsOf(track, s.name).map((b) => b.map((c) => ({ ...c, chord: inOtherMode(c.chord, key.mode) })))) }));
+  return { ...track, fifths: key.fifths, mode: key.mode, sections };
+}
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** The form with one more turn at its end: a section it has, or (null) a new one filled with `progression`; null when the track is full. */
+export function addTurn(track: BackingTrack, name: string | null, progression: Progression): BackingTrack | null {
+  if (track.form.length >= BACKING_LIMITS.form) return null;
+  if (name !== null) return { ...track, form: [...track.form, name] };
+  if (track.sections.length >= BACKING_LIMITS.sections) return null;
+  const next = [...LETTERS].find((l) => !track.sections.some((s) => s.name === l))!;
+  return { ...track, sections: [...track.sections, { name: next, bars: progression.bars, from: progression.id }], form: [...track.form, next] };
+}
+
+/** The form without one of its turns, and without a section no turn plays any more; null for the last turn, which stays. */
+export function removeTurn(track: BackingTrack, turn: number): BackingTrack | null {
+  if (track.form.length < 2) return null;
+  const form = track.form.filter((_, i) => i !== turn);
+  return { ...track, form, sections: track.sections.filter((s) => form.includes(s.name)) };
+}
+
+/** Played another way; the ways that ask for swing bring it, the others are even until asked. */
+export const setFeel = (track: BackingTrack, feel: Feel): BackingTrack => ({ ...track, feel, swing: swingsByItself(feel) });
+
+/** Another tempo in the track's bounds, `steps` steps of five away. */
+export function setTempo(track: BackingTrack, steps: number): BackingTrack {
+  const at = Math.round(track.bpm / BPM_STEP + steps) * BPM_STEP;
+  return { ...track, bpm: Math.min(PIECE_BPM.max, Math.max(PIECE_BPM.min, at)) };
+}

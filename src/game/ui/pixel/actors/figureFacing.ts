@@ -1,5 +1,5 @@
 import {
-  CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
+  byHand, CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -147,7 +147,15 @@ function head(r: Rig, away: boolean): void {
     for (const [dx, dy, q] of away ? [...curls, ...behind] : curls) add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0] + w * dx, c[1] + hr * dy], rx: w * q * 1.1, ry: hr * q });
   }
   if (k.hair === 'bald') {
-    if (away) add({ kind: 'ell', z: 6.8, mat: 'hair', c: [c[0], c[1] - hr * 0.1], rx: w * 1.08, ry: hr * 0.5 });
+    if (away) {
+      // the fringe hangs down to the collar, as broad as the head and cut ragged: a bare neck under it reads as a face with a
+      // visor, and hair that narrows as a beard
+      add({ kind: 'ell', z: 6.8, mat: 'hair', band: 3, c: [c[0], c[1] - hr * 0.05], rx: w * 1.08, ry: hr * 0.45 });
+      add({ kind: 'poly', z: 6.85, mat: 'hair', band: 2, pts: [[c[0] - w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.1, c[1] - hr * 0.7], [c[0] + w * 0.84, shY + 0.8], [c[0] + w * 0.5, shY - 1.6], [c[0] + w * 0.16, shY + 0.8], [c[0] - w * 0.2, shY - 1.8], [c[0] - w * 0.56, shY + 0.6], [c[0] - w * 0.86, shY - 0.8], [c[0] - w * 1.1, c[1] - hr * 0.7]] });
+      // the shade between the locks, narrow and each from its own height: nothing under the hat may look like a pair of eyes
+      for (const [f, top, wide] of [[-0.98, 0, 0.9], [-0.46, 0.6, 0.8], [0.1, 0.3, 0.7], [0.54, 0.72, 0.8]] as const) add({ kind: 'cap', z: 6.9, mat: 'hair', band: 1, flat: true, a: [c[0] + w * f, c[1] - hr * top], b: [c[0] + w * f, shY - 0.4], r1: wide, r2: wide });
+      add({ kind: 'cap', z: 5.2, mat: r.topMat, band: 1, a: [c[0] - 2.4, shY - 1.6], b: [c[0] + 2.4, shY - 1.6], r1: 1.8, r2: 1.8 });
+    }
     else for (const s of SIDES) add({ kind: 'ell', z: 5.95, mat: 'hair', c: [c[0] + s * w * 0.98, c[1] + hr * 0.08], rx: 2.2, ry: hr * 0.42 });
   }
   if (k.beard === 'full') {
@@ -320,7 +328,7 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   wear(r, away);
   held(r, arms(r, pose, away), away);
   const { rgba, put } = paint(r);
-  if (!away) face(r, put);
+  if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }
