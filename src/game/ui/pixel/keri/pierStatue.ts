@@ -70,10 +70,9 @@ function cut(b: Block, line: readonly Point[], tone: number, broken = 0): void {
 }
 
 /**
- * She is seen from about 15 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) has moved to
- * the right, her far side is narrower, and her far hand reaches round behind the pan.
+ * She is seen from about 25 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) stands to the
+ * right of her middle, her far side is narrow, her near arm is the bigger one and her far hand reaches round behind the pan.
  */
-const turned = (x: number): number => Math.round(x <= 304 ? x + 3 : 307 + (x - 304) * 0.78);
 /** The pan's middle column: her arms and her hands are counted from it, so she always stands right under it. */
 const PAN = { x: 305 } as const;
 /** The firepan: hammered iron seen a little from below, a thick rolled rim with rivets, the bowl in plates, charred wood over its edge. */
@@ -108,20 +107,21 @@ function pan(b: Block): void {
  * set against it further in, so her grip is seen on the dark iron. Places are counted outward from the pan's middle.
  */
 function hand(b: Block, way: 1 | -1, arm: number): void {
-  const near = way < 0, p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, near ? r : r * 0.94], shade = near ? 0.06 : -0.1;
+  const near = way < 0, p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, near ? r * 1.06 : r * 0.92], shade = near ? 0.06 : -0.1;
   if (near) {
-    limb(b, [p(29, 48, 3), p(24.5, 43.5, 2.7), p(22, 38, 2)], shade - 0.04);
-    for (const [k, line] of [[p(37, 45, 2.7), p(42.6, 39, 2.6), p(47, 32.5, 1.9)], [p(36, 44, 2.8), p(40.4, 35.5, 2.7), p(42.8, 28.6, 2)], [p(33.6, 43, 2.8), p(36, 34, 2.8), p(37, 27, 2.1)], [p(30.8, 43, 2.8), p(30.9, 35, 2.7), p(30.4, 28.6, 2.1)]].entries()) limb(b, line, shade + (k % 2 ? 0.05 : -0.05));
-    limb(b, [p(33, 54, 5), p(33, 50, 5.7), p(33.8, 45.5, 6.4)], shade, arm);
+    limb(b, [p(25.4, 48, 3), p(20.6, 43.5, 2.7), p(17.6, 38, 2)], shade - 0.04);
+    for (const [k, line] of [[p(33.6, 45, 2.7), p(39, 39, 2.6), p(43, 32.5, 1.9)], [p(32.6, 44, 2.8), p(36.6, 35.5, 2.7), p(38.6, 28.4, 2)], [p(30.2, 43, 2.8), p(32, 34, 2.8), p(32.4, 26.8, 2.1)], [p(27.2, 43, 2.8), p(26.6, 35, 2.7), p(25.6, 28.4, 2.1)]].entries()) limb(b, line, shade + (k % 2 ? 0.05 : -0.05));
+    limb(b, [p(30, 54, 5), p(29.6, 50, 5.7), p(30.2, 45.5, 6.4)], shade, arm);
     return;
   }
-  limb(b, [p(37, 45, 2.7), p(41.6, 37.5, 2.6), p(43.6, 31, 1.9)], shade);
-  limb(b, [p(33, 54, 4.9), p(34, 50, 5.4), p(36, 46, 5.4)], shade, arm);
-  limb(b, [p(33, 48, 3.1), p(31, 41, 2.9), p(30.6, 34.5, 2.1)], shade + 0.08);
+  // the far one: its heel under the bowl, only the thumb comes round to the front
+  limb(b, [p(33, 55, 4.8), p(34, 51.6, 5), p(36.4, 48.6, 4.6)], shade, arm);
+  limb(b, [p(34, 49, 3.1), p(31.6, 42.6, 2.9), p(31, 36, 2.1)], shade + 0.08);
 }
-/** The far hand's last finger: it passes behind the bowl, close along its side. */
+/** The far hand's fingers: they pass behind the bowl and close along its side. */
 function behind(b: Block): void {
-  limb(b, [[PAN.x + 38, 46, 2.4], [PAN.x + 44.6, 40.5, 2.5], [PAN.x + 49.6, 33.5, 2.4], [PAN.x + 51, 29, 2]], -0.16);
+  limb(b, [[PAN.x + 35, 46, 3.4], [PAN.x + 38.4, 45, 3.4], [PAN.x + 41, 44, 3]], -0.2);
+  limb(b, [[PAN.x + 36, 49, 3.2], [PAN.x + 41, 44.4, 3.3], [PAN.x + 45.6, 39, 3.1], [PAN.x + 49, 32.6, 2.5]], -0.08);
 }
 
 /** A plait: fat strands laid over one another left and right, each a leaf of stone with two grooves. */
@@ -142,16 +142,16 @@ function plait(b: Block, line: readonly Bone[], beads: number, lift: number): vo
 const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![0]) return line[0]![1]; for (let i = 1; i < line.length; i++) if (y <= line[i]![0]) { const q = (k: number): number => line[Math.max(0, Math.min(line.length - 1, k))]![1]; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), (y - line[i - 1]![0]) / (line[i]![0] - line[i - 1]![0])); } return line[line.length - 1]![1]; };
 
 /** Her bodice: cloth that hangs wet from her shoulders and is gathered at the rope; above it her throat. Rows, then the left and the right edge. */
-const BODY_L: readonly Point[] = [[112, 292], [117, 286], [122, 281], [130, 279.5], [140, 280], [150, 283], [160, 285], [168, 285]], BODY_R: readonly Point[] = [[112, 318], [117, 324], [122, 329], [130, 330.5], [140, 330], [150, 328], [160, 328], [168, 329]];
+const BODY_L: readonly Point[] = [[112, 292], [117, 286], [122, 281], [130, 280], [140, 281], [150, 284], [160, 286], [168, 286]], BODY_R: readonly Point[] = [[112, 317], [117, 322], [122, 326], [130, 330], [138, 332.5], [145, 331], [152, 327.5], [160, 327], [168, 328.5]];
 function bodice(b: Block, skin: number): void {
   const part = ++b.parts;
   for (let y = 112; y < 168; y++) for (let x = 276; x < 334; x++) {
     const l = EDGE(BODY_L, y), r = EDGE(BODY_R, y), u = (x + 0.5 - l) / (r - l);
     if (u < 0 || u > 1) continue;
-    const deep = 141 - 0.036 * (x - 307) ** 2 - 0.5 * Math.abs(x - 307);
-    if (y < deep) { if (b.part[idx(x, y)] === skin && y < 117) continue; const turned = (0.42 - u) * 1.3; set(b, x, y, skin, plane(0.44 + turned * 0.7 - (y < 119 ? 0.6 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); continue; }
+    const deep = 141 - (x < 311 ? 0.024 : 0.07) * (x - 311) ** 2 - 0.5 * Math.abs(x - 311);
+    if (y < deep) { if (b.part[idx(x, y)] === skin && y < 119 - 0.09 * (x - 305) ** 2) continue; const lit = (0.42 - u) * 1.3; set(b, x, y, skin, plane(0.44 + lit * 0.7 - (x > 305 && y < 121 - 0.02 * (x - 312) ** 2 ? 0.5 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); continue; }
     // the folds run from each shoulder in to the rope; under her breast they fall into shade
-    const side = u < 0.57 ? -1 : 1, down = (y - 116) / 52, to = 0.57 + side * (0.05 + 0.3 * (Math.abs(u - 0.57) * 2)), lane = (u - to * down * 0.35) * 31 + 1.2 * noise2(y / 14, side + 3, 62), ridge = Math.sin(lane), breast = Math.hypot((u - (side < 0 ? 0.36 : 0.8)) / 0.25, (y - 139) / 13);
+    const side = u < 0.66 ? -1 : 1, down = (y - 116) / 52, to = 0.68 + side * (0.05 + 0.3 * (Math.abs(u - 0.66) * 2)), lane = (u - to * down * 0.35) * 31 + 1.2 * noise2(y / 14, side + 3, 62), ridge = Math.sin(lane), breast = Math.hypot((u - (side < 0 ? 0.42 : 0.88)) / 0.25, (y - 139) / 13);
     let t = 0.46 + (0.44 - u) * 0.95 + 0.2 * ridge;
     if (breast < 1) t += 0.26 * (1 - breast) - 0.3 * clamp01((y - 141) / 9);
     else if (y > 146) t -= 0.26 * clamp01(1 - (y - 150) / 9);
@@ -183,10 +183,10 @@ function rope(b: Block): void {
       for (let v = -1; v <= 1; v += 0.12) { const twist = (((far + v * r * 1.1) / 3.6) % 1 + 1) % 1, up = v * (nx * LIGHT[0] + ny * LIGHT[1]); set(b, Math.floor(x + nx * v * r), Math.floor(y + ny * v * r), part, twist < 0.3 ? 0.16 : clamp01(0.62 + 0.36 * up + (twist > 0.6 ? 0.14 : 0) - (x > 318 ? 0.16 : 0))); }
     }
   };
-  lay([[283, 163, 3], [292, 167.5, 3.2], [306, 169, 3.3], [320, 167.5, 3.2], [330, 163, 3]], 0);
-  lay([[312, 171, 2], [314, 182, 2], [312, 194, 1.9], [315, 203, 1.9]], 1); lay([[317, 171, 2], [321, 180, 2], [320, 190, 1.8]], 2);
-  for (const [x, y] of [[315, 206], [320, 193]] as const) limb(b, [[x, y - 1, 2.4], [x + 0.5, y + 4, 1.6]], 0.05);
-  limb(b, [[312, 167, 4], [318, 169, 4]], 0.1);
+  lay([[284, 162, 3], [294, 166.5, 3.2], [308, 169, 3.3], [321, 168, 3.1], [330, 164, 2.8]], 0);
+  lay([[315, 171, 2], [317, 182, 2], [315, 194, 1.9], [318, 203, 1.9]], 1); lay([[320, 171, 2], [324, 180, 2], [323, 190, 1.8]], 2);
+  for (const [x, y] of [[318, 206], [323, 193]] as const) limb(b, [[x, y - 1, 2.4], [x + 0.5, y + 4, 1.6]], 0.05);
+  limb(b, [[315, 167.5, 4], [320.6, 169, 3.8]], 0.1);
 }
 
 /** The raw boulder, slab by slab: its corners, how light it lies, and which way the brush ran on it. */
@@ -238,38 +238,46 @@ function boulder(b: Block): void {
   for (let k = 0; k < 46; k++) { const x = 252 + 92 * hash2(k, 1, 89), y = 262 + 0.09 * Math.abs(x - 285) + 17 * hash2(k, 2, 89) ** 1.5; cut(b, [[x, y], [x - 1.5, y + 3 + 2 * hash2(k, 3, 89)]], 0.2); }
 }
 
-/** Her head: hair parted under the wreath, the face lifted a little, the eyes closed. */
+/** She bows a little the way she looks: the higher a row of her head, the further to the right it lies. */
+const bowed = (y: number): number => Math.round((102 - y) * 0.09);
+/** Her face in three quarters: the near side from the hair to the chin, then up the far side past lips, cheek and the hollow of the eye. */
+const FACE: readonly Point[] = [[294, 76], [290, 83], [288.6, 91], [290, 98], [293.6, 103.6], [299, 108.4], [303.4, 111.4], [307, 111.8], [309.8, 109.6], [311.4, 105.6], [313, 101.6], [315, 97.4], [315.8, 93.4], [314.6, 89.4], [315.6, 85.4], [314.6, 80], [311, 76]];
+/** Her head: hair parted under the wreath and swept back over the ear, a soft long face, the eyes closed, the trace of a smile. */
 function head(b: Block): void {
   const hair = ++b.parts, face = ++b.parts;
-  for (let y = 68; y < 104; y++) for (let x = 282; x < 327; x++) {
-    const u = (x + 0.5 - 303) / (19.5 - 0.004 * Math.max(0, y - 92) ** 2), v = (y + 0.5 - 91) / 22.5;
+  for (let y = 66; y < 108; y++) for (let x = 278; x < 327; x++) {
+    const hx = x - bowed(y), u = (hx + 0.5 - 300.5) / (19 - 0.005 * Math.max(0, y - 90) ** 2), v = (y + 0.5 - 90) / 22;
     if (u * u + v * v > 1) continue;
-    const strand = Math.sin((Math.atan2(x - 304, 118 - y) * 34) + 0.8 * noise2(y / 6, 1, 91));
-    set(b, x, y, hair, strand < -0.72 ? 0.2 : plane(0.3 - u * 0.62 - v * 0.3 + 0.18 * strand - (Math.abs(u) > 0.5 && y > 88 ? 0.16 : 0)));
+    // strands from the parting back and down to where the plait begins
+    const strand = Math.sin(Math.atan2(y - 62, 322 - hx) * 30 + 0.9 * noise2(hx / 7, 1, 91));
+    set(b, x, y, hair, strand < -0.7 ? 0.22 : plane(0.36 - u * 0.5 - v * 0.34 + 0.2 * strand));
   }
-  for (let y = 77; y < 113; y++) for (let x = 288; x < 320; x++) {
-    const v = (y + 0.5 - 92) / (y < 92 ? 16 : 19), wide = 13.4 * (y < 94 ? 1 : 1 - 0.36 * ((y - 94) / 17) ** 1.7), u = (x + 0.5 - 303.6) / wide;
-    if (Math.abs(u) ** 2.5 + Math.abs(v) ** 2.6 > 1) continue;
-    // her brow, her cheeks and her jaw as planes; the side away from the light is one dark plane
-    let t = 0.88 - 0.1 * Math.max(0, u) - 0.1 * clamp01((v - 0.35) * 2);
-    if (u > 0.58 + 0.1 * Math.sin(v * 5)) t = 0.62; if (u > 0.82 + 0.05 * Math.sin(v * 6)) t = 0.44; if (u < -0.62 + 0.08 * Math.sin(v * 4)) t = 0.76;
-    if (v < -0.66) t -= 0.26; if (v > 0.8) t -= 0.18;
+  for (let y = 76; y < 113; y++) for (let x = 286; x < 322; x++) {
+    const hx = x - bowed(y);
+    if (!inside(FACE, hx + 0.5, y + 0.5)) continue;
+    // few and soft planes: the lit front, the near cheek turning back to the hair, the far cheek in half shade
+    const back = 291.6 + 0.04 * (y - 93) ** 2 * (y > 93 ? 0.7 : 0.25), far = 312.2 - 0.022 * (y - 90) ** 2 * (y > 90 ? 1 : 0.2);
+    let t = 0.86;
+    if (hx < back) t = 0.74; else if (hx > far) t = 0.6;
+    if (Math.hypot((hx - 297.4) / 4.2, (y - 96) / 3) < 1) t = 0.95;
+    if (y < 80) t -= 0.24; if (y > 109.4 - (306 - hx) * 0.4 && hx < 309) t = 0.66;
     set(b, x, y, face, t);
   }
-  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(turned(x + k), y); if (b.part[i] === face) b.tone[i] = tone; } };
-  // under the brows
-  dab(0.68, [292, 86, 8], [291, 87, 3], [299, 87, 2]); dab(0.5, [306, 86, 8], [305, 87, 3], [313, 87, 2]);
-  dab(0.34, [291, 85, 2], [293, 84, 2], [295, 83, 3], [298, 84, 2], [300, 85]); dab(0.24, [306, 85], [307, 84, 2], [309, 83, 3], [312, 84, 2], [314, 85, 2]);
-  // the lids, round and pale, and where they close
-  dab(0.95, [293, 88, 5], [292, 89, 7]); dab(0.8, [292, 90, 8]); dab(0.78, [307, 88, 5], [306, 89, 6]); dab(0.62, [306, 90, 8]);
-  dab(0.12, [291, 90], [292, 91, 2], [294, 92, 4], [298, 91, 2], [300, 90]); dab(0.1, [305, 90], [306, 91, 2], [308, 92, 4], [312, 91, 2], [314, 90]);
-  dab(0.7, [293, 94, 5]); dab(0.46, [308, 94, 5]);
-  // the nose: a lit ridge, one dark side
-  for (let y = 85; y < 98; y++) { dab(0.97, [302, y]); dab(y > 88 ? 0.5 : 0.62, [304 + (y > 93 ? 1 : 0), y]); if (y > 90) dab(0.84, [303, y]); }
-  dab(0.97, [301, 96, 3], [301, 97, 3]); dab(0.84, [300, 97]); dab(0.44, [305, 97, 2], [306, 96]); dab(0.2, [301, 98], [304, 98, 2]); dab(0.52, [302, 98, 2], [302, 99, 2]);
-  // the mouth, shut and at rest, the corners a hair up
-  dab(0.5, [299, 101, 3], [303, 101, 4]); dab(0.6, [302, 101]); dab(0.14, [297, 101], [298, 102, 10], [308, 101]);
-  dab(0.92, [300, 104, 4]); dab(0.66, [304, 104, 3], [299, 103, 3], [303, 103, 4]); dab(0.42, [300, 106, 6]); dab(0.94, [299, 108, 4]);
+  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(x + k + bowed(y), y); if (b.part[i] === face) b.tone[i] = tone; } };
+  // the brows: thin high arches, the near one running on into the nose
+  dab(0.46, [294, 85], [295, 84, 2], [297, 83, 4], [301, 84, 2], [303, 85]); dab(0.46, [309, 84], [310, 83, 3], [313, 84]);
+  // the sockets, then the lids, round and pale, with a soft crease
+  dab(0.76, [296, 86, 7], [304, 86, 2], [310, 86, 4]); dab(0.96, [296, 88, 6], [295, 89, 8]); dab(0.86, [295, 90, 8]); dab(0.78, [310, 88, 3], [310, 89, 4]);
+  // where they close: long lashes, bent down like a bowl
+  dab(0.14, [293, 89], [294, 90], [295, 91, 2], [297, 92, 5], [302, 91]); dab(0.4, [303, 90]);
+  dab(0.14, [310, 90], [311, 91, 3], [314, 90]);
+  dab(0.7, [296, 94, 5]);
+  // the nose: slim and straight, its far side in shade
+  for (let y = 86; y < 97; y++) { const x = 305 + Math.round((y - 86) * 0.32); dab(0.97, [x, y], [x + 1, y]); dab(y < 90 ? 0.6 : 0.5, [x + 2, y]); }
+  dab(0.97, [308, 96, 2]); dab(0.5, [310, 96]); dab(0.3, [306, 97]); dab(0.52, [307, 97, 3]); dab(0.74, [305, 96]);
+  // the lips: small and full, the corners lifted
+  dab(0.62, [306, 100, 2], [309, 100]); dab(0.52, [305, 101, 5]); dab(0.16, [304, 102, 6]); dab(0.22, [303, 101]); dab(0.3, [310, 101]);
+  dab(0.76, [305, 103, 4]); dab(0.58, [306, 104, 3]); dab(0.95, [305, 107, 3]);
 }
 
 /** One flower of the wreath as a carver cuts it: `o` its heart. */
@@ -279,10 +287,10 @@ const FLOWERS = [
   ['.hh.h..', '.hhhhh.', '..kohh.', 'hhkkhm.', 'mhhhmm.', '..mm...'],
 ] as const;
 function wreath(b: Block): void {
-  const spots: readonly (readonly [number, number, number, number])[] = [[283, 81, 1, -0.04], [325, 82, 1, -0.3], [288, 76, 0, 0.02], [321, 76, 2, -0.26], [294, 80, 2, 0.05], [315, 79, 0, -0.14], [300, 77, 1, 0.04], [308, 80, 2, -0.06]];
+  const spots: readonly (readonly [number, number, number, number])[] = [[283, 82, 1, -0.04], [323, 81, 1, -0.3], [287, 76, 0, 0.02], [320, 76, 2, -0.26], [293, 80, 2, 0.05], [316, 80, 0, -0.14], [301, 77, 1, 0.04], [309, 79, 2, -0.04]];
   // leaves between the flowers
   for (const [x, y, k, dark] of spots) { const part = ++b.parts; for (const s of [-1, 1]) for (let t = 0; t < 6; t++) for (let v = -1; v <= 1; v++) if (Math.abs(v) < 2.2 - Math.abs(t - 2.5) * 0.6) set(b, x + s * (2 + t), y + 2 + Math.round((k - 1) * t * 0.4) + v, part, v < 0 ? 0.56 + dark : 0.32 + dark * 0.5); }
-  for (const [x0, y, k, dark] of spots) { const part = ++b.parts, x = Math.abs(x0 - 304) < 13 ? x0 + 2 : x0; FLOWERS[k]!.forEach((row, j) => [...row].forEach((ch, i) => { const t = { h: 0.9, m: 0.66, k: 0.4, o: 0.16 }[ch]; if (t) set(b, x - 3 + i, y - 3 + j, part, clamp01(t + dark)); })); }
+  for (const [x, y, k, dark] of spots) { const part = ++b.parts; FLOWERS[k]!.forEach((row, j) => [...row].forEach((ch, i) => { const t = { h: 0.9, m: 0.66, k: 0.4, o: 0.16 }[ch]; if (t) set(b, x - 3 + i, y - 3 + j, part, clamp01(t + dark)); })); }
 }
 
 /** The row at which the boulder begins under her robe: lowest in front of her, high at both sides. */
@@ -294,17 +302,17 @@ function carve(): { b: Block; stone: number } {
   behind(b);
   pan(b);
   // the plait that broke: it ends over the boulder's side
-  plait(b, [[290, 104, 5.6], [281, 118, 6], [276.5, 134, 6], [276, 148, 5.8], [278, 161, 5.4], [279, 173, 4.8]], 9, -0.02);
+  plait(b, [[288, 103, 5.8], [280, 117, 6.2], [275, 133, 6.2], [274.5, 148, 6], [276.5, 161, 5.6], [277.5, 173, 5]], 9, -0.02);
   robe(b);
   // the arms: from the shoulder out to the elbow and up to the pan; the robe's edge lies over them
-  const arm = (way: 1 | -1, lift: number): number => limb(b, ([[20.5, 126, 7.6], [30.5, 114.5, 9.1], [38.6, 101.5, 8.7], [39, 89.5, 8.4], [36.6, 76, 7.4], [34.2, 62, 5.7], [33, 52, 4.9]] as const).map(([out, y, r]): Bone => [PAN.x + way * out, y, r * (way < 0 ? 1.03 : 0.95)]), lift);
-  const left = arm(-1, 0.06), right = arm(1, -0.16);
-  cut(b, [[260, 103], [265, 107], [271, 106]], 0.36); cut(b, [[340, 106], [345, 108], [351, 106]], 0.22);
+  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [PAN.x + out, y, r]), lift);
+  const left = arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 101.5, 9.2], [-37.4, 89.5, 8.9], [-34.4, 76, 7.8], [-31.4, 62, 6], [-30, 52, 5.1]], 0.06), right = arm([[17, 126, 6.8], [27, 115, 8.4], [35.6, 102, 8], [36.6, 89.5, 7.7], [35, 76, 6.8], [33.6, 63, 5.3], [33, 54, 4.6]], -0.16);
+  cut(b, [[262, 103], [267, 107], [273, 106]], 0.36); cut(b, [[338, 106], [343, 108], [348, 106]], 0.22);
   hand(b, -1, left); hand(b, 1, right);
-  bodice(b, limb(b, [[305, 103, 7.2], [305.5, 111, 7.2], [306, 116, 7.6]], -0.34));
-  head(b); wreath(b);
+  bodice(b, limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34));
   rope(b);
-  plait(b, [[317, 103, 5.2], [325, 114, 5.9], [327, 130, 6.3], [325, 146, 6.2], [327, 162, 6], [332, 178, 5], [335, 188, 3.4]], 13, -0.06);
+  plait(b, [[316, 103, 5], [324, 114, 5.7], [328, 130, 6.2], [327, 146, 6.1], [329, 162, 5.8], [333, 178, 4.9], [336, 188, 3.4]], 13, -0.06);
+  head(b); wreath(b);
   const base: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: b.parts };
   boulder(base);
   b.parts = base.parts;
