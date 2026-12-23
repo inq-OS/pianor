@@ -54,7 +54,7 @@ describe('the made-pair sheet (core_21.AC13)', () => {
   it('ft_1_70.AC1 a board drawn in a voice holds the same levels as a plain one, with other tunes', () => {
     const values = all.filter((l) => l.id === 'values').map((l) => ({ ...l, levels: l.levels.filter((at) => at.level === 3 || at.level === 8) }));
     const draw = (voice?: ReturnType<ReturnType<typeof loadVoices>['get']>) => madePairsAtEveryLevel(values, loadRepository('content/templates'), levels, styles, { seed: 'voice', ...(voice ? { voice } : {}) }, all);
-    const [plain, voiced] = [draw(), draw(loadVoices().get('fisherman')!)];
+    const [plain, voiced] = [draw(), draw(loadVoices().get('fisherman'))];
     expect(voiced.map((p) => p.level)).toEqual([3, 8]);
     expect(plain.map((p) => p.level)).toEqual([3, 8]);
     const tune = (board: typeof plain) => board.map((p) => p.chart.notes.map((n) => [n.tick, n.midi]));
