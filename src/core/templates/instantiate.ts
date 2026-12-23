@@ -853,7 +853,6 @@ function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
 
 /** AX-3 provisional: a clash lasting this share of a bar over a held note counts wherever it stands in the bar. */
 const LEAN_SHARE = 1 / 2;
-const LEANS = 'a bar leans on a clash with the held left hand';
 
 /**
  * Whether a bar of the tune leans on a clash with a note the left hand holds all through it (rule 38): a half step or a major
@@ -877,6 +876,12 @@ function leansOnClash(drawn: Draw, held: HeldTexture, allowed: Allowed): boolean
     const whole = placedSlots(bar).reduce((sum, slot) => sum + slot.ticks, 0);
     return heard.reduce((sum, n, i) => sum + (leans[i] && n.bar === b ? n.slot.ticks : 0), 0) >= whole * LEAN_SHARE;
   });
+}
+
+/** What is wrong between the tune and the left hand under it, or null (rules 24 and 38). In a style's jazz a held major seventh is a colour, not a clash. */
+function handsProblem(drawn: Draw, held: HeldTexture, allowed: Allowed, style?: StyleName): string | null {
+  if (crosses(drawn.bars, held)) return 'the hands cross';
+  return !style && leansOnClash(drawn, held, allowed) ? 'a bar leans on a clash with the held left hand' : null;
 }
 
 /** The held home note for the left hand in this key, or null where the bass staff holds none readable. */
@@ -1765,13 +1770,9 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
       continue;
     }
     const { held, turnAt } = hands;
-    if (held && crosses(drawn.bars, held)) {
-      refuse('the hands cross');
-      continue;
-    }
-    // in jazz a held major seventh is a colour, not a clash
-    if (held && !request.style && leansOnClash(drawn, held, allowed)) {
-      refuse(LEANS);
+    const clash = held && handsProblem(drawn, held, allowed, request.style);
+    if (clash) {
+      refuse(clash);
       continue;
     }
     const signature = `${signatureOf(drawn.bars)}|${held ? held.bars.map((b) => b.map((n) => n.notes.join('+')).join(',')).join('/') : ''}|${turnAt}|${hands.kind ?? ''}`;
@@ -2060,8 +2061,8 @@ export function remake(made: MadePair, change: RemakeChange, context: PoolContex
   if (both) raiseTo(opened, { [both.ladder]: both.level, ...leftHandPosition(readingBranches(context.ladders), both) });
   const hands = texture === null ? ONE_HAND : handsOf(random, context.ladders, opened, allowed, drawn, true, texture);
   if (!hands) return refuse(`no ${texture} under this tune`);
-  if (hands.held && crosses(bars, hands.held)) return refuse('the hands cross');
-  if (hands.held && !d.style && leansOnClash(drawn, hands.held, allowed)) return refuse(LEANS);
+  const clash = hands.held && handsProblem(drawn, hands.held, allowed, d.style);
+  if (clash) return refuse(clash);
   const id = `${made.id}-${slug(remakeWord(change))}`;
   const abc = abcOf(bars, drawn.meter, d.hand, id, allowed, hands, context.bpm);
   const meta = madeMeta(id, Math.max(...context.levels.map((l) => l.level)), { twoHands: [hands.kind !== null], hand: d.hand }, form.bars, { seed: d.seed, ...(d.style ? { style: d.style } : {}) });
