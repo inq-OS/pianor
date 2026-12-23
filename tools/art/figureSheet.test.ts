@@ -23,7 +23,7 @@ describe('the template character\'s sheet', () => {
 
   it('shows a person near in every pose, and cut into the parts', () => {
     const one = [SAMPLE_PEOPLE[0]!], poses = posesSheet('day', one), parts = partsSheet('day', one);
-    for (const seat of ['log', 'ledge', 'brink']) expect(POSES.map((p) => p.options.seat)).toContain(seat);
+    for (const seat of ['log', 'ledge']) expect(POSES.map((p) => p.options.seat)).toContain(seat);
     expect(poses.height).toBeGreaterThan(POSES.length * 100);
     // the parts overlap a little, so together they are taller than the person
     const [whole] = figureFrames(one[0]!.features, 'idle', { scale: 2 });

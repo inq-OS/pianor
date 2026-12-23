@@ -8,7 +8,7 @@ import { awaitedStep } from '../../core/autoplay';
 import { clickPlan } from '../../core/transport/practiceSpeed';
 import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
-import { lineSpot } from '../../core/layout/talk';
+import { lineSpot, TALK_CORNERS } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { ragNudge, ragPlace, risingNotes, TUG, tugBoard, turnNoteBob, turnStrip } from '../../core/layout/tug';
 import { taughtMarkOf, type Miss } from '../../core/text/marks';
@@ -555,7 +555,7 @@ export class TugView {
       const pages = spokenPages(this.saying);
       // a page with more after it ends in a small arrow: a press turns to the next
       const words = spokenLine(pages[this.page] ?? [], talkColour('character', this.character.id), this.page + 1 < pages.length);
-      const spot = lineSpot({ head: this.place.head, size: { w: words.width, h: words.height }, area });
+      const spot = lineSpot({ head: this.place.head, size: { w: words.width, h: words.height }, area, corners: TALK_CORNERS });
       this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('tugLine'));
     }
   }

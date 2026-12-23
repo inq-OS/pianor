@@ -6,11 +6,11 @@
   "places": [
     {
       "id": "by-the-opening",
-      "x": 496,
-      "y": 204,
+      "x": 528,
+      "y": 156,
       "facing": "left",
-      "scale": 1.85,
-      "seat": "brink"
+      "scale": 1.5,
+      "seat": "ledge"
     }
   ],
   "exits": [

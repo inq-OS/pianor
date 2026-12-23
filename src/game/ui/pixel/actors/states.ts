@@ -7,8 +7,8 @@ const CHILD_REACH = BODY_CHILD.upperArm + BODY_CHILD.foreArm;
 /**
  * The template character's states (ActorDef A.4): each a short loop of poses at a low frame rate, as the 1991 game's
  * people move. `idle` breathes and blinks; `talk` moves the mouth and the near hand; `listen` clasps the hands and
- * nods; `play` is for a person who holds an instrument (anyone else has none and falls back to idle); `walk` is for the
- * map (nobody walks inside a scene in the MVP). `reach` is the body's arm length, so a hand lands where it should.
+ * nods; `play` is for a person who holds an instrument (anyone else has none and falls back to idle); `walk` is for
+ * the scenes (ft_1_24.AC10). `reach` is the body's arm length, so a hand lands where it should.
  */
 export interface TemplateState {
   readonly fps: number;

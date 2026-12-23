@@ -8,7 +8,7 @@ import { paintFairy, PAN } from './hutFairy.ts';
 import { litPlaces, type HutFire, type LitPlace } from './hutFire.ts';
 import { hutLayers, hutRecorder, type HutLayers } from './hutLayers.ts';
 import { BOAT, cloudsOf, HORIZON, legShades, of, paintBoat, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
-import { buildHut, DEG, EAVES, FLOOR, lut, MADE, polar, torn } from './hutTimber.ts';
+import { buildHut, DEG, EAVES, FLOOR, inOutcrop, lut, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 import type { SeaGround, SeaStand } from './kit/water.ts';
@@ -106,6 +106,7 @@ const HOLLOW: Hollow = { stalk: STALK, hangs: (r) => 2.58 + 0.05 * (r > 1 ? r - 
 
 /** Whether a place is inside the boulder; a picture that looks up under it tells the `hollow` its own way. */
 export function inRock(x: number, height: number, z: number, hollow = HOLLOW): boolean {
+  if (inOutcrop(x, height, z)) return true;
   const y = rockY(height);
   if (y > 3.6 || y < -0.6) return false;
   const r = Math.hypot(x, z);

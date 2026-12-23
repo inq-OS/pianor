@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
 import { templateActorNumbers } from '../ui/pixel/actors/figure';
 import { unknownFeatures } from '../ui/pixel/actors/features';
-import { actorAt, actorFrames } from './actorSheets';
+import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
 import { SEATS } from '../../core/scene/scene';
@@ -37,38 +37,37 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
   it('lights a template by the hour and casts each hour once', () => {
     const villager = templates.find((a) => a.id === 'villager')!;
     const day = actorFrames(villager, 'idle', 'day')!, night = actorFrames(villager, 'idle', 'night')!;
-    expect(actorFrames(villager, 'idle', 'night')).toBe(night);
+    expect(actorFrames(villager, 'idle', 'night')![0]).toBe(night[0]);
     const rgba = (f: (typeof day)[number]) => ('rgba' in f ? Array.from(f.rgba) : []);
     expect(rgba(night[0]!)).not.toEqual(rgba(day[0]!));
   });
 
-  it('casts a template at the size of a place larger than life size, never a scaled bitmap, its feet still on the place', () => {
-    const villager = templates.find((a) => a.id === 'villager')!, place = { id: 'near', x: 300, y: 200, facing: 'right', scale: 1.7 } as const;
-    const near = actorAt(villager, place), frame = actorFrames(near.actor, 'idle', 'day', near.cast)![0]!;
-    expect([frame.width, frame.height]).toEqual([near.actor.size.w, near.actor.size.h]);
-    expect(near.actor.size.h).toBeGreaterThan(1.5 * villager.size.h);
-    const at = placeActor(near.actor, near.place);
-    expect(at.scale).toBe(1);
-    expect([at.x + near.actor.anchor.x, at.y + near.actor.anchor.y]).toEqual([300, 200]);
-  });
-
-  it('leaves an actor on a place of life size or farther off, and one with no template, to be scaled by its place', () => {
+  it('casts a template larger than life size at that size, by halves, never as an enlarged bitmap, its feet with it', () => {
     const villager = templates.find((a) => a.id === 'villager')!, kiur = actors.find((a) => a.id === 'kiur')!;
-    const far = { id: 'far', x: 1, y: 1, facing: 'left', scale: 0.4 } as const, near = { ...far, scale: 2 };
-    expect(actorAt(villager, far)).toEqual({ actor: villager, place: far, cast: {} });
-    expect(actorAt(kiur, near)).toEqual({ actor: kiur, place: near, cast: {} });
+    expect([0.4, 1, 1.2, 1.5, 1.7, 2].map((scale) => castSize(villager, scale))).toEqual([1, 1, 1.5, 1.5, 2, 2]);
+    expect(castSize(kiur, 2)).toBe(1);
+    const { size, anchor } = templateActorNumbers(villager.template!.features, 2), pose = actorPose(villager, 'idle', 'day', 0, 2)!;
+    expect([pose.art.width, pose.art.height, pose.anchor]).toEqual([size.w, size.h, anchor]);
+    expect(size.h).toBeGreaterThan(1.5 * villager.size.h);
   });
 
-  it('seats a template on a place with a seat, near or far, the seat itself on the place', () => {
+  it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {
+    const villager = templates.find((a) => a.id === 'villager')!, puuvaim = actors.find((a) => a.id === 'puuvaim')!;
+    const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };
+    expect(rgba('side')).not.toEqual(rgba('toward'));
+    expect(rgba('away')).not.toEqual(rgba('toward'));
+    let cast = 0;
+    while (castAhead(villager, 'dusk', 1)) cast += 1;
+    expect(cast).toBe(3 * villager.states.walk!.frames);
+    expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
+  });
+
+  it('seats a template on a place with a seat, near or far: a lower frame whose anchor is the seat, its legs under a ledge', () => {
     const villager = templates.find((a) => a.id === 'villager')!;
-    for (const scale of [0.4, 1, 1.8]) for (const seat of SEATS) {
-      const sits = actorAt(villager, { id: 'here', x: 300, y: 200, facing: 'left', scale, seat }), frame = actorFrames(sits.actor, 'talk', 'day', sits.cast)![0]!;
-      expect([frame.width, frame.height]).toEqual([sits.actor.size.w, sits.actor.size.h]);
-      expect(actorFrames(sits.actor, 'talk', 'day', { scale: sits.cast.scale! })).not.toBe(actorFrames(sits.actor, 'talk', 'day', sits.cast));
-      const at = placeActor(sits.actor, sits.place);
-      expect(at.scale).toBe(Math.min(1, scale));
-      expect(at.y + sits.actor.anchor.y * at.scale).toBeCloseTo(200);
-      expect(sits.actor.anchor.y).toBeLessThan(villager.anchor.y * Math.max(1, scale));
+    for (const cast of [1, 1.5, 2]) for (const seat of SEATS) {
+      const sits = actorPose(villager, 'talk', 'day', 0, cast, 'side', seat)!, stands = actorPose(villager, 'talk', 'day', 0, cast)!;
+      expect(sits.anchor.y, `${seat} ${cast}`).toBeLessThan(stands.anchor.y);
+      if (seat === 'ledge') expect(sits.art.height - sits.anchor.y).toBeGreaterThan(15 * cast);
     }
   });
 

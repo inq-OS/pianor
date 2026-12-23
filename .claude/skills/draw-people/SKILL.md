@@ -26,8 +26,9 @@ Ask it of every pose, before any detail:
 
 1. **One view for the whole body.** Head, chest, hips and knees are seen from the same side. A head may turn a little against the chest, never a profile on a back: the beard, collar and open coat front lie on the side the nose points to.
 2. **Weight.** The seat is on something, the feet or the thighs reach it, nothing sinks through a floor or hovers. A skirt, a coat's tail and a held thing end at the floor.
-3. **Reach.** Elbows and knees bend the way they can; both arms are as long as each other; a hand rests on a thing, not beside or under it.
-4. **What the person is doing** can be told from the black outline alone. If it can't, change the pose, not the detail.
+3. **Every limb has somewhere to be.** For each hidden hand or shin ask where it is and what hides it: a leg cut off by the stone it lies on is *in* the stone. Legs hang only where the picture shows open air or water below them. If the place has no room for the pose, change the place (a rock to sit on), not the leg.
+4. **Reach.** Elbows and knees bend the way they can; both arms are as long as each other; a hand rests on a thing, not beside or under it.
+5. **What the person is doing** can be told from the black outline alone. If it can't, change the pose, not the detail.
 
 ## 3. The joints: what lies over what
 
@@ -63,6 +64,8 @@ Then look at the whole once more, small, at the size the game shows it.
 No feature may read as a mocking picture of any people: no big, drooping or hooked nose, no exaggerated lips, no eyes as slits, no skin tone tied to a silly or bad role. Quirk comes from clothes, posture, hair and what a person carries. If a face could be read so by anyone, it is a fix, whatever the 1991 game did.
 
 ## 6. In the scene
+
+A place seen in several pictures is one spot in metres (the outcrop in `hutTimber.ts`): each picture's `x`, `y` and size are that spot seen by its view, never set by eye.
 
 Put the person into the picture at the place's size, by day, idle and talking (`content/scenes/*.json`, `scale`, `facing`, `seat`), and check: the right height for the row they stand on, the seat on the real edge, no post or line of the picture running into the head or a held rod, the words clear of the corner buttons. Look at it in the running game at least once.
 

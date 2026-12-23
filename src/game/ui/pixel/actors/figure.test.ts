@@ -180,7 +180,7 @@ describe('the template character', () => {
     const normal = figureFrames(guard, 'idle')[0]!;
     expect(small.h).toBeLessThan(normal.h);
     expect(big.h).toBeGreaterThan(normal.h);
-    expect(templateActorNumbers(guard, { scale: 0.5 }).size).toEqual({ w: small.w, h: small.h });
+    expect(templateActorNumbers(guard, 0.5).size).toEqual({ w: small.w, h: small.h });
     for (const f of [small, big]) {
       const b = box(f);
       expect(b.maxY).toBe(f.anchor.y);

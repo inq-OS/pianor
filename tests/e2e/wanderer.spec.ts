@@ -78,7 +78,7 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
       const ok = await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: on ? { chance: 1 } : { on: false, chance: 1 } } } });
       if (!ok) throw new Error('the curriculum was not saved');
     }, on);
-    const actors = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { root: { list: { name: string }[] } }).root.list.filter((o) => o.name === 'actor:puuvaim').length);
+    const actors = () => page.evaluate(() => ((window.__game.scene.getScene('knoll') as unknown as { stanceOf(id: string): unknown }).stanceOf('puuvaim') ? 1 : 0));
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await setCast(false);
@@ -108,9 +108,8 @@ async function standTravellerIn(page: Page, key: string): Promise<void> {
 }
 
 const traveller = (page: Page, key: string) => page.evaluate((k) => {
-  const scene = window.__game.scene.getScene(k) as unknown as { buttons: { options: { label: string }; getBounds?: unknown }[]; root: { list: { name: string; visible: boolean; y: number; scaleY: number }[] } };
-  const actor = scene.root.list.find((o) => o.name === 'actor:traveller' && o.visible);
-  return { pressable: scene.buttons.some((b) => b.options.label === 'Traveler'), scale: actor?.scaleY ?? null };
+  const scene = window.__game.scene.getScene(k) as unknown as { buttons: { options: { label: string } }[]; stanceOf(id: string): { scale: number } | null };
+  return { pressable: scene.buttons.some((b) => b.options.label === 'Traveler'), scale: scene.stanceOf('traveller')?.scale ?? null };
 }, key);
 
 test.describe('a wanderer in any scene', () => {
@@ -118,8 +117,8 @@ test.describe('a wanderer in any scene', () => {
     const errors = await openGame(page);
     await standTravellerIn(page, 'docks');
     await expect.poll(async () => (await traveller(page, 'docks')).pressable).toBe(true);
-    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size (1 / ART_DETAIL)
-    expect((await traveller(page, 'docks')).scale).toBe(0.5);
+    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size
+    expect((await traveller(page, 'docks')).scale).toBe(1);
     expectNoErrors(errors);
   });
 

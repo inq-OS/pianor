@@ -51,7 +51,6 @@ export const POSES: readonly { readonly name: string; readonly state: ActorState
   { name: 'walk', state: 'walk', frame: 1, options: {} },
   { name: 'log', state: 'idle', frame: 0, options: { seat: 'log' } },
   { name: 'ledge', state: 'idle', frame: 0, options: { seat: 'ledge' } },
-  { name: 'brink', state: 'idle', frame: 0, options: { seat: 'brink' } },
 ];
 /** The parts a person is judged by, each a share of the height from the top of the head to the soles (`draw-people` skill). */
 export const PARTS: readonly { readonly name: string; readonly from: number; readonly to: number }[] = [

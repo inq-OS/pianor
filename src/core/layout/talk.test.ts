@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_ROWS } from './frame';
-import { TALK, choiceLayout, lineSpot, studentHead, talkPages, thoughtSpot } from './talk';
+import { TALK, choiceLayout, lineSpot, TALK_CORNERS, studentHead, talkPages, thoughtSpot } from './talk';
 
 /** A stand-in for the game's font: every letter 6 cells wide, words split at spaces. */
 const wrapBy = (perRow: number) => (text: string, width: number): string[] => {
@@ -91,6 +91,17 @@ describe('where the line floats: over the speaker\'s head, in the main area (MI2
     expect(overHead).toBe(false);
     const far = lineSpot({ head: { x: 280, y: 14 }, size: { w: 120, h: 20 }, area: AREA });
     expect(far.x + 120).toBeLessThan(280);
+  });
+
+  it('keeps a line in the top rows between the door and the backpack, and lets a lower one reach the margin', () => {
+    const size = { w: 200, h: 20 }, over = lineSpot({ head: { x: 300, y: 34 }, size, area: AREA, corners: TALK_CORNERS });
+    expect(over.y).toBeLessThan(TALK_CORNERS.h);
+    expect(over.x + size.w).toBe(AREA.w - TALK_CORNERS.right);
+    const beside = lineSpot({ head: { x: 300, y: 14 }, size, area: AREA, corners: TALK_CORNERS });
+    expect(beside.y).toBeLessThan(TALK_CORNERS.h);
+    expect(beside.x + size.w).toBe(AREA.w - TALK_CORNERS.right);
+    expect(lineSpot({ head: { x: 60, y: 34 }, size, area: AREA, corners: TALK_CORNERS }).x).toBe(TALK_CORNERS.left);
+    expect(lineSpot({ head: { x: 300, y: 60 }, size, area: AREA, corners: TALK_CORNERS }).x + size.w).toBe(AREA.w - TALK.margin);
   });
 
   it('a line keeps clear of the other actors\' heads in the scene (art review 1: Kiur\'s line hid the man\'s face)', () => {

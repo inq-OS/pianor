@@ -32,9 +32,9 @@
     {
       "id": "in-the-hut",
       "x": 391,
-      "y": 124,
+      "y": 114,
       "facing": "right",
-      "scale": 0.31,
+      "scale": 0.33,
       "seat": "ledge"
     }
   ],

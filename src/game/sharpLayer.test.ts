@@ -12,6 +12,7 @@ const ADVENTURE_SCREENS: Record<string, string> = {
   KeriMapScene: 'the island map: its places are named in the adventure look',
   KiurDoorScene: 'the story: Kiur at the door',
   ProfileDashboardScene: 'the room (adventure): its words opt in one by one with `sharp: true`',
+  RoomPictureScene: 'the living room painted under the room and the piece map; it writes only the name on the shield',
   ProfilesScene: 'the main menu: names in the display lettering, other words opt in with `sharp: true`',
   ArtDemoScene: 'a developer demo of the pixel kit',
 };

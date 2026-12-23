@@ -2,7 +2,7 @@ import { complexityOf } from '../../../core/properties/complexity';
 import { C } from '../pixel/palette';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './insigniaShapes';
 import { quarterNote } from './practiceIcons';
-import { line, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
+import { ellipse, line, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /** What a version of a song shows of itself: how hard (null: not known), its shortest note in quarters, and its bars. */
 export interface VersionFacts {
@@ -83,4 +83,26 @@ export function versionSign(count: number): SharpIcon {
       ...(back === 0 ? [line([pt(2, 5.9), pt(5.6, 5.9)], 0.7, C.umberDark), line([pt(2, 7.8), pt(5.6, 7.8)], 0.7, C.umberDark)] : []),
     ]),
   };
+}
+
+/** Scissors: this version leaves the song (ft_1_80 rule 8). */
+export function cutSign(ink: number): SharpIcon {
+  return {
+    width: 10, height: 10,
+    parts: [
+      line([pt(1.2, 1), pt(7, 6.8)], 1.1, ink), line([pt(8.8, 1), pt(3, 6.8)], 1.1, ink),
+      ellipse(2.1, 8, 1.5, 1.5, { stroke: ink, width: 1 }), ellipse(7.9, 8, 1.5, 1.5, { stroke: ink, width: 1 }),
+    ],
+  };
+}
+
+/** The stack of sheets with a plus: another piece joins this song (ft_1_80 rule 8). */
+export function joinSign(): SharpIcon {
+  const sheets = versionSign(2);
+  return { width: 22, height: VERSION_SIGN.h, parts: [...sheets.parts, line([pt(15, 5.5), pt(21, 5.5)], 1.3, C.white, 'butt'), line([pt(18, 2.5), pt(18, 8.5)], 1.3, C.white, 'butt')] };
+}
+
+/** A triangle to the page before or the next one. */
+export function pageSign(next: boolean, ink: number): SharpIcon {
+  return { width: 6, height: 8, parts: [polygon(next ? [pt(0.5, 0), pt(5.5, 4), pt(0.5, 8)] : [pt(5.5, 0), pt(0.5, 4), pt(5.5, 8)], ink)] };
 }

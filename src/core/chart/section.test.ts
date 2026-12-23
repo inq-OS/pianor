@@ -20,6 +20,10 @@ describe('sliceChart', () => {
     expect(sliceChart(up, 0, 0).title).toBe('Little Steps (bar 0)');
   });
 
+  it('leaves out the written chords, which name the whole piece\'s bars', () => {
+    expect(sliceChart({ ...chart, chords: 'C | C | G | C' }, 1, 2).chords).toBeUndefined();
+  });
+
   it('makes bars 2 to 3 a chart of two bars starting at tick 0, with its notes moved and renumbered', () => {
     const section = sliceChart(chart, 1, 2);
     expect(section.bars).toEqual([{ index: 0, startTick: 0, endTick: 1920 }, { index: 1, startTick: 1920, endTick: 3840 }]);

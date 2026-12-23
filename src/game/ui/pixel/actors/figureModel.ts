@@ -103,8 +103,10 @@ export interface Pose {
   headFwd?: number;
   headDy?: number;
   near?: Hand;
-  /** Seated with a rod: where the far hand holds it, from the near hand. */
+  /** Seated with a rod: where the far hand holds it, from the near one. */
   grip?: P;
+  /** A rod held up, its line falling straight: how high over y = 0 (the ledge) its float hangs. */
+  float?: number;
   far?: Hand;
   /** the ankles, relative to the hip's middle */
   nearFoot?: P;
@@ -122,8 +124,6 @@ export interface Pose {
   clasp?: boolean;
   /** sitting: how high the hip's middle is above the feet's row (y = 0), instead of the legs' length */
   seat?: number;
-  /** sitting: the row a skirt falls no lower than, the floor of one who sits on it */
-  hem?: number;
   /** what the seated hands do with a rod or a stick: how far below y = 0 the float hangs (the water under a ledge) */
   line?: number;
   /** more room in the frame, in fine pixels: to the right (what is held out) and below the anchor (legs over a ledge); less of it over the head */
@@ -325,7 +325,7 @@ export function bodyShapes(r: Rig): void {
   } else if (r.pose.seat !== undefined) {
     // seated, the skirt lies over the thighs and falls from the knees
     const knee = Math.max(r.pose.nearFoot?.[0] ?? 0, hp + 6);
-    const fall = Math.max(r.pose.hem ?? -Infinity, hipY - B.leg * (k.bottom === 'skirt' ? 0.2 : 0.34));
+    const fall = hipY - B.leg * (k.bottom === 'skirt' ? 0.2 : 0.34);
     add({ kind: 'poly', z: 6.9, mat: 'bottom', pts: [T(-hp * 1.05, hipY + 3), T(hp, hipY + 3), [knee + 1, hipY + 4.4], [knee + 3.6, hipY + 1], [knee + 2.6, fall], [knee - 9, fall - 0.6], [knee - 8, hipY - 4.4], [-hp - 2, hipY - 4.4]] });
     for (const f of [-2, 1]) add({ kind: 'cap', z: 6.95, mat: 'bottom', band: 1, a: [knee + f - 1, hipY - 1], b: [knee + f - 1.6, fall + 1], r1: 0.4, r2: 0.6 });
   } else {
@@ -566,7 +566,14 @@ export function heldShapes(r: Rig, handN: P): void {
     add({ kind: 'cap', z: 9.65, mat: 'feet', a: [top[0], top[1] - 1], b: [top[0], top[1] - 8], r1: 0.4, r2: 0.4 });
     add({ kind: 'poly', z: 9.7, mat: 'feet', pts: [[top[0] - 3, top[1] - 8], [top[0] + 3, top[1] - 8], [top[0] + 3, top[1] - 9.6], [top[0] - 3, top[1] - 9.6]] });
   }
-  if (k.held === 'rod') {
+  if (k.held === 'rod' && r.pose.float !== undefined) {
+    // held up, it ends at the frame's top, and its line falls to the water
+    const end: P = [handN[0] + 9, r.oy - 4], float: P = [end[0], r.pose.float];
+    add({ kind: 'cap', z: ROD_Z, mat: 'held', a: [handN[0] - 2, handN[1] - 4], b: handN, r1: 1.2, r2: 1.1 });
+    add({ kind: 'cap', z: ROD_Z, mat: 'held', gloss: true, a: handN, b: end, r1: 1.2, r2: 1 });
+    add({ kind: 'cap', z: 0.6, mat: 'pale', band: 3, flat: true, a: end, b: float, r1: 0.7, r2: 0.7 });
+    add({ kind: 'ell', z: 0.7, mat: 'trim', c: float, rx: 1.6, ry: 1.8 });
+  } else if (k.held === 'rod') {
     // a long fishing rod in the near hand, its butt by the hip, its tip high and out before him; the line hangs from the
     // tip with a red float on it. The tip keeps inside the frame's margin (`W`, `H`)
     // seated he holds it low and far out, over the water

@@ -4,7 +4,7 @@ import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/t
 import type { TugRules } from '../../core/exchange/tug';
 import { studentShare, tugFact, tugFactLine } from '../../core/exchange/tugPlay';
 import type { NoteJudged, PieceResult, PlayState } from '../../core/judge';
-import { lineSpot, studentHead } from '../../core/layout/talk';
+import { lineSpot, TALK_CORNERS, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import { awaitedStep } from '../../core/autoplay';
@@ -353,7 +353,7 @@ export class TeachView {
       const pages = spokenPages(this.saying);
       // a page with more after it ends in a small arrow: a press turns to the next
       const words = spokenLine(pages[this.page] ?? [], talkColour('character', this.character.id), this.page + 1 < pages.length);
-      const spot = lineSpot({ head: this.place.head, size: { w: words.width, h: words.height }, area });
+      const spot = lineSpot({ head: this.place.head, size: { w: words.width, h: words.height }, area, corners: TALK_CORNERS });
       this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('teachLine'));
     }
   }

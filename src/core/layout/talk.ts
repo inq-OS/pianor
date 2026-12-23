@@ -44,6 +44,9 @@ export interface Size {
   readonly h: number;
 }
 
+/** The scene's corner buttons, art pixels from the main area's top corners: the door at the left, the backpack and the gear at the right. */
+export const TALK_CORNERS = { left: 28, right: 49, h: 19 } as const;
+
 const SENTENCE_END = /(?<=[.!?…])\s+/u;
 
 /**
@@ -81,16 +84,23 @@ const clamp = (v: number, low: number, high: number): number => Math.max(low, Ma
  * Where a line of `size` floats for a speaker whose head is at `head`: centred over it, its foot `aboveHead` above it, kept
  * inside the area's margins. When the area's top leaves no room over the head, the line goes beside the head (to the side
  * with more room), so it never covers the face. `avoid` are the other actors' heads: a line that would cover one moves
- * beside its speaker, then to the speaker's other side; with no way round, it stays over its own speaker.
+ * beside its speaker, then to the speaker's other side; with no way round, it stays over its own speaker. `corners` are the
+ * buttons in the area's top corners: a line as high as they are keeps between them.
  */
-export function lineSpot(input: { head: Point; size: Size; area: Size; avoid?: readonly Point[] }): Point {
+export function lineSpot(input: { head: Point; size: Size; area: Size; avoid?: readonly Point[]; corners?: typeof TALK_CORNERS }): Point {
   const { head, size, area } = input;
   const m = TALK.margin;
-  const xCentred = clamp(Math.round(head.x - size.w / 2), m, area.w - m - size.w);
+  // between the corner buttons when the line stands as high as they do and fits there, else out to the margins
+  const across = (x: number, y: number): number => {
+    const c = input.corners;
+    const kept = c && y < c.h && size.w <= area.w - c.left - c.right ? c : { left: m, right: m };
+    return clamp(x, kept.left, area.w - kept.right - size.w);
+  };
   const yOver = head.y - TALK.aboveHead - size.h;
   const ySide = clamp(Math.round(head.y - size.h / 2), m, area.h - m - size.h);
-  const left = clamp(head.x - TALK.besideHead - size.w, m, area.w - m - size.w);
-  const right = clamp(head.x + TALK.besideHead, m, area.w - m - size.w);
+  const xCentred = across(Math.round(head.x - size.w / 2), yOver);
+  const left = across(head.x - TALK.besideHead - size.w, ySide);
+  const right = across(head.x + TALK.besideHead, ySide);
   const nearSide = head.x > area.w / 2 ? left : right, farSide = head.x > area.w / 2 ? right : left;
   const covers = (spot: Point, p: Point): boolean => {
     const c = TALK.headClear;

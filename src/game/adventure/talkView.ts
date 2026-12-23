@@ -4,7 +4,7 @@ import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
 import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
-import { choiceLayout, lineSpot, studentHead, type Point } from '../../core/layout/talk';
+import { choiceLayout, lineSpot, TALK_CORNERS, studentHead, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { lineText } from './sceneScript';
@@ -188,7 +188,7 @@ export class TalkView {
     // a page with more after it ends in a small arrow: a press turns to the next
     const words = spokenLine(rows, colour, f.page + 1 < pages.length);
     const head = student ? studentHead(area) : this.place.head;
-    const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
+    const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area, corners: TALK_CORNERS });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
   }
 
