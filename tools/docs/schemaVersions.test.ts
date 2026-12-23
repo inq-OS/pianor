@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
+import { SAVE_DOCUMENT_NAMES } from '../../src/core/save/documents';
 import { loadRepo } from './repo';
 import { PERSISTED_FORMATS, literalVersion, renderSchemaVersions, type PersistedFormat } from './schemaVersions';
 import { makeRepo } from './testRepo';
@@ -45,8 +46,8 @@ describe('docs:schema-versions', () => {
     expect(error).toContain('B: content/b.json has schemaVersion not JSON, the code reads 1');
   });
 
-  it('the real formats render from this repository, save data and chart first', () => {
-    expect(PERSISTED_FORMATS.map((f) => f.format).slice(0, 2)).toEqual(['Save data (profiles)', 'Chart']);
+  it('the real formats render from this repository, every save document first', () => {
+    expect(PERSISTED_FORMATS.map((f) => f.format).slice(0, 6)).toEqual([...SAVE_DOCUMENT_NAMES, 'studio'].map((name) => `Save document \`${name}\``));
     const out = renderSchemaVersions(loadRepo(process.cwd()));
     expect(typeof out === 'string' ? out : out.error).toMatch(/^\| Format \|/);
   });

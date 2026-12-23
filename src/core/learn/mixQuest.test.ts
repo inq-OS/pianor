@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { chartSchema, type Chart } from '../chart';
-import type { MixStep } from './mendProgress';
+import { isSign, type MixStep } from './mendProgress';
 import { mendSteps } from './mendQuest';
 import { liesNow, mixCount, mixedChart, mixRound, partHeardMs, partOf, partPlayed, type MixRound } from './mixQuest';
 
@@ -116,6 +116,6 @@ describe('what a wrong key says (ft_1_68 rule 6)', () => {
 });
 
 it('ft_1_68.AC9 the mixed bars are steps of the Mend quest between those of the fallen notes, where the piece has a phrase to mix', () => {
-  expect(mendSteps(chartFromAbc('C2 G2 | A2 E G | F2 A2 | G4 | C2 G E | A F E2 | D2 G2 | C4 |]'))).toEqual(['far', 'near', 'follow', 'heard', 'order', 'two', 'halves', 'bar']);
+  expect(mendSteps(chartFromAbc('C2 G2 | A2 E G | F2 A2 | G4 | C2 G E | A F E2 | D2 G2 | C4 |]')).filter((s) => !isSign(s))).toEqual(['far', 'near', 'follow', 'heard', 'order', 'two', 'halves', 'bar']);
   expect(mendSteps(chartFromAbc('C2 G2 | C2 G2 | C2 G2 | C2 G2 |]'))).not.toContain('order');
 });

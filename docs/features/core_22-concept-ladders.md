@@ -92,7 +92,9 @@ AX-0: a level is true by construction, so a reward for reading above one's level
 - TODO(R2): the across branch (C4±) by its clef; waits on core_22 "the clef in the note item key": until then a note there is passed by its key's answers on the other staff.
 - TODO(painter, R2): a small picture for each reading branch on the player's card (its position's note on a staff), in place of the letters C4, C3, G4 (rule 19).
 - TODO(R3): the clef in the note item key.
-- IDEA(Later): sources from printed teaching for the reading ladder beyond the game's own docs (piano methods, an exam board's tables), before a teacher reads its sheet.
+- Printed teaching is laid beside the ladders in [beginner-course-order.md](../knowledge/beginner-course-order.md): exam boards, method books and ten old piano books, the marks `contested` where they part from us, and what real play would show if our order is wrong.
+- IDEA: the ear ladder starts with a rhythm copied, then a short tune copied on the keys, before its single notes, as exam boards do; it waits on core_01 "rhythm practice", which gives the first of the two, and on a finder for a copied tune.
+- IDEA: small ladders for what has none, the meters, the keys, loud and soft, and touch, so the generator and a plan can ask for them; today only a piece brings them.
 - TODO(R2): the student's hands level: a played piece answers the hands things at the notes that hold them (`thingsByPlace(chart, 'hands')`, ladder tally of rule 16) and the player's card gets a hands row (d361); until then the made pairs read the hands company of core_21 rule 9.
 - TODO(R2): two eighths from a swung pair for a beginner whose every onset wobbles by an eighth of a beat (28 right plays in 100 accepted over three places, 64 refused; the triplet 69 and 25): waits on core_22 "five minutes in the timing lab", whose recordings fit the player model to real hands; then see whether that student exists.
 - NEEDS-HUMAN: five minutes in the timing lab (ft_Y_27) playing dotted and even pairs, then the same by the student, so the player model above is fitted to real hands before a rhythm concept judges Wait-mode play.

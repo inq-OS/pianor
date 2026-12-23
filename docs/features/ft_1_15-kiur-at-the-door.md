@@ -3,7 +3,7 @@ id: "ft_1_15"
 title: "Kiur at the door (key bashing)"
 scope: "When more than ten keys are held at once on the practice screen (whatever it is doing) or in a trainer, the piece pauses and Kiur flies in, stands firm and points a wing at the door; two picture buttons: back to the piece (where the cursor was) or out the door to the room; the bash keys are not judged or logged and nothing earned is taken away"
 effort: "medium"
-status: "built (in review); the maintainer's look and the real EZ-220 are open"
+status: "built; the maintainer's look and the real EZ-220 are open"
 completeness: 90
 depends_on: ["ft_0_09", "ft_1_12"]
 ---

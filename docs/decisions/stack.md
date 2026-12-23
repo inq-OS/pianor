@@ -115,7 +115,7 @@ Check: `tools/home/protocol.test.ts` "ft_Y_17.AC2 the home port serves nothing o
 
 An editor of boxes, links, text and strokes is far simpler on the page than in Phaser, and the core layouts keep it showing what the game shows. Both libraries are MIT and small; tldraw (not a free licence), JointJS (MPL) and elkjs (EPL) are left out by d026.
 
-Check: untestable: no studio yet; ft_1_43.AC2 tests the preview against the lesson screen when slice 1 is built.
+Check: `tests/e2e/studio.spec.ts` "ft_1_43.AC2 a lesson written in the studio plays in the lesson screen as written"
 
 ## d368
 

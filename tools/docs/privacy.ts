@@ -1,6 +1,7 @@
 import type { Issue } from './lint.ts';
 import type { Repo } from './repo.ts';
 import { binaryMetadata } from './binaryMeta.ts';
+import { READ_ALL, type CleanFiles } from './cleanFiles.ts';
 
 /*
  * No committed line quotes a person, holds anything personal, or shows a day or time that someone worked (d165). This check reads the prose of every committed text file: Markdown lines (code spans, link targets
@@ -330,7 +331,7 @@ export function checkBinary(file: string, bytes: Uint8Array | null, words: strin
 }
 
 /** Every committed file: text read by the rules above, binary only where `BINARY_ALLOWED` lets it be. */
-export function lintPrivacy(repo: Repo, words: string[] = personalWords(repo.read(PERSONAL_WORDS))): Issue[] {
+export function lintPrivacy(repo: Repo, words: string[] = personalWords(repo.read(PERSONAL_WORDS)), clean: CleanFiles = READ_ALL): Issue[] {
   const issues: Issue[] = [];
   const committed = (repo.committed ?? [...repo.paths]).filter((f) => !f.startsWith('private/') && !f.startsWith('node_modules/') && !(repo.ignored?.(f) ?? false)).sort();
   for (const file of committed) {
@@ -340,7 +341,7 @@ export function lintPrivacy(repo: Repo, words: string[] = personalWords(repo.rea
       issues.push(...checkBinary(file, repo.readBytes?.(file) ?? null, words));
       continue;
     }
-    issues.push(...checkText(file, text, words));
+    issues.push(...clean.once('privacy', file, text, () => checkText(file, text, words)));
   }
   return issues;
 }
