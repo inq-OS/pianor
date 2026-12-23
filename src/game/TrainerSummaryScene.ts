@@ -46,7 +46,7 @@ export function againstMark(against: Against): string {
 /**
  * The end of a trainer session (ft_0_10 reward signals): an overlay over the paused trainer, in symbols and numbers only
  * (d312, d338): the XP earned, the items asked, the share right on the first try, the longest run, and for scales how even
- * the tempo was; each beside the average of the player's latest sessions in this trainer (▲ above it, ▼ below it, = level),
+ * the tempo was; each but the XP beside the average of the player's latest sessions in this trainer (▲ above it, ▼ below it, = level),
  * once the player has two earlier ones. Any key, a click or the button reads it and leaves the trainer; the overlay only
  * shows, the trainer already kept the session.
  */
@@ -130,12 +130,10 @@ export class TrainerSummaryScene extends PixelScene {
     };
     let y = y0 + PAD;
 
-    // the XP earned, big, beside the average of the earlier sessions
-    const xpText = `+${record.xp} XP`;
+    // the XP earned, big, compared with nothing: an exercise pays less the more of it is known (ft_0_10.AC11)
     this.label(x0 + VALUE_AT, y, `+${record.xp}`, C.gold, { big: true });
     this.label(x0 + VALUE_AT + this.textWidth(`+${record.xp}`) * 2 + 3, y + LINE_HEIGHT + 1, 'XP', C.gold);
-    if (against) lineAt(x0 + AGAINST_AT, y + LINE_HEIGHT - 3, [againstMark(against.xp)], colour(against.xp.trend));
-    this.linesShown.push(xpText + (against ? ` ${againstMark(against.xp)}` : ''));
+    this.linesShown.push(`+${record.xp} XP`);
     y += XP_ROW + 4;
 
     // the trainer's picture with the items asked

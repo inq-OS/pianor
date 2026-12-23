@@ -1,12 +1,16 @@
 import type { Rect } from '../../core/layout/rect';
 import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
 import { docksPlan, docksView } from '../../core/layout/docks';
+import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_MOON, DOCKS_HUT_WAY, docksHutView } from '../../core/layout/docksHut';
 import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
+import type { Lamp } from '../ui/pixel/keri/fireLight';
+import { PAN } from '../ui/pixel/keri/hutFairy';
+import { hutFireBox, hutFireBurns, hutGlow, layHutFire } from '../ui/pixel/keri/hutFire';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import type { LoadedPictures, Overlay } from '../ui/pixel/pack';
 import type { LiveWater } from '../ui/pixel/paint/live';
@@ -124,6 +128,9 @@ export interface PictureFigure {
   readonly ms: number;
 }
 
+/** Off the moon at night: the clouds start clear of it. */
+const offMoon = (moon: { x: number; y: number; r: number }) => (phase: SkyPhase) => (phase === 'night' ? [{ x: moon.x - moon.r - 3, y: moon.y - moon.r - 3, w: 2 * moon.r + 6, h: 2 * moon.r + 6 }] : []);
+
 const knoll = knollPlan();
 /** Where the fireflies of the knoll fly: over the long grass before the fire (fine pixels of the picture). */
 /** The bed of glowing coals inside the knoll's fire ring, round its middle (fine pixels): where sparks leave from. */
@@ -161,7 +168,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   way: -1,
   leastClouds: 5,
   // at night the clouds start off the moon
-  clearAt: (phase) => (phase === 'night' ? [{ x: KNOLL_MOON.x - KNOLL_MOON.r - 3, y: KNOLL_MOON.y - KNOLL_MOON.r - 3, w: 2 * KNOLL_MOON.r + 6, h: 2 * KNOLL_MOON.r + 6 }] : []),
+  clearAt: offMoon(KNOLL_MOON),
   layers: (picture) => [
     // the embers glow up and down in no set rhythm (`flicker.ts`)
     { overlay: picture.embers, ms: 0, level: (time) => glowAt(time, picture.embers.frames.length, 3) },
@@ -179,7 +186,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
 
 const docks = docksPlan();
 
-/** The docks (ft_1_19, d113): the jetty on the north shore, the lamp at its end flickering at dusk and night. */
+/** The docks (ft_1_19, d113): the jetty on the north shore, the fire in the stone fairy's pan flickering at dusk and night. */
 const DOCKS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.docks.ready>>> = {
   pictures: PAINTED.docks,
   living: SCENE_LIVING.docks!,
@@ -188,9 +195,49 @@ const DOCKS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.docks.ready>>>
   way: DOCKS_WAY,
   leastClouds: 4,
   layers: (picture) => [{ overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 5) }],
-  // moths round the lantern while it is lit
+  // moths round the firepan while it burns
   motes: (_picture, look, _air, seed) => (lampLitAt(look.phase) ? [{ source: (time) => mothsAt(time, docks.lamp, 4, seed), most: 4 }] : []),
   gulls: { n: 3, span: 3, box: { x: 60, y: 44, w: 500, h: 56 } },
+};
+
+/** The lamps the hut's fire was made of when it was last drawn, for its glow. */
+let hutLamps: readonly Lamp[] = [];
+
+/** The docks' hut from the sea (ft_1_19): the stone fairy's fire burns live at dusk and night and lights what is near; by day her pan hangs cold. */
+const DOCKS_HUT_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['docks-hut']['ready']>>> = {
+  pictures: PAINTED['docks-hut'],
+  living: SCENE_LIVING['docks-hut']!,
+  view: docksHutView,
+  horizon: DOCKS_HUT_HORIZON,
+  way: DOCKS_HUT_WAY,
+  leastClouds: 3,
+  clearAt: offMoon(DOCKS_HUT_MOON),
+  layers: ({ fire }, look) => {
+    if (hutFireBurns(look.phase)) return [];
+    const box = hutFireBox(fire), cold = createBitmap(box.w, box.h);
+    layHutFire(cold.pixels, box, fire, look.phase, 0);
+    return [{ overlay: { x: box.x, y: box.y, frames: [cold] }, ms: 0 }];
+  },
+  live: ({ fire }, look) => {
+    if (!hutFireBurns(look.phase)) return [];
+    const box = hutFireBox(fire);
+    return [{ ...box, draw: (time, out) => { hutLamps = layHutFire(out, box, fire, look.phase, time); } }];
+  },
+  motes: (_picture, look, _air, seed) => (hutFireBurns(look.phase) ? [{ source: () => hutGlow(hutLamps, look.phase), most: 3 }, { source: (time) => mothsAt(time, PAN, 4, seed), most: 4 }] : []),
+  gulls: { n: 3, span: 5, box: { x: 30, y: 60, w: 560, h: 90 } },
+};
+
+/** The docks' hut from inside (ft_1_19): the sea, the sky and the gulls live between its posts. */
+const DOCKS_HUT_INSIDE_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['docks-hut-inside']['ready']>>> = {
+  pictures: PAINTED['docks-hut-inside'],
+  living: SCENE_LIVING['docks-hut-inside']!,
+  view: docksHutView,
+  horizon: DOCKS_HUT_INSIDE_HORIZON,
+  way: DOCKS_HUT_WAY,
+  leastClouds: 2,
+  clearAt: offMoon(DOCKS_HUT_MOON),
+  layers: () => [],
+  gulls: { n: 3, span: 3, box: { x: 90, y: 40, w: 440, h: 50 } },
 };
 
 const crossroads = crossroadsPlan();
@@ -233,6 +280,8 @@ const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>>
 export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   knoll: KNOLL_LIFE,
   docks: DOCKS_LIFE,
+  'docks-hut': DOCKS_HUT_LIFE,
+  'docks-hut-inside': DOCKS_HUT_INSIDE_LIFE,
   crossroads: CROSSROADS_LIFE,
   plaza: PLAZA_LIFE,
 };

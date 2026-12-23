@@ -21,9 +21,10 @@ const bar = (n: number, at: string, over: Partial<BarPlay> = {}): BarPlay => ({
 });
 // an hour of practice, a bar every 30 seconds
 const practised: PracticeLog = { bars: Array.from({ length: 121 }, (_, i) => bar(i % 3, new Date(Date.UTC(1998, 10, 17, 9, 0, i * 30)).toISOString())) };
+const haunts = (ids: string[]) => ids.map((id) => ({ id }));
 const input = (over: Partial<CastTodayInput> = {}): CastTodayInput => ({
   day: '1998-11-18', log: practised, dayOf: (iso) => iso.slice(0, 10), barCount: () => 3, characters: [puuvaim, fisherman],
-  world: empty, curriculum: plain, openScenes: ['knoll', 'docks', 'port'], learned: ['a'], ...over,
+  world: empty, curriculum: plain, openScenes: haunts(['knoll', 'docks', 'port']), learned: ['a'], ...over,
 });
 
 describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
@@ -32,7 +33,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always }), rules).characters).toEqual({ puuvaim: 'knoll', fisherman: 'docks' });
     expect(castToday(input({ curriculum: setCast(always, 'puuvaim', { on: false }) }), rules).characters).toEqual({ fisherman: 'docks' });
     // a scene not open yet holds nobody
-    expect(castToday(input({ curriculum: always, openScenes: ['knoll'] }), rules).characters).toEqual({ puuvaim: 'knoll' });
+    expect(castToday(input({ curriculum: always, openScenes: haunts(['plaza']) }), rules).characters).toEqual({ fisherman: 'plaza' });
     // not enough practice yet: nobody
     expect(castToday(input({ curriculum: always, log: { bars: [] } }), rules).characters).toEqual({});
   });

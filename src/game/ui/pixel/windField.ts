@@ -1,7 +1,7 @@
-import type { Wind } from '../../../core/sky/wind';
-import { noise2 } from './paint/noise';
-import type { WindWay } from './paint/motion';
-import { GUST_MS } from './windMotion';
+import type { Wind } from '../../../core/sky/wind.ts';
+import { noise2 } from './paint/noise.ts';
+import type { WindWay } from './paint/motion.ts';
+import { GUST_MS } from './windMotion.ts';
 
 /**
  * One wind for everything that moves in a painted place (perhaps even wind): gusts that travel

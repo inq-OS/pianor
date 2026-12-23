@@ -148,14 +148,12 @@ test.describe('the player room', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_19.AC2 ft_1_19.AC5 the docks are painted on the map but shut while closed; opened, their sea, clouds and lamp move, and Back returns to the map', async ({ page }) => {
+  test('ft_1_19.AC2 ft_1_19.AC5 the docks are open on the map: pressed, their sea, clouds and lamp move, and Back returns to the map; their hut has no button of its own there', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
-    // the docks are shut: their name says so, and they open nothing
-    expect(await sceneButton(page, 'keriMap', 'The jetty')).toBe(-1);
-    expect(await sceneButton(page, 'keriMap', 'The jetty: not open yet')).toBeGreaterThanOrEqual(0);
-    await page.evaluate(() => { const g = window.__game; g.scene.stop('keriMap'); g.scene.start('docks'); });
+    expect(await sceneButton(page, 'keriMap', 'The thatched hut')).toBe(-1);
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'The jetty'));
     await waitForScene(page, 'docks');
     // the sea and the grass (a gust in a loop of looks), the drifting clouds, what stands before them and the lamp move
     const moving = await page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as { animators: unknown[] }).animators.length);
@@ -227,10 +225,10 @@ test.describe('the player room', () => {
     expect(first.clouds).toHaveLength(3);
     // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move
     expect(first.animators).toBe(6);
-    // the warden's house, the knoll, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open), and the docks,
-    // closed, whose name says it is not open yet (the pier and the terrace are shelved off the map)
+    // the warden's house, the knoll, the docks, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open; the
+    // pier and the terrace are shelved off the map)
     expect(first.buttons).toHaveLength(5);
-    expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(1);
+    expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(0);
     for (const b of first.buttons) {
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(first.size.width);
@@ -466,7 +464,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');
@@ -969,9 +967,17 @@ test.describe('the way out of the room, and what the room and the map say', () =
   });
 
   test('ft_1_19.AC2 a press on a shut place on the map says it is not open yet, and opens nothing', async ({ page }) => {
+    // every place as shipped is open, so the game is served here with the docks closed (`closed` in content/world/keri.json)
+    let shutDocks = 0;
+    await page.route(/\.js(\?|$)/, async (route) => {
+      const response = await route.fetch(), code = await response.text();
+      const body = code.replace(/("?id"?:\s*["'`]docks["'`],\s*"?x"?:\s*-101)/g, (at) => { shutDocks++; return `${at},"closed":true`; });
+      await route.fulfill({ response, body });
+    });
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
+    expect(shutDocks).toBeGreaterThan(0);
     const shut = await sceneButton(page, 'keriMap', 'The jetty: not open yet');
     await clickButton(page, 'keriMap', shut);
     await expect.poll(() => page.evaluate((i) => window.__game.scene.getScene('keriMap').buttons[i].tooltipShown as string | null, shut)).toBe('The jetty: not open yet');

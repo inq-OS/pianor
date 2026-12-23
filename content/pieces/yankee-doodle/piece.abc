@@ -1,0 +1,19 @@
+X:113
+T:Yankee Doodle
+M:2/4
+L:1/8
+Q:1/4=80
+K:F
+% The verse twice: the right hand has the eighths, then the left hand takes them over.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!!2!FFGA | FAG!1!C | !2!FFGA | !3!F2 E!1!C |
+!2!F!1!FGA | BAGF | !3!E!1!CDE | F2 F2 |
+!p!!4!c4 | c2 B2 | A4 | A2 G2 |
+!f!!4!c4 | d4 | c2 B2 | A4 |]
+V:LH
+!2!F,4 | F,2 !5!C,2 | F,4 | F,2 C,2 |
+F,4 | !1!B,4 | !5!C,4 | !2!F,4 |
+!3!F,F,G,A, | F,A,G,!5!C, | !3!F,F,G,A, | !2!F,2 E,!5!C, |
+!2!F,!5!F,G,A, | B,A,!1!G,F, | E,!5!C,D,E, | F,2 F,2 |]

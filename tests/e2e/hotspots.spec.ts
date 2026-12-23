@@ -2,7 +2,7 @@
 // over it, an exit leaves to its place.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, lastButton, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface Box { x: number; y: number; width: number; height: number }
 
@@ -54,7 +54,7 @@ test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => 
     const errors = await openKnoll(page, '?actors=1');
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { lookAt(id: string): boolean }).lookAt('fire'))).toBe(true);
     await expect.poll(() => lookingAt(page)).toBe('fire');
-    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???')); // not asked who he is (ft_1_22.AC10)
+    await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???')); // not asked who he is (ft_1_22.AC10)
     await expect.poll(() => lookingAt(page)).toBeNull();
     expect(await boxOf(page, 'lookLine')).toBeNull();
     expectNoErrors(errors);
@@ -94,18 +94,20 @@ test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => 
     expectNoErrors(errors);
   });
 
-  test('ft_1_24.AC9 the crossroads show no way to the docks while the docks are closed (d113)', async ({ page }) => {
+  test('ft_1_24.AC9 from the crossroads the student walks to the docks, on to the hut from the sea and into it, and the same way back', async ({ page }) => {
     const errors = await openKnoll(page);
-    await page.evaluate(() => {
-      window.__game.scene.stop('knoll');
-      window.__game.scene.start('crossroads');
-    });
-    await waitForScene(page, 'crossroads');
-    await letGameRun(page, 3, 50);
-    const labels = await page.evaluate(() => (window.__game.scene.getScene('crossroads').buttons as { options: { label: string } }[]).map((b) => b.options.label));
-    expect(labels).not.toContain('The jetty');
-    expect(await page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as { leaveBy(id: string): boolean }).leaveBy('to-docks'))).toBe(false);
-    expect(await sceneButton(page, 'crossroads', 'Grassy knoll')).toBeGreaterThanOrEqual(0);
+    const go = async (from: string, way: string, to: string) => {
+      await clickButton(page, from, await sceneButton(page, from, way));
+      await waitForScene(page, to);
+      await letGameRun(page, 3, 50);
+    };
+    await go('knoll', 'Crossroads', 'crossroads');
+    await go('crossroads', 'The jetty', 'docks');
+    await go('docks', 'The thatched hut', 'docks-hut');
+    await go('docks-hut', 'Inside the hut', 'docks-hut-inside');
+    await go('docks-hut-inside', 'The thatched hut', 'docks-hut');
+    await go('docks-hut', 'The jetty', 'docks');
+    await go('docks', 'Crossroads', 'crossroads');
     expectNoErrors(errors);
   });
 });

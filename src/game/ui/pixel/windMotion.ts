@@ -1,5 +1,5 @@
-import type { Wind } from '../../../core/sky/wind';
-import type { WindWay } from './paint/motion';
+import type { Wind } from '../../../core/sky/wind.ts';
+import type { WindWay } from './paint/motion.ts';
 
 /**
  * The pace of everything that moves in a painted place, in one table for every scene (motion shared

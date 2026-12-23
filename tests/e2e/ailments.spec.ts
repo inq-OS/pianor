@@ -38,7 +38,8 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
-    // the traveler, whose turn comes first, stays away
+    // the traveler, whose turn comes first, stays away, and the fisherman beside the oak has no grey day
+    await profiles.updateLearnSettings({ modes: false });
     await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
     await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);
@@ -163,7 +164,7 @@ test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
   for (const { wish, lang, of, to, asks, thanks } of days) {
     test(`ft_1_73.AC5 he asks for ${wish}, the rounds are played that way, and he is well`, async ({ page }) => {
       const errors = await openGame(page, '?device=virtual&actors=1', lang);
-      // one round from well with this very wish, so the day need not draw it; the docks are closed yet, so they are opened by name
+      // one round from well with this very wish, so the day need not draw it
       await page.evaluate(async (picture) => {
         const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
         await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
@@ -205,8 +206,8 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
   type Traveller = { ids: string[]; saying: string | null; asking: boolean };
   /** The screen the traveller sent today stands in, opened. */
   const findTraveller = async (page: Page): Promise<string> => {
-    for (const k of ['knoll', 'crossroads', 'plaza']) {
-      await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+    for (const k of ['knoll', 'docks', 'crossroads', 'plaza']) {
+      await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'docks', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
       if ((await here(page, k)).ids.includes('traveller')) return k;
