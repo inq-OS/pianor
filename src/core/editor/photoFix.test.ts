@@ -1,7 +1,7 @@
 // Covers ft_Y_04.AC18 (the photo tool: a key signature or a clef the reading got wrong).
 import { describe, expect, it } from 'vitest';
 import { emptyPiece, soundingMidi, type EditorNote, type EditorPiece } from './model';
-import { handRanges, reclef, rekey } from './photoFix';
+import { handRanges, reclef, rekey, withFixes } from './photoFix';
 
 const note = (over: Partial<EditorNote>): EditorNote => ({ hand: 'RH', bar: 0, start: 0, length: 'quarter', step: 'C', octave: 4, alter: 0, ...over });
 
@@ -18,6 +18,26 @@ describe('the photo tool\'s fixes (ft_Y_04.AC18)', () => {
     expect(g.notes[3]?.grace?.alter).toBe(1);
     // back again: the F that is now in the key turns natural, as does the one that had its own sharp (it is the key's now)
     expect(rekey(g, 0, 'minor').notes.map((n) => n.alter)).toEqual([0, 0, 1, 0]);
+  });
+
+  it('ft_Y_04.AC18 an accidental of its own is the same sign in the other clef, whatever the key does to the new line', () => {
+    // G major, a natural before an F: moved twelve letters it is a natural before a D, not a flat; the key's F sharp a plain D
+    const up = reclef(piece([note({ step: 'F', octave: 3 }), note({ step: 'F', octave: 3, alter: 1, bar: 1 })], 1), 'RH', 1);
+    expect(up?.notes.map((n) => `${n.step}${n.octave}:${n.alter}`)).toEqual(['D5:0', 'D5:0']);
+    // two flats: a natural before a B becomes a natural before a G, not a sharp
+    expect(reclef(piece([note({ step: 'B', octave: 2 })], -2), 'RH', 1)?.notes[0]).toMatchObject({ step: 'G', octave: 4, alter: 0 });
+  });
+
+  it('ft_Y_04.AC18 the fixes are made from the reading each time: a key passed on the way leaves no trace', () => {
+    const read = piece([note({ step: 'F' }), note({ step: 'F', alter: 1, bar: 1 }), note({ step: 'B', alter: -1, bar: 2 })]);
+    const none = { RH: 0, LH: 0 };
+    expect(withFixes(read, { fifths: null, clefs: none })).toEqual({ piece: read, offKeys: false });
+    const there = withFixes(read, { fifths: 1, clefs: none }).piece;
+    expect(there.notes.map((n) => n.alter)).toEqual([1, 1, -1]);
+    expect(withFixes(read, { fifths: 0, clefs: none }).piece.notes.map((n) => n.alter)).toEqual([0, 1, -1]);
+    const both = withFixes(read, { fifths: 1, clefs: { RH: -1, LH: 0 } });
+    expect(both.piece.notes.map((n) => `${n.step}${n.octave}:${n.alter}`)).toEqual(['A2:0', 'A2:1', 'D3:-1']);
+    expect(withFixes(read, { fifths: null, clefs: { RH: -4, LH: 0 } }).offKeys).toBe(true);
   });
 
   it('ft_Y_04.AC18 a staff read in the wrong clef: one hand moves twelve letters, its accidentals with it', () => {
