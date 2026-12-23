@@ -273,6 +273,8 @@ export const profileSchema = z
      * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
      */
     inHand: z.string().min(1).optional(),
+    /** The pieces played to the player once as they were first opened in Learn (ft_1_32 rule 25). Optional, no version bump (d069.3): absent reads as none. */
+    heardFirst: z.array(z.string().min(1)).optional(),
     /**
      * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
      * version bump (d069): absent reads as an empty log.

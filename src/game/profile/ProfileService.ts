@@ -556,6 +556,18 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** The pieces played to the active player as they were first opened in Learn (ft_1_32 rule 25). */
+  get heardFirst(): readonly string[] {
+    return this.active.heardFirst ?? [];
+  }
+
+  /** Keep that `pieceId` was played to the active player (ft_1_32 rule 25), and save; false when the save failed (it still holds for this session). */
+  async markHeardFirst(pieceId: string): Promise<boolean> {
+    if (this.heardFirst.includes(pieceId)) return true;
+    this.active = { ...this.active, heardFirst: [...this.heardFirst, pieceId] };
+    return this.persist();
+  }
+
   /** Keep where the active player is in learning a piece, and save; false when the save failed (it still holds for this session). */
   async saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean> {
     // the measured runs are stats: if they do not parse, the progress is saved without them, never lost

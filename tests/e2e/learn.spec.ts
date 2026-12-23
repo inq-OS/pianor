@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28.
+// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene } from './helpers';
@@ -558,5 +558,77 @@ test('ft_1_32.AC28 the loop of a note over a bar line stands framed in a piece h
   await playWithKeys(page, loop);
   await expect.poll(async () => (await loopOf(page)).kind, { timeout: 10_000 }).toBe('step');
   await expect.poll(() => shown(page), { timeout: 10_000 }).toMatchObject({ bars: 3, first: 0 });
+  expectNoErrors(errors);
+});
+
+/** The piece played to the student before it is learned (ft_1_32 rule 25): whether it plays, the bars shown, the pieces heard, and the strip's cells. */
+const hearing = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('practice') as unknown as { hearing: boolean; listening: boolean; learn: unknown; chart: { bars: unknown[] }; stripActions(): { label: string }[] };
+  const heard = window.__game.registry.get('context').profiles.heardFirst as string[];
+  return { plays: scene.hearing && scene.listening, learns: scene.learn !== null, bars: scene.chart.bars.length, heard: [...heard], strip: scene.stripActions().map((a) => a.label) };
+});
+
+test('ft_1_32.AC30 a new piece sounds whole as it is first opened in Learn, a piano key ends it and its first bar is learned, and it never sounds again', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1&hear=1');
+  await learnPiece(page, 'Little Steps');
+  const whole = await page.evaluate(() => (window.__game.registry.get('context').pieces.find('little-steps').chart.bars as unknown[]).length);
+  await expect.poll(() => hearing(page)).toEqual({ plays: true, learns: false, bars: whole, heard: [], strip: ['Stop', 'Focus'] });
+  // the notes light as they sound, and nothing is said
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { listenAlong: { lit: string | null } | null }).listenAlong?.lit ?? '')).not.toBe('');
+  expect(await kiurSays(page)).toBe('');
+  if (process.env.HEAR_SHOTS) await page.screenshot({ path: `${process.env.HEAR_SHOTS}/1-hearing.png` });
+  // K shows the staff alone and back, and the piece plays on
+  await page.keyboard.press('KeyK');
+  await page.keyboard.press('KeyK');
+  // heard once its second bar sounds
+  await expect.poll(async () => (await hearing(page)).heard, { timeout: 15_000 }).toEqual(['little-steps']);
+  expect((await hearing(page)).plays).toBe(true);
+  await page.keyboard.press('KeyZ');
+  await expect.poll(() => hearing(page)).toMatchObject({ plays: false, learns: true });
+  expect(await shown(page)).toMatchObject({ bars: 1, first: 0 });
+  expect(await progress(page)).toMatchObject({ step: 0, misses: 0 });
+  // opened again, not begun yet: straight to its first bar
+  await learnPiece(page, 'Little Steps');
+  expect(await hearing(page)).toMatchObject({ plays: false, learns: true });
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC30 a key of the piano, a press on the staff or its own end goes on to the learning, and Back to the book', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1&hear=1');
+  const ends: Record<string, () => Promise<unknown>> = {
+    'a piano key': () => page.evaluate(() => { window.__virtualDevice!.press(60, 80); window.__virtualDevice!.release(60); }),
+    'a press on the staff': async () => {
+      const size = page.viewportSize()!;
+      await page.mouse.click(size.width / 2, size.height / 2);
+    },
+    'a letter key': () => page.keyboard.press('KeyZ'),
+  };
+  for (const [name, end] of Object.entries(ends)) {
+    // ended before its second bar, the piece plays again as it is next opened
+    await learnPiece(page, 'Little Steps');
+    await expect.poll(async () => (await hearing(page)).plays, name).toBe(true);
+    await end();
+    await expect.poll(() => hearing(page), name).toMatchObject({ plays: false, learns: true });
+  }
+  await learnPiece(page, 'Little Steps');
+  await expect.poll(async () => (await hearing(page)).plays).toBe(true);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'menu');
+  await learnPiece(page, 'Little Steps');
+  await expect.poll(async () => (await hearing(page)).plays).toBe(true);
+  // its end, without waiting for it: what the player of the piece calls after its last bar
+  await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { restartForPlay(): void }).restartForPlay());
+  await expect.poll(() => hearing(page)).toMatchObject({ plays: false, learns: true, heard: ['little-steps'] });
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC31 with the teacher\'s switch off a new piece opens on its first bar and nothing plays', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1&hear=1');
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    await profiles.setLearnSettingsOf(profiles.profile.id, { ...profiles.learnSettings, hearFirst: false });
+  });
+  await learnPiece(page, 'Little Steps');
+  expect(await hearing(page)).toMatchObject({ plays: false, learns: true, heard: [] });
   expectNoErrors(errors);
 });

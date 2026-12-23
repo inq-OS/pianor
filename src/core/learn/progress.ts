@@ -236,6 +236,11 @@ export const learnSettingsSchema = z.object({
    */
   noteLoop: z.boolean().optional(),
   /**
+   * A new piece sounds once, whole, before its learning begins (ft_1_32 rule 25): the teacher's switch per player. Absent or
+   * true: on. An optional field, no version bump (d069.3).
+   */
+  hearFirst: z.boolean().optional(),
+  /**
    * The teacher's Autotrainer settings for the player (ft_1_35 rule 18): aids switched off and numbers set over the System config
    * values (`autotrainRulesFor`). Absent: every aid on, every number as configured. An optional field, no version bump (d069.3).
    */
