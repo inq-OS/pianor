@@ -81,6 +81,39 @@ test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be 
   expectNoErrors(errors);
 });
 
+test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and of two that overlap the one in front takes the press', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('crossroads'); });
+  await waitForScene(page, 'crossroads');
+  type Cross = Scene & { today: object | null; coming: Map<string, string>; sceneData: { places: { id: string }[] }; redraw(): void; walkers: { stand(id: string, place: object): void; walkers: Map<string, { place: object }> } };
+  await page.waitForFunction(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).today !== null);
+  // somebody stands on his place, so he ends on the path to the plaza, by which he comes
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
+    scene.walkers.stand('other', scene.sceneData.places.find((p) => p.id === 'spot-2')!);
+    scene.coming.set('fisherman', 'plaza');
+    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: {} };
+    scene.redraw();
+  });
+  const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).stanceOf('fisherman'));
+  expect(await stance()).toMatchObject({ walking: true });
+  await expect.poll(stance, { timeout: 30_000 }).toMatchObject({ walking: false, x: 388, y: 196 });
+  await expect.poll(() => sceneButton(page, 'crossroads', '???')).toBeGreaterThanOrEqual(0);
+  // the traveler, drawn after him, stands just behind him
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
+    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
+    scene.redraw();
+    const at = scene.walkers.walkers.get('traveller')!;
+    at.place = { id: 'behind', x: 390, y: 190, facing: 'left', scale: 0.4 };
+    scene.redraw();
+  });
+  await letGameRun(page, 3, 100);
+  await clickButton(page, 'crossroads', await sceneButton(page, 'crossroads', '???'));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Scene).talkState !== null)).toBe(true);
+  expectNoErrors(errors);
+});
+
 test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({ page }) => {
   const errors = await openPlaza(page, '&motion=still');
   await letGameRun(page, 10, 1000);

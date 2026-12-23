@@ -1042,9 +1042,10 @@ export class AdventureScene extends PixelScene {
     const show = (time: number): void => {
       const s = stance();
       figure.show(s, talking() ? 'talk' : going && s?.walking ? 'walk' : 'idle', time);
-      if (!s?.walking) return;
-      const area = pressArea(figure.box(s), WALKING_SLACK), key = [area.x, area.y, area.w, area.h].join(), button = this.presses.get(id);
-      if (!button && passed(s)) put(area);
+      const button = this.presses.get(id);
+      if (!s || (!s.walking && button)) return;
+      const area = pressArea(figure.box(s), s.walking ? WALKING_SLACK : 0), key = [area.x, area.y, area.w, area.h].join();
+      if (!button && (passed(s) || !s.walking)) put(area);
       else if (key !== at) button?.setArea(area);
       at = key;
     };

@@ -544,9 +544,11 @@ export class PixelButton {
     this.panel.setPosition(x, y);
   }
 
-  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. */
+  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */
   layOver(layer: Phaser.GameObjects.GameObject): void {
-    this.panel.parentContainer?.moveAbove(this.panel, layer);
+    const parent = this.panel.parentContainer;
+    // the panel lies over the layer already: `moveAbove` would leave it where it is
+    parent?.moveTo(this.panel, parent.getIndex(layer) + 1);
   }
 
   /** Show or hide the whole button; a hidden one takes no pointer (a drawer that opens on hover keeps its buttons shut until then). */
