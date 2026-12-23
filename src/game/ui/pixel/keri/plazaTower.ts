@@ -3,8 +3,8 @@ import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './plazaInks.ts';
 
 /**
- * The lighthouse's stone drum as it stands over the plaza (`plazaPicture.ts`): courses of worn limestone, rusted iron
- * hoops against cracking, small deep windows, the thick rim it carries its gallery on. Places are told by the turn round
+ * The lighthouse's stone drum as it stands over the plaza (`plazaPicture.ts`): courses of worn limestone, dark iron hoops
+ * without a speck of rust, small deep windows, the thick rim it carries its gallery on. Places are told by the turn round
  * the drum in radians and the height in metres.
  */
 
@@ -43,13 +43,10 @@ export function drumTone(turn: number, y: number, light: (turn: number) => numbe
   const s = stoneAt(turn, y), h = (k: number): number => hash2(s.id * 5 + k, s.row, 504);
   // the light goes block by block, so its border steps along the stones
   const sun = light(s.turn) + 0.1 * (h(1) - 0.5), dark = cast || sun < 0.04, near = turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
-  for (const hoop of HOOPS) if (Math.abs(y - hoop) < 0.15) return y - hoop > 0.05 ? of(F.tan, dark ? 0.24 : 0.5) : of(F.boards, dark ? 0.06 : 0.2);
+  for (const hoop of HOOPS) if (Math.abs(y - hoop) < 0.15) return y - hoop > 0.05 ? of(F.crag, dark ? 0.3 : 0.46) : of(F.crag, dark ? 0.04 : 0.14);
   const window = windowTone(near, y, dark);
   if (window !== null) return window;
   const base = dark ? 0.31 - 0.08 * clamp01(-sun) : 0.5 + 0.42 * clamp01(sun);
-  // rust weeps down from the hoops in thin streaks, no two as long
-  const under = HOOPS.find((hoop) => hoop > y), streak = Math.floor(turn * 26 + 0.5 * noise2(y * 1.4, turn * 4, 510));
-  if (under !== undefined && hash2(streak, 7, 505) > 0.7 && under - y < 1.5 * hash2(streak, 8, 505) ** 1.6 + 0.24) return of(F.tan, dark ? 0.26 : 0.52);
   // joints open here and closed there; a pale lip on a block's top edge in the sun
   const open = noise2(turn * 6, y * 0.9, 506);
   if ((s.over < 0.12 && open > 0.42) || (s.seam < 0.07 && open > 0.5)) return of(F.crag, base - (dark ? 0.12 : 0.22));

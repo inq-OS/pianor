@@ -10,6 +10,7 @@ import { sea, type SeaGround } from './kit/water.ts';
 import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
 import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
+import { paintShoreTree } from './shoreTree.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
 /**
@@ -57,8 +58,6 @@ const off = (line: readonly Flat[], x: number, z: number): number => {
   }
   return best;
 };
-/** The cove under the knoll: its middle and how wide it is. The knoll is drawn on the shore itself, so the sea comes in to its foot here. */
-const COVE: readonly [number, number, number] = [-79, -26.5, 9];
 /** How far inside the coast a place is, in metres (below 0 on the sea). */
 function inland(coast: readonly Flat[], x: number, z: number): number {
   let best = 1e9, inside = false;
@@ -67,7 +66,7 @@ function inland(coast: readonly Flat[], x: number, z: number): number {
     best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
     if (b > z !== d > z && x < a + ((z - b) / (d - b)) * dx) inside = !inside;
   }
-  return Math.min(inside ? best : -best, Math.hypot(x - COVE[0], z - COVE[1]) - COVE[2] * (0.8 + 0.5 * noise2(Math.atan2(z - COVE[1], x - COVE[0]) * 1.6 + 9, 1, 444)));
+  return inside ? best : -best;
 }
 
 /** The nineties' lean: what stands tall fans out from the picture's middle, more the higher it is. */
@@ -79,7 +78,7 @@ const fan = (p: V3): V3 => {
 
 // ---- the blocks
 
-const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7, leaf: 8, rim: 9, brick: 10 } as const;
+const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7, leaf: 8, rim: 9, brick: 10, post: 11, ball: 12 } as const;
 
 interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; eaves: number; hip: boolean; walls: readonly number[]; tiles: readonly number[]; look: Look }
 const HOUSES: readonly House[] = [
@@ -162,9 +161,20 @@ const CINEMA_STACK: V3 = [30.9, LEVEL + 7, -15];
 const BED = 2.6, KERB = 0.5, FOOT: V3 = [MID[0], LEVEL, MID[1]];
 const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
 
-/** The twelve kerb stones round the rim, like the hours of a clock; the wild bushes: round things, told by their middle and how far round they are. */
+/** The markers round the rim: square stone posts with a cap and a ball on top, after the 1991 game's harbour town; two stand at each way in. Told by their turn round the plaza. */
+const MARKERS: readonly number[] = [22, 64, 104, 134, 166, 214, 264, 300, 338].map((a) => a * DEG);
+/** One of them, `n` its number: each leans its own little way. */
+function marker(b: Build, a: number, n: number): void {
+  const [x, z] = rim(a, 1.03), h = (k: number): number => hash2(n, k, 301), turn = 0.5 + 0.5 * h(1), tall = 1 + 0.12 * h(2), lean: V3 = [0.12 * (h(3) - 0.5), 0, 0.12 * (h(4) - 0.5)];
+  const u: V3 = [Math.cos(turn), 0, Math.sin(turn)], w: V3 = [-u[2], 0, u[0]], at = (y: number): V3 => add([x, LEVEL + y, z], mul(lean, y)), part = 960 + n * 3;
+  const block3 = (y: number, half: number, high: number, k: number): number => b.box(at(y + high / 2), mul(u, half), [0, high / 2, 0], mul(w, half), MADE.post, part + k);
+  block3(-0.1, 0.4, tall + 0.1, 0);
+  block3(tall, 0.47, 0.17, 1);
+  const r = 0.47, foot = at(tall + 0.1);
+  lathe(b, foot, Array.from({ length: 9 }, (_, i): Flat => { const t = (i / 8) * Math.PI; return [Math.max(0.02, r * Math.sin(t)), r - r * Math.cos(t)]; }), () => MADE.ball, part + 2, 18);
+}
+/** The wild bushes and the roses: round things, told by their middle and how far round they are. */
 interface Round { x: number; y: number; z: number; r: number }
-const HOURS: readonly Round[] = Array.from({ length: 12 }, (_, i) => { const [x, z] = rim((i * Math.PI) / 6 + 0.26, 1.01), r = 0.5 + 0.14 * hash2(i, 1, 301); return { x, y: LEVEL + r * 0.6, z, r }; });
 /** The low roses in the bed: a ring of small bushes along its kerb, the middle left free for the tree. */
 const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a = (i + 0.5 * hash2(i, 1, 391)) * ((Math.PI * 2) / 20), r = BED * (0.67 + 0.05 * hash2(i, 2, 391)), high = 0.25 + 0.11 * hash2(i, 3, 391); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + high * 0.7, z: MID[1] + r * Math.sin(a), r: high }; });
 const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [0.5, -29.3, 1.1], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [14.6, -43.5, 1.4], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
@@ -184,6 +194,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   chimney(b, CINEMA_STACK, 0.95, 920);
   chimney(b, [-92, LEVEL + 7, 11.4], 1.3, 925);
   bed(b);
+  MARKERS.forEach((a, n) => marker(b, a, n));
   stage.lay(b.tris);
   // what the sun does not reach: the same shapes seen from the sun
   const from = add([10, LEVEL, -20], mul(SUN, 300)), dark = new Stage(1100, 1100, viewFrom(from, [10, LEVEL, -20], 3300, 550, 550));
@@ -192,7 +203,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   const shaded = (p: V3): boolean => {
     const s = seen(dark.view, p), x = Math.floor(s[0]), y = Math.floor(s[1]);
     if (x >= 0 && y >= 0 && x < 1100 && y < 1100 && dark.far[y * 1100 + x]! < s[2] - 0.2) return true;
-    return [...crown, ...ROSES, ...HOURS, ...WILD].some((q) => { const d = sub([q.x, q.y, q.z], p), t = dot(d, SUN); return t > 0 && dot(d, d) - t * t < q.r * q.r * 0.9; });
+    return [...crown, ...ROSES, ...WILD].some((q) => { const d = sub([q.x, q.y, q.z], p), t = dot(d, SUN); return t > 0 && dot(d, d) - t * t < q.r * q.r * 0.9; });
   };
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: pic }, SHARED, phase, -0.7);
@@ -220,12 +231,11 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
     // what the hill hides is gone: no line is drawn round it afterwards
     if (y > 113 && stage.made[i]) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
     pic[i] = c;
-  });
+  }, (x, y) => ground[y * w + x]!.p);
   growth(put, ground, hidden, shaded);
-  for (const q of [...HOURS, ...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
+  for (const q of [...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
     const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
-    if (HOURS.includes(q)) hourStone(clear.put, x, y + r * 0.5, r, Math.round(q.x * 7), shaded([q.x, q.y + q.r, q.z]));
-    else bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
+    bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
   }
   outline(stage, pic);
   planted(brush, view, age);
@@ -277,12 +287,31 @@ function block(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02);
   if (made === MADE.rim) return rimTone(part === 901 ? u : 0.1, part === 901 && n[1] < -0.2 ? -0.2 : 0, face, dark);
   if (made === MADE.brick) return brickTone(u, p[1], dark);
+  if (made >= MADE.post) return markerTone(made, part, n, p, dark);
   if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.34);
   const h = HOUSES[Math.floor(part / 10) - 1]!, side = part % 10;
   if (made === MADE.leaf) return boardLeaf(u, v, shaded(add(p, mul(sub(EYE, p), 0.004))));
   if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: roofAlong(h, side - 4, u, v), up: v, dark, sheet: side < 6 ? 1.3 : 0.85 }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark });
   if (made === MADE.roof) return of(h.tiles, v < 0 ? 0.08 : dark ? 0.26 : h.tiles === F.boards ? 0.62 : 0.66);
   return of(h.walls, dark ? (v > 0.86 ? 0.12 : 0.26) : v > 0.9 ? 0.5 : 0.84);
+}
+
+/** A marker's post and cap: worn pale stone, its top and sunny sides cream, the others deep violet grey, moss at the foot. */
+function postTone(part: number, n: V3, p: V3, dark: boolean): number {
+  const y = p[1] - LEVEL, worn = 0.14 * (noise2((p[0] + p[2]) * 5, y * 7, 461) - 0.5), own = 0.08 * (hash2(part, 1, 462) - 0.5);
+  if (y < 0.24 * noise2((p[0] - p[2]) * 6, 1, 463)) return of(F.bush, dark ? 0.3 : 0.5);
+  if (!dark) return of(F.lime, (n[1] > 0.5 ? 0.96 : 0.82) + worn + own);
+  // what light comes back from the paving falls on the side that looks at it
+  return of(F.crag, (n[1] > 0.5 ? 0.5 : 0.3) + 0.12 * clamp01(dot(n, [0.8, 0, 0.6])) + worn + own);
+}
+const markerTone = (made: number, part: number, n: V3, p: V3, dark: boolean): number => (made === MADE.ball ? ballTone(n, p, dark && dot(n, SUN) > 0.02) : postTone(part, n, p, dark));
+/** Its ball: a crescent of sun, a broad dark side, a little light thrown back up from the ground. */
+function ballTone(n: V3, p: V3, cast: boolean): number {
+  const sun = dot(n, SUN) + 0.1 * (noise2(p[0] * 6, p[1] * 8 + p[2] * 3, 464) - 0.5);
+  if (!cast && sun > 0.62) return of(F.lime, 1);
+  if (!cast && sun > 0.3) return of(F.lime, 0.78);
+  if (!cast && sun > 0.08) return of(F.crag, 0.66);
+  return of(F.crag, sun > -0.3 ? 0.4 : n[1] < -0.45 ? 0.36 : 0.24);
 }
 
 /** How far along a roof a place is, in metres from the slope's middle line on a hipped roof (its sheets run straight up, the hips cut them) and from its end on a gabled one. */
@@ -318,8 +347,9 @@ function land({ p, inland: deep }: Ground, x: number, y: number, shaded: (p: V3)
   return meadow(gx, gz, dark, x, y);
 }
 
-function meadow(gx: number, gz: number, dark: boolean, x: number, y: number): number {
-  const drift = fbm(gx / 6.5, gz / 4.5, 2, 341), stroke = noise2(x / 5, y / 1.3, 342) - 0.5, c = drift + 0.26 * stroke;
+/** `lift` makes it paler where the ground turns up to the light, darker below 0. */
+function meadow(gx: number, gz: number, dark: boolean, x: number, y: number, lift = 0): number {
+  const drift = fbm(gx / 6.5, gz / 4.5, 2, 341), stroke = noise2(x / 5, y / 1.3, 342) - 0.5, c = drift + 0.26 * stroke + lift;
   if (dark) return of(F.bush, c > 0.55 ? 0.38 : 0.26);
   return c > 0.68 ? of(F.far, 0.66) : c > 0.54 ? of(F.far, 0.42) : c > 0.36 ? of(F.far, 0.18) : of(F.bush, 0.64);
 }
@@ -339,7 +369,7 @@ const WALK: readonly Flat[] = [[1.5, -18.5], [6, -19.2], [8.4, -24.6], [11.5, -2
  */
 function paving(gx: number, gz: number, dark: boolean, edge: number): number {
   const a = Math.atan2((gz - MID[1]) / DEEP, (gx - MID[0]) / WIDE), r = out(gx, gz) * 10.4 + 0.26 * (noise2(gx / 1.7, gz / 1.7, 352) - 0.5);
-  const course = Math.floor(r / 0.9), v = r / 0.9 - course, count = Math.max(8, Math.round(((course + 0.5) * 0.9 * 2 * Math.PI) / 1.16)), turn = (a / (2 * Math.PI) + 1) * count + 0.5 * (course % 2) + 0.6 * hash2(course, 1, 353);
+  const course = Math.floor(r / 0.66), v = r / 0.66 - course, count = Math.max(8, Math.round(((course + 0.5) * 0.66 * 2 * Math.PI) / 0.94)), turn = (a / (2 * Math.PI) + 1) * count + 0.5 * (course % 2) + 0.6 * hash2(course, 1, 353);
   const stone = Math.floor(turn) % count, s = turn - Math.floor(turn), h = (k: number): number => hash2(stone * 7 + k, course, 354);
   const base = pale(gx, gz, dark), near = smooth(5.4, 3, r);
   const shows = h(1) < 0.62 + 1.5 * (fbm(gx / 4.4 + 3, gz / 3.4, 2, 355) - 0.45) + 0.5 * near - 0.3 * edge;
@@ -349,11 +379,14 @@ function paving(gx: number, gz: number, dark: boolean, edge: number): number {
   const sunward = dv * (Math.cos(a) * SUN[0] + Math.sin(a) * SUN[2]) + dx * (-Math.sin(a) * SUN[0] + Math.cos(a) * SUN[2]);
   if (!shows || wide > 1.16 || (wide > 1 && sunward > -0.12)) return of(F.lime, base);
   const kind = h(6), own = 0.12 * (h(7) - 0.5);
-  if (wide > 1) return dark ? of(F.lime, 0.13) : of(F.tan, 0.42);
-  const lip = dark || wide < 0.62 ? 0 : sunward > 0.3 ? 0.13 : sunward < -0.36 ? -0.1 : 0;
-  if (kind < 0.46) return of(F.tan, (dark ? 0.27 : 0.74) + own + lip);
-  if (kind < 0.74) return dark ? of(F.lime, 0.38 + own * 0.6) : of(F.shingle, 0.6 + own + lip);
-  if (kind < 0.92) return of(F.crag, (dark ? 0.4 : 0.64) + own + lip);
+  if (wide > 1) return dark ? of(F.lime, 0.13) : h(9) > 0.6 ? of(F.tan, 0.56) : of(F.lime, base);
+  // by day most stones are only their shaded side, a warm blotch that fades into the pale ground toward the sun
+  if (!dark && h(8) < 0.62 && sunward > 0.12 + 0.3 * (noise2(gx * 4, gz * 4, 357) - 0.5)) return of(F.lime, base + 0.04);
+  const lip = dark || wide < 0.62 ? 0 : sunward < -0.36 ? -0.1 : 0;
+  if (dark && kind < 0.4) return of(F.lime, (kind < 0.2 ? 0.17 : 0.4) + own * 0.5);
+  if (kind < 0.62) return of(F.tan, (dark ? 0.27 : 0.76) + own + lip);
+  if (kind < 0.72) return dark ? of(F.lime, 0.38 + own * 0.6) : of(F.shingle, 0.7 + own + lip);
+  if (kind < 0.78) return of(F.crag, (dark ? 0.4 : 0.7) + own + lip);
   return of(F.tan, (dark ? 0.2 : 0.54) + own + lip);
 }
 
@@ -373,8 +406,6 @@ type Way = readonly (readonly [number, number, number])[];
 const SWELLS: readonly { crest: readonly Flat[]; foot: readonly Flat[]; road?: Way; arm?: readonly Flat[] }[] = [
   // the warden's house's own hill, with the fork: one arm goes in by the lighthouse to the sauna, the stem on to the house
   { crest: [[474, 122], [488, 118], [502, 116], [520, 115], [534, 114], [560, 116]], foot: [[474, 123], [486, 134], [510, 142], [560, 144]], road: [[501, 139, 5], [503, 133, 4.6], [507, 127, 3.8], [513, 121, 3], [513, 116, 2.4]], arm: [[504, 131], [510, 129.6], [519, 131], [536, 137]] },
-  // the grassy knoll, on the very edge of the sea: its turf ends over a drop of bare rock on the left
-  { crest: [[412, 117], [416, 113], [424, 110], [438, 108], [456, 109], [468, 111], [477, 116], [487, 127]], foot: [[412, 128], [424, 131], [444, 137], [464, 141], [478, 138], [487, 128]] },
   { crest: [[446, 155], [464, 147], [484, 141], [502, 138], [520, 140], [548, 147]], foot: [[446, 156], [470, 166], [500, 170], [548, 168]], road: [[490, 168, 7.6], [503, 162, 6.8], [516, 155, 5.8], [513, 148, 5.2], [502, 143, 4.8], [500, 138, 4.4]] },
   { crest: [[462, 178], [474, 168], [488, 161], [502, 160], [518, 164], [540, 174]], foot: [[462, 179], [476, 194], [500, 202], [540, 200]], road: [[492, 206, 13], [506, 196, 12], [516, 187, 10.6], [512, 178, 9.4], [497, 170, 8.6], [489, 160, 7.6]] },
 ];
@@ -398,6 +429,8 @@ function swell(put: (x: number, y: number, c: number) => void, { crest, foot, ro
   for (let x = from; x < to; x++) {
     const top = Math.round(between(crest, x) + 1.4 * (noise2(x / 5, n, 431) - 0.5)), low = between(foot, x);
     for (let y = top; y < low; y++) {
+      // its left end melts into the meadow
+      if (noise2(x / 5, y / 1.4, 448) * 0.8 + 0.1 > (x - from) / 30) continue;
       const v = (y - top) / Math.max(1, low - top), way = road && roadAt(road, y), across = way ? (x - way.x) / (way.half + 0.8 * (noise2(x / 3, y / 1.6, 438) - 0.5)) : 9;
       if (Math.abs(across) < 1 || (arm && off(arm, x, y) < 1.5)) { put(x, y, (Math.abs(across) > 0.72 && Math.abs(across) < 1) || noise2(x / 3.4, y / 1.3, 439) > 0.74 ? of(F.tan, 0.74) : of(F.lime, 0.84 + (v < 0.2 ? 0.1 : 0) - 0.12 * v)); continue; }
       // the bank beside the road lies in a little shade on the side away from the sun
@@ -406,24 +439,9 @@ function swell(put: (x: number, y: number, c: number) => void, { crest, foot, ro
     }
   }
 }
-function hills(put: (x: number, y: number, c: number) => void): void {
-  SWELLS.forEach((q, n) => { swell(put, q, n); if (n === 0) wellHouse(put, 485, 125); if (n === 1) { drop(put); knollThings(put); } });
-}
-/** The knoll's seaward end: turf hanging over a drop of bare rock in broken steps, boulders at its foot, a little surf. */
-function drop(put: (x: number, y: number, c: number) => void): void {
-  const lip: readonly Flat[] = [[409, 121], [413, 116], [418, 115], [426, 119], [434, 125], [442, 132]], foot: readonly Flat[] = [[409, 127], [416, 131], [426, 133], [434, 134], [442, 135]];
-  for (let x = 410; x < 442; x++) {
-    const top = Math.round(between(lip, x) + 2 * (noise2(x / 2.4, 1, 441) - 0.5)), low = Math.round(between(foot, x) + 1.6 * (noise2(x / 3, 2, 441) - 0.5));
-    for (let y = top; y <= low; y++) {
-      // upright slabs, each broken off at its own height, its left side to the sun, one long crack across them
-      const lean = x + 0.45 * (y - 113), at = lean / 6.2 + 0.5 * noise2(y / 5, 3, 442), id = Math.floor(at), side = at - id, own = hash2(id, 1, 443), ledge = top + 3 + 7 * hash2(id, 2, 443);
-      if (y === top) put(x, y, of(F.bush, 0.3));
-      else if (y >= ledge && y < ledge + 1.4) put(x, y, of(F.crag, 0.92));
-      else if (side > 0.86 || (y > low - 1.5 && own > 0.3)) put(x, y, of(F.crag, 0.18));
-      else put(x, y, of(F.crag, (side < 0.42 ? 0.68 : 0.42) + 0.14 * (own - 0.5) + (y > ledge ? 0 : -0.1)));
-    }
-  }
-  for (const [x, y, wide] of [[404, 128, 5], [398, 126, 3], [411, 131, 5], [420, 134, 4], [389, 128, 3], [429, 136, 4]] as const) for (let k = 0; k < wide; k++) for (let j = 0; j < 3; j++) if (j || (k && k < wide - 1)) put(x + k, y + j, of(F.crag, j === 0 ? 0.9 : j === 1 ? (k < wide / 2 ? 0.7 : 0.44) : 0.2));
+function hills(put: (x: number, y: number, c: number) => void, place: (x: number, y: number) => V3): void {
+  knoll(put, place);
+  SWELLS.forEach((q, n) => { swell(put, q, n); if (n === 0) wellHouse(put, 485, 125); });
 }
 const WELL_HOUSE = [
   '......KK..........', '.....KtTKKKK......', '....KtTtTtTTKKKK..', '....KtTtTtTtTtTTK.', '...KtTtTtTtTtTtTK.', '..KtTtTtTtTtTtTTsK', '.KtTtTtTtTtTtTTKsK', '.KKKKKKKKKKKKKKssK',
@@ -434,23 +452,37 @@ function wellHouse(put: (x: number, y: number, c: number) => void, x: number, fo
   const inks: Readonly<Record<string, number>> = { K: F.tin[0]!, t: of(F.crag, 0.86), T: of(F.crag, 0.6), l: of(F.hut, 0.9), h: of(F.hut, 0.62), s: of(F.hut, 0.34), S: of(F.hut, 0.18), k: F.hut[0]!, d: F.crag[1]!, b: of(F.tin, 0.3), B: of(F.tin, 0.75) };
   WELL_HOUSE.forEach((row, j) => [...row].forEach((c, i) => { const ink = inks[c]; if (ink !== undefined) put(x + i, foot - WELL_HOUSE.length + 1 + j, ink); }));
 }
-/** What stands on the knoll: its leaning tree with the flat crown, and the fire place beside it with a thread of smoke before the sea. The knoll is drawn on the shore itself, some way nearer the sea than it lies, or the lighthouse would hide its fire. */
-function knollThings(put: (x: number, y: number, c: number) => void): void {
-  const FIRE = 466, TREE = 441, TOP = 113;
-  // the fire place: trodden earth, a ring of stones, the embers, and the smoke that leans with the wind
-  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(FIRE + dx, TOP + dy, of(F.tan, 0.36));
-  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(FIRE + dx, TOP + dy, of(F.crag, 0.9)); put(FIRE + 1 + dx, TOP + dy, of(F.crag, 0.5)); }
-  for (const dx of [-1, 0, 1, 2]) put(FIRE + dx, TOP, of(F.ember, dx === 1 ? 0.8 : 0.5));
-  for (let k = 0; k < 44; k++) {
-    const x = FIRE + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
-    if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
-    for (let j = 0; j < wide; j++) put(Math.round(x) + j, TOP - 3 - k, of(F.cloud, k < 26 ? 1 : 0.66));
+/**
+ * The grassy knoll, almost at the edge of the sea: no thing of its own but the meadow itself, which rises steadily from
+ * the right and ends against the water. `RISE` is its back in fine pixels; below it the meadow's own paint runs on, only
+ * a little paler where it turns up to the light, so nothing says where the knoll begins.
+ */
+const RISE: readonly Flat[] = [[343, 137], [351, 131], [361, 124], [373, 118], [387, 114], [402, 112], [420, 112], [440, 113], [462, 114], [480, 116], [500, 119]];
+function knoll(put: (x: number, y: number, c: number) => void, place: (x: number, y: number) => V3): void {
+  for (let x = 344; x < 500; x++) {
+    const top = Math.round(between(RISE, x) + 1.6 * (noise2(x / 6, 1, 445) - 0.5)), deep = 30 + 5 * noise2(x / 9, 2, 445);
+    for (let y = top; y < top + deep; y++) {
+      const v = (y - top) / deep, [gx, , gz] = place(x, y), side = smooth(500, 420, x) * smooth(344, 372, x);
+      put(x, y, meadow(gx, gz, false, x, y, (0.3 * (1 - v) ** 2 - 0.16 * smooth(0.3, 0.6, v) * smooth(1, 0.7, v)) * side));
+    }
   }
-  // the leaning tree: a trunk with one bend, its crown flat tiers, lit on top and near black under
-  for (let k = 0; k < 17; k++) { const x = TREE + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, TOP + 1 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
-  for (const [n, [cx, cy, half, thick]] of ([[TREE + 2, TOP - 22, 21, 7], [TREE - 11, TOP - 17, 12, 5], [TREE + 14, TOP - 17, 11, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
-    const body = Math.max(0, 1 - (dx / half) ** 2) ** 0.55, top = Math.round(cy - thick * 0.6 * body - 1.6 * noise2((cx + dx) / 3, n, 435)), under = Math.round(cy + thick * 0.45 * body + 1.4 * noise2((cx + dx) / 2, n, 436) - 0.5);
-    for (let y = top; y <= under; y++) { const v = (y - top) / Math.max(1, under - top); put(cx + dx, y, of(F.bush, clamp01(0.74 - 0.8 * v + 0.4 * (noise2((cx + dx) / 2.6, y / 1.5, 437) - 0.5)))); }
+  // stones and a little shingle where the turf gives out over the water
+  for (let i = 0; i < 26; i++) {
+    const x = 341 + Math.round(32 * hash2(i, 1, 446)), y = Math.round(between(RISE, Math.max(344, x))) + Math.round(3 * hash2(i, 2, 446)) - 1, wide = 1 + Math.round(3 * hash2(i, 3, 446) ** 2);
+    for (let k = 0; k < wide; k++) { put(x + k, y, of(F.shingle, 0.9)); put(x + k, y + 1, of(F.shingle, k < wide / 2 ? 0.5 : 0.2)); }
+  }
+  firePlace(put, 434, 121);
+  paintShoreTree(put, 385, 123);
+}
+/** The fire place: trodden earth with a ragged edge, a ring of stones, the embers, and a thread of smoke that leans with the wind. */
+function firePlace(put: (x: number, y: number, c: number) => void, x: number, y: number): void {
+  for (let dx = -10; dx <= 10; dx++) for (let dy = -2; dy <= 3; dy++) if (Math.hypot(dx / 9.4, (dy - 0.5) / 2.4) + 0.4 * (noise2(dx / 2, dy, 447) - 0.5) < 1) put(x + dx, y + dy, of(F.tan, 0.36));
+  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(x + dx, y + dy, of(F.crag, 0.9)); put(x + 1 + dx, y + dy, of(F.crag, 0.5)); }
+  for (const dx of [-1, 0, 1, 2]) put(x + dx, y, of(F.ember, dx === 1 ? 0.8 : 0.5));
+  for (let k = 0; k < 44; k++) {
+    if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
+    const at = Math.round(x + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16);
+    for (let j = 0; j < (k > 26 ? 2 : 1); j++) put(at + j, y - 3 - k, of(F.cloud, k < 26 ? 1 : 0.66));
   }
 }
 
@@ -467,22 +499,6 @@ function growth(put: (x: number, y: number, c: number) => void, ground: readonly
     for (let k = 0; k < blades; k++) for (let s = 0; s < tall * (0.6 + 0.5 * hash2(i, k, 372)); s++) {
       const px = x + (k - blades / 2) * 1.4 + s * (0.22 + 0.2 * (k - blades / 2)), t = s / tall;
       if (!hidden(px, y - s, g.far)) put(px, y - s, dark ? of(F.bush, 0.1 + 0.26 * t) : t > 0.6 ? of(F.far, 0.5) : of(F.bush, 0.4 + 0.3 * t));
-    }
-  }
-}
-
-/** One of the twelve stones round the rim: a squat broken block with a flat-lit top, one face to the sun and one from it, a crack in the bigger ones and a dark foot; no two alike. */
-function hourStone(put: (x: number, y: number, c: number) => void, cx: number, foot: number, r: number, seed: number, dark: boolean): void {
-  const h = (k: number): number => hash2(seed, k, 381), wide = r * (2.1 + 0.6 * h(8)), high = r * (1.2 + 0.5 * h(1)), l = 0.1 + 0.22 * h(2), e = 0.66 + 0.22 * h(4), tilt = 0.7 * (h(5) - 0.5), split = 0.36 + 0.34 * h(6), crack = 0.2 + 0.6 * h(7);
-  for (let dx = -Math.floor(wide / 2); dx <= wide / 2; dx++) {
-    const u = dx / wide + 0.5, back = u < l ? (u + 0.03) / (l + 0.03) : u > e ? (1.03 - u) / (1.03 - e) : 1;
-    const top = Math.round(high * clamp01(back) ** 0.55 * (1 + tilt * (u - 0.5) + 0.34 * (noise2(u * 4 + seed, 1, 382) - 0.5)));
-    for (let k = 0; k <= top; k++) {
-      const cap = k > top - Math.max(2, high * 0.3) - 1.6 * noise2(u * 5, seed, 383), left = u + 0.16 * (k / high - 0.5) < split;
-      let t = dark ? (cap ? 0.42 : left ? 0.32 : 0.22) : cap ? 0.9 : left ? 0.64 : 0.4;
-      if (!cap && Math.abs(u + 0.1 * (k / high) - crack) < 0.6 / wide) t -= 0.24;
-      if (cap && noise2((cx + dx) / 2.6, (foot - k) / 1.3, 384) > 0.7) t -= 0.12;
-      put(cx + dx, foot - k, k === 0 && noise2(u * 6, seed, 385) > 0.35 ? of(F.crag, 0.16) : of(F.crag, t));
     }
   }
 }
@@ -522,7 +538,7 @@ function outline(stage: Stage, pic: Uint8Array): void {
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!;
     if (!made || (made >= MADE.kerbTop && made < MADE.leaf)) continue;
-    const run = made === MADE.tower || made === MADE.iron || made === MADE.rim || made === MADE.brick ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
+    const run = made === MADE.tower || made === MADE.iron || made >= MADE.rim ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
     for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(j === i - w && hash2(x >> 2, y >> 2, 95) < 0.4)) { pic[i] = run[0]!; break; }
   }
 }
