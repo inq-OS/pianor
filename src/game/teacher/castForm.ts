@@ -21,7 +21,7 @@ export type CastKind = 'character' | 'wanderer';
  */
 export type CastLine = 'on' | 'when' | 'piece' | 'hard' | 'needy' | 'send';
 
-/** The lines of a character's or a wanderer's page, top to bottom. A wanderer comes only when sent: no days, hours or chance. */
+/** The lines of a character's or a wanderer's page, top to bottom. A wanderer comes when sent, or by itself with an ailment (ft_1_73): no days, hours or chance. */
 export function castLines(kind: CastKind): CastLine[] {
   return kind === 'character' ? ['on', 'when', 'piece', 'needy'] : ['on', 'piece', 'needy', 'send'];
 }

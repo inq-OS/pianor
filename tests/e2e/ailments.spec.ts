@@ -38,6 +38,8 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
+    // the traveler, whose turn comes first, stays away
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
     await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);
   if (lang === 'et') {
@@ -215,6 +217,33 @@ test.describe('A homesick wanderer (ft_1_73, ft_1_75)', () => {
     expect(await longing(page, key)).toBe(false);
     await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
     expect((await here(page, key)).saying).toBe('Would you play me Little Steps?');
+    expectNoErrors(errors);
+  });
+  test('ft_1_73.AC7 helped in part it comes back by itself, unsent, and not when the teacher switched it off', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    const set = (on: boolean) => page.evaluate(async (comes) => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profile.id;
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      const world = await profiles.worldOf(player);
+      await profiles.saveWorld(player, { ...world!, helped: { traveller: { rounds: 2 } } });
+      await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: comes } } } });
+    }, on);
+    await set(false);
+    await expect(findTraveller(page)).rejects.toThrow('the traveller stands nowhere');
+    await set(true);
+    const key = await findTraveller(page);
+    await expect.poll(() => longing(page, key)).toBe(true);
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await page.waitForTimeout(700);
+    await clickButton(page, key, await sceneButton(page, key, 'Help'));
+    await waitForScene(page, 'ending');
+    expect(await round(page)).toMatchObject({ rounds: 2 });
+    await playWithVirtualPiano(page, (await round(page)).missing);
+    await expect.poll(() => round(page)).toMatchObject({ rounds: 3, well: true });
+    await clickButton(page, 'ending', await sceneButton(page, 'ending', 'Next round (or any key)'));
+    // made well, it is still here to say thanks
+    await waitForScene(page, key);
+    await expect.poll(async () => (await here(page, key)).saying).toBe('The songs came home, and I came with them. Thank you!');
     expectNoErrors(errors);
   });
 });

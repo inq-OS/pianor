@@ -3,6 +3,7 @@
  * in the scenes that are open, and the wanderers sent for today with the piece each asks for; and the wanderer's play heard
  * from the practice log. Pure: the scene reads the save documents and hands them in.
  */
+import type { AilmentNeed } from '../ailment/ailment';
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
@@ -13,7 +14,7 @@ import { helperToday, type Helper } from '../plans/helper';
 import { castSettingOf } from './cast';
 import { presentAt } from './castHours';
 import { presence, type PresenceRules } from './presenceRules';
-import { wandererPiece, wanderersToday, type WandererRules } from './wanderer';
+import { wandererPiece, wanderersAlone, wanderersToday, type WandererRules } from './wanderer';
 import type { WorldState } from './worldState';
 
 export interface CastTodayInput {
@@ -34,6 +35,8 @@ export interface CastTodayInput {
   readonly minute?: number;
   /** The player's id: with it the helper the teacher sent (ft_1_55) is placed; absent, none. */
   readonly player?: string;
+  /** The needs the student can answer (ft_1_73): a wanderer comes by itself only with one of them; absent, only when sent. */
+  readonly answers?: ReadonlySet<AilmentNeed> | undefined;
 }
 
 export interface CastToday {
@@ -41,7 +44,7 @@ export interface CastToday {
   readonly characters: Readonly<Record<CharacterId, string>>;
   /** Each character picked for today in an open scene, inside its hours or not (`inHours`). */
   readonly picked: Readonly<Record<CharacterId, string>>;
-  /** Each wanderer sent for today: its scene and the piece it asks for. */
+  /** Each wanderer sent for today or come by itself: its scene and the piece it asks for. */
   readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece: PieceId }>>;
   /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
@@ -77,8 +80,10 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
   }
   const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece: PieceId }> = {};
-  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers))) {
-    const piece = wandererPiece(input.curriculum, id, input.day, input.learned);
+  const alone = input.player === undefined || !input.answers ? undefined
+    : wanderersAlone(input.curriculum, input.day, input.characters.filter((c) => picked[c.id] !== undefined), input.world, input.answers, input.player, rules.wanderers);
+  for (const [id, scene] of Object.entries(wanderersToday(input.curriculum, input.day, input.openScenes, rules.wanderers, alone))) {
+    const piece = wandererPiece(input.curriculum, id, input.day, input.learned, alone);
     if (piece !== undefined) wanderers[id] = { scene, piece };
   }
   const helper = input.player === undefined ? null : helperToday(input.curriculum, input.player, input.day, input.openScenes);
