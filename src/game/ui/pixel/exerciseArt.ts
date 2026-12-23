@@ -1,6 +1,6 @@
 /**
  * The exercise suggested on the room's tucked map (core_26 rule 9): a small gold card by the title, with a note on staff lines
- * for the note names and an ear for the notes by ear, so it is never taken for the pointer to a piece. A plain sketch:
+ * for the note names, an ear for the notes by ear, notes going up for a scale and stacked on one stem for a chord, so it is never taken for the pointer to a piece. A plain sketch:
  * TODO(painter, R2) in core_26 draws it.
  */
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
@@ -23,5 +23,11 @@ function card(symbol: Bitmap): Bitmap {
 
 const STAFF_NOTE = ['.......k...', 'bbbbbbbkbbb', '.......k...', 'bbbbbbbkbbb', '.......k...', 'bbbbbbbkbbb', '....kkkk...', 'bbbkkkkkbbb', '....kkk....', 'bbbbbbbbbbb'];
 
+// the stand's own pictures of the two (`standArt.ts`), small: three notes going up in steps, and three on one stem
+const NOTES_UP = ['.........k.', '.........k.', '.....k...k.', '.....k...k.', '.k...k.kkk.', '.k...k.kkk.', '.k.kkk.....', '.k.kkk.....', 'kkk........', 'kkk........'];
+const NOTES_STACKED = ['......k', '......k', '..kkk.k', '.kkkkkk', '..kkk.k', '.kkkkkk', '..kkk.k', '.kkkkkk', '..kkk..'];
+
+export const scaleCard = (): Bitmap => card(fromAscii(NOTES_UP, { k: C.ink }));
+export const chordCard = (): Bitmap => card(fromAscii(NOTES_STACKED, { k: C.ink }));
 export const noteCard = (): Bitmap => card(fromAscii(STAFF_NOTE, { k: C.ink, b: C.brownDark }));
 export const earCard = (): Bitmap => card(ICONS.ear);

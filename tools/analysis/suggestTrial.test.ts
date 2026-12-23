@@ -21,10 +21,15 @@ describe('the suggestion on simulated students (core_26 rule 8)', () => {
     expect(row.named).toBeGreaterThan(row.learned.length);
   });
 
-  it('core_26.AC7 the exercises bring the reading up to the pieces, cost no day of playing and end for who reads everything', () => {
+  it('core_26.AC7 the exercises bring the reading up to the pieces, and cost no day of playing', () => {
     const [trained, without] = [true, false].map((on) => journey('new, never wins the later stages', on)) as [SuggestRow, SuggestRow];
     expect(trained.noteLag).toBeLessThan(without.noteLag / 2);
     expect(trained.empty).toBe(0);
-    expect(journey('reads everything').exerciseDays).toBe(0);
+  });
+
+  it('core_26.AC9 who reads everything is asked only the scales and chords of their pieces', () => {
+    const row = journey('reads everything');
+    expect(row.exerciseDays).toBeGreaterThan(0);
+    expect(row.pieceDays).toBe(row.exerciseDays);
   });
 });

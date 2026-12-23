@@ -126,8 +126,7 @@ import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
-import type { SuggestedTrainer } from '../core/suggest';
-import { EXERCISE_SCREEN, readExercise } from './pieceMap/exercise';
+import { readExercise, type RoomExercise } from './pieceMap/exercise';
 import { readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
@@ -395,7 +394,7 @@ export class ProfileDashboardScene extends PixelScene {
   /** The piece suggested to play next beside the one in hand (core_26); null while there is none. */
   private suggested: Chart | null = null;
   /** The exercise suggested beside a piece being worked on (core_26 rule 9); null while there is none. */
-  private exercise: SuggestedTrainer | null = null;
+  private exercise: RoomExercise | null = null;
 
   constructor() {
     super('profile');
@@ -913,7 +912,7 @@ export class ProfileDashboardScene extends PixelScene {
    * dresses it.
    */
   private nextStepMark(layout: TuckedLayout): void {
-    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise && EXERCISE_SCREEN[this.exercise];
+    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise;
     if (step === null && piece === null && exercise === null) return;
     const end = onTable(layout.table, layout.title.to.x, layout.title.to.y);
     // past the title's last letter, larger than it is drawn, up and to the right where nothing else lies, for a young hand (d293)
@@ -937,7 +936,7 @@ export class ProfileDashboardScene extends PixelScene {
         said = true;
         button.sayName();
       } else if (piece) openRoadNode(this, { kind: 'piece', id: piece.id, ref: piece.id }, 'profile');
-      else if (exercise) startScene(this, exercise.scene);
+      else if (exercise) exercise.open(this);
     };
     const button: PixelButton = this.button({ ...rectCentre(mark), label, tooltip: label, picture: createBitmap(mark.w, mark.h), onClick: open });
   }

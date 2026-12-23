@@ -1,4 +1,4 @@
-// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6, core_26.AC7, core_26.AC8: the piece suggested to play next, from the menu to the keys.
+// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6, core_26.AC7, core_26.AC8, core_26.AC9: the piece suggested to play next, from the menu to the keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -147,6 +147,45 @@ test('core_26.AC2 core_26.AC6 a teacher\'s piece is shown instead, and the teach
   await roomAgain(page);
   await expect.poll(() => sceneButton(page, 'profile', 'Pick a piece to learn')).toBeGreaterThanOrEqual(0);
   expect(await nextLabels(page)).toEqual([]);
+  expectNoErrors(errors);
+});
+
+/** `piece` in hand since today, held by a student who reads every note and whose ear has every level: only the piece itself asks for more. */
+const readerWith = (page: Page, piece: string) => page.evaluate(async (id) => {
+  const profiles = window.__game.registry.get('context').profiles;
+  const reading = ['c4', 'c3', 'g4', 'c5', 'g2', 'c2', 'c6', 'across'].map((branch) => [`reading-${branch}`, 99]);
+  profiles.active = { ...profiles.active, ladderLevels: { ...Object.fromEntries(reading), ear: 99 } };
+  await profiles.holdPiece(id);
+}, piece);
+
+test('core_26.AC9 beside a piece that asks a whole scale the card opens the trainer at that scale, and beside one with chords at a step that asks them', async ({ page }) => {
+  const errors = await toRoom(page);
+  await readerWith(page, 'up-she-rises-both-hands');
+  await roomAgain(page);
+  await expect.poll(() => nextLabels(page)).toEqual(['Next: Scales and chords']);
+  await shot(page, 'room-scale-beside');
+  await press(page, 'profile', 'Next: Scales and chords');
+  await waitForScene(page, 'shapeTrainer');
+  // the piece is in D minor
+  const shape = () => page.evaluate(() => { const scene = window.__game.scene.getScene('shapeTrainer') as unknown as { choice: object; round: { chart: { notes: { midi: number }[] } } }; return { choice: scene.choice, keys: scene.round.chart.notes.map((n) => n.midi) }; });
+  expect((await shape()).choice).toEqual({ fifths: -1, mode: 'minor', shape: 'scale', hand: 'RH' });
+  await shot(page, 'scale-of-the-piece');
+  await playWithVirtualPiano(page, (await shape()).keys);
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'trainerSummary');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Space');
+  await waitForScene(page, 'profile');
+  await page.waitForTimeout(1500);
+  expect(await nextLabels(page)).toEqual([]);
+  // another day, and a piece of chords
+  await page.evaluate(() => { const { profiles } = window.__game.registry.get('context'); profiles.active = { ...profiles.active, suggestedExercises: [], trainerSessions: [] }; });
+  await readerWith(page, 'czerny-op599-09');
+  await roomAgain(page);
+  await expect.poll(() => nextLabels(page)).toEqual(['Next: Chord from its name']);
+  await shot(page, 'room-chord-beside');
+  await press(page, 'profile', 'Next: Chord from its name');
+  await waitForScene(page, 'chordTrainer');
   expectNoErrors(errors);
 });
 
