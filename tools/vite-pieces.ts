@@ -8,6 +8,7 @@ import { madeDraftHandler } from './piece/madeDraftApi.ts';
 import { loadLevelsFile } from './piece/levels.ts';
 import { unlimitedLevels } from '../src/core/piece/levelsTable.ts';
 import { shownPoints } from '../src/core/difficulty/index.ts';
+import { PLACES_FILE, PRIVATE_PLACES_FILE, readPlaces } from './piece/outsidePlaces.ts';
 
 const VIRTUAL_ID = 'virtual:pieces';
 const RESOLVED_ID = `\0${VIRTUAL_ID}`;
@@ -31,6 +32,7 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
   // the end-to-end tests run without it, so a machine's own pieces never change what they see
   const ownDir = privateDir === null ? null : resolve(privateDir);
   const levelsFile = resolve(levelsPath);
+  const placesFiles = [...(ownDir === null ? [] : [PRIVATE_PLACES_FILE]), PLACES_FILE].map((p) => resolve(p));
   // a production build fails on a piece with an error; a build in mode development (the end-to-end tests' bundle,
   // playwright.config.ts) only warns, as the dev server does
   let approvedOnly = false;
@@ -40,13 +42,15 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
     const pieces: unknown[] = [];
     const omittedIds: string[] = [];
     if (!existsSync(dir)) return { pieces, omittedIds, diagnostics };
+    // the stars follow what exam boards say of a piece too, and on this machine the player's own plays (core_08 rule 26)
+    const outside = readPlaces(placesFiles);
     const { levels, diagnostics: levelProblems } = loadLevelsFile(levelsFile);
     diagnostics.push(...levelProblems);
     for (const folder of listPieceFolders(dir)) {
       const check = checkPieceFolder(dir, folder, levels);
       diagnostics.push(...check.diagnostics);
       if (check.ok && check.compiled?.chart && check.compiled.meta) {
-        pieces.push({ meta: check.compiled.meta, chart: check.compiled.chart, ...(check.difficulty ? { difficulty: shownPoints(check.compiled.meta.difficulty, check.difficulty) } : {}) });
+        pieces.push({ meta: check.compiled.meta, chart: check.compiled.chart, ...(check.difficulty ? { difficulty: shownPoints(check.compiled.meta.difficulty, check.difficulty, outside.get(check.compiled.meta.id)) } : {}) });
       }
     }
     // The end-to-end tests' own pieces (tests/fixtures/e2e/pieces: a grace-note drill, a song's parts), held to the same
@@ -72,7 +76,7 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
         diagnostics.push({ severity: 'warning', file: `${privateDir}/${folder}`, message: `left out: content/pieces has a piece "${meta.id}" too` });
         continue;
       }
-      pieces.push({ meta, chart, ...(check.difficulty ? { difficulty: shownPoints(meta.difficulty, check.difficulty) } : {}) });
+      pieces.push({ meta, chart, ...(check.difficulty ? { difficulty: shownPoints(meta.difficulty, check.difficulty, outside.get(meta.id)) } : {}) });
     }
     return { pieces, omittedIds, diagnostics };
   };
@@ -101,6 +105,7 @@ export function piecesPlugin(piecesDir = 'content/pieces', levelsPath = 'content
       }
       if (advice > 0) this.warn(`${advice} piece advice warning${advice === 1 ? '' : 's'}: \`npm run piece:lint\` lists them`);
       this.addWatchFile(levelsFile);
+      for (const file of placesFiles) if (existsSync(file)) this.addWatchFile(file);
       return `export default ${JSON.stringify(pieces)};\nexport const omittedIds = ${JSON.stringify(omittedIds)};`;
     },
     configurePreviewServer(server) {

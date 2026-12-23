@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, letGameRun, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -621,6 +621,27 @@ test.describe('admin gate, pages and password', () => {
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(window.__game?.registry.get('context'))), { timeout: 20_000 }).toBe(true);
     await expect.poll(sound).toBe('light');
+    expectNoErrors(errors);
+  });
+
+  test('a choice whose save ends after the student left the screen does not bring that screen back over the one shown', async ({ page }) => {
+    const errors = await openGame(page);
+    await openProfiles(page);
+    await openAdminPage(page);
+    // the save waits until it is let go, as a slow disk or home server makes it wait
+    await page.evaluate(() => {
+      const { admin } = window.__game.registry.get('context') as { admin: { setPianoSound(to: string): Promise<void> } };
+      const save = admin.setPianoSound.bind(admin);
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      admin.setPianoSound = (to) => free.then(() => save(to));
+    });
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await page.keyboard.press('Escape');
+    const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
+    await expect.poll(shown).toEqual(['profiles']);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toEqual(['profiles']);
     expectNoErrors(errors);
   });
 

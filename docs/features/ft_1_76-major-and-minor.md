@@ -34,8 +34,8 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 | 3 | (built) A character has a grey day and asks for it (ft_1_73 slice 3) | medium |
 | 4 | Steps 10 and 11, off the page and in time, with transposing's | medium |
 
-- Of the approved pieces 9 serve steps 1 to 5, 4 step 6, 3 step 7, 14 step 8 and 8 step 9.
-- TODO(R2): more tunes with a sixth and a seventh in singing range, so steps 6 and 7 do not go round the same three.
+- Of the approved pieces 9 serve steps 1 to 5, 4 step 6, 2 step 7, 14 step 8 and 7 step 9.
+- TODO(R2): more tunes with a sixth and a seventh in singing range, so steps 6 and 7 do not go round the same two or three.
 - TODO(painter, R2): the plain first shape on the stand (`twoColours` in `ui/pixel/standArt.ts`) painted.
 - IDEA: from the ergonomics review: two bars at a time where the staff gets small (steps 7 to 9), with transposing's step 9.
 - IDEA: the seventh as a step of its own way: natural, harmonic and melodic minor, once pieces ask for them.
