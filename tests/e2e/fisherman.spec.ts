@@ -17,8 +17,9 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 /** The hut with its characters standing (`?actors=1`). */
-async function openHut(page: Page): Promise<PageErrors> {
-  const errors = await openGame(page, '?actors=1');
+async function openHut(page: Page, more = '', before: () => Promise<void> = async () => undefined): Promise<PageErrors> {
+  const errors = await openGame(page, `?actors=1${more}`);
+  await before();
   await page.evaluate(() => {
     window.__game.scene.stop('menu');
     window.__game.scene.start('docks-hut-inside');
@@ -158,6 +159,22 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
 });
 
 test.describe('the Prangli fisherman at the docks', () => {
+  test('ft_1_25.AC10 met again, he says how many more tunes bring him to the village', async ({ page }) => {
+    const errors = await openHut(page, '&wind=1&now=1998-06-03T12:00:00', () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, met = { firstDay: '1998-06-01', lastDay: '1998-06-01', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: met } });
+    }));
+    await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, HUT);
+    await expect.poll(() => sceneButton(page, HUT, 'Fisherman')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, HUT, await sceneButton(page, HUT, 'Fisherman'));
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', line: 'talk.fisherman.recall.waits', words: { left: 5 } });
+    if (process.env.SHOT_DIR) {
+      await letGameRun(page, 5, 100);
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/waits.png` });
+    }
+    expectNoErrors(errors);
+  });
+
   test('ft_1_22.AC10 the fisherman is "???" until asked who he is; then his name shows and he tells about his first tune', async ({ page }) => {
     const errors = await openHut(page);
     expect(await sceneButton(page, HUT, 'Fisherman')).toBe(-1);

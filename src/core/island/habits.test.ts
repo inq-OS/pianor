@@ -5,7 +5,7 @@ import { characterDefSchema } from '../character/character';
 import { SKY_PHASES } from '../sky/skyPhase';
 import { wholePlaces } from '../world/openScenes';
 import { loadWorld } from '../world/world';
-import { habitHolds, onOuting, PLAIN_OUTING, type Deeds, type Habit, type Moment, type Outing } from './habits';
+import { habitHolds, onOuting, PLAIN_OUTING, tunesAwaited, type Deeds, type Habit, type Moment, type Outing } from './habits';
 import { mayStandIn, sceneAt, type Haunt } from './haunts';
 import { daysBetween, presence, DEFAULT_PRESENCE_RULES } from './presenceRules';
 import { parseWandererRules, sendWanderer, wanderersToday } from './wanderer';
@@ -58,6 +58,14 @@ describe('a habit (ft_1_25.AC8, AC9)', () => {
   });
 });
 
+describe('what a character waits for (ft_1_25.AC10)', () => {
+  it('ft_1_25.AC10 is the pieces left to the nearest habit that asks for them, and nothing once it has opened', () => {
+    const who = { habits: [{ after: { learned: 9 }, likes: {} }, { after: { learned: 5 }, likes: {} }, { after: { well: true as const }, likes: {} }, { after: { well: true as const, learned: 2 }, likes: {} }] };
+    expect([0, 4, 5, 8, 9].map((learned) => tunesAwaited(who, learned))).toEqual([5, 1, 4, 1, null]);
+    expect(tunesAwaited({}, 0)).toBeNull();
+  });
+});
+
 describe('the characters\' habits (ft_1_25.AC8, AC9)', () => {
   it('ft_1_25.AC8 the fisherman sits by the fire at dusk, and in a storm is in the village and never by the water', () => {
     expect(shares(fisherman, outing({ phase: 'dusk' }))['knoll']!).toBeGreaterThan(0.5);
@@ -68,8 +76,9 @@ describe('the characters\' habits (ft_1_25.AC8, AC9)', () => {
     }
   });
 
-  it('ft_1_25.AC9 the fisherman comes to the village more once he was made well, the traveler out into nature once three pieces are learned', () => {
+  it('ft_1_25.AC9 the fisherman comes to the village more once he was made well or five pieces are learned, the traveler out into nature once three pieces are learned', () => {
     expect(shares(fisherman, outing({}, { world: helped }))['plaza']!).toBeGreaterThan(2 * shares(fisherman, outing({}))['plaza']!);
+    expect(shares(fisherman, outing({}, { learned: 5 }))['plaza']!).toBeGreaterThan(3 * shares(fisherman, outing({}, { learned: 4 }))['plaza']!);
     const traveller = wanderers.wanderers.find((w) => w.id === 'traveller')!;
     expect(shares(traveller, outing({}, { learned: 3 }))['plaza']!).toBeLessThan(shares(traveller, outing({}, { learned: 2 }))['plaza']! - 0.1);
   });

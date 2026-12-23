@@ -1724,6 +1724,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fisherman.recall.unfinished1': 'Eelmisel korral pääses üks mu küsimus konksu otsast.',
   'talk.fisherman.recall.unfinished2': 'Meil jäi üks laul pooleli, sinul ja minul.',
   'talk.fisherman.recall.away': '{days} päeva. Selle ajaga sain kõik võrgud parandatud.',
+  'talk.fisherman.recall.waits': 'Õpi veel {left} lugu, siis käin külaplatsil tihemini.',
   'talk.fisherman.recall.again': 'Jälle siin? Kalad pole ka kuhugi läinud.',
   'talk.fisherman.recall.storm': 'Täna paadid merele ei lähe. Meri on pahas tujus.',
   'talk.fisherman.recall.calm': 'Meri on sile nagu taldrik. Heli kostab kaugele.',
