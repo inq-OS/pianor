@@ -18,8 +18,8 @@ export const pullOf = (subject: string): number | null => {
 export type Step = { merge: string; keepOurs: boolean };
 
 /**
- * The merges to make, in order. `commits`: what main has and the branch has not, oldest first; `holds`: whether the branch
- * contains the last commit of that pull request and the commit of main is that work and nothing more. The number in a
+ * The merges to make, in order. `commits`: what main has and the branch has not, oldest first; `holds`: whether the
+ * commit of main is work this branch holds and nothing more. The number in a
  * subject alone is no proof: a later commit may name it too, and what that one brings would be lost without a word.
  */
 export function plan(commits: readonly MainCommit[], holds: (commit: MainCommit, pull: number) => boolean, main: string): Step[] {

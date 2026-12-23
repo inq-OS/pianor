@@ -35,12 +35,17 @@ if (fetching && pulls.length > 0) {
     if (missed > 0) console.error(`main:take: ${missed} of ${specs.length} merged pull requests could not be fetched; their work is merged the ordinary way.`);
   }
 }
-/** The squash is the pull request merged into main as it stood, with no more in it (attributes off: the merge GitHub made). */
+/**
+ * Whether the squash brings just what this branch shares with the pull request: merging that part into main as it stood
+ * gives the squash's files exactly (attributes off: the merge GitHub made). The branch need not hold the pull request's last
+ * commit, since main is often merged into it after another branch was built on it.
+ */
 const holds = ({ sha }: MainCommit, pull: number): boolean => {
-  if (!run('merge-base', '--is-ancestor', headRef(pull), 'HEAD').ok) return false;
+  const common = run('merge-base', 'HEAD', headRef(pull));
+  if (!common.ok) return false;
   const none = run('hash-object', '-t', 'tree', '--stdin').out;
-  const merged = run(`--attr-source=${none}`, 'merge-tree', '--write-tree', `${sha}^`, headRef(pull));
-  return merged.ok && merged.out === run('rev-parse', `${sha}^{tree}`).out;
+  const merged = run(`--attr-source=${none}`, 'merge-tree', '--write-tree', '--no-messages', `${sha}^`, common.out);
+  return merged.ok && merged.out === run('rev-parse', `${sha}^{tree}`).out && merged.out !== run('rev-parse', `${sha}^^{tree}`).out;
 };
 
 // No hooks between the steps: the post-merge hook writes the docs tables, and a changed file would stop the next merge.

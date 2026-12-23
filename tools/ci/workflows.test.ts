@@ -224,6 +224,13 @@ describe('the update of open pull requests after a merge to main', () => {
       writeFileSync(join(work, 'code.ts'), 'one and two\n');
       git('commit', '-qam', 'second');
       git('checkout', '-q', 'main');
+      writeFileSync(join(work, 'other.ts'), 'other\n');
+      git('add', 'other.ts');
+      git('commit', '-qm', 'Someone else (#6)');
+      // Main goes into the first branch after the second was built on it.
+      git('checkout', '-q', 'first');
+      git('merge', '-q', '--no-edit', 'main');
+      git('checkout', '-q', 'main');
       git('merge', '-q', '--squash', 'first');
       git('commit', '-qm', 'The first part (#7)');
       writeFileSync(join(work, 'more.ts'), 'more\n');
