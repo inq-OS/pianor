@@ -120,7 +120,7 @@ test.describe('A steady beat (ft_1_77)', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 2; v.redraw(); });
+      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 3; v.redraw(); });
       // a note with no room for it is left out: all four stand, on the 1920x1080 screen where a line is shortest
       const ends = lang === 'en' ? ['another key.', 'finds its end.', 'minor, or back.', 'it evenly.'] : ['helistikus.', 'leiab lõpu.', 'või tagasi.', 'ühtlaselt.'];
       for (const end of ends) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);

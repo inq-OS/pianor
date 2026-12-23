@@ -28,6 +28,7 @@ import { STEADY_RULES } from '../steady/progress';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
+import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
@@ -141,6 +142,10 @@ export const TUNABLES: readonly Tunable[] = [
     clean: { feature: 'ft_1_32', note: 'Clean laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
     most: { feature: 'ft_1_32', note: 'The loop ends after this many laps, clean or not', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['LEARN_RULES', 'MARKER_RULES'] }),
+  ...fieldsOf('learn', 'LAP_RULES', 'laps', LAP_RULES, {
+    inRow: { feature: 'core_03', note: 'Marked bars: clean laps in a row that turn the count gold', unit: 'count', ...LAP_BOUNDS.inRow, step: 1 },
+    slowerAfter: { feature: 'core_03', note: 'Marked bars: laps in a row with a miss before a slower tempo is offered', unit: 'count', ...LAP_BOUNDS.slowerAfter, step: 1 },
+  }, { context: ['NOTE_LOOP_RULES'] }),
   ...fieldsOf('learn', 'TEMPO_RULES', 'tempo', TEMPO_RULES, {
     tolerance: { feature: 'ft_1_32', note: 'A gap is even within this share of the run\'s own pace', unit: 'share', min: 0.05, max: 1, step: 0.05 },
     haltFactor: { feature: 'ft_1_32', note: 'A gap this many times its written length is a halt', unit: 'factor', min: 1.5, max: 10, step: 0.5 },

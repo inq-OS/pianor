@@ -31,7 +31,7 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -363,6 +363,8 @@ export interface PracticeData {
   /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
   ramp?: TempoRamp;
   rampLaps?: number;
+  /** The laps in a row at these bars, hand, mode and tempo (core_03 rule 11): clean ones, or missed ones. Not saved. */
+  lapStreak?: LapStreak;
   /** The section so far: laps played, clean laps and the BPM of the first lap (Kiur sums it up on leaving the section). */
   sectionLog?: { laps: number; clean: number; fromBpm: number };
   /** What Kiur shows first: how the section just left went, in marks ("↻4 ✓2 ♩60▶66", d312). */
@@ -482,6 +484,8 @@ export class PracticeScene extends PixelScene {
   private startedOver = false;
   /** The ramp stepped up as this lap began: the A mark's tempo has a ▲ (d312). */
   private rampedUp = false;
+  /** Something in this lap was wrong (a wrong key, a note not played in time): started over, it is a missed lap (core_03 rule 11). */
+  private lapWrong = false;
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
@@ -646,6 +650,7 @@ export class PracticeScene extends PixelScene {
     this.sectionChips = data.sectionChips ?? null;
     this.startedOver = data.emptyPass === true;
     this.rampedUp = data.rampedUp === true;
+    this.lapWrong = false;
     this.namesLocked = false;
   }
 
@@ -923,7 +928,7 @@ export class PracticeScene extends PixelScene {
     if (!this.handOffered || this.startData.hand === hand) return;
     this.stopMetronome();
     this.loopTimer?.remove();
-    const data: PracticeData = { ...this.startData, ...this.carry(), lap: 0 };
+    const data: PracticeData = { ...this.startData, ...this.carry(), lap: 0, lapStreak: NO_LAPS };
     if (hand) data.hand = hand;
     else delete data.hand;
     restartScene(this, data);
@@ -1094,6 +1099,7 @@ export class PracticeScene extends PixelScene {
         onCompleted: (result) => this.onCompleted(result),
         onEvents: (events) => {
           this.recordBars(events);
+          this.lapWrong ||= events.some((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'));
           this.watchMissedBars(events);
           this.watchLearnRun(events);
           this.followOwnPace(events);
@@ -1476,7 +1482,7 @@ export class PracticeScene extends PixelScene {
     this.listenAlong?.stop();
     this.stopMetronome();
     delete this.startData.teacherPlays;
-    restartScene(this, { ...this.startData, ...this.carry(), listen: on, ...(this.hearing ? { heardNow: true as const } : {}) });
+    restartScene(this, { ...this.startData, ...this.carry(), listen: on, lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...(this.hearing ? { heardNow: true as const } : {}) });
   }
 
   /**
@@ -2183,6 +2189,7 @@ export class PracticeScene extends PixelScene {
       }
       restartScene(this, {
         ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
+        lapStreak: streakAfterLap(this.lapStreak, clean),
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(asked ? { helper: { ...asked, clean: made } } : {}),
         ...(this.missedBars ? { missedBars: this.missedBars.missed } : {}),
@@ -2684,7 +2691,7 @@ export class PracticeScene extends PixelScene {
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
         menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
-      { label: '-', icon: TOOL_ICONS.slower, tooltip: t('practice.slower'), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
+      { label: '-', icon: TOOL_ICONS.slower, ...this.slowerLook(), disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step), wheel: tempoWheel },
       { label: t('practice.percent', { n: Math.round(this.percent) }), tooltip: bpm, keepCase: true, onClick: () => this.setPercent(100), wheel: tempoWheel },
       { label: '+', icon: TOOL_ICONS.faster, tooltip: t('practice.faster'), disabled: this.percent >= TEMPO_PERCENT.max, onClick: () => this.setPercent(this.percent + TEMPO_PERCENT.step), wheel: tempoWheel },
       focus,
@@ -3386,6 +3393,47 @@ export class PracticeScene extends PixelScene {
     return this.startData.section !== undefined && this.picking === null && this.startData.snippet === undefined && this.startData.helper === undefined;
   }
 
+  /** The laps in a row up to this one (core_03 rule 11). */
+  private get lapStreak(): LapStreak {
+    return this.startData.lapStreak ?? NO_LAPS;
+  }
+
+  /**
+   * The rules for the laps of these marked bars, as the teacher set them for the player (core_03 rule 11); null where a lap is
+   * no lap of the student's own: a play from a bar to the end, a snippet's or a helper's ask (their own goals stand there),
+   * and the intro.
+   */
+  private get lapRules(): LapRules | null {
+    if (!this.rampShown || this.startData.section?.from || this.locked) return null;
+    return lapRulesFor(contextOf(this).profiles.learnSettings);
+  }
+
+  /** The slower tempo percent offered now (core_03 rule 11), or null; only where the tempo is heard: a clock that leads, or the click. */
+  private get slowerNow(): number | null {
+    const rules = this.lapRules;
+    const heard = this.clickOn || (this.transport !== null && !followsPlayer(this.playSettings()));
+    return rules?.slower && heard ? slowerOffered(this.lapStreak, this.percent, rules.slowerAfter) : null;
+  }
+
+  /** What stands after the lap on the A mark: the slower tempo offered ("→♩63", in gold), else the clean laps in a row ("✓2/3", in gold at the goal). */
+  private lapGoal(): { text: string; reached: boolean } | null {
+    const slower = this.slowerNow;
+    if (slower !== null) return { text: this.slowerMark(slower), reached: true };
+    const rules = this.lapRules;
+    return rules?.count ? streakMark(this.lapStreak, rules.inRow) : null;
+  }
+
+  /** The tempo at `percent` as one to go to: "→♩63". */
+  private slowerMark(percent: number): string {
+    return `${MARK.to}${tempoMark((this.chart.tempoMap[0]!.bpm * percent) / 100, false, this.beatQuarters)}`;
+  }
+
+  /** The slower button's tooltip and light: lit, with the tempo it gives, while that tempo is offered (core_03 rule 11). */
+  private slowerLook(): { tooltip: string; active: boolean } {
+    const offered = this.slowerNow;
+    return { tooltip: offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`, active: offered !== null };
+  }
+
   /** Art rows of the tools strip, with the ramp strip under it while it is shown. */
   private get toolRows(): number {
     return TOOLS_BAR + (this.rampShown ? RAMP_BAR : 0);
@@ -3612,7 +3660,7 @@ export class PracticeScene extends PixelScene {
       this.button({ x: place(ICON_WIDTH), y, width: ICON_WIDTH, height: h, label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, iconOnly: true, tooltip: t('practice.autoReset'), onClick: () => this.toggleAutoReset() })
         .setActive(play.autoReset === true);
     }
-    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) });
+    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) }).setActive(this.slowerLook().active);
     const percent = this.sceneText(x, y - TEXT_RISE, t('practice.percent', { n: Math.round(this.percent) }), { color: C.white, shadow: C.groove });
     this.root.add(percent);
     x += PERCENT_WIDTH + BAR_GAP;
@@ -3652,7 +3700,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {
-      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0 });
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0, lapStreak: NO_LAPS });
     });
   }
 
@@ -3696,7 +3744,8 @@ export class PracticeScene extends PixelScene {
     // kept at once: a second press before the restart happens (a double click) steps on from this one
     this.percent = clampTempoPercent(percent);
     // a new tempo percent starts the click speed afresh
-    restartScene(this, { ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0 });
+    // and its laps in a row are counted afresh (core_03 rule 11)
+    restartScene(this, { ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0, lapStreak: NO_LAPS });
   }
 
   /** Shift+= / Shift+-: the click 5 beats a minute faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
@@ -3748,8 +3797,10 @@ export class PracticeScene extends PixelScene {
       // a snippet's goal reached turns its count gold, written apart after the mark (ft_Y_21 rule 6)
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
-      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : '';
-      const gold = mission !== undefined && goalReached(mission.snippet, mission.progress);
+      // the student's own marked bars count the clean laps in a row, or name a slower tempo (rule 11)
+      const laps = this.lapGoal();
+      const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : (laps?.text ?? '');
+      const gold = mission !== undefined ? goalReached(mission.snippet, mission.progress) : laps?.reached === true;
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };
     } else if (this.startedOver) {
@@ -3889,7 +3940,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    restartScene(this, { ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first: bar, last, from: true }, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, rampLaps: 0, ...this.carry() });
   }
 
   /** Whether a press is on the strip's window (ft_0_16 rule 12), where a drag scrolls the sheet; not on a button or a menu. */
@@ -3931,7 +3982,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, rampLaps: 0, ...this.carry() });
   }
 
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */
@@ -3949,7 +4000,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     const log = this.startData.sectionLog;
     const chips = log && log.laps > 0 ? sectionLogChips({ laps: log.laps, clean: log.clean, from: log.fromBpm, to: this.bpmNow }, this.beatQuarters) : undefined;
-    restartScene(this, { ...this.startData, section: undefined, lap: 0, sectionLog: undefined, sectionChips: chips, ...this.carry() });
+    restartScene(this, { ...this.startData, section: undefined, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, sectionChips: chips, ...this.carry() });
   }
 
   /**
@@ -3968,7 +4019,7 @@ export class PracticeScene extends PixelScene {
     // the student's turn (ft_1_26.AC13), unless the teacher only set where the piece starts
     if (!teacherGoesOn) delete this.startData.teacherPlays;
     // Kuula starts over from its first note, play from its first bar
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening, lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong) });
   }
 
   /**
@@ -3981,7 +4032,7 @@ export class PracticeScene extends PixelScene {
     this.leaving = true; // the same batch may finish the piece: that pass is not scored
     this.stopMetronome();
     this.loopTimer?.remove();
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true, lapStreak: lapsAfterBreak(this.lapStreak, true) });
   }
 
   /** The Tempo-mode switch "start over after 2 missed bars", saved for the player (core_01.AC11); no restart needed. */
