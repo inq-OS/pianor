@@ -1667,6 +1667,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fisherman.cheered': 'Näe, päike on vee peal! See laul puhus pilved mandri poole.',
   'talk.fisherman.teachHeard': 'Sa mängisid mu laulu. Mängi seda oma toas mõnel teisel päeval, siis on see sinu oma.',
   'talk.fisherman.teachNotYet': 'Veel mitte: {right} {right|noot|nooti} {total}-st õige. Harjuta seda oma toas, siis tule tagasi.',
+  'talk.fisherman.exchange': 'Mina mängin ühe rea. Sina loed vastuse noodist ja mängid.',
   'talk.fisherman.tug': 'Mina alustan, sina vastad. No näita, mida sa oskad!',
   'talk.fisherman.tugWon': '{right} rida {total}-st tuli õigesti tagasi. Võta see: {prize}.',
   'talk.fisherman.tugLost': '{right} rida {total}-st tuli õigesti tagasi.',

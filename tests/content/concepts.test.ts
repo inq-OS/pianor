@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { maxTurns, EXCHANGE_RULES } from '../../src/core/exchange/answer';
-import { CONCEPT_MARKS } from '../../src/core/layout/exchangeStrip';
+import { CONCEPT_MARKS, conceptPlate, tallyRings } from '../../src/core/layout/exchangeStrip';
 import { parseConcept } from '../../src/core/exchange/concept';
 import { charactersAvailable } from '../../src/core/island/available';
 
@@ -17,6 +17,11 @@ describe('the shipped concepts (ft_1_52 rule 9)', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
+  it('no character carries two concepts, and no ladder is asked by two characters', () => {
+    const concepts = files.map((file) => parseConcept(read(`content/concepts/${file}`)));
+    for (const key of ['carrier', 'ladder'] as const) expect(new Set(concepts.map((c) => c[key])).size).toBe(files.length);
+  });
+
   it.each(files)('%s keeps the contract', (file) => {
     const concept = parseConcept(read(`content/concepts/${file}`));
     expect(`${concept.id}.json`).toBe(file);
@@ -24,6 +29,9 @@ describe('the shipped concepts (ft_1_52 rule 9)', () => {
     expect(ladder.id).toBe(concept.ladder);
     // its exchange shows a mark (rule 8)
     expect(CONCEPT_MARKS[concept.ladder]?.length ?? 0).toBeGreaterThan(0);
+    const parchment = { width: 1920, height: 540 };
+    const tally = tallyRings(parchment, EXCHANGE_RULES.tokensToWin).visitor[0]!;
+    expect(conceptPlate(parchment, concept.ladder, 1, ladder.levels.length).right).toBeLessThan(tally.x - tally.r);
     const carrier = read(`content/characters/${concept.carrier}.json`) as { prizes?: string[] };
     expect(carrier.prizes?.length ?? 0).toBeGreaterThan(0);
     expect(concept.madeQuestions).toBeLessThanOrEqual(maxTurns(EXCHANGE_RULES));

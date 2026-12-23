@@ -1,11 +1,12 @@
 /**
- * `npx tsx tools/analysis/made-pair-sheet-cli.ts [ladder id ...] [--board [--no-controls] [--key file]] [--asked n] [--shown n] [--seed s] [--out file] [--abcjs url]`:
+ * `npx tsx tools/analysis/made-pair-sheet-cli.ts [ladder id ...] [--board [--no-controls] [--key file] [--voice id]] [--asked n] [--shown n] [--seed s] [--out file] [--abcjs url]`:
  * the made-pair sheet (core_21 rule 12): for every level of the ladders named (reading, values and intervals by default),
  * `--asked` pairs made (default 20, the bank's need) and `--shown` of them on the staff with sound (default 2), by default
  * to test-logs/made-pairs.html. `--board` writes the by-ear board instead (rule 13): twenty pairs spread over every
  * level served, each marked fine or refused by ear, to test-logs/made-pair-board.html, with six hidden controls among them
  * (rule 32: three phrases of the books, three made pairs broken) unless `--no-controls`; the board's key, which says which
- * they are, goes to `--key` (by default outside the repository, in the system's temporary folder) for `board-tally-cli.ts`. The pairs never repeat eight notes of a piece in content/pieces.
+ * they are, goes to `--key` (by default outside the repository, in the system's temporary folder) for `board-tally-cli.ts`. `--voice` draws a board's
+ * pairs in a character's voice (ft_1_70), as its exchange asks them. The pairs never repeat eight notes of a piece in content/pieces.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -15,6 +16,7 @@ import { MADE_LADDERS } from '../../src/core/templates';
 import { loadLevelsFile } from '../piece/levels';
 import { checkPieceFolder, listPieceFolders } from '../piece/folder';
 import { loadLadders } from '../piece/ladders';
+import { loadVoices } from '../voices/files';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -43,6 +45,7 @@ const seed = option('--seed') ?? 'sheet';
 // the phrases found in the books (core_21 rule 25): a made pair outside their band at its level and company is dropped
 const found = loadFoundLoads();
 const keyFile = option('--key') ?? join(tmpdir(), 'pianor-board-keys', `${seed}.json`);
+const voiceId = option('--voice');
 const flag = (name: string) => {
   const at = args.indexOf(name);
   if (at >= 0) args.splice(at, 1);
@@ -68,8 +71,10 @@ const readingLabel = (chart: Chart) => {
 const charts = listPieceFolders('content/pieces').flatMap((f) => checkPieceFolder('content/pieces', f, levels).compiled?.chart ?? []);
 const tonal = loadTonalModel();
 if (board) {
+  const voice = voiceId === undefined ? undefined : loadVoices().get(voiceId);
+  if (voiceId !== undefined && !voice) throw new Error(`no voice called ${voiceId} in content/voices`);
   const repo = loadRepository('content/templates');
-  const every = madePairsAtEveryLevel(asking, repo, levels, styles, { seed, avoid: referenceWindows(charts), ...(found ? { found } : {}), ...(tonal ? { tonal } : {}) }, all);
+  const every = madePairsAtEveryLevel(asking, repo, levels, styles, { seed, avoid: referenceWindows(charts), ...(found ? { found } : {}), ...(tonal ? { tonal } : {}), ...(voice ? { voice } : {}) }, all);
   const { picked, rest } = spreadOver(every, BOARD_SIZE);
   // the hidden controls (rule 32): three phrases of the books, three made pairs broken; the key goes outside the repository
   const controls = withControls ? [...foundControls(foundPassages(bookPieces(), { levels }), readingLabel, seed), ...brokenControls(rest, seed)] : [];

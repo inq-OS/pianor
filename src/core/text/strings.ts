@@ -1688,6 +1688,7 @@ export const strings = {
   'talk.fisherman.cheered': 'Look, the sun is on the water! That song blew the clouds away to the mainland.',
   'talk.fisherman.teachHeard': 'You played my song. Play it in your room on another day, and it is yours.',
   'talk.fisherman.teachNotYet': 'Not yet: {right} of {total} {total|note|notes} right. Practice it in your room, then come back.',
+  'talk.fisherman.exchange': 'I play a line. You read the answer and play it back.',
   'talk.fisherman.tug': 'I start, you answer. Now show me what you can do!',
   'talk.fisherman.tugWon': '{right} of {total} {total|line|lines} came back right. Take this: {prize}.',
   'talk.fisherman.tugLost': '{right} of {total} {total|line|lines} came back right.',

@@ -26,7 +26,9 @@ export interface ConceptPlate {
   readonly right: number;
   /** The small staff's lines and the mark's heads on it. */
   readonly lines: readonly { readonly x1: number; readonly x2: number; readonly y: number }[];
-  readonly heads: readonly { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }[];
+  readonly heads: readonly { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number; readonly open: boolean }[];
+  /** The stems of the heads that have one. */
+  readonly stems: readonly { readonly x: number; readonly y1: number; readonly y2: number }[];
   /** The level's number: its left edge, its middle and its font size. */
   readonly number: { readonly x: number; readonly y: number; readonly size: number };
   readonly dots: readonly PlateDot[];
@@ -58,8 +60,20 @@ const unitOf = (parchment: Pick<Parchment, 'height'>): number => parchment.heigh
 /** The strip's height: the staff is laid out under it. */
 export const exchangeStrip = (height: number): number => Math.round(STRIP.height * unitOf({ height }));
 
-/** A concept's mark by its ladder: heads on the small staff, by their place on it (0 the bottom line, 1 the space over it). */
-export const CONCEPT_MARKS: Readonly<Record<string, readonly number[]>> = { intervals: [0, 1, 4] };
+/** One note of a concept's mark: its place on the small staff (0 the bottom line, 1 the space over it), and its shape where the shape is the concept. */
+export interface MarkNote {
+  readonly at: number;
+  readonly open?: boolean;
+  readonly stem?: boolean;
+}
+
+/** A concept's mark by its ladder: a step up and a leap up; a whole, a half and a quarter note. */
+export const CONCEPT_MARKS: Readonly<Record<string, readonly MarkNote[]>> = {
+  intervals: [{ at: 0 }, { at: 1 }, { at: 4 }],
+  values: [{ at: 1, open: true }, { at: 1, open: true, stem: true }, { at: 1, stem: true }],
+};
+/** A mark's stem, in steps of the small staff. */
+const MARK_STEM = 6;
 
 /** The highest ink of line `system`'s first staff between `from` and `to` (every note's head and stem, and the staff's top line). */
 function inkTop(layout: StaffLayout, system: number, from: number, to: number): number {
@@ -84,8 +98,9 @@ export function conceptPlate(parchment: Parchment, ladder: string, level: number
   const middle = STRIP.middle * u;
   const h = STRIP.staff * u;
   const step = h / 8;
-  const heads = CONCEPT_MARKS[ladder] ?? [];
-  const w = (heads.length * 0.85 + 0.4) * u;
+  const mark = CONCEPT_MARKS[ladder] ?? [];
+  const heads = mark.map(({ at, open = false }, i) => ({ x: left + (0.6 + i * 0.85) * u, y: middle + h / 2 - at * step, rx: step * 1.6, ry: step * 1.05, open }));
+  const w = (mark.length * 0.85 + 0.4) * u;
   const number = { x: left + w + 0.6 * u, y: middle, size: Math.round(1.7 * u) };
   // room for two digits, so the dots stand still from level 9 to 10
   const dotsFrom = number.x + 2.7 * u;
@@ -96,7 +111,8 @@ export function conceptPlate(parchment: Parchment, ladder: string, level: number
   return {
     right: dotsFrom + (top - 1) * pitch + 0.3 * u,
     lines: Array.from({ length: 5 }, (_, i) => ({ x1: left, x2: left + w, y: middle - h / 2 + (i * h) / 4 })),
-    heads: heads.map((at, i) => ({ x: left + (0.6 + i * 0.85) * u, y: middle + h / 2 - at * step, rx: step * 1.6, ry: step * 1.05 })),
+    heads,
+    stems: heads.flatMap(({ x, y, rx }, i) => (mark[i]!.stem ? [{ x: x + rx, y1: y, y2: y - MARK_STEM * step }] : [])),
     number,
     dots,
   };

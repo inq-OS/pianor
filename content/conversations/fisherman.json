@@ -188,9 +188,16 @@
         },
         {
           "text": "talk.fisherman.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "fisherman-1"
+            "any": [
+              {
+                "taught": "fisherman-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -209,9 +216,16 @@
         },
         {
           "text": "talk.fisherman.askTug",
-          "next": "tug",
+          "next": "exchange",
           "when": {
-            "taught": "fisherman-1"
+            "any": [
+              {
+                "taught": "fisherman-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
           }
         },
         {
@@ -226,6 +240,19 @@
       "effects": [
         {
           "teach": "fisherman-1"
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.fisherman.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
+      "effects": [
+        {
+          "exchange": true
         }
       ]
     },
