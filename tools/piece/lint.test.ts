@@ -404,6 +404,8 @@ describe('a written finger far from the best (ft_1_30.AC8)', () => {
     const found = (abc: string) => lint(abc, { level: wide }).diagnostics.filter((d) => d.rule === 'fingering' && d.message.includes('finger 5 on E4')).map((d) => d.severity);
     expect(found('G, C E G | c e c G | c G !5!E D | C4 |]')).toEqual(['warning']);
     expect(found('C G c G | c G E G | c G !5!E D | C4 |]')).toEqual(['error']);
+    // a finger no hand would take stays an error, however far the hand travels
+    expect(found('G, C E G | c e c G | C !5!E !1!G c | C4 |]')).toEqual(['error']);
   });
 
   it('judges a part that leaves the level’s position by the hand, not by the C position: the five fingers from D pass, a plainly wrong finger is an error', () => {

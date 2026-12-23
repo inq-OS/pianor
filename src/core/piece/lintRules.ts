@@ -239,6 +239,8 @@ function tracksLeavingPosition({ level, playTracks, playNotes }: LintContext): S
 
 /** A part wider than this many semitones has no hand position to teach: the hand travels all the time (an octave and a half; AX-3 provisional). */
 const TRAVELS = 18;
+/** Points over the best finger from which a finger is plainly wrong however far the hand travels (twice the dearest in the Fantaisie-Impromptu; AX-3 provisional). */
+const PLAINLY_WRONG = 20;
 
 /** The tracks that range over more than `TRAVELS`. */
 function travellingTracks(playNotes: LintContext['playNotes']): Set<string> {
@@ -250,7 +252,7 @@ function travellingTracks(playNotes: LintContext['playNotes']): Set<string> {
   return new Set([...range].filter(([, r]) => r.high - r.low > TRAVELS).map(([track]) => track));
 }
 
-/** The costly fingers of a context, kept: two checks read them, and each search walks the whole piece. */
+/** The costly fingers of a context, kept: two checks read them, and each search walks the part. */
 const costlyKept = new WeakMap<LintContext, CostlyFinger[]>();
 
 /** The written fingers that cost the hand far more than another: with the level's position preferred, but for `leaves` without. */
@@ -271,7 +273,7 @@ function costlyWritten(context: LintContext, leaves: ReadonlySet<string>): Costl
  * Fingerings against the level's hand position: a position note must take the position's finger (an error). One exception
  * (ft_1_30): in a part that leaves the position, a different finger that the fingering search takes there too, such as the
  * thumb turning under on F, or that is not costly for the hand, or only for the move from a chord to a run after it, is a warning for a person to review;
- * so is any finger in a part that ranges over more than an octave and a half (`TRAVELS`).
+ * so is a finger in a part that ranges over more than an octave and a half (`TRAVELS`), up to `PLAINLY_WRONG` points.
  */
 function checkFingerings(context: LintContext): void {
   const { chart, level, playTracks, playNotes, error, warn } = context;
@@ -280,7 +282,7 @@ function checkFingerings(context: LintContext): void {
   const travels = travellingTracks(playNotes);
   let search: ReturnType<typeof searchedFingers> | null = null;
   const searched = () => (search ??= searchedFingers(chart, level)); // only a piece that needs it pays for it
-  const costly = new Set(costlyWritten(context, leaves).filter((c) => !c.afterChord).map((c) => c.note));
+  const costly = new Map(costlyWritten(context, leaves).filter((c) => !c.afterChord).map((c) => [c.note, c.extra]));
   for (const e of playNotes) {
     const n = e.note;
     if (n.finger === undefined) continue;
@@ -292,7 +294,7 @@ function checkFingerings(context: LintContext): void {
       unchecked.add(name(n));
     } else if (expected !== n.finger) {
       const message = `finger ${n.finger} on ${name(n)}; in the ${hand === 'RH' ? 'right' : 'left'}-hand position of level ${level.level} this note uses finger ${expected}`;
-      if (travels.has(n.track)) warn('fingering', `${message}, but the hand travels over more than an octave and a half here`, at(e));
+      if (travels.has(n.track) && (costly.get(e.index) ?? 0) < PLAINLY_WRONG) warn('fingering', `${message}, but the hand travels over more than an octave and a half here`, at(e));
       else if (leaves.has(n.track) && (!costly.has(e.index) || searched()(e.index) === n.finger)) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
       else error('fingering', message, at(e));
     }
