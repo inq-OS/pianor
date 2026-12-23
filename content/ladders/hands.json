@@ -34,6 +34,11 @@
       "id": "pillars",
       "name": "docs/architect/pillars.md section 5.2",
       "what": "hands together as one ladder of about fifteen small levels"
+    },
+    {
+      "id": "books",
+      "name": "docs/knowledge/beginner-course-order.md sections 2 and 5",
+      "what": "Beyer, Czerny Op. 599 and Gurlitt bring contrary motion before or with two notes at once in one hand; two exam boards start scales in contrary motion"
     }
   ],
   "levels": [
@@ -110,6 +115,20 @@
     },
     {
       "level": 6,
+      "adds": "both hands start together and move different ways: in contrary motion",
+      "sources": [
+        "books",
+        "motion"
+      ],
+      "rule": {
+        "kind": "hands",
+        "things": [
+          "hands contrary"
+        ]
+      }
+    },
+    {
+      "level": 7,
       "adds": "two notes at once in one hand",
       "sources": [
         "estimator",
@@ -119,19 +138,6 @@
         "kind": "hands",
         "things": [
           "two at once"
-        ]
-      }
-    },
-    {
-      "level": 7,
-      "adds": "both hands start together and move different ways: in contrary motion",
-      "sources": [
-        "motion"
-      ],
-      "rule": {
-        "kind": "hands",
-        "things": [
-          "hands contrary"
         ]
       }
     },

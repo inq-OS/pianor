@@ -2555,6 +2555,8 @@ export const strings = {
   'sight.count': '{n}/{of}',
   'sight.xp': '+{xp} XP',
   'slip.listen': 'Listen again: one note is wrong',
+  'slip.listenTime': 'Listen again: one note has the wrong length',
+  'slip.listenWritten': 'Listen to the bar as written',
   'slip.stop': 'Stop',
   'slip.bar': 'Bar {n}: the wrong note is here',
   'slip.next': 'Next round (or any key)',

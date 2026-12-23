@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
-import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
+import { evenPercent, MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
 
 /**
  * How new or due an item is (ft_0_10 reward signals): drilling an easy item answered right many times today pays little
@@ -97,6 +97,20 @@ export function steadinessOf(times: readonly number[]): Steadiness {
   for (let stops = 1; sorted.length - stops >= MIN_BEAT_TIMES && steadinessShare({ spread: 0, stops }) > steadinessShare(best); stops++) {
     const without = { spread: spreadOf(sorted.slice(0, -stops)), stops };
     if (steadinessShare(without) > steadinessShare(best)) best = without;
+  }
+  return best;
+}
+
+/**
+ * How even some beat times are as the whole percent the student sees: the spread's (`evenPercent`), a stop left out for
+ * `stopShare` of it where that shows more, as the pay leaves it out (`steadinessOf`), so a longer stop never shows less. Null
+ * with too few times to tell; a triad's three are too few to tell a stop from an uneven beat.
+ */
+export function steadyPercent(times: readonly number[]): number | null {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best = evenPercent(spreadOf(sorted));
+  for (let stops = 1; best !== null && sorted.length - stops >= MIN_BEAT_TIMES; stops++) {
+    best = Math.max(best, Math.round(evenPercent(spreadOf(sorted.slice(0, -stops)))! * SHAPE_REWARD.stopShare ** stops));
   }
   return best;
 }
