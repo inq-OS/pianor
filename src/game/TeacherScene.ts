@@ -185,7 +185,7 @@ export class TeacherScene extends TeacherPage {
     const y = book.top + 6, height = REGISTER.row;
     let x = book.left.x;
     for (const view of VIEWS) {
-      const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 14;
+      const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 16;
       this.button({ x: x + width / 2, y, width, height, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: width - 6, onClick: () => startScene(this, 'teacher', { player: this.player, view }) }).setActive(view === this.view);
       x += width + 5;
     }
