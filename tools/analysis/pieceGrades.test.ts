@@ -146,11 +146,14 @@ describe('plays as one more source (core_08 rule 26, synthetic students)', () =>
     expect(pieceRatings([], () => written(5))).toEqual([]);
   });
 
-  it('core_08.AC42 a piece says which hand each bar is written for, bars with nothing to play and the accompaniment left out', () => {
+  it('core_08.AC42 a piece says which hand each bar is written for, bars with nothing to play, notes tied on and the accompaniment left out', () => {
     const chart = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 3840, dur: 480, midi: 62 }]);
     const [right] = chart.tracks;
     const two = { ...chart, tracks: [right!, { ...right!, id: 'left', hand: 'LH' as const }, { ...right!, id: 'band', role: 'accompaniment' as const }], notes: [...chart.notes, { ...chart.notes[1]!, track: 'left' }, { ...chart.notes[0]!, track: 'band', bar: 1 }] };
     expect([...writtenBars(two)]).toEqual([[0, right!.hand], [2, 'both']]);
+    const held = chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 1920, dur: 1920, midi: 60 }]);
+    expect([...writtenBars(held).keys()]).toEqual([0, 1]);
+    expect([...writtenBars({ ...held, notes: held.notes.map((n, i) => (i === 0 ? { ...n, tieNext: true } : n)) }).keys()]).toEqual([0]);
   });
 
   it('core_08.AC41 logScore and fromLogScore undo each other and never give a score below nothing', () => {

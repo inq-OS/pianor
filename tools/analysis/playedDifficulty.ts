@@ -7,6 +7,7 @@
  * auto-player and a real player's export; the two are never pooled. Pure; `play-difficulty-cli.ts` is the command.
  */
 import type { Chart } from '../../src/core/chart';
+import { tieLinks } from '../../src/core/chart/ties';
 import type { DayString } from '../../src/core/contracts';
 import { coldBarsOf, type ColdPlayer } from '../../src/core/progression/coldBars';
 import type { ColdBar, PracticeLog } from '../../src/core/progression/practiceLog';
@@ -166,17 +167,18 @@ const LEVEL_DAYS = 28;
 
 const dayNumber = (day: DayString) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 
-/** The bars of a piece that ask for a note, each with the one hand it is written for, or `both`. */
+/** The bars of a piece that ask for a key (a note tied on asks for none, as in the judge), each with the one hand it is written for, or `both`. */
 export type WrittenBars = ReadonlyMap<number, 'LH' | 'RH' | 'both'>;
 
 export function writtenBars(chart: Chart): WrittenBars {
   const handOf = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t.hand] as const));
   const bars = new Map<number, 'LH' | 'RH' | 'both'>();
-  for (const note of chart.notes) {
-    if (!handOf.has(note.track)) continue;
+  const { continuations } = tieLinks(chart, new Set(handOf.keys()));
+  chart.notes.forEach((note, i) => {
+    if (!handOf.has(note.track) || continuations.has(i)) return;
     const hand = handOf.get(note.track) ?? 'both', before = bars.get(note.bar);
     bars.set(note.bar, before === undefined || before === hand ? hand : 'both');
-  }
+  });
   return bars;
 }
 
