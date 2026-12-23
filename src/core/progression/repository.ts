@@ -112,6 +112,8 @@ const documentKey = (id: string, name: SaveDocumentName) => `${PLAYER_PREFIX}${i
 /** Beside a player's practice log: a random text set anew before each write of the log, whatever window writes it. */
 const stampKey = (id: string) => `${PLAYER_PREFIX}${id}/practiceLogStamp`;
 
+const newStamp = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 /**
  * Profile saves on top of a `KeyValueStore`: one key per player and document (so players never mix and each document
  * migrates alone, core_11, d136), an active-profile pointer, migration on load, JSON export and import. The single
@@ -198,12 +200,15 @@ export class ProfileRepository {
 
   /** Remove a player's save. The caller moves the active pointer; this only removes the save (ft_1_07, admin). */
   async deleteProfile(id: string): Promise<void> {
+    await this.saving; // a save still on its way would bring the player back
     // The old record, then the profile document, then the rest: a delete cut short never lists the player again (core_11).
     await this.store.remove(PROFILE_PREFIX + id);
     this.storedLogs.delete(id);
     for (const name of SAVE_DOCUMENT_NAMES) {
-      if (name === 'practiceLog') await this.store.remove(stampKey(id)); // ahead of its log, so no stamp ever stands for a log that is gone
+      // before its log and after it: a stamp never stands for a log that is gone, whatever another window writes meanwhile
+      if (name === 'practiceLog') await this.store.remove(stampKey(id));
       await this.store.remove(documentKey(id, name));
+      if (name === 'practiceLog') await this.store.remove(stampKey(id));
     }
   }
 
@@ -221,6 +226,7 @@ export class ProfileRepository {
   }
 
   async load(id: string): Promise<LoadResult> {
+    await this.saving; // what was asked to be saved before is read
     const profileText = await this.store.get(documentKey(id, 'profile'));
     if (profileText === null) return this.moveRecord(id);
     const stamp = await this.store.get(stampKey(id)); // before the log: a log written between the two then counts as another one
@@ -323,11 +329,13 @@ export class ProfileRepository {
     await this.keepDropped(id, 'practiceLog', droppedBars);
     await this.keepDropped(id, 'profile', dropped);
     if (log !== null) {
-      const stamp = `${this.now().getTime().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const stamp = newStamp();
       this.storedLogs.delete(id); // until it is written, nobody knows what the store holds
       await this.store.set(stampKey(id), stamp);
       await this.store.set(documentKey(id, 'practiceLog'), log);
-      this.storedLogs.set(id, { log: practiceLog, stamp });
+      // another window wrote at the same moment: either log may be the one that stands, so no window may take it for its own
+      if ((await this.store.get(stampKey(id))) === stamp) this.storedLogs.set(id, { log: practiceLog, stamp });
+      else await this.store.set(stampKey(id), newStamp());
     }
     await this.store.set(documentKey(id, 'profile'), text);
   }

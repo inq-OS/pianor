@@ -546,6 +546,51 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(opened.ok && opened.profile.trainerXp).toBe(3);
   });
 
+  it('what is saved in two windows at the same moment never leaves a window sure of a log that is not there', async () => {
+    // every order in which the calls of a save and of another window's save or delete can land, by a seeded shuffle
+    let seed = 1;
+    const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (const what of ['delete', 'save'] as const) {
+      for (let round = 0; round < 150; round++) {
+        const inner = new MemoryStore();
+        const waiting: (() => void)[] = [];
+        // a store whose answers come one at a time, whose turn it is by chance
+        const slow = () => {
+          const held = <T>(work: () => Promise<T>) => new Promise<T>((resolve) => { waiting.push(() => resolve(work())); });
+          return { get: (k: string) => held(() => inner.get(k)), set: (k: string, v: string) => held(() => inner.set(k, v)), remove: (k: string) => held(() => inner.remove(k)), keys: (k: string) => held(() => inner.keys(k)) };
+        };
+        const drain = async (work: Promise<unknown>) => {
+          let done = false;
+          void work.finally(() => { done = true; });
+          while (!done) {
+            await new Promise((r) => { setImmediate(r); });
+            waiting.splice(Math.floor(next() * waiting.length), 1)[0]?.();
+          }
+        };
+        const p = await setup(inner).repository.createProfile('Mia');
+        const [a, b] = [setup(slow() as MemoryStore).repository, setup(slow() as MemoryStore).repository];
+        const mine = { ...p, practice: { bars: [bar(0, 100), bar(1, 100)] } };
+        await drain(Promise.all([a.save(mine), what === 'delete' ? b.deleteProfile(p.id) : b.save({ ...p, practice: { bars: [bar(2, 100)] } })]));
+        await drain(a.save({ ...mine, trainerXp: 1 }));
+        const opened = await setup(inner).repository.load(p.id);
+        expect(opened.ok && opened.profile.practice.bars.length, `${what} ${round}`).toBe(2);
+      }
+    }
+  });
+
+  it('a load and a delete wait for the saves asked for before them', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const saves = [1, 2, 3].map((n) => repository.save({ ...p, trainerXp: n, practice: { bars: Array.from({ length: n }, (_, i) => bar(i, 100)) } }));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && [loaded.profile.trainerXp, loaded.profile.practice.bars.length]).toEqual([3, 3]);
+    await Promise.all(saves);
+    const late = repository.save({ ...p, trainerXp: 4 });
+    await repository.deleteProfile(p.id);
+    await late;
+    expect(await store.keys('pianor/v1/player/')).toEqual([]);
+  });
+
   it('listing the players reads no practice log', async () => {
     const { store, repository } = setup();
     for (const name of ['Mia', 'Sam']) await repository.createProfile(name);
