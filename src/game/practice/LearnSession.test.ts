@@ -77,6 +77,20 @@ describe('LearnSession', () => {
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
   });
 
+  it('core_24.AC6 the loop of a step for one hand is kept with that hand', async () => {
+    const both = midis.flatMap((midi, i) => [{ tick: i * 480, dur: 480, midi }, { tick: i * 480, dur: 480, midi: midi - 12, track: 'lh' }]);
+    const twoHands = chartWith(both);
+    const saved: LearnProgress = { ...START_PROGRESS, hands: 'bar', lastDay: '1998-11-22', loop: { tick: 960, from: 480, to: 1440, clean: 1, laps: 1 } };
+    const rounds: string[] = [];
+    const s = LearnSession.open({
+      learnSettings: { ...DEFAULT_LEARN_SETTINGS, hands: 'bar' }, learnProgressOf: () => saved, practiceFor: () => [], recordFor: () => undefined,
+      saveLearnProgress: () => Promise.resolve(true), logRound: (round) => { rounds.push(round.asked!); return Promise.resolve(true); },
+    }, twoHands, '1998-11-22')!;
+    expect(s.run.step.hand).toBe('RH');
+    await s.finish('perfect');
+    expect(rounds).toEqual(['960 RH']);
+  });
+
   it('ft_1_32.AC28 loops nothing with the loop switched off, and drops one going on', async () => {
     const loop = { tick: 960, from: 480, to: 1440, clean: 0, laps: 1 };
     const saved = { ...START_PROGRESS, lastDay: '1998-11-22', misses: 2, loop, missed: [{ tick: 480, runs: 1 }] };
