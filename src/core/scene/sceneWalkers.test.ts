@@ -165,6 +165,24 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
     }
   });
 
+  it('ft_1_24.AC11 on the knoll one sits down on a log now and then, facing the fire, and is up to walk', () => {
+    const walkers = new SceneWalkers(knoll, 'sit'), seats = new Set<number>(), fire = 300;
+    walkers.stand('a', place(knoll, 'right-of-the-fire'));
+    let sat = 0, frames = 0, wrong = 0;
+    run(walkers, 3_600_000, () => {
+      const s = walkers.stance('a')!;
+      frames += 1;
+      if (!s.seat) return;
+      sat += 1;
+      seats.add(s.x);
+      if (s.walking || (s.facing === 'right') !== (s.x < fire)) wrong += 1;
+    });
+    expect(wrong).toBe(0);
+    expect([...seats].sort()).toEqual([226, 366]);
+    expect(sat / frames).toBeGreaterThan(0.1);
+    expect(sat / frames).toBeLessThan(0.7);
+  });
+
   it('ft_1_24.AC10 most rests are on its own place', () => {
     const walkers = new SceneWalkers(plaza, 'home'), own = place(plaza, 'across-the-bed');
     walkers.stand('a', own);

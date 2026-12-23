@@ -32,12 +32,24 @@ describe('the voices of those present (ft_1_41)', () => {
 
   it('ft_1_41.AC6 every note is in the tune\'s scale, a long one in the chord sounding, and near a recorded one', () => {
     for (const tune of tunes) {
-      for (const { chord, turns } of whole(tune, ALL)) for (const turn of turns) for (const n of turn.notes) {
+      for (const { chord, turns } of [ALL, ...ALL.map((one) => [one])].flatMap((who) => whole(tune, who))) for (const turn of turns) for (const n of turn.notes) {
         expect(scaleOver(tune, chord)).toContain(n.midi % 12);
         if (n.length >= 1.2) expect(chord.notes.map((c) => c % 12)).toContain(n.midi % 12);
         expect(Math.min(...VOICE_SAMPLES[turn.instrument].map((m) => Math.abs(m - n.midi))), `${tune.id} ${turn.character} ${n.midi}`).toBeLessThanOrEqual(3);
       }
     }
+  });
+
+  it('ft_1_41.AC6 a held note never lies a half step from a note of the chord', () => {
+    for (const tune of tunes) for (const who of [ALL, ...ALL.map((one) => [one])]) for (const { chord, turns } of whole(tune, who)) {
+      for (const n of turns.flatMap((t) => t.notes)) if (n.length >= 1.2) expect(chord.notes.map((c) => Math.abs(c - n.midi)), `${tune.id} ${chord.bass} ${n.midi}`).not.toContain(1);
+    }
+  });
+
+  it('one whose recordings are not here yet is company: the traveler does not lead beside it', () => {
+    const play = (present: string[]) => planVoices(tunes[0]!, 1, 0, present, voices, startVoices(), mulberry32(1), { ready: (i) => i === 'guitar' });
+    expect(play(['traveller', 'fisherman'])[0]!.notes.length).toBe(voices.find((v) => v.character === 'traveller')!.figures[0]!.length);
+    expect(play(['fisherman'])).toEqual([]);
   });
 
   it('ft_1_41.AC6 no voice walks three half steps in a row, also where two chords of a tune hold F and F sharp', () => {
@@ -74,6 +86,16 @@ describe('the voices of those present (ft_1_41)', () => {
     const rng = mulberry32(4);
     expect(planVoices(tune, 1, 0, [ALL[0]!], voices, state, rng)[0]!.character).toBe(ALL[0]);
     expect(planVoices(tune, 3, 32, ALL, voices, state, rng)[0]!.character).toBe(ALL[1]);
+  });
+
+  it('ft_1_41.AC6 a traveler alone leads with a longer figure on every chord but the piano\'s, and answers shortly in company', () => {
+    const span = (t: VoiceTurn) => Math.max(...t.notes.map((n) => n.at + n.length)) - t.notes[0]!.at;
+    for (const tune of tunes) {
+      const chords = whole(tune, ['traveller']);
+      expect(chords.filter((c) => c.turns.length === 0).map((c) => c.place)).toEqual(chords.filter((c) => c.place === 0).map(() => 0));
+      for (const { turns } of chords) for (const t of turns) expect(span(t)).toBeGreaterThan(7);
+      for (const { turns } of whole(tune, ALL)) for (const t of turns) if (t.character === 'traveller') expect(span(t)).toBeLessThan(7);
+    }
   });
 
   it('a chord with neither root, third nor fifth still gives a figure', () => {

@@ -1758,7 +1758,7 @@ export const strings = {
   // the Prangli fisherman
   'character.fisherman.name': 'Fisherman',
   'character.fisherman.music': 'When the nets are hauled, we sing. I start, you answer!',
-  'talk.fisherman.hello': 'Good morning! I rowed over from Prangli to look at my nets.',
+  'talk.fisherman.hello': 'Hello! I rowed over from Prangli to look at my nets.',
   'talk.fisherman.menu': 'The nets can wait a little.',
   'talk.fisherman.recall.mine1': 'My song is yours now. It carries far over the water.',
   'talk.fisherman.recall.mine2': 'I heard my song in the boat. That was you.',

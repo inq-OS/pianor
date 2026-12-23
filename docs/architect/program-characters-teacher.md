@@ -117,7 +117,7 @@ interface SceneData {
   readonly musicTie?: StringKey;                  // what the place has to do with music (d132), shown on looking
 }
 interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
-interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */ }
+interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */; readonly seat?: 'log' }
 interface Exit { readonly id: string; readonly area: Rect; readonly to: SceneId | 'map' | 'room'; readonly name: StringKey }
 ```
 
