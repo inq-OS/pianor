@@ -1,5 +1,5 @@
-// Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he stands at the docks, is "???"
-// until asked who he is, and tells where his first tune comes from before teaching it.
+// Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he is "???" until asked who he is, and tells
+// where his first tune comes from before teaching it; and ft_1_25.AC7: a student meets him in an open scene.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
@@ -32,6 +32,54 @@ async function pressToChoices(page: Page): Promise<void> {
     await page.keyboard.press('Space');
   }
 }
+
+test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
+  test('ft_1_25.AC7 a student with practice behind them finds him from the room and the map, in one open scene, and may ask for his song', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
+      // he comes today for sure, and nobody else does
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // an hour of practice: he may be met after 30 minutes
+    await page.evaluate(async () => {
+      const start = Date.now() - 2 * 3_600_000;
+      const bars = Array.from({ length: 121 }, (_, i) => ({ at: new Date(start + i * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
+      if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
+    });
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    const found: string[] = [];
+    for (const [name, key] of [['Grassy knoll', 'knoll'], ['Crossroads', 'crossroads'], ['Village plaza', 'plaza']] as const) {
+      await waitForScene(page, 'keriMap');
+      await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', name));
+      await waitForScene(page, key);
+      await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, key);
+      await letGameRun(page, 3, 50);
+      const him = await sceneButton(page, key, '???');
+      if (him >= 0) {
+        found.push(key);
+        await clickButton(page, key, him);
+        const line = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, key);
+        await expect.poll(line).toMatchObject({ node: 'hello', line: 'talk.fisherman.hello' });
+        for (let i = 0; i < 12 && (await line())?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+        expect((await line())?.choices).toContain('talk.fisherman.askTeach');
+        await page.keyboard.press('Escape');
+        await expect.poll(line).toBeNull();
+      }
+      await page.keyboard.press('Escape');
+    }
+    expect(found).toHaveLength(1);
+    // back in the room Kiur says where he stands
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    await waitForScene(page, 'profile');
+    const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza' }[found[0]!];
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
+    expectNoErrors(errors);
+  });
+});
 
 test.describe('the Prangli fisherman at the docks', () => {
   test('ft_1_22.AC10 the fisherman is "???" until asked who he is; then his name shows and he tells about his first tune', async ({ page }) => {

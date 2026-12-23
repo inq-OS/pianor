@@ -3,14 +3,14 @@
  * visit, and the teacher's check-up when she has landed. Pure: the room scene reads the player's world, curriculum and
  * practice log, keeps whether Kiur reminded today, and draws what this gives. AX-3 provisional.
  */
-import type { DayString, PieceId } from '../contracts';
+import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber, type EvaluationRules } from '../curriculum/evaluate';
 import { runScore, wholePiecePlays } from '../curriculum/fromLog';
 import type { PieceStatus } from '../curriculum/play';
 import type { PracticeLog } from '../progression/practiceLog';
 import { kiurAdvice, kiurSays, type AssignedReminder, type KiurLine, type KiurRules } from './kiur';
-import { headsUps, teacherBoat, type PresenceRules } from './presenceRules';
+import { headsUpLine, headsUps, teacherBoat, type PresenceRules } from './presenceRules';
 import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
 import type { WorldState } from './worldState';
 
@@ -35,6 +35,8 @@ export interface RoomTalkInput {
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
+  /** Who stands in which scene now (`CastToday.characters`): Kiur tells where, one a visit, each once a day; none when absent. */
+  readonly here?: Readonly<Record<CharacterId, string>> | undefined;
   /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
   readonly helper?: { readonly piece: PieceId; readonly scene: string } | null;
 }
@@ -49,9 +51,9 @@ export interface RoomTalk {
 }
 
 /**
- * What is said in the room now. Kiur's heads-ups are the teacher's boat only (coming, or landed today): a character's
- * heads-up waits until presence decides who stands in the scenes, so Kiur never sends the student to an empty
- * place (AX-2.1); the boat no longer comes for the deadline of a piece she passed. AX-3 provisional.
+ * What is said in the room now. Kiur's heads-ups are who stands in a scene now
+ * (`characterHere`), else the teacher's boat (coming; landed, it goes first), so he never sends the student to an empty place (AX-2.1); the boat no longer comes for
+ * the deadline of a piece she passed. AX-3 provisional.
  */
 export function roomTalk(input: RoomTalkInput): RoomTalk {
   const { day, curriculum, statuses, world } = input;
@@ -66,10 +68,21 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   // on her day the boat has landed only while she waits at the piano; before her time it is still coming, after her check-up gone
   const boat = teacherBoat(day, teacherDays(owed, day), input.presenceRules);
   const today = boat?.progress === 1 ? (checkup !== null ? boat : next !== null ? { progress: TODAY_COMING } : null) : boat;
-  const heads = headsUps({}, today);
+  // who stands on Keri now is told before the boat that is still coming, but not once she waits at the piano
+  const met = today?.progress === 1 ? [] : characterHere(input);
+  const heads = met.length > 0 ? [] : headsUps({}, today);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
   const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
-  return { kiur: [...overdue(said, curriculum, day), ...reminder, ...helperLines(input.helper, input.remindedToday)], checkup, next };
+  return { kiur: [...overdue(said, curriculum, day), ...reminder, ...met, ...helperLines(input.helper, input.remindedToday)], checkup, next };
+}
+
+/**
+ * Where a character stands now, so a student who wants it finds it (ft_1_25.AC5): the first return to the room tells of the
+ * first, the next of the second; then nothing, so the room does not say the same all day. AX-3 provisional: counted by visits, not kept. The helper's note goes first.
+ */
+function characterHere({ occasion, visit, here = {}, helper }: RoomTalkInput): KiurLine[] {
+  const [id, scene] = Object.entries(here)[visit - 1] ?? [];
+  return occasion !== 'room' || helper || id === undefined || scene === undefined ? [] : [{ ...headsUpLine(id, scene), params: {} }];
 }
 
 /**
