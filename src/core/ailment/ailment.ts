@@ -11,11 +11,11 @@ import { dayNumber } from '../curriculum/evaluate';
 import type { WorldState } from '../island/worldState';
 import { Random } from '../random';
 
-/** The musical needs: `reach`, the tune no longer fits the keys within reach and is played in another key (ft_1_72). */
-const NEEDS = ['reach'] as const;
+/** The musical needs: `reach`, the tune no longer fits the keys within reach and is played in another key (ft_1_72); `home`, it stops before its end and is brought to its home note (ft_1_75). */
+const NEEDS = ['reach', 'home'] as const;
 export type AilmentNeed = (typeof NEEDS)[number];
 /** The pictures drawn for them (`ui/pixel/ailmentArt.ts`). */
-const PICTURES = ['broken-branch', 'sore-throat'] as const;
+const PICTURES = ['broken-branch', 'sore-throat', 'far-home'] as const;
 export type AilmentPicture = (typeof PICTURES)[number];
 
 export interface Ailment {

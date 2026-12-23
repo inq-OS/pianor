@@ -35,6 +35,30 @@ function limb(pen: Pen, from: readonly [number, number], to: readonly [number, n
   }
 }
 
+/** A house with its roof and door, its window lit or not; `x`, `y` its left wall's foot. */
+function house(pen: Pen, x: number, y: number, w: number, h: number, lit: boolean): void {
+  for (let i = 0; i < w; i++) for (let j = 1; j <= h; j++) pen(x + i, y - j, i === 0 || i === w - 1 ? C.brownDark : C.buffLight);
+  const rise = Math.ceil(w / 2) + 1;
+  for (let j = 0; j < rise; j++) for (let i = -1 + j; i <= w - j; i++) pen(x + i, y - h - 1 - j, j === 0 || i === -1 + j || i === w - j ? C.redDark : C.red);
+  const pane = Math.max(2, Math.floor(w / 5));
+  for (let i = 0; i < pane; i++) for (let j = 0; j < pane; j++) pen(x + w - 2 - pane + i, y - h + 1 + j, lit ? C.goldLight : C.umberDark);
+  for (let i = 0; i < pane; i++) for (let j = 1; j <= Math.ceil(h * 0.6); j++) pen(x + 2 + i, y - j, C.brown);
+}
+
+/** Notes of a tune on their way, each head's left upper corner. */
+function notes(pen: Pen, heads: readonly (readonly [number, number])[]): void {
+  for (const [x, y] of heads) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (j === 1 || (j === 0 ? i > 0 : i < 3)) pen(x + i, y + j, C.ink);
+    for (let j = 1; j <= 7; j++) pen(x + 3, y - j, C.ink);
+  }
+}
+
+/** The pale sky and the ground of the house's picture: a low rise of `top` at column x. */
+function rise(pen: Pen, top: (x: number) => number): void {
+  for (let x = 0; x < PICTURE.w; x++) for (let y = 0; y < Math.round(top(x)); y++) pen(x, y, C.white);
+  for (let x = 0; x < PICTURE.w; x++) for (let y = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y === Math.round(top(x)) ? C.leafLight : C.leaf);
+}
+
 const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
   // the stump of a branch on the left, its splinters pale, and the rest hanging down from it with its leaves
   'broken-branch': (pen) => {
@@ -52,6 +76,12 @@ const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     for (let x = 6; x <= 30; x++) for (let y = 18; y <= 23; y++) pen(x, y, y === 18 ? C.redLight : y === 23 ? C.redDark : C.red);
     for (let y = 21; y < 26; y++) for (let x = 23; x <= 28; x++) pen(x, y, y === 25 && x % 2 === 0 ? C.redDark : C.red);
   },
+  // the notes of a tune on their way to a small dark house on the far rise, stopped short of it
+  'far-home': (pen) => {
+    rise(pen, (x) => 20 - 9 * (x / 35) ** 2);
+    house(pen, 25, 13, 7, 4, false);
+    notes(pen, [[1, 17], [7, 15], [13, 13]]);
+  },
 };
 
 /** The same made well. */
@@ -67,6 +97,12 @@ const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     for (const cx of [13, 23]) for (let y = 9; y <= 12; y++) for (const x of [cx, cx + 1]) pen(x, y, C.ink);
     for (let x = 13; x <= 23; x++) for (const d of [0, 1]) pen(x, Math.round(19 - ((x - 18) / 5) ** 2 * 3) + d, C.umberDark);
   },
+  // the house near, its window lit, and the last note at its door
+  'far-home': (pen) => {
+    rise(pen, () => 21);
+    house(pen, 17, 22, 17, 9, true);
+    notes(pen, [[0, 18], [6, 18], [12, 18]]);
+  },
 };
 
 const pictures = new Map<string, Bitmap>();
@@ -77,11 +113,11 @@ export function ailmentPicture(id: AilmentPicture, well = false): Bitmap {
   return made;
 }
 
-const thoughts = new Map<AilmentPicture, Bitmap>();
-/** The picture in a thought, its puffs leading down toward the head under its middle. */
-export function ailmentThought(id: AilmentPicture): Bitmap {
-  const picture = ailmentPicture(id);
-  const made = thoughts.get(id) ?? pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
+const thoughts = new Map<string, Bitmap>();
+/** The picture, or the same made well, in a thought, its puffs leading down toward the head under its middle. */
+export function ailmentThought(id: AilmentPicture, well = false): Bitmap {
+  const key = `${id}:${well}`, picture = ailmentPicture(id, well);
+  const made = thoughts.get(key) ?? pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
     blob(pen, THOUGHT_SIZE.w / 2 - 0.5, 18.5, THOUGHT_SIZE.w / 2 - 0.5, 18.5, C.white, C.dim);
     blob(pen, 25, 39, 3.4, 2.6, C.white, C.dim);
     blob(pen, 26, 44, 1.8, 1.5, C.white, C.dim);
@@ -90,6 +126,6 @@ export function ailmentThought(id: AilmentPicture): Bitmap {
       if (c !== C.clear) pen(x + THOUGHT_SIZE.padX, y + THOUGHT_SIZE.padY, c);
     }
   });
-  thoughts.set(id, made);
+  thoughts.set(key, made);
   return made;
 }
