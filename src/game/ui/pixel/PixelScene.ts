@@ -398,6 +398,8 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoSign = false;
   /** A screen that waits for keys the auto-player may play (ft_1_57): a power user gets the hand at the top's centre. */
   protected autoPlayHere = false;
+  /** A screen of Keri a power user may look at as a student (ft_Y_20.AC8): turns it over with `turn` and shows itself again; null elsewhere. */
+  protected onAsStudent: ((turn: () => void) => void) | null = null;
   /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
   protected topCentreTaken = 0;
   /** The auto-player's grade picker is open under its hand. */
@@ -1758,6 +1760,18 @@ export abstract class PixelScene extends Phaser.Scene {
    * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
    */
   /**
+   * A power user's look at Keri as a student sees it (ft_Y_20.AC8): an eye left of the hand's place, lit while on. The
+   * screen says what follows a press (`onAsStudent`); it does nothing while something is open there.
+   */
+  private drawAsStudent(layer: Phaser.GameObjects.Container, corner: Rect): void {
+    if (this.onAsStudent === null || !fullAccess(this)) return;
+    const { powerUsers, profiles } = contextOf(this), id = profiles.profile.id, on = powerUsers.asStudent(id);
+    const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w * 1.5) - BACKPACK_GAP };
+    const label = t(on ? 'keri.seeAll' : 'keri.asStudent');
+    this.buttonOn(layer, { ...rectCentre(r), label, tooltip: label, icon: ICONS.asStudent, iconOnly: true, onClick: () => this.onAsStudent?.(() => powerUsers.setAsStudent(id, !on)) }).setActive(on);
+  }
+
+  /**
    * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size. Pressed, the panel
    * drops under it: grades 1 to 5 and the dice, a minus and plus for each tunable number (rule 7), the drawn player's seed,
    * a reset and the play key. Play closes it; while the game plays the hand is lit with the grade, a gold line runs under
@@ -1843,6 +1857,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const showSettings = this.scene.key !== 'settings' && this.toolbarPlayer;
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     this.drawAutoPlay(layer, corners.settings);
+    this.drawAsStudent(layer, corners.settings);
     let left = corners.settings.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;

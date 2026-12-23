@@ -1,6 +1,6 @@
 import keriJson from '../../content/world/keri.json';
 import { openScenes } from '../core/world/openScenes';
-import { fullAccess } from './fullAccess';
+import { seesAllOfKeri } from './fullAccess';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { ART_DETAIL } from '../core/layout/frame';
 import { keriMapPlan, keriMapView } from '../core/layout/keriMap';
@@ -87,6 +87,10 @@ export class KeriMapScene extends PixelScene {
   protected override keyboardNavigation = true;
   protected override focusLayout: FocusLayout = FOCUS_LAYOUT.picture;
   protected override pianoSign = true;
+  protected override onAsStudent = (turn: () => void): void => {
+    turn();
+    this.redraw();
+  };
   private look: SceneLook | null = null;
   /** The intro's tour of the map is still to run on this visit (`MapData.intro`). */
   private introDue = false;
@@ -270,7 +274,7 @@ export class KeriMapScene extends PixelScene {
     this.spots = { house };
     // the open scenes (ft_1_19.AC2, d113: every one built and not closed): a clear button over each one's painted place;
     // a shut one is a button too, whose name says it is not open yet, on hover and on a press (d113)
-    const open = openScenes(KERI.scenes ?? [], fullAccess(this));
+    const open = openScenes(KERI.scenes ?? [], seesAllOfKeri(this));
     for (const scene of PLAN.scenes) {
       const target = SCENE_SCREENS[scene.id];
       const place = KERI.scenes?.find((s) => s.id === scene.id);

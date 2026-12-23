@@ -1398,6 +1398,8 @@ export const stringsEt: Record<StringKey, string> = {
   'settings.durationHelpBoth': 'Varjunoodid ja riba',
   'settings.keyboard': 'Ekraaniklahvistik',
   'settings.showKeyboard': 'Näita klaviatuuri',
+  'keri.asStudent': 'Vaata Kerit nagu õpilane',
+  'keri.seeAll': 'Näita jälle kõiki',
   'autoplay.button': 'Mäng mängib ise',
   'autoplay.stop': 'Peata',
   'autoplay.grade': '{grade}:  ✓ {right}%  ± {spread} ms  ♩ {tempo}',

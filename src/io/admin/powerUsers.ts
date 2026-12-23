@@ -16,6 +16,9 @@ export interface PowerUsers {
   refresh: (profileId: string) => Promise<boolean>;
   /** The rule as last worked out by `refresh`, for a scene that draws now: false for a player never refreshed. */
   fullAccess: (profileId: string) => boolean;
+  /** Whether this power user looks at Keri as a student now (ft_Y_20.AC8). Kept until the game is closed, never stored. */
+  asStudent: (profileId: string) => boolean;
+  setAsStudent: (profileId: string, on: boolean) => void;
 }
 
 /** The marks on the device's own store (outside every profile). A read that fails marks nobody, a lookup that fails gives no access. */
@@ -24,6 +27,7 @@ export function createPowerUsers(store: KeyValueStore, passwords: PasswordState)
   /** The latest lookup per player: an older one that finishes later never overwrites a newer answer. */
   const latest = new Map<string, number>();
   let lookups = 0;
+  const students = new Set<string>();
   const read = () => store.get(POWER_USERS_KEY).catch(() => null).then(parsePowerUsers);
   const refresh = async (profileId: string): Promise<boolean> => {
     const lookup = ++lookups;
@@ -45,5 +49,7 @@ export function createPowerUsers(store: KeyValueStore, passwords: PasswordState)
     },
     refresh,
     fullAccess: (profileId) => known.get(profileId) ?? false,
+    asStudent: (profileId) => students.has(profileId),
+    setAsStudent: (profileId, on) => void (on ? students.add(profileId) : students.delete(profileId)),
   };
 }
