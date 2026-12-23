@@ -392,6 +392,13 @@ describe('a written finger far from the best (ft_1_30.AC8)', () => {
     expect(wrong.filter((d) => d.rule === 'fingering' && d.severity === 'error').map((d) => d.message).join()).toContain('finger 5 on C4');
   });
 
+  it('a run of five keys after a chord may start on a finger that is dear only for the move there; in a line it is an error (ft_1_30.AC8)', () => {
+    const severities = (abc: string, meta = {}) => lint(abc, { level: { ...level(5) }, meta }).diagnostics.filter((d) => d.rule === 'fingering').map((d) => `${d.severity}: ${d.message.split(';')[0]}`);
+    const run = severities('C, D, E, F, | [!5!A,!2!D!1!F] !1!E, D, C, | B,, A,, B,, C, | C,4 |]', { hands: ['LH'] });
+    expect(run.filter((d) => d.includes('E3'))).toEqual(['warning: bar 2, beat 2: finger 1 on E3']);
+    for (const line of ['A G F E | D C D E | E D !5!C2 | C4 |]', 'A G F E | D C D E | E !5!D C2 | C4 |]', '!1!C !1!D E F | G A G F | E D C2 | C4 |]', 'A G F E | D C D E | !3!E !3!D !1!C2 | C4 |]']) expect(severities(line).join(), line).toContain('error');
+  });
+
   it('judges a part that leaves the level’s position by the hand, not by the C position: the five fingers from D pass, a plainly wrong finger is an error', () => {
     const fingering = (abc: string) => lint(abc, { level: 5 }).diagnostics.filter((d) => d.rule === 'fingering' || d.rule === 'fingering-cost');
     const fromD = fingering('!4!G A G F | E F G2 | !1!D E F2 | E2 !1!C2 |]');

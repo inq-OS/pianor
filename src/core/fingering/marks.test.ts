@@ -5,7 +5,7 @@ import type { Chart } from '../chart';
 import { diatonicIndex } from '../chart';
 import { costlyFingers } from './chart';
 import { planFingers } from './marks';
-import { fingerAt } from './place';
+import { FingerReader } from './place';
 import { handShifts } from './shifts';
 
 const level = { fingerings: { RH: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5 }, LH: { C3: 5, D3: 4, E3: 3, F3: 2, G3: 1 } } };
@@ -55,16 +55,51 @@ describe('which finger numbers are written (ft_1_30.AC12)', () => {
     expect(marksOf({ ...chart, phrases })).toEqual([1, null, null, null, 3, null, null]);
   });
 
-  it('read with one finger to a white key, the written numbers give the whole fingering back', () => {
-    const chart = chartFromAbc('C D E F | G A B c | d c B A | G F E D | C E G c | B G D2 |]');
-    const plan = planFingers(chart, level);
-    let thumb = 0;
-    chart.notes.forEach((n, i) => {
-      const key = diatonicIndex(n.spelling);
-      const finger = plan.fingers.get(i)!;
-      if (plan.marks.has(i)) thumb = key - (finger - 1);
-      expect(fingerAt('RH', thumb, key)).toBe(finger);
-    });
+  it('read as a student reads them, the written numbers give the whole fingering back', () => {
+    for (const abc of ['C D E F | G A B c | d c B A | G F E D | C E G c | B G D2 |]', 'C E G c | C E G c | B, D G B | B, D G B | C D E F | G4 |]']) {
+      const chart = chartFromAbc(abc);
+      const plan = planFingers(chart, level);
+      const reader = new FingerReader('RH');
+      chart.notes.forEach((n, i) => {
+        const key = { midi: n.midi, whiteKey: diatonicIndex(n.spelling), bar: n.bar };
+        const finger = plan.marks.has(i) ? plan.fingers.get(i)! : reader.read(key);
+        expect(finger).toBe(plan.fingers.get(i));
+        reader.play(key, finger!);
+      });
+    }
+  });
+
+  it('a broken chord wider than five keys is numbered once, not at every turn', () => {
+    const marks = marksOf(chartFromAbc('!1!G !3!c !5!e G | c e G c |]'));
+    expect(marks).toEqual([1, 3, null, null, null, null, null, null]);
+  });
+});
+
+describe('how a student reads a note without a number (ft_1_30.AC12)', () => {
+  const key = (whiteKey: number, bar = 0) => ({ midi: 60 + 2 * whiteKey, whiteKey, bar });
+
+  it('a step takes the next finger, also where the key had another one before', () => {
+    const reader = new FingerReader('RH');
+    reader.play(key(0), 1);
+    reader.play(key(3), 1);
+    reader.play(key(2), 3);
+    expect(reader.read(key(3))).toBe(4);
+  });
+
+  it('a leap goes back to the finger the key had, in this bar or the next, and no later', () => {
+    const reader = new FingerReader('RH');
+    reader.play(key(0), 1);
+    reader.play(key(3), 3);
+    reader.play(key(5), 5);
+    expect([reader.read(key(0)), reader.read(key(0, 1)), reader.read(key(0, 2))]).toEqual([1, 1, undefined]);
+  });
+
+  it('another finger on the same key moves the hand, and the old shape is forgotten', () => {
+    const reader = new FingerReader('RH');
+    reader.play(key(0), 1);
+    reader.play(key(3), 3);
+    reader.play(key(0), 2);
+    expect(reader.read(key(3))).toBe(5);
   });
 });
 
@@ -75,6 +110,13 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
     expect(costlyFingers(chartFromAbc(twinkle))).toEqual([]);
     // with no time between the notes it still is one
     expect(costlyFingers(chartFromAbc('!1!C C !4!G !4!F | E D C2 |]')).length).toBeGreaterThan(0);
+  });
+
+  it('tells a run of five keys after a chord, dear only for the move there, from a wrong finger', () => {
+    const run = costlyFingers(chartFromAbc('V:LH\n[!5!A,!2!D!1!F] !1!E, D, C, | B,, A,,3 |]', { hands: ['LH'] }));
+    expect(run.find((c) => c.note === 3)).toMatchObject({ written: 1, afterChord: true });
+    const wrong = costlyFingers(chartFromAbc('!1!C !2!D !5!E !4!F | !5!G4 |]'));
+    expect(wrong.some((c) => c.written === 5 && !c.afterChord)).toBe(true);
   });
 
   it('the notes without a number follow the last one, so the arrows stand where the author moves the hand', () => {

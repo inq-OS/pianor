@@ -1,6 +1,6 @@
 // Covers ft_1_30.AC1 to AC6 (the minimum-cost fingering search).
 import { describe, expect, it } from 'vitest';
-import { bestFingering, fingeringCost, type FingerSlice } from './search';
+import { bestFingering, fingeringCost, freedSearch, type FingerSlice } from './search';
 import { pairCost, sliceCost, transitionCost } from './costs';
 import { handSlices } from './slices';
 
@@ -252,5 +252,38 @@ describe('notes to slices (ft_1_30.AC5)', () => {
     const kept = fingeringCost('RH', slices, [[1], [3], [3], [2]]).steps[2]!;
     const changed = fingeringCost('RH', slices, [[1], [3], [4], [2]]).steps[2]!;
     expect(changed - kept).toBeGreaterThanOrEqual(50);
+  });
+});
+
+describe('one slice searched anew without walking the part again (ft_1_30.AC1)', () => {
+  /** A made part, the same every run: single notes and chords, rests, written fingers, and one slice no hand can play. */
+  const part = (seed: number): FingerSlice[] => {
+    let x = seed;
+    const roll = (n: number) => (x = (x * 48271) % 2147483647) % n;
+    return Array.from({ length: 30 }, (_, i) => {
+      const low = 55 + roll(20);
+      const keys = i === 14 ? 6 : [1, 1, 1, 2, 3][roll(5)]!;
+      const pitches = Array.from({ length: keys }, (_, k) => low + k * (2 + roll(2)));
+      const written = keys < 6 && roll(3) === 0 ? { fixed: pitches.map((_, k) => (k === 0 ? ([1, 2, 3] as const)[roll(3)] : undefined)) } : {};
+      return { pitches: [...new Set(pitches)].sort((a, b) => a - b), start: i * QUARTER, end: i * QUARTER + (roll(4) === 0 ? 120 : QUARTER), ...written, ...(roll(6) === 0 ? { setDown: true } : {}) };
+    });
+  };
+
+  it.each(['RH', 'LH'] as const)('gives the %s the same saving as a search of the whole part for every slice, freed or lifted', (hand) => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const slices = part(seed);
+      const search = freedSearch(hand, slices);
+      const whole = (i: number, change: Partial<FingerSlice>) => bestFingering(hand, slices.map((s, k) => (k === i ? { ...s, ...change } : s)));
+      slices.forEach((slice, i) => {
+        const asIs = search(i, {});
+        if (whole(i, {}).fingers[i] === null) return expect(asIs).toBeNull();
+        for (const change of [{ fixed: [] }, { setDown: true }, { fixed: [], setDown: true }]) {
+          const freed = search(i, change)!;
+          expect(freed.cost - asIs!.cost, `seed ${seed}, slice ${i}`).toBeCloseTo(whole(i, change).cost - whole(i, {}).cost, 6);
+          // The fingers it names cost no more than the best: equal ones may be named either way.
+          expect(whole(i, { ...change, fixed: freed.fingers }).cost).toBeCloseTo(whole(i, change).cost, 6);
+        }
+      });
+    }
   });
 });

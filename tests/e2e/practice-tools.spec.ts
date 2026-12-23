@@ -499,13 +499,19 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_30.AC10: a piece with no written fingers shows no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
+  test('ft_1_30.AC10: notes that show no finger show no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&unlock=all');
-    // a piece still in line for its numbers (TODO(R2) in ft_1_30)
-    await openPiece(page, 'Progres, Op. 100 No. 6');
+    // Twinkle moves the hand twice; then its arrows are drawn again as if no finger were written
+    await openPiece(page, 'Twinkle Twinkle Little Star');
     await page.keyboard.press('KeyF');
-    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.fingers as boolean)).toBe(true);
-    expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 0, down: 0 });
+    const arrows = () => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown);
+    await expect.poll(arrows).toEqual({ up: 1, down: 1 });
+    await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView as { layout: { notes: object[] }; drawShifts(): void };
+      for (const n of view.layout.notes) Object.assign(n, { finger: null, headFinger: null });
+      view.drawShifts();
+    });
+    expect(await arrows()).toEqual({ up: 0, down: 0 });
     expectNoErrors(errors);
   });
 

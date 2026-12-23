@@ -7,14 +7,14 @@ K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-a/2 g/2 f/2 e/2 f/2 e/2 d/2 c/2 d/2 c/2 B/2 A/2 | c B B2 z2 | g/2 f/2 e/2 d/2 c/2 d/2 e/2 f/2 g/2 a/2 b/2 c'/2 | b a a2 z2 |
-a/2 g/2 f/2 e/2 f/2 e/2 d/2 ^c/2 d2 | g/2 f/2 e/2 d/2 e/2 d/2 c/2 =B/2 c/2 B/2 A/2 G/2 | _A G =A G e d | c2 z4 |
-c c =B c d c | c c/2 d/2 e e/2 f/2 g2 | f f/2 g/2 a a/2 b/2 c'2 | c' c'/2 d'/2 e' e'/2 f'/2 g'2 |
-f' f'/2 g'/2 a' a'/2 b'/2 c''2 | c''/2 b'/2 a'/2 g'/2 f'/2 e'/2 d'/2 c'/2 b/2 a/2 g/2 f/2 | d' d'/2 c'/2 b b/2 a/2 g g/2 f/2 | e/2 d/2 c/2 d/2 e/2 f/2 g/2 a/2 b/2 c'/2 d'/2 e'/2 |
-f' z [A,F]2 z2 |]
+!5!a/2 g/2 f/2 e/2 !4!f/2 e/2 d/2 c/2 !4!d/2 c/2 B/2 A/2 | c B B2 z2 | !5!g/2 f/2 e/2 d/2 c/2 d/2 e/2 !1!f/2 g/2 a/2 b/2 c'/2 | b a a2 z2 |
+!3!a/2 g/2 f/2 !4!e/2 f/2 e/2 d/2 ^c/2 d2 | !5!g/2 f/2 e/2 d/2 !4!e/2 d/2 c/2 =B/2 !4!c/2 B/2 A/2 G/2 | _A G =A G !4!e d | c2 z4 |
+!2!c c =B c d c | c c/2 d/2 e e/2 !1!f/2 g2 | f f/2 g/2 a a/2 b/2 c'2 | !1!c' c'/2 d'/2 e' e'/2 f'/2 g'2 |
+!4!f' f'/2 !1!g'/2 a' a'/2 b'/2 c''2 | c''/2 b'/2 a'/2 g'/2 !4!f'/2 e'/2 d'/2 c'/2 !4!b/2 a/2 g/2 f/2 | !5!d' d'/2 c'/2 b b/2 a/2 g !5!g/2 f/2 | e/2 d/2 c/2 d/2 e/2 f/2 !1!g/2 a/2 b/2 !1!c'/2 d'/2 e'/2 |
+f' z [!1!A,!4!F]2 z2 |]
 V:LH
-[F,A,C]6 | [F,G,D]2 [F,G,D]2 [F,G,D]2 | [E,B,C]6 | [F,A,C]2 [F,A,C]2 [F,A,^C]2 |
-[F,A,D]4 [F,A,D]2 | [G,CE]4 [G,CE]2 | [G,=B,F]2 [G,B,F]2 [G,B,F]2 | [CE] C =B, C _B, G, |
-[CE] z4 z | B, C B, C B, C | A, C A, C A, C | B, C B, C B, C |
-A, C A, C A, C | [F,A,]6 | [B,D] z4 z | [C,B,]6 |
-[F,A,] z F,,2 z2 |]
+[!5!F,!3!A,!1!C]6 | [!5!F,!4!G,!1!D]2 [F,G,D]2 [F,G,D]2 | [!5!E,!2!B,!1!C]6 | [F,A,C]2 [F,A,C]2 [F,A,^C]2 |
+[!5!F,!3!A,!1!D]4 [F,A,D]2 | [!5!G,!2!C!1!E]4 [G,CE]2 | [!5!G,!3!=B,!1!F]2 [G,B,F]2 [G,B,F]2 | [!2!C!1!E] C =B, C _B, G, |
+[!2!C!1!E] z4 z | !2!B, C B, C B, C | A, C A, C A, C | B, C B, C B, C |
+!3!A, C A, C A, C | [F,A,]6 | [!2!B,!1!D] z4 z | [!5!C,!1!B,]6 |
+[!5!F,!3!A,] z !5!F,,2 z2 |]
