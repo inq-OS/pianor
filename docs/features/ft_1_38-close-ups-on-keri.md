@@ -38,7 +38,7 @@ AX-0: every job is reading and playing from a staff; the picture paints the line
 | Place | The picture's staff | Job | Built on | Lasting change |
 |---|---|---|---|---|
 | Lighthouse lantern (the summit, rule 11) | the gallery's rails or the lens's prism rings | loop A to B, faster each clean lap; the generator rescues | core_03, core_01 | the beam sweeps the map and every night picture, at the best clean tempo |
-| Sauna | log gaps as lines, the corner notches as bar lines | rhythm on the middle gap, each hand on its half of the keys; later the knots become notes to read | rhythm practice (core_01 TODO), core_13, ft_1_11 | Saturday smoke and a lit window; a mark for the longest run of even bars |
+| Sauna | log gaps as lines, the corner notches as bar lines | rhythm on the middle gap, each hand on its half of the keys; later the knots become notes to read | the rhythm trainer (ft_1_78), core_13, ft_1_11 | Saturday smoke and a lit window; a mark for the longest run of even bars |
 | Lighthouse's five iron hoops (the first floor of the climb) | the five hoops round the stone | a scale from the staff tightens a hoop, key by key | ft_1_29 | a hoop shines per key held |
 | Generator house | the engine's belt as one line | a steady beat where the click drops out for one bar, then two | core_02, core_13 | the warden's windows lit at night; the longest gap held |
 | Well house | the shaft's stone rings | a pebble's echo is a note or two found by ear, then written on the rim and played from it | ft_1_10 | water in the blue barrels |
@@ -76,7 +76,7 @@ AX-0: every job is reading and playing from a staff; the picture paints the line
 
 ## Slices
 
-1. **A. The seam and the sauna.** The close-up runtime, `pacing.ts` with the struggle rule and the rescue, rhythm practice (its own feature file first, as core_01's TODO says) and the log wall; proves the painted staff at the bottom of the lore.
+1. **A. The seam and the sauna.** The close-up runtime, `pacing.ts` with the struggle rule and the rescue, the rhythm trainer (ft_1_78) and the log wall; proves the painted staff at the bottom of the lore.
 2. **B. The island remembers.** `islandState`, the warden's logbook, night windows, and the lore layers (rule 10) with the tower seen from below.
 3. **C. Storm stones.** The routing table and the day's jobs on the map.
 4. **D. The chain.** The well, the woodshed and the generator house, feeding the sauna and later the lantern.
