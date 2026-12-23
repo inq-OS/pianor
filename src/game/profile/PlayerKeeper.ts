@@ -140,11 +140,18 @@ export class PlayerKeeper {
     // loaded before the claim: a claim frees the player held before, which must stay held when this player cannot be read
     const loaded = await repository.load(id);
     if (!loaded.ok) return 'unreadable';
+    let gone = false;
     const granted = await this.claim(id, async () => {
-      // read again under the claim: the window that had the player may have saved in between
-      const profile = lock ? ((await this.load(id).catch(() => null)) ?? loaded.profile) : loaded.profile;
-      await this.become(profile);
+      // read again under the claim: the window that had the player may have saved in between, or deleted them
+      const again = lock ? await repository.load(id).catch(() => loaded) : loaded;
+      gone = !again.ok;
+      if (!again.ok) throw new Error('the player is gone'); // this window keeps the player it has
+      await this.become(again.profile);
+    }).catch((error: unknown) => {
+      if (gone) return null;
+      throw error;
     });
+    if (granted === null) return 'unreadable';
     if (!granted) return 'busy';
     this.foldLog();
     return 'ok';
@@ -202,8 +209,9 @@ export class PlayerKeeper {
   readWorld(id: string): Promise<WorldState | null> {
     return this.inTurn(async () => {
       const text = await this.options.repository.documentText(id, 'world').catch(() => undefined);
+      if (text === undefined) return null; // a world whose text is not known could later be written over a newer one
       const world = await this.loadDocument(id, 'world');
-      if (world !== null && text !== undefined) this.worlds.set(id, text);
+      if (world !== null) this.worlds.set(id, text);
       return world;
     });
   }

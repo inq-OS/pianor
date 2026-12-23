@@ -236,6 +236,46 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
     }
   });
 
+  it('core_11.AC9 a player deleted while another window is opening them stays deleted, and that window keeps its own', async () => {
+    const answers: string[] = [];
+    for (let nth = 1; nth < 12; nth++) {
+      const { service, ann, ben, inner, open } = await setup();
+      // the other window's nth read of the store waits until the player is deleted
+      let left = Infinity;
+      let deleted: Promise<boolean> | null = null;
+      const get = async (key: string) => {
+        if (--left === 0) await (deleted = service.deletePlayer(ann));
+        return inner.get(key);
+      };
+      const other = await open({ get, keys: (p) => inner.keys(p), set: (k, v) => inner.set(k, v), remove: (k) => inner.remove(k) });
+      await other.createPlayer('Cat');
+      await service.switchTo(ben);
+      left = nth;
+      const opened = await other.switchTo(ann);
+      if (deleted === null) break;
+      answers.push(opened);
+      expect(opened !== 'ok', `read ${nth}`).toBe(await deleted);
+      expect(await other.addEarPoints(1), `read ${nth}`).toBe(true);
+      expect((await inner.keys(`pianor/v1/player/${ann}/`)).length > 0, `read ${nth}`).toBe(opened === 'ok');
+    }
+    expect(new Set(answers)).toEqual(new Set(['unreadable', 'ok']));
+  });
+
+  it('core_11.AC9 a world whose read fails halfway is not handed out: it could be written over a newer one', async () => {
+    for (let nth = 1; nth < 4; nth++) {
+      let left = Infinity;
+      const { service, ann, ben, open } = await setup(1, { unread: () => --left === 0 });
+      const late = await open();
+      left = nth;
+      const read = await late.worldOf(ann);
+      left = Infinity;
+      await service.saveWorld(ann, { flags: ['newer'], items: [], met: {}, teacherVisits: [] });
+      await service.switchTo(ben);
+      if (read) expect(await late.saveWorld(ann, read), `read ${nth}`).toBe(false);
+      expect((await late.worldOf(ann))?.flags, `read ${nth}`).toEqual(['newer']);
+    }
+  });
+
   it('core_11.AC9 a player open in another window is not deleted', async () => {
     const { service, ann, onDisk, open } = await setup();
     const other = await open();
