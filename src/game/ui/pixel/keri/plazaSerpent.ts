@@ -38,14 +38,14 @@ const NEAR: Beast = {
   head: [
     '.....cc.........', '....cCCCcch.....', '...cCcKYKcch....', '.cCCccKKKchcc...', 'cKCccchhccchhc..', 'ccchKKKKhcchhh..', '.KKKKrrKhcchhh..', '..rrrrKcchhhh...', 'rr..Kcchhhh.....', '....chhhh.......',
   ], at: [-34, -20],
-  horns: [[[-23, -17], [-18, -24.5], [-19, -15.5]], [[-20.5, -16], [-12.5, -21], [-16.5, -13.5]]], spikes: [8, 14.5, 21, 28, 35, 42.5, 50, 58],
+  horns: [[[-23, -17], [-18, -24.5], [-19, -15.5]], [[-20.5, -16], [-12.5, -21], [-16.5, -13.5]]], spikes: [8, 14.5, 21, 28, 35, 42.5, 50],
   root: [[-1, 3], [11, 5], [5.5, 10], [3, 17], [1.5, 26], [0, 26]], sinks: [4, 51], line: F.tile[0]!,
 };
 /** On the side building's near corner, farther off and smaller: it lies down along the gable's edge and rears up at the corner, between the ball posts and the roof. */
 const FAR: Beast = {
   body: [[2.5, -29, 2.2], [5.5, -25.5, 2.4], [5.5, -19, 2.7], [1.5, -12.5, 3], [-1, -6, 3.4], [2, -0.5, 3.6], [8, -2.6, 3.3], [16, -8, 2.9], [30, -17.5, 2.4], [46, -28.5, 1.9], [60, -38.5, 1.5]],
   head: ['...ccc.....', '..cCCCch...', '.cCcKYKch..', 'cKCcKKcchh.', 'cchKKchhhh.', '.KKrKchhhh.', '.rrKcchhh..', '...cchh....'], at: [-9, -34],
-  horns: [[[-1, -32], [2, -39.5], [3, -31]], [[2, -32], [9, -35], [6, -28.5]]], spikes: [8, 14, 40, 47, 54, 61, 68], root: [], sinks: [14, 52], line: F.tin[0]!,
+  horns: [[[-1, -32], [2, -39.5], [3, -31]], [[2, -32], [9, -35], [6, -28.5]]], spikes: [8, 14, 40, 47, 54, 61], root: [], sinks: [14, 52], line: F.tin[0]!,
 };
 
 const inside = (cut: Cut, x: number, y: number): boolean => cut.reduce((odd, [ax, ay], i) => { const [bx, by] = cut[(i + 1) % cut.length]!; return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !odd : odd; }, false);
