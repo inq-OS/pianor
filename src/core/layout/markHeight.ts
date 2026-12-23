@@ -11,14 +11,15 @@ const OVER_RING = 2.4;
 const TOP = 0.6;
 
 /**
- * The mark's height: its usual place `base`, or over the dots and mistake rings that would lie under it there. With little
+ * The mark's height: its usual place `base`, or over the dots and mistake rings that would lie under it. With little
  * room above (the sheet's first line) it goes up as far as the sheet lets it; with too little to clear the ring it clears the
  * dots alone, and with too little for those it stays at `base`.
  */
 export function markHeight({ base, dots, rings }: { base: number; dots: readonly number[]; rings: readonly number[] }): number {
-  const near = (ys: readonly number[]): number[] => ys.filter((y) => Math.abs(y - base) < CLEAR);
-  const overDots = Math.min(base, ...near(dots).map((y) => y - CLEAR));
-  const by = near(rings);
+  const meets = (y: number, at: number): boolean => Math.abs(y - at) < CLEAR;
+  const overDots = Math.min(base, ...dots.filter((y) => meets(y, base)).map((y) => y - CLEAR));
+  // lifted over the dots it can meet a ring that its usual place was clear of
+  const by = rings.filter((y) => meets(y, base) || meets(y, overDots));
   if (by.length > 0) {
     const y = Math.max(TOP, Math.min(overDots, ...by.map((r) => r - OVER_RING)));
     if (y <= Math.min(overDots, ...by.map((r) => r - CLEAR))) return y;

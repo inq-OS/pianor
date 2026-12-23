@@ -15,6 +15,10 @@ describe('markHeight', () => {
     expect(markHeight({ base: 5, dots: [5], rings: [5.4] })).toBeCloseTo(3);
   });
 
+  it('stands over a ring it would meet only once the dots have lifted it', () => {
+    expect(markHeight({ base: 4.6, dots: [4.55], rings: [3.15] })).toBeCloseTo(0.75);
+  });
+
   it('on a first line with little room goes up to the top of the sheet, and never falls back onto the ring', () => {
     // the ring's centre at 2.7: 2.4 over it is off the sheet, the top is still 2.1 clear of it
     expect(markHeight({ base: 2.25, dots: [], rings: [2.7] })).toBeCloseTo(0.6);
