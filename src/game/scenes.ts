@@ -109,7 +109,7 @@ export interface SceneData {
   'teacherYoung': TeacherYoungData;
   'teacherLearnHelp': TeacherLearnHelpData;
   'teacherStartLevels': TeacherStartLevelsData;
-  'teacherPassword': undefined;
+  'teacherPassword': { player?: string } | undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
   'song': SongData;

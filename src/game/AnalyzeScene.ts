@@ -12,7 +12,8 @@ import { piecePlays, type BarPlay } from '../core/progression';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
-import { startScene } from './scenes';
+import { startScene, type SceneData } from './scenes';
+import { giving } from './teacher/giving';
 import { createBitmap } from './ui/pixel/bitmap';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -47,8 +48,8 @@ export class AnalyzeScene extends PixelScene {
   private teacher: string | undefined;
   /** The bar plays of the player looked at; null while another player's are read. */
   private plays: BarPlay[] | null = null;
-  /** The player to practise as is open in another window. */
-  private busy = false;
+  /** Why another player's plays are not shown or cannot be added to, said in the title's place. */
+  private notice: 'menu.playerBusy' | 'admin.failed' | null = null;
 
   protected override keyboardNavigation = true;
 
@@ -63,7 +64,9 @@ export class AnalyzeScene extends PixelScene {
     this.from = data.from;
     this.teacher = data.teacher;
     this.plays = null;
-    this.busy = false;
+    this.notice = null;
+    // the gear opens the active player's settings: not beside another player's name
+    this.toolbarPlayer = data.teacher === undefined;
   }
 
   override create(): void {
@@ -75,6 +78,7 @@ export class AnalyzeScene extends PixelScene {
     void profiles.practiceLogOf(this.teacher).catch(() => null).then((log) => {
       if (this.visit !== visit) return;
       this.plays = log === null ? [] : piecePlays(log, this.chartId);
+      if (log === null) this.notice = 'admin.failed';
       this.redraw();
     });
   }
@@ -86,26 +90,33 @@ export class AnalyzeScene extends PixelScene {
 
   /**
    * Practises the proposed section, as the player looked at: from the teacher's page that player is opened first, through
-   * their own gate when they have a password (d316); one open in another window stays there and is said so.
+   * their own gate when they have a password (d316), as the main menu asks even for the player opened last; one open in
+   * another window stays there and is said so.
    */
   private async practise(data: PracticeData): Promise<void> {
     const { profiles, profileLocks } = contextOf(this);
     const id = this.teacher;
-    if (id !== undefined && id !== profiles.profile.id) {
+    if (id !== undefined) {
       const visit = this.visit;
       if (await profileLocks.hasActivePassword(id).catch(() => false)) {
-        if (this.visit === visit) startScene(this, 'profileGate', { id, practice: data });
+        if (this.visit === visit) this.leaveTeacher('profileGate', { id, practice: data });
         return;
       }
-      const result = await profiles.switchTo(id).catch(() => 'unreadable' as const);
+      const result = id === profiles.profile.id ? 'ok' : await profiles.switchTo(id).catch(() => 'unreadable' as const);
       if (this.visit !== visit) return;
       if (result !== 'ok') {
-        this.busy = true;
+        this.notice = result === 'busy' ? 'menu.playerBusy' : 'admin.failed';
         this.redraw();
         return;
       }
     }
-    startScene(this, 'practice', data);
+    this.leaveTeacher('practice', data);
+  }
+
+  /** On to a player's screen: a piece given from the manager's page does not wait for whoever opens the teacher's next (`giving`). */
+  private leaveTeacher<K extends 'practice' | 'profileGate'>(key: K, data: SceneData[K]): void {
+    if (this.teacher !== undefined) giving.piece = null;
+    startScene(this, key, data);
   }
 
   protected draw(): void {
@@ -191,7 +202,7 @@ export class AnalyzeScene extends PixelScene {
 
   /** The piece's title, after the player's name where the teacher looks; or that the player cannot be opened here. */
   private heading(title: string): string {
-    if (this.busy) return t('menu.playerBusy');
+    if (this.notice) return t(this.notice);
     const name = contextOf(this).profiles.profiles.find((p) => p.id === this.teacher)?.name;
     return name === undefined ? title : `${name}: ${title}`;
   }

@@ -113,7 +113,7 @@ export class TeacherScene extends TeacherPage {
   init(data?: TeacherData): void {
     this.player = data?.player ?? '';
     // back from one of a player's pages she is on the page she left; the hat opens This week, or the list a given piece waits for
-    this.view = data?.view ?? (giving.piece ? 'homework' : data?.player ? this.view : 'week');
+    this.view = data?.view ?? (data?.player ? this.view : giving.piece ? 'homework' : 'week');
     this.week = null;
     this.page = data?.page ?? 0;
     this.curriculum = null;
@@ -126,9 +126,9 @@ export class TeacherScene extends TeacherPage {
     if (!profiles.profiles.some((p) => p.id === this.player)) this.player = profiles.profile.id;
     super.create();
     guardTeacher(this);
-    const player = this.player;
+    const { player, visit } = this;
     void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
-      if (!this.scene.isActive() || this.player !== player) return;
+      if (this.visit !== visit) return;
       if (curriculum === null) this.failed = true;
       else {
         const today = dayString(new Date());
@@ -488,7 +488,7 @@ export class TeacherScene extends TeacherPage {
         // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
         { label: t('teacher.tests'), disabled, onClick: () => startScene(this, 'teacherTests', { player }) },
       ];
-      case 'setup': return [{ label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword') }];
+      case 'setup': return [{ label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) }];
     }
   }
 }

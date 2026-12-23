@@ -66,6 +66,18 @@ describe('a list that takes over the screen (ft_Y_17.AC33)', () => {
     other();
     expect(start).toHaveBeenCalledWith(expect.anything(), 'profile');
   });
+
+  it('ft_Y_17.AC44 leaves the teacher on a player\'s worst bars, and brings the student back from their own', async () => {
+    vi.useFakeTimers();
+    const teachers = run(delivered(true), 'analyze', { chartId: 'x', teacher: 'p1' });
+    await vi.advanceTimersByTimeAsync(350);
+    teachers();
+    expect(start).not.toHaveBeenCalled();
+    const own = run(delivered(true), 'analyze', { chartId: 'x' });
+    await vi.advanceTimersByTimeAsync(150);
+    own();
+    expect(start).toHaveBeenCalledWith(expect.anything(), 'profile');
+  });
 });
 
 describe('a block holds the game, but not its management (ft_Y_17.AC44)', () => {
