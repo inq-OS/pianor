@@ -2514,12 +2514,14 @@ export class PracticeScene extends PixelScene {
     const light: MenuItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
       ? { label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: enabled, stay: true, tooltip: t('settings.keyLights'), onPick: () => contextOf(this).profiles.updateKeyLights({ enabled: !enabled }).then(() => { this.playSession.relightKeys(); this.redraw(); }) }
       : null;
+    const fingered = this.fullChart.notes.some((n) => n.finger !== undefined);
     const items: MenuItem[] = [
       { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, stay: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onPick: () => this.toggle('noteNames') },
-      { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
+      // a piece whose notes carry no finger numbers has nothing to show: dim, never a switch that does nothing
+      { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
       ...(light ? [light] : []),
     ];
-    const on = this.hints.noteNames || this.hints.fingers || (light !== null && enabled);
+    const on = this.hints.noteNames || (this.hints.fingers && fingered) || (light !== null && enabled);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
   }
 
@@ -3704,10 +3706,11 @@ export class PracticeScene extends PixelScene {
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */
   /**
    * Learning left with no piece map or song behind it: back to Kiur's book, still for learning, so the next piece picked
-   * there is learned too (ft_1_32 rule 14), not played in full.
+   * there is learned too (ft_1_32 rule 14), not played in full. A character's piece picked at the piano is learned without
+   * being asked, so it goes back to the piano's book, whose next piece plays in full.
    */
   private backToLearnBook(): void {
-    if (this.startData.fromSong === undefined) startScene(this, 'menu', { forKiur: 'learn' });
+    if (this.startData.fromSong === undefined) startScene(this, 'menu', this.startData.learn === true ? { forKiur: 'learn' } : undefined);
     else goBackFrom(this, this.startData.fromSong);
   }
 

@@ -67,7 +67,8 @@ function withTune(chart: Chart, hand: 'RH' | 'LH', change: (tune: ChartNote[]) =
   const changed = change(tune);
   if (!changed) return null;
   const notes = [...chart.notes.filter((n) => !ids.has(n.track)), ...changed.map((n) => ({ ...n, bar: barOf(chart, n.tick) }))].sort((a, b) => a.tick - b.tick || b.midi - a.midi);
-  return { ...chart, notes };
+  const midis = notes.map((n) => n.midi);
+  return { ...chart, notes, range: { low: Math.min(...midis), high: Math.max(...midis) } };
 }
 
 /** A cadence that does not close: the tune's last note a letter up, off the home note. */

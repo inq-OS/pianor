@@ -5,6 +5,7 @@ import { helperState, helpersOf } from '../../core/plans/helper';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
 import { LESSON_SOURCES, LESSONS, TEST_SPECS } from '../lessonContent';
+import { gatesOf, openLayer } from '../pieceMap/pieceInHand';
 import { startScene } from '../scenes';
 import type Phaser from 'phaser';
 
@@ -13,7 +14,7 @@ export type TestReturn = 'road' | 'profile';
 
 /**
  * What a press on a node of the road opens (ft_1_45 rule 4: every node, whatever its state, d305): a lesson its lesson, a
- * piece its practice, a test its check (core_16's test screen, `test`), a review Kiur's asking with its topics' due cards (`openReview`). `AX-3
+ * piece its first gate not won, a test its check (core_16's test screen, `test`), a review Kiur's asking with its topics' due cards (`openReview`). `AX-3
  * provisional:` a test whose spec the game does not ship opens the lesson book, and so does a review with no card due or
  * no plan given; a milestone and a group open nothing here (the road shows them). Returns whether anything opened.
  */
@@ -26,7 +27,7 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
       return true;
     case 'piece':
       if (node.ref === undefined) return false;
-      startScene(scene, 'practice', { chartId: node.ref });
+      openPiece(scene, node.ref, back === 'road' ? 'pieceMap' : 'profile');
       return true;
     case 'test':
       return node.ref !== undefined && openTest(scene, node.ref, back) ? true : (startScene(scene, 'lessonBook', undefined), true);
@@ -57,6 +58,17 @@ export async function openHelper(scene: Phaser.Scene, id: string): Promise<void>
   if (helper === undefined || !['open', 'waiting'].includes(helperState(helper, dayString(new Date())))) return;
   const ask = { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) };
   startScene(scene, 'practice', { chartId: helper.piece, section: { first: helper.from - 1, last: helper.to - 1 }, helper: { id: helper.id, ask, plays: helper.plays, clean: helper.clean } });
+}
+
+/**
+ * A piece as the road's next step (ft_1_45.AC2): opened at its first gate not won, where its learning was left, and taken in
+ * hand by that learning; with every gate won it plays in full. Back goes to `from`.
+ */
+function openPiece(scene: Phaser.Scene, id: string, from: 'pieceMap' | 'profile'): void {
+  const chart = contextOf(scene).pieces.find(id)?.chart;
+  const gate = chart && gatesOf(contextOf(scene), chart).find((g) => g.next);
+  if (gate) openLayer(scene, gate.layer, id, from);
+  else startScene(scene, 'practice', { chartId: id });
 }
 
 /**

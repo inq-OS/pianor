@@ -1,0 +1,408 @@
+X:1
+T:Billy Boy
+R:billy-boy
+S:traditional; an open score file from the PDMX dataset (QmXcCe9uY69w3nregfUXfxoMWoCme3PiGHFSM99z5xFoaN)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+E2 F2 | G4 G2 G2 | c4 E2 F2 | G4 G2 A2 |
+G4 E2 F2 | G4 G2 G2 | c4 F2 E2 | E2 D6 |
+z4 D2 E2 | F2 F2 F2 F2 | F4 G2 F2 | E2 D2 E2 F2 |
+G4 c2 A2 | G4 E2 G2 | G2 F2 D2 E2 | D2 C6 |
+z4 |]
+
+X:2
+T:Blow the Man Down
+R:blow-the-man-down
+S:traditional; an open score file from the PDMX dataset (QmSo8vX12WgQMmPAZU6baKJxXzzHwoM8RfPvFmKr1sgoFU)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+z4 G2 | G3 A G2 | E2 C2 E2 | G3 A G2 |
+E4 E F | G6 | A6 | F3 E F2 |
+D4 E2 | F3 G F2 | D2 B,2 D2 | F3 G F2 |
+D4 D2 | G2 G2 G2 | G4 F2 | E3 D E2 |
+C4 z2 |]
+
+X:3
+T:Blow the Wind Southerly
+R:blow-the-wind-southerly
+S:traditional; an open score file from the PDMX dataset (QmST5SKVWnxnS26bSmnuDkqJQxyiYrB9c73vsDsg6xa7yK)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=113
+K:C
+V:RH clef=treble
+V:RH
+e d c G E G | A F A G E G | e d c G E G | A2 B c2 z |
+e2 g d2 g | c d c B A G | e2 g d2 g | a g f g2 e |
+a2 f g2 e | f e d c B d | e d c G E G | A2 B c2 z |]
+
+X:4
+T:Bobby Shaftoe
+R:bobby-shaftoe
+S:traditional; an open score file from the PDMX dataset (QmWH8jHD38bJ8spFnMbJfGhBTTC3CNXhnBgGfZT5XrUW6o)
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=120
+K:Bb
+V:RH clef=treble
+V:RH
+B B B e | d f d B | F F F B | A c A F |
+B A B e | d f d B | c e c A | B2 B2 |
+d f d B | d f d2 | c e c A | c e c2 |
+d f d B | d f d2 | c e c A | B2 B2 |]
+
+X:5
+T:South Australia
+R:south-australia
+S:traditional; an open score file from the PDMX dataset (Qmbnq5eiePUmcKSyp3e8GTzXUPAXbC1hc6mT5Gy14RYxoJ)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+G2 | E2 G2 G2 G2 | A2 G2 G4 | A2 G2 G4 |
+A2 G2 G2 z F | E2 G2 G2 E2 | D2 E2 C2 C D | E2 G2 G3 E |
+D4 C2 z2 | Z | c3 c A2 c2 | A2 G2 G4 |
+A2 G2 G4 | A2 G2 G4 | c3 c A2 c2 | A2 G2 G2 C D |
+E2 G2 G3 E | D4 C2 |]
+
+X:6
+T:What Shall We Do with a Drunken Sailor
+R:drunken-sailor
+S:traditional; an open score file from the PDMX dataset (QmS97kS2fo8tzts47CKeeyyewoxh15sThE8baSxntJmn2D)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:Gm
+V:RH clef=treble
+V:RH
+d2 d d d2 d d | d2 G2 B2 d2 | c2 c c c2 c c | c2 F2 A2 c2 |
+d2 d d d2 d d | d2 =e2 f2 g2 | f2 d2 c2 A2 | G4 G4 |]
+
+X:7
+T:Spanish Ladies
+R:spanish-ladies
+S:traditional; an open score file from the PDMX dataset (QmbxpGyBwkRwgZbLPDiJYqFjkuTf3RHgwzV7uecsEmQSvw)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:Am
+V:RH clef=treble
+V:RH
+E2 | A2 A2 ^G2 | A4 A3/2 B/2 | c2 B2 A2 |
+^G2 E2 E2 | A2 A2 ^G2 | A4 A3/2 B/2 | c2 B2 A2 |
+B4 B2 | c2 B2 A2 | d2 c2 B2 | e2 A2 B2 |
+^G ^F E2 e3/2 d/2 | c2 B2 A2 | ^G2 E2 E2 | E2 A2 ^G2 |
+A4 |]
+
+X:8
+T:Haul Away the Hawser
+R:haul-away-the-hawser
+S:traditional; an open score file from the PDMX dataset (QmSnrmCUTwvRuXjg8gNcXfVp78iYtWUDr3nMZt1xwkGqES)
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+|: G2 B3/2 G/2 | B d d B | c2 e3/2 c/2 | e g g2 |
+G2 B3/2 G/2 | B d d g | e d c B | A2 G2 :|
+g2 b3/2 g/2 | a f e d | e d e f | g d B d |
+g2 b3/2 g/2 | a f e d | e d e f | g2 g3/2 a/2 |
+b g a f | g f e d | e d e f | g d B d |
+c2 e3/2 c/2 | B d g e | d B G B | A2 G2 |]
+
+X:9
+T:My Bonnie Lies over the Ocean
+R:my-bonnie
+S:traditional; an open score file from the PDMX dataset (QmYyUHe3bF6HegdynD4TAB6gCVQsKwXX2hzWEpZ5VaWpbK)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:RH
+A2 | f2 e2 d2 | e2 d2 B2 | A2 F4- |
+F2 z2 A2 | f2 e2 d2 | d2 c2 d2 | e6- |
+e2 z2 A2 | f2 e2 d2 | e2 d2 B2 | A2 F4- |
+F2 z2 A2 | B2 e2 d2 | c2 B2 c2 | d6- |
+d4 z2 | A6 | d6 | B6 |
+e4 d2 | c2 c2 c2 | c2 B2 c2 | d4 e2 |
+f6 | A6 | d6 | B6 |
+e4 d2 | c2 c2 c2 | c2 B2 c2 | d6- |
+d4 |]
+
+X:10
+T:Rio Grande
+R:rio-grande
+S:traditional; an open score file from the PDMX dataset (QmbUV2FwbkPtBbFZqTJMHuQgpPwkFuppRNrvnBoVG5gJ5u)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:RH
+A, | D D D F F F | (E D) E D3 | (A3- A2 F) |
+B A2- A2 A | B d B A G F | G A G F D E | F3/2 G/2 F (E D) E |
+D3 D2 E | F3 (E D) E | D6 | A3- A2 F |
+B A2- A2 A | (B d) B (A G) F | G A G F D E | F3/2 G/2 F (E D) E |
+D3- D2 |]
+
+X:11
+T:Sailing in the Lowlands Low
+R:lowlands-low
+S:traditional; an open score file from the PDMX dataset (QmcQ8bBzxfXW13Jj58V2ACZyYwkuCa3R1LuHS4kJPa8tND)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+G2 B G E2 D2 | G A B c d4 | e2 e e e d B d | e4 d4 |
+G2 B G E2 D2 | G A B c d4 | e d B G A2 B A | G6 z2 |]
+
+X:12
+T:Leave Her, Johnny
+R:leave-her-johnny
+S:traditional; an open score file from the PDMX dataset (QmSTPzXpG8hoWw5hWh5t1GnM2d7PCQpEB3mTrxttSCB88M)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:RH
+(D3/2 E/2) | F2 F2 F2 E3/2 D/2 | F2 F2 D4 | E2 E2 E2 (D E) |
+(F G) A4 (d c) | B2 A2 F2 D3/2 D/2 | E2 (D C) B,2 A, A, | D3 F A3 F |
+E2 D4 |]
+
+X:13
+T:The Shantyman's Alphabet
+R:shantymans-alphabet
+S:traditional; an open score file from the PDMX dataset (QmWKj2PpGtKjiPs4zxn1sTCFetM7YUuTjzmgcdeXQdmJL1)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:RH
+F F G A F F | F E F D3 | E E E/2 E/2 (E A) G | F F F F3 |
+F F G A F F | F E F D3 | E E E E A G | F F F F2 D |
+D F G A F F | F E F D2 D | E E E (E A) G | F F F F2 F |
+D F G A F F | F E F D2 D | E E E E A G | F F F F3 |]
+
+X:14
+T:Shenandoah
+R:shenandoah
+S:traditional; an open score file from the PDMX dataset (Qmb13Cjsfjcs5upR96FCPaXTsNA1GAnHa6SH7gLK27hj8v)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+D2 | G G G3 A B c | e d3 (g f) z2 | e3 d e d z2 |
+B d3 d2 z2 | e e e3 B d B | A G3 G A z2 | B3 A B3/2 e/2 z2 |
+d6 z2 | G3/2 A/2 B3 A z2 | A2 G4 |]
+
+X:15
+T:The Sloop John B
+R:sloop-john-b
+S:traditional; an open score file from the PDMX dataset (QmdGWEBhzBiFjqXm1vJAE8fu2PHNMz3PTR7a6jjz3tHhAi)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+C2 | A A2 A A2 B2 | A4 z2 C2 | A3 A2 A B2 |
+A4 z2 C2 | A4 A B2 c- | c3 (c2 B) A2 | G8 |
+z2 C C2 D E2 | F8 | z2 F F2 G A2 | B8- |
+B2 z2 B2 B2 | A2 ^G A2 F3 | z2 G G2 F E2 | F8- |
+F2 z4 |]
+
+X:16
+T:The Dead Horse
+R:dead-horse
+S:traditional; an open score file from the PDMX dataset (QmVqKngjivubrUTgs78qzUZNxhDdS5ypt2xtedh8SVpR5h)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+D2 | D2 E2 G3 A | B2 B2 A2 G A | B2 A4 G A |
+B2 A4 D2 | D2 E2 G3 A | B2 (B A) G2 c2 | (B3 G) A4 |
+G6 |]
+
+X:17
+T:The Mermaid
+R:mermaid
+S:traditional; an open score file from the PDMX dataset (QmTYC9fcKqbh8t3SBzwdwa4LBhk13ZcgJJuwih4j8tys2N)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:D
+V:RH clef=treble
+V:RH
+D2 | G2 F2 E2 | A4 A2 | F2 D2 D2 |
+D4 G B | d3 A A2 | d2 e2 f2 | (e6 |
+c3) z d e | f2 e2 d2 | e2 d2 c2 | d2 c2 B2 |
+F2 G2 A2 | G2 F2 E2 | D2 F2 A2 | d3 e f2 |
+F4 F2 | G2 F2 E2 | F2 G2 A2 | D4 |]
+
+X:18
+T:The Jolly Sailor
+R:jolly-sailor
+S:traditional; an open score file from the PDMX dataset (Qmf7SzL2ArxZaRVMDXHu9GEfFioCVKJXq2o48QVYT6HneZ)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+c A | F2 F G A F | B2 B2 d2 | c2 c2 E2 |
+F4 c A | F2 F G A F | B2 B2 (3c d e | f2 e2 d2 |
+c4 c2 | d c B c d e | f2 e2 d2 | c2 c2 E2 |
+F4 c A | F2 F G A F | B2 B2 d2 | c4 E2 |
+F4 |]
+
+X:19
+T:The Saucy Sailor
+R:saucy-sailor
+S:traditional; an open score file from the PDMX dataset (Qmb8qYacfABzUkrSQYzdXUXwh1bh2ag5itASkGy3ko2G3G)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+A G | G F D2 A B | c B G2 d d | e2 d2 B G |
+A4 d d | e2 d2 c B | d B G2 B2 | c2 E2 (F A) |
+G4 |]
+
+X:20
+T:The Pilchard Fishery
+R:pilchard-fishery
+S:traditional; an open score file from the PDMX dataset (Qmacnak3Jkq1gtnD3FvrhB6rnncScfg3bx3JJBcrHdYRfA)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+F2 | A2 A A A2 G2 | c B G F G2 F A | A2 B2 B B B/2 d c/2 |
+A G F F F2 F2 | A2 A A c2 B G | G F F F F2 F A | c2 c c d2 c F |
+G F F F F2 |]
+
+X:21
+T:The Sailor's Alphabet
+R:sailors-alphabet
+S:traditional; an open score file from the PDMX dataset (QmSRXc7Pj6EGgqT2CtiaQPuUxEpytN43X4Eetr71Tx8oAw)
+Z:public-domain
+M:6/8
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+G c c G c c | G c c (c B) G | F A A c B A | A G G G3 |
+A A A A A A | G G G G2 G | D D D G/2 G3/2 F | E C C C2 z |
+G z4 z | E G G E G G | G c c (c B) G | F A A c B A |
+A G G G2 G/2 G/2 | A A A A A A | (3GGG G G2 G | D D D G G F |
+E C C C2 z |]
+
+X:22
+T:Three Jolly Fishermen
+R:three-jolly-fishermen
+S:traditional; an open score file from the PDMX dataset (QmeHqRNSpQpskfHVFWsL6aFTbisP7vjTks4rWaxrosA4g2)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:A
+V:RH clef=treble
+V:RH
+E2 | A2 E2 A2 B2 | c3 B A2 A2 | d2 F2 F2 B2 |
+G3 F E2 E2 | A2 E2 A2 B2 | c3 B A2 A2 | B2 B2 F2 G2 |
+A6 |]
+
+X:23
+T:We Will Roll the Old Chariot Along
+R:old-chariot
+S:traditional; an open score file from the PDMX dataset (Qmc7efmbtN3gXuDaRSRcfBAdSc3Yxy9fYJt9zyK8zFJCAh)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+Z | E F G3 E G2 | E F G E G E C2 | D E F3 D F2 |
+F2 G E G F E2 | E F G3 E G2 | E F G E G E C2 | D E F2 E2 D2 |
+G2 C4 z2 | E F G G E F G2 | E F G E G E C2 | D E F F D E F2 |
+F2 G E G F E2 | E F G G E F G2 | E F G E G E C2 | D E F2 E2 D2 |
+G2 C4 z2 |]
+
+X:24
+T:The Watchet Sailor
+R:watchet-sailor
+S:traditional; an open score file from the PDMX dataset (QmayBYfwHQ9YiJbgHPNkWYx8XA35QEfW5FS6NJ3YEMMkp8)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+G2 | G2 c2 c2 | B2 c2 d2 | e2 G2 G2 |
+(G2 A2) B2 | c2 c2 c2 | G2 c2 (c d) | e2 d2 c2 |
+d4 z2 |: (B c) z4 | d2 d2 e2 | f2 !fermata!f2 (e d) |
+c c e2 g2 | (g2 e2) g2 | f2 (d e) f2 | e2 c2 e2 |
+d2 c2 B2 | c4 :|]
+
+X:25
+T:A-Rovin'
+R:a-rovin
+S:traditional; an open score file from the PDMX dataset (QmWF6REJc7VSG719cR5XyqLWYkY6hesitAwTpzTNUupRTN)
+Z:public-domain
+M:2/2
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+D2 | G2 G2 F2 D2 | G2 G2 F2 D2 | G3 A B2 c2 |
+d6 d2 | e2 e2 c2 e2 | d2 d2 B2 d2 | c2 B2 A2 G2 |
+B2 G2 E2 D2 | G3 A B2 c2 | d2 g2 e2 c2 | B4 A4 |
+G6 d2 | e3 d c2 e2 | d3 c B2 d2 | c2 B2 A2 G2 |
+B2 G2 E2 D2 | G3 A B2 c2 | d2 g2 e2 c2 | B4 A4 |
+G6 |]

@@ -721,7 +721,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.up': 'Suuremaks',
   'teacher.learnHelp.blank': 'Tagasi süsteemi seadete väärtusele',
   'teacher.field.tempoTarget': 'Sihttempo',
-  'teacher.field.soreBars': 'Valusad taktid',
+  'teacher.field.missedMost': 'Enim eksitud taktid',
   'teacher.young.line.young': 'Noor mängija',
   'teacher.young.line.lightAfter': 'Klahvituli pärast',
   'teacher.young.line.grows': 'Ootus kasvab',

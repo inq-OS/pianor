@@ -1,7 +1,7 @@
 import type { DayString } from '../../core/contracts';
 import type { KeyValueStore } from '../../core/progression';
 import { DEFAULT_TEACHER_RECORD, TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
-import { createPasswordLock, type PasswordLock } from '../admin/passwordLock';
+import { createPasswordLock, type RenewableLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
 import type { LessonSource } from '../../core/lessons/source';
 import { readStudio } from '../../core/studio/studioStore';
@@ -14,7 +14,7 @@ export const HOME_KEY_KEY = 'pianor-teacher/home-key';
  * player's `curriculum` save document, through `ProfileService` (d136). Scenes get only this.
  */
 export interface TeacherDesk {
-  readonly lock: PasswordLock;
+  readonly lock: RenewableLock;
   /** Errands from home (ft_Y_17): the game's calls to its own server. */
   readonly home: HomeClient;
   /**

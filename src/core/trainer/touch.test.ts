@@ -56,6 +56,35 @@ describe('lineTouches (ft_1_60.AC2)', () => {
     expect(lineTouches(notes, 'portato', true)[2]).toBeNull();
   });
 
+  it('ft_1_60.AC15 a note held right for the key taken for the next one stays right when that key was wrong', () => {
+    // C let go after 420 ms, a wrong key at 600, the right D found at 1300 or, after a long search, at 4000
+    for (const found of [1300, 4000]) {
+      const notes: TouchNote[] = [
+        { midi: 60, pressMs: 0, releaseMs: 420, beats: 1, wrongMs: 600 },
+        { midi: 62, pressMs: found, releaseMs: found + 420, beats: 1 },
+        { midi: 64, pressMs: found + 600, releaseMs: found + 1020, beats: 1 },
+        { midi: 65, pressMs: found + 1200, releaseMs: found + 1620, beats: 1 },
+      ];
+      expect(lineTouches(notes, 'portato', false)[0]).toMatchObject({ kind: 'judged', share: 0.7, touch: 'portato', verdict: 'right' });
+      // held too short for that key as well: judged in its own slot, as without the wrong key
+      notes[0]!.releaseMs = 100;
+      const marked = lineTouches(notes, 'portato', false)[0];
+      delete notes[0]!.wrongMs;
+      expect(marked).toEqual(lineTouches(notes, 'portato', false)[0]);
+    }
+  });
+
+  it('ft_1_60.AC15 a wrong key never takes a right hold away', () => {
+    for (let share = 0.05; share <= 1.2; share += 0.05) for (let wrong = 160; wrong < 600; wrong += 40) for (const asked of ['staccato', 'portato', 'legato'] as const) {
+      const notes = line([share, 0.7, 0.7]);
+      const before = lineTouches(notes, asked, false)[0];
+      notes[0]!.wrongMs = notes[0]!.pressMs + wrong;
+      const after = lineTouches(notes, asked, false)[0];
+      if (before?.kind === 'judged' && before.verdict === 'right') expect(after).toEqual(before);
+      else if (after?.kind === 'judged' && after.verdict !== 'right') expect(after).toEqual(before);
+    }
+  });
+
   it('a line with every key a slip after the one before is over all the same, its last note not judged', () => {
     const notes = line([0.7, 0.7, 0.7], TOUCH_RULES.slipMs - 10);
     expect(lineTouches(notes, 'portato', true)).toEqual([{ kind: 'paused' }, { kind: 'paused' }, { kind: 'paused' }]);
