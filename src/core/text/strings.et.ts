@@ -2685,7 +2685,7 @@ export const stringsEt: Record<StringKey, string> = {
   'backing.newSection': 'Uus osa {name}',
   'backing.removeSection': 'Eemalda see osa',
   'backing.chords': 'Osa {name} akordid',
-  'backing.asRead': 'Akordid, nagu mäng neid loeb',
+  'backing.asRead': 'Loo enda akordid',
   'backing.undo': 'Võta tagasi',
   'backing.blues': '12-taktiline bluus',
   'backing.swing': 'Minoorne sving, 16 takti',

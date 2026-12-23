@@ -2712,7 +2712,7 @@ export const strings = {
   'backing.newSection': 'New section {name}',
   'backing.removeSection': 'Remove this section',
   'backing.chords': 'Chords of section {name}',
-  'backing.asRead': 'Chords as the game reads them',
+  'backing.asRead': 'The song\'s own chords',
   'backing.undo': 'Undo',
   'backing.blues': '12-bar blues',
   'backing.swing': 'Swing in minor, 16 bars',

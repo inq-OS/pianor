@@ -7,7 +7,7 @@ import { fittingNotes } from '../core/backing/fittingNotes';
 import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
 import { TRADE_BARS } from '../core/backing/phrase';
 import { Trade, blankLine, canTrade, soundingAt } from '../core/backing/trade';
-import { SURE_FROM, songBacking, type SongBacking } from '../core/backing/songBacking';
+import { SURE_FROM, openSong, shapeOf, type SongBacking } from '../core/backing/songBacking';
 import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
 import type { Chart } from '../core/chart';
@@ -101,8 +101,10 @@ export class BackingScene extends PixelScene {
   private opened: BackingData = {};
   private place: BackingPlace = { own: 0 };
   track!: BackingTrack;
-  /** The song as the game reads it: its tune and how sure each chord is. */
+  /** The song's own backing: its tune, its chords, written or read, and how sure each is. */
   private read: SongBacking | null = null;
+  /** The same with nothing of the player's: what "The song's own chords" brings back. */
+  private song: SongBacking | null = null;
   private tuneOn = true;
   /** The turn of the form that is open, and the bar of its section shown. */
   turn = 0;
@@ -116,7 +118,7 @@ export class BackingScene extends PixelScene {
   private shownChord: DegreeChord | null = null;
   private held = new Set<number>();
   /** What the screen held before each change of this visit, for undo; the last one is taken back first. */
-  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number }[] = [];
+  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
@@ -157,10 +159,12 @@ export class BackingScene extends PixelScene {
     const { audio, keyboard, profiles, pieces } = contextOf(this);
     const { piece } = this.opened;
     const chart = piece ? pieces.find(piece.chartId)?.chart : undefined;
-    this.read = chart ? songBacking(chart) : null;
     const book = profiles.backings;
-    this.place = piece && this.read ? { song: piece.chartId } : { own: book.last };
-    this.track = trackAt(book, this.place) ?? this.read?.track ?? trackFrom(FIRST);
+    const song = piece && chart ? openSong(chart, trackAt(book, { song: piece.chartId })) : null;
+    this.read = song?.read ?? null;
+    this.song = song?.own ?? null;
+    this.place = piece && song ? { song: piece.chartId } : { own: book.last };
+    this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
     this.player = new BackingPlayer({ guitar: audio.band.guitar, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
     this.compose();
     void audio.band.load();
@@ -192,8 +196,7 @@ export class BackingScene extends PixelScene {
   private get tune(): BackingTune | null {
     const { read } = this;
     if (!read) return null;
-    const shape = (track: BackingTrack) => playedBars(track).map((b) => b.section + b.bar).join(' ');
-    return this.track.mode === read.track.mode && shape(this.track) === shape(read.track) ? { key: read.track, notes: read.tune } : null;
+    return this.track.mode === read.track.mode && shapeOf(this.track) === shapeOf(read.track) ? { key: read.track, notes: read.tune } : null;
   }
 
   private compose(): void {
@@ -281,7 +284,7 @@ export class BackingScene extends PixelScene {
   }
 
   private remember(): void {
-    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn }];
+    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, read: this.read }];
   }
 
   /** Takes the last change back, whatever it was: a chord, a section or a whole track taken out. */
@@ -289,6 +292,7 @@ export class BackingScene extends PixelScene {
     const before = this.past.pop();
     if (!before) return;
     this.place = before.place;
+    this.read = before.read;
     this.show(before.track, before.turn, true);
     void this.keep(before.book);
   }
@@ -389,10 +393,11 @@ export class BackingScene extends PixelScene {
     this.openOwn(book.last);
   }
 
-  /** Forgets every change to the song: its chords, sections, key and tempo as the game reads them. */
+  /** Forgets every change to the song: its own chords, sections, key and tempo are back. */
   private asRead(): void {
     this.remember();
-    this.show(this.read!.track, 0, true);
+    this.read = this.song;
+    this.show(this.song!.track, 0, true);
     void this.keep(withTrack(contextOf(this).profiles.backings, this.place, null));
   }
 
