@@ -52,9 +52,9 @@ test.describe('note-name trainer (ft_0_17)', () => {
   test('the room opens it, and the note name stays hidden until a wrong press', async ({ page }) => {
     const errors = await openTrainer(page);
     // only the band's step (the reading level, no number for a new player, ft_0_17.AC14) and letter naming have words (the player is in
-    // the room, ft_1_20.AC13); no title, hint or lives text
+    // the room, ft_1_20.AC13); what the step has paid of its XP (ft_0_10.AC15); no title, hint or lives text
     const texts = await sceneTexts(page, 'noteTrainer');
-    expect([...texts].sort()).toEqual(['B']);
+    expect([...texts].sort()).toEqual(['0/20 XP', 'B']);
     expect(await hearts(page)).toEqual({ lit: 3, total: 3 });
     // no note name is drawn while the student has not pressed a wrong key (AC1): the B on the toolbar is the letter switch
     expect(await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { wrong: unknown }).wrong)).toBeNull();

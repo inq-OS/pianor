@@ -1,5 +1,5 @@
 import chordsJson from '../../content/trainer/chords.json';
-import { CHORD_LIVES, ChordRound, chordLabel, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { CHORD_LIVES, ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
@@ -142,6 +142,7 @@ export class ChordTrainerScene extends PixelScene {
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
       this.topCentreTaken = DRILL_MARK_WIDTH;
     }
+    this.drawPot(left === null ? chordWorth(content, this.stepIndex) : null);
     this.notInShown = null;
     if (this.wrong === null && state.solved > 0) this.markLine(width / 2, WORDS_Y, [TOOL_ICONS.triad, String(state.solved)]);
     const pair = this.round.pair();
@@ -251,9 +252,10 @@ export class ChordTrainerScene extends PixelScene {
     this.evidence?.keep();
     void this.keepChords();
     this.keeper.session.nextItem();
-    // a right chord is paid by its notes and how new the chord is (a pair's quick change also), and saved at once (ft_0_10 reward signals)
+    // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
-    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, this.runPay()) : new ChordRound(content, index, seed, this.runPay());
+    const pay = this.exercisePay(() => this.chords.waited(performance.now()));
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay);
     this.chords.show(itemOfChord(content, this.round.target()), performance.now());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
     const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });

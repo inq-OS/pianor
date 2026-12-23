@@ -89,6 +89,8 @@ export interface LearnProgress {
   ear?: SlipProgress;
   /** Where the piece stands in the Mend side quest (ft_1_68 rule 6). Absent before its first round; no version bump (d069.3). */
   mend?: MendProgress;
+  /** The parts (chunks) that have paid their XP, by their first bar: each pays once (ft_0_10.AC16). Absent: none; no version bump (d069.3). */
+  paid?: number[];
   /**
    * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
    * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
@@ -176,6 +178,7 @@ export const learnProgressSchema = z.object({
   ear: slipProgressSchema.exactOptional(),
   mend: mendProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
+  paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
 });
@@ -656,6 +659,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.touch ? { touch: progress.touch } : {}),
     ...(progress.ear ? { ear: progress.ear } : {}),
     ...(progress.mend ? { mend: progress.mend } : {}),
+    // a part paid once is not paid again (ft_0_10.AC16)
+    ...(progress.paid ? { paid: progress.paid } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
     ...(progress.spots ? { spots: progress.spots } : {}),
   };

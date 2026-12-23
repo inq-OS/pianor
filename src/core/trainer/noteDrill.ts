@@ -40,6 +40,11 @@ export class NoteTally {
     this.shown = { midi, atMs, missed: false };
   }
 
+  /** How long the shown note has been waiting (ms), for its pay (ft_0_10.AC11); null with none shown. */
+  waited(atMs: number): number | null {
+    return this.shown && atMs - this.shown.atMs;
+  }
+
   miss(): void {
     const s = this.shown;
     if (!s || s.missed) return;
