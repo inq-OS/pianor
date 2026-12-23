@@ -18,6 +18,11 @@ describe('the worshipper of the seas', () => {
     expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[1]) > 60)).toEqual([]);
   });
 
+  it('holds the pan with both hands, no speck of sky between them and the bowl', () => {
+    const has = (x: number, y: number): boolean => laid.has(`${x},${y}`);
+    for (let y = 26; y < 52; y++) for (let x = 250; x < 360; x++) expect(has(x, y) || !(has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1)), `sky at ${x},${y}`).toBe(true);
+  });
+
   it('shows no gap in the boulder', () => {
     for (let y = 270; y < 305; y++) for (let x = 250; x < 370; x++) expect(laid.has(`${x},${y}`)).toBe(true);
   });

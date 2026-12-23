@@ -103,25 +103,75 @@ function pan(b: Block): void {
 }
 
 /**
- * A hand that carries the pan: long and slim, about as long as her face from brow to chin, the fingers lying close together up the
- * bowl's side, the thumb a little apart. Places are counted outward from the pan's middle.
+ * Her hands, cut pixel by pixel, for a hand this small shows every wrong one. The pan rests in her palms: the wrists are bent back, the
+ * fingers run outward and up along its side, and both thumbs lie behind, out of sight, as they do when anyone carries a bowl overhead.
+ * We look at the back of the near hand and at the edge of the far one. `f` is the lightest tone, `a` the darkest, `#` a line.
  */
-function hand(b: Block, way: 1 | -1, arm: number): void {
-  const p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, r];
-  if (way < 0) {
-    limb(b, [p(27, 49, 2.4), p(23.4, 44.6, 2.1), p(21.4, 39, 1.4)], 0.04);
-    for (const [k, line] of [[p(33.8, 43, 2), p(35.4, 37, 1.9), p(36.2, 32.4, 1.3)], [p(31.6, 42, 2.1), p(32.6, 34, 1.9), p(32.6, 28.6, 1.4)], [p(29, 42, 2), p(29.4, 33, 1.9), p(29.2, 26.4, 1.4)], [p(26.6, 42, 2.1), p(26.2, 34.4, 1.9), p(25.8, 28.8, 1.4)]].entries()) limb(b, line, k % 2 ? 0.12 : 0.02);
-    limb(b, [p(30.2, 56, 3.9), p(30, 51, 4.1), p(30.2, 46.6, 5.2), p(30.2, 44.4, 5.6)], 0.06, arm);
-    return;
-  }
-  // the far one: its heel under the bowl, only the thumb comes round to the front
-  limb(b, [p(33, 57, 3.6), p(33.6, 52.6, 3.7), p(35.6, 48.8, 3.8)], -0.1, arm);
-  limb(b, [p(34, 49.4, 2.2), p(31.6, 44, 1.9), p(30.8, 38.4, 1.4)], -0.02);
-}
-/** The far hand's fingers: they pass behind the bowl and close along its side. */
-function behind(b: Block): void {
-  limb(b, [[PAN.x + 35, 47, 3.2], [PAN.x + 38.4, 43.6, 3], [PAN.x + 41, 40, 2.8]], -0.2);
-  limb(b, [[PAN.x + 36, 49, 2.6], [PAN.x + 40.8, 43.6, 2.6], [PAN.x + 44.6, 37.6, 2.4], [PAN.x + 47.4, 31.4, 1.8]], -0.02);
+const NEAR_HAND = [
+  '.....fe',
+  '....ffe',
+  '.f..fed...f',
+  '.ff#fed..ffe',
+  '.fe#fed..fed',
+  '.fed.fed.fed...f',
+  '.fed.fed.fed..ffe',
+  '..fed.fed.fed.eed',
+  '..fed.fed.fed.eed',
+  '...fed#fed#fe#eed',
+  '....fed#fe#fe#eed',
+  '....fed#eed#ee#eed',
+  '.....eed#ee#eed#eed',
+  '......eedeeedee#eedb',
+  '.......eededdddceedbb',
+  '.........eedddddcccbb',
+  '.........eeedddddcccbb',
+  '..........eedddddcccbbb',
+  '...........eedddddcccbb',
+  '............eeddddcccbbb',
+  '.............edddddcccbb',
+  '..............edddddcccbb',
+  '...............eddddcccbb',
+  '...............edddddcccb',
+  '................edddddccc',
+  '................edddddccc',
+  '.................edddddcc',
+  '.................eeddddcc',
+  '................eeedddddc',
+  '................eeeeddddd',
+] as const;
+const FAR_HAND = [
+  '............................ddb',
+  '............................dbb',
+  '...........................ddbb',
+  '..........................cddb',
+  '.......................ccccdbb',
+  '......................cccdddbb',
+  '.....................ccccddbb',
+  '....................ccccdd#bb',
+  '...................ccccd####',
+  '.................ceeecd##eed',
+  '...............ceeeddd##eedb',
+  '..............eeeedd##eeedb',
+  '............eeeeedd##eeedb',
+  '..........eeeeedd##eeeedbb',
+  '.........eeeeedddeeeeddbb',
+  '.......eeeeeeddeeeeddbbb',
+  '....eeeeeeeeddeeedddbb',
+  '....eeeeeedddeedddbbb',
+  '...eeeeeedddceddbbb',
+  '...eeeeedddcccbbb',
+  '..eeeeddddcccb',
+  '.eeeedddccccb',
+  '.eeedddcccc',
+  '.eedddcccb',
+  '..dddcccb',
+  '.ddccccb',
+  '.dcccbbb',
+  'dcccbbbb',
+] as const;
+const CARVED: Readonly<Record<string, number>> = { f: 0.95, e: 0.84, d: 0.7, c: 0.54, b: 0.38, a: 0.25, '#': 0.12 };
+function hand(b: Block, rows: readonly string[], x0: number, y0: number, part: number): void {
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { const tone = CARVED[ch]; if (tone) set(b, x0 + x, y0 + y, part, tone); }));
 }
 
 /** A plait: fat strands laid over one another left and right, each a leaf of stone with two grooves. */
@@ -299,16 +349,16 @@ const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 
 function carve(): { b: Block; stone: number } {
   const b: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: 0 };
-  behind(b);
+  // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
+  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [PAN.x + out, y, r]), lift);
+  // the far arm and hand first: the pan's bowl stands before them
+  hand(b, FAR_HAND, 325, 31, arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.6], [36.4, 90, 7], [33, 77, 5.8], [27.8, 67, 4.8], [24, 58, 4.1]], -0.16));
   pan(b);
   // the plait that broke: it ends over the boulder's side
   plait(b, [[288, 103, 5.8], [280, 117, 6.2], [275, 133, 6.2], [274.5, 148, 6], [276.5, 161, 5.6], [277.5, 173, 5]], 9, -0.02);
   robe(b);
-  // the arms: from the shoulder out to the elbow and up to the pan; the robe's edge lies over them
-  const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [PAN.x + out, y, r]), lift);
-  const left = arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-36.6, 101.5, 8.8], [-36.8, 89.5, 8.2], [-34.2, 76, 6.9], [-31.6, 64, 5], [-30.2, 55, 3.9]], 0.06), right = arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.7], [36.2, 89.5, 7.2], [34.8, 76, 6.1], [33.4, 65, 4.6], [33, 56, 3.6]], -0.16);
+  hand(b, NEAR_HAND, 261, 31, arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 102, 8.8], [-38, 90, 8.1], [-34, 77, 6.8], [-28, 67, 5.4], [-22.8, 59, 4.8]], 0.06));
   cut(b, [[262, 103], [267, 107], [273, 106]], 0.36); cut(b, [[338, 106], [343, 108], [348, 106]], 0.22);
-  hand(b, -1, left); hand(b, 1, right);
   bodice(b, limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34));
   rope(b);
   plait(b, [[316, 103, 5], [324, 114, 5.7], [328, 130, 6.2], [327, 146, 6.1], [329, 162, 5.8], [333, 178, 4.9], [336, 188, 3.4]], 13, -0.06);
