@@ -7,7 +7,7 @@ import { layoutStaff, type StaffLayout } from '../core/layout/staff';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import type { SettingsData } from './SettingsScene';
-import { CANCELLED, closeOverlay, freshData, settleOverlay } from './scenes';
+import { CANCELLED, closeOverlay, settleOverlay, startScene } from './scenes';
 import { LANE_ICONS, type LaneIconId } from './ui/pixel/laneArt';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -145,7 +145,7 @@ export class BeatLanesScene extends PixelScene {
   protected override back(): void {
     this.game.canvas.style.cursor = '';
     if (this.overlay) closeOverlay(this, 'beat-lanes', 'closed');
-    else this.scene.start('settings', freshData(this.returnTo));
+    else startScene(this, 'settings', this.returnTo);
   }
 
   override update(): void {

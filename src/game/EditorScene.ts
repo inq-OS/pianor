@@ -84,7 +84,7 @@ import { sendParts } from './editor/bookImport';
 import { bookSong, type BookPart } from '../core/import/book';
 import { sourceOf } from '../core/import/studio';
 import { ownIdFor } from '../core/editor/pieceFile';
-import { CANCELLED, openOverlay, startScene } from './scenes';
+import { CANCELLED, openOverlay, restartScene, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
 import type { SongValues } from '../core/song/schema';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -536,7 +536,6 @@ export class EditorScene extends PixelScene {
     const context = contextOf(this);
     this.entryState = startEntry(this.history.present);
     this.player = new ChartPlayer(context.audio.piano, context.audio.clock);
-    this.input.mouse?.disableContextMenu();
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       this.followPointer(p);
       this.hover(p);
@@ -3491,7 +3490,7 @@ export class EditorScene extends PixelScene {
       const part = parts[0]!;
       const bars = 'piece' in part ? barsToFill(part.problems) : [];
       EditorScene.photoNote = bars.length === 0 ? t('editor.photo.done') : t('editor.photo.fill', { bars: bars.join(', ') });
-      return () => this.scene.restart({ id: only });
+      return () => restartScene(this, { id: only });
     }
     const made = await ownSongs.createFrom(title, (id) => bookSong(id, title, parts, ids, (n) => t('editor.book.movement', { n })));
     if (!made.saved) {
@@ -3512,7 +3511,7 @@ export class EditorScene extends PixelScene {
     const bars = barsToFill(reply.problems);
     const note = bars.length === 0 ? t('editor.photo.done') : t('editor.photo.fill', { bars: bars.join(', ') });
     EditorScene.photoNote = reply.stavesUneven ? `${note} ${t('editor.photo.uneven')}` : note;
-    this.scene.restart({ id: saved.id });
+    restartScene(this, { id: saved.id });
   }
 
   // ------------------------------------------------------------------------------------------------------- drawing
