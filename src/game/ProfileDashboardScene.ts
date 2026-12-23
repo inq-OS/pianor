@@ -538,11 +538,6 @@ export class ProfileDashboardScene extends PixelScene {
     this.road = null;
     this.held = undefined;
     this.suggested = null;
-    void readHand(contextOf(this)).then(({ held, next }) => {
-      this.held = held;
-      this.suggested = next;
-      if (this.sys.isActive()) this.redraw();
-    });
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -573,6 +568,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.clockTick = null;
     this.moment = roomVisit(context.profiles.profile.id, this.day);
     void this.readWorld(this.worldVisit);
+    void this.readMap(this.worldVisit);
     // errands from home: read now and every few seconds while the room is open (ft_Y_17)
     const errandVisit = this.worldVisit;
     void this.readErrands(errandVisit);
@@ -1008,7 +1004,8 @@ export class ProfileDashboardScene extends PixelScene {
     if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && this.sys.isActive()) this.redraw();
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
-    if (this.talk && this.sys.isActive()) this.redraw();
+    // or the card was opened meanwhile: its axes with cards due open Kiur's asking (ft_1_47 rule 4)
+    if ((this.talk || (this.cardOpen && this.dueNow.length > 0)) && this.sys.isActive()) this.redraw();
   }
 
   /**
@@ -1024,6 +1021,15 @@ export class ProfileDashboardScene extends PixelScene {
     if (open === this.windowOpen) return;
     this.windowOpen = open;
     if (!this.tug) this.redraw();
+  }
+
+  /** What lies on the room's map (ft_1_62 rule 1, core_26); a visit that has ended draws nothing in the next one. */
+  private async readMap(visit: number): Promise<void> {
+    const { held, next } = await readHand(contextOf(this));
+    if (visit !== this.worldVisit) return;
+    this.held = held;
+    this.suggested = next;
+    if (this.sys.isActive()) this.redraw();
   }
 
   /**

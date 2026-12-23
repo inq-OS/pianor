@@ -39,7 +39,8 @@ function planPiece(roads: readonly PlayerRoad[]): string | undefined {
 export async function readHand(context: Context, now: Date = new Date()): Promise<Hand> {
   const { profiles, pieces } = context;
   const player = profiles.profile.id;
-  const chosen = pieces.find(profiles.chosenInHand ?? '')?.chart;
+  // the first look builds the whole list, so with nothing chosen it waits until the room is drawn
+  const chosen = profiles.chosenInHand === undefined ? undefined : pieces.find(profiles.chosenInHand)?.chart;
   if (chosen && !idle(context, chosen, now)) return { held: { chart: chosen, from: 'chosen' }, next: null };
   const roads = await loadRoad(context).then((r) => (r.unread ? null : r.roads)).catch(() => null);
   const suggest = (beside: Chart | null) => (roads === null || nextRoad(roads) !== null || profiles.profile.id !== player ? null : readSuggestion(context, beside, now));

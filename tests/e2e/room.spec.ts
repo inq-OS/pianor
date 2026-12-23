@@ -359,8 +359,9 @@ test.describe('the player room', () => {
     // with no strip (nothing pinned, ft_1_20.AC22) the tall picture fills the screen's main rows (d111)
     expect(picture.y).toBe(Math.floor((height - picture.h) / 2));
     // piano, door, stand, the shield, which opens the player's card (ft_1_20.AC13), Kiur the trainer (ft_1_21.AC14) and
-    // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62); the window is no button since d117
-    expect(buttons).toHaveLength(7);
+    // the telephone on the round table (ft_1_34), and the piece in hand at the room's foot (ft_1_62) with its lit gate over it, as a new player has one suggested
+    // (core_26); the window is no button since d117
+    expect(buttons).toHaveLength(8);
     for (const b of buttons) {
       expect(b.x).toBeGreaterThanOrEqual(picture.x);
       expect(b.y).toBeGreaterThanOrEqual(picture.y);
@@ -466,7 +467,7 @@ test.describe('the player room', () => {
   test('ft_1_08.AC11 the stand opens a panel over the room, not darkened, with one picture per trainer whose names are not written; the keyboard reaches only them', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Exercises'));
-    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'Lessons'] });
+    await expect.poll(() => standState(page)).toEqual({ open: true, pictures: ['stand:notes', 'stand:ear', 'stand:shapes', 'stand:chords', 'stand:touch', 'stand:colours', 'stand:sight', 'stand:transpose', 'stand:ending', 'stand:modes', 'stand:steady', 'stand:lessons'], darkened: false, reach: ['Note names', 'Ear training', 'Scales and chords', 'Chord from its name', 'Touch: portato, staccato, legato', 'Colors in a row', 'First sight', 'Transpose: move the tune', 'Endings: bring the tune home', 'Major and minor: change the tune', 'A steady beat: play the tune evenly', 'Lessons'] });
     // still the room, with no text under the pictures
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((x) => x.scene.key))).toContain('profile');
     const texts = await sceneTexts(page, 'profile');

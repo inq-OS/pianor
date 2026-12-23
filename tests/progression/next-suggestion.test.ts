@@ -31,7 +31,7 @@ async function game(store = new MemoryStore()) {
     const { held, next } = await readHand(context, now);
     return { held: held?.chart.id, from: held?.from, next: next?.id };
   };
-  return { store, profiles, hand };
+  return { store, profiles, context, hand };
 }
 const teacherGives = (profiles: ProfileService, pieces: { piece: string; deadline: string }[]) =>
   profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: pieces.map((p) => ({ ...p, priority: 5 })) });
@@ -67,6 +67,31 @@ describe('the piece suggested to play next', () => {
     const { profiles, hand } = await game();
     profiles.curriculumOf = () => Promise.resolve(null);
     expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+  });
+
+  it('core_26.AC1 the room opens without waiting for it: the pieces are looked through after, and not for a player who has left', async () => {
+    const { context } = await game();
+    let looks = 0;
+    const { list, find } = context.pieces;
+    Object.assign(context.pieces, { list: () => (looks++, list()), find: (id: string) => (looks++, find(id)) });
+    const reading = readHand(context, NOW);
+    expect(looks).toBe(0);
+    expect((await reading).held?.chart.id).toBe('easy');
+    expect(looks).toBeGreaterThan(0);
+    // the player changes before they are looked through
+    const { profiles: others, context: its } = await game();
+    const first = others.profile.id;
+    await others.createPlayer('OTHER');
+    const other = others.profiles.find((p) => p.name === 'OTHER')!.id;
+    await others.switchTo(first);
+    let goOn = () => {};
+    const read = others.curriculumOf.bind(others);
+    others.curriculumOf = async (id) => { await new Promise<void>((resolve) => { goOn = resolve; }); return read(id); };
+    const again = readHand(its, NOW);
+    await others.switchTo(other);
+    goOn();
+    expect(await again).toEqual({ held: null, next: null });
+    expect(others.suggestions).toEqual([]);
   });
 
   it('core_26.AC4 a piece just picked or being worked on stands alone; one left for days has the next piece beside it', async () => {
