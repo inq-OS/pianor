@@ -2,13 +2,13 @@ import type { ActorState } from '../../../../core/scene/actor';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
-import { BODY_A, BODY_CHILD, castFigure, type Body, type Look } from './figureModel';
+import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
 import { castFacing, facingWalk, type Facing } from './figureFacing';
 import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 
 /** MI2's own grid: the figure is sampled on blocks of 2 x 2 fine pixels (d144). */
-export const FIGURE_GRID = 2;
+export const FIGURE_GRID = LIFE_GRID;
 
 /** One frame of a person on the fine grid: RGBA, transparent around it, the feet at `anchor`. */
 export interface FigureFrame {
