@@ -97,6 +97,12 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
     return { counted: this.missed.size === 0, asked: this.round.slip };
   }
 
+  /** One thing to find: its bar. */
+  protected answers(): { of: number; right: number; wrong: number } {
+    const wrong = this.missed.size, of = this.phase !== 'find' || wrong > 0 ? 1 : 0;
+    return { of, right: wrong === 0 ? of : 0, wrong };
+  }
+
   protected afterRound(progress: RowProgress<SlipStep>, counted: boolean, asked: string): RowProgress<SlipStep> {
     return afterSlipRound(progress, this.round.step, counted, asked);
   }

@@ -108,6 +108,10 @@ export class EndingScene extends TuneRoundsScene<EndingStepId, EndingStep, Chose
     return this.round.missing.slice(this.placed.length).map((i) => this.place[i]!);
   }
 
+  protected override placeInRound(note: number): number {
+    return this.placed.length + this.missing.indexOf(note);
+  }
+
   protected get lastPlace(): number {
     return this.place[this.round.missing.at(-1)!]!;
   }

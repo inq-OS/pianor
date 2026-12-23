@@ -117,7 +117,18 @@ export class TouchSession extends LapSession<TouchLap> {
     const wasWon = touchQuestWon(this.progress);
     const next = afterTouchRun(this.progress, run, { chunks: touchChunks(this.piece), weak: [...out, ...this.wrongBars()] });
     this.wonNow = !wasWon && touchQuestWon(next);
+    this.logRun(run);
     return this.save(next);
+  }
+
+  /** The run kept for real play to be held against the quest's numbers (core_24 rule 6). */
+  private logRun(run: TouchRun): void {
+    const judged = this.events.flatMap((e) => (e.type === 'NoteJudged' ? [e] : []));
+    const { firstBar, lastBar } = this.tempoRun;
+    void this.profile.logRound?.({
+      kind: 'touch', step: this.progress.asked ?? 'written', piece: this.piece.id, asked: `${firstBar}-${lastBar}`, of: run.asked, right: run.right,
+      wrong: judged.filter((e) => e.verdict !== 'correct').length, counted: run.counts, ms: Math.max(0, Math.round((judged.at(-1)?.timeMs ?? 0) - (judged[0]?.timeMs ?? 0))),
+    });
   }
 
   private save(progress: TouchProgress): Promise<boolean> {
