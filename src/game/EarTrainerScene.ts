@@ -1,8 +1,8 @@
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
-  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earLevelOf, earRowFor, earStepOf, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
-  rowQuestions, startQuestion, starsNeeded, EAR_STAR_POINTS, type EarQuestion, type EarRow,
+  EAR_ANSWER_MIN_MS, EAR_NEXT_PAUSE_MS, EAR_ROUND_STARS, chooseEarStep, earKeyAction, earAnswer, earRowFor, earStepOf, earStepReached, earWorth, isRepeatDue, pickQuestion, pointsForMisses, pressEar, roundStars,
+  rowQuestions, startQuestion, type EarQuestion, type EarRow,
 } from '../core/trainer/earTrainer';
 import { loadEarLevels } from '../core/trainer/earLevels';
 import {
@@ -36,9 +36,11 @@ import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
 
 const MARGIN = 8;
-/** The ear level line at the top of the main area: the ear, "Ear level N" and a bar of the points towards the next level.
+/** The line of the step reached at the top of the main area: the steps' symbol, its number and a bar of the points towards the next one.
  * Low enough that an accent over a capital (the Estonian Õ) stays on the light card, under its torn top edge. */
 const LEVEL_Y = 8;
+/** The steps' symbol of the strip, in ink. */
+const STAIRS = recolor(TOOL_ICONS.steps, { [C.white]: C.featherStreak });
 const LEVEL_BAR_WIDTH = 48;
 const LEVEL_BAR_HEIGHT = 5;
 /** The round's stars, twice the sprite size, centred above the staff. */
@@ -51,7 +53,7 @@ const SLOT_ROWS = ['.kkkkkk.', 'kffffffk', 'kffffffk', 'kffffffk', 'kffffffk', '
 const SLOT_EMPTY = fromAscii(SLOT_ROWS.map((r) => r.replace(/f/g, '.')), { k: C.ink });
 const SLOT_FOUND = fromAscii(SLOT_ROWS.map((r, y) => (y === 1 ? r.replace('ff', 'hh') : r)), { k: C.ink, f: C.gold, h: C.goldLight });
 /**
- * A new ear level (AC5's one bigger moment): "Ear level N" between two gold stars on the top card, beside the
+ * A new step reached (AC5's one bigger moment): its symbol and number between two gold stars on the top card, beside the
  * round's stars and clear of the staff, for this long, ms (the next question takes it away sooner). AX-3 provisional: two seconds, long enough to read, short enough to leave the answer to be read.
  */
 const LEVEL_UP_MS = 2000;
@@ -114,7 +116,7 @@ export class EarTrainerScene extends PixelScene {
   /** The question's notes still to start or stop, and the ones sounding now: a new sounding stops them first. */
   private soundTimers: Phaser.Time.TimerEvent[] = [];
   private sounding = new Set<number>();
-  /** The finished question raised the ear level: the level line is gold until the next question (AC5's one bigger moment). */
+  /** The finished question reached a new step: its number is gold until the next question (AC5's one bigger moment). */
   private levelUp = false;
   /** The rank and the skills the last question found raised, as marks (ft_1_79). */
   private rose: readonly MarkPart[] = [];
@@ -122,8 +124,8 @@ export class EarTrainerScene extends PixelScene {
   private levelUpUntil = 0;
   private levelUpCard: Phaser.GameObjects.Container | null = null;
   /**
-   * The step the student chose (a row of the table, from 1), or null to follow the ear level (ft_1_10.AC13). Kept for the visit
-   * only: each visit starts on the row the level earned (AX-1).
+   * The step the student chose (a row of the table, from 1), or null to follow the points (ft_1_10.AC13). Kept for the visit
+   * only: each visit starts on the step reached (AX-1).
    */
   private chosenStep: number | null = null;
   /** The last press was the right letter in the wrong octave: the one fact said in words (AC3); cleared by the next press. */
@@ -182,6 +184,10 @@ export class EarTrainerScene extends PixelScene {
     this.pay = this.exercisePay(() => this.asked.waited(keyClock()));
     this.book = null;
     this.drill = null;
+    // each visit starts on the step reached (ft_1_10.AC13)
+    this.chosenStep = null;
+    this.session = null;
+    this.good = 0;
     void this.readBook();
     this.events.once('shutdown', () => {
       contextOf(this).awaited?.(null);
@@ -247,11 +253,12 @@ export class EarTrainerScene extends PixelScene {
     return contextOf(this).profiles.earTrainerSettings.repeat;
   }
 
+  /** The step the student's points have reached. */
   private get level(): number {
-    return earLevelOf(this.points).level;
+    return earStepReached(this.points, table.length).step;
   }
 
-  /** The row the questions come from: the chosen one, or the one the level earned (ft_1_10.AC13). */
+  /** The row the questions come from: the chosen one, or the one reached (ft_1_10.AC13). */
   private get step(): number {
     return earStepOf(this.level, this.chosenStep, table.length);
   }
@@ -326,7 +333,7 @@ export class EarTrainerScene extends PixelScene {
     });
   }
 
-  /** Every row of the table, up or down: levels never lock one (ft_1_10.AC13). The row in use is lit; the one the ear level earned has a pip. */
+  /** Every row of the table, up or down: levels never lock one (ft_1_10.AC13). The row in use is lit; the one reached has a pip. */
   private stepItems(): MenuItem[] {
     const earned = earStepOf(this.level, null, table.length);
     return table.map((row, i) => ({
@@ -348,7 +355,7 @@ export class EarTrainerScene extends PixelScene {
     }
   }
 
-  /** A new step starts a new question from its row; the earned row follows the level again. */
+  /** A new step starts a new question from its row; the one reached follows the points again. */
   private chooseStep(step: number): void {
     this.session = null;
     this.chosenStep = chooseEarStep(step, this.level, table.length);
@@ -368,19 +375,16 @@ export class EarTrainerScene extends PixelScene {
     this.tellAwaited();
     const { width } = this.px;
     const rows = this.mainRows;
-    const { stars, starPoints } = earLevelOf(this.points);
+    const { toNext } = earStepReached(this.points, table.length);
     this.sky();
     // the level and the round's stars on a card on the desk, written in ink; the staff lies under it
     this.parchmentCard({ x: 3, y: 2, w: width - 8, h: STAFF_TOP - 4 }, 3);
     this.inkWriting = true;
 
-    // the ear level: the ear, "Ear level N" and the points towards the next level as a bar (AC1, AC5)
-    const earIcon = recolor(ICONS.ear, { [C.white]: C.featherStreak });
-    const ear = this.iconImage(this.titleX(MARGIN), LEVEL_Y - 2, earIcon);
-    // the ear and the number: the ear says what level it is (d312)
-    const level = this.label(ear.x + earIcon.width + 4, LEVEL_Y, String(this.level), this.levelUp ? C.gold : C.white);
-    const fraction = (stars * EAR_STAR_POINTS + starPoints) / (starsNeeded(this.level) * EAR_STAR_POINTS);
-    this.root.add(new PixelBar(this, level.x + level.width + 6, LEVEL_Y + 1, LEVEL_BAR_WIDTH, LEVEL_BAR_HEIGHT, fraction, 'ink'));
+    // the step reached and a bar toward the next one (AC1, AC5), by the steps' own symbol: the ear's is the Ear skill's (ft_1_79)
+    const stairs = this.iconImage(this.titleX(MARGIN), LEVEL_Y, STAIRS);
+    const level = this.label(stairs.x + STAIRS.width + 4, LEVEL_Y, String(this.level), this.levelUp ? C.gold : C.white);
+    this.root.add(new PixelBar(this, level.x + level.width + 6, LEVEL_Y + 1, LEVEL_BAR_WIDTH, LEVEL_BAR_HEIGHT, toNext, 'ink'));
 
     // the round's stars in the middle above the staff: 5 at the start, one dimmed per miss (AC3, AC10)
     this.shownStars = { lit: roundStars(this.question.misses), total: EAR_ROUND_STARS };
@@ -426,7 +430,7 @@ export class EarTrainerScene extends PixelScene {
   }
 
   /**
-   * The new level's moment (AC5's one bigger moment, not by colour alone): "Ear level N" between two gold stars, written on
+   * The next step's moment (AC5's one bigger moment, not by colour alone): the stairs and its number between two gold stars, on
    * the top card to the right of the round's stars, so the answer on the staff stays in view, for LEVEL_UP_MS.
    */
   private drawLevelUp(starsRight: number): void {
@@ -435,14 +439,15 @@ export class EarTrainerScene extends PixelScene {
     const text = this.label(0, 0, String(this.level), C.white);
     this.inkWriting = false;
     const gap = 5;
-    const w = STAR_FULL.width * 2 + text.displayWidth + gap * 2;
+    const w = STAR_FULL.width * 2 + STAIRS.width + 4 + text.displayWidth + gap * 2;
     // centred in the room between the round's stars and the card's right end, level with the stars' middle
     const x = Math.max(starsRight + gap, Math.round((starsRight + width - 8 - w) / 2));
     const middle = STARS_Y + Math.round((STAR_FULL.height * STARS_ZOOM) / 2);
-    text.setPosition(x + STAR_FULL.width + gap, middle - Math.round(text.displayHeight / 2));
+    const stairs = new PixelImage(this, x + STAR_FULL.width + gap, middle - Math.ceil(STAIRS.height / 2), STAIRS);
+    text.setPosition(stairs.x + STAIRS.width + 4, middle - Math.round(text.displayHeight / 2));
     const stars = [x, x + w - STAR_FULL.width].map((sx) => new PixelImage(this, sx, middle - Math.ceil(STAR_FULL.height / 2), STAR_FULL));
     this.levelUpCard = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(LEVEL_UP_DEPTH);
-    this.levelUpCard.add([text, ...stars]);
+    this.levelUpCard.add([text, stairs, ...stars]);
   }
 
   /**

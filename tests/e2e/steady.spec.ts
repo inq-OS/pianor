@@ -103,6 +103,34 @@ test.describe('A steady beat (ft_1_77)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_0_10.AC18 a cleared step that still holds XP comes back for one round on a later day, and the row of the step now waits', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    await waitForScene(page, 'menu');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { active: object; saveSteady(p: unknown): Promise<unknown>; keepAnswers(a: unknown[], drill: boolean, now: Date): Promise<unknown> } };
+      const day = new Date(Date.now() - 86_400_000);
+      profiles.active = { ...profiles.active, trainerItems: Object.fromEntries(['beats', 'halves'].map((step) => [`steady:${step}`, { n: 3, day: day.toISOString().slice(0, 10), today: 3, paid: 8 }])) };
+      await profiles.keepAnswers([{ item: 'steady:beats', firstTry: false }], false, day);
+      await profiles.saveSteady({ cleared: ['beats', 'halves'], row: 1, rowOf: 'waits', rounds: 5 });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('steady');
+    });
+    await waitForScene(page, SCENE);
+    const { step, notes } = await snap(page);
+    expect(step).toBe('beats');
+    await playAtPace(page, notes, 500);
+    await expect.poll(() => snap(page).then((s) => s.ended?.row)).toBe(1);
+    expect(await sceneTexts(page, SCENE)).toContain('12/20 XP');
+    await page.screenshot({ path: 'test-results/step-again.png' });
+    expect(await kept(page)).toMatchObject({ cleared: ['beats', 'halves'], row: 1, rowOf: 'waits', rounds: 6 });
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await expect.poll(() => snap(page).then((s) => s.playing), { timeout: 40_000 }).toBeNull();
+    await playWithVirtualPiano(page, [60]);
+    // 'halves' is due as well, and waits for another visit
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.step])).toEqual(['play', 'waits']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear the fifth step with a third counted round', async ({ page }) => {
     const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'hands', rounds: 14 });
     const { step, notes } = await snap(page);

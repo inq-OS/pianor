@@ -89,6 +89,7 @@ export class KiurTunesScene extends PixelScene {
   }
 
   override create(): void {
+    this.riseFrom();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     for (const key of ['ENTER', 'SPACE']) this.input.keyboard?.on(`keydown-${key}`, () => { if (this.found) this.leave(); });
     watchKeyBash(this, contextOf(this).keyboard, () => this.toRoom());
@@ -207,8 +208,8 @@ export class KiurTunesScene extends PixelScene {
     this.session = null;
     contextOf(this).awaited?.(null);
     const round = this.keep();
-    // nothing found is nothing to show: a beginner is back in the room
-    if (Object.keys(round.levels).length === 0) return this.toRoom();
+    // nothing found or raised is nothing to show: a beginner is back in the room
+    if (Object.keys(round.levels).length === 0 && this.roseOnVisit().length === 0) return this.toRoom();
     this.found = round;
     this.redraw();
   }
@@ -246,6 +247,8 @@ export class KiurTunesScene extends PixelScene {
   /** Each ladder that rose: its symbol or its branch's note, the level, and a dot for each level read, the found ones half gold; not how many are left (AX-2.1). */
   private drawFound(round: PlacedRound): void {
     const rows = contextOf(this).profiles.conceptRows.filter((row) => round.levels[row.id] !== undefined);
+    // tunes that raised only a skill or the rank (ft_1_79)
+    if (rows.length === 0) return void this.markLine(this.px.width / 2, this.mainRows / 2, this.roseOnVisit(), C.gold);
     const symbols = rows.map((row) => symbolBitmap(row.kind, true, 'card'));
     const symbolRoom = Math.max(...symbols.map((b) => b.width)) + 4;
     const dots = rows.map((row) => ladderDots(row.reached, row.reached, FOUND.dot, FOUND.gap, row.earned));
@@ -256,6 +259,8 @@ export class KiurTunesScene extends PixelScene {
     this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setName('foundPanel'));
     this.fineImage((x + pad) * ART_DETAIL, (y + pad - 2) * ART_DETAIL, KIUR_PERCHED);
     this.fineImage((x + pad + Math.ceil(KIUR_SIZE.w / ART_DETAIL) + 2) * ART_DETAIL, (y + pad + 4) * ART_DETAIL, tunePile(round.tunes));
+    // the skills and the rank the tunes raised, beside the panel (ft_1_79)
+    this.markLine((x + w + this.px.width) / 2, y + pad + 4, this.roseOnVisit(), C.gold);
     rows.forEach((row, i) => {
       const at = y + pad + FOUND.head + i * FOUND.row;
       const symbol = symbols[i]!;

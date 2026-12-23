@@ -105,6 +105,11 @@ describe('the suggestion over the days (core_26)', () => {
     expect(suggestToday(input({ offered: LIBRARY.slice(0, 1), log, today: shiftDay(DAY, 3) }))?.shown.piece).toBe('first');
   });
 
+  it('core_26.AC3 one shown again after its rest gets its three days anew', () => {
+    const log = [0, 1, 2, 17].map((i): Suggested => ({ day: shiftDay(DAY, i), piece: 'first', step: 8 }));
+    expect([...resting(log, shiftDay(DAY, 18))]).toEqual([]);
+  });
+
   it('core_26.AC4 the last suggestion is only looked at until it is taken; any other piece is not', () => {
     const { log } = suggestToday(input())!;
     expect([onlySuggested(log, 'first', DAY), onlySuggested(log, 'right', DAY), onlySuggested(withTaken(log, 'first', DAY), 'first', DAY), onlySuggested([], 'first', DAY)]).toEqual([true, false, false, false]);

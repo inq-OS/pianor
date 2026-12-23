@@ -25,14 +25,14 @@ export const MAX_SUGGESTED = 400;
 
 /**
  * The pieces resting on `today`: shown on `restAfter` days in a row and not taken, until `restDays` days after the last of
- * them. Another piece's day between ends the row.
+ * them. Another piece's day between ends the row, and so does a rest.
  */
 export function resting(log: readonly Suggested[], today: DayString, rules: SuggestRules = SUGGEST_RULES): Set<string> {
   const out = new Set<string>();
   let row = 0;
   log.forEach((s, i) => {
     const before = log[i - 1];
-    row = s.taken ? 0 : before?.piece === s.piece && !before.taken ? row + 1 : 1;
+    row = s.taken ? 0 : before?.piece === s.piece && !before.taken && s.day <= shiftDay(before.day, rules.restDays) ? row + 1 : 1;
     if (row >= rules.restAfter && s.day < today && today <= shiftDay(s.day, rules.restDays)) out.add(s.piece);
   });
   return out;

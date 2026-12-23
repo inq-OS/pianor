@@ -16,11 +16,11 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
+import { exercisePot, ExerciseSitting, stepToAskAgain, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
 import type { Skill } from '../../core/progression/skillLevels';
 import type { PlayMeasure } from '../../core/progression/playXp';
-import type { TrainerSessionRecord } from '../../core/trainer/session';
+import { sessionStart, type TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } from '../../core/trainer/practiceRecord';
 import type { ItemAnswer } from '../../core/trainer/noteBook';
@@ -57,7 +57,7 @@ import {
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
-import { withTaken, type Suggested } from '../../core/suggest';
+import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
@@ -69,6 +69,7 @@ import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './
 const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
+const NO_EXERCISES: readonly SuggestedExercise[] = [];
 /** The ladders a played piece's demand is weighed on (ft_0_10.AC12). */
 const PIECE_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 
@@ -346,8 +347,8 @@ export class ProfileService {
   }
 
   /**
-   * How a lesson, Kiur's questions or the test pays a finished line (ft_0_10.AC10): by `lineXp`, priced by how new or due its
-   * item is today, through the trainer XP's buffer, the item recorded at once, so a lost round cannot take it away; saved in
+   * How a lesson, Kiur's questions or the test pays a finished line (ft_0_10.AC10): by `lineXp`, one of Kiur's questions
+   * by how new or due it is today, a lesson's or a test's line once (AC17), through the trainer XP's buffer, the item recorded at once, so a lost round cannot take it away; saved in
    * the background, and `saving` (when given) follows that save (whether it was stored). Returns the whole XP moved on.
    */
   linePay(saving?: (saved: Promise<boolean>) => void): LinePay {
@@ -403,14 +404,22 @@ export class ProfileService {
     return exercisePot(this.active.trainerItems ?? {}, worth);
   }
 
+  /** The cleared step a tune trainer asks again today, null when none is due (ft_0_10.AC18). */
+  stepToAskAgain<S extends string>(trainer: string, cleared: readonly S[]): S | null {
+    const today = dayString(this.options.now?.() ?? new Date()), { id, day } = this.sitting;
+    return stepToAskAgain(trainer, cleared, this.active.trainerItems ?? {}, today, (item) => id === this.active.id && day.day === today && day.has(item));
+  }
+
   /** The trainers' finished sessions, the latest last. */
   get trainerSessions(): readonly TrainerSessionRecord[] {
     return this.active.trainerSessions ?? [];
   }
 
-  /** Keep a finished trainer session and save. */
+  /** Keep a finished trainer session and save; the exercise suggested today is done with it (core_26 rule 10). */
   async addTrainerSession(record: TrainerSessionRecord): Promise<boolean> {
     this.active = addTrainerSession(this.active, record);
+    const exercises = withDone(this.exerciseSuggestions, record.trainer, dayString(sessionStart(record)));
+    if (exercises !== this.exerciseSuggestions) this.active = { ...this.active, suggestedExercises: [...exercises] };
     return this.persist();
   }
 
@@ -591,6 +600,18 @@ export class ProfileService {
   async keepSuggestions(log: readonly Suggested[]): Promise<boolean> {
     if (log === this.suggestions) return true;
     this.active = { ...this.active, suggested: [...log] };
+    return this.persist();
+  }
+
+  /** The exercises suggested to the active player beside a piece, by day (core_26 rule 10). */
+  get exerciseSuggestions(): readonly SuggestedExercise[] {
+    return this.active.suggestedExercises ?? NO_EXERCISES;
+  }
+
+  /** Keep the suggested exercises of the active player and save (core_26 rule 10); nothing is written when none is new. */
+  async keepExerciseSuggestions(log: readonly SuggestedExercise[]): Promise<boolean> {
+    if (log === this.exerciseSuggestions) return true;
+    this.active = { ...this.active, suggestedExercises: [...log] };
     return this.persist();
   }
 

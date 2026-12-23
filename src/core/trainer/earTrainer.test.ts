@@ -14,6 +14,7 @@ import {
   chooseEarStep,
   earRowFor,
   earStepOf,
+  earStepReached,
   isRepeatDue,
   pickQuestion,
   pointsForMisses,
@@ -33,7 +34,7 @@ describe('ear trainer points (AC4)', () => {
   });
 });
 
-describe('ear level from total points (AC5)', () => {
+describe('steps from total points (AC5)', () => {
   it('level N needs 5 + N stars of 100 points', () => {
     expect(EAR_STAR_POINTS).toBe(100);
     expect(starsNeeded(1)).toBe(6);
@@ -53,6 +54,12 @@ describe('ear level from total points (AC5)', () => {
     expect(earLevelOf(600)).toEqual({ level: 2, stars: 0, starPoints: 0 });
     expect(earLevelOf(650)).toEqual({ level: 2, stars: 0, starPoints: 50 });
     expect(earLevelOf(1300)).toEqual({ level: 3, stars: 0, starPoints: 0 });
+  });
+
+  it('ft_1_10.AC5 the points lead from step to step and stop at the last row, whose bar is full', () => {
+    expect(earStepReached(0, 9)).toEqual({ step: 1, toNext: 0 });
+    expect(earStepReached(950, 9)).toEqual({ step: 2, toNext: 0.5 });
+    expect(earStepReached(1_000_000, 9)).toEqual({ step: 9, toNext: 1 });
   });
 
   it('rejects a negative or fractional total', () => {
@@ -76,7 +83,7 @@ describe('ear levels table (AC2)', () => {
 });
 
 describe('the step: any row, up or down, starting on the earned one (ft_1_10.AC13)', () => {
-  it('ft_1_10.AC13 with no choice the step is the row the ear level earned, the last row past the table', () => {
+  it('ft_1_10.AC13 with no choice the step is the one reached by points, the last row past the table', () => {
     expect(earStepOf(1, null, 9)).toBe(1);
     expect(earStepOf(4, null, 9)).toBe(4);
     expect(earStepOf(12, null, 9)).toBe(9);

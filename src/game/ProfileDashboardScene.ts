@@ -126,6 +126,8 @@ import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
+import type { SuggestedTrainer } from '../core/suggest';
+import { EXERCISE_SCREEN, readExercise } from './pieceMap/exercise';
 import { readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
@@ -223,6 +225,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  * ft_1_20.AC15); the shield gets a contour instead (ft_1_20.AC14). The picture is a low band; the strip under it is kept free for the verb buttons and the inventory to come.
  * Placement is `core/layout/room.ts`.
  */
+/** A press this soon after a finger lifted is that finger's (ms). */
+const TOUCH_JUST_MS = 500;
 /** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
 const STRIP_GATE_SLOP = 2;
 /** The tucked map's title in the display lettering: its x-height and the least it shrinks to, and where the frame ends inside the sheet's edge (the title keeps the terrain off from there), in flat cells. */
@@ -390,6 +394,8 @@ export class ProfileDashboardScene extends PixelScene {
   private held: HeldPiece | null | undefined = undefined;
   /** The piece suggested to play next beside the one in hand (core_26); null while there is none. */
   private suggested: Chart | null = null;
+  /** The exercise suggested beside a piece being worked on (core_26 rule 9); null while there is none. */
+  private exercise: SuggestedTrainer | null = null;
 
   constructor() {
     super('profile');
@@ -534,6 +540,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.road = null;
     this.held = undefined;
     this.suggested = null;
+    this.exercise = null;
     this.tug = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -901,26 +908,36 @@ export class ProfileDashboardScene extends PixelScene {
   /**
    * The tucked map's next step (ft_1_45 rule 5, AC2): a gold pointer at the title's far end, by the curled corner, one press
    * from the room to the suggested node of the first plan that has one, or to the test on a link when that comes first; with
-   * no plan's step, to the piece suggested beside the one in hand (core_26), named in its bubble. Nothing with neither. A
-   * plain placeholder: TODO(painter, R2) in ft_1_45 dresses it.
+   * no plan's step, to the piece suggested beside the one in hand (core_26), named in its bubble; beside a piece being worked
+   * on, the exercise's card in its place. Nothing with none of them. A plain placeholder: TODO(painter, R2) in ft_1_45
+   * dresses it.
    */
   private nextStepMark(layout: TuckedLayout): void {
-    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested;
-    if (step === null && piece === null) return;
+    const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise && EXERCISE_SCREEN[this.exercise];
+    if (step === null && piece === null && exercise === null) return;
     const end = onTable(layout.table, layout.title.to.x, layout.title.to.y);
-    // a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
-    const mark = { x: end.x - 5, y: end.y - 5, w: 11, h: 11 };
-    const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
-    this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
-    const label = step === null && piece ? t('room.suggested', { title: pieceTitle(piece) }) : t('room.roadNext');
-    // a finger has no hover to read the piece's name by: its first tap says it, the next opens it (the ergonomics review)
+    // past the title's last letter, larger than it is drawn, up and to the right where nothing else lies, for a young hand (d293)
+    const mark = { x: end.x - 1, y: end.y - 10, w: 15, h: 15 }, art = { x: mark.x, y: end.y - 6 };
+    if (step === null && piece === null && exercise) {
+      // an exercise has a card with its own symbol, so the pointer always leads on to a piece or along the road
+      this.root.add(new PixelImage(this, mark.x, mark.y, exercise.picture()).setName('exerciseNext'));
+    } else {
+      const pointer = { width: 11, height: 11, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
+      this.root.add(new SharpImage(this, art.x, art.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
+    }
+    const title = piece ? pieceTitle(piece) : exercise ? t(exercise.name) : '';
+    const label = step === null ? t('room.suggested', { title }) : t('room.roadNext');
+    // a finger has no hover to read the name by: its first tap says it, the next opens it (the ergonomics review)
     let said = false;
+    // the pointer keeps its last touch when the student goes on by keyboard, so only a touch just lifted is one
+    const touched = () => this.input.activePointer.wasTouch && performance.now() - this.input.activePointer.upTime < TOUCH_JUST_MS;
     const open = () => {
       if (step) openSuggested(this, step.road, 'profile', step.plan);
-      else if (this.input.activePointer.wasTouch && !said) {
+      else if (touched() && !said) {
         said = true;
         button.sayName();
       } else if (piece) openRoadNode(this, { kind: 'piece', id: piece.id, ref: piece.id }, 'profile');
+      else if (exercise) startScene(this, exercise.scene);
     };
     const button: PixelButton = this.button({ ...rectCentre(mark), label, tooltip: label, picture: createBitmap(mark.w, mark.h), onClick: open });
   }
@@ -1026,6 +1043,11 @@ export class ProfileDashboardScene extends PixelScene {
     if (visit !== this.worldVisit) return;
     this.held = held;
     this.suggested = next;
+    if (this.sys.isActive()) this.redraw();
+    if (held?.from !== 'chosen' || next !== null) return;
+    const exercise = await readExercise(contextOf(this), held.chart);
+    if (visit !== this.worldVisit || exercise === null) return;
+    this.exercise = exercise;
     if (this.sys.isActive()) this.redraw();
   }
 
@@ -2936,7 +2958,7 @@ export class ProfileDashboardScene extends PixelScene {
     const stats = playerStats(profiles.profile, profiles.progress);
     const counts: [string, number][] = skill === 'repertoire'
       ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.tugsWon'), stats.tugsWon]]
-      : skill === 'ear' ? [[t('card.earPoints'), stats.earPoints]] : [];
+      : [];
     counts.forEach(([label, value], i) => {
       const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;
       this.label(left, lineY, label, C.dim, { sharp: true });

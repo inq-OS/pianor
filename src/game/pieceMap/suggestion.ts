@@ -16,16 +16,22 @@ const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
 
 /** Demands already found: a chart is never changed in place. */
 const demands = new WeakMap<Chart, OfferedPiece['demand']>();
-function offeredOf(piece: Piece): OfferedPiece {
-  const { chart, difficulty } = piece;
+/** What a piece asks on each ladder. */
+export function demandOn(chart: Chart): OfferedPiece['demand'] {
   const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
   demands.set(chart, demand);
-  return { id: chart.id, demand, points: difficulty ?? 0, study: isStudy(piece) };
+  return demand;
 }
+const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece) });
 
 type Context = Pick<GameContext, 'profiles' | 'pieces'>;
 
 const allWon = (context: Pick<GameContext, 'profiles'>, chart: Chart) => gatesOf(context, chart).every((g) => g.state === 'won');
+
+/** Whether the active player knows a piece: its notes are learned, or it was played whole nearly all right at the first key. */
+export function knownTo({ profiles }: Pick<GameContext, 'profiles'>, chart: Chart): boolean {
+  return pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings) || (profiles.progress.pieces[chart.id]?.bestAccuracy ?? 0) >= SUGGEST_RULES.knownShare;
+}
 
 /** Whether a piece in hand leaves room for a suggestion: it is not being worked on, and the teacher left suggestions on. */
 export function idle(context: Pick<GameContext, 'profiles'>, inHand: Chart, now: Date): boolean {
@@ -43,8 +49,7 @@ export function readSuggestion(context: Context, inHand: Chart | null, now: Date
   const today = dayString(now);
   if (!suggestOn(profiles.learnSettings)) return null;
   const offered = piecesThatAreOn(pieces.list(), profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p));
-  const played = profiles.progress.pieces;
-  const known = new Set(offered.map((p) => p.chart).filter((c) => pieceLearned(c, profiles.learnProgressOf(c.id), profiles.learnSettings) || (played[c.id]?.bestAccuracy ?? 0) >= SUGGEST_RULES.knownShare).map((c) => c.id));
+  const known = new Set(offered.map((p) => p.chart).filter((c) => knownTo(context, c)).map((c) => c.id));
   const won = new Set(offered.map((p) => p.chart).filter((c) => known.has(c.id) && allWon(context, c)).map((c) => c.id));
   const found = suggestToday({ offered: offered.map(offeredOf), levels: profiles.ladderLevels, levelled: LEVELLED_IDS, known, won, inHand: inHand?.id, log: profiles.suggestions, today });
   if (found === null) return null;

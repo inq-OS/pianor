@@ -37,7 +37,7 @@ import { loadRecallConfig } from '../../src/core/recall/recall';
 import { rightShare } from '../../src/core/sight/log';
 import type { Stars } from '../../src/core/scoring/stars';
 import { parseSightRules } from '../../src/core/sight/rules';
-import { SUGGEST_RULES, type Suggested } from '../../src/core/suggest';
+import { EXERCISE_RULES, SUGGEST_RULES, type Suggested } from '../../src/core/suggest';
 import { accuracyOf, SESSION_RULES } from '../../src/core/trainer/session';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
 import { emptyRecord, kindOf } from '../../src/core/trainer/practiceRecord';
@@ -388,5 +388,13 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
       for (const bar of log.bars) if (bar.pieceId === piece && dayOf(bar.at) >= day && bar.notes > 0 && !met.has(bar.bar)) met.set(bar.bar, { on: piece, value: bar.firstTry, of: bar.notes });
       return [...met.values()];
     })),
+  },
+  {
+    id: 'suggest.exercise', doc: 'core_26', by: 'share', unit: '%', least: 15,
+    today: () => `EXERCISE_RULES: reading ${EXERCISE_RULES.readingLag} levels behind the pieces, the ear ${EXERCISE_RULES.earLag} behind the reading`,
+    measures: 'of the days an exercise was suggested beside a piece, those it was done on', meant: () => [0.3, 1],
+    under: 'the exercises are passed by: raise EXERCISE_RULES.readingLag and earLag, so they come only for a wider gap', over: '',
+    // the last one may still be done
+    read: ({ profile }) => one((profile.suggestedExercises ?? []).filter((s, i, all) => s.taken || i < all.length - 1).map((s) => yes(s.day, s.taken === true))),
   },
 ];

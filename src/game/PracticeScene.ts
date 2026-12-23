@@ -1821,6 +1821,7 @@ export class PracticeScene extends PixelScene {
 
   /** Every frame in Tempo mode: let the judge's clock run, start the metronome with the count-in, move the playhead. */
   override update(): void {
+    this.followKeyLightOffer();
     this.moveLane(contextOf(this).audio.clock.nowMs());
     if (this.listening) {
       const lit = this.listenAlong?.changed();
@@ -2443,6 +2444,7 @@ export class PracticeScene extends PixelScene {
 
   protected draw(): void {
     this.pageButtons = null;
+    this.keyLightDrawn = this.keyLightOffered;
     if (this.staffFocus) return this.drawFocus();
     if (this.bandShown) return this.drawOverBand();
     const { width, scale } = this.px;
@@ -2745,11 +2747,50 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The settings bar (ft_1_20.AC31, d282): the preferences of the play, at the right end of the strip, each a group whose
-   * settings open above its button and step on with each press (d323). Beat: the click and the beat dots; Hints: note names,
-   * fingers and the lit keys; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
+   * settings open above its button and step on with each press (d323), the key light's switch before them. Beat: the click
+   * and the beat dots; Hints: note names and fingers; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
    * A group is lit while any of its switches is on, so what is on stays in sight. `AX-3 provisional:` the groups and their order.
    */
   protected override settingsItems(): ToolbarItem[] {
+    // the key light stands first, so its coming and going (a sanctuary's offer) moves no other button of the bar
+    const light = this.keyLightSwitch();
+    return [...(light ? [light] : []), ...this.settingGroups()];
+  }
+
+  /**
+   * The key light's own button on the bar (ft_Y_06.AC13): the student switches it often, so one press flips the saved hint
+   * and the keys on the screen and on the keyboard follow at once; lit while on. Null while it is not offered.
+   */
+  private keyLightSwitch(): ToolbarItem | null {
+    if (!this.keyLightOffered) return null;
+    const { profiles } = contextOf(this);
+    return {
+      label: t('settings.keyLights'), icon: TOOL_ICONS[profiles.keyLights.enabled ? 'keyLightOn' : 'keyLight'], active: profiles.keyLights.enabled, tooltip: t('settings.keyLights'),
+      onClick: () => {
+        // the choice holds in memory at once, so the keys follow the press and never wait for the save
+        void this.watchSave(`profile:${profiles.profile.id}`, profiles.updateKeyLights({ enabled: !profiles.keyLights.enabled }));
+        // while the game plays the piece the lit keys are the notes sounding, not the hint (ft_Y_06 rule 11)
+        if (!this.listening) this.playSession.relightKeys();
+        this.redraw();
+      },
+    };
+  }
+
+  /** Whether the bar carries the key-light switch now: the device lights keys and the run offers it (ft_Y_06 rules 6 to 8). */
+  private get keyLightOffered(): boolean {
+    return keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered;
+  }
+
+  /** Whether the switch was offered when the screen was last drawn. */
+  private keyLightDrawn = false;
+
+  /** The bar is always in sight, so an offer that comes or goes (the teacher's policy read, a sanctuary) draws it again, after a wrong press has flashed. */
+  private followKeyLightOffer(): void {
+    if (this.leaving || this.playSession.flashing || this.playSession.getState().done || this.keyLightOffered === this.keyLightDrawn) return;
+    this.redraw();
+  }
+
+  private settingGroups(): ToolbarItem[] {
     const hints = this.hintsGroup();
     if (this.intro) return [hints];
     const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
@@ -2762,20 +2803,15 @@ export class PracticeScene extends PixelScene {
     return [this.clickOn ? { ...beat, active: true } : beat, hints, staff];
   }
 
-  /** The hints a student switches while playing (ft_1_20.AC31): note names, fingers and, where the piano lights keys, the lit keys; the group is lit while one is on. */
+  /** The hints on the staff a student switches while playing (ft_1_20.AC31): note names and fingers; the group is lit while one is on. */
   private hintsGroup(): ToolbarItem {
-    const enabled = contextOf(this).profiles.keyLights.enabled;
-    const light: MenuItem | null = keyLightsOnDevice(contextOf(this)) && this.playSession.keyLightSwitchOffered
-      ? { label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: enabled, stay: true, tooltip: t('settings.keyLights'), onPick: () => contextOf(this).profiles.updateKeyLights({ enabled: !enabled }).then(() => { this.playSession.relightKeys(); this.redraw(); }) }
-      : null;
     const fingered = this.fullChart.notes.some((n) => n.finger !== undefined);
     const items: MenuItem[] = [
       { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, stay: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onPick: () => this.toggle('noteNames') },
       // a piece whose notes carry no finger numbers has nothing to show: dim, never a switch that does nothing
       { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
-      ...(light ? [light] : []),
     ];
-    const on = this.hints.noteNames || (this.hints.fingers && fingered) || (light !== null && enabled);
+    const on = this.hints.noteNames || (this.hints.fingers && fingered);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
   }
 

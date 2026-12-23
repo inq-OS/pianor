@@ -935,7 +935,15 @@ export class PlaySession {
     this.mascot?.setMood('hmm', HMM_MS);
     this.view?.flashWrong(awaiting); // MIDI cannot say which hand it was, so every awaited note flashes
     this.wrongTimer?.remove();
-    this.wrongTimer = this.scene.time.delayedCall(WRONG_FLASH_MS, () => this.view?.flashWrong(null));
+    this.wrongTimer = this.scene.time.delayedCall(WRONG_FLASH_MS, () => {
+      this.wrongTimer = null;
+      this.view?.flashWrong(null);
+    });
+  }
+
+  /** Whether a wrong press still flashes: a redraw now would cut it short. */
+  get flashing(): boolean {
+    return this.wrongTimer !== null;
   }
 
   /** The wrong key played last, while it is on the staff (null after a right one): carried to the next learning run. */

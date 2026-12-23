@@ -203,7 +203,8 @@ describe('the pinned strip (ft_1_20, d282)', () => {
     expect(gaps[0]).toBeGreaterThan(gaps[2]!);
     expect(gaps[1]).toBe(gaps[0]);
     expect(flow.placed[5]!.rect.w).toBe(30);
-    expect(settingsBar({ count: 3, left: rectRight(flow.placed.at(-1)!.rect), right: 316 }).overflow).toBe(0);
+    // practice's bar has four buttons (the key light, Beat, Hints, Staff), three cells clear of More on a 320 cells wide screen
+    expect(settingsBar({ count: 4, left: rectRight(flow.placed.at(-1)!.rect) + 3, right: 316 }).overflow).toBe(0);
     expect(pinFlow({ spans }).toBubble).toEqual([8]);
   });
 

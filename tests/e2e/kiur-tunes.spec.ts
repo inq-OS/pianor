@@ -113,6 +113,29 @@ test('ft_1_74.AC6 ft_1_74.AC8 ft_1_74.AC9 Kiur offers a reader his tunes, they w
   expectNoErrors(errors);
 });
 
+test('ft_1_79.AC7 tunes that found no level but raised a skill show it before the room', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = await openRoomAsReader(page);
+  await press(page, 'profile', 'Play');
+  await waitForScene(page, 'kiurTunes');
+  await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown> } }).profiles.addTrainerXp('reading', 49.95));
+  // a round that found no level: this reader's always finds some
+  await page.evaluate(() => {
+    const { run } = window.__game.scene.getScene('kiurTunes') as unknown as { run: { result(day: string): object } };
+    const result = run.result.bind(run);
+    run.result = (day) => ({ ...result(day), levels: {} });
+  });
+  await playTune(page);
+  await expect.poll(() => played(page)).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => sceneTexts(page, 'kiurTunes')).toContain('2');
+  expect((await placing(page)).found ?? {}).toEqual({});
+  await page.screenshot({ path: 'test-results/skills-risen-tunes.png' });
+  await page.keyboard.press('Space');
+  await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
 test('ft_1_74.AC8 leaving early shows what was found so far, and a second time leads to the room', async ({ page }) => {
   test.setTimeout(90_000);
   const errors = await openRoomAsReader(page);
