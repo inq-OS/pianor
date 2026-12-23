@@ -342,15 +342,6 @@ const FOLIO_DIGITS: Readonly<Record<string, readonly string[]>> = {
 };
 const FOLIO_W = 10, FOLIO_H = 14, FOLIO_GAP = 2;
 
-/** A workset's numeral (ft_1_65 rule 1) in the book's old type and ink, `FOLIO_W` by `FOLIO_H` fine pixels, for its ribbon. */
-export function paintWorksetNumeral(n: number): Bitmap {
-  const out = createBitmap(FOLIO_W, FOLIO_H);
-  FOLIO_DIGITS[String(n)]!.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== '.') out.pixels[y * FOLIO_W + x] = c === '#' ? INK : INK_SOFT;
-  }));
-  return out;
-}
-
 /**
  * A page's number at its foot (ft_1_12.AC12) as an old book prints it: the numerals in the book's ink, a fine swash either
  * side that thickens towards the number and ends in a curl, and a small diamond between swash and number. Fine pixels,
@@ -385,11 +376,14 @@ export function paintFolio(n: number): Bitmap {
   return out;
 }
 
+/** The longest a ribbon's fork gets, in fine pixels: a long ribbon (the tools' drawer) stays whole silk under everything that lies on it. */
+export const BOOKMARK_FORK = 24;
+
 /**
  * A bookmark's ribbon (ft_1_12 rule 10), `width` by `height` fine pixels, in silk `mark` (0 All, 1 own, 2 the teacher's,
  * 3 the characters', 4 the tools, `DRAFTS_SILK` the drafts): it comes out from between the leaves at its outer (left) end, a shade where it leaves them, with
  * woven edges, a sheen along it and a soft wave, and its inner end lies on the page split like a lizard's tongue: two
- * prongs that part as they go and taper to points turning outwards. The open one is the brighter; a closed one lies a little dimmer.
+ * prongs that part as they go and taper to points turning outwards, never longer than `BOOKMARK_FORK`. The open one is the brighter; a closed one lies a little dimmer.
  */
 export function paintBookmark(mark: number, width: number, height: number, open: boolean): Bitmap {
   const drafts = mark === DRAFTS_SILK, workset = mark === WORKSET_SILK;
@@ -397,7 +391,7 @@ export function paintBookmark(mark: number, width: number, height: number, open:
   const first = drafts ? FIRST.worn + WORN.length : workset ? FIRST.worn + WORN.length + DRAFT_SILK.length : SILK_FIRST[mark] ?? FIRST.ribbon;
   const out = createBitmap(width, height);
   const put = (x: number, y: number, place: number) => { if (x >= 0 && y >= 0 && x < width && y < height) out.pixels[y * width + x] = place; };
-  const forkFrom = width - Math.round(width * (open ? 0.4 : 0.5));
+  const forkFrom = width - Math.min(BOOKMARK_FORK, Math.round(width * (open ? 0.4 : 0.5)));
   for (let x = 0; x < width; x++) {
     const wave = Math.round(Math.sin(x / 9 + mark) * 0.8);
     const top = 1 + wave, foot = height - 2 + wave;
@@ -405,7 +399,7 @@ export function paintBookmark(mark: number, width: number, height: number, open:
     for (let y = top; y <= foot; y++) {
       const across = (y - top) / (foot - top);
       let edge = y === top || y === foot;
-      let lit = across > 0.16 && across < 0.36;
+      let lit = across > 0.16 && across < 0.36, shaded = across > 0.8;
       if (t >= 0) {
         // the fork: two prongs either side of the middle, parting as they go and tapering to a point that turns outwards
         const half = 0.03 + 0.24 * (1 - t) ** 0.8;
@@ -413,9 +407,12 @@ export function paintBookmark(mark: number, width: number, height: number, open:
         const d = across - centre;
         if (Math.abs(d) > half) continue;
         edge ||= Math.abs(d) > half - 1.2 / (foot - top);
-        lit = d < -half * 0.2 && d > -half * 0.7;
+        // the ribbon's own light and shade run on into the prongs, narrowing with them, so no seam shows where the fork begins
+        const drawnOut = d * (0.27 / half);
+        lit = across < 0.5 && Math.abs(drawnOut) < 0.1;
+        shaded = across >= 0.5 && drawnOut > 0.06;
       }
-      let value = (open ? 0.62 : 0.5) + (lit ? 0.24 : 0) - (across > 0.8 && t < 0 ? 0.18 : 0);
+      let value = (open ? 0.62 : 0.5) + (lit ? 0.24 : 0) - (shaded ? 0.18 : 0);
       if (edge) value = open ? 0.28 : 0.2;
       // where it comes out from between the leaves
       if (x < 2) value = 0.15;

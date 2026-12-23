@@ -759,3 +759,11 @@ Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a tr
 Each version stays a piece of its own with its own stars, XP, learning and records, so no kept progress changes and a harder version is a new thing to master; only the book and the switch know that they belong together. No level locks a version. Pieces of one title are taken as versions; the parts of a song (ft_1_36) never are.
 
 Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are versions of one song, easiest first"
+
+## d380
+
+**The band is the student's own: it is not there at the start, the student builds it from the island's characters over the whole game, and in the end conducts it.** Features: ft_1_83, ft_1_41.
+
+Which musicians, how many and with which instruments differ from game to game, from a trio of guitars to a whole band, so every game sounds unique. This is the game's role play, and what grows is real: every strength in it is something the student can do at a real piano, never a number that only the game knows. Conducting is reached by mastering music as the musicians do, never handed over. How a musician joins and what conducting takes is in the feature file and provisional.
+
+Check: untestable: a direction for a feature not built yet; its criteria are in ft_1_83.
