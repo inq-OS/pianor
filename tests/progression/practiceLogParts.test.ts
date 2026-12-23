@@ -155,6 +155,59 @@ describe('core_11.AC8 the practice log in parts', () => {
     expect((await reopened(store)).practice).toEqual((seen as ProfileData).practice);
   });
 
+  it('core_11.AC8 a change of the profile whose save failed is saved with the next bar, and only then', async () => {
+    const { store, repository } = setup();
+    let mia = await playBars(repository, await repository.createProfile('Mia'), [bar(0)]);
+    mia = { ...mia, name: 'Maja' };
+    const set = store.set.bind(store);
+    store.set = (key, value) => (key.endsWith('/profile') ? Promise.reject(new Error('full')) : set(key, value));
+    await expect(repository.save(mia)).rejects.toThrow('full');
+    const written: string[] = [];
+    store.set = (key, value) => {
+      written.push(key.split('/')[4]!);
+      return set(key, value);
+    };
+    mia = await playBars(repository, mia, [bar(1), bar(2)]);
+    expect(written).toEqual(['practiceLogPart', 'profile', 'practiceLogPart']);
+    expect((await reopened(store)).name).toBe('Maja');
+    expect((await reopened(store)).practice).toEqual(mia.practice);
+  });
+
+  it('core_11.AC8 parts beside a log an older build wrote are copied aside before they are removed', async () => {
+    const store = new MemoryStore();
+    const dropped = vi.fn();
+    const repository = new ProfileRepository(store, config, { dayOf, idFactory: () => 'mia', onDropped: dropped });
+    const mia = await playBars(repository, await repository.createProfile('Mia'), Array.from({ length: 100 }, (_, i) => bar(i)));
+    const kept = await Promise.all((await parts(store)).map((key) => store.get(key)));
+    expect(kept).toHaveLength(2);
+    // the older build sees no parts: its log has none of these bars, and no stamp in its text
+    await store.set('pianor/v1/player/mia/practiceLog', JSON.stringify({ schemaVersion: 1, bars: [bar(200)] }));
+    await store.set('pianor/v1/player/mia/practiceLogStamp', 'older');
+    const again = new ProfileRepository(store, config, { dayOf, onDropped: dropped });
+    const loaded = await again.load('mia');
+    if (!loaded.ok) throw new Error(loaded.reason);
+    expect(loaded.profile.practice.bars).toEqual([bar(200)]);
+    expect(dropped).toHaveBeenCalledTimes(1);
+    const on = await playBars(again, loaded.profile, [bar(201)]);
+    expect(await parts(store)).toEqual([]);
+    const copies = await Promise.all((await store.keys('pianor/v1/corrupt/mia-practiceLog')).map((key) => store.get(key)));
+    expect(copies.sort()).toEqual(kept.sort());
+    expect((await reopened(store)).practice).toEqual(on.practice);
+    expect(mia.practice.bars).toHaveLength(100);
+  });
+
+  it('core_11.AC8 two windows on one player without a lock: a window whose part the other wrote over writes the log whole', async () => {
+    const { store, repository } = setup();
+    const start = await playBars(repository, await repository.createProfile('Mia'), [bar(0)]);
+    const other = setup(store).repository;
+    const seen = await other.load('mia');
+    if (!seen.ok) throw new Error(seen.reason);
+    let mine = await playBars(repository, start, Array.from({ length: 99 }, (_, i) => bar(1 + i)));
+    await playBars(other, seen.profile, [bar(300)]);
+    mine = await playBars(repository, mine, Array.from({ length: 10 }, (_, i) => bar(400 + i)));
+    expect((await reopened(store)).practice).toEqual(mine.practice);
+  });
+
   it('core_11.AC8 a damaged part is copied aside and costs only itself; the next bar writes the log whole', async () => {
     const { store, repository } = setup();
     await playBars(repository, await repository.createProfile('Mia'), Array.from({ length: 100 }, (_, i) => bar(i)));
