@@ -128,4 +128,44 @@ describe('a hole in the sound, on a machine that cannot keep up (ft_Y_25)', () =
     sound.set(renderTones([{ midi: 64, at: 0, length: 0.05 }], 0.05, RATE, 0), 0.3 * RATE);
     expect(hear(sound).map((n) => `${n.kind} ${n.midi}`)).toEqual(['on 64', 'off 64']);
   });
+
+  it('zeros behind a sound that has faded are silence, so a quiet input misses no strike', () => {
+    // 16-bit samples of a very quiet room: mostly exact zeros between the notes
+    const sound = renderTones([0.3, 1, 1.7].map((at) => ({ midi: 60, at, length: 0.3 })), 2.4, RATE, 0.00002).map((v) => Math.round(v * 32768) / 32768);
+    expect(ons(hear(sound)).map((n) => n.midi)).toEqual([60, 60, 60]);
+    // repeated quiet notes with a quick damper, exact zeros between them
+    const notes = new Float32Array(2 * RATE);
+    const note = renderTones([{ midi: 60, at: 0, level: 0.003 }], 0.3, RATE, 0).map((v, i) => v * Math.min(1, Math.exp((0.25 - i / RATE) / 0.01)));
+    for (const at of [0.2, 0.7, 1.2]) notes.set(note, at * RATE);
+    expect(ons(hear(notes)).map((n) => n.midi)).toEqual([60, 60, 60]);
+  });
+
+  it('a single smallest sample now and then does not keep a key sounding', () => {
+    for (const every of [480, 2000, 9000]) {
+      const sound = new Float32Array(3 * RATE);
+      sound.set(renderTones([{ midi: 60, at: 0 }], 0.5, RATE, 0), 0.2 * RATE);
+      for (let i = 0.7 * RATE; i < sound.length; i += every) sound[Math.round(i)] = 1 / 32768;
+      const heard = hear(sound);
+      expect(heard.map((n) => n.kind), `every ${every}`).toEqual(['on', 'off']);
+      expect(heard[1]!.timeMs).toBeLessThan(2000);
+    }
+  });
+
+  it.each([250, 1000])('the same key struck as the sound returns after %i ms of true silence is a strike', (ms) => {
+    for (const late of [0, 5]) {
+      const sound = new Float32Array(2 * RATE);
+      const note = renderTones([{ midi: 60, at: 0 }], 0.1, RATE, 0);
+      sound.set(note, 0.3 * RATE);
+      sound.set(renderTones([{ midi: 60, at: 0 }], 0.4, RATE, 0), Math.round((0.4 + (ms + late) / 1000) * RATE));
+      expect(ons(hear(sound)).map((n) => n.midi), `${late} ms late`).toEqual([60, 60]);
+      // the same with the silent chunks never sent
+      const listener = new NoteListener({ sampleRate: RATE });
+      const heard: HeardNote[] = [];
+      for (let i = 0; i < sound.length; i += CHUNK) {
+        const chunk = sound.subarray(i, i + CHUNK);
+        if (i < 0.3 * RATE || chunk.some((v) => v !== 0)) heard.push(...listener.push(chunk, (i / RATE) * 1000));
+      }
+      expect(ons(heard).map((n) => n.midi), `${late} ms late, chunks missing`).toEqual([60, 60]);
+    }
+  });
 });

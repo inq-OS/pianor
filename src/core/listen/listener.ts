@@ -51,7 +51,10 @@ const RELEASE_EVERY = 4;
 const RING = 1 << 15;
 /** This many exact zeros in a row are a hole (1.3 ms at 48 kHz); a microphone's own noise never gives them. */
 const HOLE = 64;
-/** A hole this long (ms) is a true silence: the keys still sounding are let go. */
+/** Zeros are a hole only when a sample this loud (-60 dB) came at most `CLEAR_MS` before them; behind a faded sound they are silence. */
+const CLEAR = 0.001;
+const CLEAR_MS = 5;
+/** A hole this long (ms) is a true silence, kept as the zeros it is. */
 const SILENCE_MS = 200;
 /** A decision waits for a frame without a join, but never longer than this many pitch frames after the onset. */
 const LONGEST_WAIT = 3;
@@ -70,9 +73,8 @@ export class NoteListener {
   private joins: number[] = [];
   /** Exact zeros received and not yet known to be a hole or part of the sound. */
   private zeros = 0;
-  /** A sample other than zero has come: the zeros before it are the room's silence, not a hole. */
-  private begun = false;
-  private silent = false;
+  /** When the last clear sample came (`CLEAR`). */
+  private lastClearMs = -Infinity;
   private readonly onsetFft = new Fft(ONSET_RULES.frame);
   private readonly pitchFft = new Fft(PITCH_FRAME);
   private readonly onsetWindow = hann(ONSET_RULES.frame);
@@ -106,27 +108,17 @@ export class NoteListener {
   push(samples: Float32Array, startMs: number): HeardNote[] {
     const msPerSample = 1000 / this.options.sampleRate;
     const heard: HeardNote[] = [];
-    // samples that never came: the chunk starts later than the last one ended
-    if (this.begun && startMs - this.timeAt(this.total) - this.zeros * msPerSample >= HOLE * msPerSample) {
-      this.zeros = 0;
-      this.joins.push(this.total);
-    }
-    // the zeros held back came right before this chunk
-    if (this.zeros === 0) this.span(startMs);
+    this.missing(startMs, msPerSample);
     for (let i = 0; i < samples.length; i++) {
       const sample = samples[i]!;
-      if (sample === 0 && this.begun) {
-        this.zeros++;
-        if (!this.silent && this.zeros * msPerSample >= SILENCE_MS) heard.push(...this.silence(startMs + (i + 1 - this.zeros) * msPerSample));
+      const ms = startMs + i * msPerSample;
+      if (sample === 0 && (this.zeros > 0 || ms - this.lastClearMs <= CLEAR_MS)) {
+        if (++this.zeros * msPerSample >= SILENCE_MS) this.keepZeros();
         continue;
       }
-      if (this.zeros >= HOLE) {
-        this.span(startMs + i * msPerSample);
-        this.joins.push(this.total);
-      } else for (; this.zeros > 0; this.zeros--) this.write(0);
-      this.zeros = 0;
-      this.silent = false;
-      if (sample !== 0) this.begun = true;
+      if (this.zeros >= HOLE) this.join(ms);
+      else this.keepZeros();
+      if (Math.abs(sample) >= CLEAR) this.lastClearMs = ms;
       this.write(sample);
     }
     while (this.total >= this.nextFrameEnd) {
@@ -142,20 +134,36 @@ export class NoteListener {
     this.ring[this.total++ % RING] = sample;
   }
 
+  /** The zeros held back were part of the sound after all. */
+  private keepZeros(): void {
+    for (; this.zeros > 0; this.zeros--) this.write(0);
+  }
+
+  /** The zeros held back were a hole, and the next sample, at `ms`, follows the last one before it. */
+  private join(ms: number): void {
+    this.zeros = 0;
+    this.joins.push(this.total);
+    this.span(ms);
+  }
+
+  /** Samples that never came before a chunk at `startMs`, by its own time: a hole, or a true silence when they are many. */
+  private missing(startMs: number, msPerSample: number): void {
+    const gap = this.spans.length === 0 ? 0 : Math.round((startMs - this.timeAt(this.total)) / msPerSample) - this.zeros;
+    if (gap >= HOLE && (gap + this.zeros) * msPerSample < SILENCE_MS) return this.join(startMs);
+    if (gap >= HOLE) {
+      this.zeros = Math.round(SILENCE_MS / msPerSample);
+      this.span(startMs - SILENCE_MS);
+      this.keepZeros();
+    }
+    // the zeros held back came right before this chunk
+    if (this.zeros === 0) this.span(startMs);
+  }
+
   /** The next sample is at `ms`; spans and joins the ring no longer holds are forgotten. */
   private span(ms: number): void {
     this.spans.push({ index: this.total, ms });
     while (this.spans.length > 1 && this.spans[1]!.index <= this.total - RING) this.spans.shift();
     this.joins = this.joins.filter((j) => j > this.total - RING);
-  }
-
-  /** A true silence from `ms` on: the onsets still waiting are decided on the sound there is, and every key is let go. */
-  private silence(ms: number): HeardNote[] {
-    this.silent = true;
-    const heard = this.pending.splice(0).flatMap((onset) => this.decide(onset));
-    for (const midi of this.sounding.keys()) heard.push({ kind: 'off', midi, velocity: 0, timeMs: ms });
-    this.sounding.clear();
-    return heard;
   }
 
   private timeAt(index: number): number {
@@ -187,7 +195,7 @@ export class NoteListener {
     const frame = new Float64Array(size);
     for (let i = 0; i < size; i++) {
       const at = end - size + i;
-      frame[i] = at < 0 || at >= this.total || at <= this.total - RING ? 0 : this.ring[at % RING]! * window[i]!;
+      frame[i] = at < 0 || at <= this.total - RING ? 0 : this.ring[at % RING]! * window[i]!;
     }
     return fft.magnitudes(frame);
   }

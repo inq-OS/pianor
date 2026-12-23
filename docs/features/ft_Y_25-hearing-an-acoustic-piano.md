@@ -75,7 +75,9 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
 1d. **Built.** A hole in the sound is no strike. On a machine that cannot keep up, the stream goes silent (exact zeros) or
    loses samples (the chunk's own time jumps); `NoteListener` leaves the hole out, joins the sound on both sides and holds the
    first whole frame behind the join against the last one before it, so a note that goes on is no rise and one struck in the
-   hole is. After 200 ms of exact zeros it is a true silence and the keys are let go. Tested on synthetic sound only.
+   hole is. Zeros behind a sound that has already faded, and any run of 200 ms, are true silence and stay in. Limits: holes
+   closer than about 60 ms to each other still hide strikes or add false keys; the same key struck inside a shorter hole that
+   cut a loud note is not heard. Tested on synthetic sound only.
 2. TODO(R3): the calibration page (rule 5), sketched for the maintainer first; the game's own sound (rule 6).
 3. TODO(R3): Tempo mode through a listener (rule 4), holds out of the score (rule 7).
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
