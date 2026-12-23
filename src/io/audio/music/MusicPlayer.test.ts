@@ -5,23 +5,15 @@ import voicesJson from '../../../../content/music/voices.json';
 import { voicesFileSchema, type Hum } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
-import { FakeContext, FakeNode, FakeParam } from '../../../../tests/helpers/fakeAudio';
+import { FakeContext } from '../../../../tests/helpers/fakeAudio';
 import { MusicPlayer } from './MusicPlayer';
 
 /** The size of a voice's file, to tell its notes from the piano's. */
 const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 
-/** The fake context with the few nodes the music needs besides gains and sources. */
-class MusicContext extends FakeContext {
-  readonly sampleRate = 100;
-  createBiquadFilter() { return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); }
-  createConvolver() { return Object.assign(new FakeNode(), { buffer: null }); }
-  createStereoPanner() { return Object.assign(new FakeNode(), { pan: new FakeParam() }); }
-}
-
 function setup(hum?: Hum) {
-  const context = new MusicContext();
+  const context = new FakeContext();
   const fetched: number[] = [];
   const instruments: string[] = [];
   const player = new MusicPlayer(context as unknown as BaseAudioContext, {
@@ -160,7 +152,7 @@ describe('the music player (ft_1_41)', () => {
 
   it('stops its timer when its screen is left, so nothing ticks on in the background', () => {
     vi.useFakeTimers();
-    const context = new MusicContext();
+    const context = new FakeContext();
     const player = new MusicPlayer(context as unknown as BaseAudioContext, { tunes: TUNES, sample: () => Promise.resolve(new ArrayBuffer(8)) });
     player.play(() => 'day');
     expect(vi.getTimerCount()).toBe(1);

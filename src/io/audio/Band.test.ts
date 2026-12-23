@@ -27,4 +27,21 @@ describe('Band (ft_1_81 rule 5)', () => {
     for (let i = 0; i < 3; i++) band.guitar.noteOn(60, 80);
     expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 1]);
   });
+
+  it('ft_1_81.AC13 a soft stroke of the guitar is darker than a hard one, and the two instruments stand apart', async () => {
+    const context = new FakeContext();
+    const fetchFn = (() => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) })) as unknown as typeof fetch;
+    const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: context.createGain() as unknown as AudioNode, fetchFn });
+    await band.load();
+    band.guitar.noteOn(60, 30);
+    band.guitar.noteOn(64, 100);
+    band.bass.noteOn(36, 72);
+    const [soft, hard] = context.filters.map((f) => f.frequency.value);
+    expect(soft).toBeLessThan(hard!);
+    // the bass and the piano are heard as they were recorded
+    expect(context.filters).toHaveLength(2);
+    const [left, right] = context.panners.map((p) => p.pan.value).sort((a, b) => a - b);
+    expect(left).toBeLessThan(0);
+    expect(right).toBeGreaterThan(0);
+  });
 });
