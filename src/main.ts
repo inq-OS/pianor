@@ -306,6 +306,8 @@ async function startGame(): Promise<void> {
     parent: 'game',
     backgroundColor: css(C.night),
     pixelArt: true,
+    // a right click opens the game's own bubble (ft_1_20); said here once, as each call of a screen's own adds one more listener
+    disableContextMenu: true,
     // every step gets its real time, so the game's timers keep real time on a slow or unfocused machine (gameLoop.ts)
     fps: gameLoopConfig(appConfig.flags.timerLoop),
     // a step that throws is reported as an error nobody caught (the mark, the debug log) and the loop goes on, never a black frozen window

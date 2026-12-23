@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import { contextOf } from './context';
 import { fullAccess } from './fullAccess';
-import { freshData, startScene } from './scenes';
+import { goTo, startScene, type ReturnTo } from './scenes';
 
 /**
  * Keeps a locked screen behind its password (ft_1_07.AC8, d140): a locked one goes to its gate at once, an open one goes
@@ -57,8 +57,6 @@ export function powerUserEntry(scene: Phaser.Scene): 'teacherHome' | 'powerUserG
 }
 
 /** A screen to come back to. */
-export interface ReturnTo { key: string; data?: object }
-
 /** The screen the admin pages and the teacher's screen return to; none means the main menu. Kept in memory only, as the locks are. */
 const returns: Record<'admin' | 'teacher', ReturnTo | null> = { admin: null, teacher: null };
 
@@ -81,6 +79,6 @@ export function openTeacher(scene: Phaser.Scene, back?: ReturnTo): void {
 export function leaveFor(scene: Phaser.Scene, which: 'admin' | 'teacher'): void {
   const back = returns[which];
   returns[which] = null;
-  if (back) scene.scene.start(back.key, freshData(back.data));
+  if (back) goTo(scene, back);
   else startScene(scene, 'profiles');
 }

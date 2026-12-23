@@ -39,6 +39,14 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     expect(t.map(kind)).toEqual(['portato', 'portato', 'portato', 'portato', 'portato']);
   });
 
+  it('ft_1_60.AC5 the pace of the pass is its usual time per beat, null until two steps are played', () => {
+    const quick = [on(72, 0), on(48, 0), off(72, 100), on(74, 200), off(74, 300), off(48, 390), on(76, 400), off(76, 500), on(77, 600)];
+    expect(play(chart, []).paceMs).toBeNull();
+    expect(play(chart, quick.slice(0, 2)).paceMs).toBeNull();
+    expect(play(chart, quick.filter((k) => k.timeMs <= 200)).paceMs).toBe(200);
+    expect(play(chart, quick).paceMs).toBe(200);
+  });
+
   it('the last note waits for the end of the pass, then is judged on the usual time per beat', () => {
     const keys = [on(72, 0), on(48, 0), off(72, 420), on(74, 600), off(74, 1020), off(48, 1190), on(76, 1200), off(76, 1620), on(77, 1800)];
     const watch = play(chart, keys);

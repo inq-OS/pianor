@@ -100,6 +100,16 @@ describe('the best fingering of a line (ft_1_30.AC2)', () => {
     for (let i = 1; i < fingers.length; i++) expect(fingers[i]).not.toBe(fingers[i - 1]);
   });
 
+  it('never does so either where the level\'s hand position ends: C D E F G are 1 to 5 and the line steps up to A and back', () => {
+    const position: Record<number, 1 | 2 | 3 | 4 | 5> = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 };
+    for (const pitches of [[60, 64, 67, 69, 67, 65, 64, 62, 60], [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60], [67, 69, 67, 67, 65, 64], [64, 65, 67, 69, 71, 69, 67, 65, 64]]) {
+      const fingers = firsts(bestFingering('RH', line(pitches).map((s, i) => ({ ...s, preferred: [position[pitches[i]!]] }))));
+      pitches.forEach((p, i) => {
+        if (i > 0 && p !== pitches[i - 1]) expect(fingers[i], `${pitches.join(' ')}, note ${i + 1}: ${fingers.join(' ')}`).not.toBe(fingers[i - 1]);
+      });
+    }
+  });
+
   it('keeps one finger on a key struck again, so a beginner does not change fingers on a repeated note', () => {
     const fingers = firsts(bestFingering('RH', line([65, 65, 64, 64, 62, 62, 60])));
     for (let i = 1; i < fingers.length; i += 2) expect(fingers[i]).toBe(fingers[i - 1]);
