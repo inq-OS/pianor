@@ -22,7 +22,7 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 5. **One line is its call,** tried first about three times in ten. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same words do not come again within six figures.
 6. **It fits the chord:** the scale is read from the tune's chords, this chord's notes first; a long note is the chord's, a note off it goes on by step, the end rests on the root, the third or the fifth. What the readers marked as a mistake or a stammer is a rule in `wrong`.
 7. **On strings that ring** (the harp) the chord's notes sound on over one low note, until a neighbour a half step away would rub against them; the notes between are let go.
-8. **The figures written by hand stay** in `content/music/voices.json` as what is played for a character without tunes.
+8. **The figures written by hand stay** (ft_1_41) as what is played for a character without tunes.
 
 `AX-3 provisional:` every number in `FIGURE_RULES`, both characters' dials and calls ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit).
 
