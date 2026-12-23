@@ -33,7 +33,7 @@ jobs:
       group: browser-e2e-${{ matrix.shard }}-${{ inputs.full && github.run_id || github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90 # the slowest shard of a full run takes 40 to 45 minutes on a slow runner; a hung test has its own limit
     strategy:
       fail-fast: false # a failure in one shard still lets the others finish, so the report lists every failure
       matrix:
