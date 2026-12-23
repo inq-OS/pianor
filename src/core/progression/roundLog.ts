@@ -28,6 +28,8 @@ export const roundSchema = z.object({
   wrong: count,
   /** It counted by the rules of its day. */
   counted: z.boolean(),
+  /** Where the round is about the beat: the spread of its notes around it, in percent of a beat. */
+  spread: count.exactOptional(),
   /** From its start to its end, ms. */
   ms: count.exactOptional(),
   /** Times what is asked sounded again, by itself or by the student's press. */
@@ -48,6 +50,9 @@ export type Round = z.infer<typeof roundSchema>;
 
 /** The most rounds kept of one kind, the oldest out first: at 200 bytes each less than two pieces' bars. `AX-3 provisional`. */
 export const MAX_ROUNDS_PER_KIND = 300;
+
+/** How long before its end a round may have been the auto-player's: its own time, or with none (a loop of a few laps) five minutes, ms. */
+export const roundLasted = (round: Pick<Round, 'ms'>): number => round.ms ?? 300_000;
 
 /** The rounds with one more, the oldest of its kind out past the cap. */
 export function withRound(rounds: readonly Round[] | undefined, round: Round): Round[] {

@@ -98,7 +98,7 @@ function askedOf(turned: Chart, changed: readonly number[], step: ModeStep, seed
   if (step.missing === 'the-changed') return changed.filter(struck);
   // the first of its bar: a sign holds to the bar line, so a later one would stand without it
   if (step.missing === 'a-changed-note') return [new Random(`mode-gap#${seed}`).pick(changed.filter((i, k) => struck(i) && !changed.slice(0, k).some((j) => turned.notes[j]!.bar === turned.notes[i]!.bar && struck(j))))];
-  const first = Math.min(...turned.notes.map((n) => n.tick));
+  const first = step.missing === 'all' ? -1 : Math.min(...turned.notes.map((n) => n.tick));
   return turned.notes.flatMap((n, i) => (n.tick > first && struck(i) ? [i] : []));
 }
 

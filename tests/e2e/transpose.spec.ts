@@ -1,8 +1,8 @@
-// Covers ft_1_72.AC7, ft_1_72.AC8, ft_1_72.AC9, ft_1_72.AC10.
+// Covers ft_1_72.AC7 to ft_1_72.AC12.
 // Transposing from the stand: a tune over the same tune within reach, the missing notes played there.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playOnTheClock, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'transpose';
 const SHOTS = process.env.SHOT_DIR;
@@ -80,7 +80,7 @@ test.describe('Transposing (ft_1_72)', () => {
     await playWithVirtualPiano(page, (await snap(page)).asked);
     await expect.poll(() => snap(page).then((s) => s.ended?.row)).toBe(1);
     expect(await kept(page)).toMatchObject({ cleared: [], row: 1, rounds: 2 });
-    expect(await sceneTexts(page, SCENE)).toContain('1/9');
+    expect(await sceneTexts(page, SCENE)).toContain('1/11');
     await shot(page, '4-counted');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
@@ -166,6 +166,73 @@ test.describe('Transposing (ft_1_72)', () => {
     await playWithVirtualPiano(page, moments.slice(half).flat());
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 1]);
     await shot(page, '14-hands-done');
+    expectNoErrors(errors);
+  });
+
+  /** Whether a clock runs, how many bars stand on the staff, and the notes asked with their ticks. */
+  const line = (page: Page) => page.evaluate((key) => {
+    const v = window.__game.scene.getScene(key) as unknown as { session: { transport: { started: boolean } | null; written: unknown; layout: { bars: unknown[] } }; round: { asked: number[]; moved: { notes: { midi: number; tick: number }[] } } };
+    return { clock: v.session.transport?.started === true, bars: v.session.layout.bars.length, notes: v.round.asked.map((i) => { const { midi, tick } = v.round.moved.notes[i]!; return { midi, tick }; }) };
+  }, SCENE);
+  const NINE = ['note', 'bar', 'line', 'sign', 'ear', 'start', 'wide', 'far', 'hands'];
+
+  test('ft_1_72.AC7 ft_1_72.AC11 off the page: the written line alone stands, the moved one is played from a start found, and stands under it at the end', async ({ page }) => {
+    const errors = await openTranspose(page, { cleared: NINE, row: 0, rounds: 27 });
+    const round = await snap(page);
+    expect([round.step, round.marks.filter((m) => m.startsWith('gap'))]).toEqual(['page', []]);
+    expect((await line(page)).bars).toBe(4);
+    await playWithVirtualPiano(page, [round.old[0]!]);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['movedBy', 'roundMark:ask']);
+    await shot(page, '15-page');
+    // the note as it is written: read and not moved
+    await playWithVirtualPiano(page, [round.old[0]!]);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['movedBy', 'roundMark:old-place']);
+    await shot(page, '16-page-old-place');
+    await playWithVirtualPiano(page, round.asked.slice(0, 4));
+    await expect.poll(() => snap(page).then((s) => [s.put, s.starts.length])).toEqual([4, 0]);
+    await shot(page, '17-page-going');
+    await playWithVirtualPiano(page, round.asked.slice(4));
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
+    await expect.poll(() => line(page).then((l) => l.bars)).toBe(8);
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await shot(page, '18-page-over');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_72.AC7 ft_1_72.AC12 in time: the right first key counts a bar in, the tune runs on the clock, and a round with every note in its time counts', async ({ page }) => {
+    const errors = await openTranspose(page, { cleared: [...NINE, 'page'], row: 0, rounds: 30 });
+    const round = await snap(page), { notes } = await line(page);
+    expect(round.step).toBe('clock');
+    await playWithVirtualPiano(page, [round.asked[0]!]);
+    await expect.poll(() => line(page).then((l) => l.clock)).toBe(true);
+    await page.waitForTimeout(600);
+    await shot(page, '19-count-in');
+    expect(await snap(page)).toMatchObject({ put: 0, missed: [], playing: null });
+    const half = Math.ceil(notes.length / 2);
+    await playOnTheClock(page, SCENE, notes.slice(0, half));
+    await shot(page, '20-in-time');
+    await playOnTheClock(page, SCENE, notes.slice(half));
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row]), { timeout: 15_000 }).toEqual(['over', 0, 1]);
+    await expect.poll(() => line(page).then((l) => l.bars)).toBe(8);
+    await shot(page, '21-in-time-over');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_72.AC12 in time the tune never waits: notes that went by do not count, and the round ends by itself', async ({ page }) => {
+    const errors = await openTranspose(page, { cleared: [...NINE, 'page'], row: 2, rowOf: 'clock', rounds: 32 });
+    const round = await snap(page), { notes } = await line(page);
+    await playWithVirtualPiano(page, [round.asked[0]!]);
+    await expect.poll(() => line(page).then((l) => l.clock)).toBe(true);
+    await playOnTheClock(page, SCENE, notes.slice(0, 2));
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row]), { timeout: 40_000 }).toEqual(['over', notes.length - 2, 0]);
+    await shot(page, '22-went-by');
+    expect((await snap(page)).marks).not.toContain('roundMark:tick');
+    expect(await kept(page)).toMatchObject({ row: 0 });
+    expect(await roundsKept(page)).toEqual([{ kind: 'transpose', step: 'clock', of: notes.length, right: 2, wrong: 0, counted: false }]);
+    // the round after it starts from nothing
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Next round (or any key)'));
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.put, s.missed.length])).toEqual(['play', 0, 0]);
+    expect((await line(page)).clock).toBe(false);
     expectNoErrors(errors);
   });
 });

@@ -40,6 +40,12 @@ export function signMark(alter: number, size: number): SharpIcon {
   return { width: size, height: size, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.5, c - 0.5, { fill: C.cream }), ...signParts(alter, size, 0, C.ink)] };
 }
 
+/** A beat of the bar counted in, `size` cells across: its number on the disc of a mark. */
+export function beatMark(beat: number, size: number): SharpIcon {
+  const c = size / 2;
+  return { width: size, height: size, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.7, c - 0.7, { fill: C.cream }), text(String(beat), c, size * 0.14, size * 0.72, C.ink)] };
+}
+
 /** A line's key over its clef, `size` cells tall: `C`, `Cm`. */
 export function keyMark(name: string, size: number): SharpIcon {
   return { width: size * 0.8 * Math.max(1, name.length), height: size, parts: [text(name, 0, size * 0.14, size * 0.72, C.ink, 'left')] };

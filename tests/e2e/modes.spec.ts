@@ -2,7 +2,7 @@
 // Major and minor from the stand: a known tune over the same tune in the other colour, the missing notes played there.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, sceneTexts, waitForScene } from './helpers';
+import { clickToolbar, expectNoErrors, openFromStand, openGame, playOnTheClock, playWithVirtualPiano, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'modes';
 const SHOTS = process.env.SHOT_DIR;
@@ -77,13 +77,13 @@ test.describe('Major and minor (ft_1_76)', () => {
     await playRight(page);
     await expect.poll(() => snap(page).then((s) => s.ended?.row)).toBe(1);
     expect(await kept(page)).toMatchObject({ row: 1, rounds: 2 });
-    expect(await sceneTexts(page, SCENE)).toContain('1/9');
+    expect(await sceneTexts(page, SCENE)).toContain('1/11');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
   });
 
-  const ALL = ['note', 'thirds', 'line', 'ear', 'same', 'sixth', 'seventh', 'white', 'hands'];
+  const ALL = ['note', 'thirds', 'line', 'ear', 'same', 'sixth', 'seventh', 'white', 'hands', 'page'];
   for (const step of ['line', 'same', 'seventh', 'hands']) {
     test(`ft_1_76.AC6 step ${step} is played to its end, and counts`, async ({ page }) => {
       const errors = await openModes(page, ALL.slice(0, ALL.indexOf(step)));
@@ -98,4 +98,27 @@ test.describe('Major and minor (ft_1_76)', () => {
       expectNoErrors(errors);
     });
   }
+
+  test('ft_1_76.AC7 off the page the line above is played in the other colour, which then stands under it', async ({ page }) => {
+    const errors = await openModes(page, ALL.slice(0, -1));
+    const round = await snap(page);
+    expect([round.step, round.marks]).toEqual(['page', ['key:turned']]);
+    await shot(page, 'page-start');
+    await playRight(page);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row])).toEqual(['over', 0, 1]);
+    await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['key:written', 'key:turned', 'roundMark:tick']);
+    await shot(page, 'page-over');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_76.AC7 in time: the first key counts a bar in, and every note in its time counts the round', async ({ page }) => {
+    const errors = await openModes(page, ALL);
+    const { step, asked } = await snap(page);
+    expect(step).toBe('clock');
+    await playWithVirtualPiano(page, [asked[0]!.midi]);
+    await playOnTheClock(page, SCENE, asked);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row]), { timeout: 15_000 }).toEqual(['over', 0, 1]);
+    await shot(page, 'clock-over');
+    expectNoErrors(errors);
+  });
 });

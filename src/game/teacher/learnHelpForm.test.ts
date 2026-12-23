@@ -91,6 +91,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'modes', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('ft_1_77.AC6 the steady-beat trainer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'steady', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, steady: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'steady'), helpOn(off, 'steady')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'steady', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_67.AC4 sets the player\'s lowest counting medal over the student\'s, or leaves it to the student, and says it changed', () => {
     expect(TEACHER_COUNTS).toEqual([null, 'gold', 'silver', 'bronze']);
     expect(teacherCountsOf(DEFAULT_LEARN_SETTINGS)).toBeNull();

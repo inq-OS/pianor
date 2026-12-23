@@ -110,7 +110,7 @@ describe('what a wanderer says of itself (ft_1_73)', () => {
   // a wanderer's line has no arrow to a next page (ft_1_37): what does not fit would never be read
   it.each(['en', 'et'] as const)('fits one page in %s', (lang) => {
     setLanguage(lang);
-    const keys = parseWandererRules(wanderersJson).wanderers.flatMap(({ unwell }) => (unwell ? [unwell.ask, unwell.well] : []));
+    const keys = parseWandererRules(wanderersJson).wanderers.flatMap(({ unwell }) => unwell?.ailments.flatMap((a) => [a.ask, a.well]) ?? []);
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) expect(spokenPages(t(key as StringKey)), key).toHaveLength(1);
   });

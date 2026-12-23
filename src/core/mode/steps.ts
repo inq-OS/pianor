@@ -9,8 +9,8 @@ export type ModeStepId = (typeof MODE_STEP_IDS)[number];
 
 export interface ModeStep {
   readonly id: ModeStepId;
-  /** What is missing on the turned line: one changed note, every changed note, or all but the first note. */
-  readonly missing: 'a-changed-note' | 'the-changed' | 'all-but-the-first';
+  /** What is missing on the turned line: one changed note, every changed note, all but the first note, or, with no such line, all of them. */
+  readonly missing: 'a-changed-note' | 'the-changed' | 'all-but-the-first' | 'all';
   /** The degrees that change: the third alone; the sixth with it; a tune with a seventh that leads home and stays high; or any. */
   readonly degrees: 'third' | 'sixth' | 'seventh' | 'any';
   /** How a changed note is told: its sign printed in its empty place, not at all, or by the signature of the line. */
@@ -37,11 +37,8 @@ const sixth = then(byEar, { id: 'sixth', degrees: 'sixth', told: 'signature' });
 const seventh = then(sixth, { id: 'seventh', degrees: 'seventh' });
 const white = then(seventh, { id: 'white', degrees: 'any', whiteMinor: true });
 const bothHands = then(white, { id: 'hands', whiteMinor: false, hands: 'both' });
-const offPage = then(bothHands, { id: 'page', hands: 'melody', line: 'none' });
+const offPage = then(bothHands, { id: 'page', missing: 'all', hands: 'melody', line: 'none' });
 const inTime = then(offPage, { id: 'clock', pace: 'clock' });
 
 /** AX-3 provisional: the order; step 1 is the first entry. */
 export const MODE_STEPS: readonly ModeStep[] = [FIRST, thirds, wholeLine, byEar, same, sixth, seventh, white, bothHands, offPage, inTime];
-
-/** The steps the screen can play so far; the others wait for transposing's steps off the page and in time. */
-export const MODE_OPEN: readonly ModeStep[] = MODE_STEPS.slice(0, 9);
