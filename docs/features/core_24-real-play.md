@@ -71,4 +71,4 @@ little nor too much), so nothing waits on a tool then.
 
 ## TODO
 
-- NEEDS-HUMAN: `npm run play:report` on a real player's backup and the `logs/playlogs` folder beside it, once there are two weeks or more of play on the keyboard; with the same file `tools/analysis/play-difficulty-cli.ts` (core_08 rule 23), whether the bars turned out as hard as their score says, and `tools/analysis/learner-fit-cli.ts` (ft_1_71 rule 10), what the simulated learners should be like.
+- NEEDS-HUMAN: once the keyboard is there, two weeks or more of ordinary play, a quarter of an hour on most days: a new piece through Learn (Notes, then Pulse), some rounds of a quest or a tune trainer, First sight, and a sitting in the timing lab. Then the player's export and the folders `logs/playlogs` and `logs/system-config` go to `npm run play:report`; the export also to `tools/analysis/play-difficulty-cli.ts` (core_08 rule 23), whether the bars turned out as hard as their score says, and to `tools/analysis/learner-fit-cli.ts` (ft_1_71 rule 10), what the simulated learners should be like.
