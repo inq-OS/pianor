@@ -399,7 +399,7 @@ export function paintBookmark(mark: number, width: number, height: number, open:
     for (let y = top; y <= foot; y++) {
       const across = (y - top) / (foot - top);
       let edge = y === top || y === foot;
-      let lit = across > 0.16 && across < 0.36;
+      let lit = across > 0.16 && across < 0.36, shaded = across > 0.8;
       if (t >= 0) {
         // the fork: two prongs either side of the middle, parting as they go and tapering to a point that turns outwards
         const half = 0.03 + 0.24 * (1 - t) ** 0.8;
@@ -407,9 +407,12 @@ export function paintBookmark(mark: number, width: number, height: number, open:
         const d = across - centre;
         if (Math.abs(d) > half) continue;
         edge ||= Math.abs(d) > half - 1.2 / (foot - top);
-        lit = d < -half * 0.2 && d > -half * 0.7;
+        // the ribbon's own light and shade run on into the prongs, narrowing with them, so no seam shows where the fork begins
+        const drawnOut = d * (0.27 / half);
+        lit = across < 0.5 && Math.abs(drawnOut) < 0.1;
+        shaded = across >= 0.5 && drawnOut > 0.06;
       }
-      let value = (open ? 0.62 : 0.5) + (lit ? 0.24 : 0) - (across > 0.8 && t < 0 ? 0.18 : 0);
+      let value = (open ? 0.62 : 0.5) + (lit ? 0.24 : 0) - (shaded ? 0.18 : 0);
       if (edge) value = open ? 0.28 : 0.2;
       // where it comes out from between the leaves
       if (x < 2) value = 0.15;
