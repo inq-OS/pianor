@@ -7,6 +7,7 @@ import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
 import { hallwayFrames, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
 import { createBitmap } from '../ui/pixel/bitmap';
+import { C } from '../ui/pixel/palette';
 import { flameAt, glowAt } from '../ui/pixel/flicker';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import { KIUR_ZZZ_FROM, plantStage } from '../ui/pixel/keri/roomLife';
@@ -45,6 +46,8 @@ export interface PaintedRoom {
   readonly kiur: { readonly place: Overlay; readonly wake: (over: boolean) => void };
   /** Where who waits in the doorway stands, in layout cells; null with nobody drawn there. */
   readonly door: Rect | null;
+  /** Where the teacher stands in the doorway, in layout cells; null while she is not here. */
+  readonly teacher: Rect | null;
 }
 
 /** The painted visitor `who` is, or null: Kiur and a wanderer have no hallway figure yet. */
@@ -74,10 +77,10 @@ export abstract class RoomPictureScene extends PixelScene {
   }
 
   /**
-   * Paints the living room as `shown`; null while its picture loads (the loading view stands in). `doorTaken`: the teacher
-   * stands in the doorway, or the intro runs, so who else waits there is not drawn.
+   * Paints the living room as `shown`; null while its picture loads (the loading view stands in). `doorKept`: the
+   * intro runs, so who waits at the door is not drawn.
    */
-  protected paintRoom(shown: RoomShown, doorTaken = false): PaintedRoom | null {
+  protected paintRoom(shown: RoomShown, doorKept = false): PaintedRoom | null {
     // under the band the band itself is the strip kept free (ft_1_20)
     const { picture: at, strip } = roomView({ w: this.px.width, h: this.px.height }, this.bandShown ? 0 : STRIP_ROWS);
     const sky = contextOf(this).flags.sky;
@@ -138,9 +141,10 @@ export abstract class RoomPictureScene extends PixelScene {
       for (const part of shieldName(contextOf(this).profiles.profile.name, shield, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
     }
     if (shown.call || shown.errands.ringing) this.ringingPhone(at, plan.phone);
-    const door = shown.errands.door && !doorTaken ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
+    const teacher = shown.teacher ? this.teacherStands(at, plan.objects.door) : null;
+    const door = shown.errands.door && !teacher && !doorKept ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
     this.roomParts = this.root.length;
-    return { at, wake, contour, kiur, door };
+    return { at, wake, contour, kiur, door, teacher };
   }
 
   /** An overlay of the picture as images, one per frame, at its place. */
@@ -228,6 +232,16 @@ export abstract class RoomPictureScene extends PixelScene {
     const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - looks[0].width) / 2);
     const y = (at.y + place.y) * ART_DETAIL + RING_DROP;
     this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
+  }
+
+  /** The teacher in the doorway (ft_1_27.AC2): a placeholder box standing on the door's foot until her look is painted (`TODO(painter)` in ft_1_27); her place, in layout cells. */
+  private teacherStands(at: Rect, door: Rect): Rect {
+    const figure = doorwayFigure(door), r = { x: at.x + figure.x, y: at.y + figure.y, w: figure.w, h: figure.h };
+    const box = createBitmap(r.w, r.h);
+    for (let i = 0; i < r.w; i++) { box.pixels[i] = C.teal; box.pixels[(r.h - 1) * r.w + i] = C.teal; }
+    for (let i = 0; i < r.h; i++) { box.pixels[i * r.w] = C.teal; box.pixels[i * r.w + r.w - 1] = C.teal; }
+    this.root.add(new PixelImage(this, r.x, r.y, box).setName('teacher'));
+    return r;
   }
 
   /** `who` waiting in the doorway (ft_Y_17.AC3): the painted visitor in the hallway, or a placeholder box on the door's foot until its look is painted (TODO(painter, R3) in ft_Y_17); its place, in layout cells. */

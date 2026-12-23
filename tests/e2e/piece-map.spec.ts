@@ -646,3 +646,53 @@ test('ft_1_62.AC10 the room behind the map stays as it was left and moves on, an
   expect(await roomAt(page, 'profile', 60_000)).toEqual(left);
   expectNoErrors(errors);
 });
+
+test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map too, before a carrier who waits behind her, and is there from the first drawing on the way back', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
+  // her check-up is due today (ft_1_27.AC2)
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const d = new Date();
+    const deadline = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [{ piece: 'little-steps', deadline, priority: 5 }], calendar: [], testWeekdays: [] });
+  });
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  type Room = { talkState: unknown; carrierLine: unknown; draw(): void; root: { list: { name: string }[] } };
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState !== null)).toBe(true);
+  // her line left with Esc: she waits in the doorway, a visitor come for errands behind her
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState)).toBeNull();
+  await page.evaluate(() => {
+    const room = window.__game.scene.getScene('profile') as unknown as Room & { redraw(): void };
+    room.carrierLine = { carrier: { kind: 'visitor', id: 'ice-cream-seller' }, text: 'Hello', ask: false };
+    room.redraw();
+  });
+  const doorway = async (key: string) => (await roomAt(page, key)).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
+  expect(await doorway('profile')).toEqual(['teacher']);
+  const left = await roomAt(page, 'profile', 60_000);
+  // a piece due lies on a road, whose steps open the map: straight there
+  await page.evaluate(async () => {
+    await window.__game.registry.get('context').profiles.holdPiece('little-steps');
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+  expect(await doorway('pieceMap')).toEqual(['teacher']);
+  expect(await roomAt(page, 'pieceMap', 60_000)).toEqual(left);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as Room;
+    const draw = scene.draw.bind(scene);
+    const seen: boolean[] = [];
+    (window as unknown as { seenTeacher: boolean[] }).seenTeacher = seen;
+    scene.draw = () => { draw(); seen.push(scene.root.list.some((o) => o.name === 'teacher')); };
+  });
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState !== null)).toBe(true);
+  const seen = await page.evaluate(() => (window as unknown as { seenTeacher: boolean[] }).seenTeacher);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen).not.toContain(false);
+  expectNoErrors(errors);
+});

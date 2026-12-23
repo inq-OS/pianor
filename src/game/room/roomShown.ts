@@ -12,12 +12,14 @@ export interface RoomShown {
   /** A character stands in a scene (ft_1_66): the lighthouse window is open and Kiur sits on its sill. */
   readonly windowOpen: boolean;
   readonly errands: RoomErrands;
+  /** The teacher stands in the doorway (ft_1_27.AC2), before anyone else who waits there. */
+  readonly teacher: boolean;
   /** The telephone rings with the teacher's call (ft_1_34). */
   readonly call: boolean;
 }
 
 /** The room before anything is read: the window shut, Kiur asleep, nobody at the door. */
-export const QUIET_ROOM: RoomShown = { windowOpen: false, errands: { busy: false, door: null, ringing: false }, call: false };
+export const QUIET_ROOM: RoomShown = { windowOpen: false, errands: { busy: false, door: null, ringing: false }, teacher: false, call: false };
 
 let last: { player: string; shown: RoomShown } | null = null;
 

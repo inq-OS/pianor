@@ -3,7 +3,7 @@ import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
-import { ROOM_OBJECTS, doorwayFigure, roomPlan, type RoomObject } from '../core/layout/room';
+import { ROOM_OBJECTS, roomPlan, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -311,9 +311,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private teacherHere = false;
   /** A character stands in a scene the student can walk to (ft_1_66): the lighthouse window is open and Kiur sits on its sill, not on the bed. */
   private windowOpen = false;
-  /** The errands and the teacher's call as the room last showed them, until each is read on this visit (`roomLeft`). */
+  /** The errands, and the teacher in the doorway and her call, as the room last showed them, until read on this visit (`roomLeft`). */
   private errandsLeft: RoomErrands | null = null;
-  private callLeft = false;
+  private worldLeft: Pick<RoomShown, 'teacher' | 'call'> | null = null;
   /** Her head while she stands there, where her lines and her tug are said. */
   private teacherHead: { x: number; y: number } | null = null;
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
@@ -530,7 +530,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const left = roomLeft(contextOf(this).profiles.profile.id);
     this.windowOpen = left.windowOpen;
     this.errandsLeft = left.errands;
-    this.callLeft = left.call;
+    this.worldLeft = left;
     this.teacherHead = null;
     this.introStage = null;
     this.shoulderAfterTalk = false;
@@ -617,7 +617,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const plan = roomPlan();
     const shown = this.shownNow();
     keepRoom(contextOf(this).profiles.profile.id, shown);
-    const room = this.paintRoom(shown, this.teacherHere || this.introStage !== null);
+    const room = this.paintRoom(shown, this.introStage !== null);
     if (!room) return;
     const { at } = room;
 
@@ -639,10 +639,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.deskButton(at, plan.desk);
     this.phone(at, plan.phone);
     this.pieceStrip();
-    const teacher = this.teacherHere ? this.teacher(at, plan.objects.door) : null;
+    const teacher = room.teacher && this.teacherHere ? this.teacher(room.teacher) : null;
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
-    this.carrierButtons = !teacher && !this.introStage ? this.carrier(at, room.door) : [];
+    this.carrierButtons = !room.teacher && !this.introStage ? this.carrier(at, room.door) : [];
     const kiurPlace = room.kiur.place, kiurFrame = kiurPlace.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
@@ -868,6 +868,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const stage = this.introNext ?? 'tour';
       this.introNext = null;
       if (stage !== 'skip') {
+        this.worldLeft = null;
         void this.runIntro(player, stage, visit);
         return;
       }
@@ -877,8 +878,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const cast = curriculum === null ? null : await this.castNow(player, curriculum, log ?? EMPTY_PRACTICE_LOG);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
-    const changed = this.callChanges(curriculum);
-    if (curriculum !== null) this.showAvailable(cast);
+    const changed = this.takeCurriculum(curriculum);
+    this.showAvailable(cast);
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, cast, late);
     if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
@@ -889,12 +890,12 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if ((this.talk || (this.cardOpen && this.dueNow.length > 0)) && this.sys.isActive()) this.redraw();
   }
 
-  /** Takes the curriculum just read; true when the telephone starts or stops ringing by it, or stops the ringing the room was left with. */
-  private callChanges(curriculum: Curriculum | null): boolean {
+  /** Takes the curriculum just read; true when the telephone starts or stops ringing by it, or what the room was left with goes. */
+  private takeCurriculum(curriculum: Curriculum | null): boolean {
     const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
-    const now = rings(curriculum);
-    const changed = now !== rings(this.curriculum) || (this.callLeft && !now);
-    this.callLeft = false;
+    const now = rings(curriculum), left = this.worldLeft;
+    const changed = now !== rings(this.curriculum) || left?.teacher === true || (left?.call === true && !now);
+    this.worldLeft = null;
     this.curriculum = curriculum;
     return changed;
   }
@@ -1119,23 +1120,13 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return { x: at.x + Math.floor(overlay.x / ART_DETAIL) + Math.round(frame.width / ART_DETAIL / 2), y: at.y + Math.floor(overlay.y / ART_DETAIL) };
   }
 
-  /**
-   * The teacher in the doorway (ft_1_27.AC2): a placeholder box standing on the door's foot until her look is painted
-   * (`TODO(painter)` in ft_1_27). Returns her head, where her lines are said.
-   */
-  private teacher(at: Rect, door: Rect): { x: number; y: number } {
-    const figure = doorwayFigure(door);
-    const x = at.x + figure.x, y = at.y + figure.y, w = figure.w, h = figure.h;
-    const box = createBitmap(w, h);
-    for (let i = 0; i < w; i++) { box.pixels[i] = C.teal; box.pixels[(h - 1) * w + i] = C.teal; }
-    for (let i = 0; i < h; i++) { box.pixels[i * w] = C.teal; box.pixels[i * w + w - 1] = C.teal; }
-    this.root.add(new PixelImage(this, x, y, box).setName('teacher'));
+  /** The teacher in the doorway (ft_1_27.AC2), standing at `r` as the room painted her. Returns her head, where her lines are said. */
+  private teacher(r: Rect): { x: number; y: number } {
     // while her check-up waits, pressing her starts it (after Esc on a line, or back from the map)
     if (this.checkupPiece !== null && !this.introStage) {
-      const r = { x, y, w, h };
       this.button({ ...rectCentre(r), label: t('room.teacher'), picture: createBitmap(r.w, r.h), onClick: () => { this.talk?.leave(); this.startCheckup(); } });
     }
-    return { x: x + Math.round(w / 2), y };
+    return { x: r.x + Math.round(r.w / 2), y: r.y };
   }
 
   /**
@@ -1448,7 +1439,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private async rereadCurriculum(visit: number): Promise<void> {
     const curriculum = await contextOf(this).profiles.curriculumOf(contextOf(this).profiles.profile.id).catch(() => null);
     if (visit !== this.worldVisit || !this.sys.isActive() || curriculum === null) return;
-    const changed = this.callChanges(curriculum);
+    const changed = this.takeCurriculum(curriculum);
     if (changed && this.call()?.ringing) contextOf(this).soundEffects?.play('phoneRings');
     if (changed && !this.talk && !this.tug) this.redraw();
   }
@@ -1614,7 +1605,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return {
       windowOpen: this.windowOpen,
       errands: this.errandsLeft ?? { busy: this.deskBusy(), door: this.atDoor(), ringing: this.errandRing !== null || this.phoneErrand() !== null },
-      call: this.callLeft || this.call()?.ringing === true,
+      teacher: this.teacherHere || this.worldLeft?.teacher === true,
+      call: this.worldLeft?.call === true || this.call()?.ringing === true,
     };
   }
 
@@ -2702,10 +2694,6 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (road.roads.length > 0 && this.sys.isActive()) this.redraw();
   }
 
-  /**
-   * The player's name in gold letters on the shield, drawn on the fine grid of the shield's own pixels (d110), so it reads as
-   * painted on it; `shield` is in fine pixels of the main area.
-   */
   /**
    * The player's card over the room (ft_1_20.AC13, ft_1_79): the name, the rank with its bar and the total XP, which only
    * grows; then the six skills, each with its level and a bar toward the next, whose XP is the rank's; and under them what the
