@@ -141,33 +141,58 @@ export function shallows(x: number, y: number, out: number): number | undefined 
   return of(F.sea, 0.98 - 0.34 * deep + 0.2 * stroke);
 }
 
-/** The rope of the carnival flags, close to the viewer: in from the left edge, sagging, up to the end of the cinema's ridge. */
-const ROPE = [[-4, 299], [42, 315], [92, 324], [150, 330], [212, 338], [262, 340], [294, 329]] as const;
-/** The flags: where along the picture each hangs, half its width, its length, and its cloth. */
-const FLAGS = [[17, 17, 35, 'tile'], [55, 17, 34, 'lime'], [93, 16, 32, 'tin'], [130, 16, 29, 'tan'], [166, 15, 27, 'hut'], [200, 14, 22, 'tile'], [232, 13, 19, 'lime'], [262, 12, 18, 'tin']] as const;
-const ropeAt = (x: number): number => {
-  const i = Math.max(1, ROPE.findIndex((q) => q[0] >= x)), [a, p] = ROPE[i - 1]!, [b, q] = ROPE[i]!, t = clamp01((x - a) / (b - a)), before = ROPE[Math.max(0, i - 2)]![1], after = ROPE[Math.min(ROPE.length - 1, i + 1)]![1];
+type Cloth = 'tile' | 'lime' | 'tin' | 'tan' | 'hut';
+type Rope = readonly (readonly [number, number])[];
+/** A string of flags: its rope from left to right, and each flag's place along the picture, half width, length and cloth. */
+interface Bunting { rope: Rope; flags: readonly (readonly [number, number, number, Cloth])[] }
+/** Close to the viewer: in from the left edge, sagging, up to the end of the cinema's ridge. */
+const NEAR: Bunting = {
+  rope: [[-4, 299], [42, 315], [92, 324], [150, 330], [212, 338], [262, 340], [294, 329]],
+  flags: [[17, 17, 35, 'tile'], [55, 17, 34, 'lime'], [93, 16, 32, 'tin'], [130, 16, 29, 'tan'], [166, 15, 27, 'hut'], [200, 14, 22, 'tile'], [232, 13, 19, 'lime'], [262, 12, 18, 'tin']],
+};
+/** From roof to roof: the boat shed's ridge over the red shed's near end to its ridge; the red shed's ridge to the blue roof; the blue roof to the cinema, under the ball post it passes. No flag has the colour of the roof it hangs before. */
+const ROOFS: readonly Bunting[] = [
+  { rope: [[264, 182], [273, 184], [283, 180], [296, 166], [312, 143]], flags: [[269, 3, 7, 'tile'], [277, 3, 7, 'lime'], [286, 3, 7, 'tin'], [294, 3, 7, 'tan'], [302, 3, 7, 'hut']] },
+  { rope: [[450, 154], [460, 167], [470, 181], [490, 196], [508, 204], [526, 206]], flags: [[456, 3, 8, 'lime'], [464, 3, 8, 'tin'], [473, 4, 9, 'tan'], [483, 4, 9, 'tile'], [494, 4, 10, 'lime'], [505, 4, 10, 'hut'], [516, 4, 10, 'tile']] },
+  { rope: [[302, 331], [345, 336], [390, 334], [430, 327], [467, 318], [494, 308], [518, 291], [538, 271], [555, 246]], flags: [[317, 7, 16, 'lime'], [337, 7, 16, 'tin'], [357, 7, 16, 'tan'], [377, 7, 16, 'hut'], [397, 7, 16, 'lime'], [417, 7, 15, 'tin'], [437, 7, 15, 'tile'], [457, 6, 14, 'tan'], [475, 6, 14, 'hut'], [492, 6, 14, 'tile'], [508, 5, 13, 'tin'], [523, 5, 12, 'lime'], [537, 5, 12, 'tan'], [548, 4, 10, 'tile']] },
+];
+const ropeAt = (rope: Rope, x: number): number => {
+  const i = Math.max(1, rope.findIndex((q) => q[0] >= x)), [a, p] = rope[i - 1]!, [b, q] = rope[i]!, t = clamp01((x - a) / (b - a)), before = rope[Math.max(0, i - 2)]![1], after = rope[Math.min(rope.length - 1, i + 1)]![1];
   return 0.5 * (2 * p + (q - before) * t + (2 * before - 5 * p + 4 * q - after) * t * t + (3 * p - before - 3 * q + after) * t * t * t);
 };
-/** A string of carnival flags: worn three-cornered cloths, each blown a little its own way, the sun coming through them from behind. */
-export function bunting(put: Put): void {
-  FLAGS.forEach(([cx, half, long, cloth], n) => {
-    const run = F[cloth]!, blow = 5 * (noise2(n * 1.7, 1, 491) - 0.3);
-    for (let k = 0; k <= long; k++) {
-      const v = k / long, w = half * (1 - v) ** 0.94, mid = cx + blow * v * v + 1.2 * Math.sin(v * 5 + n);
-      for (let x = Math.floor(mid - w); x <= Math.ceil(mid + w); x++) {
-        const u = (x - mid) / half, y = Math.round(ropeAt(cx + u * half * (1 - v)) + k + 0.8 * Math.sin(u * 4 + n)), rim = w - Math.abs(x - mid);
-        // two soft folds run from the rope to the tip, the hem is double and so darker, the cloth has a worn thread here and there
-        const fold = Math.sin((u / Math.max(0.24, 1 - v)) * 4.4 + n * 1.3), light = 0.72 + (fold > 0.45 ? 0.16 : fold < -0.5 ? -0.2 : 0) + 0.1 * (noise2(x / 5, y / 1.3, 492) - 0.5) - (k < 4 ? 0.2 : 0);
-        // two rows each, so the bent cloth has no holes; the next row lies over the second
-        for (const j of [0, 1]) if (k + j <= long) put(x, y + j, rim < 0.8 || k + j === long ? run[0]! : rim < 3 ? run[Math.round((run.length - 1) * clamp01(light - 0.24))]! : run[Math.round((run.length - 1) * clamp01(light))]!);
-      }
+/** One worn three-cornered cloth, blown a little its own way, the sun coming through it from behind. `n` is its number. */
+function flag(put: Put, rope: Rope, [cx, half, long, cloth]: Bunting['flags'][number], n: number): void {
+  const run = F[cloth]!, tone = (t: number): number => run[Math.round((run.length - 1) * clamp01(t))]!, big = half > 8, blow = 0.14 * long * (noise2(n * 1.7, 1, 491) - 0.3), hem = big ? 3 : 0;
+  for (let k = 0; k <= long; k++) {
+    const v = k / long, w = half * (1 - v) ** 0.94, mid = cx + blow * v * v + 0.07 * half * Math.sin(v * 5 + n);
+    for (let x = Math.floor(mid - w); x <= Math.ceil(mid + w); x++) {
+      const u = (x - mid) / half, y = Math.round(ropeAt(rope, cx + u * half * (1 - v)) + k + (big ? 0.8 * Math.sin(u * 4 + n) : 0)), rim = w - Math.abs(x - mid);
+      // two soft folds run from the rope to the tip, the hem is double and so darker
+      const fold = Math.sin((u / Math.max(0.24, 1 - v)) * 4.4 + n * 1.3), light = 0.72 + (fold > 0.45 ? 0.16 : fold < -0.5 ? -0.2 : 0) + 0.1 * (noise2(x / 5, y / 1.3, 492) - 0.5) - (k < hem + 1 ? 0.2 : 0);
+      // two rows each, so the bent cloth has no holes; the next row lies over the second
+      for (const j of [0, 1]) if (k + j <= long) put(x, y + j, rim < (big ? 0.8 : 0.4) || k + j === long ? tone(big ? 0 : 0.16) : tone(rim < hem ? light - 0.24 : light));
     }
-  });
-  for (let x = 0; x <= 293; x++) {
-    const y = Math.round(ropeAt(x));
-    put(x, y - 1, of(F.tan, (x + y) % 4 === 0 ? 0.5 : 0.96)); put(x, y, of(F.tan, (x + y) % 4 === 1 ? 0.24 : 0.6)); put(x, y + 1, of(F.tan, 0));
   }
-  // the knot round the ridge's end
-  for (const [i, j, t] of [[-2, -2, 0.9], [-1, -3, 1], [0, -3, 0.8], [1, -2, 0.6], [-2, -1, 0.6], [1, -1, 0.3], [-1, 1, 0.4], [0, 1, 0.3], [-3, 2, 0.8], [-3, 3, 0.6], [-4, 4, 0.6], [-1, 3, 0.5], [-1, 4, 0.5]] as const) put(294 + i, 329 + j, of(F.tan, t));
+}
+/** Its rope: a pale twist, two pixels thick near by and one far off. */
+function rope(put: Put, line: Rope, thick: boolean): void {
+  let last = Math.round(ropeAt(line, line[0]![0]));
+  for (let x = line[0]![0]; x <= line[line.length - 1]![0]; x++) {
+    const y = Math.round(ropeAt(line, x)), step = Math.sign(last - y);
+    if (thick) { put(x, y - 1, of(F.tan, (x + y) % 4 === 0 ? 0.5 : 0.96)); put(x, y, of(F.tan, (x + y) % 4 === 1 ? 0.24 : 0.6)); put(x, y + 1, of(F.tan, 0)); }
+    else for (let j = y; ; j += step) { put(x, j, of(F.tan, 0.98)); put(x, j + 1, of(F.tan, 0.1)); if (step === 0 || j === last - step || j === last) break; }
+    last = y;
+  }
+}
+const KNOT = [[-2, -2, 0.9], [-1, -3, 1], [0, -3, 0.8], [1, -2, 0.6], [-2, -1, 0.6], [1, -1, 0.3], [-1, 1, 0.4], [0, 1, 0.3], [-3, 2, 0.8], [-3, 3, 0.6], [-4, 4, 0.6], [-1, 3, 0.5], [-1, 4, 0.5]] as const;
+/** The strings of carnival flags: from roof to roof, and the near one across the picture's corner. */
+export function bunting(put: Put): void {
+  for (const q of ROOFS) {
+    q.flags.forEach((f, n) => flag(put, q.rope, f, n + f[0]));
+    rope(put, q.rope, false);
+    for (const [x, y] of [q.rope[0]!, q.rope[q.rope.length - 1]!]) for (const [i, j] of [[0, -1], [-1, 0], [1, 0], [0, 1]] as const) put(x + i, y + j, of(F.tan, j < 0 || i < 0 ? 0.96 : 0.36));
+  }
+  NEAR.flags.forEach((f, n) => flag(put, NEAR.rope, f, n));
+  rope(put, NEAR.rope, true);
+  for (const [i, j, t] of KNOT) put(294 + i, 329 + j, of(F.tan, t));
 }
