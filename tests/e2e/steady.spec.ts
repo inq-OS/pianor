@@ -1,0 +1,107 @@
+// Covers ft_1_77.AC5 (and AC3, AC6 on the screen).
+// A steady beat from the stand: a known tune sways, and the student plays it evenly at a pace of their own.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
+
+const SCENE = 'steady';
+const SHOTS = process.env.SHOT_DIR;
+if (SHOTS) test.use({ deviceScaleFactor: 2 });
+const shot = async (page: Page, name: string) => {
+  if (!SHOTS) return;
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+
+type Note = { midi: number; tick: number };
+type View = {
+  phase: string; sounds: string; step: { id: string }; percent: number;
+  round: { tune: { notes: Note[]; tempoMap: { bpm: number }[] } };
+  run: { notes: { side: string }[]; off: number; counts: boolean };
+  listenAlong: { isPlaying: boolean } | null;
+  ended: { row: number; xp: number } | null;
+  children: { getByName(name: string): { list: { name: string }[] } | null };
+};
+const snap = (page: Page) => page.evaluate((key) => {
+  const v = window.__game.scene.getScene(key) as unknown as View;
+  return {
+    phase: v.phase, step: v.step.id, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended, off: v.run.off, sides: v.run.notes.map((n) => n.side),
+    pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: v.round.tune.notes.map(({ midi, tick }) => ({ midi, tick })),
+    marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark)/.test(n)) ?? [],
+  };
+}, SCENE);
+const kept = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.steadyProgress);
+
+/** The room of a new player, and the trainer from the stand's panel; `progress` kept before it opens. */
+const openSteady = async (page: Page, progress?: unknown) => {
+  const errors = await openGame(page, '?device=virtual', 'en');
+  await waitForScene(page, 'menu');
+  if (progress) await page.evaluate((p) => window.__game.registry.get('context').profiles.saveSteady(p), progress);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('profile'); });
+  await waitForScene(page, 'profile');
+  await openFromStand(page, 'A steady beat: play the tune evenly');
+  await waitForScene(page, SCENE);
+  return errors;
+};
+
+test.describe('A steady beat (ft_1_77)', () => {
+  test('ft_1_77.AC5 the tune sways first; played evenly every dot is on the beat, the round counts, and the tune sounds even at the pace it was played', async ({ page }) => {
+    const errors = await openSteady(page);
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('asked');
+    const round = await snap(page);
+    expect(round).toMatchObject({ step: 'beats', phase: 'play', marks: [] });
+    expect(await sceneTexts(page, SCENE)).toContain('1/6');
+    await shot(page, '1-sways');
+    // the first right key ends the listening and begins the tune
+    await playAtPace(page, round.notes.slice(0, 7), 500);
+    expect(await snap(page)).toMatchObject({ playing: null, off: 0 });
+    await shot(page, '2-going');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'A steady beat: play the tune evenly');
+    await waitForScene(page, SCENE);
+    const { notes } = await snap(page);
+    await playAtPace(page, notes, 500);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');
+    const over = await snap(page);
+    expect(over).toMatchObject({ off: 0, pace: 120, ended: { row: 1 }, marks: ['roundMark:tick'] });
+    expect(new Set(over.sides)).toEqual(new Set(['even']));
+    expect(await kept(page)).toMatchObject({ cleared: [], row: 1, rounds: 1 });
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await shot(page, '3-even');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_77.AC3 ft_1_77.AC5 a tune that stops on the way shows it early or late and does not count; the row starts again', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: [], row: 2, rowOf: 'beats', rounds: 2 });
+    const { notes } = await snap(page), late = Object.fromEntries(notes.map((_, i) => [i, i < 8 ? 0 : 2.5]));
+    await playAtPace(page, notes, 400, late);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 0]);
+    const over = await snap(page);
+    expect(over.sides).toContain('late');
+    expect(over.marks).toEqual([]);
+    expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
+    const steps = new Set(notes.map((n) => n.tick)).size;
+    expect(await roundsKept(page)).toEqual([{ kind: 'steady', step: 'beats', of: steps, right: steps - over.off, wrong: 0, counted: false }]);
+    await shot(page, '4-stopped');
+    // any key brings the next one once the even tune was heard
+    await expect.poll(() => snap(page).then((s) => s.playing)).toBe('whole');
+    await expect.poll(() => snap(page).then((s) => s.playing), { timeout: 40_000 }).toBeNull();
+    await playWithVirtualPiano(page, [60]);
+    await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear the fifth step with a third counted round', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'hands', rounds: 14 });
+    const { step, notes } = await snap(page);
+    expect(step).toBe('hands');
+    await shot(page, '5-hands');
+    // one note a little late, which this step lets off
+    await playAtPace(page, notes, 600, { [notes.length - 1]: 0.22 });
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 3]);
+    expect((await kept(page)).cleared).toContain('hands');
+    await shot(page, '6-hands-over');
+    expectNoErrors(errors);
+  });
+});

@@ -1,0 +1,118 @@
+// Covers ft_1_77.AC1 to AC4: which tunes each step takes, the tune that sways, what a round played was, and the count.
+import { describe, expect, it } from 'vitest';
+import { chartSchema, type Chart } from '../chart';
+import { afterStepRound, stepNow } from '../learn/rowQuest';
+import type { JudgeEvent } from '../judge';
+import { buildSteps } from '../judge/steps';
+import { WaitMode } from '../judge/wait';
+import { compilePiece } from '../piece/compile';
+import { nextSteadyRound, rhythmOf, START_STEADY, STEADY_RULES, STEADY_STEP_IDS, STEADY_STEPS, steadyProgressSchema, steadyRoundOf, steadyRun, type SteadyStep, type SteadyStepId } from './index';
+
+const WHOLE = { from: 0, to: 3 };
+const step = (id: SteadyStepId): SteadyStep => STEADY_STEPS.find((s) => s.id === id)!;
+
+function tune(abc: string, id = 't', meter = '4/4'): Chart {
+  const meta = JSON.stringify({ id, title: 'T', level: 7, status: 'draft', hands: abc.includes('V:LH') ? ['RH', 'LH'] : ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
+  const r = compilePiece({ abc: `X:1\nT:T\nM:${meter}\nL:1/4\nK:C\n${abc}`, meta });
+  if (!r.chart) throw new Error(JSON.stringify(r.diagnostics));
+  return r.chart;
+}
+const beats = tune('C C G G | A A G2 | F F E E | D D C2 |]', 'beats');
+const waits = tune('C2 E2 | G4 | F2 D2 | C4 |]', 'waits');
+const rests = tune('C D E z | E F G z | G F E D | C2 z2 |]', 'rests');
+const halves = tune('C D E/F/ G | A A G2 | F/E/ D E C | D D C2 |]', 'halves');
+const finer = tune('C3/4D/4 E F G | A A G2 | F E D C | D D C2 |]', 'finer');
+const threes = tune('C3/2 D3/2 | E3/2 C3/2 | D/E/F/ D3/2 | C3 |]', 'threes', '6/8');
+const both = tune('V:RH clef=treble\nC C G G | A A G2 | F F E E | D D C2 |]\nV:LH clef=bass\nC,2 E,2 | F,2 E,2 | D,2 C,2 | G,,2 C,2 |]', 'both');
+
+/** The tune played in Wait mode, each key `off(i)` beats from its place at `beatMs` a beat; a wrong key before the steps of `wrong`. */
+function played(chart: Chart, off: (i: number) => number, beatMs = 700, wrong: readonly number[] = []): JudgeEvent[] {
+  const mode = new WaitMode(chart), on = (midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+  return buildSteps(chart).flatMap((s, i) => {
+    const at = 1000 + (s.tick / 480 + off(i)) * beatMs;
+    return [...(wrong.includes(i) ? on(100, at - 50) : []), ...s.noteIndices.flatMap((n) => on(chart.notes[n]!.midi, at))];
+  });
+}
+
+describe('the tunes and the steps (ft_1_77 rules 2 to 4)', () => {
+  it('ft_1_77.AC1 a tune is told by what it asks to keep even; one with finer notes or a beat of three parts is left out', () => {
+    expect([beats, waits, rests, halves, finer, threes].map(rhythmOf)).toEqual(['beats', 'waits', 'waits', 'halves', null, null]);
+  });
+
+  it('ft_1_77.AC1 each step takes the tunes of its rhythm and hands only', () => {
+    const takes = (id: SteadyStepId) => [beats, waits, rests, halves, finer, threes, both].filter((c) => steadyRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
+    expect(STEADY_STEP_IDS.map(takes)).toEqual([['beats', 'both'], ['waits', 'rests'], ['halves'], ['beats', 'waits', 'rests', 'halves', 'both'], ['both'], ['both']]);
+  });
+
+  it('ft_1_77.AC2 the tune sways: the same notes, and beside each other beats that last a third longer or more', () => {
+    const round = steadyRoundOf(beats, WHOLE, step('beats'), 's')!;
+    expect(round.swaying.notes).toEqual(round.tune.notes);
+    expect(chartSchema.safeParse(round.swaying).success).toBe(true);
+    const paces = round.swaying.tempoMap.map((m) => m.bpm);
+    expect(round.tune.tempoMap).toHaveLength(1);
+    expect(paces).toHaveLength(16);
+    for (const four of [0, 4, 8, 12].map((i) => paces.slice(i, i + 4))) expect(Math.max(...four) / Math.min(...four)).toBeGreaterThan(1.33);
+  });
+
+  it('ft_1_77.AC1 the next round is of a learned tune, never the piece in hand and never the bars just played where there are others', () => {
+    const tunes = [{ chart: beats, learned: true, level: 1 }, { chart: both, learned: true, level: 1 }];
+    const pieces = (who: { inHand: string | null; last?: string }) => new Set(Array.from({ length: 12 }, (_, i) => nextSteadyRound(tunes, { level: 1, ...who }, step('beats'), `${i}`)!.piece));
+    expect(pieces({ inHand: 'both' })).toEqual(new Set(['beats']));
+    expect(pieces({ inHand: null, last: 'beats:0' })).toEqual(new Set(['both']));
+  });
+});
+
+describe('a round played (ft_1_77 rule 5)', () => {
+  it('ft_1_77.AC3 played evenly it counts at any pace of the student, slow or quick', () => {
+    for (const beatMs of [350, 700, 1400]) for (const s of STEADY_STEPS.slice(0, 4)) {
+      const run = steadyRun(beats, played(beats, () => 0, beatMs), s);
+      expect([run.counts, run.off], `${s.id} at ${beatMs}`).toEqual([true, 0]);
+      expect(run.bpm).toBe(Math.round(60_000 / beatMs));
+    }
+  });
+
+  it('ft_1_77.AC3 the pace it first sounded with does not count at any step', () => {
+    const { swaying } = steadyRoundOf(beats, WHOLE, step('beats'), 's')!, steps = buildSteps(beats);
+    let at = 0;
+    const offs = steps.map((s) => {
+      const now = at - s.tick / 480;
+      for (let beat = s.tick / 480; beat < (steps[steps.indexOf(s) + 1]?.tick ?? 0) / 480; beat++) at += swaying.tempoMap[0]!.bpm / swaying.tempoMap[beat]!.bpm;
+      return now;
+    });
+    for (const s of STEADY_STEPS) expect(steadyRun(beats, played(beats, (i) => offs[i]!), s).counts, s.id).toBe(false);
+  });
+
+  it('ft_1_77.AC3 a note early or late is told as such, and one of them is let off in a first step and not in a later one', () => {
+    const events = played(beats, (i) => (i === 9 ? 0.35 : 0)), first = steadyRun(beats, events, step('beats'));
+    // the note after it, back on the beat, came sooner after it than it should
+    expect(first.notes.filter((n) => n.side !== 'even').map((n) => [n.side, n.far])).toEqual([['late', false], ['early', false]]);
+    expect([first.counts, first.off, first.allowed]).toEqual([true, 2, 2]);
+    expect(steadyRun(beats, events, step('even')).counts).toBe(false);
+  });
+
+  it('ft_1_77.AC3 a stop never counts, nor a tune that runs away, though each note lies near its beat', () => {
+    expect(steadyRun(beats, played(beats, (i) => (i >= 9 ? 2.5 : 0)), step('beats')).counts).toBe(false);
+    const running = steadyRun(beats, played(beats, (i) => -0.011 * i * i), step('beats'));
+    expect(running.counts).toBe(false);
+  });
+
+  it('ft_1_77.AC3 a wrong key put right in time is a note off its beat', () => {
+    const events = played(beats, () => 0, 700, [9]);
+    expect(steadyRun(beats, events, step('beats'))).toMatchObject({ off: 1, counts: true });
+    expect(steadyRun(beats, events, step('even'))).toMatchObject({ off: 1, counts: false });
+  });
+
+  it('ft_1_77.AC3 a round not yet over holds as long as it can still count', () => {
+    const events = played(beats, () => 0);
+    expect(steadyRun(beats, [], step('even'))).toMatchObject({ holds: true, counts: false, bpm: null });
+    expect(steadyRun(beats, events.slice(0, 8), step('even'))).toMatchObject({ holds: true, counts: false });
+    expect(steadyRun(beats, played(beats, (i) => (i >= 6 ? 3 : 0)).slice(0, 10), step('even')).holds).toBe(false);
+  });
+});
+
+it('ft_1_77.AC4 three counted rounds in a row clear a step; one that did not count starts the row again', () => {
+  let at = START_STEADY;
+  for (const counted of [true, false, true, true, true]) at = afterStepRound(at, stepNow(STEADY_STEP_IDS, at), counted, 'x:0', STEADY_RULES.row);
+  expect(at).toMatchObject({ cleared: ['beats'], row: 0, rounds: 5 });
+  expect(steadyProgressSchema.parse(JSON.parse(JSON.stringify(at)))).toEqual(at);
+});

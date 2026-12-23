@@ -7,7 +7,7 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
-import { roundAnswers } from '../../core/progression/roundLog';
+import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
@@ -151,6 +151,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get allCame(): boolean {
     return true;
   }
+  /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
+  protected tickFoot?(): number;
   /** The round runs on the clock: nothing else sounds, and a wrong key shows no sign before the end. */
   protected get inTime(): boolean {
     return false;
@@ -348,6 +350,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return note;
   }
 
+  /** What was answered so far, for the round log. */
+  protected answers(): Pick<KeptRound, 'of' | 'right' | 'spread'> {
+    return roundAnswers(this.total, this.missing.map((note) => this.placeInRound(note)), this.slipped);
+  }
+
   /** A round left with something answered already is kept as left; one only looked at is none. */
   private logLeft(): void {
     if (this.phase !== 'play' || this.put + this.slipped.size === 0) return;
@@ -359,7 +366,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
-      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...roundAnswers(this.total, this.missing.map((note) => this.placeInRound(note)), this.slipped), wrong: this.line.misses,
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.line.misses,
       ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }
@@ -454,7 +461,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
     this.drawUnder?.(layer, image);
     const { listening } = this;
-    if (this.phase === 'over' && this.allCame) for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
+    if (this.phase === 'over' && this.allCame) for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + (this.tickFoot?.() ?? slot.y) / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
     const now = this.askedNow, marked = this.miss?.note ?? now[0];
     // on the clock the staff's own playhead shows where the tune is
     if (!this.inTime) gapSlots(layout, missing).forEach((slot, i) => {

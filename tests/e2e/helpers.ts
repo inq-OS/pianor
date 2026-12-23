@@ -622,6 +622,27 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
   }), { scene: key, due: notes });
 }
 
+/**
+ * The notes in Wait mode at `quarterMs` a quarter, each with exactly its own time (synthetic MIDI events: a slow frame of the test
+ * machine is not the student's unevenness); `off` moves a note by so many quarters, by its place in the tune.
+ */
+export async function playAtPace(page: Page, notes: readonly { readonly midi: number; readonly tick: number }[], quarterMs: number, off: Readonly<Record<number, number>> = {}): Promise<void> {
+  await page.evaluate(({ due, ms }) => new Promise<void>((done) => {
+    const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
+    const from = audio.clock.nowMs(), left = [...due].sort((a, b) => a.at - b.at);
+    const step = () => {
+      while (left.length > 0 && from + left[0]!.at * ms <= audio.clock.nowMs()) {
+        const { midi, at } = left.shift()!, timeMs = from + at * ms;
+        keyboard.notes.emit({ kind: 'on', midi, velocity: 80, timeMs, source: 'midi' });
+        keyboard.notes.emit({ kind: 'off', midi, velocity: 0, timeMs: timeMs + 40, source: 'midi' });
+      }
+      if (left.length === 0) done();
+      else setTimeout(step, 5);
+    };
+    step();
+  }), { due: notes.map(({ midi, tick }, i) => ({ midi, at: tick / 480 + (off[i] ?? 0) })), ms: quarterMs });
+}
+
 /** Little Steps: C D E F | G F | F E D C | C */
 export const LITTLE_STEPS = [60, 62, 64, 65, 67, 65, 65, 64, 62, 60, 60];
 
