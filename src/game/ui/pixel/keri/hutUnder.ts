@@ -5,7 +5,7 @@ import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, dot, mul, norm, seen, Stage, viewFrom, type V3, type View } from '../paint/stage.ts';
 import { inRock, rock, SUN, walk, type Hollow } from './hutPicture.ts';
-import { blows, face, timber } from './hutRoom.ts';
+import { face, timber } from './hutRoom.ts';
 import { runeDepth } from './hutRunes.ts';
 import { growth, land, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, type Lens } from './hutScene.ts';
 import { buildHut, DEG, FLOOR, MADE, torn } from './hutTimber.ts';
@@ -35,9 +35,16 @@ const hangs = (r: number): number => 1 + ((HOLLOW.hangs(r) - 1) * (FLOOR - 1)) /
 const inHollow = (p: V3): boolean => p[1] < FLOOR - 0.45 && offMiddle(p[0], p[2]) < 100;
 /** Whether a place on the rock, `up` its normal's height, is the plate's underside. */
 const overhead = (p: V3, up: number): boolean => up < -0.45 && p[1] > hangs(Math.hypot(p[0], p[2])) - 0.1 && Math.hypot(p[0], p[2]) < 2.8;
+/** How far out the plate's broken edge reaches at a turn and a height: straight breaks with corners between them. */
+function broken(deg: number, y: number): number {
+  const at = deg / 17 + 40.6 + 0.5 * (y - 2.6), k = Math.floor(at), t = at - k, out = (n: number): number => 2.42 + 0.42 * hash2(n, 5, 258);
+  return out(k) + (out(k + 1) - out(k)) * smoothstep(0.72, 0.9, t) - 0.1 * t + 0.14 * (y < 2.95 ? hash2(k, 6, 258) - 0.7 : 0);
+}
 const inStone = (x: number, y: number, z: number): boolean => {
   const r = Math.hypot(x, z);
   if (r < 0.4 && y < 3.2) return true;
+  // big pieces have broken off the plate's edge, so its outline is a hewn stone's and not a round cake's
+  if (r > 2.36 && y > 1.9 && r > broken(Math.atan2(z, x) / DEG, y)) return false;
   if (y > 3.05 && y < 3.25 && r < 2.3) return true;
   if (r > 1.2 && y > 0.4) { const off = offMiddle(x, z); if (off < 74 && (y < 2.42 ? r > (y < 1 ? 1.75 : 1.2) : r > 3)) return false; }
   return r < 5 && y < FLOOR + 0.5 && inRock(x, y, z, HOLLOW);
@@ -52,17 +59,21 @@ export const crustAt = (x: number, z: number): number => 2.02 - Math.hypot(x, z)
 /** How well moss grows at a place: where the damp gathers, and first of all along the rock's own cracks (`edge`, how near one is). */
 const mossAt = (x: number, z: number, edge: number): number => fbm(x * 1.7 + 9, z * 1.7, 3, 232) + 0.2 * clamp01(1 - edge / 0.16) - 0.1 * clamp01(0.3 - crustAt(x, z));
 
+/** What the draughtsman is told of a place on the stone: how light it is (0 to 1), which face it belongs to, how its strokes run, and the colours it is drawn in. */
+interface Mark { light: number; face: number; way: 'out' | 'along' | 'down'; run: readonly number[]; ink?: boolean }
+/** The colours the stone is drawn in: every second one is a tone (`draw`), the ones between only roughen it. The earth on it is darker, the green film on that darker still. */
+const STONES = ROCK, EARTHS = STRAW.slice(0, 10), GREENS = F.bush.slice(0, 7), TONES = 7;
+
 /**
- * The crust, after the grey cliff of the 1991 game (mi2-bg-1-058): never a sheet laid on the rock. `c` is the rock's own
- * light there, faces, blows and cracks, and the earth only colours it, thick in the middle and torn into stains and dabs
- * toward its edge; a green film creeps out from under the moss (`tufts` lets the moss itself hang).
+ * The crust, after the grey cliff of the 1991 game (mi2-bg-1-058): never a sheet laid on the rock. The rock's own faces and
+ * cracks go on under it, and the earth only colours them, torn along the strokes toward its edge; a green film creeps out
+ * from under the moss (`tufts` lets the moss itself hang).
  */
-function crust(x: number, z: number, thick: number, c: number, edge: number): number {
-  const dab = 0.65 * noise2(x * 8 + 3 * z, z * 19 - 6 * x, 231) + 0.35 * noise2(x * 27, z * 27, 244), whole = smoothstep(0, 0.42, thick);
-  const lump = 0.5 * (fbm(x * 4 + 20, z * 4, 3, 240) - 0.5), green = mossAt(x, z, edge) + 0.3 * (dab - 0.5);
-  if (dab > whole + 0.12 && green < 0.55) return of(ROCK, clamp01(banded(c - 0.07 * smoothstep(-0.05, 0.2, thick), 14)));
-  if (green > 0.55) return of(F.bush, clamp01(0.2 * c + 0.2 * lump));
-  return of(STRAW, clamp01(banded(0.72 * c - 0.02 + lump - 0.06 * whole, 15)));
+function crust(x: number, z: number, thick: number, light: number, edge: number): Pick<Mark, 'light' | 'run'> {
+  const dab = noise2(x * 5 + 3 * z, z * 9 - 4 * x, 231), green = mossAt(x, z, edge) + 0.2 * (dab - 0.5);
+  if (dab > smoothstep(-0.02, 0.36, thick) + 0.1) return { light, run: STONES };
+  if (green > 0.55) return { light: 0.8 * light, run: GREENS };
+  return { light: 0.95 * light - 0.04 + 0.2 * (dab - 0.5), run: EARTHS };
 }
 
 /**
@@ -90,44 +101,71 @@ function strand(out: Uint8Array, w: number, x: number, y: number, long: number, 
   for (let k = 0; k < long; k++) out[(y + k) * w + Math.round(x + stray * 3 * (k / long) ** 2)] = tone(k / Math.max(1, long - 1));
 }
 
-/** The rock's tone with its own fine strokes, and a pale dry bloom on the faces that catch most light, as on the 1991 game's cliff (mi2-bg-1-058). No rust: beside the signs it reads as scribble. */
-function weathered(c: number, a: number, b: number): number {
-  const streak = noise2(a * 5 + 2 * b, b * 17, 253) - 0.5, t = c + 0.1 * streak + 0.035 * (hash2(Math.floor(a * 62), Math.floor(b * 95), 254) - 0.5);
-  if (t > 0.53 && fbm(a * 2.2, b * 2.2 + 40, 3, 256) + 0.3 * streak > 0.56) return of(F.shingle, clamp01(0.1 + 1.6 * (t - 0.53)));
-  return of(ROCK, clamp01(t));
-}
-
-/** The underside itself: hacked rough from below, lit only by what the water throws up, so it is lightest along its outer edge and sinks into the dark at the stalk. */
-function underside(depth: (x: number, z: number) => number): (p: V3, n: V3, covered: boolean) => number {
-  return (p, n, covered) => {
-    const [x, , z] = p, r = Math.hypot(x, z), f = face(x + 13, z + 5, 0.5);
-    const open = clamp01((r - 0.75) / 1.7), sea = clamp01(0.5 + 0.28 * (x * 0.69 + z * 0.72));
-    const lit = 0.27 + 0.2 * open + 0.1 * sea;
-    let c = lit + 0.16 * (hash2(f.id, 3, 195) - 0.5) + 0.05 * blows(f) + 0.1 * (fbm(x * 1.4, z * 1.4, 2, 235) - 0.5) + 0.1 * (n[1] + 0.8);
-    if (f.edge < 0.05 && noise2(x * 2.6, z * 2.6, 236) > 0.62) c -= 0.14;
-    const thick = covered ? crustAt(x, z) : 0;
-    if (thick > 0) return crust(x, z, thick, c, f.edge);
+/**
+ * The underside itself: big hewn faces, each one plane. The light comes in low from the open sea, so it is brightest along
+ * the outer edge on the sun's side and ends in the black round the stalk.
+ */
+function underside(depth: (x: number, z: number) => number): (p: V3, covered: boolean) => Mark {
+  return (p, covered) => {
+    const [x, , z] = p, r = Math.hypot(x, z), f = face(x + 13, z + 5, 0.86), side = (x * SUN[0] + z * SUN[2]) / 2.6;
+    // each face is turned its own way: some to the light, some into their own shade
+    const turned = hash2(f.id, 3, 195) - 0.5 + 0.5 * (hash2(f.id, 7, 195) > 0.7 ? -1 : 0), uneven = fbm(x * 1.1 + 30, z * 1.1, 2, 265) - 0.5;
+    const light = 0.17 + 0.3 * smoothstep(0.7, 2, r + 0.35 * side + 1.2 * uneven) + 0.17 * side + 0.32 * turned + (r > 2.24 + 0.5 * uneven ? 0.13 : 0);
+    // the signs stay clear of the dark
+    const mark: Mark = { light: r < 1.75 ? Math.max(0.27, light) : light, face: f.id, way: 'out', run: STONES }, thick = covered ? crustAt(x, z) : 0;
+    if (thick > 0) return { ...mark, ...crust(x, z, thick, mark.light, f.edge) };
     const cut = r < 1.6 ? depth(x, z) - 0.013 - 0.012 * noise2(x * 7, z * 7, 237) : 9;
-    if (cut < 0) return of(ROCK, 0.03);
+    if (cut < 0) return { ...mark, ink: true };
     // the cut's far lip catches the water's light
-    if (cut < 0.014) c += 0.12;
-    return weathered(c, x * 1.3, z * 1.3);
+    return cut < 0.014 ? { ...mark, light: mark.light + 0.2 } : mark;
   };
 }
 
 /**
- * The hollow's walls and the stalk: a few big hewn faces, each one tone, near black in the depth and a step lighter where
- * they come out toward the open or low over the water, which throws its light up at them.
+ * The hollow's walls and the stalk: black, with a few big faces that come out of it where they turn to the open, the stalk's
+ * on the sun's side the lightest.
  */
-function wall(p: V3, n: V3): number {
-  const [x, y, z] = p, r = Math.hypot(x, z), deg = Math.atan2(z, x), round = Math.abs(n[0] * Math.cos(deg) + n[2] * Math.sin(deg)) > 0.55 && r < 2.2;
-  const f = face(round ? deg * 1.3 + 7.4 : r + 9, y * 0.85 + (round ? 0 : 7), 0.62), h = (k: number): number => hash2(f.id, k, 238) - 0.5;
-  const seam = noise2(r * 2.2 + deg * 3, y * 2.2, 239);
-  if (seam > 0.6 && f.edge < 0.3 * (seam - 0.6) + 0.02) return of(ROCK, 0.02);
-  // the stalk stands clear of the dark behind it: a cold light from the open on both its flanks, lightest low down
-  const flank = clamp01(1 - Math.abs(n[0] * 0.69 + n[2] * 0.72) * 1.5), low = clamp01((1.9 - y) / 1.4);
-  const c = (round ? 0.2 + 0.2 * flank + 0.12 * low : 0.05 + 0.17 * clamp01((r - 1.5) / 2) + 0.05 * low) + (round ? 0.12 : 0.07) * h(1) + (f.dz < -0.1 ? -0.04 : f.dz > 0.12 ? 0.04 : 0) + 0.025 * blows(f);
-  return weathered(c + 0.1 * (fbm(r * 3 + deg * 3, y * 5, 2, 242) - 0.5), round ? deg * 1.5 : r, y);
+function wall(p: V3, n: V3): Mark {
+  const [x, y, z] = p, r = Math.hypot(x, z), deg = Math.atan2(z, x), stalk = Math.abs(n[0] * Math.cos(deg) + n[2] * Math.sin(deg)) > 0.4 && r < 2.2 && offMiddle(x, z) < 100;
+  const f = face(stalk ? deg * 1.3 + 7.4 : r + 9, y * 0.85 + (stalk ? 0 : 7), stalk ? 0.75 : 0.95), h = hash2(f.id, 1, 238) - 0.5;
+  const turned = clamp01(0.5 + 0.9 * (n[0] * SUN[0] + n[2] * SUN[2])), low = clamp01((2.2 - y) / 1.6);
+  const light = stalk ? 0.1 + 0.4 * turned * (0.45 + 0.55 * low) + 0.24 * h : 0.02 + 0.13 * clamp01((r - 1.7) / 1.8) + (h > 0.18 ? 0.26 * clamp01((r - 1.5) / 1.2) : 0.05 * h);
+  return { light, face: f.id, way: stalk ? 'down' : 'along', run: STONES };
+}
+
+/** How the pencil runs at a pixel, from 0 to 1: fans out from the stalk on the underside, follows the beds of the walls, falls down the stalk. */
+function stroke(way: Mark['way'], x: number, y: number): number {
+  if (way === 'out') {
+    const dx = x - STALK.x, dy = (y - STALK.y) * 1.5, turn = Math.atan2(dy, dx), far = Math.hypot(dx, dy);
+    return 0.65 * noise2(turn * 26 + 90, far / 34, 260) + 0.35 * noise2(turn * 60 + 200, far / 17, 261);
+  }
+  const along = way === 'down' ? y : x + 0.3 * y, across = way === 'down' ? x + 0.1 * (x - STALK.x) * (y / 90) : y - 0.22 * x;
+  return 0.65 * noise2(across / 3.4 + 90, along / 24, 262) + 0.35 * noise2(across / 1.7 + 90, along / 11, 263);
+}
+/** Where the stalk meets the underside in the picture, from which the strokes fan out. */
+const STALK = { x: 318, y: 214 } as const;
+
+/**
+ * Draws the stone by hand, as the 1991 game's rocks are: a few flat tones that tooth into each other along the strokes, never
+ * a smooth fall of light; ink where two faces meet, thick and thin and now and then broken off, with a pale lip beside it.
+ */
+function draw(marks: readonly (Mark | undefined)[], out: Uint8Array, w: number): void {
+  const ink = (i: number): number => {
+    const a = marks[i], x = i % w, y = Math.floor(i / w), press = noise2(x / 21, y / 17, 264);
+    if (!a) return 0;
+    const meets = (j: number): boolean => { const b = marks[j]; return !!b && b.face !== a.face && b.way === a.way; };
+    return press > 0.44 && (meets(i + 1) || meets(i + w)) ? 1 : press > 0.58 && (meets(i - 1) || meets(i - w)) ? 1 : 0;
+  };
+  const lines = marks.map((_, i) => ink(i));
+  marks.forEach((m, i) => {
+    if (!m) return;
+    if (m.ink || lines[i]) { out[i] = ROCK[m.ink || m.light < 0.12 ? 0 : 1]!; return; }
+    const lip = m.light > 0.1 && (lines[i - w] || lines[i - 1]) ? 1 : 0, dark = lines[i + w] || lines[i + 1] || lines[i + 2 * w] ? 1 : 0;
+    const level = Math.floor(clamp01(m.light) * TONES + 0.5 + (m.way === 'out' ? 2.3 : 1.7) * (stroke(m.way, i % w, Math.floor(i / w)) - 0.5) + lip - dark);
+    // the brush's own roughness: single dabs a shade off the tone they lie in, thicker where the stroke runs dry
+    const x = i % w, y = Math.floor(i / w), dry = level < 2 ? 0 : 0.5 * noise2(x / 9, y / 9, 266), dab = hash2(x, y, 267), rough = dab < dry * 0.5 ? -1 : dab > 1 - dry * 0.5 ? 1 : 0;
+    out[i] = m.run[Math.max(0, Math.min(m.run.length - 1, 2 * level + rough))]!;
+  });
 }
 
 /** The land the hut stands off from: a low piece of shore left of the boulder and the same shore going on right of it. No house shows from here. */
@@ -201,23 +239,29 @@ function whole({ made, far, w, h }: Stage): void {
 export function paintHutUnder(phase: SkyPhase = 'day', shown: ReadonlySet<number> = new Set(), covered: boolean | ((x: number, z: number) => boolean) = true): Bitmap {
   const w = UNDER_W, h = UNDER_H, { stage, shaded } = (laid ??= lay()), out = new Uint8Array(w * h);
   outside(out, phase);
-  const ceiling = underside(runeDepth(shown)), hidden = typeof covered === 'function' ? covered : () => covered;
+  const ceiling = underside(runeDepth(shown)), marks = new Array<Mark | undefined>(w * h).fill(undefined), hidden = typeof covered === 'function' ? covered : () => covered;
   for (let i = 0; i < w * h; i++) {
     const made = stage.made[i]!;
     if (!made) continue;
     const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!];
     if (p[1] < 0) continue;
     const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!;
-    if (made === MADE.rock) out[i] = overhead(p, n[1]) ? ceiling(p, n, hidden(p[0], p[2])) : shaded(p, n) && inHollow(p) ? wall(p, n) : rock(p, n, shaded(p, n));
+    if (made === MADE.rock) {
+      if (overhead(p, n[1])) marks[i] = ceiling(p, hidden(p[0], p[2]));
+      else if (shaded(p, n) && inHollow(p)) marks[i] = wall(p, n);
+      // the stair's foot lies in the hut's shade, so it does not draw the eye from the signs
+      else out[i] = rock(p, n, shaded(p, n) || (p[1] < 1.6 && n[1] > 0.66));
+    }
     else if (made === MADE.thatch || made === MADE.under) out[i] = straw(made, u, v);
     else if (made === MADE.plank) out[i] = board(u, v, n, part, shaded(p, n));
     else out[i] = timber(u, v, Math.max(-1, Math.min(1, dot(n, norm([-0.84, 0.4, 0.3])))), shaded(p, n), part, false);
   }
+  draw(marks, out, w);
   rims(stage, out);
   lining(stage, out);
   tufts(stage, out, hidden);
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
-  grain(out, w, [STRAW, ROCK, WOODS.slice(1)], { seed: 9, strength: 0.07 });
+  grain(out, w, [STRAW, WOODS.slice(1)], { seed: 9, strength: 0.07 });
   return { width: w, height: h, pixels: out };
 }
 
