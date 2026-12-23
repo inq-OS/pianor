@@ -857,7 +857,7 @@ export class ProfileService {
 
   /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
-    const profile = id === this.active.id ? this.active : await this.loadOk(id);
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id);
     return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length };
   }
 
