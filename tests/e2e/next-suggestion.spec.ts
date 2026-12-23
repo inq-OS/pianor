@@ -116,7 +116,8 @@ test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside
   }
   await page.keyboard.press('Escape');
   await waitForScene(page, 'trainerSummary');
-  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Space');
   await waitForScene(page, 'profile');
   // done for today: the piece is alone again, still in hand
   await expect.poll(() => sceneButton(page, 'profile', 'The piece\'s map')).toBeGreaterThanOrEqual(0);

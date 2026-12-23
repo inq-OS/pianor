@@ -920,8 +920,8 @@ export class ProfileDashboardScene extends PixelScene {
     const step = this.road ? nextRoad(this.road.roads) : null, piece = this.suggested, exercise = this.exercise && EXERCISE_SCREEN[this.exercise];
     if (step === null && piece === null && exercise === null) return;
     const end = onTable(layout.table, layout.title.to.x, layout.title.to.y);
-    // a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review)
-    const mark = { x: end.x - 5, y: end.y - 5, w: 11, h: 11 };
+    // a target of 11 art pixels, larger than it is drawn, for a young hand (the ergonomics review), past the title's last letter
+    const mark = { x: end.x - 1, y: end.y - 6, w: 11, h: 11 };
     const pointer = { width: mark.w, height: mark.h, parts: [polygon([pt(2, 1.5), pt(9, 5.5), pt(2, 9.5)], C.gold)] };
     this.root.add(new SharpImage(this, mark.x, mark.y, pointer, new Map(), this.root.scaleX).setName('roadNext'));
     const title = piece ? pieceTitle(piece) : exercise ? t(exercise.name) : '';
