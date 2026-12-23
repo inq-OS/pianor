@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { FakeTimers } from '../../../tests/helpers/fakeAudio';
+import { KEYBOARD_CLICK } from '../../core/sound/keyboardClick';
 import { KeyboardPiano, type NoteOutput } from './KeyboardPiano';
 import { UNKNOWN_PROFILE, YDP166_PROFILE } from './keyboardProfiles';
 
@@ -12,16 +14,17 @@ class FakeOut implements NoteOutput {
 }
 
 function setup(songNow = 1000, domNow = 50_000) {
-  const piano = new KeyboardPiano({ songNowMs: () => songNow, domNowMs: () => domNow });
+  const timers = new FakeTimers();
+  const piano = new KeyboardPiano({ toDomTime: (ms) => ms - songNow + timers.now + domNow, domNowMs: () => domNow + timers.now, timers });
   const out = new FakeOut();
   piano.attach(out);
   out.sent.length = 0;
-  return { piano, out };
+  return { piano, out, timers };
 }
 
 describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
   it('ft_0_07.AC4 picks the grand piano on channel 1 (0-based) and sets its volume when attached', () => {
-    const piano = new KeyboardPiano({ songNowMs: () => 0 });
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms });
     const out = new FakeOut();
     piano.setVolume(0.5);
     piano.attach(out);
@@ -38,10 +41,61 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
 
   it('ft_0_07.AC4 places a later note at the same moment on the MIDI clock, and a past one at once', () => {
     const { piano, out } = setup(1000, 50_000);
-    piano.noteOn(64, 70, 1250);
-    piano.noteOff(64, 1500);
+    piano.noteOn(64, 70, 1100);
+    piano.noteOff(64, 1120);
     piano.noteOn(65, 70, 900);
-    expect(out.sent.map((m) => m.at)).toEqual([50_250, 50_500, undefined]);
+    expect(out.sent.map((m) => m.at)).toEqual([50_100, 50_120, undefined]);
+  });
+
+  it('ft_0_07.AC6 a stop drops the notes due later, and lets go of one already handed over as it starts', () => {
+    const timers = new FakeTimers();
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });
+    const out = new FakeOut();
+    piano.attach(out);
+    out.sent.length = 0;
+    piano.noteOn(60, 80);
+    piano.noteOff(60, 4000); // a long note, its end far ahead
+    piano.noteOn(62, 80, 100);
+    piano.noteOn(64, 80, 1000);
+    expect(out.sent).toEqual([{ data: [0x91, 60, 80], at: undefined }, { data: [0x91, 62, 80], at: 100 }]);
+    out.sent.length = 0;
+    piano.allNotesOff();
+    expect(out.sent).toEqual([{ data: [0x81, 60, 0], at: undefined }, { data: [0x81, 62, 0], at: 101 }, { data: [0xb1, 123, 0], at: undefined }]);
+    timers.advance(5000);
+    expect(out.sent).toHaveLength(3);
+  });
+
+  it('ft_0_07.AC6 hands a note due later to the keyboard shortly before its time, stamped with it', () => {
+    const timers = new FakeTimers();
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });
+    const out = new FakeOut();
+    piano.attach(out);
+    out.sent.length = 0;
+    piano.noteOn(60, 80, 1000);
+    timers.advance(800);
+    expect(out.sent).toEqual([]);
+    timers.advance(100);
+    expect(out.sent).toEqual([{ data: [0x91, 60, 80], at: 1000 }]);
+  });
+
+  it('ft_0_07.AC7 clicks on the drums at the beat, the first of the bar on its own drum, and lights no key', () => {
+    const { piano, out } = setup();
+    expect(piano.click(true, 1100)).toBe(true);
+    expect(piano.click(false, 1110)).toBe(true);
+    expect(out.sent).toEqual([
+      { data: [0x99, KEYBOARD_CLICK.accentNote, KEYBOARD_CLICK.accentVelocity], at: 50_100 }, { data: [0x89, KEYBOARD_CLICK.accentNote, 0], at: 50_150 },
+      { data: [0x99, KEYBOARD_CLICK.beatNote, KEYBOARD_CLICK.beatVelocity], at: 50_110 }, { data: [0x89, KEYBOARD_CLICK.beatNote, 0], at: 50_160 },
+    ]);
+  });
+
+  it('ft_0_07.AC7 does not click without a keyboard, or on one whose drums are not known', () => {
+    const { piano, out } = setup();
+    piano.attach(out, UNKNOWN_PROFILE);
+    out.sent.length = 0;
+    expect(piano.click(true, 1100)).toBe(false);
+    piano.attach(null);
+    expect(piano.click(true, 1100)).toBe(false);
+    expect(out.sent.filter((m) => (m.data[0]! & 0x0f) === 9)).toEqual([]);
   });
 
   it('ft_0_07.AC4 keeps velocity inside 1 to 127', () => {
@@ -75,7 +129,7 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
 
 describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', () => {
   it('ft_0_06.AC5 plays on channel 0 of the YDP-166, which has no key lights, and keeps the voice set on its panel', () => {
-    const piano = new KeyboardPiano({ songNowMs: () => 0 });
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms });
     const out = new FakeOut();
     piano.setVolume(1);
     piano.attach(out, YDP166_PROFILE);
@@ -85,7 +139,7 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
   });
 
   it('ft_0_06.AC5 plays on channel 1 (0-based) of an unknown keyboard and sends it no voice', () => {
-    const piano = new KeyboardPiano({ songNowMs: () => 0 });
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms });
     const out = new FakeOut();
     piano.attach(out, UNKNOWN_PROFILE);
     piano.noteOn(60, 80);
@@ -93,7 +147,7 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
   });
 
   it('ft_0_06.AC5 moves to the new channel when the same output changes profile, releasing notes on the old one', () => {
-    const piano = new KeyboardPiano({ songNowMs: () => 0 });
+    const piano = new KeyboardPiano({ toDomTime: (ms) => ms });
     const out = new FakeOut();
     piano.attach(out, UNKNOWN_PROFILE);
     piano.noteOn(60, 80);

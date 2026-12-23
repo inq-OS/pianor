@@ -42,7 +42,7 @@ the game runs on.
    `BroadcastChannel`), so the running game plays with them from its next note; a value the game no longer knows, not a number,
    out of bounds or breaking an order (the touch bands must rise) is skipped and the page names it. A tunable's field is read at
    call time, never copied into another constant at load.
-6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d): taken off every key of a real MIDI keyboard before any rule
+6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d; `keyboardClickLateMs` while the keyboard itself sounds the click, ft_0_07.AC7): taken off every key of a real MIDI keyboard before any rule
    sees it, never off the virtual keyboard's; 0 until set. The timing log's context records it.
 7. **Where it is:** a gear on the admin menu's strip, beside the lock (its rows are full), opened in a tab of its own so the game keeps running beside
    it; a player's screens have no way there. Plain and sharp (d338),

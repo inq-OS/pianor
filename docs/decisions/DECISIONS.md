@@ -214,7 +214,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d345](game.md#d345) | Every errand control works at the power user's desk too, coins included once a parent's phone lets the desk sign them; items a power user sets carry their name, and another's show as theirs | ft_Y_17 |
 | [d346](game.md#d346) | A new errand never rings while the student plays, unless a parent turns on ringing over play for that player, or lets that one list take over the screen, which then comes at once | ft_Y_17, ft_1_42 |
 | [d347](game.md#d347) | Errand lists can repeat at a time on chosen weekdays, and the desk shows the day's on a clock; the coins and prizes live only in the backpack | ft_Y_17 |
-| [d348](play.md#d348) | The metronome is a setting on the admin page with three values: browser click (default), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
+| [d348](play.md#d348) | The metronome is a setting on the admin page with three values: the game's own click (default, d380), keyboard follows the game, game follows the keyboard; the game-led one is built first | core_02, core_01 |
 | [d349](workflow.md#d349) | A new musical element, or a change to how notes are judged or drawn, is checked by simulated players over the likely ways of playing it right before it merges | ft_0_08 |
 | [d350](game.md#d350) | The piece book is taller than the screen and has no strip: its pages run off the screen's foot, and its order, all pieces and songs are one bookmark that draws out to the right | ft_1_12, ft_1_36 |
 | [d351](game.md#d351) | Every character's challenge has something unique to that character, a signature move, and it is built from the game's own trainers and curriculum | ft_1_21, ft_1_22 |
@@ -245,4 +245,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d376](game.md#d376) | Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village | ft_1_25, ft_1_37, ft_1_22 |
 | [d377](game.md#d377) | Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing | ft_1_25, ft_1_24, ft_1_37 |
 | [d378](game.md#d378) | A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it | ft_1_80, ft_1_12, ft_1_65 |
+| [d380](play.md#d380) | The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise | ft_0_07, core_02, core_01 |
 <!-- /docs:index -->

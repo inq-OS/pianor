@@ -86,6 +86,16 @@ Needs human: the keyboard plays drums sent on MIDI channel 10 and a voice on cha
 3. On another keyboard than the EZ-220 (the YDP-166): send a note on MIDI channel 1, 2 and 10. Which voice or drum does each sound with?
 4. Write down the answers under "Sounds from the computer" in `docs/hardware-notes.md`.
 
+## 12. The game's sound and click on the keyboard (ft_0_07.AC6, AC7; needs human)
+
+With the EZ-220 on and Admin's piano on "automatic":
+
+1. Open a piece and switch the click on. It comes from the keyboard, not the laptop, no key lights up and no wrong note shows.
+2. Is the click loud enough beside your playing, and is the bar's first beat easy to tell? On Admin, System config, try the drum notes of `KEYBOARD_CLICK`: 22 and 21 (per the manual, metronome bell and click), 37 (side stick), 36 and 38 (as set). Which pair is best, and does any stay silent?
+3. Play a piece's preview: the notes come from the keyboard, together with the click, and stop at once when you stop it.
+4. Switch the keyboard off in the middle of a clicking piece, then on: the click moves to the laptop and back, and no note hangs.
+5. Play a piece you know well in Tempo mode, in time with the click, three times, then download the CSV on the timing lab page: how late the keys read is the number that used to be 76 to 91 ms.
+
 ## Go or no-go (proposal: the maintainer decides)
 
 - **Go** when Chrome or Edge on the laptop sees the keyboard, gets every key press and release with its velocity, recovers from unplugging (without a reload, or with one, noted), and the tap test is steady (spread under about 20 ms) with a median under about 100 ms. Wait mode does not need tight timing; Tempo mode later wants the delay measured and taken off.

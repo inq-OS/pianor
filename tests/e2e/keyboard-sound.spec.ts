@@ -1,0 +1,88 @@
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { expectNoErrors, openGame, openPiece, pressPracticeButton as press } from './helpers';
+
+/** A simulated EZ-220 behind the browser's own Web MIDI (not `?device=virtual`), named as the real port is, keeping what it is sent. */
+interface FakeKeyboard {
+  sent: number[][];
+  plug(connected: boolean): void;
+}
+
+async function attachKeyboard(page: Page, name: string): Promise<void> {
+  await page.addInitScript((portName) => {
+    const port = (type: string) => ({ id: type, type, name: portName, manufacturer: '', state: 'connected', onmidimessage: null });
+    const sent: number[][] = [];
+    const input = port('input');
+    const output = {
+      ...port('output'),
+      send(data: number[]) {
+        if (output.state !== 'connected') throw new Error('InvalidStateError');
+        sent.push([...data]);
+      },
+    };
+    const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null as (() => void) | null };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: () => Promise.resolve(access) });
+    const keyboard: FakeKeyboard = {
+      sent,
+      plug: (connected) => {
+        for (const p of [input, output]) {
+          p.state = connected ? 'connected' : 'disconnected';
+          access.onstatechange?.();
+        }
+      },
+    };
+    Object.assign(window, { __keyboard: keyboard });
+  }, name);
+}
+
+/** Drum hits the keyboard was sent, and clicks made on the computer's speakers (square waves started). */
+const clicks = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __keyboard: FakeKeyboard; __speakerClicks: number };
+  return { keyboard: w.__keyboard.sent.filter((d) => d[0] === 0x99).length, speakers: w.__speakerClicks };
+});
+
+const countSpeakerClicks = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __speakerClicks: number };
+  w.__speakerClicks = 0;
+  const start = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+    if (this.type === 'square') w.__speakerClicks += 1; // the click's wave; the place sounds use others
+    start.call(this, when);
+  };
+});
+
+test('ft_0_07.AC6 ft_0_07.AC7 the click and the game\'s notes go to an EZ-220 by themselves, to the computer when it leaves, and back', async ({ page }) => {
+  await attachKeyboard(page, 'Digital Keyboard');
+  await countSpeakerClicks(page);
+  const errors = await openGame(page, '?');
+  await openPiece(page, 'Little Steps');
+  await press(page, 'Click');
+  await expect.poll(async () => (await clicks(page)).keyboard).toBeGreaterThan(1);
+  expect((await clicks(page)).speakers).toBe(0);
+  // a note of the game's own sounds there too, and nothing was sent on channel 0, which lights the keys
+  const sent = await page.evaluate(() => {
+    window.__game.registry.get('context').audio.piano.noteOn(67, 80);
+    return (window as unknown as { __keyboard: FakeKeyboard }).__keyboard.sent;
+  });
+  expect(sent).toContainEqual([0x91, 67, 80]);
+  expect(sent.filter((d) => (d[0]! & 0x0f) === 0)).toEqual([]);
+
+  await page.evaluate(() => (window as unknown as { __keyboard: FakeKeyboard }).__keyboard.plug(false));
+  await expect.poll(async () => (await clicks(page)).speakers).toBeGreaterThan(1);
+  await page.evaluate(() => (window as unknown as { __keyboard: FakeKeyboard }).__keyboard.plug(true));
+  const back = await clicks(page);
+  await expect.poll(async () => (await clicks(page)).keyboard).toBeGreaterThan(back.keyboard + 1);
+  expect((await clicks(page)).speakers).toBe(back.speakers);
+  expectNoErrors(errors);
+});
+
+test('ft_0_07.AC6 a keyboard the game does not know gets neither: the computer plays', async ({ page }) => {
+  await attachKeyboard(page, 'Some Synth');
+  await countSpeakerClicks(page);
+  const errors = await openGame(page, '?');
+  await openPiece(page, 'Little Steps');
+  await press(page, 'Click');
+  await expect.poll(async () => (await clicks(page)).speakers).toBeGreaterThan(1);
+  expect((await clicks(page)).keyboard).toBe(0);
+  expectNoErrors(errors);
+});

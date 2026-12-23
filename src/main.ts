@@ -75,7 +75,7 @@ import { browserConfigChannel, TrialKeeper } from './io/admin/trialKeeper';
 import { exportSystemConfig } from './core/system/systemConfig';
 import { showTrialPrompt } from './trialPrompt';
 import { playerRange } from './core/system/systemConfig';
-import { MIDI_LATENCY } from './core/transport/latency';
+import { CLICK_FROM, keysLateMs } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
 import { diskCopyWatch } from './io/admin/diskCopyWatch';
@@ -182,7 +182,9 @@ async function startGame(): Promise<void> {
     version: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev',
     keyboard: inputs.midi?.getStatus().name ?? 'none',
     // the keyboard's delay taken off its keys (System config): the judge's times are this much earlier than the MIDI rows'
-    midiLateMs: String(MIDI_LATENCY.lateMs),
+    midiLateMs: String(keysLateMs()),
+    // where the click was heard (ft_0_07.AC7): from the keyboard it comes sooner, so the same playing reads earlier
+    click: CLICK_FROM.keyboard ? 'keyboard' : 'computer',
   });
   let label = '';
   let logContext: Record<string, string> = {};
@@ -226,7 +228,7 @@ async function startGame(): Promise<void> {
       open = null;
     },
   };
-  // the piano this computer plays (ft_0_07.AC3, AC4): full unless the admin pages chose light or the keyboard; no sample loads before this
+  // the piano this computer plays (ft_0_07.AC3, AC4): by itself unless the admin pages chose one; no sample loads before this
   void audio.piano.setSound(adminSettings.pianoSound);
   const showDrafts = appConfig.flags.showDraftContent || (import.meta.env.DEV && (await admin.drafts()));
   // the songs (ft_1_36) find their pieces in the catalogue, and the catalogue finds a whole song by its chart id
