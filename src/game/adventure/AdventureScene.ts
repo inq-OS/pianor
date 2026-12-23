@@ -1,5 +1,5 @@
 import { ART_DETAIL } from '../../core/layout/frame';
-import { seesAllOfKeri } from '../fullAccess';
+import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
@@ -50,7 +50,11 @@ import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { castHere, comingTo, needsAnswered } from '../visit/castHere';
+import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered } from '../visit/castHere';
+import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
+import { castPanel } from '../../core/layout/castPanel';
+import { TOOL_ICONS } from '../ui/pixel/toolArt';
+import { actorFace } from './actorFace';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
@@ -125,6 +129,10 @@ const CAST_EVERY_MS = 60;
 const LEAST_PRESS = { w: 14, h: 20 } as const;
 /** How much wider than the figure the press area of one who walks is on each side, art pixels: a finger lands a little behind it. */
 const WALKING_SLACK = 4;
+/** Before the documents are read. */
+const NOBODY_YET: CastToday = { characters: {}, picked: {}, wanderers: {}, helper: null };
+/** The room between a face and the edge of its button in the panel of who is here, art pixels, how solid the face of one who may come is, and of one who cannot, and the side of the cross on one who never comes. */
+const FACE_EDGE = 2, CAST_AWAY = 0.65, CAST_FADED = 0.4, CROSS = 7;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
 
@@ -157,6 +165,8 @@ export class AdventureScene extends PixelScene {
   protected override autoPlayHere = true;
   protected override onAsStudent = (turn: () => void): void => {
     turn();
+    // the student's view shows who a student meets, so nobody brought here by hand stays
+    forgetCastChanges();
     this.redraw();
     // other scenes are open to a student, so its characters may stand elsewhere
     void this.readCast(this.talkVisit);
@@ -235,6 +245,8 @@ export class AdventureScene extends PixelScene {
   private curriculum: Curriculum | null = null;
   /** Who stands where today (ft_1_37 slice 3); null until the documents are read. */
   private today: CastToday | null = null;
+  /** The power user's panel of who is here is open (ft_Y_20.AC9). */
+  private castOpen = false;
   /** The day `today` was read for. */
   private castDay = '';
   /** The pieces the student has learned, as the cast was read; null before. */
@@ -276,6 +288,7 @@ export class AdventureScene extends PixelScene {
     // Esc skips a script that may be skipped; once it is done, Back leaves as always
     if (this.scripted?.skip()) return;
     if (this.panning) return;
+    if (this.castOpen) return this.showCast(false);
     // down in the second view, Back rises first
     if (this.deep) {
       this.pan(false);
@@ -326,6 +339,7 @@ export class AdventureScene extends PixelScene {
     this.learnedNow = null;
     this.curriculum = null;
     this.today = null;
+    this.castOpen = false;
     this.unwell = null;
     this.wandererLine = null;
     this.helperAsking = false;
@@ -951,14 +965,110 @@ export class AdventureScene extends PixelScene {
     return flags.actors || flags.autoplay || seesAllOfKeri(this);
   }
 
+  /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
+  private get dayCast(): CastToday {
+    const day = this.today ?? NOBODY_YET;
+    if (!this.everyoneHere) return day;
+    const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
+    return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
+  }
+
+  /** Who stands where now: the day's, with what a power user changed here by hand over it (ft_Y_20.AC9). All that shows, sounds or speaks reads this. */
+  private get castNow(): CastToday {
+    return this.byHand(this.dayCast);
+  }
+
+  private byHand(day: CastToday): CastToday {
+    return withChanges(day, this.castIn, this.castPeople, this.castChanges);
+  }
+
+  private get castIn(): CastScene {
+    return { own: this.sceneData.id, characters: this.castScene };
+  }
+
+  private get castPeople() {
+    return scenePeople(this.sceneData, this.castIn, CHARACTERS.values(), WANDERER_RULES.wanderers);
+  }
+
+  private get castChanges(): CastChanges {
+    return castChanges(this, this.sceneData.id);
+  }
+
+  /** Opens or closes the panel of who is here. */
+  private showCast(open: boolean): void {
+    this.castOpen = open;
+    if (open) this.autoPickerOpen = false;
+    this.redraw();
+  }
+
+  /**
+   * A power user's way to bring characters here and send them away (ft_Y_20.AC9): a person and a plus left of the student's
+   * face, lit while somebody is changed. Pressed, a panel drops with everybody's face: lit while here, faded while not, shut
+   * where the scene is full, and with a cross where they never come. It stays open while the scene is looked at and listened to. A press shows in the scene at once; the last button gives the day's cast back.
+   */
+  protected override drawBesideStudent = (layer: Phaser.GameObjects.Container, at: Rect, corner: Rect): void => {
+    if (this.visiting || this.deep || this.sceneData.places.length === 0 || !fullAccess(this)) return;
+    const changes = this.castChanges, people = this.castPeople;
+    const opener = this.buttonOn(layer, {
+      ...rectCentre(at), label: t('keri.cast'), tooltip: t('keri.cast'), icon: ICONS.cast, iconOnly: true,
+      onClick: () => { if (!this.asStudentWaits()) this.showCast(!this.castOpen); },
+    });
+    opener.setActive(this.castOpen || changes.size > 0);
+    // one panel at a time under the top bar, and none over a talk
+    if (this.autoPickerOpen || !this.free) this.castOpen = false;
+    this.animators.push(() => opener.setAlpha(this.asStudentWaits() ? CAST_FADED : 1));
+    if (!this.castOpen) return;
+    const day = castHereNow(this.dayCast, this.castIn, people), here = castHereNow(this.castNow, this.castIn, people), states = castStates(this.sceneData, people, here);
+    const panel = castPanel(this.px.width, { ...corner, x: at.x }, people.length);
+    // the panel takes the presses on it, so none goes through to somebody behind it
+    layer.add(new PixelImage(this, panel.box.x, panel.box.y, panelBitmap(panel.box.w, panel.box.h, 'panel')).setInteractive().setName('castPanel'));
+    const set = (next: CastChanges): void => {
+      changeCast(this.sceneData.id, next);
+      this.redraw();
+      this.prepareMade();
+    };
+    people.forEach(({ id }, i) => {
+      const box = panel.faces[i]!, state = states.get(id)!, actor = this.actorOf(id);
+      const button = this.buttonOn(layer, {
+        ...rectCentre(box), label: this.nameOf(id), tooltip: t(`keri.cast.${state}`, { name: this.nameOf(id) }), iconOnly: true,
+        disabled: state === 'full' || state === 'never', onClick: () => set(changed(changes, day, id, state !== 'here')),
+      });
+      button.setActive(state === 'here');
+      const art = actor && actorFace(actor, (box.w - 2 * FACE_EDGE) * ART_DETAIL);
+      if (!art) return;
+      const face = new PixelImage(this, box.x + FACE_EDGE, box.y + FACE_EDGE, art).setScale(1 / ART_DETAIL).setAlpha(state === 'here' ? 1 : state === 'free' ? CAST_AWAY : CAST_FADED);
+      layer.add(face);
+      button.attach(face);
+      if (state !== 'never') return;
+      const cross = createBitmap(CROSS, CROSS);
+      for (let j = 0; j < CROSS; j++) for (const x of [j, CROSS - 1 - j]) cross.pixels[j * CROSS + x] = C.redLight;
+      const mark = new PixelImage(this, box.x + box.w - CROSS - FACE_EDGE, box.y + box.h - CROSS - FACE_EDGE, cross);
+      layer.add(mark);
+      button.attach(mark);
+    });
+    const undo = this.buttonOn(layer, { ...rectCentre(panel.undo), label: t('keri.cast.undo'), tooltip: t('keri.cast.undo'), icon: TOOL_ICONS.undo, iconOnly: true, disabled: changes.size === 0, onClick: () => set(new Map()) });
+    if (changes.size === 0) undo.setAlpha(CAST_FADED);
+  };
+
+  /** The name of a character or a wanderer as a grown-up knows it, met or not. */
+  private nameOf(id: string): string {
+    const name = CHARACTERS.get(id)?.name, wanderer = WANDERER_RULES.wanderers.find((w) => w.id === id);
+    return wanderer ? lineText(wanderer.name) : name && name.kind !== 'generated' ? lineText(name.name) : id;
+  }
+
+  /** Who is in the scene now and how everybody stands to it, for the tests. */
+  get castStates(): Record<string, CastState> {
+    const people = this.castPeople;
+    return Object.fromEntries(castStates(this.sceneData, people, castHereNow(this.castNow, this.castIn, people)));
+  }
+
   /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers here today (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
-    const everyone = this.everyoneHere;
-    const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
     const layer = this.add.container();
     this.root.add(layer);
     this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', image: (art) => this.fineImage(0, 0, art), box: boxOf };
-    this.characters(at, everyone ? null : new Set(here));
+    const here = Object.entries(this.castNow.characters).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
+    this.characters(at, new Set(here));
     this.wanderers(at);
     this.walkers.keep([...this.people.keys()]);
     this.helperFigure(origin, at);
@@ -1063,10 +1173,10 @@ export class AdventureScene extends PixelScene {
    * Each has its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
    * is only looked at, as is one on its way out.
    */
-  private characters(area: Rect, only: ReadonlySet<string> | null): void {
+  private characters(area: Rect, only: ReadonlySet<string>): void {
     const leaving = this.walkers.leaving;
     for (const own of CHARACTERS.values()) {
-      const place = characterPlace(own, this.sceneData), here = only === null || only.has(own.id);
+      const place = characterPlace(own, this.sceneData), here = only.has(own.id);
       if (!place || !(here || leaving.includes(own.id))) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
@@ -1080,7 +1190,10 @@ export class AdventureScene extends PixelScene {
       const afar = !this.sceneData.ground && behindWay(place, this.ways());
       const person = this.person(own, actor, place, {
         area, here, label, talking: () => talking, thinks: () => !talking,
-        press: afar || !here ? null : () => void this.openTalk(def, this.characterSpots.get(def.id)!()),
+        press: afar || !here ? null : () => {
+          if (this.castOpen) this.showCast(false);
+          void this.openTalk(def, this.characterSpots.get(def.id)!());
+        },
       });
       if (!person) continue;
       this.figures.set(def.id, (state) => { talking = state === 'talk'; person.show(this.time.now); });
@@ -1162,7 +1275,7 @@ export class AdventureScene extends PixelScene {
   private elsewhere(): { id: CharacterId; place: string }[] {
     const { today, curriculum } = this, here = { scene: this.castScene, shown: new Set(this.figures.keys()) };
     if (!today || !curriculum) return [];
-    return standingElsewhere(today, curriculum, this.castDay, { day: this.todayString(), minute: this.minuteOfDay() }, here, DEFAULT_PRESENCE_RULES)
+    return standingElsewhere(this.castNow, curriculum, this.castDay, { day: this.todayString(), minute: this.minuteOfDay() }, here, DEFAULT_PRESENCE_RULES)
       .map(({ id, scene }) => ({ id, place: t(placeKey(scene) as StringKey) }));
   }
 
@@ -1342,18 +1455,17 @@ export class AdventureScene extends PixelScene {
     if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
     const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
     const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.castScene).sort().join();
-    if (here(characters) === here(today.characters)) {
-      this.today = { ...today, characters };
-      return;
-    }
-    // they are seen coming and going where the scene has a ground (ft_1_24.AC10)
-    const ids = Object.keys({ ...today.characters, ...characters }), stood = (of: CastToday['characters'], id: string) => of[id] === this.castScene;
-    if (motionAllowed() && !this.everyoneHere) for (const id of ids) {
-      if (!stood(today.characters, id) && stood(characters, id)) this.coming.set(id, '');
-      // one unwell does not walk, so it is gone at once
-      if (stood(today.characters, id) && !stood(characters, id) && this.ailmentNow({ id }) === null) this.walkers.leave(id);
-    }
+    const before = this.castNow.characters;
     this.today = { ...today, characters };
+    const after = this.castNow.characters;
+    if (here(after) === here(before)) return;
+    // they are seen coming and going where the scene has a ground (ft_1_24.AC10)
+    const ids = Object.keys({ ...before, ...after }), stood = (of: CastToday['characters'], id: string) => of[id] === this.castScene;
+    if (motionAllowed() && !this.everyoneHere) for (const id of ids) {
+      if (!stood(before, id) && stood(after, id)) this.coming.set(id, '');
+      // one unwell does not walk, so it is gone at once
+      if (stood(before, id) && !stood(after, id) && this.ailmentNow({ id }) === null) this.walkers.leave(id);
+    }
     this.redraw();
     this.prepareMade();
   }
@@ -1368,7 +1480,7 @@ export class AdventureScene extends PixelScene {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
     const place = wandererPlace(this.sceneData);
     if (!place) return;
-    for (const [id, ask] of Object.entries(this.today?.wanderers ?? {})) {
+    for (const [id, ask] of Object.entries(this.castNow.wanderers)) {
       const def = WANDERER_RULES.wanderers.find((w) => w.id === id);
       const actor = def ? ACTORS.get(def.actor) : undefined;
       if (!def || !actor || ask.scene !== this.sceneData.id) continue;
@@ -1383,7 +1495,7 @@ export class AdventureScene extends PixelScene {
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
         if (line.ask && ill) this.wandererBoard(at, () => this.openHelp(id), undefined, { word: t('wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) });
-        else if (line.ask) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece));
+        else if (line.ask && ask.piece !== undefined) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece!));
       }
     }
   }
@@ -1458,13 +1570,15 @@ export class AdventureScene extends PixelScene {
    * (`wandererBoard`). One unwell today asks for help with that first (ft_1_73). One that gave its keepsake today says so and asks nothing more.
    */
   pressWanderer(id: string): boolean {
-    const ask = this.today?.wanderers[id];
+    const ask = this.castNow.wanderers[id];
     if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
+    this.castOpen = false;
     const own = this.unwell?.id === id ? wandererWords(WANDERER_RULES, id, this.unwell.ailment.picture) : undefined;
     if (own) this.sayWanderer(id, t(own.ask as StringKey), true);
     else if (keptToday(this.world, id, this.todayString())) this.sayWanderer(id, t('wanderer.thanks'), false);
+    else if (ask.piece === undefined) this.sayWanderer(id, t('wanderer.passing'), false);
     else {
       const chart = pieces.find(ask.piece)?.chart;
       this.sayWanderer(id, t('wanderer.ask', { piece: chart ? pieceTitle(chart) : ask.piece }), true);
@@ -1517,6 +1631,7 @@ export class AdventureScene extends PixelScene {
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
   pressHelper(): boolean {
     if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted || this.helperAsking) return false;
+    this.castOpen = false;
     this.helperAsking = true;
     this.wandererAskedAt = this.time.now;
     this.redraw();
@@ -1552,7 +1667,7 @@ export class AdventureScene extends PixelScene {
   get wanderersHere(): { ids: string[]; saying: string | null; asking: boolean } {
     return {
       asking: this.wandererLine?.ask ?? false,
-      ids: Object.entries(this.today?.wanderers ?? {}).filter(([, w]) => w.scene === this.sceneData.id).map(([id]) => id),
+      ids: Object.entries(this.castNow.wanderers).filter(([, w]) => w.scene === this.sceneData.id).map(([id]) => id),
       saying: this.wandererLine?.text ?? null,
     };
   }

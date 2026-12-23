@@ -411,7 +411,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
   protected topCentreTaken = 0;
   /** The auto-player's grade picker is open under its hand. */
-  private autoPickerOpen = false;
+  protected autoPickerOpen = false;
   /** The player being set up on the open auto-player panel. */
   private autoDraft: AbilityGrade | null = null;
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
@@ -1798,6 +1798,9 @@ export abstract class PixelScene extends Phaser.Scene {
     this.animators.push(() => face.setAlpha(this.asStudentWaits() ? STATUS_UNLIT : 1));
   }
 
+  /** What a screen of Keri has at `at`, left of the student's face, for a power user (ft_Y_20.AC9); `corner` is a top corner's box. */
+  protected drawBesideStudent: ((layer: Phaser.GameObjects.Container, at: Rect, corner: Rect) => void) | null = null;
+
   /**
    * The power user's auto-player (ft_1_57 rule 5): a hand at the centre of the top, the corners' size. Pressed, the panel
    * drops under it: grades 1 to 5 and the dice, a minus and plus for each tunable number (rule 7), the drawn player's seed,
@@ -1889,6 +1892,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const settings = showSettings ? corner(corners.settings, t('menu.settingsButton'), ICONS.settings, () => this.openSettingsScreen()) : null;
     this.drawAutoPlay(layer, corners.settings);
     this.drawAsStudent(layer, corners.settings);
+    this.drawBesideStudent?.(layer, { ...corners.settings, x: Math.round(this.px.width / 2 - corners.settings.w * 2.5) - 2 * BACKPACK_GAP }, corners.settings);
     let left = corners.settings.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
