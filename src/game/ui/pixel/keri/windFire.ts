@@ -43,7 +43,7 @@ export interface FireLook {
 }
 
 /** The firepans' own look, tuned with the maintainer: the fire runs round the bowl and curls back over it. */
-export const FIREPAN_LOOK: FireLook = { tall: 1.9, fat: 0.52, tongues: 6, wind: 0.7, wrap: 1, curl: 1.4, roll: 0.4, torn: 0.35, speed: 0.65, bands: 5, heat: 0.4, sparks: 20, busy: 0.6 };
+export const FIREPAN_LOOK: FireLook = { tall: 1.9, fat: 0.52, tongues: 6, wind: 0.7, wrap: 1, curl: 1.4, roll: 0.4, torn: 0.35, speed: 0.65, bands: 5, heat: 0.4, sparks: 28, busy: 0.6 };
 
 /** The wind at a moment (seconds): -1 hard to the left, 0 still, 1 hard to the right. */
 export type Breeze = (seconds: number) => number;
@@ -193,17 +193,25 @@ function stand(look: FireLook, count: number, beat: number, seed: number): { n: 
   return { n: Math.max(1, count * (1 + 0.5 * look.busy * to(0.75, 1))), slide: 1.6 * look.busy * to(0.55, 2) };
 }
 
-/** The fire over a pan at `t` ms: for each pixel of `grid` 0 clear or 1 to 6, the fire's run (`EMBER` in `keriPalette.ts`), dark to light. `wind` is asked for the last few seconds' wind. */
-export function windFireAt(t: number, grid: FireGrid, look: FireLook, wind: Breeze, seed = 0): Uint8Array {
+/** A spark at a moment: its place on the grid, how far it came since a moment ago, and its colour in the fire's run (1 to 6). */
+export interface Spark { x: number; y: number; dx: number; dy: number; tone: number }
+
+/** The fire at a moment: for each pixel of its grid 0 clear or 1 to 6, the fire's run (`EMBER` in `keriPalette.ts`), dark to light; and the sparks that fly over it, back to front. */
+export interface Fire { tones: Uint8Array; sparks: Spark[] }
+
+/** The fire over a pan at `t` ms. `wind` is asked for the last few seconds' wind. */
+export function windFireAt(t: number, grid: FireGrid, look: FireLook, wind: Breeze, seed = 0): Fire {
   const { w, h, half } = grid;
   const big = Math.sqrt(half / SMALL);
   const life = (0.95 * big) / look.speed, now = t / 1000 + 100;
   const count = Math.max(1, look.tongues * (1 + 0.55 * (big - 1)));
   const air = new Air(look, now, life, (s) => wind(s - 100), seed);
   const hot = new Float32Array(w * h), own = new Float32Array(w * h);
-  // every other tongue behind and the rest before them, whichever way the wind goes
-  for (const front of [0, 1]) for (let j = -3; j < count * 1.5 + 3; j++) {
-    if ((j & 1) !== front) continue;
+  // the middle tongues behind and the outer ones before them, so that the fire is the same whichever way the wind goes
+  const middle = (count - 1) / 2, order: number[] = [];
+  for (let j = -3; j < count + 3; j++) order.push(j);
+  order.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+  for (const j of order) {
     own.fill(0);
     if (!tongue(own, grid, air, j, count)) continue;
     // one tongue over the last, its rim a soft seam on what lies behind it
@@ -212,8 +220,7 @@ export function windFireAt(t: number, grid: FireGrid, look: FireLook, wind: Bree
   bed(hot, grid, now / life);
   const out = new Uint8Array(w * h);
   for (let i = 0; i < out.length; i++) if (hot[i]! > 0) out[i] = toneOf(hot[i]!, look);
-  sparks(out, grid, air);
-  return out;
+  return { tones: out, sparks: sparks(out, grid, air) };
 }
 
 /** The colour of a heat: the flat bands. */
@@ -232,7 +239,7 @@ function tongue(hot: Float32Array, grid: FireGrid, air: Air, j: number, count: n
   for (let a = 0; a <= STEPS; a++) {
     // the gas that left the bowl `a` moments ago, from where the tongue stood then, carried up to now
     const born = now - a * dt, { n, slide } = stand(look, count, born / life, seed);
-    const from = (j + 0.5 + slide) / n, here = ease(from / 0.16) * ease((1 - from) / 0.16);
+    const from = 0.5 + (j + 0.5 + slide - count / 2) / n, here = ease(from / 0.16) * ease((1 - from) / 0.16);
     if (here <= 0) continue;
     any = true;
     const mid = 1 - Math.abs(mouth(from)) * 0.35;
@@ -301,22 +308,47 @@ function bed(hot: Float32Array, grid: FireGrid, beat: number): void {
   }
 }
 
-/** Sparks ride the same air, single pixels, cooling as they go. */
-function sparks(out: Uint8Array, grid: FireGrid, air: Air): void {
-  const { look, now, life, seed } = air, { w, h, half } = grid;
+/**
+ * Sparks are thrown out of the bowl in bursts and dance up on the fire's own whirls, then slip out of them and drift off
+ * with the wind. A young one is fast, pale and draws a short tail; an old one is a single dark pixel that winks out.
+ */
+function sparks(tones: Uint8Array, grid: FireGrid, air: Air): Spark[] {
+  const { look, now, life, dt, seed } = air, { half } = grid, found: Spark[] = [];
   const count = Math.round(look.sparks * Math.sqrt(half / SMALL));
   for (let k = 0; k < count; k++) {
-    const span = life * (1.3 + 0.8 * hash2(k, 1, seed + 50)), v = now / span + hash2(k, 2, seed + 50), n = Math.floor(v), age = v - n;
-    const from = hash2(k, n, seed + 51);
-    let x = mouth(from) * 0.85, y = 0.2;
-    // carried by the air without its whirls: a spark is heavy and cuts across them
-    const steps = 24, dt = (age * span) / steps;
+    // sparks that share a beat leave together: a burst, then a pause
+    const span = life * (1.3 + 0.7 * hash2(k, 1, seed + 50)), beat = Math.floor(3 * hash2(k, 4, seed + 50)) / 3 + 0.07 * hash2(k, 2, seed + 50);
+    const v = now / span + beat, n = Math.floor(v), age = v - n;
+    if (hash2(k, n, seed + 54) < 0.3) continue;
+    const from = 0.12 + 0.76 * hash2(k, n, seed + 51), lively = 0.7 + 0.6 * hash2(k, n, seed + 52);
+    const steps = Math.max(1, Math.ceil((age * span) / (2 * dt))), step = (age * span) / steps;
+    let x = mouth(from) * 0.85, y = 0.1, lx = x, ly = y;
     for (let q = 0; q < steps; q++) {
-      const [vx, vy] = air.base(x, y, ((steps - q) * dt) / air.dt, from);
-      x += (vx + (hash2(k, n, seed + 52) - 0.5) / life) * dt * 1.15; y += vy * dt * 1.05;
+      const back = ((steps - q) * step) / dt, free = ease((((q + 0.5) / steps) * age - 0.14) / 0.3);
+      const [ax, ay] = air.at(x, y, Math.min(PAST - 2, back), from), blow = air.blowAt(Math.min(PAST - 2, Math.floor(back)));
+      lx = x; ly = y;
+      // out of the fire it only rises, drifts and wavers
+      x += (ax * (1 - free) + (free * (blow * (0.5 + look.wind) + 0.7 * Math.sin(age * span * 3 + k * 2.4 + q * step * 2))) / life) * step * lively;
+      y += (ay * (1 - free) + (free * look.tall * 0.75) / life) * step * lively;
     }
-    const px = Math.floor(grid.cx + 0.5 + x * half), py = Math.floor(grid.rim - y * half);
-    if (px < 0 || py < 0 || px >= w || py >= h || out[py * w + px]) continue;
-    out[py * w + px] = Math.max(2, 5 - Math.floor(age * 4));
+    // it cools from pale to dark, and an old one glints now and then
+    const glint = age > 0.45 && hash2(k, Math.floor(now * 9), seed + 53) > 0.82 ? 1 : 0;
+    if (age > 0.75 && hash2(k, Math.floor(now * 12), seed + 55) < (age - 0.75) * 3) continue;
+    const tone = Math.max(2, Math.min(6, Math.round(6.2 - 4.3 * age) + glint));
+    // one that flies before the flame is not seen against it
+    const col = Math.floor(grid.cx + 0.5 + x * half), row = Math.floor(grid.rim - y * half);
+    if (col >= 0 && col < grid.w && row >= 0 && row < grid.h && tones[row * grid.w + col]) continue;
+    const near = Math.min(1, (0.045 / step) * (1 - ease(age / 0.6)));
+    found.push({ x: grid.cx + 0.5 + x * half, y: grid.rim - y * half, dx: (x - lx) * half * near, dy: -(y - ly) * half * near, tone });
+  }
+  return found;
+}
+
+/** Lays the sparks down through `put`, each with its tail, a step cooler. */
+export function laySparks(found: readonly Spark[], rim: number, put: (x: number, y: number, tone: number) => void): void {
+  for (const { x, y, dx, dy, tone } of found) {
+    if (y >= rim) continue;
+    const n = Math.min(4, Math.round(Math.hypot(dx, dy)));
+    for (let q = n; q >= 0; q--) put(Math.floor(x - (n ? (dx * q) / n : 0)), Math.floor(y - (n ? (dy * q) / n : 0)), Math.max(2, tone - q));
   }
 }
