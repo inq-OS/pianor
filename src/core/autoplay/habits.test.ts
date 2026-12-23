@@ -4,7 +4,7 @@ import { learnPlan } from '../learn/plan';
 import { compilePiece } from '../piece/compile';
 import { HABITS, habitsNamed, playsOn, type Habits } from './habits';
 import { loadLearnerNumbers } from './learner';
-import { learnPiece, type PieceJourneyOptions } from './pieceTrial';
+import { learnPiece, playDays, type PieceJourneyOptions } from './pieceTrial';
 
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const piece = compilePiece({ abc: 'X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F|G F E D|C E D F|E D C2|G F E D|C D E F|E G F D|C4|]\n', meta }).chart!;
@@ -41,6 +41,21 @@ describe('the habits of simulated learners (ft_1_71)', () => {
     expect(left.runsAt.slice(step + 1).every((runs) => runs === 0)).toBe(true);
     // a good day in between: nothing is given up by who only leaves
     expect(learn({ leavesAfter: 5 }, { harder: never, noteLoop: false, days: 12 }).runsAt[step]).toBeGreaterThan(left.runsAt[step]!);
+  });
+
+  it('ft_1_71.AC12 a day is left only at a step not passed, and its last run counts as played', () => {
+    const quits = { seed: 1, habits: { leavesAfter: 2, givesUpAfter: 3 } };
+    /** Steps of ten notes, each passed on its `needs`th run. */
+    const stage = (steps: number, needs: number) => {
+      let step = 0, tries = 0;
+      return { sitDown: () => {}, won: () => step === steps, run: () => {
+        const at = step, passed = ++tries === needs;
+        if (passed) [step, tries] = [step + 1, 0];
+        return { reached: 10, step: at, passed };
+      } };
+    };
+    expect(playDays(5, 0, 30, quits, stage(5, 3))).toMatchObject({ wonOn: 1, runs: 15 });
+    expect(playDays(1, 0, 30, quits, stage(1, Infinity))).toMatchObject({ wonOn: null, runs: 9, played: 90, lastDay: 2 });
   });
 
   it('ft_1_71.AC12 habits are read by name or by number, a wrong one is refused', () => {

@@ -40,7 +40,7 @@ const crowdLine = (setup: PieceTrialSetup) =>
 function comingTo(setup: PieceTrialSetup, before: string, came: readonly { readonly piece: string; readonly rows: Readonly<Record<LearnerTheory, Pick<PieceTrialRow, 'unready'>>> }[]): string {
   if (before === '') return '';
   const without = came.map(({ piece, rows }) => ({ piece, share: LEARNER_THEORIES.reduce((sum, t) => sum + rows[t].unready, 0) / LEARNER_THEORIES.length })).filter((c) => c.share > 0);
-  return ` Before it they won ${before} by the line on every run, or went on without after ${setup.days} days${without.length > 0 ? ` (${without.map((c) => `${percent(c.share)} on ${c.piece}`).join(', ')})` : ''}; the days are the stage's own.`;
+  return ` Before it they won ${before} by the line on every run, or went on without after ${setup.habits?.givesUpAfter ? 'giving up' : `${setup.days} days`}${without.length > 0 ? ` (${without.map((c) => `${percent(c.share)} on ${c.piece}`).join(', ')})` : ''}; the days are the stage's own.`;
 }
 const INVENTED = 'Invented learners: the days rank one gate against another, they foretell no student\'s.';
 const barsOf = (h: HeldStep) => (h.firstBar === h.lastBar ? `bar ${h.firstBar + 1}` : `bars ${h.firstBar + 1} to ${h.lastBar + 1}`);

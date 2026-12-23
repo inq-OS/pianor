@@ -154,6 +154,9 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     const kept = appendBarPlays(EMPTY_PRACTICE_LOG, long, dayOf);
     expect(kept.bars.length).toBeLessThan(long.length);
     expect(habitsOf({ log: kept, dayOf })).toEqual({ playShare: 1, stepsADay: 250 });
+    // two months on one long piece: the oldest days have lost even their first plays
+    const one = appendBarPlays(EMPTY_PRACTICE_LOG, long.map((bar, i) => ({ ...bar, pieceId: 'one', bar: i % 25, at: new Date(Date.parse(bar.at) + 1000 * (i % 50)).toISOString() })), dayOf);
+    expect(habitsOf({ log: one, dayOf })).toMatchObject({ playShare: 1 });
     // a week of play says nothing of habits
     expect(habitsOf({ log: { bars: bars.filter((bar) => bar.at < at(7)) }, dayOf })).toBeNull();
     expect(habitsOf({ log: { bars: [] }, dayOf })).toBeNull();

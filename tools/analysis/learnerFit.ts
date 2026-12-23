@@ -315,7 +315,9 @@ export function habitsOf({ log, dayOf }: Pick<RealPlay, 'log' | 'dayOf'>): Requi
   // a piece keeps its newest bars only: of a day before them its first plays tell, with how often each bar was played
   const kept: readonly Pick<ColdBar, 'at' | 'notes' | 'plays'>[] = [...log.bars.map(({ at, notes }) => ({ at, notes })), ...(log.coldBars ?? [])];
   for (const { at, notes, plays = 1 } of kept) steps.set(dayOf(at), (steps.get(dayOf(at)) ?? 0) + notes * plays);
-  const days = [...steps.keys()].map((day) => Date.parse(day) / 86_400_000);
+  // and of the oldest, whose first plays are gone too, that there was practice
+  const dropped = Object.entries(log.droppedMs ?? {}).flatMap(([day, ms]) => (ms > 0 ? [day] : []));
+  const days = [...new Set([...steps.keys(), ...dropped])].map((day) => Date.parse(day) / 86_400_000);
   const span = Math.max(...days) - Math.min(...days) + 1;
   return days.length < 2 || span < HABIT_DAYS ? null : { playShare: days.length / span, stepsADay: Math.max(1, Math.round(median([...steps.values()])!)) };
 }
