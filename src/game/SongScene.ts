@@ -817,7 +817,7 @@ export class SongScene extends PixelScene {
     const chartId = song ? songChartId(song.id) : 'chartId' in this.opened ? this.opened.chartId : '';
     const shown = plateLabel(title, width - SMALL - 16, 1, fits).text;
     const name = this.button({
-      x: left + (width - SMALL - GAP) / 2, y: top + CARD_HEIGHT / 4, width: width - SMALL - GAP, height: CARD_HEIGHT / 2, look: 'ink', sharpInk: true, align: 'left',
+      x: left + (width - SMALL - GAP) / 2, y: top + CARD_HEIGHT / 4, width: width - SMALL - GAP, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label: shown, labelWidth: width - SMALL - 12, ...wholeIfCut(shown, title), onClick: () => this.pressRow(null),
     });
     name.setActive(this.selected === null);
@@ -862,7 +862,7 @@ export class SongScene extends PixelScene {
     // the fold triangle, answering over the row's whole height
     if (item.folds) {
       this.button({
-        x: x + SMALL / 2, y: top + CARD_HEIGHT / 2, width: SMALL, height: CARD_HEIGHT - 2, look: 'ink', sharpInk: true,
+        x: x + SMALL / 2, y: top + CARD_HEIGHT / 2, width: SMALL, height: CARD_HEIGHT - 2, look: 'ink',
         label: t(item.hidden > 0 ? 'song.unfold' : 'song.fold'), icon: item.hidden > 0 ? TOOL_ICONS.folded : TOOL_ICONS.unfolded, iconOnly: true,
         onClick: () => this.fold(row.id, item.hidden === 0),
       });
@@ -880,7 +880,7 @@ export class SongScene extends PixelScene {
     const room = nameRight - x - 8 - (mark ? mark.width + 3 : 0);
     const { text: label, scale } = rowLabel(row.number, row.name, room);
     const nameButton = this.button({
-      x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', sharpInk: true, align: 'left',
+      x: (x + nameRight) / 2, y: mid, width: nameRight - x, height: CARD_HEIGHT / 2, look: 'ink', align: 'left',
       label, labelWidth: room, ...(mark ? { icon: mark } : {}),
       // a name cut short is read whole in its tooltip (ft_1_36.AC23)
       ...wholeIfCut(label, `${row.number} ${row.name}`),
