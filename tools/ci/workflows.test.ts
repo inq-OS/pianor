@@ -52,20 +52,64 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('the required check job is green only when the static checks and the unit tests, run side by side, both passed', () => {
-    const check = job('ci.yml', 'check');
+    const [check, quick] = [job('ci.yml', 'check'), job('ci.yml', 'quick')];
     expect(check).toContain('name: check');
-    expect(check).toContain('needs: [static, unit]');
-    expect(check).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
-    expect(check).toContain('RESULTS: ${{ join(needs.*.result, \' \') }}');
-    expect(check).toContain('[ "$r" = success ] || exit 1');
+    expect(check).toContain('needs: [quick, browser]');
+    expect(quick).toContain('needs: [static, unit]');
+    for (const gate of [check, quick]) expect(gate).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
+    expect(quick).toContain('RESULTS: ${{ join(needs.*.result, \' \') }}');
+    expect(quick).toContain('[ "$r" = success ] || exit 1');
     for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
   });
 
   it('the gate fails when either job failed, was cancelled or skipped', () => {
-    const gate = shell(job('ci.yml', 'check'), 'Static checks and unit tests passed');
+    const gate = shell(job('ci.yml', 'quick'), 'Static checks and unit tests passed');
     const run = (results: string): number => spawnSync('bash', ['-e', '-c', gate], { env: { ...process.env, RESULTS: results }, encoding: 'utf8' }).status ?? -1;
     expect(run('success success')).toBe(0);
     for (const results of ['success failure', 'failure success', 'cancelled success', 'success skipped']) expect(run(results)).toBe(1);
+  });
+
+  it('the check job waits for the browser tests a label asked for; failed ones count only while the label is on', () => {
+    const script = shell(job('ci.yml', 'check'), 'Quick checks passed');
+    const gate = (quick: string, browser: string, labels = 'exit 1', number = '7'): number => runStep(script, labels, { QUICK: quick, BROWSER: browser, NUMBER: number }).status;
+    // nothing asked for them, or they passed: no question to GitHub
+    expect(gate('success', 'skipped')).toBe(0);
+    expect(gate('success', 'success')).toBe(0);
+    for (const quick of ['failure', 'cancelled', 'skipped']) expect(gate(quick, 'skipped')).toBe(1);
+    for (const browser of ['failure', 'cancelled']) {
+      expect(gate('success', browser, 'echo "other ci:e2e"')).toBe(1);
+      expect(gate('success', browser, 'echo ci:visual')).toBe(1);
+      expect(gate('success', browser, 'echo other')).toBe(0);
+      expect(gate('success', browser, 'exit 1')).toBe(1);
+      // the nightly run has no pull request
+      expect(gate('success', browser, 'echo', '')).toBe(1);
+    }
+    expect(job('browser-tests.yml', 'e2e-report')).toContain('continue-on-error: true');
+  });
+
+  it('failed browser tests that hold the check run a second time by themselves, once, and nothing else does', () => {
+    const text = `\n${file('rerun-browser.yml')}`;
+    expect(block(text, 'on', 0)).toMatch(/workflow_run:\s+workflows: \[CI\]\s+types: \[completed\]/);
+    expect(text).toContain("github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1");
+    expect(text).not.toContain('actions/checkout');
+    const script = shell(job('rerun-browser.yml', 'rerun'), 'Rerun when');
+    const reran = (...jobs: string[]): boolean =>
+      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *) printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')} ;; esac`, { RUN: '7' }).output === 'yes\n';
+    expect(reran('success quick checks', 'failure browser / e2e (3/10)', 'failure check')).toBe(true);
+    expect(reran('failure quick checks', 'skipped browser', 'failure check')).toBe(false);
+    expect(reran('success quick checks', 'failure browser / e2e (3/10)', 'success check')).toBe(false);
+    expect(reran('success quick checks', 'failure art rules', 'success check')).toBe(false);
+  });
+
+  it('a label taken off runs the check job again when the browser tests had failed it, and nothing else', () => {
+    expect(triggers('pr-events.yml')).toContain('types: [labeled, unlabeled, edited]');
+    const script = shell(job('pr-events.yml', 'uncheck'), 'Rerun the check job');
+    const reran = (run: string, ...jobs: string[]): string =>
+      runStep(script, `case "$*" in run*) ${run} ;; *POST*) echo "$*" >> "$GITHUB_OUTPUT" ;; *) printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')} ;; esac`, { SHA: 'abc' }).output.trim();
+    expect(reran('echo 7', 'success 1 quick checks', 'failure 2 browser / e2e (3/10)', 'failure 3 check')).toBe('api -X POST repos/x/y/actions/jobs/3/rerun');
+    expect(reran('echo 7', 'failure 1 quick checks', 'failure 3 check')).toBe('');
+    expect(reran('echo 7', 'success 1 quick checks', 'success 3 check')).toBe('');
+    expect(reran('true')).toBe('');
   });
 
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
@@ -110,27 +154,27 @@ describe('the CI workflows (d042, d090)', () => {
 
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
     const browser = job('ci.yml', 'browser');
-    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`${kind}: \${{ github.event_name != 'pull_request' || needs.check.outputs.${kind} == 'true' || `);
+    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`${kind}: \${{ github.event_name != 'pull_request' || needs.quick.outputs.${kind} == 'true' || `);
     expect(job('pr-events.yml', 'browser')).toContain("e2e: ${{ github.event.label.name == 'ci:e2e' }}");
   });
 
-  it('starts the browser tests of a pull request only once the check job passed; the nightly and manual runs start them whatever it says', () => {
+  it('starts the browser tests of a pull request only once the quick checks passed; the nightly and manual runs start them whatever it says', () => {
     const browser = job('ci.yml', 'browser');
-    expect(browser).toContain('needs: check');
+    expect(browser).toContain('needs: quick');
     expect(browser).toContain("!cancelled() && (github.event_name != 'pull_request' ||");
-    expect(browser).toContain("(needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true'))");
+    expect(browser).toContain("(needs.quick.result == 'success' && (needs.quick.outputs.e2e == 'true' || needs.quick.outputs.visual == 'true'))");
   });
 
-  it('a draft has no check job, so its label alone starts the browser tests, at once and on every push', () => {
+  it('a draft has no quick checks, so its label alone starts the browser tests, at once and on every push', () => {
     const browser = job('ci.yml', 'browser');
     expect(browser).toContain('(github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, \'ci:e2e\') ||');
     for (const kind of ['e2e', 'visual']) expect(browser).toContain(`|| (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:${kind}')) }}`);
-    const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
-    expect(runStep(script, 'case "$1" in run) echo 7 ;; api) echo "" ;; esac', { SHA: 'abc', DRAFT: 'true' }).output.trim()).toBe('start=true');
+    const script = shell(job('pr-events.yml', 'when'), 'Does the CI run');
+    expect(runStep(script, 'case "$1" in run) echo 7 ;; api) echo "" ;; esac', { SHA: 'abc', DRAFT: 'true', LABEL: 'ci:e2e' }).output.trim()).toBe('start=true');
   });
 
-  it('the check job reads the labels as they are now, so a label added while it waited counts; unreadable three times, it takes those of the push, warns and stays green', () => {
-    const script = shell(job('ci.yml', 'check'), 'Are the browser tests asked for');
+  it('the quick checks job reads the labels as they are now, so a label added while it waited counts; unreadable three times, it takes those of the push, warns and stays green', () => {
+    const script = shell(job('ci.yml', 'quick'), 'Are the browser tests asked for');
     const read = (gh: string, atPush: string) => runStep(script, gh, { AT_PUSH: atPush, NUMBER: '1', RETRY_WAIT: '0' });
     expect(read('echo "ci:e2e other"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=false\n' });
     expect(read('echo "ci:visual ci:e2e"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=true\n' });
@@ -142,14 +186,29 @@ describe('the CI workflows (d042, d090)', () => {
     expect(script).toContain('timeout 20 gh api');
   });
 
-  it('a label starts the browser tests at once when the check job has run or runs, and leaves them to CI while it waits', () => {
-    const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
-    /** `run`: the CI run on the head commit; `check`: its check job's state, empty while its needs still run. */
-    const start = (run: string, check: string): string =>
-      runStep(script, `case "$1" in run) ${run} ;; api) ${check} ;; esac`, { SHA: 'abc', DRAFT: 'false' }).output.trim();
-    const [found, none, broken] = ['echo 7', 'true', 'exit 1'];
-    for (const state of ['completed success', 'completed skipped', 'in_progress ']) expect(start(found, `echo "${state}"`)).toBe('start=true');
-    for (const state of ['', 'queued ', 'waiting ', 'pending ', 'completed failure', 'completed cancelled']) expect(start(found, `echo "${state}"`)).toBe('start=false');
+  it('a label starts the browser tests at once when the quick checks passed without it, and leaves them to CI while they wait or CI runs them', () => {
+    const script = shell(job('pr-events.yml', 'when'), 'Does the CI run');
+    /** `run`: the CI run on the head commit; `jobs`: a shell body that lists its jobs. */
+    const start = (run: string, jobs: string, label = 'ci:e2e'): string =>
+      runStep(script, `case "$1" in run) ${run} ;; api) ${jobs} ;; esac`, { SHA: 'abc', DRAFT: 'false', LABEL: label, WAIT: '0' }).output.trim();
+    const list = (...jobs: string[]): string => `printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')}`;
+    const [found, none, broken, passed] = ['echo 7', 'true', 'exit 1', 'completed success quick checks'];
+    // CI saw no label, or its tests are over
+    expect(start(found, list(passed, 'completed skipped browser', 'completed success check'))).toBe('start=true');
+    expect(start(found, list(passed, 'completed failure browser / e2e (1/10)', 'completed failure check'))).toBe('start=true');
+    // its browser tests go or wait: the same kind is left alone, the other kind starts
+    for (const state of ['queued -', 'in_progress -']) {
+      expect(start(found, list(passed, 'completed success browser / e2e (1/10)', `${state} browser / e2e (2/10)`))).toBe('start=false');
+      expect(start(found, list(passed, `${state} browser / e2e (2/10)`), 'ci:visual')).toBe('start=true');
+    }
+    for (const state of ['queued -', 'waiting -', 'completed failure', 'completed cancelled']) expect(start(found, list(`${state} quick checks`))).toBe('start=false');
+    expect(start(found, list('in_progress - unit tests'))).toBe('start=false');
+    // while the quick checks job runs, or CI has not listed its browser job yet, it looks again
+    const later = (first: string, ...then: string[]): string => `if [ -e "$GITHUB_OUTPUT.once" ]; then ${list(...then)}; else touch "$GITHUB_OUTPUT.once"; ${list(first)}; fi`;
+    for (const first of ['in_progress - quick checks', passed]) {
+      expect(start(found, later(first, passed, 'queued - browser / e2e (1/10)'))).toBe('start=false');
+      expect(start(found, later(first, passed, 'completed skipped browser'))).toBe('start=true');
+    }
     // no CI run, or GitHub does not answer: twice is better than never
     expect(start(none, broken)).toBe('start=true');
     expect(start(broken, broken)).toBe('start=true');

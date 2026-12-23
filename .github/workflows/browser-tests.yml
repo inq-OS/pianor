@@ -99,6 +99,7 @@ jobs:
   e2e-report:
     name: e2e report
     if: ${{ always() && inputs.e2e }}
+    continue-on-error: true # a report, never a gate: the check job waits for the tests, not for this
     needs: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10

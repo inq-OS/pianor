@@ -6,7 +6,9 @@ name: CI
 #   - every pull request push: the static checks and unit tests jobs side by side (the check job is their gate), and the
 #     art rules job
 #   - label `ci:e2e` on a pull request: also the Linux end-to-end tests of the affected areas (browser-tests.yml), once the
-#     check job passed: ten runners for a commit that is about to be replaced make every other pull request wait
+#     quick checks passed: ten runners for a commit that is about to be replaced make every other pull request wait. The
+#     check job, and so the merge, waits for them; a failed part runs a second time on a new machine (rerun-browser.yml),
+#     and with the label taken off the check passes without them
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
 #   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
 #   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
@@ -30,10 +32,37 @@ permissions:
   pull-requests: read # the docs-touched step reads the current description
 
 jobs:
-  # The required check: green only when the static checks and the unit tests both passed. The two run side by side, so a
-  # pull request waits for the longer of them, not their sum (d090). Skipped on a draft pull request, like the jobs it needs.
+  # The required check: green only when the quick checks passed and, on a pull request that asks for them, the browser tests
+  # too. When those failed, the label is read again: taken off, they no longer count, so a test that is red on main as well
+  # never holds a pull request (pr-events.yml runs this job again when the label goes). Skipped on a draft.
   check:
     name: check
+    needs: [quick, browser]
+    if: ${{ always() && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Quick checks passed, and the browser tests if asked for
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          QUICK: ${{ needs.quick.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "quick checks: $QUICK, browser tests: $BROWSER"
+          [ "$QUICK" = success ] || exit 1
+          case "$BROWSER" in success | skipped) exit 0 ;; esac
+          [ -n "$NUMBER" ] || exit 1
+          labels=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.labels[].name] | join(" ")') || exit 1
+          case " $labels " in
+            *" ci:e2e "* | *" ci:visual "*) echo "::error::The browser tests did not pass. A failure that is not this change's own (red on main too): say so in the pull request and take the label off."; exit 1 ;;
+          esac
+          echo "::warning::The browser tests did not pass, but their label was taken off, so they do not count."
+
+  # Green only when the static checks and the unit tests both passed. The two run side by side, so a pull request waits for
+  # the longer of them, not their sum (d090). Skipped on a draft pull request, like the jobs it needs.
+  quick:
+    name: quick checks
     needs: [static, unit]
     if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -234,28 +263,29 @@ jobs:
           (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
           npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
-  # The browser jobs (browser-tests.yml): on a pull request with a ci: label once the check job passed (a failed check skips
-  # them; rerunning its failed jobs or a new push brings them back), and in the nightly and manual runs whatever the check says.
-  # A draft has no check job, so its label alone starts them. A label added after the check job ran starts them from pr-events.yml.
+  # The browser jobs (browser-tests.yml): on a pull request with a ci: label once the quick checks passed (failed ones skip
+  # them; rerunning the failed jobs or a new push brings them back), and in the nightly and manual runs whatever those say.
+  # A draft has no quick checks, so its label alone starts them. A label added after the quick checks ran starts them from
+  # pr-events.yml; the check job does not wait for those.
   browser:
     name: browser
-    needs: check
+    needs: quick
     if: >-
       !cancelled() && (github.event_name != 'pull_request' ||
-      (needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true')) ||
+      (needs.quick.result == 'success' && (needs.quick.outputs.e2e == 'true' || needs.quick.outputs.visual == 'true')) ||
       (github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual'))))
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}
-      e2e: ${{ github.event_name != 'pull_request' || needs.check.outputs.e2e == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:e2e')) }}
-      visual: ${{ github.event_name != 'pull_request' || needs.check.outputs.visual == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:visual')) }}
+      e2e: ${{ github.event_name != 'pull_request' || needs.quick.outputs.e2e == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:e2e')) }}
+      visual: ${{ github.event_name != 'pull_request' || needs.quick.outputs.visual == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:visual')) }}
 
   # A red nightly run opens (or comments on) one issue, so it is seen the next morning (d090).
   nightly-alert:
     name: nightly alert
     if: ${{ always() && github.event.schedule == '0 2 * * *' && contains(needs.*.result, 'failure') }}
-    needs: [check, art, music, browser]
+    needs: [quick, art, music, browser]
     runs-on: ubuntu-latest
     permissions:
       issues: write
