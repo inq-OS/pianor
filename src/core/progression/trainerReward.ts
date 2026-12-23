@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
-import { MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
+import { evenPercent, MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
 
 /**
  * How new or due an item is (ft_0_10 reward signals): drilling an easy item answered right many times today pays little
@@ -99,6 +99,15 @@ export function steadinessOf(times: readonly number[]): Steadiness {
     if (steadinessShare(without) > steadinessShare(best)) best = without;
   }
   return best;
+}
+
+/**
+ * A steadiness as the whole percent the student sees: the spread's (`evenPercent`), less `stopShare` for each stop, so the
+ * number ranks two plays as their pay does; null when too little was played to tell.
+ */
+export function steadyPercent({ spread, stops }: Steadiness): number | null {
+  const even = evenPercent(spread);
+  return even === null ? null : Math.round(even * SHAPE_REWARD.stopShare ** stops);
 }
 
 /** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, how steady it was. */
