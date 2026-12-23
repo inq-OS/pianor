@@ -676,6 +676,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.note.transpose': 'Tuttav viis mängitakse teises helistikus. Väljas: harjutuste seas ei ole.',
   'teacher.learnHelp.line.ending': 'Lõpud',
   'teacher.learnHelp.note.ending': 'Tuttav viis jääb pooleli, mängija leiab lõpu. Väljas: harjutuste seas ei ole.',
+  'teacher.learnHelp.line.modes': 'Duur ja moll',
+  'teacher.learnHelp.note.modes': 'Tuttav viis muudetakse duurist molli või tagasi. Väljas: harjutuste seas ei ole.',
   'teacher.learnHelp.line.counts': 'Esitus: loeb alates',
   'teacher.learnHelp.counts.student': 'Õpilane',
   'teacher.learnHelp.note.counts': 'Madalaim medal, millega esitus loeb. Õpilane: õpilane valib ise.',
@@ -2524,5 +2526,8 @@ export const stringsEt: Record<StringKey, string> = {
   'room.ending': 'Lõpud: vii viis koju',
   'ending.listen': 'Kuula viisi kuni kohani, kus see pooleli jääb',
   'ending.whole': 'Kuula viisi oma lõpuga',
+  'room.modes': 'Duur ja moll: muuda viisi',
+  'modes.listen': 'Kuula viisi',
+  'modes.whole': 'Kuula mängitud rida',
   'mend.listen': 'Kuula uuesti: mängi puuduvad noodid',
 };

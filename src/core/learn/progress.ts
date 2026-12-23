@@ -257,6 +257,8 @@ export const learnSettingsSchema = z.object({
   transpose: z.boolean().optional(),
   /** The endings trainer on the stand (ft_1_75 rule 8), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   ending: z.boolean().optional(),
+  /** The major and minor trainer on the stand (ft_1_76 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  modes: z.boolean().optional(),
   /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
@@ -320,6 +322,11 @@ export function transposeOn(settings: { readonly transpose?: boolean | undefined
 /** Whether the endings trainer stands among the stand's pictures (ft_1_75 rule 8): on unless the teacher switched it off. */
 export function endingOn(settings: { readonly ending?: boolean | undefined }): boolean {
   return settings.ending !== false;
+}
+
+/** Whether the major and minor trainer stands among the stand's pictures (ft_1_76 rule 7): on unless the teacher switched it off. */
+export function modesOn(settings: { readonly modes?: boolean | undefined }): boolean {
+  return settings.modes !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;

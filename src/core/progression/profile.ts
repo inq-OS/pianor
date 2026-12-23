@@ -1,5 +1,6 @@
 import { sightLogSchema } from '../sight/log';
 import { endingProgressSchema } from '../ending/progress';
+import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
@@ -278,6 +279,8 @@ export const profileSchema = z
     transpose: transposeProgressSchema.optional(),
     /** Endings (ft_1_75 rule 7): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     ending: endingProgressSchema.optional(),
+    /** Major and minor (ft_1_76 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    modes: modeProgressSchema.optional(),
     /**
      * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.

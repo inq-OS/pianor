@@ -34,6 +34,16 @@ export function missMark(mark: MissMark, size: number): SharpIcon {
   return { width: size, height: size, parts: [...disc, ...(mark.miss === 'sign' ? signParts(mark.alter, size) : wayParts(mark.miss === 'old-place', mark.up, mark.far, size))] };
 }
 
+/** A sharp, flat or natural alone, `size` cells across: the sign of a missing note, in its empty place. */
+export function signMark(alter: number, size: number): SharpIcon {
+  return { width: size, height: size, parts: signParts(alter, size, 0, C.umberDark) };
+}
+
+/** A line's key over its clef, `size` cells tall: `C`, `Cm`. */
+export function keyMark(name: string, size: number): SharpIcon {
+  return { width: size * 0.8 * Math.max(1, name.length), height: size, parts: [text(name, 0, size * 0.14, size * 0.72, C.umberDark, 'left')] };
+}
+
 function signParts(alter: number, size: number, left = 0, colour: number = C.redDark): SharpPart[] {
   const at = (x: number, y: number) => pt(left + x * size, y * size), thin = size * 0.06, thick = size * 0.11;
   if (alter > 0) {

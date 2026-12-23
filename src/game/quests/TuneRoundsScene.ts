@@ -37,9 +37,9 @@ const WHOLE_AFTER_MS = 900;
 const REMIND = { afterMs: 8000, times: 2 } as const;
 const STEP_CELL = { w: 16, h: 16 };
 
-/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to. */
+/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to; `wish`, the colour it asks a tune in, where its need leaves that open. */
 export interface AskData {
-  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
+  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number };
 }
 
 /** What a round is about: the piece, and its bars. */
@@ -58,7 +58,7 @@ export interface TrainerKind<Step> {
 }
 
 /**
- * Rounds on tunes the student knows, with notes missing that they play (transposing, ft_1_72; endings, ft_1_75), and the one shape
+ * Rounds on tunes the student knows, with notes missing that they play (transposing, ft_1_72; endings, ft_1_75; major and minor, ft_1_76), and the one shape
  * every ailment shares (ft_1_73 rule 2). What is asked sounds; each right key writes its note; at the end the tune sounds whole.
  * Opened from the stand it is a plain exercise with its steps on the strip; opened by a character it shows that character's ailment
  * and how far the help has come, and goes back to it. The rules are in `core/`; this scene draws and forwards.
@@ -186,6 +186,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.beforeJudged?.(event);
     this.toJudge?.(event);
     this.afterJudged?.(event);
+  }
+
+  /** The colour the character who asks wants the tune in; undefined from the stand. */
+  protected get wish(): number | undefined {
+    return this.ask?.wish;
   }
 
   /** Back from Settings the character's help stands where it stood. */

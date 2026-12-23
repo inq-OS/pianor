@@ -32,10 +32,10 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
 | MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
-| Iteration 1 | 4 of 72 | 65 | `#############.......` |
+| Iteration 1 | 4 of 73 | 65 | `#############.......` |
 | Core behaviour | 0 of 23 | 75 | `###############.....` |
 | Iteration not defined yet | 0 of 20 | 42 | `########............` |
-| Overall | 19 of 134 | 64 | `#############.......` |
+| Overall | 19 of 135 | 64 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -176,6 +176,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_1_73](ft_1_73-ailments-and-moods.md) | Ailments and moods: characters who ask the student for help | The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last | large | 20 |  | in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); left: the painted looks, every later ailment, mood |
 | [ft_1_74](ft_1_74-placing-round.md) | The placing round: a student who already reads starts at their level | About five minutes of short new tunes, each picked by how the last ones went, that set a student's first levels on the reading branches, note values and steps and leaps, so one who already reads does not climb from nothing for months; never a test, with no score and nothing to fail; Kiur brings it, the teacher starts it, switches it off or takes its levels back | medium | 85 |  | slices 1 to 3 built: Kiur offers the round in the room, the student plays it, the teacher's page starts it, switches it off and takes levels back; tried on simulated students only, painting to come |
 | [ft_1_75](ft_1_75-endings.md) | Endings: a stopped tune brought home | A trainer of the home note: four bars of a tune the student knows stop before their end, and the student plays the missing notes, first the home note alone, then a walk to it by steps, then an ending of their own; which keys are right follows from where home lies and not from the page, and each right key writes its note where it was played; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73) | medium | 90 |  | built: all four steps played from the stand (src/core/ending, src/game/EndingScene.ts), with the count, the teacher's switch and Estonian; the homesick traveler asks for it (ft_1_73); left: the painted picture; verified on the virtual device only |
+| [ft_1_76](ft_1_76-major-and-minor.md) | Major and minor: a known tune in the other colour | A trainer of major and minor: four bars of a tune the student knows stand over the same bars on the same home note turned from major to minor, or from minor to major, with notes missing there, first one changed note with its sign given, at last a whole line for both hands; each right key writes its note; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73) | medium | 70 |  | in progress: steps 1 to 9 played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; left: a character who asks for it (ft_1_73 slice 3), off the page and in time, the painted picture; verified on the virtual device only |
 <!-- /docs:index -->
 
 ## Iteration not defined yet (ft_Y_XX; outlines, write a plan before starting)
