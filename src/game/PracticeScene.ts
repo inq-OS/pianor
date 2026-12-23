@@ -6,7 +6,6 @@ import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart,
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
-import { complexityOf } from '../core/properties/complexity';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
@@ -94,8 +93,8 @@ import { LAYER_NAME } from './pieceMap/pieceInHand';
 import { arrowShape, chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { VERSION_BUTTON, VERSION_ROW_HEIGHT, versionRowWidth, versionButtonIcon, versionRow, versionsLookAlike, type VersionFacts } from './ui/sharp/versionShapes';
-import { songVersions } from './songVersions';
+import { VERSION_BUTTON, VERSION_ROW_HEIGHT, versionRowWidth, versionButtonIcon, versionRow, type VersionFacts } from './ui/sharp/versionShapes';
+import { songVersions, versionFacts, versionLabel } from './songVersions';
 import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
@@ -2659,17 +2658,14 @@ export class PracticeScene extends PixelScene {
   }
 
   private openVersions(button: PixelButton, versions: readonly Piece[]): void {
-    const facts = versions.map(({ chart, difficulty }): VersionFacts => ({ points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length }));
-    // two that would look the same are told apart by how many notes they have
-    const counted = versionsLookAlike(facts) ? facts.map((f, i) => ({ ...f, notes: versions[i]!.chart.notes.length })) : facts;
+    const counted = versionFacts(versions);
     this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below' });
     this.versionsOpen = true;
   }
 
   private versionChoice({ chart }: Piece, facts: VersionFacts): MenuItem {
     const active = chart.id === this.fullChart.id;
-    const bars = t('practice.versionBars', { n: facts.bars });
-    const label = [...(facts.points === null ? [] : [t(`grade.${complexityOf(facts.points).grade}`)]), bars, ...(facts.notes === undefined ? [] : [t('practice.versionNotes', { n: facts.notes })])].join(', ');
+    const label = versionLabel(facts);
     return { label, tooltip: label, drawing: versionRow(facts, active), active, onPick: () => this.switchVersion(chart.id) };
   }
 

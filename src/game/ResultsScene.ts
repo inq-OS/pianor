@@ -18,6 +18,11 @@ import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { titleLines } from '../core/text/clip';
 import { Mascot, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import { drawPieceInfo } from './menu/PieceInfoCard';
+import { drawVersionsCard, hasVersionsTab, versionsViewBack, type VersionsView } from './menu/VersionsCard';
+import { fullAccess } from './fullAccess';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { VERSION_SIGN, versionSign } from './ui/sharp/versionShapes';
+import type { VersionsByHand } from '../core/piece/versionsByHand';
 import { OutcomeScene } from './results/OutcomeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
@@ -77,8 +82,8 @@ export interface ResultsData {
   tab?: DetailsTab;
 }
 
-/** The details screen's two tabs (ft_1_12 rule 7): what the piece is, and how it was played. */
-export type DetailsTab = 'info' | 'stats';
+/** The details screen's tabs (ft_1_12 rule 7): what the piece is, how it was played, and the versions of its song (ft_1_80 rule 8). */
+export type DetailsTab = 'info' | 'stats' | 'versions';
 
 /**
  * The score screen (ft_1_12.AC4; the results screen and the Free play rundown before it): shown when the student leaves a
@@ -105,7 +110,11 @@ export class ResultsScene extends OutcomeScene {
   protected tab: DetailsTab = 'stats';
   /** The info card's Close while the info tab is open (kept for the tests and the keyboard), else null. */
   protected infoClose: PixelButton | null = null;
-  /** The two tabs as drawn, by tab (kept for the tests). */
+  /** The versions card's buttons while its tab is open (kept for the tests and the keyboard), else none, and what it shows. */
+  protected versionButtons: PixelButton[] = [];
+  protected versionsView: VersionsView = { show: 'list', page: 0 };
+  private versionsFailed = false;
+  /** The tabs as drawn, by tab (kept for the tests). */
   protected tabButtons = new Map<DetailsTab, PixelButton>();
   /** Opened at the info tab from a book card's stars, and not turned since: Close and Esc go back to the book (ft_1_12 rule 7). */
   private infoFromBook = false;
@@ -132,6 +141,8 @@ export class ResultsScene extends OutcomeScene {
     this.autoShown = data.auto === true;
     this.tab = data.tab ?? 'stats';
     this.infoFromBook = data.tab === 'info';
+    this.versionsView = { show: 'list', page: 0 };
+    this.versionsFailed = false;
     this.addTo = null;
     const profiles = contextOf(this).profiles;
     const session = this.summary !== null || this.outcome !== null;
@@ -145,6 +156,12 @@ export class ResultsScene extends OutcomeScene {
    * stars, else to the stats.
    */
   protected override back(): void {
+    if (this.versionButtons.length > 0) {
+      const before = versionsViewBack(this.versionsView);
+      if (before) this.showVersions(before);
+      else this.showTab('stats');
+      return;
+    }
     if (this.infoClose !== null && !this.infoFromBook) {
       this.showTab('stats');
       return;
@@ -152,16 +169,57 @@ export class ResultsScene extends OutcomeScene {
     super.back();
   }
 
-  /** While the info card is open only its Close is reachable (ft_Y_13.AC2); otherwise the screen's buttons and the two tabs. */
+  /** While the info card is open only its Close is reachable (ft_Y_13.AC2), while the versions card is, its buttons; otherwise the screen's buttons and the tabs. */
   protected override focusables(): PixelButton[] {
     if (this.infoClose !== null) return [this.infoClose];
+    if (this.versionButtons.length > 0) return this.versionButtons;
     return [...super.focusables(), ...(this.addButton ? [this.addButton] : []), ...this.tabButtons.values()];
   }
 
   private showTab(tab: DetailsTab): void {
     if (tab !== this.tab) this.infoFromBook = false;
     this.tab = tab;
+    this.versionsView = { show: 'list', page: 0 };
+    this.versionsFailed = false;
     this.redraw();
+  }
+
+  private showVersions(view: VersionsView): void {
+    this.versionsView = view;
+    this.versionsFailed = false;
+    this.redraw();
+  }
+
+  /** The versions card (ft_1_80 rule 8): the song's versions, a press on one turns the screen to it; a superuser joins and separates them there. */
+  private versionsCard(width: number, height: number): PixelButton[] {
+    const context = contextOf(this);
+    return drawVersionsCard({
+      scene: this, root: this.root, width, height, context, id: this.chartId, mayChange: fullAccess(this), failed: this.versionsFailed,
+      view: (next) => this.showVersions(next),
+      turn: (id) => { this.chartId = id; this.showTab('stats'); },
+      keep: (next) => void this.keepVersions(next),
+      close: () => this.back(),
+    }, this.versionsView).map((button) => this.own(button));
+  }
+
+  private async keepVersions(next: VersionsByHand): Promise<void> {
+    const saved = await contextOf(this).versionsByHand.keep(next).then(() => true).catch((error: unknown) => {
+      console.warn('keeping the versions failed', error);
+      return false;
+    });
+    if (!this.scene.isActive()) return;
+    this.versionsView = { show: 'list', page: 0 };
+    this.versionsFailed = !saved;
+    this.redraw();
+  }
+
+  /** Play from the details: the version whose details these are is the one the song opens at from now on (ft_1_80 rule 3). */
+  private play(): void {
+    const context = contextOf(this);
+    const versions = songVersions(context).get(this.chartId);
+    const start = () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) });
+    if (!versions || this.summary !== null || this.outcome !== null) start();
+    else void context.profiles.chooseVersion(this.chartId, versions).catch(() => false).then(() => { if (this.scene.isActive()) start(); });
   }
 
   /**
@@ -174,14 +232,21 @@ export class ResultsScene extends OutcomeScene {
     const tabs: { tab: DetailsTab; label: string; icon?: Bitmap }[] = [
       { tab: 'info', label: t('results.tab.info') },
       { tab: 'stats', label: t('results.tab.stats'), icon: TOOL_ICONS.statsPane },
+      ...(hasVersionsTab(contextOf(this), this.chartId, fullAccess(this)) ? [{ tab: 'versions' as const, label: t('results.tab.versions') }] : []),
     ];
     tabs.forEach(({ tab, label, icon }, i) => {
       const button = this.own(new PixelButton(this, this.root, {
         ...rectCentre(detailsTabPlace(column, i)), label: icon ? label : t('info.button'), tooltip: label, look: 'ink', inkBox: true,
-        ...(icon ? { icon, iconOnly: true } : {}),
+        ...(icon ? { icon, iconOnly: true } : {}), ...(tab === 'versions' ? { ownLabel: true } : {}),
         onClick: () => { if (this.tab !== tab) this.showTab(tab); },
       }));
       button.setActive(this.tab === tab);
+      if (tab === 'versions') {
+        const { x, y } = rectCentre(detailsTabPlace(column, i));
+        const sheets = new SharpImage(this, x - VERSION_SIGN.w / 2, y - VERSION_SIGN.h / 2, versionSign(songVersions(contextOf(this)).get(this.chartId)?.length ?? 1), new Map(), this.root.scaleX);
+        this.root.add(sheets);
+        button.attach(sheets);
+      }
       this.tabButtons.set(tab, button);
     });
   }
@@ -230,11 +295,12 @@ export class ResultsScene extends OutcomeScene {
     if (this.autoShown) this.iconImage(Math.round(rectCentre(worksetAddPlace(left)).x - ICONS.autoplay.width / 2), STARS_BOTTOM + AUTO_GAP, ICONS.autoplay);
     // a piece learned bar by bar: a third button opens what its measured runs showed (ft_1_32.AC9)
     const measured = !session && (profiles.learnProgressOf(this.chartId).tests ?? []).length > 0;
-    this.againAndBack(again, back, t(session ? 'results.again' : 'results.play'), () => startScene(this, 'practice', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }), measured ? {
+    this.againAndBack(again, back, t(session ? 'results.again' : 'results.play'), () => this.play(), measured ? {
       at: more, label: t('stats.toLearning'), icon: TOOL_ICONS.learnGraph, onClick: () => startScene(this, 'learn-stats', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) }),
     } : undefined);
     this.playsColumn(numbers, session, mascotX, session ? left : null);
     this.infoClose = null;
+    this.versionButtons = [];
     this.addButton = null;
     if (session) {
       // at the left column's foot, beside the graph when it stands there (the strip holds again and the pieces)
@@ -242,6 +308,12 @@ export class ResultsScene extends OutcomeScene {
       return;
     }
     this.detailsTabs(left);
+    this.tabCard(width, height);
+  }
+
+  /** The card the open tab lays over the stats: the piece's info or the versions of its song. */
+  private tabCard(width: number, height: number): void {
+    if (this.tab === 'versions' && this.tabButtons.has('versions')) this.versionButtons = this.versionsCard(width, height);
     const piece = contextOf(this).pieces.find(this.chartId);
     if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece));
   }
