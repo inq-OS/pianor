@@ -96,6 +96,19 @@ describe('the auto-player at the keyboard (ft_1_57)', () => {
     expect(out).toHaveLength(2);
   });
 
+  it('core_24 rule 6: a round it was stopped in is still partly its play, one begun after it stopped is not', () => {
+    const { timers, run } = fakeTimers();
+    const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });
+    run(1000);
+    expect(auto.playedWithin(60_000)).toBe(false);
+    auto.setGrade(5);
+    run(1000);
+    expect(auto.playedWithin(0)).toBe(true);
+    auto.setGrade(null);
+    run(3000);
+    expect([auto.playedWithin(3000), auto.playedWithin(2999)]).toEqual([true, false]);
+  });
+
   it('every listener hears a key go down before it goes up, also when the last key ends the piece', () => {
     const { timers, run } = fakeTimers();
     const auto = new AutoPlay({ now: timers.now, timers, seed: 1 });

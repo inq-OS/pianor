@@ -28,6 +28,7 @@ import { higherOf, placingSchema } from '../placing/found';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
+import { roundSchema } from './roundLog';
 import { storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 import type { TrainerSessionRecord } from '../trainer/session';
@@ -189,6 +190,8 @@ export const exchangeRecordSchema = z.object({
     made: z.object({ ladder: z.string().min(1), level: z.int().positive() }).optional(),
   })),
   xp: count,
+  /** From its start to its end, ms (core_24 rule 6); absent in older saves. */
+  ms: count.optional(),
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
 
@@ -291,6 +294,8 @@ export const profileSchema = z
      * session with. Optional, no version bump (d069): absent reads as none.
      */
     trainerSessions: z.array(trainerSessionSchema).optional(),
+    /** The rounds of the quests and trainers that no other list keeps (core_24 rule 6). Optional, no version bump (d069): absent reads as none. */
+    rounds: z.array(roundSchema).optional(),
     /**
      * The trainer XP's buffer (ft_0_10.AC8): the part of an XP the trainers and lessons have paid that is not yet whole, 0 to
      * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.

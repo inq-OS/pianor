@@ -7,6 +7,7 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
+import { roundAnswers } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
@@ -88,6 +89,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
   private ended: { row: number; xp: number } | null = null;
+  /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
+  private startedMs = 0;
+  private total = 0;
+  private slipped = new Set<number>();
+  private heardTimes = 0;
   /** What sounds first in the round's phase was heard, or stopped: what is asked while the student plays, the whole tune at the end. */
   private heard = false;
   /** The staff's judge: it hears a key only once `heardKey` lets it through. */
@@ -164,6 +170,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     });
     this.events.once('shutdown', () => {
       unsubscribe();
+      this.logLeft();
       this.listenAlong?.stop();
       this.listenAlong = null;
       this.session?.destroy();
@@ -212,6 +219,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The next round of the step now; false when no tune serves any step (a build with no pieces). */
   private newRound(): boolean {
     const { profiles } = contextOf(this), { progress } = this, { steps } = this.kind;
+    this.logLeft();
     this.rounds += 1;
     const now = this.picked ?? steps.find((s) => s.id === stepNow(steps.map((o) => o.id), progress))!;
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
@@ -235,7 +243,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.miss = null;
     this.line = { notes: [], ms: [], misses: 0 };
     this.ended = null;
+    this.startedMs = performance.now();
+    this.heardTimes = 0;
+    this.slipped = new Set();
     this.showRound();
+    this.total = this.missing.length;
     this.reminded = 0;
     // what is asked sounds first, so it is a tune and not keys; a key ends it
     this.hearSoon(LISTEN_AFTER_MS);
@@ -265,6 +277,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     } else {
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
+      this.slipped.add(this.placeInRound(note));
       line.misses += 1;
       this.miss = mark && { mark, note };
       // the round will not count: leaving it now does not save the row
@@ -283,12 +296,39 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
     this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp: contextOf(this).profiles.linePay()(`${this.kind.pay}:${roundKey(round)}`, line) };
+    this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
     this.phase = 'over';
     this.heard = false;
     this.session?.stop();
     this.redraw();
     this.time.delayedCall(WHOLE_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('whole'); });
+  }
+
+  /** What the round asked, beside its piece and step: its first bar; a trainer that moves the tune says how far. */
+  protected get what(): string {
+    return String(this.round.bars.from);
+  }
+
+  /** The place of the missing note `note` among the round's, the same all through it; a staff made again with fewer missing numbers its notes anew. */
+  protected placeInRound(note: number): number {
+    return note;
+  }
+
+  /** A round left with something answered already is kept as left; one only looked at is none. */
+  private logLeft(): void {
+    if (this.phase !== 'play' || this.put + this.slipped.size === 0) return;
+    this.logRound({ counted: false, left: true });
+    // told once: the scene is one object for every visit
+    this.phase = 'over';
+  }
+
+  /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
+  private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
+    void contextOf(this).profiles.logRound({
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...roundAnswers(this.total, this.missing.map((note) => this.placeInRound(note)), this.slipped), wrong: this.line.misses,
+      ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
+    });
   }
 
   /** A counted round helps the character who asked; the last one makes it well. Kept in the player's world at once. */
@@ -316,6 +356,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private playLine(which: 'asked' | 'whole'): void {
     const { piano, clock } = contextOf(this).audio;
     this.sounds = which;
+    if (which === 'asked') this.heardTimes += 1;
     this.hearAgain?.remove();
     this.listenAlong ??= new ListenAlong(piano, clock);
     this.listenAlong.start(this.chartOf(which), 100, () => { this.heard = true; this.stopSound(); this.remind(); });
