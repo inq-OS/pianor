@@ -1,6 +1,6 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { Guitar } from '../../core/backing/track';
-import type { PianoSound, SongClock } from '../../io/audio';
+import type { BandInstrument, PianoSound, SongClock } from '../../io/audio';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
 /** How far ahead notes are handed to the instruments, and how often: a main thread held up for less than this is never heard. */
@@ -13,7 +13,8 @@ const RELEASE_MS = 60;
 /** Times this close are one: a bar line reached by adding bars and one reached by multiplying them differ in the last digits. */
 const SAME_MS = 0.01;
 
-export type Players = Readonly<Record<Guitar | 'piano' | 'bass', Pick<PianoSound, 'loaded' | 'noteOn' | 'noteOff' | 'allNotesOff'>>>;
+type Struck = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+export type Players = Readonly<Record<'piano' | 'bass', Struck> & Record<Guitar, Struck & Pick<BandInstrument, 'playable'>>>;
 
 const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
@@ -172,11 +173,11 @@ export class BackingPlayer {
     }
   }
 
-  /** A guitar still being fetched leaves its notes to the one before it, so no chord falls silent. */
+  /** A guitar still being fetched leaves its notes to the one before it, or to the piano, so no chord falls silent. */
   private playing(asked: keyof Players): keyof Players {
     if (asked === 'piano' || asked === 'bass') return asked;
-    if (this.players[asked].loaded) this.guitar = asked;
-    return this.guitar ?? asked;
+    if (this.players[asked].playable) this.guitar = asked;
+    return this.guitar ?? 'piano';
   }
 
   private hand(instrument: keyof Players, note: LeadNote, base: number): void {

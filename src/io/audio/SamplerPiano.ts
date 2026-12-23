@@ -1,4 +1,4 @@
-import type { PianoSound } from '../audio';
+import type { BandInstrument } from '../audio';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 import { lightBuffer } from './lightSample';
 import { SAMPLE_MIDIS, playbackRate, sampleName, velocityToGain } from './mapping';
@@ -85,12 +85,13 @@ const TONE_Q = 0.4;
  * a damper release on note-off, voice limits and clean retriggering. Notes are placed on the audio clock,
  * so they can start at an exact song time.
  */
-export class SamplerPiano implements PianoSound {
+export class SamplerPiano implements BandInstrument {
   loaded = false;
   failed = 0;
   /** Resolves once the samples are loaded; with `deferLoad`, only after `load()` was called. */
   readonly ready: Promise<void>;
   private loading: Promise<void> | null = null;
+  private fetched = false;
   private readonly loaded$: () => void;
 
   private samples = new Map<number, Recorded<Sample>>();
@@ -120,6 +121,10 @@ export class SamplerPiano implements PianoSound {
     this.ready = new Promise<void>((resolve) => { done = resolve; });
     this.loaded$ = done;
     if (!options.deferLoad) void this.load();
+  }
+
+  get playable(): boolean {
+    return this.fetched && this.samples.size > 0;
   }
 
   /** True once fetching has started. */
@@ -295,5 +300,6 @@ export class SamplerPiano implements PianoSound {
       }),
     );
     this.loaded = this.failed === 0;
+    this.fetched = true;
   }
 }

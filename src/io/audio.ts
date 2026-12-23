@@ -95,12 +95,18 @@ export interface MusicSound {
   setLevel(level: number, seconds?: number): void;
 }
 
+/** An instrument of the band: it may be fetched while another plays. */
+export interface BandInstrument extends PianoSound {
+  /** It has all the recordings it will get, and there are some: `loaded` stays false when a single one is missing. */
+  readonly playable: boolean;
+}
+
 /**
  * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
  */
 export interface BandSound {
-  readonly guitars: Readonly<Record<Guitar, PianoSound>>;
+  readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;
   /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */

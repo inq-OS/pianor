@@ -48,6 +48,7 @@ describe('SamplerPiano loading', () => {
     const { ctx, piano } = await setup({ failFor: (url) => url.includes('C4') || url.includes('Ds4') });
     expect(piano.failed).toBe(2);
     expect(piano.loaded).toBe(false);
+    expect(piano.playable).toBe(true);
     piano.noteOn(60, 80);
     expect(ctx.sources).toHaveLength(1); // played from the nearest sample that did load
     expect(lastSource(ctx).playbackRate.value).not.toBe(1);
@@ -56,6 +57,7 @@ describe('SamplerPiano loading', () => {
   it('stays silent when every file fails', async () => {
     const { ctx, piano } = await setup({ failFor: () => true });
     expect(piano.failed).toBe(21);
+    expect(piano.playable).toBe(false);
     piano.noteOn(60, 80);
     expect(ctx.sources).toHaveLength(0);
   });

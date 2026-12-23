@@ -8,7 +8,7 @@ class Recorder {
   readonly ons: { midi: number; at: number }[] = [];
   readonly offs: { midi: number; at: number }[] = [];
   silenced = 0;
-  loaded = true;
+  playable = true;
   noteOn(midi: number, _velocity: number, at?: number) { this.ons.push({ midi, at: Math.round(at!) }); }
   noteOff(midi: number, at?: number) { this.offs.push({ midi, at: Math.round(at!) }); }
   allNotesOff() { this.silenced++; }
@@ -51,17 +51,30 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
 
   it('ft_1_81.AC5 a guitar still being fetched leaves its chords to the one before it, and takes them over once it can be heard', () => {
     const { player, nylon, jazz, run } = rig();
-    jazz.loaded = false;
+    jazz.playable = false;
     player.start(round(1), 1000);
     run(1000);
     player.change({ ...round(1), guitar: 'jazz' });
     run(2000);
     expect(jazz.ons).toEqual([]);
     expect(nylon.ons.map((n) => n.at)).toEqual([1500, 2500]);
-    jazz.loaded = true;
+    jazz.playable = true;
     run(1000);
     expect(nylon.ons).toHaveLength(2);
     expect(jazz.ons.map((n) => n.at)).toEqual([3500]);
+  });
+
+  it('ft_1_81.AC5 the piano keeps the chords while the first guitar is being fetched', () => {
+    const { player, nylon, piano, run } = rig();
+    nylon.playable = false;
+    player.start(round(1, 'piano'), 1000);
+    run(1000);
+    player.change(round(1));
+    run(1500);
+    expect(piano.ons.map((n) => n.at)).toEqual([1500, 2500]);
+    nylon.playable = true;
+    run(1000);
+    expect(nylon.ons.map((n) => n.at)).toEqual([3500]);
   });
 
   it('ft_1_81.AC3 begins at the section asked for', () => {
