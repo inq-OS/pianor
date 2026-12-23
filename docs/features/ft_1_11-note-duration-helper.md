@@ -3,7 +3,7 @@ id: "ft_1_11"
 title: "Note duration helper"
 scope: "An optional helper on the staff that shows how long each note sounds, hand by hand: A a faint ghost head on every beat the note is still held, B a thin light band between the staff lines from the head to where the sound stops; one cycling setting per hand (Off, A, B, A+B) saved per player with no version bump"
 effort: "simple"
-status: "in review: built with unit and end-to-end tests; the maintainer's look on Windows is open"
+status: "built with unit and end-to-end tests; the maintainer's look on Windows is open"
 completeness: 95
 depends_on: ["ft_0_15", "ft_0_16"]
 ---

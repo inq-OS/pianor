@@ -3,8 +3,8 @@ id: "ft_0_14"
 title: "Run locally"
 scope: "One command serves the production build on localhost; works with no internet; tested on a modest laptop at 1920x1080 with the EZ-220"
 effort: "simple"
-status: "not started; local only, no hosting (d068)"
-completeness: 0
+status: "built: one command builds, serves and opens the game in its own window, local only, no hosting (d068); open: the maintainer's try on a modest laptop with the EZ-220"
+completeness: 85
 ---
 # ft_0_14: Run locally
 

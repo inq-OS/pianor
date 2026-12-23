@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
-import { spellingToMidi } from '../../src/core/chart/pitch';
-import { isMix } from '../../src/core/learn/mendProgress';
+import { spellingToMidi, type Step } from '../../src/core/chart/pitch';
+import { isMix, isSign } from '../../src/core/learn/mendProgress';
 import { gapCharts } from '../../src/core/learn/gaps';
 import { fallenChart, mendQuestFits, mendRound, mendSteps } from '../../src/core/learn/mendQuest';
 import { liesNow, mixedChart, mixRound } from '../../src/core/learn/mixQuest';
+import { signAnswer, signPage, signRound } from '../../src/core/learn/signQuest';
 import { compilePiece } from '../../src/core/piece/compile';
 import { listPieceFolders } from '../../tools/piece/folder';
 
@@ -15,7 +16,7 @@ import { listPieceFolders } from '../../tools/piece/folder';
 const LEAST_PIECES = 50;
 const SEEDS = 8;
 
-it('ft_1_68.AC7 ft_1_68.AC9 ft_1_68.AC10 every step of every shipped piece with a Mend quest gives rounds whose missing notes stand among the notes that sound, and whose mixed bars go back as written', () => {
+it('ft_1_68.AC7 ft_1_68.AC9 ft_1_68.AC10 ft_1_68.AC11 every step of every shipped piece with a Mend quest gives rounds whose missing notes stand among the notes that sound, and whose mixed bars go back as written, and whose wrong signature is mended by the keys that sounded', () => {
   let withQuest = 0;
   for (const id of listPieceFolders('content/pieces')) {
     const read = (file: string) => readFileSync(join('content/pieces', id, file), 'utf-8');
@@ -31,6 +32,24 @@ it('ft_1_68.AC7 ft_1_68.AC9 ft_1_68.AC10 every step of every shipped piece with 
           const mixed = mixedChart(written, parts, lies);
           expect(chartSchema.safeParse({ ...mixed, notes: [...mixed.notes].sort((a, b) => a.tick - b.tick) }).error?.issues ?? [], where).toEqual([]);
           expect(mixedChart(written, parts, liesNow(round, parts.length)).notes, where).toEqual(written.notes);
+        }
+        continue;
+      }
+      if (isSign(step)) {
+        for (let seed = 0; seed < SEEDS; seed++) {
+          const round = signRound(chart, step, `${id}-${seed}`)!, where = `${id} ${step} ${seed}`;
+          const { written, wrong } = round, mended = new Set<Step>();
+          expect(chartSchema.safeParse(written).success, where).toBe(true);
+          for (const { letter, note } of wrong) {
+            const page = signPage(round, mended);
+            expect(chartSchema.safeParse(page).error?.issues ?? [], where).toEqual([]);
+            expect(page.notes[note]!.midi, where).not.toBe(written.notes[note]!.midi);
+            // the key as the page has it is never the answer
+            expect(signAnswer(round, mended, page.notes[note]!.midi), where).toBeNull();
+            expect(signAnswer(round, mended, written.notes[note]!.midi), where).toBe(letter);
+            mended.add(letter);
+          }
+          expect(signPage(round, mended), where).toBe(written);
         }
         continue;
       }
