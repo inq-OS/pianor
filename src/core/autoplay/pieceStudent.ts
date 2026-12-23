@@ -14,6 +14,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import { mulberry32 } from '../random';
 import { abilityGrade, type AbilityGrade } from './grades';
+import type { Habits } from './habits';
 import { Learner, numbersOf, type LearnerNumbers, type LearnerTheory } from './learner';
 import { playPiece } from './run';
 
@@ -26,6 +27,8 @@ export interface PieceStudentOptions {
   readonly firstSight: number;
   /** Per written bar, how much less often it comes right when new (`LearnerOptions.harder`): planted, never read off the game's own difficulty score. */
   readonly harder?: readonly number[];
+  /** What the learner does beside learning (rule 13); none comes every day, never tires and never gives up. */
+  readonly habits?: Habits;
 }
 
 /** The bars of one run as played, repeats played out, and what the learner remembers of them: one item per written step, the same each time round. */
@@ -40,6 +43,8 @@ export interface Section {
 
 /** The part of a day a quarter of an hour of practice spans, breaks included. */
 export const SITTING_DAYS = 0.05;
+/** Steps of music in that quarter of an hour. AX-3 provisional. */
+export const SITTING_STEPS = 600;
 const FIRST_DAY = Date.UTC(2000, 0, 1, 12);
 export const isoOf = (day: number) => new Date(FIRST_DAY + day * 86_400_000).toISOString();
 export const dayOf = (day: number) => isoOf(Math.floor(day)).slice(0, 10);
@@ -57,7 +62,7 @@ export class PieceStudent {
   private readonly items: readonly string[];
   private readonly sections = new Map<string, Section>();
 
-  constructor(private readonly piece: Chart, private readonly options: PieceStudentOptions) {
+  constructor(private readonly piece: Chart, readonly options: PieceStudentOptions) {
     const steps = buildSteps(piece);
     this.items = steps.map((s) => itemOf(s.tick));
     const barOfItem = new Map(steps.map((s) => [itemOf(s.tick), s.bar]));
@@ -108,7 +113,12 @@ export class PieceStudent {
   /** The player at each step of a section: right, steady and quick as the learner is in it. */
   playerAt(section: Section, at: number): (step: number) => AbilityGrade {
     const comfortStepsPerSecond = this.comfort(section.items, at);
-    return (step) => ({ ...this.learner.player([section.items[step]!], at), comfortStepsPerSecond });
+    const { tiredAfter = Infinity, tiredSlips = 0 } = this.options.habits ?? {};
+    const tired = ((at % 1) / SITTING_DAYS) * SITTING_STEPS >= tiredAfter ? 1 - tiredSlips : 1;
+    return (step) => {
+      const player = this.learner.player([section.items[step]!], at);
+      return { ...player, rightShare: player.rightShare * tired, comfortStepsPerSecond };
+    };
   }
 
   /** The tempo the learner takes when nothing sets one, percent of the written: what the quickest place allows, never above it. */

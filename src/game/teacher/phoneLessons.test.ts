@@ -12,6 +12,7 @@ function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, sa
   let current = book;
   const deps: PhoneLessonsDeps = {
     profiles: {
+      profiles: Object.keys(curricula).map((id) => ({ id })),
       curriculumOf: (id) => Promise.resolve(curricula[id] ?? null),
       saveCurriculum: (id, c) => {
         if (saves) curricula[id] = c;
@@ -65,6 +66,14 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     const unsaved = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [ask({})] }, false);
     expect(await settlePhoneAsks(unsaved.deps, unsaved.book())).toEqual([]);
     expect(unsaved.book().asks?.map((a) => a.refused)).toEqual(['failed']);
+  });
+
+  it('ft_Y_18.AC9 an ask for a player whose save this browser does not hold waits in the book for the browser that has it', async () => {
+    const mine = ask({}), theirs = ask({ id: 'a-000000000002', player: 'ott', sent: 2 });
+    const g = game({ mia: { base: 85, calendar: [], pieces: [] } }, { ...emptyBook(), players, asks: [mine, theirs] });
+    expect(await settlePhoneAsks(g.deps, g.book())).toEqual(['mia']);
+    expect(g.book().asks).toEqual([theirs]);
+    expect(g.curricula.ott).toBeUndefined();
   });
 
   it('ft_1_55.AC13 a helper ask from the phone is sent as a helper note for the player, and a full house refuses it', async () => {

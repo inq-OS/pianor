@@ -5,9 +5,12 @@
  * is that it foretells the weeks it has not seen better than every rival that knows nothing of learning, and than the file's
  * own numbers. Pure. `AX-3 provisional:` the priors, `TOGETHER` and `FIT_RULES`.
  */
+import type { Habits } from '../../src/core/autoplay/habits';
 import { LEARNER_THEORIES, memoryOf, type LearnerNumbers, type LearnerTheory, type SkillKind } from '../../src/core/autoplay/learner';
+import { median } from '../../src/core/median';
 import type { PracticeRecord } from '../../src/core/trainer/noteBook';
 import { coldBarsOf } from '../../src/core/progression/coldBars';
+import type { ColdBar } from '../../src/core/progression/practiceLog';
 import type { RealPlay } from './realPlay';
 
 /** One day of a thing: its first answer (or a bar's first play, its notes together), and how often it was practised that day. */
@@ -297,4 +300,24 @@ export function fitTheories(numbers: LearnerNumbers, skill: SkillKind, things: T
     };
   };
   return { fading: fitted('fading'), 'two-store': fitted('two-store'), 'known-or-not': fitted('known-or-not') };
+}
+
+/** Days from the first bar kept to the last that a player's habits need to be told. */
+const HABIT_DAYS = 14;
+
+/**
+ * The habits of `Habits` a player's bars show, those the save's cap dropped among them: the share of days with play, and the steps of music on the middle one of them;
+ * null with less than two weeks. Tiring and giving up are not read: a day that goes worse towards its end may have come to new
+ * bars, and why a piece was left no backup tells.
+ */
+export function habitsOf({ log, dayOf }: Pick<RealPlay, 'log' | 'dayOf'>): Required<Pick<Habits, 'playShare' | 'stepsADay'>> | null {
+  const steps = new Map<string, number>();
+  // a piece keeps its newest bars only: of a day before them its first plays tell, with how often each bar was played
+  const kept: readonly Pick<ColdBar, 'at' | 'notes' | 'plays'>[] = [...log.bars.map(({ at, notes }) => ({ at, notes })), ...(log.coldBars ?? [])];
+  for (const { at, notes, plays = 1 } of kept) steps.set(dayOf(at), (steps.get(dayOf(at)) ?? 0) + notes * plays);
+  // and of the oldest, whose first plays are gone too, that there was practice
+  const dropped = Object.entries(log.droppedMs ?? {}).flatMap(([day, ms]) => (ms > 0 ? [day] : []));
+  const days = [...new Set([...steps.keys(), ...dropped])].map((day) => Date.parse(day) / 86_400_000);
+  const span = Math.max(...days) - Math.min(...days) + 1;
+  return days.length < 2 || span < HABIT_DAYS ? null : { playShare: days.length / span, stepsADay: Math.max(1, Math.round(median([...steps.values()])!)) };
 }
