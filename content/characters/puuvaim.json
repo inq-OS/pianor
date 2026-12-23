@@ -11,6 +11,6 @@
   "prizes": ["oak-leaf", "acorn", "golden-leaf", "singing-branch", "seed-of-life"],
   "lessons": ["character.puuvaim.music"],
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
-  "ailment": { "need": "reach", "picture": "broken-branch" },
+  "ailments": [{ "need": "reach", "picture": "broken-branch" }],
   "scenes": ["knoll"]
 }

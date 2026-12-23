@@ -5,7 +5,7 @@ import { withCastDefaults } from '../../core/island/cast';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { endingOn, transposeOn } from '../../core/learn/progress';
+import { endingOn, modesOn, transposeOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -31,6 +31,7 @@ export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
   if (!pieces.list().some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), settings))) return can;
   if (transposeOn(settings)) can.add('reach');
   if (endingOn(settings)) can.add('home');
+  if (modesOn(settings)) can.add('colour');
   return can;
 }
 

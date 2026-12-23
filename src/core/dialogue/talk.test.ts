@@ -287,7 +287,7 @@ describe('Puuvaim unwell (ft_1_73)', async () => {
   const met = { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] };
 
   it('ft_1_73.AC1 unwell, he tells what broke and asks before anything else; helping starts the rounds, and something else is his menu', () => {
-    const asks = startTalk(puuvaim, { ...met, unwell: true })!;
+    const asks = startTalk(puuvaim, { ...met, unwell: true, ails: 'broken-branch' })!;
     expect(asks).toMatchObject({ node: 'unwell', line: 'talk.puuvaim.unwell' });
     expect(asks.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askHelp', 'talk.puuvaim.askOther', 'talk.puuvaim.askLater']);
     expect(continueTalk(puuvaim, asks, 0)).toMatchObject({ node: 'help', end: true, outcome: { help: true } });
@@ -296,11 +296,25 @@ describe('Puuvaim unwell (ft_1_73)', async () => {
   });
 
   it('ft_1_73.AC1 made well, he says so once and the talk ends; well, he says nothing of it', () => {
-    expect(startTalk(puuvaim, { ...met, helped: true })).toMatchObject({ line: 'talk.puuvaim.helped', end: true });
+    expect(startTalk(puuvaim, { ...met, helped: true, ails: 'broken-branch' })).toMatchObject({ line: 'talk.puuvaim.helped', end: true });
     expect(startTalk(puuvaim, met)).toMatchObject({ node: 'menu' });
   });
 
   it('ft_1_73.AC1 a student who has not met him is greeted first', () => {
-    expect(startTalk(puuvaim, { ...facts, unwell: true })).toMatchObject({ node: 'hello' });
+    expect(startTalk(puuvaim, { ...facts, unwell: true, ails: 'broken-branch' })).toMatchObject({ node: 'hello' });
+  });
+});
+
+describe('The fisherman under a grey sky (ft_1_73)', async () => {
+  const fisherman = conversationSchema.parse((await import('../../../content/conversations/fisherman.json')).default);
+  const known: TalkFacts = { ...facts, flags: ['met-fisherman', 'known-fisherman'], met: ['fisherman'] };
+
+  it('ft_1_73.AC5 on a grey day he says whether he wants company or cheering up, and thanks for that', () => {
+    const says = { 'lone-boat': ['talk.fisherman.lonely', 'talk.fisherman.keepCompany', 'talk.fisherman.keptCompany'], 'grey-sky': ['talk.fisherman.grey', 'talk.fisherman.cheerUp', 'talk.fisherman.cheered'] } as const;
+    for (const ails of ['lone-boat', 'grey-sky'] as const) {
+      const asks = startTalk(fisherman, { ...known, unwell: true, ails })!, helps = continueTalk(fisherman, asks, 0)!;
+      expect(helps.outcome).toEqual({ help: true });
+      expect([asks.line, helps.line, startTalk(fisherman, { ...known, helped: true, ails })!.line]).toEqual(says[ails]);
+    }
   });
 });
