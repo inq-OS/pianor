@@ -187,10 +187,12 @@ interface Conversation {
   readonly id: ConversationId;
   readonly start: NodeId;
   readonly nodes: Readonly<Record<NodeId, ConversationNode>>;
+  readonly recalls?: Readonly<Partial<Record<RecallKind, readonly StringKey[]>>>;  // to a student met before (ft_1_22.AC14)
 }
 interface ConversationNode {
   readonly speaker: Speaker;
   readonly line: StringKey;
+  readonly recall?: true;                         // the first such node of a talk says a line of `recalls` instead, if one fits
   readonly when?: Condition;                      // a node whose condition fails is skipped to `next`
   readonly choices?: readonly Choice[];           // at most 3; the student's lines
   readonly next?: NodeId;                         // without choices; none ends the talk
@@ -250,6 +252,7 @@ interface WorldState {
 interface MetRecord {
   readonly firstDay: DayString;
   readonly lastDay: DayString;
+  readonly toldAt?: string;                       // ISO time it last said what it remembers (ft_1_22.AC14)
   readonly generatedName?: string;                // for a `generated` name, drawn once
   readonly taught: readonly PieceId[];            // the phrase book is these, over all characters
   readonly taughtOn?: Readonly<Record<PieceId, DayString>>;  // the day each was taught: heard becomes mine on a later day (proposed, see below)

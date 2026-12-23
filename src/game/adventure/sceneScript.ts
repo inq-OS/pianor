@@ -22,8 +22,8 @@ const PHRASE_LEAD_IN_MS = 200;
 const LONGEST_FRAME_MS = 1000;
 
 /** The words of a line: its string, or the key itself when the game does not have it (content is checked in its test). */
-export function lineText(key: string): string {
-  return key in strings ? t(key as StringKey) : key;
+export function lineText(key: string, words?: Readonly<Record<string, string | number>>): string {
+  return key in strings ? t(key as StringKey, words) : key;
 }
 
 /**
