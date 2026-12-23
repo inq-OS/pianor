@@ -4,7 +4,7 @@
 // the session on the profile for the next summary to compare with.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano as playTogether, profileButton, totalXp, waitForScene } from './helpers';
+import { activeScene, clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano as playTogether, profileButton, totalXp, waitForScene } from './helpers';
 
 /** Keys played one press after another: keys within a short window are one press (ft_0_17.AC8). */
 const playWithVirtualPiano = async (page: Page, midis: number[]) => {
@@ -231,4 +231,17 @@ test.describe('trainer XP runs and session summaries', () => {
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
   });
+
+  for (const [name, scene] of [['Note names', 'noteTrainer'], ['Ear training', 'earTrainer'], ['Scales and chords', 'shapeTrainer'], ['Chord from its name', 'chordTrainer']] as const) {
+    test(`the way out of the trainer works on a second visit too: ${scene}`, async ({ page }) => {
+      const errors = await openTrainer(page, name, scene);
+      await leave(page);
+      await waitForScene(page, 'profile');
+      await openFromStand(page, name);
+      await waitForScene(page, scene);
+      await leave(page);
+      await expect.poll(() => activeScene(page), { timeout: 15_000 }).toBe('profile');
+      expectNoErrors(errors);
+    });
+  }
 });
