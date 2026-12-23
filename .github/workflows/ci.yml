@@ -49,7 +49,8 @@ jobs:
           echo "static and unit: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
       # The labels as they are now, not as they were at the push: a label added while this job waited starts nothing by
-      # itself (pr-events.yml leaves it to this run). Never fails the check: unreadable, the labels of the push count.
+      # itself (pr-events.yml leaves it to this run). Never fails or holds up the check: after
+      # three tries of at most 20 seconds the labels of the push count, with a warning on the run.
       - name: Are the browser tests asked for
         id: labels
         if: github.event_name == 'pull_request'
@@ -58,7 +59,14 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
           AT_PUSH: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
-          now=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.labels[].name] | join(" ")') || now=$AT_PUSH
+          for try in 1 2 3 none; do
+            if [ "$try" = none ]; then
+              now=$AT_PUSH
+              echo "::warning::The labels could not be read, so those of the push count. If ci:e2e or ci:visual came later, take it off and put it on again."
+            elif now=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.labels[].name] | join(" ")'); then break
+            else sleep "${RETRY_WAIT:-5}"
+            fi
+          done
           echo "labels: $now"
           for kind in e2e visual; do
             case " $now " in *" ci:$kind "*) echo "$kind=true" ;; *) echo "$kind=false" ;; esac
@@ -228,18 +236,20 @@ jobs:
 
   # The browser jobs (browser-tests.yml): on a pull request with a ci: label once the check job passed (a failed check skips
   # them; rerunning its failed jobs or a new push brings them back), and in the nightly and manual runs whatever the check says.
-  # A label added after the check job ran starts them from pr-events.yml.
+  # A draft has no check job, so its label alone starts them. A label added after the check job ran starts them from pr-events.yml.
   browser:
     name: browser
     needs: check
     if: >-
       !cancelled() && (github.event_name != 'pull_request' ||
-      (needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true')))
+      (needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true')) ||
+      (github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
+      contains(github.event.pull_request.labels.*.name, 'ci:visual'))))
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}
-      e2e: ${{ github.event_name != 'pull_request' || needs.check.outputs.e2e == 'true' }}
-      visual: ${{ github.event_name != 'pull_request' || needs.check.outputs.visual == 'true' }}
+      e2e: ${{ github.event_name != 'pull_request' || needs.check.outputs.e2e == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:e2e')) }}
+      visual: ${{ github.event_name != 'pull_request' || needs.check.outputs.visual == 'true' || (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:visual')) }}
 
   # A red nightly run opens (or comments on) one issue, so it is seen the next morning (d090).
   nightly-alert:

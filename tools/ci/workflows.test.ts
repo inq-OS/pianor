@@ -110,7 +110,7 @@ describe('the CI workflows (d042, d090)', () => {
 
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
     const browser = job('ci.yml', 'browser');
-    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`${kind}: \${{ github.event_name != 'pull_request' || needs.check.outputs.${kind} == 'true' }}`);
+    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`${kind}: \${{ github.event_name != 'pull_request' || needs.check.outputs.${kind} == 'true' || `);
     expect(job('pr-events.yml', 'browser')).toContain("e2e: ${{ github.event.label.name == 'ci:e2e' }}");
   });
 
@@ -118,23 +118,35 @@ describe('the CI workflows (d042, d090)', () => {
     const browser = job('ci.yml', 'browser');
     expect(browser).toContain('needs: check');
     expect(browser).toContain("!cancelled() && (github.event_name != 'pull_request' ||");
-    expect(browser).toContain("(needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true')))");
+    expect(browser).toContain("(needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true'))");
   });
 
-  it('the check job reads the labels as they are now, so a label added while it waited counts; unreadable, it takes those of the push and stays green', () => {
+  it('a draft has no check job, so its label alone starts the browser tests, at once and on every push', () => {
+    const browser = job('ci.yml', 'browser');
+    expect(browser).toContain('(github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, \'ci:e2e\') ||');
+    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`|| (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:${kind}')) }}`);
+    const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
+    expect(runStep(script, 'case "$1" in run) echo 7 ;; api) echo "" ;; esac', { SHA: 'abc', DRAFT: 'true' }).output.trim()).toBe('start=true');
+  });
+
+  it('the check job reads the labels as they are now, so a label added while it waited counts; unreadable three times, it takes those of the push, warns and stays green', () => {
     const script = shell(job('ci.yml', 'check'), 'Are the browser tests asked for');
-    const read = (gh: string, atPush: string) => runStep(script, gh, { AT_PUSH: atPush, NUMBER: '1' });
+    const read = (gh: string, atPush: string) => runStep(script, gh, { AT_PUSH: atPush, NUMBER: '1', RETRY_WAIT: '0' });
     expect(read('echo "ci:e2e other"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=false\n' });
     expect(read('echo "ci:visual ci:e2e"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=true\n' });
     expect(read('echo ""', 'ci:e2e')).toEqual({ status: 0, output: 'e2e=false\nvisual=false\n' });
     expect(read('echo "{}"; exit 1', 'ci:visual')).toEqual({ status: 0, output: 'e2e=false\nvisual=true\n' });
+    // one failed call is not the end of it: the second answers
+    expect(read('if [ -e "$GITHUB_OUTPUT.once" ]; then echo ci:e2e; else touch "$GITHUB_OUTPUT.once"; exit 1; fi', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=false\n' });
+    expect(script).toContain('::warning::');
+    expect(script).toContain('timeout 20 gh api');
   });
 
   it('a label starts the browser tests at once when the check job has run or runs, and leaves them to CI while it waits', () => {
     const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
     /** `run`: the CI run on the head commit; `check`: its check job's state, empty while its needs still run. */
     const start = (run: string, check: string): string =>
-      runStep(script, `case "$1" in run) ${run} ;; api) ${check} ;; esac`, { SHA: 'abc' }).output.trim();
+      runStep(script, `case "$1" in run) ${run} ;; api) ${check} ;; esac`, { SHA: 'abc', DRAFT: 'false' }).output.trim();
     const [found, none, broken] = ['echo 7', 'true', 'exit 1'];
     for (const state of ['completed success', 'completed skipped', 'in_progress ']) expect(start(found, `echo "${state}"`)).toBe('start=true');
     for (const state of ['', 'queued ', 'waiting ', 'pending ', 'completed failure', 'completed cancelled']) expect(start(found, `echo "${state}"`)).toBe('start=false');

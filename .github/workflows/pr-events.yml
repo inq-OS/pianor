@@ -51,17 +51,19 @@ jobs:
       # The check job reads the labels when it runs, so one that has not begun will see this label. One that is running may
       # have read them already: then start here (browser-tests.yml keeps one run, should both start). A failed check starts
       # nothing: its rerun or the next push reads the label. With no CI run, or no answer, start: twice is better than never.
+      # A draft has no check job to wait for.
       - name: Has the check job of the head commit run
         id: when
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           start=true
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId --jq '.[0].databaseId // empty') || run=
           # a job is not listed before the jobs it needs are done, so an empty answer means: still waiting
-          if [ -n "$run" ] && check=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "check") | "\(.status) \(.conclusion // "")"'); then
+          if [ "$DRAFT" != true ] && [ -n "$run" ] && check=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "check") | "\(.status) \(.conclusion // "")"'); then
             echo "check job of run $run: ${check:-waits for the jobs it needs}"
             case "$check" in "completed success" | "completed skipped" | in_progress*) ;; *) start=false ;; esac
           fi
