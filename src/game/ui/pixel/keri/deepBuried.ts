@@ -1,4 +1,4 @@
-import { clamp01 } from '../paint/ease.ts';
+import { clamp01, smoothstep } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './deepInks.ts';
 import { DEEP_W, paintSlab, type Point, type Put, type Slab } from './deepRock.ts';
@@ -47,10 +47,12 @@ function carvedTop(put: Put): void {
     let t = 0.62 + 0.2 * (hash2(f.id, 2, 1110) - 0.5) + 0.34 * stroke + 0.05 * blows(f) - 0.09 * ((x - FACE.x) / 60);
     // the raw rim stands a finger's breadth proud on the lit side and throws its shade in
     if (out < 0.03 && (turn > 0 || noise2(x / 5, y / 7, 1119) > 0.62)) t = 0.04; else if (out < 0.1 && x + y < FACE.x + FACE.y - 30) t -= 0.26; else if (out < 0.09) t += 0.14;
-    if (crack < 0.011) t = 0.16; else if (crack < 0.025) t += 0.1;
+    if (crack < 0.009 && noise2(u * 1.6 + 30, v * 1.6 + 30, 1121) > 0.46) t -= 0.36;
     let hit = 0, lip = 0;
     for (const a of [-0.33, 0, 0.33]) for (const b of [-0.33, 0, 0.33]) { const p = onTop(x + a, y + b), q = onTop(x + a - 1, y + b - 1); if (cut(p[0], p[1])) hit++; if (cut(q[0], q[1])) lip++; }
-    if (hit >= 4) t = 0.08; else if (hit >= 2) t -= 0.24; else if (lip >= 4) t += 0.2;
+    // the sea has worn the rings until they are barely a hint, all but lost here and there; the sign has held a little better
+    const left = r < 0.58 ? 0.3 : 0.07 + 0.11 * smoothstep(0.34, 0.62, noise2(u * 1.3 + 21, v * 1.3 + 21, 1120));
+    if (hit >= 4) t -= left; else if (hit >= 2) t -= 0.5 * left; else if (lip >= 4) t += 0.35 * left;
     const green = hit < 2 && noise2(u * 1.1 + 11, v * 1.1 + 9, 1112) + 0.4 * stroke + 0.12 * (r - 1.2) > 0.76, blue = noise2(u * 1.1 + 5, v * 1.1 + 30, 1116) + 0.7 * stroke > 0.72;
     put(x, y, of(green ? F.teal : blue ? F.reef : F.pearl, clamp01(Math.round((green ? t - 0.06 : t) * 11) / 11)));
   }
