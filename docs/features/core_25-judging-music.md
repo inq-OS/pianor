@@ -3,8 +3,8 @@ id: "core_25"
 title: "Judging music: facts, sourced rules and a tested reviewer"
 scope: "Whether written music sounds good, judged by agents who hear nothing: the harmony of each bar and what each tune note does against it worked out by code; the places worth a second look with how often real music of the style has one; a page of sourced rules and a skill that judges by them; a hidden test of real music mixed with spoiled copies, which any judge must pass before it is used; later, ratings by a teacher or student that correct the limits"
 effort: "large"
-status: "slices 1 to 4 built: the facts and findings, the rates of the old books, the rules page and the judge-music skill, the hidden test, and the piece-reviewer agent judging by them, since they beat its old way on longer pieces and tie on short passages; not built: people's ratings (slice 5), the made phrases held to the findings (slice 6), hints for imported pieces (slice 7), jazz (slice 8)"
-completeness: 60
+status: "slices 1 to 4, 6 and 7 built: the facts and findings, the rates of the old books, the rules page and the judge-music skill, the hidden test, and the piece-reviewer agent judging by them, since they beat its old way on longer pieces and tie on short passages; the generator refuses a bar that leans on a clash with a held left hand (slice 6); an importer names the bars that are another bar but for one note (slice 7); not built: people's ratings (slice 5), jazz (slice 8)"
+completeness: 80
 depends_on: ["core_18", "core_21", "ft_1_59"]
 ---
 # core_25: Judging music
@@ -41,8 +41,8 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 | 3 | The hidden test (rule 7) | built |
 | 4 | The piece-reviewer judges by facts and skill; boards read in parts of 14 | built |
 | 5 | People's marks correct the limits (rule 8) | not built |
-| 6 | Made phrases and character tunes held to the rare findings before they are offered (core_21, ft_1_70) | not built |
-| 7 | An importer's report names the findings of a new piece as hints (ft_1_59, ft_Y_04) | not built |
+| 6 | Made phrases, in a character's voice too, refused for a bar that leans on a clash with a held left hand ([core_21](core_21-templates.md) rule 38). Rubs and hanging notes as such stay pointers: refusing them all showed no gain on 28 pairs; a foreign note was met in none of 1,925 made pairs | built |
+| 7 | An importer's report names where a misread note is likeliest: not by the findings, which name 2 to 19 in 100 planted misreadings, but by the bars that are another bar but for one note, which name 41 to 45 ([ft_Y_04](ft_Y_04-piece-import.md)) | built |
 | 8 | Jazz: chord symbols given instead of guessed, rates from more solos (ft_1_58) | not built |
 
 ## Acceptance criteria
@@ -61,9 +61,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 ## Tags
 
 - NEEDS-HUMAN: a piano teacher marks one board of 14 pieces by ear (slice 5); until then no person has checked a verdict.
-- TODO(R2): made phrases and character tunes refused for a rub, a hanging or a foreign note (slice 6), agreed with core_21 and ft_1_70 first; measure how many made pairs it drops.
-- TODO(R2): the findings of an imported piece as hints in its report (slice 7): a rub or a misfit bar is where a misread note hides.
-- TODO(R2): book pieces both ways of judging refused may hold a misread note; check them against a print: `lemoine-op37-33` bar 6 (an E held four beats against the E flat of the next chord, where the bars around hold two), `burgmuller-op100-07` bar 8, `duvernoy-op176-16` bars 16 and 18. If the marks are right, the judge finds import mistakes, which is slice 7's reason.
+- TODO(R2): compare with a print the corpus bars that differ from a like bar only by a sharp or flat, on the computer that has the prints: `czerny-op599-49` bars 2 and 6, `czerny-op840-05` 30 and 38, `duvernoy-op176-07` 20 and 24, `-13` 13 and 16, `-18` 22, 23 and 30, `gurlitt-op82-32` 14, `-47` 1, 2 and 6, `-49` 7 and 22, `-63` 13, `lemoine-op37-12` 6 and 22, `-16` 3 and 11, `-25` 34, `-26` 26 and 31, `-42` 38 and 39, `schumann-op68-14` 38, 43, 56 and 60. Also `lemoine-op37-33` bar 6 (an E held four beats against the E flat of the next chord, where the bars around hold two), `burgmuller-op100-07` bar 8 and `duvernoy-op176-16` bars 16 and 18, which both ways of judging refused.
 - IDEA: reviewers with no facts marked real one-hand book phrases below made ones of the same difficulty: are drills and accompaniment figures judged fairly?
 - IDEA: the outside test marked by five folk music experts (60 made slängpolskor, research library section 2): does our judge put tunes in their order?
 - IDEA: kern text beside ABC for the reader; one study found models read it better.

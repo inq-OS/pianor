@@ -413,14 +413,16 @@ const WRITTEN: readonly [string, (page: Page) => Promise<object>][] = [
   ['earTrainer', async () => ({})],
   ['results', async () => ({ chartId: 'little-steps' })],
   ['teacherGate', async () => ({})],
-  ['teacher', async () => ({})],
+  ['teacher', async () => ({ view: 'week' })],
+  ['teacher', async () => ({ view: 'homework' })],
+  ['teacher', async () => ({ view: 'setup' })],
   ['teacherPiece', async (page) => ({ player: await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id as string) })],
 ];
 
 test.describe('writing in its place (ft_1_20 rule 3)', () => {
   for (const lang of ['en', 'et'] as const) {
     for (const [key, data] of WRITTEN) {
-      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : data.toString().includes('page: 2') ? '(sound) ' : ''}in ${lang}`, async ({ page }) => {
+      test(`ft_1_20.AC2 no text lies under the corner boxes or off the open book's pages: ${key} ${data.toString().includes('page: 1') ? '(learning) ' : data.toString().includes('page: 2') ? '(sound) ' : /view: \W(\w+)/.exec(data.toString())?.[1] ?? ''} in ${lang}`, async ({ page }) => {
         const errors = await openGame(page, '?device=virtual', lang);
         // the teacher's screens are behind her password, pianor by default: the gate opens them
         if (key.startsWith('teacher') && key !== 'teacherGate') {

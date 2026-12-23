@@ -48,6 +48,15 @@ describe('the teacher\'s Learn help page', () => {
     expect(learnHelpNote('noteLoop')).toContain('2 korda järjest eksitud nooti');
   });
 
+  it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'hearFirst')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'hearFirst', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, hearFirst: false });
+    expect([helpChanged(off, 'hearFirst'), learnHelpChanged(DEFAULT_LEARN_SETTINGS, off)]).toEqual([true, true]);
+    expect(setLearnHelp(off, 'hearFirst', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    expect(learnHelpNote('hearFirst')).toContain('played whole');
+  });
+
   it('ft_1_65.AC10 has the tidy card on unless the teacher turns it off for the player, the other aid kept', () => {
     expect(helpOn(DEFAULT_LEARN_SETTINGS, 'tidyCard')).toBe(true);
     const off = setLearnHelp(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseClick', false), 'tidyCard', false);
@@ -163,12 +172,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers']);
-    // Performance's lowest counting medal is a line of the first page (ft_1_67 rule 5)
-    expect(learnHelpPages(20)[0]!.entries).toContainEqual({ counts: true });
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'tempo', 'numbers']);
+    // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
+    expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['learn', 'book', 'stand', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(4).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(5).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });
