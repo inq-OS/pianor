@@ -45,6 +45,3 @@ const inTime = then(straight, { id: 'clock', pace: 'clock' });
 
 /** AX-3 provisional: the order; step 1 is the first entry. */
 export const TRANSPOSE_STEPS: readonly TransposeStep[] = [FIRST, wholeBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands, straight, inTime];
-
-/** The steps the screen can play so far (ft_1_72 slices 2 and 3); the others are made in the core and wait for their screen. */
-export const TRANSPOSE_OPEN: readonly TransposeStep[] = TRANSPOSE_STEPS.slice(0, 9);

@@ -28,6 +28,8 @@ export const roundSchema = z.object({
   wrong: count,
   /** It counted by the rules of its day. */
   counted: z.boolean(),
+  /** Where the round is about the beat: the spread of its notes around it, in percent of a beat. */
+  spread: count.exactOptional(),
   /** From its start to its end, ms. */
   ms: count.exactOptional(),
   /** Times what is asked sounded again, by itself or by the student's press. */

@@ -3,7 +3,7 @@ import type { NoteEvent, WrongNoteJudged } from '../core/judge';
 import { reachBands } from '../core/layout/reachBand';
 import type { StepRow } from '../core/learn/rowQuest';
 import { melodyOf } from '../core/phrases';
-import { meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_OPEN, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
+import { meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_STEPS, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
 import { contextOf } from './context';
 import { STAFF_TOP } from './quests/FourBarsScene';
 import type { TrainerKind } from './quests/TuneRoundsScene';
@@ -30,9 +30,7 @@ const A_STEP = 2;
  * that is given or that they find; at the end the moved line sounds whole. The rules are in `core/transpose/`.
  */
 export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, TransposeStep, ChosenRound> {
-  protected readonly kind: TrainerKind<TransposeStep> = { pay: 'transpose', steps: TRANSPOSE_OPEN, row: () => TRANSPOSE_RULES.row, asked: 'transpose.listen', whole: 'transpose.moved' };
-  /** The round with the longest signature it may come to: it sets the staff's size, so finding the start does not resize it. */
-  private widest!: Chart;
+  protected readonly kind: TrainerKind<TransposeStep> = { pay: 'transpose', steps: TRANSPOSE_STEPS, row: () => TRANSPOSE_RULES.row, asked: 'transpose.listen', whole: 'transpose.moved' };
 
   constructor() {
     super('transpose');
@@ -51,10 +49,11 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
   }
 
   protected showRound(): void {
-    this.returned = new Set();
+    this.clearRound();
     const { round } = this, places = [round, ...round.starts].map((s) => s.moved), signs = (c: Chart) => Math.abs(c.keyMap[0]!.fifths);
-    this.widest = transposePage({ ...round, moved: places.reduce((a, b) => (signs(b) > signs(a) ? b : a)), starts: [] }).chart;
-    this.showStaff(this.widest);
+    // the longest signature it may come to sets the staff's size, so finding the start does not resize it
+    const widest = transposePage({ ...round, moved: places.reduce((a, b) => (signs(b) > signs(a) ? b : a)), starts: [] }).chart;
+    this.showStaff(widest);
   }
 
   protected override get what(): string {
@@ -65,6 +64,10 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
     return transposePage(this.round);
   }
 
+  protected get written(): Chart {
+    return this.round.written;
+  }
+
   protected get played(): Chart {
     return this.round.moved;
   }
@@ -72,10 +75,14 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
   /** A key that starts the tune where all of it is within reach makes that place the round's. */
   protected override beforeJudged(event: NoteEvent): void {
     const started = event.kind === 'on' && event.velocity > 0 ? startedAt(this.round, event.midi) : null;
-    if (!started) return;
-    this.round = started;
-    this.showStaff(this.widest);
-    this.redraw();
+    if (started) {
+      this.round = started;
+      if (this.step.pace === 'own') {
+        this.showStaff();
+        this.redraw();
+      }
+    }
+    super.beforeJudged(event);
   }
 
   protected counts(): boolean {
@@ -92,6 +99,7 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
 
   /** Of two hands' notes the one whose right keys lie nearest: while the start is open there are several. */
   protected override meantFor(event: WrongNoteJudged): number {
+    if (this.inTime) return super.meantFor(event);
     const { asked } = this.round;
     return asked.indexOf(meantNote(this.round, this.askedNow.map((i) => asked[i]!), event.midi));
   }
@@ -114,8 +122,9 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
     if (!layout) return;
     const melody = melodyOf(round.written);
     // only the melody is held within reach: the left hand lies under it anywhere
-    const out = outOfReach(round.written.notes, round.reach).filter((i) => round.written.notes[i]!.track === melody);
-    staffView?.setInks(new Map(out.map((i) => [this.place[i]!, OUT_OF_REACH])));
+    // off the page those are the very notes to read: they stay in ink, and the band alone tells which are out
+    const out = this.offPage ? [] : outOfReach(round.written.notes, round.reach).filter((i) => round.written.notes[i]!.track === melody);
+    staffView?.setInks(new Map([...out.map((i) => [this.place[i]!, OUT_OF_REACH] as const), ...this.lostInks]));
     const bands = this.add.graphics();
     layer.add(bands);
     for (const band of reachBands(layout, this.page.chart, round.reach)) {
@@ -123,7 +132,7 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
       bands.fillStyle(PURPLE, BAND.fill).fillRect(x, y, w, h);
       bands.lineStyle(0.5, PURPLE, BAND.edge).lineBetween(x, y, x + w, y).lineBetween(x, y + h, x + w, y + h);
     }
-    const line = layout.systems[1];
+    const line = layout.systems.at(-1);
     if (line) image(Math.min(...layout.staffLines.map((l) => l.x1)) / scale, STAFF_TOP + (line.topLineY - CLEF_TOP * layout.staffSpace) / scale - MOVED - MOVED_GAP, movedMark({ ...movedBy(round), found: round.starts.length === 0 }, MOVED), 'movedBy');
   }
 }

@@ -115,6 +115,14 @@ describe('finished trainer sessions are kept on the profile (no save version bum
     expect(p.trainerSessions![0]!.xp).toBe(3);
   });
 
+  it('a trainer\'s newest sessions stay however much another is used, so a plan that counted them still does', () => {
+    let p = profile();
+    for (let i = 0; i < 3; i++) p = addTrainerSession(p, { ...record, trainer: 'ear' });
+    for (let i = 0; i < TRAINER_SESSIONS_KEPT * 2; i++) p = addTrainerSession(p, record);
+    expect(p.trainerSessions).toHaveLength(TRAINER_SESSIONS_KEPT);
+    expect(p.trainerSessions!.filter((s) => s.trainer === 'ear')).toHaveLength(3);
+  });
+
   it('a profile without sessions is valid, and one with them survives the profile schema', () => {
     expect(profileSchema.safeParse(profile()).success).toBe(true);
     expect(profileSchema.safeParse(addTrainerSession(profile(), record)).success).toBe(true);

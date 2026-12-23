@@ -17,7 +17,7 @@ describe('what a skill axis opens (ft_1_47 rule 4)', () => {
 });
 
 describe("the stand's pictures for a player", () => {
-  it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 transposing, endings and major and minor are among them, and each gone where the teacher switched it off; nothing else changes', () => {
+  it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 ft_1_77.AC6 transposing, endings, major and minor and a steady beat are among them, and each gone where the teacher switched it off; nothing else changes', () => {
     const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings).map((c) => c.id);
     expect(ids({})).toContain('transpose');
     expect(ids({ transpose: false })).toEqual(ids({}).filter((id) => id !== 'transpose'));
@@ -25,5 +25,7 @@ describe("the stand's pictures for a player", () => {
     expect(ids({ ending: false })).toEqual(ids({}).filter((id) => id !== 'ending'));
     expect(ids({})).toContain('modes');
     expect(ids({ modes: false })).toEqual(ids({}).filter((id) => id !== 'modes'));
+    expect(ids({})).toContain('steady');
+    expect(ids({ steady: false })).toEqual(ids({}).filter((id) => id !== 'steady'));
   });
 });

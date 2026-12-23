@@ -8,7 +8,7 @@ import { helperSeal } from './helper';
 import type { DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { assignedNodes, DEFAULT_PLAN_ID, defaultPlan, dueDays, roadPlanIds, type AssignedPlayer } from './assignment';
-import type { Plan } from './plan';
+import type { Plan, PlanTrainer } from './plan';
 import { reviewTopics } from './review';
 import { road, type Road } from './road';
 
@@ -25,6 +25,8 @@ export interface PlayerRoadInput {
   readonly piecesDone: ReadonlySet<string>;
   /** The test specs passed (`testsPassed`). */
   readonly tests: ReadonlySet<string>;
+  /** The rounds played of each trainer a plan may ask for; a trainer node is done at the number it asks (`AX-3 provisional:` rounds played before the plan was given count). */
+  readonly rounds?: Readonly<Partial<Record<PlanTrainer, number>>>;
   /**
    * The topics the teacher's marks pass (`topicsMarked`), with each lesson's topic: a lesson an assignment has the teacher
    * grade is done by them, not by its medal. A lesson whose topic is not known cannot be marked and keeps its medal.
@@ -56,6 +58,8 @@ export function playerRoads(input: PlayerRoadInput): PlayerRoad[] {
     const due = dueDays(plan, curriculum, input.who, input.today);
     // a piece node is done when its piece is retained, whatever the node is named
     const done = new Set(plan.nodes.filter((n) => n.kind === 'piece' && n.ref !== undefined && input.piecesDone.has(n.ref)).map((n) => n.id));
+    // a trainer is done when the rounds it asks for are played
+    for (const n of plan.nodes) if (n.kind === 'trainer' && (input.rounds?.[n.ref as PlanTrainer] ?? 0) >= (n.plays ?? 1)) done.add(n.id);
     // a helper step is done when its clean plays are made; its seal glows when none was missed (ft_1_55.AC9)
     const seals: Record<string, 'plain' | 'glowing'> = {};
     for (const n of plan.nodes) {
