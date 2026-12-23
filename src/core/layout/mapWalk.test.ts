@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import keri from '../../../content/world/keri.json';
 import { wayLength } from '../world/ways';
 import { distance, loadWorld, onLand } from '../world/world';
+import { wholePlaces } from '../world/openScenes';
 import { keriMapPlan } from './keriMap';
 import { feetOnMap, mapWay } from './mapWalk';
 
-const world = loadWorld(keri), plan = keriMapPlan(world), ids = (world.scenes ?? []).map((s) => s.id);
+const world = loadWorld(keri), plan = keriMapPlan(world), ids = wholePlaces(world.scenes ?? []).map((s) => s.id);
 
 describe('walking on the map of Keri (ft_1_24.AC5)', () => {
   it('ft_1_24.AC5 the paths lead from every scene to every other, on land but for a jetty, and never far round', () => {

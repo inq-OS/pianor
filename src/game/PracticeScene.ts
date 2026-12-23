@@ -13,7 +13,7 @@ import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
-import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
+import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { medalValueIcon } from './practice/rewardNotes';
 import { learnsOnOpen } from '../core/learn/route';
@@ -40,17 +40,20 @@ import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, beatTempo, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
-import { helperPlay, helperTicks } from '../core/plans/helper';
+import { HELPER_RULES, helperPlay, helperTicks } from '../core/plans/helper';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
+import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
 import type { BarPlay } from '../core/progression/practiceLog';
 import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
+import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
+import { handChoices } from './teacher/snippetForm';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
 import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
@@ -404,6 +407,8 @@ export interface PracticeData {
   listen?: boolean;
   /** The teacher plays (ft_1_26.AC13): the scene starts with the hat lit and the judge off. Kept for the restarts of this visit until the student's turn. */
   teacherPlays?: boolean;
+  /** Back from the teacher's gate with her homework card to open over the bars (ft_1_55.AC17); used once. */
+  homework?: true;
   /** The piece was played to the student first in this visit, or that was ended by a key (ft_1_32 rule 25): the restarts after it go on with the learning. */
   heardNow?: true;
   /**
@@ -1278,6 +1283,10 @@ export class PracticeScene extends PixelScene {
     if (this.listening) this.startListening();
     else this.introAfterCreate();
     if (this.startData.teacherPlays) this.takeTeacherPlays();
+    if (this.startData.homework) {
+      delete this.startData.homework;
+      this.openHomework();
+    }
     this.resumeAfterCreate();
   }
 
@@ -2028,6 +2037,8 @@ export class PracticeScene extends PixelScene {
     const markBefore = this.playSession.tempoPrizesShown?.mark;
     if (learn instanceof TouchSession && learn.result) this.sayTouchRun(learn, learn.result);
     this.redraw(); // the new note shows at once
+    // a part secured pays once (ft_0_10.AC16): the XP stands in the bubble, as after a trainer's answer, until the next run
+    if (learn instanceof LearnSession && learn.earned > 0 && !this.intro) this.playSession.say(t('results.xp', { xp: learn.earned }), LEARN_NEXT_MS, true);
     this.relift = () => this.liftPrize(learn, clefBefore, markBefore);
     this.relift();
     // the Touch quest's hold bars stay as long as a pass's score, to be looked over
@@ -2248,6 +2259,51 @@ export class PracticeScene extends PixelScene {
     // the keys judged before the bash could be told from playing leave no mark on the staff
     this.playSession.staffView?.setPlayed(null);
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
+  }
+
+  /**
+   * The bars being practised as the teacher's homework (ft_1_55.AC17), with the hand practised alone; null while no section
+   * plays, on a draft preview or a visitor's bars, and for a piece the shelf does not hold.
+   */
+  private homeworkDraft(): { draft: HelperDraft; cut: boolean } | null {
+    const { section, snippet, helper } = this.startData;
+    const chart = contextOf(this).pieces.find(this.fullChart.id)?.chart;
+    if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
+    const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
+    const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
+    const alone = this.handNow;
+    const plays = (first: number, last: number) => (alone === undefined ? sectionHasNotes(chart, first, last) : handsIn(chart, first, last).includes(alone));
+    const draft = draftFromPractice(chart.id, chart.bars.length, section, hand, hands, plays);
+    return { draft, cut: draft.bars?.first !== section.first || draft.bars.last !== section.last };
+  }
+
+  /** The bubble's Homework (ft_1_55.AC17): dim while no bars are marked, so a teacher finds it and learns what it needs. */
+  private homeworkItem(): ToolbarItem | null {
+    if (this.preview || this.startData.snippet || this.startData.helper) return null;
+    const ready = this.homeworkDraft() !== null;
+    return { label: t('homework'), icon: TOOL_ICONS.homework, tooltip: t(ready ? 'homework.tip' : 'homework.first'), disabled: !ready || this.listening, onClick: () => this.openHomework() };
+  }
+
+  /**
+   * The teacher's homework card over the piece, which waits as at Kiur's door (`fromDoor`): past her password, once in her
+   * 30 minutes. Change opens her Helper page with the card's numbers, and Back there comes back to these bars.
+   */
+  private openHomework(): void {
+    const homework = this.homeworkDraft();
+    const player = contextOf(this).profiles.profile.id;
+    if (homework === null || this.leaving || this.listening || this.atDoor) return;
+    const here = { ...this.startData, ...this.carry() };
+    if (!teacherMay(this, { onward: { key: 'practice', data: { ...here, homework: true } }, back: { key: 'practice', data: here } })) {
+      this.stopMetronome();
+      return;
+    }
+    this.atDoor = true;
+    this.guarded.setMuted(true);
+    this.stopMetronome();
+    void openOverlay(this, 'homeworkCard', { player, ...homework }).then((choice) => {
+      if (choice === 'change') startScene(this, 'teacherHelper', { player, draft: homework.draft, back: { key: 'practice', data: here } });
+      else this.fromDoor('back');
+    });
   }
 
   /**
@@ -2719,7 +2775,7 @@ export class PracticeScene extends PixelScene {
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
       this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : null,
-      null,
+      this.homeworkItem(),
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       null, null, null,

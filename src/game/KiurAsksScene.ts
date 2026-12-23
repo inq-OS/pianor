@@ -8,6 +8,7 @@ import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { LESSONS, shortFormNotes } from './lessonContent';
 import { startScene } from './scenes';
+import type { KeriScreen } from './visit/islandVisit';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { C } from './ui/pixel/palette';
@@ -20,7 +21,7 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 
 /** The screens Kiur's asking returns to. */
-export type ShoulderBack = 'profile' | 'road' | 'knoll' | 'crossroads' | 'docks' | 'plaza';
+export type ShoulderBack = 'profile' | 'road' | KeriScreen;
 
 export interface KiurAsksData {
   /** The cards due, most overdue first (`ProfileService.dueCards`); the scene asks the first few (`SHOULDER_RULES`). */

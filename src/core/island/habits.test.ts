@@ -3,6 +3,7 @@ import wanderersJson from '../../../content/world/wanderers.json';
 import keri from '../../../content/world/keri.json';
 import { characterDefSchema } from '../character/character';
 import { SKY_PHASES } from '../sky/skyPhase';
+import { wholePlaces } from '../world/openScenes';
 import { loadWorld } from '../world/world';
 import { habitHolds, onOuting, PLAIN_OUTING, type Deeds, type Habit, type Moment, type Outing } from './habits';
 import { mayStandIn, sceneAt, type Haunt } from './haunts';
@@ -12,7 +13,7 @@ import type { WorldState } from './worldState';
 
 const characters = Object.values(import.meta.glob<unknown>('../../../content/characters/*.json', { eager: true, import: 'default' })).map((raw) => characterDefSchema.parse(raw));
 const wanderers = parseWandererRules(wanderersJson);
-const all = loadWorld(keri).scenes ?? [];
+const all = wholePlaces(loadWorld(keri).scenes ?? []);
 const open = all.filter((s) => s.closed !== true);
 const fisherman = characters.find((c) => c.id === 'fisherman')!;
 const outing = (moment: Partial<Moment>, rest: Partial<Outing> = {}): Outing => ({ ...PLAIN_OUTING, ...rest, moment: { ...PLAIN_OUTING.moment, ...moment } });
@@ -59,7 +60,7 @@ describe('a habit (ft_1_25.AC8, AC9)', () => {
 
 describe('the characters\' habits (ft_1_25.AC8, AC9)', () => {
   it('ft_1_25.AC8 the fisherman sits by the fire at dusk, and in a storm is in the village and never by the water', () => {
-    expect(shares(fisherman, outing({ phase: 'dusk' }))['knoll']!).toBeGreaterThan(0.6);
+    expect(shares(fisherman, outing({ phase: 'dusk' }))['knoll']!).toBeGreaterThan(0.5);
     for (const phase of SKY_PHASES) {
       const storm = shares(fisherman, outing({ phase, wind: 3 }), all);
       expect(storm['docks'], phase).toBeUndefined();

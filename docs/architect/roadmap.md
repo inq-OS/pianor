@@ -12,7 +12,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73 | the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) is built with one visitor, and the oak spirit's concept exchange (ft_1_52): both wait on a home trial; then the later rules, the phrase book and the other characters |
 | The teacher and the curriculum | core_12, core_14 to core_17, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
-| The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_Y_14, ft_Y_16 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
+| The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_Y_14, ft_Y_16 | the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, ft_Y_27, ft_1_60, core_23 | the key lights are built, on the screen and on the keyboard, and not yet seen lighting in the game on the real EZ-220; Tempo latency calibration |
 | Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_1_75, ft_1_76, ft_1_78, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); the rhythm trainer (ft_1_78, designed); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, ft_1_02e, ft_1_02f, ft_1_30, ft_1_33, ft_1_69 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
@@ -40,7 +40,7 @@ Open work is a doc tag (d116). `npm run todo` counts and lists a release's work 
 | R4 | "Living characters" (d132): the rest of the phrase book, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
-| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
+| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks with their hut, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
 
 ## R1 "First lessons": the MVP at the laptop (done)
 

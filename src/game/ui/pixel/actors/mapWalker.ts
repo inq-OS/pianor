@@ -7,7 +7,7 @@ import type { Look, Ramp } from './figureModel';
 /**
  * A person as small as the map of Keri shows one (ft_1_24.AC5), walking to the right: two looks, a stride and the feet
  * together, on the fine grid, in the colours of its own figure, under the hour's light. The feet stand on the middle of the bottom
- * row. TODO(painter, R3): the painter's own small walker, in a look for each figure.
+ * row. Plain: TODO(painter, R3) in ft_1_24.
  */
 const STRIDE = `
 ...hhh...

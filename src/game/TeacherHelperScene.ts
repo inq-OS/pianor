@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
-import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelper, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
+import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { pageOf } from '../core/layout/paging';
@@ -14,8 +14,9 @@ import { t } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
-import { startScene } from './scenes';
+import { goTo, startScene, type ReturnTo } from './scenes';
 import { HELPER_FIELDS, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper, type HelperDraft, type HelperField } from './teacher/helperForm';
+import { sendHomework } from './teacher/sendHomework';
 import { handChoices } from './teacher/snippetForm';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -25,6 +26,9 @@ import { StaffView } from './ui/staff/StaffView';
 export interface TeacherHelperData {
   player: string;
   page?: number;
+  /** Opened from the practice screen's homework card with its numbers to change (ft_1_55.AC17); Back goes to `back`. */
+  draft?: HelperDraft;
+  back?: ReturnTo;
 }
 
 /** What the page shows: the proposals and the pieces, the piece's staff to mark the bars on, the numbers, what will be sent, and the result. */
@@ -68,8 +72,8 @@ export class TeacherHelperScene extends PixelScene {
 
   init(data: TeacherHelperData): void {
     this.start = data;
-    this.stage = 'piece';
-    this.draft = null;
+    this.stage = data.draft ? 'form' : 'piece';
+    this.draft = data.draft ?? null;
     this.staffPage = 0;
     this.staff = null;
     this.status = '';
@@ -124,7 +128,13 @@ export class TeacherHelperScene extends PixelScene {
 
   protected override back(): void {
     const to: Partial<Record<Stage, Stage>> = { bars: 'piece', form: 'bars', preview: 'form' };
-    const next = to[this.stage];
+    const { back } = this.start;
+    // from the practice screen the numbers are the first page, and the bars and the preview are reached from them
+    const next = back ? (this.stage === 'bars' || this.stage === 'preview' ? 'form' : undefined) : to[this.stage];
+    if (next === undefined && back) {
+      goTo(this, back);
+      return;
+    }
     if (next === undefined) {
       startScene(this, 'teacher', { player: this.start.player });
       return;
@@ -339,24 +349,15 @@ export class TeacherHelperScene extends PixelScene {
     if (this.sending || ask === null || this.time.now - this.previewAt < DOUBLE_TAP_MS) return;
     const { profiles } = contextOf(this);
     this.sending = true;
-    const player = this.start.player;
-    let failed = '';
-    try {
-      const curriculum = await profiles.curriculumOf(player);
-      if (curriculum === null) failed = t('admin.failed');
-      else if (!canSendHelper(curriculum, player, dayString(new Date()))) failed = t('teacher.helper.full', { name: this.playerName });
-      else if (!(await profiles.saveCurriculum(player, sendHelper(curriculum, player, ask, draft.barCount, dayString(new Date()))))) failed = t('admin.failed');
-    } catch {
-      failed = t('admin.failed');
-    }
+    const outcome = await sendHomework(profiles, this.start.player, ask, draft.barCount, dayString(new Date()));
     this.sending = false;
     if (!this.scene.isActive()) return;
-    if (failed === '') {
+    if (outcome === 'sent') {
       this.stage = 'sent';
       this.status = t('teacher.helper.sent', { name: this.playerName, from: ask.from, to: ask.to });
     } else {
       this.stage = 'form';
-      this.status = failed;
+      this.status = outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
     }
     this.redraw();
   }

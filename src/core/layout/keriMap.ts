@@ -167,7 +167,7 @@ export function keriMapPlan(world: World): KeriMapPlan {
     compass: { x: middle.x + 578, y: middle.y + 4, w: 58, h: 76 },
     house: hit(view.toScreen(house, 3), HOUSE_HIT),
     sand: sandStrip(map, view, middle),
-    scenes: (map.world.scenes ?? []).map((scene) => ({ id: scene.id, at: hit(view.toScreen(scene, 2), SCENE_HIT) })),
+    scenes: (map.world.scenes ?? []).filter((scene) => scene.within === undefined).map((scene) => ({ id: scene.id, at: hit(view.toScreen(scene, 2), SCENE_HIT) })),
   };
 }
 

@@ -1,9 +1,11 @@
 import type { NoteEvent } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
+import { flatExercisePay } from '../progression/exercisePay';
 import { mulberry32 } from '../random';
 import { CHORD_LIVES, ChordRound, type ChordContent } from '../trainer/chordTrainer';
-import { earQuestionXp, pickQuestion, pressEar, startQuestion, type EarQuestion, type EarRow } from '../trainer/earTrainer';
+import { earAnswer, pickQuestion, pressEar, startQuestion, type EarQuestion, type EarRow } from '../trainer/earTrainer';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type TrainerRange, type TrainerRound } from '../trainer/noteTrainer';
+import { earItem } from '../trainer/trainerItems';
 import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../trainer/shapeTrainer';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, TOP_GRADE, type AbilityGrade } from './grades';
 import { planMove, RETRY_AFTER_MS, type AwaitedStep } from './player';
@@ -153,7 +155,7 @@ export function earTrainerScreen(row: EarRow, seed: string, questions: number): 
   let number = 0;
   let notes = pickQuestion(seed, number, row, null);
   let question: EarQuestion = startQuestion(notes);
-  let found = 0, lost = 0, xp = 0, streak = 0;
+  let found = 0, lost = 0, xp = 0;
   return {
     awaited: () => (number >= questions ? null : { keys: [question.notes[question.index]!], id: `${number}:${question.index}` }),
     hear: (event) => {
@@ -163,9 +165,7 @@ export function earTrainerScreen(row: EarRow, seed: string, questions: number): 
       if (result.verdict === 'miss') lost++;
       else found++;
       if (result.verdict !== 'done') return;
-      const paid = earQuestionXp(streak, question.misses);
-      xp += paid.xp;
-      streak = paid.streak;
+      xp += flatExercisePay(earItem(notes), earAnswer(notes, question.misses));
       number++;
       notes = pickQuestion(seed, number, row, notes);
       question = startQuestion(notes);
