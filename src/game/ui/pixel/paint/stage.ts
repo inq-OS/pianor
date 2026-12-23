@@ -164,9 +164,11 @@ export class Build {
   /** A round pole along `path`, `r(t)` thick; `u` runs along it in metres, `v` round it. */
   pole(path: readonly V3[], r: (t: number) => number, made: number, part = this.part(), sides = 10, cap = true): number {
     let along = 0;
+    // one way round for the whole pole, or a bent one is twisted thin where its way turns from upright to askew
+    const whole = norm(sub(path[path.length - 1]!, path[0]!)), about: V3 = Math.abs(whole[1]) > 0.75 ? [1, 0, 0] : [0, 1, 0];
     const rings: Corner[][] = path.map((p, i) => {
       const dir = norm(sub(path[Math.min(path.length - 1, i + 1)]!, path[Math.max(0, i - 1)]!));
-      const s = norm(cross(dir, Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), q = cross(dir, s);
+      const s = norm(cross(dir, about)), q = cross(dir, s);
       if (i > 0) along += Math.hypot(...sub(p, path[i - 1]!));
       const rr = r(i / Math.max(1, path.length - 1));
       return Array.from({ length: sides + 1 }, (_, k) => {

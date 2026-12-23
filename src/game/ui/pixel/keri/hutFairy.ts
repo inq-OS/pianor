@@ -53,7 +53,7 @@ function limb(c: Carving, bones: readonly Bone[], lift = 0): void {
  * Where her robe has become the boulder: from the rock's rim behind her, over the ends of the steps and the slabs under
  * her, to the rock's right edge. She was never set on it: the folds spread, flatten and are its ledges and cracks.
  */
-const ROBE_FOOT = [[456, 181], [463, 187], [471, 199], [477, 214], [486, 229], [499, 238], [512, 240], [523, 231], [527, 213]] as const;
+const ROBE_FOOT = [[456, 181], [463, 187], [471, 199], [477, 214], [486, 229], [498, 238], [512, 245], [523, 251], [530.5, 259]] as const;
 
 type Place = readonly [number, number];
 /** The place at `t` along a line of places, smooth from one to the next. */
@@ -158,12 +158,12 @@ function hair(c: Carving, o: HairShape, back: boolean): void {
 }
 
 function carve(shape: HairShape): Carving {
-  const w = 200, h = 210, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), melt: new Float32Array(w * h), hair: new Set(), cloth: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
+  const w = 200, h = 230, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), melt: new Float32Array(w * h), hair: new Set(), cloth: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
   // the far arm
   limb(c, [[563, 110, 3.6], [580, 106, 3.2], [593, 101, 2.3], [600, 102, 2.2]], -0.14);
   limb(c, [[600, 101, 2.6], [604, 103, 2.7], [604, 106, 1.8]], -0.1);
   // no legs: from her hips down she is one robe that sweeps back and down and is the boulder
-  robe(c, [[545, 126], [552, 129], [560, 131]], [[521, 158], [540, 163], [554, 166]], ROBE_FOOT, 7);
+  robe(c, [[545, 126], [552, 129], [560, 131]], [[521, 158], [532, 171], [525, 194]], ROBE_FOOT, 7);
   hair(c, shape, true);
   // her body, bent like a bow, the sash at her waist, her neck
   limb(c, [[552, 130, 6], [552.5, 125, 5.6], [557, 117, 7.6], [562, 111, 6.6]], 0.04);

@@ -28,6 +28,8 @@ const FLOOR = 3.35, EAVES = 5.55, LEAN = 0.075;
 /** The viewer: on the water off the walk's bend, low, so the rock stands high over the far shore. */
 const EYE: V3 = [-8.5, 1.78, 9.95], AT: V3 = [-0.3, 3.15, 0.1];
 export const hutView = (): View => viewFrom(EYE, AT, 488, 378, 203);
+/** The level way from the picture's left to its right. */
+const SIDEWAYS: V3 = norm([hutView().right[0], 0, hutView().right[2]]);
 /** Where the light comes from: the sun high at the right, a little behind the hut, so the stair is lit and the hollow is dark. */
 const SUN = norm([-0.62, 0.74, 0.10]);
 
@@ -60,10 +62,10 @@ const ROCK_FLOOR = rockY(FLOOR);
  * and to the right: its foot, its way and the way across it (away from the hut).
  */
 const FOOT: readonly [number, number] = [-2.42, 3.42], UPWAY: readonly [number, number] = [-0.1, -0.995], ACROSS: readonly [number, number] = [-0.995, 0.1];
-/** The steps, whose fronts were cut to face the water: how far up the cleft each begins, its height, how askew its front runs, how deep feet have worn it. No two alike. */
-const STEPS: readonly { from: number; high: number; askew: number; dip: number }[] = [
-  { from: 0.05, high: 1.2, askew: 0.92, dip: 0.04 },
-  { from: 0.6, high: 1.5, askew: 0.72, dip: 0.07 },
+/** The steps, whose fronts were cut to face the water: how far up the cleft each begins, its height, how askew its front runs, how deep feet have worn it, and between which places across the cleft it lies when it does not go from wall to wall. No two alike. */
+const STEPS: readonly { from: number; high: number; askew: number; dip: number; left?: number; right?: number }[] = [
+  { from: -0.06, high: 1.22, askew: 1.04, dip: 0.02, left: 0.02 },
+  { from: 0.5, high: 1.52, askew: 0.86, dip: 0.03, right: 0.66 },
   { from: 1.12, high: 1.88, askew: 0.94, dip: 0.03 },
   { from: 1.66, high: 2.2, askew: 0.74, dip: 0.07 },
   { from: 2.14, high: 2.58, askew: 0.94, dip: 0.04 },
@@ -73,11 +75,19 @@ const cleft = (x: number, z: number): { up: number; out: number } => ({ up: (x -
 /** The step at a place in the cleft (-1 before the first). */
 function stepAt(up: number, out: number): number {
   let k = -1;
-  for (let i = 0; i < STEPS.length; i++) if (up > STEPS[i]!.from + STEPS[i]!.askew * out + 0.13 * (noise2(out * 3.2 + 9, i * 7, 21) - 0.5)) k = i;
+  for (const [i, { from, askew, left = -9, right = 9 }] of STEPS.entries()) {
+    const chipped = 0.13 * (noise2(up * 3.2, i * 5, 24) - 0.5);
+    if (up > from + askew * out + 0.13 * (noise2(out * 3.2 + 9, i * 7, 21) - 0.5) && out > left + chipped && out < right + chipped) k = i;
+  }
   return k;
 }
-const wallIn = (up: number, y: number): number => -0.66 - 0.32 * (noise2(up * 1.7, y * 2.1, 14) - 0.4) - 0.1 * (y - 1.6);
-const wallOut = (up: number, y: number): number => 0.68 + 0.42 * (noise2(up * 1.5 + 20, y * 1.8, 15) - 0.4) + 0.22 * (y - 1.6);
+/**
+ * The cleft's two walls. The stair does not go straight up: whoever cut it began well to the right, turned left with the
+ * second step and wandered on, so the walls stand to one side and the other from step to step.
+ */
+const treadOf = (up: number, out: number): number => up - 0.84 * out;
+const wallIn = (up: number, y: number, out: number): number => -0.66 - 0.32 * (noise2(up * 1.7, y * 2.1, 14) - 0.4) - 0.1 * (y - 1.6) + lut([[1.4, 0], [1.75, 0.16], [2.3, 0]], treadOf(up, out));
+const wallOut = (up: number, y: number, out: number): number => 0.68 + 0.42 * (noise2(up * 1.5 + 20, y * 1.8, 15) - 0.4) + 0.22 * (y - 1.6) + lut([[0.82, 0.42], [0.98, 0.1], [1.2, 0], [1.6, 0], [1.8, 0.16], [2.3, 0]], treadOf(up, out));
 
 /** A slab of the rock at a place on its face: which one, and how near its seam (0 on the seam). Slabs are wider than tall and lie askew. */
 function slab(deg: number, y: number): { id: number; seam: number; over: number } {
@@ -114,12 +124,12 @@ function inRock(x: number, height: number, z: number): boolean {
   const t = turn(deg - 33), edge = 91 + 12 * (noise2(y * 1.5 + 4, r * 0.7, 12) - 0.5) + 7 * (hash2(slab(deg, y).id, 4, 9) - 0.5) + 3 * (noise2(y * 7, r, 11) - 0.5) - (y < 1.5 ? (1.5 - y) * 5 : 0);
   if (Math.abs(t) < edge && r > lut([[-0.6, 2.5], [0, 1.9], [0.6, 1.35], [1.2, 1.02], [2, 0.98], [2.35, 1.12], [2.6, 1.6], [2.75, 2.5]], y) + 0.4 * (noise2(deg / 22 + 7, y * 1.3, 13) - 0.5) + 0.2 * (hash2(s.id, 3, 9) - 0.5)) return false;
   // the shoulder's top: low toward the viewer, a knob beside the door
-  if (r > 2.5 && out > wallOut(up, y)) {
+  if (r > 2.5 && out > wallOut(up, y, out)) {
     const along = Math.max(-0.6, Math.min(3.2, up)), by = lut([[-0.6, 0.8], [0, 0.86], [2.6, 2.1], [2.95, 2.5], [3.1, 3.2]], along);
     // the rock left standing outside the steps: a broken rim, here knee high, there gone, that falls away outward
     if (y > by + 0.5 * (noise2(up * 2.1 + 5, 3, 19) - 0.45) - 0.3 * Math.max(0, out - 0.7) + 0.12 * (noise2(up * 6, out * 4, 20) - 0.5)) return false;
   }
-  if (up > -1.4 && up < 3.75 && out > wallIn(up, y) && out < wallOut(up, y)) {
+  if (up > -1.4 && up < 3.75 && out > wallIn(up, y, out) && out < wallOut(up, y, out)) {
     const k = stepAt(up, out), step = STEPS[Math.max(0, k)]!, high = k < 0 ? 0.9 : step.high;
     if (y > high - 0.15 * clamp01(1 - (up - step.from - step.askew * out) / 0.4) - step.dip * Math.max(0, 1 - ((out - 0.5 * (hash2(k, 3, 22) - 0.5)) / 0.36) ** 2) + 0.04 * (noise2(x * 5, z * 5, 16) - 0.5) + 0.06 * Math.max(0, Math.abs(out) - 0.4)) return false;
   }
@@ -220,10 +230,24 @@ function landing(b: Build, feet: V3[]): void {
   const rim = (deg: number, y: number): V3 => polar(deg, 2.55, y);
   b.pole([78, 66, 50, 34, 18, 2, -14, -30].map((d) => rim(d, 0.74)), () => 0.09, MADE.pole);
   for (const [i, deg] of [74, 47, 16, -16].entries()) {
-    const f = polar(deg, 2.7, 0), lx = 0.22 * (hash2(i, 1, 58) - 0.5), lz = 0.22 * (hash2(i, 2, 58) - 0.5);
-    feet.push(f);
-    b.pole([add(f, [-lx, -1.2, -lz]), add(f, [0, 0.2, 0]), add(f, [lx, 0.86, lz])], (q) => 0.16 - 0.03 * q, MADE.pole);
+    feet.push(leg(b, polar(deg, 2.7, 0), 0.86, 30 + i));
   }
+}
+
+/**
+ * A leg of the walk: a crooked trunk driven in askew, never a turned post. As the viewer sees it,
+ * its foot stands in toward the picture's middle and it bows out over that foot on its way up, each by its own measure;
+ * it is thick at the foot. Returns where it stands in the water.
+ */
+function leg(b: Build, f: V3, top: number, seed: number): V3 {
+  const h = (n: number): number => hash2(seed, n, 59) - 0.5, aside = f[0] * SIDEWAYS[0] + f[2] * SIDEWAYS[2];
+  const inward = (aside > 0 ? -1 : 1) * (0.36 + 0.3 * Math.abs(h(2))), bent = 2 + 0.6 * h(3), knot = 0.07 * h(1), fat = 0.17 + 0.05 * h(4);
+  const at = (v: number): V3 => {
+    const up = clamp01((v + 0.35) / (top + 0.35)), off = inward * (0.85 - up ** bent) + knot * Math.sin(v * 5 + seed);
+    return add(f, [SIDEWAYS[0] * off, v, SIDEWAYS[2] * off]);
+  };
+  b.pole([-1.2, -0.6, -0.25, 0, 0.2, 0.4, 0.55, 0.7, top].map(at), (q) => fat * (1.14 - 0.3 * q + 0.07 * Math.sin(q * 11 + seed)), MADE.pole);
+  return at(0);
 }
 
 /** Builds the walk; tells where its legs stand in the water. */
@@ -232,14 +256,14 @@ function walk(b: Build): V3[] {
   const feet: V3[] = [];
   landing(b, feet);
   const edge: V3[] = [];
-  let since = 0.3, leg = 0.6, k = 0;
+  let since = 0.3, stride = 0.6, k = 0;
   let before = way(0), sides: readonly V3[] = [];
   for (let t = 0; t < WAY.length - 1; t += 0.004) {
     const p = way(t), gone = Math.hypot(...sub(p, before));
     const dir = norm(sub(way(t + 0.01), way(t - 0.01))), side = cross([0, 1, 0], dir);
     // the boards lie as close as the outer edge of a bend asks, so a bend has no wedge of water in it
     const rims = [add(p, mul(side, -0.8)), add(p, mul(side, 0.8))];
-    before = p; leg += gone;
+    before = p; stride += gone;
     since += Math.max(gone, ...sides.map((q, i) => Math.hypot(...sub(rims[i]!, q))));
     sides = rims;
     const broad = Math.hypot(p[0] - EYE[0], p[2] - EYE[2]) > 14 ? 1.7 : 1.2;
@@ -249,15 +273,9 @@ function walk(b: Build): V3[] {
       if (k !== 5) b.box(add(p, add(mul(side, 0.16 * h(1)), [0, 0.93 + 0.05 * h(2) + 0.03 * Math.sin(k * 0.7), 0])), mul(norm(add(dir, mul(side, 0.16 * h(3)))), broad * (0.225 + 0.03 * h(4))), [0.03 * h(5), 0.05, 0], add(mul(side, 0.86 + 0.2 * h(6)), [0, 0.06 * h(7), 0]), MADE.plank);
     }
     if (k > 0 && gone > 0) edge.push(add(p, mul(side, -0.74)));
-    if (leg > 2.75) {
-      leg = 0;
-      for (const s of [-1, 1]) {
-        const f = add(p, mul(side, 0.86 * s));
-        const lx = 0.28 * (hash2(k, s + 5, 53) - 0.5), lz = 0.28 * (hash2(k, s + 5, 54) - 0.5);
-        feet.push(f);
-        const foot = add(f, [-lx, -1.2, -lz]), top = add(f, [lx, 0.88, lz]);
-        b.pole([foot, mix(foot, top, 0.4), add(mix(foot, top, 0.72), [lz * 0.2, 0, -lx * 0.2]), top], (q) => 0.165 - 0.03 * q, MADE.pole);
-      }
+    if (stride > 2.75) {
+      stride = 0;
+      for (const s of [-1, 1]) feet.push(leg(b, add(p, mul(side, 0.86 * s)), 0.88, k * 2 + s));
       b.pole([add(p, add(mul(side, -1.02), [0, 0.74, 0])), add(p, add(mul(side, 1.0), [0, 0.78, 0]))], () => 0.085, MADE.pole);
     }
   }
@@ -410,7 +428,7 @@ interface Spot { p: V3; n: V3; dark: boolean; deg: number; r: number; up: number
 function cleftTone({ p, n, dark, up, out, flat, stroke, fold }: Spot): number {
   const k = Math.max(0, stepAt(up, out)), step = STEPS[k]!, under = step.high - 0.12 - p[1], along = up - step.from - step.askew * out;
   if (flat) return (dark ? 0.6 : along < 0.12 ? 0.97 : 0.85) + 0.16 * stroke;
-  if (p[1] < step.high + 0.06 && out > wallIn(up, p[1]) + 0.08) return under < 0.05 ? 0.12 : (dark ? 0.2 : 0.27) + 0.2 * stroke + 0.1 * fold;
+  if (p[1] < step.high + 0.06 && out > wallIn(up, p[1], out) + 0.08) return under < 0.05 ? 0.12 : (dark ? 0.2 : 0.27) + 0.2 * stroke + 0.1 * fold;
   // the near wall lies in its own shade, so the way up is a dark gash with pale steps in it
   const c = (out < 0 ? 0.17 : dark ? 0.26 : 0.42 + 0.2 * clamp01(dot(n, SUN))) + 0.2 * fold;
   // the pick went slantwise
@@ -452,7 +470,7 @@ function stain(c: number, { p, n, dark, deg, r, up, out, flat, cut, s }: Spot): 
 function rock(at: V3, n: V3, dark: boolean): number {
   const p: V3 = [at[0], rockY(at[1]), at[2]];
   const deg = Math.atan2(p[2], p[0]) / DEG, s = slab(deg, p[1]), r = Math.hypot(p[0], p[2]), { up, out } = cleft(p[0], p[2]), flat = n[1] > 0.66;
-  const cut = up > -0.4 && up < 3.75 && out > wallIn(up, p[1]) - 0.09 && out < wallOut(up, p[1]) + 0.05 && r > 2.78;
+  const cut = up > -0.4 && up < 3.75 && out > wallIn(up, p[1], out) - 0.09 && out < wallOut(up, p[1], out) + 0.05 && r > 2.78;
   const stroke = fbm(deg / 2.4 + p[1] * 1.4, p[1] * 8, 3, 62) - 0.5, fold = fbm(deg / 9 + p[1] * 0.8, p[1] * 2.6, 2, 67) - 0.5;
   const spot: Spot = { p, n, dark, deg, r, up, out, flat, cut, s, h: (k) => hash2(s.id, k, 61), stroke, fold };
   let c = cut ? cleftTone(spot) : faceTone(spot);
