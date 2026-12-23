@@ -7,16 +7,24 @@ import type { DayString } from '../contracts';
 import type { Outing } from './habits';
 
 /** An outing of a player on a day. */
-interface Out { readonly player: string; readonly day: DayString; readonly outing: Outing }
+export interface Out { readonly player: string; readonly day: DayString; readonly outing: Outing }
 
 export class Outings {
   private started = 0;
   private current: Out | null = null;
+  private seen: Out | null = null;
 
   /** The student is in the room: the next outing is settled by the next read. */
   start(): void {
     this.started += 1;
     this.current = null;
+  }
+
+  /** The student opens the map: the outing they saw on it the last time, for who walks there now (ft_1_24.AC5); null when none. */
+  onMap(): Out | null {
+    const last = this.seen;
+    this.seen = this.current ?? last;
+    return last;
   }
 
   /**

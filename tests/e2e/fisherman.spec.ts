@@ -97,7 +97,7 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     return today();
   };
 
-  test('ft_1_25.AC8 ten more minutes of practice move him, but only once the student has been back in the room', async ({ page }) => {
+  test('ft_1_25.AC8 ft_1_24.AC5 ten more minutes of practice move him, but only once the student has been back in the room, and the map shows him walking', async ({ page }) => {
     // a day whose seventh move takes him from the knoll to the crossroads
     const errors = await openGame(page, '?device=virtual&now=1998-06-10T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
@@ -123,7 +123,20 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 100);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    // ft_1_24.AC5 the map shows him on his way, once
+    await waitForScene(page, 'keriMap');
+    const walking = () => page.evaluate(() => (window.__game.scene.getScene('keriMap') as unknown as { walking: string[] }).walking);
+    await expect.poll(walking).toEqual(['fisherman']);
+    if (process.env.SHOT_DIR) for (const i of [1, 2, 3]) {
+      await letGameRun(page, 30, 500);
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/walk-${i}.png` });
+    }
+    await expect.poll(walking, { timeout: 20_000 }).toEqual([]);
     expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('crossroads');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'keriMap');
+    await letGameRun(page, 5, 500);
+    expect(await walking()).toEqual([]);
     expectNoErrors(errors);
   });
 });
