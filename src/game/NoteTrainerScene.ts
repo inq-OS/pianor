@@ -2,7 +2,7 @@ import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import type { ExercisePay } from '../core/progression/exercisePay';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
@@ -103,6 +103,8 @@ export class NoteTrainerScene extends PixelScene {
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
+  private lost: TrainerRound | null = null;
 
   constructor() {
     super('noteTrainer');
@@ -113,6 +115,7 @@ export class NoteTrainerScene extends PixelScene {
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
     this.events.once('shutdown', () => {
       this.stopListening();
+      this.endLost();
       this.evidence?.keep();
       void this.keepNotes();
       this.keeper.finish();
@@ -219,6 +222,7 @@ export class NoteTrainerScene extends PixelScene {
     this.lastEarned = 0;
     this.overAtMs = null;
     this.stopListening();
+    this.endLost();
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
@@ -362,6 +366,7 @@ export class NoteTrainerScene extends PixelScene {
     if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    this.lost = this.round.over ? this.round : null;
     if (this.round.over) this.evidence?.keep();
     this.redraw();
     return result.verdict;
@@ -372,6 +377,12 @@ export class NoteTrainerScene extends PixelScene {
     if (level === null || !this.scene.isActive()) return;
     this.levelUp = level;
     this.redraw();
+  }
+
+  /** The lost round is behind: its last note was missed for good. */
+  private endLost(): void {
+    if (this.lost) tellLost(this.lost);
+    this.lost = null;
   }
 
   private stopListening(): void {

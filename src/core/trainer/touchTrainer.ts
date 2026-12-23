@@ -201,12 +201,17 @@ export class TouchRound {
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
-    const { right } = touchCount(this.touches());
+    const { right } = this;
     if (right === 0) return 0;
     const how = this.wrongKeys > 0 ? 'missed' : this.isDone ? 'right' : 'left';
     const share = (right / this.chart.notes.length) * steadinessShare(steadinessOf(beatTimes(this.onsets)));
     this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share, counts: Math.max(1, 3 - this.wrongKeys) });
     return this.xp;
+  }
+
+  /** The notes played with the asked touch so far. */
+  get right(): number {
+    return touchCount(this.touches()).right;
   }
 
   /** What the round's item holds (ft_0_10.AC11). */

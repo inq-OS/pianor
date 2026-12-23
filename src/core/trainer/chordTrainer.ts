@@ -392,7 +392,7 @@ export class ChordRound {
   private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression, misses: number): ChordTransition {
     const ms = Math.max(0, atMs - opened.atMs);
     const inTime = ms <= progression.limitMs;
-    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { how: misses > 0 ? 'missed' : 'right', full: progression.bonus, counts: misses > 0 ? 1 : 3 }) : 0;
+    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { how: misses > 0 ? 'missed' : 'right', full: progression.bonus, share: 0.5 ** misses, whole: true }) : 0;
     this.xp += bonus;
     this.transition = { ms, inTime, bonus };
     return this.transition;

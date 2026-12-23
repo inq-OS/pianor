@@ -9,7 +9,7 @@ import { recordTrainerItem, type TrainerItems, type TrainerItemSeen } from './tr
  * nothing and refills nothing. Whether the student knows an item is read from the practice record (ft_1_51), so the game keeps
  * one account of it. Pure.
  *
- * `AX-3 provisional:` every number, held against play as `xp.trainers`, `xp.full` and `xp.quick` (core_24).
+ * `AX-3 provisional:` every number, held against play as `xp.trainers` and `xp.quick` (core_24).
  */
 export const EXERCISE_PAY = {
   /** What a note name and an ear question hold; a chord holds as many times its own XP. */
@@ -44,6 +44,8 @@ export interface ExerciseAnswer {
   readonly quickMs?: number;
   /** How many right answers of the item's run it is worth: a whole clean scale three, one with a slip fewer. 1 when left out. */
   readonly counts?: number;
+  /** The answer shows all there is to know of the item (a change of two chords in time): at its best it pays all the item holds. */
+  readonly whole?: boolean;
 }
 
 /** What the practice record says of an item before today, and of today's first answer to it (null: none yet). */
@@ -85,9 +87,10 @@ export class ExerciseSitting {
    * What an answer is worth, as a share of what its item holds: 0 for a wrong one shown or the end of a run, up to 1 for an item
    * known. `ms` is its answer time, null when none was measured. `record` is the practice record, null while it is still read.
    */
-  answer(item: string, { how, share = 1, quickMs, counts = 1 }: ExerciseAnswer, ms: number | null, record: PracticeRecord | null): number {
+  answer(item: string, { how, share = 1, quickMs, counts = 1, whole }: ExerciseAnswer, ms: number | null, record: PracticeRecord | null): number {
     const { run, quick, quickAfterMiss, quickShare, day, days } = EXERCISE_PAY;
     const part = Math.min(1, Math.max(0, share));
+    if (whole) return part;
     if (how === 'left') return run[counts]! * part;
     const now = this.asked.get(item) ?? this.first(item, how === 'right', record);
     this.asked.set(item, now);
@@ -112,17 +115,14 @@ const DAY_MS = 86_400_000;
 
 /**
  * What an answer pays (ft_0_10.AC11), given what it is `worth` (a share of what the item holds): what that adds to the best the
- * item has paid for before. One found after a wrong try, or left, pays its part each time until the item has paid as much as the
- * right answers it counts for. The first right one after weeks away pays a little again. `paid` is what the item has paid after it.
+ * item has paid for before, so playing worse first never pays more. The first right one after weeks away pays a little again.
+ * `paid` is what the item has paid after it.
  */
-export function exerciseXp(seen: TrainerItemSeen | undefined, { how, full, counts = 1 }: ExerciseAnswer, worth: number, today: DayString): { xp: number; paid: number } {
+export function exerciseXp(seen: TrainerItemSeen | undefined, { how, full }: ExerciseAnswer, worth: number, today: DayString): { xp: number; paid: number } {
   const had = seen?.paid ?? 0;
   const round = (xp: number) => Math.round(xp * 1e6) / 1e6;
-  if (how !== 'right') {
-    const xp = Math.max(0, Math.min(worth * full, EXERCISE_PAY.run[counts]! * full - had));
-    return { xp, paid: round(had + xp) };
-  }
   const fresh = Math.max(0, worth * full - had);
+  if (how !== 'right') return { xp: fresh, paid: round(had + fresh) };
   const away = seen ? (Date.parse(today) - Date.parse(seen.day)) / DAY_MS : 0;
   const back = (EXERCISE_PAY.breaks.find(({ days }) => away >= days)?.share ?? 0) * Math.min(had, full);
   return { xp: Math.max(fresh, back), paid: round(had + fresh) };
@@ -158,4 +158,4 @@ export function exercisePot(items: TrainerItems, worth: ExerciseWorth): Exercise
  * (`ProfileService.exercisePay`). `flatExercisePay` pays each right one as if it were the first.
  */
 export type ExercisePay = (key: string, answer: ExerciseAnswer) => number;
-export const flatExercisePay: ExercisePay = (_key, { how, full, share = 1, counts = 1 }) => (how === 'right' ? Math.round(EXERCISE_PAY.run[counts]! * full * share) : 0);
+export const flatExercisePay: ExercisePay = (_key, { how, full, share = 1, counts = 1, whole }) => (how === 'right' ? Math.round((whole ? 1 : EXERCISE_PAY.run[counts]!) * full * share) : 0);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { afterRun, DEFAULT_LEARN_SETTINGS, learnProgressSchema, relearn, START_PROGRESS, startOver, type LearnProgress } from '../learn/progress';
-import { learnPlan } from '../learn/plan';
+import { learnPlan, type LearnHands } from '../learn/plan';
 import { LEARN_REWARD, learnedPart } from './learnPay';
 import { payPoints } from './payRuler';
 
@@ -38,6 +38,23 @@ describe('learning a piece pays on the way (ft_0_10.AC16)', () => {
     expect(learnProgressSchema.parse(progress).paid).toEqual([0, 4]);
     expect(learn(startOver(progress, DEFAULT_LEARN_SETTINGS, DAY)).paid).toEqual([]);
     expect(learn(relearn(progress, 'gold', DEFAULT_LEARN_SETTINGS, DAY)).paid).toEqual([]);
+  });
+
+  it('ft_0_10.AC16 learned hands apart, a part pays when both hands play it, not for one hand alone', () => {
+    const notes = Array.from({ length: 8 }, (_, bar) => [{ tick: bar * 1920, dur: 1920, midi: 64, track: 'rh' }, { tick: bar * 1920, dur: 1920, midi: 48, track: 'lh' }]).flat();
+    const twoHands = chartWith(notes);
+    const paidIn = (hands: LearnHands) => {
+      const steps = learnPlan(twoHands, 1, hands), paid: [number, string | undefined][] = [];
+      // one hand alone begins again after its last step, so the runs are bounded
+      for (let progress = START_PROGRESS, run = 0; progress.step < steps.length && run < 100; run++) {
+        const step = steps[progress.step]!, out = learnedPart(twoHands, steps, progress, afterRun(steps, progress, 'perfect', DAY));
+        if (out.xp > 0) paid.push([step.firstBar, step.hand]);
+        progress = out.progress;
+      }
+      return paid;
+    };
+    for (const hands of ['together', 'bar', 'line', 'piece'] as const) expect(paidIn(hands)).toEqual([[0, undefined], [4, undefined]]);
+    expect(paidIn('RH')).toEqual([]);
   });
 
   it('ft_0_10.AC16 a piece learned before parts were paid pays nothing when learned again', () => {

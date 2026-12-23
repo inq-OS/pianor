@@ -374,12 +374,21 @@ export class ProfileService {
    */
   exercisePay(answerMs: () => number | null = () => null, saving?: (saved: Promise<boolean>) => void): ExercisePay {
     const { id } = this.active;
+    const dayNow = () => dayString(this.options.now?.() ?? new Date());
     let record: PracticeRecord | null = null;
-    void this.practiceRecordOf().then((read) => {
-      record = read;
-    });
+    let readOn = '';
+    const read = (day: string) => {
+      record = null;
+      readOn = day;
+      void this.practiceRecordOf(id).then((of) => {
+        record = of;
+      });
+    };
+    read(dayNow());
     return (key, answer) => {
-      const today = dayString(this.options.now?.() ?? new Date());
+      const today = dayNow();
+      // a visit past midnight: the day before is read with its answers
+      if (today !== readOn) read(today);
       if (this.sitting.id !== id || this.sitting.day.day !== today) this.sitting = { id, day: new ExerciseSitting(today) };
       const worth = this.sitting.day.answer(key, answer, answerMs(), record);
       const outcome = payExercise(this.active, key, answer, worth, today, this.options.config);

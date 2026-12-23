@@ -148,6 +148,14 @@ export function createDrillRound(range: TrainerRange, drill: DrillQueue, pay: Ex
 /** The shown note as it is answered now: one whose name was given away is worth nothing. */
 const answerTo = ({ named }: TrainerRound) => ({ how: named ? 'missed' : 'right', full: EXERCISE_PAY.full, share: named ? 0 : 1, quickMs: QUICK_MS.note }) as const;
 
+/**
+ * Tell the pay of the note that ended a lost round, which is never found: when the next round starts or the trainer is left, not
+ * with the wrong key, since the right key pressed with it still takes that press back (AC8).
+ */
+export function tellLost(round: TrainerRound): void {
+  if (round.over && round.named && !round.drill) round.pay(`note:${round.target}`, answerTo(round));
+}
+
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
@@ -181,7 +189,5 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   const lives = round.drill ? round.lives : round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
   const next = { ...round, lives, over: lives === 0, named: true, press };
-  // the note that ends the round is never found: its miss is told now
-  if (next.over) round.pay(`note:${round.target}`, answerTo(next));
   return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: next };
 }

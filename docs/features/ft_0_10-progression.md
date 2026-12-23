@@ -36,7 +36,7 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 - **ft_0_10.AC13** The player's card shows the player level as the sum of the student's levels on the concept ladders, the XP as the rank beside it, and a row of dots per ladder with the level reached, a row for each reading branch; a new player is level 0 and rank 1 (`src/core/concepts/playerLevel.test.ts`, `tests/e2e/skill-chart.spec.ts`).
 - **ft_0_10.AC14** What a play, a line, a scale or a triad is worth is measured by the pay ruler (`src/core/progression/payRuler.ts`): core_08's features under weights and limits of their own, so a new fit of the difficulty score moves no XP; a clean C major scale pays 9 to 10 and the hardest key at most three times that, a single black key read alone no more than 2.
 - **ft_0_10.AC15** The note-name, ear, chord, scale and touch trainers show at the top left what the items of the step in use have paid of all they hold, as two numbers over a gold bar that fills and never empties, with a tick once it is all paid; another step shows its own. A drill, which draws from many steps, shows none.
-- **ft_0_10.AC16** Each part of a piece (its chunk of bars) secured in Learn pays once, when its confirmation play counts: its share of ten clean plays of the piece at the pace the student learned it, never above the written tempo, through the buffer; the XP stands on the screen for a moment. Started over or learned again a part pays nothing more, and a piece learned before this rule pays none for its parts. Whole plays pay as before (AC9).
+- **ft_0_10.AC16** Each part of a piece (its chunk of bars) secured in Learn pays once, when its confirmation play counts: its share of ten clean plays of the piece at the pace the student learned it, never above the written tempo, through the buffer; of a two-hand piece the play of one hand alone pays none, as it earns no prize (ft_1_32 rule 13, AX-3 provisional); the XP stands on the screen for a moment. Started over or learned again a part pays nothing more, and a piece learned before this rule pays none for its parts. Whole plays pay as before (AC9).
 
 ## Where XP is going ([d356](../decisions/game.md#d356))
 
@@ -59,10 +59,10 @@ XP and levels from results, several players, versioned saves. Levels lock and tu
 
 One rule for every exercise that asks the same items again and again (AC11, AC15; `src/core/progression/exercisePay.ts`, `EXERCISE_PAY`, `QUICK_MS`). XP earned stays, and nothing locks.
 
-1. **Each item holds a fixed amount.** A note name and an ear question 10 XP; a chord ten times its size (1 for a triad on white keys, 2 with a black key, 3 for four notes); a change of two chords its step's bonus; a scale, a triad and a line in a touch what the pay ruler makes of it (AC14, times 3).
+1. **Each item holds a fixed amount.** A note name and an ear question 10 XP; a chord ten times its size (1 for a triad on white keys, 2 with a black key, 3 for four notes); a change of two chords its step's bonus, all of it the first time it is in time; a scale, a triad and a line in a touch what the pay ruler makes of it (AC14, times 3).
 2. **It is paid out by what the student shows**, each answer only what it adds to the best before: the item's own first, second and third right answer in a row reach a tenth, two and four tenths; each later day in a row whose first answer to it is right adds two tenths, so an item known three days on is paid in full.
 3. **Who knows it is soon done.** Three quick right answers with never a miss pay all of it at once, six in a row after a miss. Quick is under 2.5 s for a note, 3 s for a heard note or a chord, 4 s for an interval; a scale or a touch is quick when it is clean and even.
-4. **A mistake** pays nothing, takes nothing and refills nothing; it only starts the item's run again. What is found after wrong keys pays half a first right answer for one wrong key, a quarter for two, and never more in all than one right answer; a name that was shown pays nothing. A scale counts as three right answers, one fewer for each wrong key.
+4. **A mistake** pays nothing, takes nothing and refills nothing; it only starts the item's run again. What is found after wrong keys is worth half a first right answer for one wrong key, a quarter for two; a name that was shown pays nothing. A scale counts as three right answers, one fewer for each wrong key.
 5. **After a break** the first right answer pays a tenth of what the item has paid again after 14 days, three tenths after 60.
 6. What an item has paid is saved with it (the profile's `trainerItems`, `paid`; optional, no save version bump, d069.3); whether it is known is read from the practice record (ft_1_51), so there is one account of it. In a save from before the rule every item starts full, once.
 
@@ -87,7 +87,7 @@ Every way XP could be gathered with little reading or playing, and what guards i
 | Source | The cheap way | Guard today | Status |
 |---|---|---|---|
 | Note-name trainer | choose step 1 (five white keys) and repeat it | each note holds 10 XP once (AC11): five keys pay 50 XP in all | guarded |
-| Ear trainer | choose row 1 (three keys) and repeat it; press wrong keys until it is found | each question holds 10 XP once; found after wrong keys it never pays more than one right answer (AC11) | guarded |
+| Ear trainer | choose row 1 (three keys) and repeat it; press wrong keys until it is found | each question holds 10 XP once; found after wrong keys it is worth less than one right answer (AC11) | guarded |
 | Lessons, Kiur's questions, the test | play a lesson with many notes; repeat it | an item pays once by its line's difficulty, not its notes, and less each time the same day (AC10) | guarded |
 | Tugs | tug a tiny piece of two bars of C | Kiur's practice tug pays no XP; a character's tug is on its own piece, after it is learned and practised, and pays less when played again the same day (AC11) | guarded |
 | An exchange with a character | lose or win the same exchange again the same day: it asks the same questions | a question answered in two exchanges that day pays half from then on, each time half the time before (ft_1_21.AC28) | guarded |

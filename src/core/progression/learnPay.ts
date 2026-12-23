@@ -20,10 +20,10 @@ const notesOf = (chart: Chart): number => {
   return chart.notes.filter((note) => played.has(note.track)).length;
 };
 
-/** The part a run secured: its confirmation play counted. Null for any other run, and for a part paid before, by one hand or both. */
+/** The part a run secured: its confirmation play counted. Null for any other run, for a play of one hand of two (it earns no prize either, ft_1_32 rule 13; the part pays when both play it) and for a part paid before. */
 function securedPart(plan: readonly LearnStep[], before: LearnProgress, after: LearnProgress): LearnStep | null {
   const step = plan[before.step];
-  if (step?.kind !== 'confirm' || after.step === before.step) return null;
+  if (step?.kind !== 'confirm' || step.hand !== undefined || after.step === before.step) return null;
   return before.paid?.includes(step.firstBar) ? null : step;
 }
 

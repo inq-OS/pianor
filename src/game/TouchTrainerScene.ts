@@ -164,6 +164,8 @@ export class TouchTrainerScene extends PixelScene {
       // the round is over once the last key is up: every hold is known
       if (this.round.finished) {
         this.overAtMs = performance.now();
+        // a line with no note in the asked touch does not show it
+        if (this.round.right === 0) this.asked.miss();
         this.asked.right(performance.now());
         this.level = this.settle() ?? this.level;
       }

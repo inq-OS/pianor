@@ -320,8 +320,8 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     const { first, second } = round.pair()!;
     play(round, first, 1000);
     const done = play(round, second, 2900);
-    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 1900, inTime: true, bonus: 1 } });
-    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad + 1, transition: { ms: 1900, inTime: true, bonus: 1 } });
+    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 1900, inTime: true, bonus: 2 } });
+    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad + 2, transition: { ms: 1900, inTime: true, bonus: 2 } });
   });
 
   it('ft_1_29.AC11 a change that is too slow still counts and still pays its chords, but no bonus, and costs no life', () => {
@@ -333,13 +333,13 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad, lives: CHORD_LIVES });
   });
 
-  it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, one with a wrong key counting for less', () => {
+  it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, all of it the first time', () => {
     const asked: string[] = [];
-    const round = pairRound(5000, 3, (key, { how, full, counts = 1 }) => { asked.push(`${key} ${how} ${full}x${counts}`); return 0; });
+    const round = pairRound(5000, 3, (key, { how, full, whole }) => { asked.push(`${key} ${how} ${full}${whole ? ' whole' : ''}`); return 0; });
     const { first, second } = round.pair()!;
     play(round, first, 0);
     play(round, second, 100);
-    expect(asked).toEqual([`${itemOfChord(content, first)} right 10x1`, `${itemOfChord(content, second)} right 10x1`, `pair:${first.name}>${second.name} right 3x3`]);
+    expect(asked).toEqual([`${itemOfChord(content, first)} right 10`, `${itemOfChord(content, second)} right 10`, `pair:${first.name}>${second.name} right 3 whole`]);
   });
 
   it('ft_1_29.AC11 after a pair a new pair starts whose first chord is not the last one played; a wrong key costs a life but not the clock', () => {

@@ -152,9 +152,9 @@ describe('an exercise is paid for doing better than before, through the buffer (
 
   it('ft_0_10.AC11 the item is saved with what it has paid, fractions wait in the buffer, and the save stays valid', () => {
     let p = profile();
-    for (let i = 0; i < 4; i++) p = payExercise(p, 'ear:60', { ...RIGHT, how: 'missed' }, 0.025, DAY, config).profile;
+    for (const midi of [60, 62, 64, 65]) p = payExercise(p, `ear:${midi}`, { ...RIGHT, how: 'missed' }, 0.025, DAY, config).profile;
     expect(xpOf(p)).toBe(1);
-    expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 1 });
+    expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 0.25 });
     expect(profileSchema.parse(p)).toEqual(p);
   });
 });

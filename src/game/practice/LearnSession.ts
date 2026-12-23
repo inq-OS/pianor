@@ -267,7 +267,8 @@ export class LearnSession {
       this.progress = withSpots(this.progress, clearedSpots(this.progress.spots, 'notes', outcomes));
     }
     const kept = this.measured ? withTest(this.progress, this.measured, this.today, { kind: this.run.step.kind, firstBar: this.run.firstBar }) : this.progress;
-    const { xp, progress: after } = learnedPart(this.piece, this.plan, kept, afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString()), bpm);
+    // a play that counts though uneven gives the step no tempo (`bpm`), but the pace it was played at still prices its part
+    const { xp, progress: after } = learnedPart(this.piece, this.plan, kept, afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString()), this.measured?.bpm ?? bpm);
     this.earned = Math.round(xp);
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
     this.measured = null;

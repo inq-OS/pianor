@@ -1235,6 +1235,21 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect([1, 2, 3, 4, 5, 6].map(() => pay('note:62', right))).toEqual([3, 1, 2, 0, 0, 4]);
   });
 
+  it('ft_0_10.AC11 a visit past midnight reads the day before with its answers: a miss kept in it closes the short quick way, a right answer counts its day', async () => {
+    let now = new Date(1999, 0, 1, 23, 50);
+    const { service } = await setup(new MemoryStore(), () => now);
+    await service.createPlayer();
+    const pay = service.exercisePay(() => 1000);
+    await service.practiceRecordOf();
+    const right: ExerciseAnswer = { how: 'right', full: 10, quickMs: 2500 };
+    await service.keepAnswers([{ item: 'note:60', firstTry: true }, { item: 'note:62', firstTry: false }], false, now);
+    now = new Date(1999, 0, 2, 0, 5);
+    pay('note:64', right);
+    await service.practiceRecordOf();
+    expect(pay('note:60', right)).toBe(3);
+    expect([1, 2, 3].map(() => pay('note:62', right))).toEqual([3, 1, 2]);
+  });
+
   it('core_22.AC15 the ear trainer\'s answers raise the ear level beside the reading level', async () => {
     const { service, repository } = await setup();
     await service.createPlayer();

@@ -43,7 +43,7 @@ class Paid {
   missed(item: string, half = false): number {
     const note = this.of(item);
     Object.assign(note, { run: 0, missed: true });
-    return this.pay(note, half ? Math.min(1, note.had + 0.5) : 0);
+    return this.pay(note, half ? 0.5 : 0);
   }
 
   private of(item: string) {

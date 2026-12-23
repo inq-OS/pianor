@@ -101,10 +101,24 @@ describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', ()
     expect([months.play(RIGHT, 60), months.play(RIGHT, 60)]).toEqual([3, 0]);
   });
 
-  it('ft_0_10.AC11 an answer found after wrong tries pays its part, up to what one right answer pays', () => {
-    const s = new Student(), found: ExerciseAnswer = { ...RIGHT, how: 'missed', share: 0.25 };
-    expect(s.many(6, found, 0)).toEqual([0.25, 0.25, 0.25, 0.25, 0, 0]);
-    expect(s.many(2, RIGHT, 0)).toEqual([0, 1]);
+  it('ft_0_10.AC11 an answer found after wrong tries pays its part of a right answer, once', () => {
+    const s = new Student(), found = (share: number): ExerciseAnswer => ({ ...RIGHT, how: 'missed', share });
+    expect([...s.many(3, found(0.25), 0), s.play(found(0.5), 0)]).toEqual([0.25, 0, 0, 0.25]);
+    expect(s.many(2, RIGHT, 0)).toEqual([0.5, 1]);
+  });
+
+  it('ft_1_29.AC9 a round played worse never pays more: one with slips or left early adds nothing to a better one, and takes nothing from the next', () => {
+    const uneven: ExerciseAnswer = { how: 'right', full: 10, counts: 3, share: 0.25 };
+    const clean = new Student(), mixed = new Student();
+    const best = clean.play(uneven, 0);
+    expect([mixed.play({ ...uneven, how: 'left' }, 0), mixed.play({ ...uneven, how: 'missed', counts: 2 }, 0), mixed.play({ ...uneven, how: 'left' }, 0), mixed.play(uneven, 0)].reduce((a, b) => a + b)).toBeCloseTo(best);
+  });
+
+  it('ft_1_29.AC11 a change of two chords in time shows all there is to know: it pays all it holds, once; found after a wrong key half', () => {
+    const change: ExerciseAnswer = { how: 'right', full: 2, whole: true };
+    expect(new Student().many(3, change, 0)).toEqual([2, 0, 0]);
+    const s = new Student();
+    expect([s.play({ ...change, how: 'missed', share: 0.5 }, 0), s.play(change, 0)]).toEqual([1, 1]);
   });
 
   it('ft_1_29.AC9 a clean, even scale counts for three right answers, and three such rounds pay all; an uneven one pays its part, one with slips less, one left unfinished without a miss', () => {

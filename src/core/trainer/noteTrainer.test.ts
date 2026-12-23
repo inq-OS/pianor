@@ -1,7 +1,7 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, noteWorth, pickTarget, pressKey } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
 import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
@@ -117,12 +117,25 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     expect(told).toEqual([`note:${round.target} right 1 of 10`, `note:${right.round.target} missed 0 of 10`]);
   });
 
-  it('ft_0_17.AC13: the note that ends the round is told as missed too', () => {
+  it('ft_0_17.AC13: the note that ends the round is told as missed once the round is behind, not when the right key pressed with the wrong one takes it back', () => {
     const told: string[] = [];
     let round = createRound(RANGE, 'pay-2', (key, { how }) => { told.push(`${key} ${how}`); return 0; });
     for (let i = 0; i < 3; i++) round = pressKey(round, wrongOf(round.target)).round;
     expect(round.over).toBe(true);
+    expect(told).toEqual([]);
+    tellLost(round);
     expect(told).toEqual([`note:${round.target} missed`]);
+
+    told.length = 0;
+    let slipped = createRound(RANGE, 'pay-3', (key, { how }) => { told.push(`${key} ${how}`); return 0; });
+    for (let i = 0; i < 2; i++) slipped = pressKey(pressKey(slipped, wrongOf(slipped.target), i * 1000).round, slipped.target, i * 1000 + 500).round;
+    told.length = 0;
+    const last = pressKey(slipped, wrongOf(slipped.target), 5000).round;
+    expect(last.over).toBe(true);
+    const back = pressKey(last, last.target, 5010).round;
+    tellLost(back);
+    expect(back.over).toBe(false);
+    expect(told).toEqual([`note:${last.target} right`]);
   });
 
   it('ft_0_10.AC15 the notes of a step hold ten XP each', () => {
