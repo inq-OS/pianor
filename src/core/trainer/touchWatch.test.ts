@@ -39,6 +39,19 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     expect(t.map(kind)).toEqual(['portato', 'portato', 'portato', 'portato', 'portato']);
   });
 
+  it('ft_1_60.AC15 a note held right for a wrong key stays right; a wrong key under a longer note is not that note\'s next key', () => {
+    // C held 420 of 600 to a wrong F, D found at 1500; the half note is let go at 840, before a wrong key at 2100 for the E
+    const keys = [
+      on(72, 0), on(48, 0), off(72, 420), on(77, 600), off(77, 700), on(74, 1500), off(48, 840), off(74, 1920),
+      on(79, 2100), off(79, 2200), on(76, 2700), off(76, 3120), on(77, 3300), off(77, 3720),
+    ];
+    const t = play(chart, keys).touches('portato');
+    expect(t[0]).toMatchObject({ touch: 'portato', verdict: 'right' });
+    expect(t[1]).toMatchObject({ touch: 'portato', verdict: 'right' });
+    // 840 of the 2100 ms to the wrong key after the D, not of the 600 to the wrong key under it
+    expect(t[4]).toMatchObject({ touch: 'staccato', verdict: 'short' });
+  });
+
   it('ft_1_60.AC5 the pace of the pass is its usual time per beat, null until two steps are played', () => {
     const quick = [on(72, 0), on(48, 0), off(72, 100), on(74, 200), off(74, 300), off(48, 390), on(76, 400), off(76, 500), on(77, 600)];
     expect(play(chart, []).paceMs).toBeNull();
