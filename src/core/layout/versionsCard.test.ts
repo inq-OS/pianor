@@ -13,7 +13,8 @@ describe('the versions card', () => {
         expect(rectBottom(row)).toBeLessThanOrEqual(foot.left.y);
         expect(rectRight(row)).toBeLessThan(side.x);
       }
-      expect(rectRight(foot.left)).toBeLessThan(foot.previous.x);
+      expect(rectRight(foot.left)).toBeLessThan(foot.undo.x);
+      expect(rectRight(foot.undo)).toBeLessThan(foot.previous.x);
       expect(rectRight(foot.next)).toBeLessThan(foot.right.x);
       expect(rectRight(foot.right)).toBeLessThanOrEqual(rectRight(panel));
     }
@@ -23,6 +24,10 @@ describe('the versions card', () => {
     const first = versionsCardLayout(320, 157, 9, 0), last = versionsCardLayout(320, 157, 9, 9);
     expect(last.slice.count).toBeLessThan(first.slice.count);
     expect(last.foot).toEqual(first.foot);
+    // opened at the page that holds a row
+    const held = versionsCardLayout(320, 157, 9, { of: 5 }).slice;
+    expect(held.first).toBeLessThanOrEqual(5);
+    expect(held.first + held.count).toBeGreaterThan(5);
     const [a, b, c] = versionsCardLayout(480, 270, 3, 0, true).rows.map((r) => r.row.y);
     expect(c! - b!).toBeGreaterThan(b! - a!);
   });

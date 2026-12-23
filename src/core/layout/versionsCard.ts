@@ -10,20 +10,20 @@ export interface VersionsCardLayout {
   /** The rows of this page, each with the room for a small button at its right end. */
   rows: { row: Rect; side: Rect }[];
   slice: PageSlice;
-  /** The buttons at the foot: the card's own at the left, the page buttons and the page's number in the middle, the way out at the right. */
-  foot: { left: Rect; previous: Rect; page: { x: number; y: number }; next: Rect; right: Rect };
+  /** The buttons at the foot: the card's own at the left, the last change taken back beside it, the page buttons and the page's number in the middle, the way out at the right. */
+  foot: { left: Rect; undo: Rect; previous: Rect; page: { x: number; y: number }; next: Rect; right: Rect };
 }
 
 /**
- * The card that lists `total` pieces over a screen `width` by `height`, on page `page`: as many rows as fit, the card no
+ * The card that lists `total` pieces over a screen `width` by `height`, on page `page` (or the page that holds row `of`): as many rows as fit, the card no
  * higher than they need. With `apart` the last row of all stands away from the others (the piece about to leave the song).
  */
-export function versionsCardLayout(width: number, height: number, total: number, page: number, apart = false): VersionsCardLayout {
+export function versionsCardLayout(width: number, height: number, total: number, page: number | { of: number }, apart = false): VersionsCardLayout {
   const { margin, pad, row, gap } = CARD;
   const w = Math.min(width - 2 * margin, CARD.width);
   const rest = 2 * pad + CARD.heading + CARD.footGap + CARD.foot + (apart ? CARD.apart : 0);
   const fit = Math.max(1, Math.floor((height - 2 * margin - rest + gap) / (row + gap)));
-  const slice = pageOf(total, page, { singlePageMax: fit, perPage: fit });
+  const slice = pageOf(total, typeof page === 'number' ? page : page.of / fit, { singlePageMax: fit, perPage: fit });
   // every page as high as a full one, so the page buttons stay under the pointer
   const lines = slice.paged ? fit : slice.count;
   const h = rest + lines * (row + gap) - gap;
@@ -43,6 +43,6 @@ export function versionsCardLayout(width: number, height: number, total: number,
   const button = (left: number, wide: number): Rect => ({ x: left, y: footY, w: wide, h: CARD.foot });
   return {
     panel: { x, y, w, h }, heading: { x: x + pad, y: y + pad, w: inner }, rows, slice,
-    foot: { left: button(x + pad, 40), previous: button(middle - 42, 22), page: { x: middle, y: footY + 5 }, next: button(middle + 20, 22), right: button(x + pad + inner - 56, 56) },
+    foot: { left: button(x + pad, 34), undo: button(x + pad + 37, 22), previous: button(middle - 42, 22), page: { x: middle, y: footY + 5 }, next: button(middle + 20, 22), right: button(x + pad + inner - 56, 56) },
   };
 }

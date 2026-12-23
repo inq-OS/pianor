@@ -18,27 +18,37 @@ describe('versions joined and separated by hand', () => {
   });
 
   it('ft_1_80.AC9 a separated piece stands alone though its title is the same, and the rest stay one song', () => {
-    const apart = withSeparated(NO_VERSIONS_BY_HAND, 'river');
+    const apart = withSeparated(NO_VERSIONS_BY_HAND, 'river', ['river-full']);
     expect(versionGroups(pieces, apart).size).toBe(0);
     const three = withJoined(NO_VERSIONS_BY_HAND, ['river', 'river-full', 'stream']);
-    const left = versionGroups(pieces, withSeparated(three, 'river'));
+    const left = versionGroups(pieces, withSeparated(three, 'river', ['river-full', 'stream']));
     expect(left.has('river')).toBe(false);
     expect(left.get('stream')).toEqual(['stream', 'river-full']);
   });
 
   it('ft_1_80.AC9 the one that held the others together can leave without parting them', () => {
     const chain = withJoined(withJoined(NO_VERSIONS_BY_HAND, ['river', 'stream']), ['stream', 'hill']);
-    expect(versionGroups(pieces, withSeparated(chain, 'stream')).get('hill')).toEqual(['hill', 'river', 'river-full']);
+    expect(versionGroups(pieces, withSeparated(chain, 'stream', ['river', 'river-full', 'hill'])).get('hill')).toEqual(['hill', 'river', 'river-full']);
+  });
+
+  it('ft_1_80.AC9 a version that came by its title after the join stays with the song when the joined one leaves', () => {
+    const joined = withJoined(NO_VERSIONS_BY_HAND, ['river', 'stream']);
+    expect(versionGroups(pieces, withSeparated(joined, 'river', ['stream', 'river-full'])).get('stream')).toEqual(['stream', 'river-full']);
+  });
+
+  it('ft_1_80.AC9 separating one of two composers\' pieces makes no song of the other and one that names none', () => {
+    const minuets = [piece('m1', 'Minuet', 1, 'A. Bach'), piece('m2', 'Minuet', 2, 'B. Petzold'), piece('m3', 'Minuet', 3)];
+    expect(versionGroups(minuets, withSeparated(NO_VERSIONS_BY_HAND, 'm2', [])).size).toBe(0);
   });
 
   it('ft_1_80.AC9 a separated piece can be joined again, and a join can be taken back', () => {
-    const back = withJoined(withSeparated(NO_VERSIONS_BY_HAND, 'river'), ['river', 'river-full']);
+    const back = withJoined(withSeparated(NO_VERSIONS_BY_HAND, 'river', ['river-full']), ['river', 'river-full']);
     expect(versionGroups(pieces, back).get('river')).toEqual(['river', 'river-full']);
-    expect(versionGroups(pieces, withSeparated(withJoined(NO_VERSIONS_BY_HAND, ['hill', 'stream']), 'hill')).has('stream')).toBe(false);
+    expect(versionGroups(pieces, withSeparated(withJoined(NO_VERSIONS_BY_HAND, ['hill', 'stream']), 'hill', ['stream'])).has('stream')).toBe(false);
   });
 
   it('ft_1_80.AC10 the record is read back, and a missing, broken or unknown one changes nothing', () => {
-    const record = withSeparated(withJoined(NO_VERSIONS_BY_HAND, ['a', 'b', 'c']), 'c');
+    const record = withSeparated(withJoined(NO_VERSIONS_BY_HAND, ['a', 'b', 'c']), 'c', ['a', 'b']);
     expect(parseVersionsByHand(serializeVersionsByHand(record))).toEqual(record);
     for (const text of [null, '{', '[]', 'null', '{"schemaVersion":2,"joined":[],"apart":[]}', '{"schemaVersion":1,"joined":[[3]],"apart":[]}', '{"schemaVersion":1,"joined":[],"apart":"x"}']) {
       expect(parseVersionsByHand(text)).toEqual(NO_VERSIONS_BY_HAND);

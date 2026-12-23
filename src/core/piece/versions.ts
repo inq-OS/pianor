@@ -59,7 +59,8 @@ function songsByTitle(pieces: readonly VersionPiece[]): VersionPiece[][] {
  */
 export function versionGroups(pieces: readonly VersionPiece[], byHand: VersionLinks = { joined: [], apart: [] }): Map<string, readonly string[]> {
   const apart = new Set(byHand.apart);
-  let songs = [...songsByTitle(pieces.filter((p) => !apart.has(p.id))), ...pieces.filter((p) => apart.has(p.id)).map((p) => [p])];
+  // the composers of a title are counted with the pieces set apart, so one that leaves never makes a song of two others
+  let songs = songsByTitle(pieces).flatMap((song) => [song.filter((p) => !apart.has(p.id)), ...song.filter((p) => apart.has(p.id)).map((p) => [p])]);
   for (const set of byHand.joined) {
     const held = songs.filter((song) => song.some((p) => set.includes(p.id)));
     if (held.length > 1) songs = [...songs.filter((song) => !held.includes(song)), held.flat()];

@@ -27,13 +27,14 @@ export function withJoined(record: VersionsByHand, ids: readonly string[]): Vers
   return { ...record, joined: [...record.joined.filter((set) => !touched.includes(set)), [...new Set([...touched.flat(), ...ids])]] };
 }
 
-/** The record with the piece on its own; the versions it leaves stay one song. */
-export function withSeparated(record: VersionsByHand, id: string): VersionsByHand {
-  return {
+/** The record with the piece on its own; `stay`, the versions it leaves, are kept one song even where only it held them together. */
+export function withSeparated(record: VersionsByHand, id: string, stay: readonly string[]): VersionsByHand {
+  const left = {
     ...record,
     joined: record.joined.map((set) => set.filter((held) => held !== id)).filter((set) => set.length > 1),
     apart: [...record.apart.filter((held) => held !== id), id],
   };
+  return stay.length > 1 ? withJoined(left, stay) : left;
 }
 
 export function serializeVersionsByHand(record: VersionsByHand): string {

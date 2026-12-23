@@ -21,14 +21,14 @@ import { drawPieceInfo } from './menu/PieceInfoCard';
 import { drawVersionsCard, hasVersionsTab, versionsViewBack, type VersionsView } from './menu/VersionsCard';
 import { fullAccess } from './fullAccess';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { VERSION_SIGN, versionSign } from './ui/sharp/versionShapes';
+import { VERSION_SIGN, versionRow, versionRowWidth, versionSign } from './ui/sharp/versionShapes';
 import type { VersionsByHand } from '../core/piece/versionsByHand';
 import { OutcomeScene } from './results/OutcomeScene';
 import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { WORKSETS, type Workset } from '../core/progression/worksets';
-import { songVersions } from './songVersions';
+import { songVersions, versionFacts } from './songVersions';
 import { RIBBON_SLIDE, worksetAddIcon } from './menu/worksetIcons';
 import { sharePercent } from '../core/text/sharePercent';
 import { ICONS } from './ui/pixel/iconArt';
@@ -46,6 +46,10 @@ const STARS_Y = 76;
 const STARS_BOTTOM = STARS_Y + STAR_FULL.height * 2;
 /** Between the stars and the auto-player's hand under them. */
 const AUTO_GAP = 6;
+/** Between the stars and the signs of the version under them (ft_1_80 rule 8), clear of the tabs. */
+const VERSION_SIGNS_GAP = 8;
+/** A press this soon after a change of the versions was kept is the second of a double one. */
+const DOUBLE_PRESS_MS = 400;
 /** The ribbon's face reaches this far past its title on each side (art pixels). */
 const RIBBON_FACE = 9;
 /** Row steps down the numbers column: one line of text, and a line with a gap after it. */
@@ -114,6 +118,11 @@ export class ResultsScene extends OutcomeScene {
   protected versionButtons: PixelButton[] = [];
   protected versionsView: VersionsView = { show: 'list', page: 0 };
   private versionsFailed = false;
+  private turnVersionsPage: ((step: number) => void) | null = null;
+  /** What was joined and separated before the last change on this screen, for its undo; null when nothing was changed. */
+  private versionsBefore: VersionsByHand | null = null;
+  /** When the last change was kept: the second press of a double one must not press what the card shows next. */
+  private versionsKeptAt = -Infinity;
   /** The tabs as drawn, by tab (kept for the tests). */
   protected tabButtons = new Map<DetailsTab, PixelButton>();
   /** Opened at the info tab from a book card's stars, and not turned since: Close and Esc go back to the book (ft_1_12 rule 7). */
@@ -143,6 +152,7 @@ export class ResultsScene extends OutcomeScene {
     this.infoFromBook = data.tab === 'info';
     this.versionsView = { show: 'list', page: 0 };
     this.versionsFailed = false;
+    this.versionsBefore = null;
     this.addTo = null;
     const profiles = contextOf(this).profiles;
     const session = this.summary !== null || this.outcome !== null;
@@ -184,25 +194,44 @@ export class ResultsScene extends OutcomeScene {
     this.redraw();
   }
 
+  override create(): void {
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      if (dy !== 0 && !this.pointerOnInventory(p)) this.turnVersionsPage?.(dy > 0 ? 1 : -1);
+    });
+    super.create();
+  }
+
+  /** Page Up and Page Down turn the versions card's pages. */
+  protected override screenKey(e: KeyboardEvent): boolean {
+    if (!this.turnVersionsPage || (e.key !== 'PageUp' && e.key !== 'PageDown')) return false;
+    this.turnVersionsPage(e.key === 'PageDown' ? 1 : -1);
+    return true;
+  }
+
   private showVersions(view: VersionsView): void {
+    if (this.time.now - this.versionsKeptAt < DOUBLE_PRESS_MS) return;
     this.versionsView = view;
     this.versionsFailed = false;
     this.redraw();
   }
 
   /** The versions card (ft_1_80 rule 8): the song's versions, a press on one turns the screen to it; a superuser joins and separates them there. */
-  private versionsCard(width: number, height: number): PixelButton[] {
+  private versionsCard(width: number, height: number): void {
     const context = contextOf(this);
-    return drawVersionsCard({
+    const before = this.versionsBefore;
+    const { buttons, turnPage } = drawVersionsCard({
       scene: this, root: this.root, width, height, context, id: this.chartId, mayChange: fullAccess(this), failed: this.versionsFailed,
       view: (next) => this.showVersions(next),
       turn: (id) => { this.chartId = id; this.showTab('stats'); },
-      keep: (next) => void this.keepVersions(next),
+      keep: (next) => void this.keepVersions(next, context.versionsByHand.now()),
+      undo: before && (() => void this.keepVersions(before, null)),
       close: () => this.back(),
-    }, this.versionsView).map((button) => this.own(button));
+    }, this.versionsView);
+    this.versionButtons = buttons.map((button) => this.own(button));
+    this.turnVersionsPage = turnPage;
   }
 
-  private async keepVersions(next: VersionsByHand): Promise<void> {
+  private async keepVersions(next: VersionsByHand, before: VersionsByHand | null): Promise<void> {
     const saved = await contextOf(this).versionsByHand.keep(next).then(() => true).catch((error: unknown) => {
       console.warn('keeping the versions failed', error);
       return false;
@@ -210,6 +239,8 @@ export class ResultsScene extends OutcomeScene {
     if (!this.scene.isActive()) return;
     this.versionsView = { show: 'list', page: 0 };
     this.versionsFailed = !saved;
+    if (saved) this.versionsBefore = before;
+    this.versionsKeptAt = this.time.now;
     this.redraw();
   }
 
@@ -301,6 +332,7 @@ export class ResultsScene extends OutcomeScene {
     this.playsColumn(numbers, session, mascotX, session ? left : null);
     this.infoClose = null;
     this.versionButtons = [];
+    this.turnVersionsPage = null;
     this.addButton = null;
     if (session) {
       // at the left column's foot, beside the graph when it stands there (the strip holds again and the pieces)
@@ -308,12 +340,23 @@ export class ResultsScene extends OutcomeScene {
       return;
     }
     this.detailsTabs(left);
+    this.versionSigns(left);
     this.tabCard(width, height);
+  }
+
+  /** Which of the song's versions these details are of (their titles are often the same): its signs under the stars. */
+  private versionSigns(left: Rect): void {
+    const context = contextOf(this);
+    const ids = songVersions(context).get(this.chartId);
+    if (!ids) return;
+    const versions = ids.flatMap((id) => context.pieces.find(id) ?? []);
+    const facts = versionFacts(versions)[versions.findIndex((p) => p.chart.id === this.chartId)];
+    if (facts) this.root.add(new SharpImage(this, left.x + (left.w - versionRowWidth(facts)) / 2, STARS_BOTTOM + VERSION_SIGNS_GAP, versionRow(facts, true), new Map(), this.root.scaleX));
   }
 
   /** The card the open tab lays over the stats: the piece's info or the versions of its song. */
   private tabCard(width: number, height: number): void {
-    if (this.tab === 'versions' && this.tabButtons.has('versions')) this.versionButtons = this.versionsCard(width, height);
+    if (this.tab === 'versions' && this.tabButtons.has('versions')) this.versionsCard(width, height);
     const piece = contextOf(this).pieces.find(this.chartId);
     if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece));
   }
