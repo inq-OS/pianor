@@ -19,6 +19,8 @@ const HAND = {
   /** How long a stroke of the pump sounds before the hand lifts, and how much longer at most; never over this share of its written beat. */
   damped: { down: [240, 50], back: [150, 30], up: [70, 0] },
   beatShare: 0.8,
+  /** The last string is struck within this share of the stroke's written time: at a quick tempo the hand crosses faster. */
+  crossShare: 0.35,
   /** A stroke comes this much late at most: never early, for the first of a round has nothing before it. */
   late: 8,
   /** Loudness: one stroke against another, one string against the next, and each string after the first. */
@@ -29,8 +31,11 @@ const HAND = {
 function struck(chord: readonly RoundNote[], stroke: Stroke, beatMs: number, random: Random): RoundNote[] {
   const between = ([from, spread]: readonly [number, number]) => from + random.next() * spread;
   const damped = stroke === 'short' || stroke === 'ring' ? null : between(HAND.damped[stroke]);
-  const late = random.next() * HAND.late;
-  const cross = between(HAND.cross[stroke]);
+  const reach = random.next() * HAND.late;
+  const step = between(HAND.cross[stroke]);
+  const time = Math.min(beatMs, ...chord.map((n) => n.endMs - n.startMs)) * HAND.crossShare;
+  const fit = Math.min(1, time / (reach + (chord.length - 1) * step));
+  const [late, cross] = [reach * fit, step * fit];
   const loud = 1 + (random.next() - 0.5) * HAND.stroke;
   const strings = [...chord].sort((a, b) => (stroke === 'up' ? b.midi - a.midi : a.midi - b.midi));
   return strings.map((n, i) => {

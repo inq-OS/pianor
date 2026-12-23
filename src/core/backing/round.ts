@@ -66,10 +66,13 @@ function shiftTo(from: BackingKey, to: BackingKey): number {
 /** How far a song's tune moves to lie over `track`. */
 export const tuneShift = (tune: BackingTune, track: BackingKey): number => shiftTo(tune.key, track);
 
+/** Whether the chords go in the pump's strokes: beats of three have none and take the bass and its chords instead. */
+const pumps = (track: BackingTrack): boolean => track.feel === 'pompe' && !isCompound(track.meter);
+
 /** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */
 function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
   if (!note.articulations?.includes('staccato')) return 'ring';
-  if (track.feel !== 'pompe' || isCompound(track.meter)) return 'short';
+  if (!pumps(track)) return 'short';
   return note.articulations.includes('accent') ? 'back' : 'down';
 }
 
@@ -91,7 +94,7 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
   const written = playbackNotes(chart).map((n): RoundNote => {
     const note = chart.notes[n.noteIndexes[0]!]!;
     const part = note.track as BackingPart;
-    const light = part === 'chords' && track.feel === 'pompe' && note.tick % pulseTicks(track.meter) !== 0;
+    const light = part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0;
     const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
     if (part === 'chords') strokes.set(played, light ? 'up' : strokeOf(track, note));
     return played;

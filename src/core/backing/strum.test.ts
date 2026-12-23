@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import progressionsJson from '../../../content/backing/progressions.json';
+import { METERS, PIECE_BPM, pulsesPerBar } from '../chart/time';
 import { trackFrom } from './edit';
 import { roundOf, type RoundNote } from './round';
 import { strum, type Stroke } from './strum';
@@ -37,9 +38,16 @@ describe('the guitar\'s hand (ft_1_81 rule 5)', () => {
     expect(chordsOf(swing)).toEqual(chordsOf(swing));
   });
 
-  it('ft_1_81.AC5 keeps every note inside the round, in every way of playing, slow and fast', () => {
-    for (const feel of FEELS) for (const bpm of [40, 240]) {
-      const round = roundOf({ ...swing, feel, bpm });
+  it('ft_1_81.AC5 keeps every note inside the round, in every way of playing, in every meter, at every tempo, each string with time to sound', () => {
+    for (const meter of METERS) for (const feel of FEELS) for (const bpm of [PIECE_BPM.min, 90, 240, PIECE_BPM.max]) {
+      // a chord on every beat: the least time a stroke gets
+      const beats = pulsesPerBar(meter);
+      const bars = Array.from({ length: beats }, (_, i) => (i % 2 ? 'V7:1' : 'iiø7:1')).join(' ');
+      const round = roundOf({ ...swing, meter, feel, bpm, swing: false, sections: [{ name: 'A', bars }], form: ['A'] });
+      const strokes = round.notes.filter((n) => n.part === 'chords');
+      // the ways with a bass on the beat have no room left for a chord there
+      if (feel === 'held' || feel === 'broken') expect(strokes.length).toBeGreaterThan(0);
+      for (const n of strokes) expect(n.endMs - n.startMs).toBeGreaterThan(20);
       for (const n of round.notes) {
         expect(n.startMs).toBeGreaterThanOrEqual(0);
         expect(n.endMs).toBeGreaterThan(n.startMs);
@@ -47,6 +55,13 @@ describe('the guitar\'s hand (ft_1_81 rule 5)', () => {
         expect(Number.isInteger(n.velocity) && n.velocity >= 1 && n.velocity <= 127).toBe(true);
       }
     }
+  });
+
+  it('the pump in three-time beats is a bass and two short chords, not a row of light up-strokes', () => {
+    const track: BackingTrack = { ...swing, meter: { num: 6, den: 8 }, swing: false, bpm: 90, sections: [{ name: 'A', bars: 'I' }], form: ['A'] };
+    const first = chordsOf(track).slice(0, 3);
+    expect(first.map((n) => n.midi)).toEqual([...first].map((n) => n.midi).sort((a, b) => a - b));
+    expect(first.every((n) => n.velocity > 50)).toBe(true);
   });
 
   it('a piano\'s keys go down together', () => {
