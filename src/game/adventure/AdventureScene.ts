@@ -3,7 +3,7 @@ import { fullAccess } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
-import { actorFrame, actorStateOf, placeActor } from '../../core/scene/actorRuntime';
+import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
 import type { CharacterId, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
@@ -15,7 +15,7 @@ import { watchKeyBash } from '../practice/bashDoor';
 import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
-import { SCENE_SCREENS, watchVisit, type VisitData } from '../visit/islandVisit';
+import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
@@ -885,6 +885,11 @@ export class AdventureScene extends PixelScene {
     this.animators.push(show);
   }
 
+  /** The scene whose characters stand here: the place this one is a part of (the docks' for their hut), else its own. */
+  private get castScene(): string {
+    return castSceneHere(this.sceneData.id);
+  }
+
   /** A power user (ft_Y_20) and the dev switches see every character. */
   private get everyoneHere(): boolean {
     const { flags } = contextOf(this);
@@ -894,7 +899,7 @@ export class AdventureScene extends PixelScene {
   /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers here today (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const everyone = this.everyoneHere;
-    const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
+    const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
     if (everyone || here.length > 0) this.characters(origin, everyone ? null : new Set(here));
     this.wanderers(origin, at);
     this.helperFigure(origin, at);
@@ -903,7 +908,8 @@ export class AdventureScene extends PixelScene {
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
-   * Each stands on its own place in the scene (`characterPlace`).
+   * Each stands on its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
+   * is only looked at.
    */
   private characters(origin: { x: number; y: number }, only: ReadonlySet<string> | null): void {
     for (const own of CHARACTERS.values()) {
@@ -912,7 +918,7 @@ export class AdventureScene extends PixelScene {
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
       const actor = ACTORS.get(def.actor);
-      if (!mayStandIn(def, this.sceneData.id) || !actor || !CONVERSATIONS.has(def.conversation)) continue;
+      if (!mayStandIn(def, this.castScene) || !actor || !CONVERSATIONS.has(def.conversation)) continue;
       const at = placeActor(actor, place);
       const phase = this.look?.phase ?? 'day';
       const byState = new Map((['idle', 'talk'] as const).map((state) => {
@@ -935,7 +941,8 @@ export class AdventureScene extends PixelScene {
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
-      this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
+      // seen from afar in a place one can walk into: the press goes to the way in, and the talk is had there
+      if (!behindWay(place, this.ways())) this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
       this.characterSpots.set(def.id, { head });
     }
   }
@@ -1036,7 +1043,7 @@ export class AdventureScene extends PixelScene {
   private unwellNow(): { readonly id: CharacterId; readonly ailment: Ailment } | null {
     if (!this.world) return null;
     const stands = new Set(Object.keys(this.today?.picked ?? {}));
-    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.sceneData.id)));
+    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.castScene)));
     const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
@@ -1183,7 +1190,7 @@ export class AdventureScene extends PixelScene {
     const { today, curriculum } = this;
     if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
     const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
-    const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.sceneData.id).sort().join();
+    const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.castScene).sort().join();
     const changed = here(characters) !== here(today.characters);
     this.today = { ...today, characters };
     if (!changed) return;
@@ -1924,8 +1931,8 @@ interface AskedExchange {
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
-function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' | 'plaza' {
-  return id === 'knoll' || id === 'crossroads' || id === 'docks' || id === 'plaza';
+function isAdventureScene(id: string): id is KeriScreen {
+  return id in SCENE_SCREENS;
 }
 
 /** Where actor `id` stands in the view's back-to-front order; one off the stage sorts first (it is hidden). */

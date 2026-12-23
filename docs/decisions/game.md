@@ -734,4 +734,4 @@ Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/v
 
 A place says what it is (water, nature, village) and a character what it likes; the day's place is drawn from the two among the open scenes, so a new scene finds its characters by its own data. A character bound to one spot (the oak spirit and its tree) names it. Nobody lives on one scene for good, and a scene still opens only on the maintainer's word (d113).
 
-Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among the open scenes, most often in nature and least in the village, and by the water once the docks open"
+Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among the open scenes, most often by the water, then in nature, least in the village, and in the rest with the docks shut"

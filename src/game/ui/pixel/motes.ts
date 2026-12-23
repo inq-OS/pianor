@@ -1,5 +1,5 @@
-import { hash2, noise2 } from './paint/noise';
-import type { Air } from './windField';
+import { hash2, noise2 } from './paint/noise.ts';
+import type { Air } from './windField.ts';
 
 /**
  * Small lights that drift over a painted place and glow (modern-looking sparks and fireflies

@@ -40,6 +40,14 @@ function teacherHat(): SharpIcon {
   ]);
 }
 
+/** Homework: the helper's note, a sheet with its corner turned and a gold tick on it. */
+function homework(): SharpIcon {
+  return icon(9, 10, [
+    line([pt(5.6, 0.5), pt(0.5, 0.5), pt(0.5, 9.5), pt(8.5, 9.5), pt(8.5, 3.4), pt(5.6, 0.5), pt(5.6, 3.4), pt(8.5, 3.4)], 1, W, 'butt'),
+    line([pt(2.2, 6.1), pt(3.9, 7.8), pt(6.8, 4.9)], 1.2, C.gold),
+  ]);
+}
+
 /** A box with an arrow out of its corner: this leaves the game for a page in the browser. */
 function external(): SharpIcon {
   return icon(7, 7, [
@@ -119,6 +127,7 @@ function lock(): SharpIcon {
 export const ADMIN_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.head': person,
   'tool.teacherHat': teacherHat,
+  'tool.homework': homework,
   'tool.external': external,
   'tool.add': plus,
   'tool.rename': rename,
