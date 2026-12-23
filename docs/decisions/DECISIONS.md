@@ -243,4 +243,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d374](game.md#d374) | The reading ladder grows as branches: a short ladder per five-key hand position from a middle-C trunk, with a passage's reading demand and the student's reading level kept per branch | core_22 |
 | [d375](game.md#d375) | A character has a voice: the musical traits of a set of pieces (its own tunes and pieces that fit it), drawn by the phrase generator; its phrases now and then quote one of those pieces, and the character tells its traits and the history and artists of its pieces when asked | ft_1_70, ft_1_22, core_21 |
 | [d376](game.md#d376) | Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village | ft_1_25, ft_1_37, ft_1_22 |
+| [d377](game.md#d377) | Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing | ft_1_25, ft_1_24, ft_1_37 |
 <!-- /docs:index -->

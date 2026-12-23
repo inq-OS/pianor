@@ -1015,7 +1015,7 @@ export class ProfileDashboardScene extends PixelScene {
   private async castNow(player: string, curriculum: Curriculum, log: PracticeLog): Promise<CastToday | null> {
     if (!this.world) return null;
     const now = this.now();
-    const here = await castHere(this, { player, day: this.day, minute: now.getHours() * 60 + now.getMinutes(), world: this.world, curriculum, log }).catch(() => null);
+    const here = await castHere(this, { player, day: this.day, minute: now.getHours() * 60 + now.getMinutes(), world: this.world, curriculum, log, fresh: true }).catch(() => null);
     return here?.cast ?? null;
   }
 

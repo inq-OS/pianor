@@ -6,9 +6,10 @@
 import { z } from 'zod';
 import type { CharacterDef } from '../character/character';
 import type { SceneId } from '../contracts';
-import type { Random } from '../random';
+import { Random } from '../random';
 import type { SceneData, StandingPlace } from '../scene/scene';
 import { placeKindSchema, type PlaceKind } from '../world/placeKind';
+import type { Moment } from './habits';
 
 /** A scene as a place to be in (`content/world/keri.json`): the part of the island it belongs to (absent, one of its own) and what it is. */
 export interface Haunt { readonly id: SceneId; readonly area?: string | undefined; readonly kinds?: readonly PlaceKind[] | undefined }
@@ -30,12 +31,20 @@ export function mayStandIn(who: Roamer, scene: SceneId): boolean {
  * kind, then one of that part's scenes in the same way, so many scenes in one part do not make it likelier.
  */
 export function drawScene(random: Random, who: Roamer, open: readonly Haunt[]): SceneId | undefined {
-  const pull = (h: Haunt) => (h.kinds?.length ? Math.max(...h.kinds.map((k) => who.likes?.[k] ?? 1)) : 1);
+  const draws = (h: Haunt) => (h.kinds?.length ? Math.max(...h.kinds.map((k) => who.likes?.[k] ?? 1)) : 1);
+  // with nothing left that draws it, it still comes somewhere
+  const own = open.filter((h) => mayStandIn(who, h.id)), some = own.some((h) => draws(h) > 0);
+  const pull = (h: Haunt) => (some ? draws(h) : 1);
   const areas = new Map<string, Haunt[]>();
-  for (const h of open) if (mayStandIn(who, h.id)) areas.set(h.area ?? h.id, [...(areas.get(h.area ?? h.id) ?? []), h]);
+  for (const h of own) if (pull(h) > 0) areas.set(h.area ?? h.id, [...(areas.get(h.area ?? h.id) ?? []), h]);
   if (areas.size === 0) return undefined;
   const area = random.weighted([...areas.values()].map((hs) => [hs, Math.max(...hs.map(pull))] as const));
   return random.weighted(area.map((h) => [h.id, pull(h)] as const));
+}
+
+/** The scene `who` is in on day `n` after the moves of the day so far (ft_1_25.AC8): drawn anew at each move, so it may also stay. */
+export function sceneAt(stream: string, who: Roamer & { readonly id: string }, n: number, moment: Pick<Moment, 'move'>, open: readonly Haunt[]): SceneId | undefined {
+  return drawScene(moment.move > 0 ? Random.derive(stream, who.id, n, 'move', moment.move) : Random.derive(stream, who.id, n), who, open);
 }
 
 /** Where `def` stands in `scene`: its own place there, else the scene's last. */

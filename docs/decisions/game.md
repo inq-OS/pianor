@@ -735,3 +735,11 @@ Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/v
 A place says what it is (water, nature, village) and a character what it likes; the day's place is drawn from the two among the open scenes, so a new scene finds its characters by its own data. A character bound to one spot (the oak spirit and its tree) names it. Nobody lives on one scene for good, and a scene still opens only on the maintainer's word (d113).
 
 Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among the open scenes, most often in nature and least in the village, and by the water once the docks open"
+
+## d377
+
+**Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing.** Features: ft_1_25, ft_1_24, ft_1_37.
+
+Moves follow the practice and not the clock, and none happens while the student is out on the island. The hour and the weather pull a character by its habits, they never lock it to a place or away from the student.
+
+Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters to other scenes on many days, the same for the same day and move, and the oak spirit stays"

@@ -1,5 +1,5 @@
 // Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he is "???" until asked who he is, and tells
-// where his first tune comes from before teaching it; and ft_1_25.AC7: a student meets him in an open scene.
+// where his first tune comes from before teaching it; and ft_1_25.AC7, AC8: a student meets him in an open scene, and he moves on.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
@@ -77,6 +77,53 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
     await waitForScene(page, 'profile');
     const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza' }[found[0]!];
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
+  /** Practice of `count` half minutes, the last of them ending at `until`. */
+  const practise = (page: Page, until: string, count: number) => page.evaluate(async ([end, n]) => {
+    const bars = Array.from({ length: n + 1 }, (_, i) => ({ at: new Date(Date.parse(end) - (n - i) * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
+    if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
+  }, [until, count] as const);
+  /** From the map into a scene; where the fisherman is, as the scene has it. */
+  const whereIn = async (page: Page, name: string, key: string) => {
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', name));
+    await waitForScene(page, key);
+    const today = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { today: { picked: Record<string, string> } | null }).today?.picked.fisherman ?? null, key);
+    await expect.poll(today).not.toBeNull();
+    return today();
+  };
+
+  test('ft_1_25.AC8 ten more minutes of practice move him, but only once the student has been back in the room', async ({ page }) => {
+    // a day whose seventh move takes him from the knoll to the crossroads
+    const errors = await openGame(page, '?device=virtual&now=1998-06-10T15:00:00', 'en', 'profiles');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false } } } }))) throw new Error('the curriculum was not saved');
+    });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await practise(page, '1998-06-10T13:00:00', 121);
+    // into the menu and back, so the room reads the practice
+    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
+    await waitForScene(page, 'profile');
+    await letGameRun(page, 5, 100);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    expect(await whereIn(page, 'Grassy knoll', 'knoll')).toBe('knoll');
+    // practice while the student is out changes nothing until they have been home
+    await practise(page, '1998-06-10T14:00:00', 21);
+    await page.keyboard.press('Escape');
+    expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('knoll');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
+    await waitForScene(page, 'profile');
+    await letGameRun(page, 5, 100);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('crossroads');
     expectNoErrors(errors);
   });
 });

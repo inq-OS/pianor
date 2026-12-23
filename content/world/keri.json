@@ -474,7 +474,7 @@
     { "id": "memorial", "kind": "memorial", "x": -29.0, "y": 15.0 }
   ],
   "scenes": [
-    { "id": "knoll", "x": -50.0, "y": -2.0, "area": "knoll", "kinds": ["nature"], "note": "The grassy knoll with the bonfire place: between the warden's house and the lighthouse, south of the concrete path (marked on three reference photographs); placed by eye from those marks, within about 15 m." },
+    { "id": "knoll", "x": -50.0, "y": -2.0, "area": "knoll", "kinds": ["nature", "fire"], "note": "The grassy knoll with the bonfire place: between the warden's house and the lighthouse, south of the concrete path (marked on three reference photographs); placed by eye from those marks, within about 15 m." },
     { "id": "docks", "x": -101.0, "y": 100.0, "area": "docks", "kinds": ["water"], "closed": true, "note": "The jetty on the north shore behind the warden's house's east end (the reference aerial photograph, option C); the place is the jetty's middle, out over the water, placed by eye on the orthophoto's shore, within about 10 m." },
     { "id": "crossroads", "x": -85.0, "y": 38.5, "area": "crossroads", "kinds": ["nature"], "note": "The concrete path's Y fork west of the lighthouse: the left arm to the green hut with the chimney, the right arm on to the lighthouse (the reference photograph). The place is the fork of the traced tracks." },
     { "id": "plaza", "x": 12.0, "y": -22.5, "area": "village", "kinds": ["village"], "note": "The open ground between the houses at the lighthouse: its side building, the cinema, the red shed and the old boat shed. The place is the middle, where the bed lies; that it is cobbled and has a bed is ours." }
