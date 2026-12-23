@@ -8,12 +8,12 @@ K:F
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!f!c3 d cB | A2 F2 F2 | G2 C2 C2 | A2 F2 F2 |
-c3 d cB | A2 F2 F2 | G2 C2 C2 | F6 |
-!p!G2 C2 C2 | A2 F2 F2 | G2 C2 C2 | A2 F2 F2 |
-!f!c3 d cB | A2 F2 F2 | G2 C2 C2 | F6 |]
+!f!!4!c3 d cB | A2 !1!F2 F2 | !5!G2 C2 C2 | !3!A2 F2 F2 |
+!4!c3 d cB | A2 !1!F2 F2 | !5!G2 C2 C2 | !4!F6 |
+!p!!5!G2 C2 C2 | !3!A2 F2 F2 | !5!G2 C2 C2 | !3!A2 F2 F2 |
+!f!!4!c3 d cB | A2 !1!F2 F2 | !5!G2 C2 C2 | !4!F6 |]
 V:LH
-F,A, C2 A,2 | F,A, C2 A,2 | E,G, B,2 G,2 | F,A, C2 A,2 |
-F,A, C2 A,2 | F,A, C2 A,2 | E,G, B,2 G,2 | F,A, C2 A,2 |
-C,6 | F,6 | E,6 | F,6 |
-F,A, C2 A,2 | F,A, C2 A,2 | E,G, B,2 G,2 | F,6 |]
+!5!F,!3!A, !1!C2 A,2 | F,A, C2 A,2 | !5!E,!3!G, B,2 G,2 | !5!F,A, C2 A,2 |
+F,A, C2 A,2 | F,A, C2 A,2 | !5!E,!3!G, B,2 G,2 | !5!F,A, C2 A,2 |
+!5!C,6 | !2!F,6 | E,6 | F,6 |
+!5!F,A, C2 A,2 | F,A, C2 A,2 | !5!E,!3!G, B,2 G,2 | F,6 |]
