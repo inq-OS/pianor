@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOOK_ORDERS, orderBook, type BookEntry } from './bookOrder';
 
-const entry = (id: string, more: Partial<BookEntry> = {}): BookEntry => ({ id, title: id, level: 1, stars: 0, daysLeft: null, lastPlayedAt: null, ...more });
+const entry = (id: string, more: Partial<BookEntry> = {}): BookEntry => ({ id, title: id, level: 1, difficulty: null, stars: 0, daysLeft: null, lastPlayedAt: null, ...more });
 
 const ids = (entries: readonly BookEntry[]) => entries.map((e) => e.id);
 
@@ -25,8 +25,17 @@ describe('the order of the piece book', () => {
     expect(ids(orderBook(book, 'deadline'))).toEqual(['b', 'c', 'a', 'd']);
   });
 
-  it('ft_1_12.AC11 difficulty: the lowest level first, ties in book order', () => {
+  it('ft_1_12.AC11 difficulty: with no difficulty known the lowest level first, ties in book order', () => {
     expect(ids(orderBook(book, 'difficulty'))).toEqual(['a', 'b', 'd', 'c']);
+  });
+
+  it('ft_1_12.AC11 difficulty: the piece with the fewest difficulty points first whatever its level, one with none last', () => {
+    const studies = [entry('concert', { level: 7, difficulty: 66 }), entry('unknown'), entry('study', { level: 7, difficulty: 8 }), entry('tune', { level: 5, difficulty: 12 })];
+    expect(ids(orderBook(studies, 'difficulty'))).toEqual(['study', 'tune', 'concert', 'unknown']);
+  });
+
+  it('ft_1_12.AC11 title: the numbers of a book as they count', () => {
+    expect(ids(orderBook([entry('Op. 101 No. 10'), entry('Op. 101 No. 2')], 'title'))).toEqual(['Op. 101 No. 2', 'Op. 101 No. 10']);
   });
 
   it('ft_1_12.AC11 title: A to Z whatever the case', () => {
