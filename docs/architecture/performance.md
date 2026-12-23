@@ -56,9 +56,6 @@ manager screens (41 kB), zod, `ts-fsrs`, `uqr` and the crypto packages (together
 ## Dependencies
 
 - `npm audit`: 0 vulnerabilities.
-- `npm outdated`: patch releases only (`vite` 8.3.4, `vitest` and `@vitest/coverage-v8` 5.0.5, `zod` 4.6.7,
-  `@playwright/test` 1.64.1, `typescript-eslint` 8.71.2, `@types/node`). TypeScript 7 (the native compiler) is out; moving
-  to it is a stack decision, not a patch.
 - Unused dependencies: none (`npm run analyze:unused`, knip, passes).
 
 ## Hot paths, read and judged
@@ -83,4 +80,4 @@ session (a heap snapshot after an hour of play would show texture leaks if any).
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN (maintainer): may PDF import require the separate helper? If yes, pdf.js (1.7 MB, two dependencies) can leave the game: Audiveris already reads the PDF, and the helper would draw the page pictures.
-- NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures weigh far more than Phaser (6.6 MB of a 7.1 MB game file), so measure with them; they load per picture and hour (d143), and the game's own file is 0.63 MB.
+- NEEDS-HUMAN: the cold time to the menu on a modest laptop at 1920x1080. A trimmed Phaser build is reconsidered only if it is over about 3 seconds. The painted pictures load per picture and hour (d143), so measure with the first scene's.

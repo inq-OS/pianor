@@ -115,7 +115,7 @@ Check: `src/core/layout/beatLane.test.ts` "core_13.AC5 colours a key green in st
 
 `ts-fsrs` (MIT) keeps each card's stability and difficulty at a 90 percent recall target; a review of a topic pushes back the reviews of the topics it encompasses by weight, never brings them forward. Studies of spaced practice on the piano are mixed, so pieces are not put on a card clock.
 
-Check: untestable: core_15.AC1 and core_15.AC3 test the schedule and the credit when slice 1 is built.
+Check: `src/core/recall/fsrs.test.ts` "core_15.AC1 a first review follows ts-fsrs for each rating, from fixed dates"; `src/core/recall/credit.test.ts` "core_15.AC3 never brings a due day forward nor lowers a stability, whatever the time, weight or share"
 
 ## d334
 

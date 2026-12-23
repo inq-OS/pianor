@@ -27,6 +27,16 @@ import { actorDefSchema } from '../../src/core/scene/actor.ts';
 import { sceneDataSchema } from '../../src/core/scene/scene.ts';
 import { scriptSchema } from '../../src/core/scene/script.ts';
 import { OWN_PIECE_FORMAT } from '../../src/game/editor/OwnPieces.ts';
+import { OWN_SONG_FORMAT } from '../../src/game/OwnSongs.ts';
+import { ADMIN_RECORD_VERSION } from '../../src/core/admin/adminRecord.ts';
+import { ADMIN_SETTINGS_SCHEMA_VERSION } from '../../src/core/admin/adminSettings.ts';
+import { CAST_DEFAULTS_SCHEMA_VERSION } from '../../src/core/admin/castDefaults.ts';
+import { POWER_USERS_SCHEMA_VERSION } from '../../src/core/admin/powerUsers.ts';
+import { PROFILE_LOCKS_VERSION } from '../../src/core/admin/profileLocks.ts';
+import { ENTRY_PREFS_VERSION } from '../../src/core/editor/entryPrefs.ts';
+import { curriculumDocument, knowledgeDocument, practiceLogDocument, profileDocument, studioDocument, worldDocument } from '../../src/core/save/documents.ts';
+import { DELAY_RUNS_SCHEMA_VERSION } from '../../src/core/timing/delays.ts';
+import { LOG_SESSION_SCHEMA_VERSION } from '../../src/core/timing/logFile.ts';
 import type { Repo } from './repo.ts';
 
 export interface PersistedFormat {
@@ -55,10 +65,24 @@ export function literalVersion(schema: z.ZodType): number {
 
 const fromSchema = (holder: string, schema: z.ZodType) => ({ holder, version: literalVersion(schema) });
 
-/** Every format the game writes or reads. A new format gets a row here; a new version moves its number by itself. */
+/** One block of a player's save (core_11, d136), or of the install's: each has its own version and migrations. */
+const saveDocument = (doc: { name: string; schemaVersion: number }, where: string, holder: string): PersistedFormat => ({
+  format: `Save document \`${doc.name}\``, where, holder, version: doc.schemaVersion,
+  source: 'src/core/save/documents.ts', migration: 'src/core/save/documents.ts', migrationTest: 'tests/progression/saveDocuments.test.ts',
+});
+const PLAYER = 'browser storage, one a player';
+const DEVICE = 'browser storage, one a device';
+
+/** What the game writes on a device, then the content it loads. A new format gets a row here; a new version moves its number by itself. */
 export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
+  saveDocument(profileDocument(), PLAYER, 'profileDocument'),
+  saveDocument(practiceLogDocument, PLAYER, 'practiceLogDocument'),
+  saveDocument(worldDocument, PLAYER, 'worldDocument'),
+  saveDocument(curriculumDocument, PLAYER, 'curriculumDocument'),
+  saveDocument(knowledgeDocument, PLAYER, 'knowledgeDocument'),
+  saveDocument(studioDocument, DEVICE, 'studioDocument'),
   {
-    format: 'Save data (profiles)', where: 'browser storage', holder: 'PROFILE_SCHEMA_VERSION', version: PROFILE_SCHEMA_VERSION,
+    format: 'Whole profile record (before the documents; frozen, never bumped)', where: 'browser storage, old saves and exports', holder: 'PROFILE_SCHEMA_VERSION', version: PROFILE_SCHEMA_VERSION,
     source: 'src/core/progression/profile.ts', migration: 'src/core/progression/migrate.ts', migrationTest: 'src/core/progression/migrate.test.ts',
   },
   {
@@ -81,6 +105,18 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   {
     format: 'Own piece record (editor)', where: 'browser storage', holder: 'OWN_PIECE_FORMAT', version: OWN_PIECE_FORMAT,
     source: 'src/game/editor/OwnPieces.ts', migration: 'src/core/editor/migrate.ts', migrationTest: 'tests/editor/ownPieceFormat.test.ts',
+  },
+  { format: 'Own song record', where: 'browser storage', holder: 'OWN_SONG_FORMAT', version: OWN_SONG_FORMAT, source: 'src/game/OwnSongs.ts' },
+  { format: 'Admin settings', where: DEVICE, holder: 'ADMIN_SETTINGS_SCHEMA_VERSION', version: ADMIN_SETTINGS_SCHEMA_VERSION, source: 'src/core/admin/adminSettings.ts' },
+  { format: 'Admin and teacher passwords', where: DEVICE, holder: 'ADMIN_RECORD_VERSION', version: ADMIN_RECORD_VERSION, source: 'src/core/admin/adminRecord.ts' },
+  { format: 'Players\' passwords', where: DEVICE, holder: 'PROFILE_LOCKS_VERSION', version: PROFILE_LOCKS_VERSION, source: 'src/core/admin/profileLocks.ts' },
+  { format: 'Power users', where: DEVICE, holder: 'POWER_USERS_SCHEMA_VERSION', version: POWER_USERS_SCHEMA_VERSION, source: 'src/core/admin/powerUsers.ts' },
+  { format: 'Cast defaults', where: DEVICE, holder: 'CAST_DEFAULTS_SCHEMA_VERSION', version: CAST_DEFAULTS_SCHEMA_VERSION, source: 'src/core/admin/castDefaults.ts' },
+  { format: 'Piece maker preferences', where: DEVICE, holder: 'ENTRY_PREFS_VERSION', version: ENTRY_PREFS_VERSION, source: 'src/core/editor/entryPrefs.ts' },
+  { format: 'Timing lab runs', where: DEVICE, holder: 'DELAY_RUNS_SCHEMA_VERSION', version: DELAY_RUNS_SCHEMA_VERSION, source: 'src/core/timing/delays.ts' },
+  {
+    format: 'MIDI timing log', where: 'browser storage and `logs/playlogs/`', holder: 'LOG_SESSION_SCHEMA_VERSION', version: LOG_SESSION_SCHEMA_VERSION,
+    source: 'src/core/timing/logFile.ts', migration: 'src/core/timing/logFile.ts', migrationTest: 'src/core/timing/logFile.test.ts',
   },
   { format: 'Level table', where: '`content/curriculum/levels.json`', file: 'content/curriculum/levels.json', ...fromSchema('levelsFileSchema', levelsFileSchema), source: 'src/core/chart/schema.ts' },
   { format: 'Progression', where: '`content/curriculum/progression.json`', file: 'content/curriculum/progression.json', ...fromSchema('progressionConfigSchema', progressionConfigSchema), source: 'src/core/progression/config.ts' },

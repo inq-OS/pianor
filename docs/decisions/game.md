@@ -265,7 +265,7 @@ Check: untestable: naming and the content of the characters' answers, judged by 
 
 **The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line.** Features: ft_1_22.
 
-The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Levels 1 to 3: a line in the runo song (regilaul) manner written for Pianor (CC0), the first half of the round Frère Jacques, the opening of Greensleeves in E minor in even quarters, at base tempos 92, 104 and 112 a quarter. Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and the pieces stay drafts until the maintainer approves them in the piece preview (d025).
+The name is a folklore name as d247 asks (en "Oak spirit"; its ids stay `puuvaim`), shown once the student asks who it is. Today it teaches an own piece (`both-hands`) at level 1 and Greensleeves at level 2; the runo line (in the runo song, regilaul, manner) and Frère Jacques come back once written as approved pieces (ft_1_70). Every phrase piece has a string `piece.<id>.about` in English and Estonian telling about the piece and who made it (d169's background told), and a piece is taught only once approved (d262).
 
 Check: `src/core/character/content.test.ts` "plays only pieces with an open licence and a named source, and tells about each one it teaches"
 
@@ -379,7 +379,7 @@ Check: untestable: a direction for the vision; each slice of ft_1_38 brings its 
 
 The list is `docs/knowledge/theory/learning-catalog.md`, one row per topic with a fixed id and a status (trained, drawn, needs drawing, needs a feature, idea); a topic is added as a row and never deleted for not being built. Seeing the whole map shows what the game covers and keeps wanted topics from being forgotten.
 
-Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 tests it with slice 1.
+Check: `src/core/lessons/catalog.test.ts` "ft_1_39.AC1 holds every topic in eighteen areas, A to R, each id under its own area letter"
 
 ## d305
 
@@ -387,7 +387,7 @@ Check: untestable: the book that shows the list is not built yet; ft_1_39.AC1 te
 
 A lesson is ready once every lesson it needs has a medal, and the suggested next lesson is the ready one in the lowest stage; the book stays sorted by area as the map of everything. A tree gives a curriculum that mixes subjects in a sensible order while the student may still open any lesson.
 
-Check: untestable: the tree becomes data with slice 2 of ft_1_39, whose loop check and ready rule get their tests then.
+Check: `src/core/knowledge/topics.test.ts` "core_14.AC1 a loop of needs fails with the ids of the loop named"; `src/core/lessons/path.test.ts` "ft_1_39.AC2 core_16.AC2 suggests, never locks: every lesson of the book is on the road at every point"
 
 ## d307
 
@@ -483,7 +483,7 @@ Check: `src/core/learn/progress.test.ts` "ft_1_32.AC12 a new piece is learned wi
 
 Every node opens at any time; one done before its needs keeps its medal and XP but counts for the plan, its milestone and its prize only once its needs are done (a soft gate, AX-1). A test on a link passes at a first-try share of 90 percent and may be retaken. Two new save documents, `knowledge` per player and `studio` per install, and optional fields on the curriculum document; a wrong key's judge event may gain its onset as an optional field. The plan is [program-curriculum.md](../architect/program-curriculum.md). The first shipped plan follows the order of topics and skills of a public music-school piano curriculum, in our own words, with our own or public-domain pieces in every node; it is the frame of reference of the whole programme (every part is built so that this course runs on it end to end, and a part it does not need is questioned), a first year, then years two and three as the same plan extended with no engine change; no text, chart or repertoire list is copied, and the source and its licence are in [base-curriculum.md](../architect/base-curriculum.md).
 
-Check: untestable: a programme; core_16.AC2 and core_16.AC3 test the open nodes and the soft gate when slice 1 is built, and core_16 slice 4 tests that the shipped plan passes the plan checks.
+Check: `src/core/plans/road.test.ts` "core_16.AC2 every node of a plan has one of the six states, at every point of the road"; `src/core/plans/road.test.ts` "core_16.AC3 a node done before its needs keeps its medal, shows ahead, and counts once its needs are done"
 
 ## d326
 
@@ -499,7 +499,7 @@ Check: untestable: lesson wording and order are content; ft_1_39's lesson linter
 
 Always in sight where the student starts, so the next step is seen without looking for it, and one thing to learn in one place; the lesson book stays the map of every topic. The island and the sea chart may draw the same road later.
 
-Check: untestable: the map does not hold the road yet (ft_1_45.AC4 tests it when built)
+Check: `tests/e2e/road.spec.ts` "ft_1_45.AC2 the suggested node is one press from the room: the tucked map"; `tests/e2e/road.spec.ts` "map pulls the whole road out, every node drawn with its kind and state"
 
 ## d335
 
@@ -515,7 +515,7 @@ Check: untestable: a statement of purpose, held by the feature files and the rev
 
 A teaching run is one a teacher's tool starts or governs (a learning run, a character's teach or tug, the autotrainer's walk, a plan node); a standalone piece is never limited, at any level. The teacher's policy is per player: offer it or not, per character, up to a player level, per piece (both ways), and a sanctuary that offers it after N wrong presses in a bar or a piece. The teacher only offers; the light is the student's own switch, except that marking a player young switches it on once (d366), and the student can still switch it off. The levels' rule (nothing is locked) stands: a limit is the teacher's setting, never a default.
 
-Check: untestable: no policy yet; ft_Y_06.AC7 to AC9 test it when slice 1 is built.
+Check: `src/core/lighting/keyLightPolicy.test.ts` "a standalone run is free at any level and for any piece, whatever the teacher set"; `src/core/lighting/keyLightPolicy.test.ts` "a teaching run offers nothing with no policy, or with allow off"
 
 ## d342
 
@@ -675,7 +675,7 @@ Check: `src/core/young/youngPlayer.test.ts` "ft_1_61.AC1 wrong presses never lig
 
 Each note's onset is judged by its gap against its written length at the following clock's beat, in percent of a beat (gold 10%, silver 15%, bronze 20%, tunable), so the keyboard's fixed delay cancels. A bar played evenly earns a quarter rest, a chunk its rest, the whole piece its own time signature (C only for a piece written in C). Speed is not this layer's: reaching the written tempo is the Autotrainer's (ft_1_35). After a few uneven runs the click comes on for one run, which counts at bronze at most.
 
-Check: untestable: until ft_1_64 slice 1; then a test in a new src/core/learn/pulse.test.ts, "ft_1_64.AC1 a constant delay on every key changes no deviation"
+Check: `src/core/learn/pulse.test.ts` "ft_1_64.AC1 a constant delay on every key changes no deviation"
 
 
 ## d370
@@ -702,7 +702,7 @@ Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's 
 
 The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts.
 
-Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrain/medal.test.ts, "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
+Check: `src/core/autotrain/medal.test.ts` "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
 
 ## d373
 
@@ -710,7 +710,7 @@ Check: untestable: until ft_1_35 slice 1; then a test in a new src/core/autotrai
 
 A stage puts a new measured demand on every piece; anything else is a side quest, never the lit next gate and never needed to win (first sight and touch first; touch asks only marked notes, or every note the touch chosen for that piece). Sight reading is the First sight quest on fresh passages, never a cover in Performance. A run's medal is the tightest accuracy line its slips are within (`src/core/learn/accuracy.ts`, for every Learn gate: a 25-step piece allows 0, 1, 3 slips for gold, silver, bronze, a 200-step piece 2, 3, 5); the stage needs silver runs on two days and gold runs on three for silver and gold. Grinding is offered, never started for the student.
 
-Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/performance.test.ts, "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
+Check: `src/core/learn/performance.test.ts` "ft_1_67.AC2 a run counts only when it ended, with no breakdown, at the chosen medal or better"
 
 ## d374
 
@@ -718,7 +718,7 @@ Check: untestable: until ft_1_67 slice 1; then tests in a new src/core/learn/per
 
 A branch adds the white keys of one position (middle C, C5, G, F, the bass C and the others the pieces need), then its black keys and ledger notes, so one high note raises only its own branch and a position learned out of order counts. The player's card shows a row per branch (d361). Why: beginners read and play by position, and the old books open in a position far from middle C.
 
-Check: untestable: until core_22's branch slice; then a test in src/core/concepts/ladder.test.ts, "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
+Check: `src/core/concepts/ladder.test.ts` "core_22.AC19 a piece in the C5 position needs the C5 branch, not the whole line"
 
 ## d375
 

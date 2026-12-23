@@ -24,6 +24,7 @@ false there.
 | `debug=1` | Keeps the built-in debug log (ft_Y_15): the last 500 screens, keys, presses, notes played, piece-maker edits and errors, copied to the tab's session storage so a reload keeps them; a small down-arrow button in the bottom-left corner saves them as `pianor-debug-<time>.txt`. Works in `npm run start:local`. Off, nothing listens and a log call is one test | no | `src/config.ts` |
 | `intro=1`, `intro=0` | The first-run intro (ft_1_31): `1` plays it on the next visit to the room whatever the player has played (to show it again), `0` never (the end-to-end tests set it, as every test page starts with a new player). Without it a new player gets it once | no | `src/config.ts` |
 | `newcard=0` | A new piece in the piece maker opens without the new piece card (ft_1_02f.AC8), whatever the device's setting; the end-to-end tests set it | yes | `src/config.ts` |
+| `fill=0` | The piece book opens at All instead of filling itself from the worksets once a piece was played (ft_1_65 rule 3); the end-to-end tests of other tools set it | yes | `src/config.ts` |
 | `autoplay=1` | The game plays itself from the menu to the results with a virtual player and an in-memory profile (ft_Y_09); `npm run demo` opens it | yes | `src/config.ts` |
 | `scenario=<id>` | With `autoplay=1`: which scenario from `content/dev/scenarios.json` (`clean-wait` by default) | yes | `src/config.ts` |
 | `piece=<id>`, `speed=<n>`, `seed=<n>` | With `autoplay=1`: override the scenario's piece, speed (Wait mode) and random seed | yes | `src/config.ts` |
@@ -54,6 +55,14 @@ With `demo=staff`, `src/game/StaffDemoScene.ts` also reads `piece=<n>` (the nth 
 | Switch | What it does | Read in |
 |---|---|---|
 | `device=virtual` | Runs the page against the simulated EZ-220 | `src/timing/main.ts` |
+
+## The other pages
+
+| Page | Switch | What it does | Read in |
+|---|---|---|---|
+| `system.html` | `device=virtual` | Tries the settings against the simulated EZ-220 | `src/sysconfig/main.ts` |
+| `studio.html`, `manager.html`, the phone page (`home/`) | `lang=en` | English instead of Estonian; the game passes it on when it opens the page | `src/studio/main.ts`, `src/manager/main.ts`, `src/home/main.ts` |
+| the phone page (`home/`) | `desk=1` | The power user's desk: the page opened in the game's own window on the laptop (ft_Y_17.AC27); ignored on any other machine | `src/home/main.ts` |
 
 ## Adding a switch
 
