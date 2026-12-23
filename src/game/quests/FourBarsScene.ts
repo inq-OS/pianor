@@ -19,7 +19,7 @@ import { PlaySession, type WrongKey } from '../practice/PlaySession';
 import { startScene } from '../scenes';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
-import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from '../ui/pixel/PixelScene';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { SharpImage } from '../ui/sharp/SharpImage';
 import { slipRow } from '../ui/sharp/slipShapes';
@@ -103,7 +103,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** The notes are lit as they sound. */
   protected lit = false;
   /** This round's count shows from its end on: the row it made, and what it paid. */
-  private ended: { row: number; xp: number; won: boolean } | null = null;
+  private ended: { row: number; xp: number; won: boolean; rose: readonly MarkPart[] } | null = null;
   /** The bars being played: their right keys this time through (one a moment), and the wrong ones, now and in all. */
   protected line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
   /** The bars are played again for a wrong key: a loop stands over them. */
@@ -339,13 +339,14 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const row = rowShown(progress, counted);
     const won = this.keep(this.afterRound(progress, counted, asked));
     const played: PlayedLine = { notes: line.notes, ms: line.ms, misses: line.misses };
+    const { progress: before } = contextOf(this).profiles;
     const xp = this.linePay()(`${this.quest.pay}:${this.piece.id}:${round.bars.from + this.playBars.from}`, played);
     this.logRound({ counted, xp });
     this.phase = 'over';
     this.again = false;
     this.overAtMs = performance.now();
     this.session?.stop();
-    this.ended = { row, xp, won };
+    this.ended = { row, xp, won, rose: this.risen(before) ?? [] };
     this.redraw();
   }
 
@@ -411,7 +412,10 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     // a bar is worth less than a point: what it paid shows when a whole one moved on
-    if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+    if (this.ended && this.ended.xp > 0) {
+      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+      this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
+    }
   }
 
   /** What kind of thing the round asks, left of the count that begins at `x`; nothing where the quest has one kind only. */

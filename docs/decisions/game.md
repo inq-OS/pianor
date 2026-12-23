@@ -607,9 +607,9 @@ Check: untestable: nothing of it is built yet; the ladder's core feature brings 
 
 ## d356
 
-**XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes; the player level is the sum of the concept levels.** Features: ft_0_10, ft_1_09, ft_1_10, ft_1_13.
+**XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes.** Features: ft_0_10, ft_1_09, ft_1_10, ft_1_13.
 
-The player level is the sum of the student's concept levels (d355), and XP keeps its own rank on the shield (ft_1_09). Trainers pay through a buffer that keeps fractions, so small rewards add up and whole XP moves on; an ear question found after wrong keys is worth 1 XP halved for each. Every play of written music pays by the difficulty of the bars played, at the tempo actually played, times the steadiness of the beat, and pieces pay the student again; a piece above the student's level in a concept pays a bonus, and an exercise's item is used up once it is known (d343). The slices, the aim numbers and the farming map are in [ft_0_10](../features/ft_0_10-progression.md).
+XP is the rank on the shield (ft_1_09), and goes into the skill it trained (d361). Trainers pay through a buffer that keeps fractions, so small rewards add up and whole XP moves on; an ear question found after wrong keys is worth 1 XP halved for each. Every play of written music pays by the difficulty of the bars played, at the tempo actually played, times the steadiness of the beat, and pieces pay the student again; a piece above the student's level in a concept pays a bonus, and an exercise's item is used up once it is known (d343). The slices, the aim numbers and the farming map are in [ft_0_10](../features/ft_0_10-progression.md).
 
 Check: `src/core/progression/trainerXp.test.ts` "ft_0_10.AC8 four quarters make one whole XP, and nothing is lost on the way"; `src/core/trainer/earTrainer.test.ts` "ft_1_10.AC14 four questions each found on the third try earn 1 XP between them"
 
@@ -639,11 +639,11 @@ Check: `src/core/concepts/studentLevel.test.ts` "core_22.AC14 forty answers on t
 
 ## d361
 
-**The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield.** Features: ft_0_10, core_22.
+**All XP goes into one of six skills, each with a level of its own, and the rank is their sum; the concept ladders show inside their skill.** Features: ft_0_10, ft_1_79, core_22.
 
-The card shows the level (the sum), then each ladder's symbol, a dot per level (gold reached, ringed the next one) and the level reached; XP, its bar and every XP milestone are called the rank. The sharp application look comes first; a painted tree on the player's card (the page the shield opens, not the room), a branch per concept and a leaf per level, is planned for the painter. Nothing locks: the rows show what was learned and what comes next.
+The skills are reading, rhythm, technique, ear, theory and pieces, so the student sees more than one thing to raise. The player's card shows the rank and a row per skill with its level and bar; a pressed skill shows its ladders, a dot per level (gold reached, ringed the next one), and there is no other player level. A skill's level rises by XP and a ladder's by what was played on it (d360). Nothing locks, and a level reached is an event a later choice may listen to. The sharp application look comes first.
 
-Check: `src/core/concepts/playerLevel.test.ts` "ft_0_10.AC13 the player level is the sum of the levels on every ladder"
+Check: `src/core/progression/skillLevels.test.ts` "ft_1_79.AC1 all XP goes into the skills, whatever paid it"
 
 ## d362
 

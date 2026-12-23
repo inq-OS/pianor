@@ -222,12 +222,12 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d353](game.md#d353) | The world grows through who arrives and what they ask, never through new painted places | ft_1_18, ft_1_21, ft_1_22 |
 | [d354](game.md#d354) | The game is four pillars of play on one shared ground: the sandbox, the teacher, concept characters and the adventure, and none needs another to be playable | ft_1_07, ft_1_18, ft_1_21, ft_1_26 |
 | [d355](game.md#d355) | Each musical concept has its own ladder of ten to fifty or more small levels, each adding one new thing, shared by the trainers, the concept characters, the teacher's plans and the close-ups | ft_0_17, ft_1_10, ft_1_21, core_14, core_16 |
-| [d356](game.md#d356) | XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes; the player level is the sum of the concept levels | ft_0_10, ft_1_09, ft_1_10, ft_1_13 |
+| [d356](game.md#d356) | XP is the student's own rank, paid for what was hard and for what was learned, never for how many notes | ft_0_10, ft_1_09, ft_1_10, ft_1_13 |
 | [d357](workflow.md#d357) | Every report on finished work says progress against the feature's full roadmap, in two to four short bullets |  |
 | [d358](game.md#d358) | Phrases, drills and made pieces are instances of one repository of templates, constrained by concepts and read back from written music by reflection | core_08, core_18, ft_0_12 |
 | [d359](game.md#d359) | The difficulty scale is pinned by anchor pieces: at every major step a few well-known pieces with an outside grade must land where that grade puts them, and what lands far from its label is examined as an outlier | core_08 |
 | [d360](game.md#d360) | The student's level on a concept ladder rises by what was played and is never lowered; a piece above that level pays a bonus | core_22, ft_0_10 |
-| [d361](game.md#d361) | The player level is the sum of the student's concept levels, shown on the player's card as one row of dots per concept ladder; XP keeps its own rank on the shield | ft_0_10, core_22 |
+| [d361](game.md#d361) | All XP goes into one of six skills, each with a level of its own, and the rank is their sum; the concept ladders show inside their skill | ft_0_10, ft_1_79, core_22 |
 | [d362](game.md#d362) | The phrase book holds two kinds of pair, a question with its answer and a phrase with how it goes on; the exchange opens from three askable pairs; a piece played well in practice counts beside one learned | core_18, ft_1_21, ft_1_22 |
 | [d363](workflow.md#d363) | An agent that leans on a skill for its work proposes the skill's improvements through the coordinator |  |
 | [d364](workflow.md#d364) | A new area, or work likely to cost more than about a million tokens or a day, waits for a written search of what already exists |  |

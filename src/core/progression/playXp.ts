@@ -5,6 +5,7 @@ import { PPQ } from '../chart/time';
 import { DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import { median } from '../median';
 import { payPoints } from './payRuler';
+import type { Skill } from './skillLevels';
 import { MIN_BEAT_TIMES } from '../trainer/evenness';
 import { steadinessOf, steadinessShare, type Steadiness } from './trainerReward';
 
@@ -174,8 +175,9 @@ export function lineXp(line: PlayedLine): number {
 }
 
 /**
- * How a lesson, Kiur's questions or the test pays a line finished: its item key and the line in, the whole XP moved on out.
+ * How a lesson, Kiur's questions or the test pays a line finished: its item key and the line in, with the skill it trains
+ * (ft_1_79) where the key does not tell; the whole XP moved on out.
  * The game's pay prices it by how new or due the item is and records it (`ProfileService.linePay`); `flatPay` is new each time.
  */
-export type LinePay = (key: string, line: PlayedLine) => number;
+export type LinePay = (key: string, line: PlayedLine, skill?: Skill) => number;
 export const flatPay: LinePay = (_key, line) => lineXp(line);

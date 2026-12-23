@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import type { PracticeRecord } from '../trainer/noteBook';
-import { bothStavesAt, demandOf, furthestReading, judgeConcept, ladderRows, playerLevel, readingBranches, riseLevel } from './index';
+import { bothStavesAt, demandOf, furthestReading, judgeConcept, ladderRows, readingBranches, riseLevel } from './index';
 import { SHIPPED_LADDERS, shippedLadders } from '../../../tests/helpers/ladders';
 
 const branches = readingBranches(SHIPPED_LADDERS);
@@ -57,7 +57,6 @@ describe('the reading ladder as branches (core_22.AC19)', () => {
   it('core_22.AC19 each branch is a row of its own, and the furthest one a passage asks for has its place on the line', () => {
     const rows = ladderRows(branches, { 'reading-c4': 4, 'reading-c5': 2 });
     expect(rows.map((r) => r.reached)).toEqual([4, 0, 0, 2, 0, 0, 0, 0]);
-    expect(playerLevel(rows)).toBe(6);
     expect(furthestReading(branches, { 'reading-c4': 4, 'reading-g4': 1 })).toMatchObject({ level: 1, place: branch('reading-c4').levels.length + branch('reading-c3').levels.length + 1 });
     expect(furthestReading(branches, {})).toBeNull();
   });

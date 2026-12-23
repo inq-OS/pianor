@@ -135,10 +135,10 @@ test.describe('the strip and the corners (ft_1_20, d282)', () => {
     });
     expect(shield).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', shield);
-    await expect.poll(async () => (await texts()).includes('Pieces played')).toBe(true);
-    expect(await texts()).toEqual(expect.arrayContaining(['Level 0', 'Rank 1', '0 XP', '0 / 100 to rank 2']));
+    await expect.poll(async () => (await texts()).includes('Reading')).toBe(true);
+    expect(await texts()).toEqual(expect.arrayContaining(['Rank 1', '0 XP', '0 / 100 to rank 2']));
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await texts()).includes('Pieces played')).toBe(false);
+    await expect.poll(async () => (await texts()).includes('Reading')).toBe(false);
     expect(await activeScene(page)).toBe('profile');
     expectNoErrors(errors);
   });

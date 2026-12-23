@@ -2,19 +2,18 @@ import chordsJson from '../../content/trainer/chords.json';
 import { CHORD_LIVES, ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { dayString } from '../io/teacher/teacherDesk';
-import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
+import { roundResultLine } from '../core/trainer/trainerResult';
 import { displayText } from '../core/text/language';
 import { noteLabel, type NoteNaming } from '../core/text/noteName';
 import { notInMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
-import { rankBadge } from './ui/pixel/rankArt';
 import { contextOf } from './context';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C, PALETTE } from './ui/pixel/palette';
 import { motionAllowed } from './motion';
 import { heartRow, heartRowWidth } from './ui/pixel/hearts';
-import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type ToolbarItem } from './ui/pixel/PixelScene';
 import type { SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { openOverlay, startScene } from './scenes';
@@ -82,7 +81,7 @@ export class ChordTrainerScene extends PixelScene {
   private barStartedAt: number | null = null;
   private overAtMs: number | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
-  private level: number | null = null;
+  private level: readonly MarkPart[] | null = null;
   private unsubscribe: (() => void) | null = null;
   private staff: StaffView | null = null;
   /** The chords asked and how they were played, for the player's practice record (ft_1_51 rule 1). */
@@ -165,7 +164,7 @@ export class ChordTrainerScene extends PixelScene {
     if (!state.over) this.drawStaffNote();
     if (state.over) this.markLine(width / 2, RESULT_Y, [TOOL_ICONS.triad, roundResultLine({ unit: 'chords', right: state.solved, xp: state.xp })]);
     // a new level: its rank shield and number (d312)
-    if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
+    if (this.level !== null) this.markLine(width / 2, state.over ? LEVEL_Y : RESULT_Y, this.level, C.gold);
   }
 
   /**
@@ -266,7 +265,7 @@ export class ChordTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
-      const levelBefore = contextOf(this).profiles.progress.level.level;
+      const before = contextOf(this).profiles.progress;
       const xpBefore = this.round.state().xp;
       const result = this.round.press(event);
       if (result.verdict === 'wrong') {
@@ -291,7 +290,7 @@ export class ChordTrainerScene extends PixelScene {
         } else this.chords.show(itemOfChord(content, this.round.target()), performance.now());
         this.keeper.session.right(this.round.state().xp - xpBefore);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
-        this.level = levelReached(levelBefore, contextOf(this).profiles.progress.level.level) ?? this.level;
+        this.level = this.risen(before) ?? this.level;
       } else {
         return;
       }

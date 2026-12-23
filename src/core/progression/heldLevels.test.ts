@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import oldLine from '../../../tests/fixtures/progression/old-reading-line.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
-import { ladderRows, playerLevel, readingBranches } from '../concepts';
+import { ladderRows, readingBranches } from '../concepts';
 import { earnedLevels, heldLevels, withLadderLevels, type ProfileData } from './profile';
 
 const branches = readingBranches(SHIPPED_LADDERS);
@@ -25,7 +25,7 @@ describe('a saved reading level on the branches (core_22.AC19)', () => {
       const levels = heldLevels(saved({ reading: i + 1 }));
       const read = new Set(branches.flatMap((b) => b.levels.filter((l) => l.level <= (levels[b.id] ?? 0)).flatMap((l) => (l.rule.kind === 'reading' ? notesOf(l.rule as Parameters<typeof notesOf>[0]) : []))));
       expect(met.filter((m) => !read.has(m)), `old level ${i + 1}`).toEqual([]);
-      expect(playerLevel(ladderRows(branches, levels)), `old level ${i + 1}`).toBeGreaterThanOrEqual(i + 1);
+      expect(ladderRows(branches, levels).reduce((sum, row) => sum + row.reached, 0), `old level ${i + 1}`).toBeGreaterThanOrEqual(i + 1);
     });
   });
 
