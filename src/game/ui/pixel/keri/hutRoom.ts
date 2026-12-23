@@ -113,6 +113,19 @@ function pitted(tone: number, x: number, z: number, dark: boolean, small: number
   return crack < gape + 0.007 && gape > 0 ? c + (dark ? 0.05 : 0.14) : c;
 }
 
+/**
+ * Moss on the floor, after the 1991 game's cliff (mi2-bg-1-058): it starts in the cracks and low places (`c` is the rock's own
+ * tone there) as single dabs and a dirty film, and closes to small cushions, each dark under and pale on the side of the
+ * sun; never a patch with an outline. `grows` is over 0 where it is at home.
+ */
+function moss(x: number, z: number, grows: number, dark: boolean, c: number): number | undefined {
+  const low = 0.16 * clamp01((dark ? 0.24 : 0.62) - c) / 0.3, tuft = noise2(x * 19, z * 19, 205), g = grows + low + 0.2 * (tuft - 0.5) + 0.12 * (noise2(x * 44, z * 44, 219) - 0.5);
+  if (g < -0.05) return undefined;
+  if (g < 0) return of(ROCK, clamp01(c - (dark ? 0.08 : 0.2)));
+  const side = tuft - noise2((x + 0.022 * SUN[0]) * 19, (z + 0.022 * SUN[2]) * 19, 205), t = 0.4 + 0.9 * (tuft - 0.5) - 1.5 * side + 0.8 * Math.min(0.2, g) - (g < 0.03 ? 0.25 : 0);
+  return dark ? of(F.bush, clamp01(0.05 + 0.32 * t)) : of(MOSS, clamp01(0.05 + 0.62 * t));
+}
+
 /** What lies along the timber's feet: the dark of the hole, broken stone from the cutting, dirt, moss that found the damp. */
 function joint(x: number, z: number, r: number, deg: number, dark: boolean, c: number): number | undefined {
   const near = railed(deg) ? Math.abs(r - 2.1) : 9, foot = Math.min(near - 0.075, ...POSTS.map((q) => Math.hypot(x - 2.1 * Math.cos(q * DEG), z - 2.1 * Math.sin(q * DEG)) - 0.17));
@@ -120,9 +133,9 @@ function joint(x: number, z: number, r: number, deg: number, dark: boolean, c: n
   if (foot < 0.1 * rag - 0.005) return of(ROCK, 0.03 + 0.08 * rag);
   const bit = face(x + 20, z + 11, 0.085);
   if (foot < 0.34 * hash2(bit.id, 1, 204) + 0.05 && hash2(bit.id, 2, 204) > 0.45) return of(ROCK, bit.edge < 0.16 ? 0.08 : clamp01((dark ? 0.24 : 0.62) + (dark ? 0.2 : 0.4) * (hash2(bit.id, 3, 204) - 0.4)));
-  if (foot > 0.12 && foot < 0.42 && damp > 0.62) return of(dark ? F.bush : MOSS, clamp01((dark ? 0.12 : 0.18) + 0.5 * noise2(x * 26, z * 26, 205)));
+  if (foot > 0.1 && foot < 0.46) { const g = moss(x, z, damp - 0.61, dark, c); if (g !== undefined) return g; }
   if (foot < 0.24 + 0.16 * rag) return of(ROCK, clamp01(c - (dark ? 0.1 : 0.26)));
-  return r > 1.65 && foot > 0.12 && damp > 0.73 ? of(dark ? F.bush : MOSS, clamp01((dark ? 0.16 : 0.25) + 0.5 * noise2(x * 26, z * 26, 205))) : undefined;
+  return r > 1.6 && foot > 0.12 ? moss(x, z, damp - 0.72, dark, c) : undefined;
 }
 
 /** Timber near its foot: a step darker in the last hand's breadth where it goes into the rock, all round alike; no blotches and no green, they read as mould. `c` is its colour as dry wood. */

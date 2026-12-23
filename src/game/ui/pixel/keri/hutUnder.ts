@@ -33,6 +33,8 @@ const hangs = (r: number): number => 1 + ((HOLLOW.hangs(r) - 1) * (FLOOR - 1)) /
 /** The same, quick to answer for the open air under the hut, which most looks go through. */
 /** Whether a place is on the hollow's own side of the boulder. */
 const inHollow = (p: V3): boolean => p[1] < FLOOR - 0.45 && offMiddle(p[0], p[2]) < 100;
+/** Whether a place on the rock, `up` its normal's height, is the plate's underside. */
+const overhead = (p: V3, up: number): boolean => up < -0.45 && p[1] > hangs(Math.hypot(p[0], p[2])) - 0.1 && Math.hypot(p[0], p[2]) < 2.8;
 const inStone = (x: number, y: number, z: number): boolean => {
   const r = Math.hypot(x, z);
   if (r < 0.4 && y < 3.2) return true;
@@ -45,16 +47,47 @@ const R = SHARED.run, F = SHARED.fine;
 const ROCK = F.crag, WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 const banded = (t: number, bands: number): number => Math.round(t * bands) / bands;
 
-/** How far the crust reaches over a place of the underside: over 0 it lies there, thicker the higher. It keeps to the signs and breaks off ragged. */
-export const crustAt = (x: number, z: number): number => 1.74 - Math.hypot(x, z) + 0.42 * (fbm(x * 1.7 + 15, z * 1.7, 3, 230) - 0.5) + 0.2 * (noise2(x * 7 + 3, z * 7, 231) - 0.5);
+/** How far the crust reaches over a place of the underside: from 0 it begins as stains, from about 0.35 it is whole. It covers all the signs. */
+export const crustAt = (x: number, z: number): number => 2.02 - Math.hypot(x, z) + 0.5 * (fbm(x * 1.5 + 15, z * 1.5, 3, 230) - 0.5);
+/** How well moss grows at a place: where the damp gathers, and first of all along the rock's own cracks (`edge`, how near one is). */
+const mossAt = (x: number, z: number, edge: number): number => fbm(x * 1.7 + 9, z * 1.7, 3, 232) + 0.2 * clamp01(1 - edge / 0.16) - 0.1 * clamp01(0.3 - crustAt(x, z));
 
-/** The crust: dried earth in soft lumps, each lit on the side toward the open, moss where the damp gathers; it breaks off in a dark edge. */
-function crust(x: number, z: number, thick: number, lit: number): number {
-  const lumps = (a: number, b: number): number => fbm(a * 3.4 + 20, b * 3.4, 3, 240), here = lumps(x, z), side = here - lumps(x + 0.05, z + 0.05);
-  const damp = fbm(x * 1.9 + 9, z * 1.9, 3, 232) + 0.12 * (noise2(x * 15, z * 15, 233) - 0.5), c = 0.75 * lit + 0.85 * Math.max(-0.12, Math.min(0.12, side)) + 0.22 * (here - 0.5);
-  if (thick < 0.04) return of(STRAW, 0.02);
-  if (damp > 0.55) return of(F.bush, clamp01(0.02 + banded(c + 0.1 * (noise2(x * 30, z * 30, 241) - 0.5), 8)));
-  return of(STRAW, clamp01(banded(c - 0.08 - (thick < 0.1 ? 0.08 : 0), 9)));
+/**
+ * The crust, after the grey cliff of the 1991 game (mi2-bg-1-058): never a sheet laid on the rock. `c` is the rock's own
+ * light there, faces, blows and cracks, and the earth only colours it, thick in the middle and torn into stains and dabs
+ * toward its edge; a green film creeps out from under the moss (`tufts` lets the moss itself hang).
+ */
+function crust(x: number, z: number, thick: number, c: number, edge: number): number {
+  const dab = 0.65 * noise2(x * 8 + 3 * z, z * 19 - 6 * x, 231) + 0.35 * noise2(x * 27, z * 27, 244), whole = smoothstep(0, 0.42, thick);
+  const lump = 0.5 * (fbm(x * 4 + 20, z * 4, 3, 240) - 0.5), green = mossAt(x, z, edge) + 0.3 * (dab - 0.5);
+  if (dab > whole + 0.12 && green < 0.55) return of(ROCK, clamp01(banded(c - 0.07 * smoothstep(-0.05, 0.2, thick), 14)));
+  if (green > 0.55) return of(F.bush, clamp01(0.2 * c + 0.2 * lump));
+  return of(STRAW, clamp01(banded(0.72 * c - 0.02 + lump - 0.06 * whole, 15)));
+}
+
+/**
+ * The moss itself: small tufts that hang from the rock, one over the other like a pelt, from the far ones to the near. Each
+ * strand is dark at its root and catches the open's light at its tip.
+ */
+function tufts(stage: Stage, out: Uint8Array, over: (x: number, z: number) => boolean): void {
+  const { w, h } = stage;
+  for (let y = h - 14; y > 0; y--) for (let x = 3; x < w - 3; x++) {
+    const i = y * w + x, chance = hash2(x, y, 245);
+    if (chance > 0.34 || stage.made[i] !== MADE.rock) continue;
+    const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!];
+    if (!overhead(p, stage.n[i * 3 + 1]!) || !over(p[0], p[2])) continue;
+    const grows = mossAt(p[0], p[2], face(p[0] + 13, p[2] + 5, 0.5).edge) - 0.555, near = 2.4 / stage.far[i]!;
+    if (chance > 0.05 + 7 * grows || crustAt(p[0], p[2]) < 0) continue;
+    // a clump is one tone, so that the pelt is a few soft masses and not a scatter of strands
+    const clump = noise2(x / 7, y / 5, 249) + 0.35 * (noise2(x / 24, y / 14, 252) - 0.5), long = Math.round(near * (2 + 24 * Math.min(0.14, grows) + 3 * hash2(x, y, 248)));
+    const body = clump > 0.6 ? 5 : clump > 0.46 ? 4 : clump > 0.32 ? 3 : 2;
+    strand(out, w, x, y, long, (t) => (t < 0.3 ? F.bush[body - 2]! : t < 0.8 ? F.bush[body - 1]! : clump > 0.6 ? F.far[clump > 0.72 ? 1 : 0]! : F.bush[body]!));
+  }
+}
+/** One strand, a pixel wide, that hangs down and strays a little to a side. */
+function strand(out: Uint8Array, w: number, x: number, y: number, long: number, tone: (t: number) => number): void {
+  const stray = hash2(x, y, 251) - 0.5;
+  for (let k = 0; k < long; k++) out[(y + k) * w + Math.round(x + stray * 3 * (k / long) ** 2)] = tone(k / Math.max(1, long - 1));
 }
 
 /** The underside itself: hacked rough from below, lit only by what the water throws up, so it is lightest along its outer edge and sinks into the dark at the stalk. */
@@ -63,10 +96,10 @@ function underside(depth: (x: number, z: number) => number): (p: V3, n: V3, cove
     const [x, , z] = p, r = Math.hypot(x, z), f = face(x + 13, z + 5, 0.5);
     const open = clamp01((r - 0.75) / 1.7), sea = clamp01(0.5 + 0.28 * (x * 0.69 + z * 0.72));
     const lit = 0.27 + 0.2 * open + 0.1 * sea;
-    const thick = covered ? crustAt(x, z) : 0;
-    if (thick > 0) return crust(x, z, thick, lit);
     let c = lit + 0.16 * (hash2(f.id, 3, 195) - 0.5) + 0.05 * blows(f) + 0.1 * (fbm(x * 1.4, z * 1.4, 2, 235) - 0.5) + 0.1 * (n[1] + 0.8);
     if (f.edge < 0.05 && noise2(x * 2.6, z * 2.6, 236) > 0.62) c -= 0.14;
+    const thick = covered ? crustAt(x, z) : 0;
+    if (thick > 0) return crust(x, z, thick, c, f.edge);
     const cut = r < 1.6 ? depth(x, z) - 0.013 - 0.012 * noise2(x * 7, z * 7, 237) : 9;
     if (cut < 0) return of(ROCK, 0.03);
     // the cut's far lip catches the water's light
@@ -168,13 +201,14 @@ export function paintHutUnder(phase: SkyPhase = 'day', shown: ReadonlySet<number
     const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!];
     if (p[1] < 0) continue;
     const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!;
-    if (made === MADE.rock) out[i] = n[1] < -0.45 && p[1] > hangs(Math.hypot(p[0], p[2])) - 0.1 && Math.hypot(p[0], p[2]) < 2.8 ? ceiling(p, n, hidden(p[0], p[2])) : shaded(p, n) && inHollow(p) ? wall(p, n) : rock(p, n, shaded(p, n));
+    if (made === MADE.rock) out[i] = overhead(p, n[1]) ? ceiling(p, n, hidden(p[0], p[2])) : shaded(p, n) && inHollow(p) ? wall(p, n) : rock(p, n, shaded(p, n));
     else if (made === MADE.thatch || made === MADE.under) out[i] = straw(made, u, v);
     else if (made === MADE.plank) out[i] = board(u, v, n, part, shaded(p, n));
     else out[i] = timber(u, v, Math.max(-1, Math.min(1, dot(n, norm([-0.84, 0.4, 0.3])))), shaded(p, n), part, false);
   }
   rims(stage, out);
-  hanging(stage, out);
+  lining(stage, out);
+  tufts(stage, out, hidden);
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
   grain(out, w, [STRAW], { seed: 9, strength: 0.05 });
   return { width: w, height: h, pixels: out };
@@ -186,16 +220,12 @@ function straw(made: number, u: number, v: number): number {
   return of(STRAW, clamp01(made === MADE.thatch ? 0.4 + 0.5 * strand - 0.3 * clamp01((v - 1) / 0.4) : 0.06 + 0.2 * clamp01((v - 0.7) / 0.3) + 0.14 * strand));
 }
 
-/** What hangs down: moss in short threads from the crust's lower edges, and straw over the slit between the roof's lip and its lining. */
-function hanging(stage: Stage, out: Uint8Array): void {
-  const { w, h } = stage, moss = new Set(F.bush), rock = new Set(ROCK), straws = (i: number): boolean => stage.made[i] === MADE.thatch || stage.made[i] === MADE.under;
-  for (let x = 6; x < w - 6; x++) for (let y = 1; y < h - 8; y++) {
+/** Straw over the slit between the roof's lip and its lining. */
+function lining(stage: Stage, out: Uint8Array): void {
+  const { w, h } = stage, straws = (i: number): boolean => stage.made[i] === MADE.thatch || stage.made[i] === MADE.under;
+  for (let y = 0; y < h; y++) for (let x = 6; x < w - 6; x++) {
     const i = y * w + x;
     if (!stage.made[i] && [1, 2, 3, 4, 5].some((k) => straws(i - k)) && [1, 2, 3, 4, 5].some((k) => straws(i + k))) out[i] = STRAW[1]!;
-    if (stage.made[i] !== MADE.rock || stage.at[i * 3 + 1]! < FLOOR - 1 || !moss.has(out[i - w]!) || !rock.has(out[i]!)) continue;
-    const long = Math.round(6 * hash2(x, 1, 243) ** 2 + 2 * noise2(x / 5, 2, 243));
-    for (let k = 0; k < long; k++) out[i + k * w] = of(F.bush, k === long - 1 ? 0.5 : 0.2);
-    y += long;
   }
 }
 
