@@ -105,9 +105,9 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const errors = await openTrainer(page);
     // one XP short of the player's next level: any right name reaches it
     const next = await page.evaluate(async () => {
-      const profiles = window.__game.registry.get('context').profiles as { progress: { level: { level: number; xpIntoLevel: number; xpForLevel: number } }; addTrainerXp(xp: number): Promise<unknown> };
+      const profiles = window.__game.registry.get('context').profiles as { progress: { level: { level: number; xpIntoLevel: number; xpForLevel: number } }; addTrainerXp(skill: string, xp: number): Promise<unknown> };
       const { level, xpIntoLevel, xpForLevel } = profiles.progress.level;
-      await profiles.addTrainerXp(xpForLevel - xpIntoLevel - 1);
+      await profiles.addTrainerXp('reading', xpForLevel - xpIntoLevel - 1);
       return level + 1;
     });
     await playWithVirtualPiano(page, [await target(page)]);

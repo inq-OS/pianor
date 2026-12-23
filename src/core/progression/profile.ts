@@ -21,6 +21,8 @@ import { DEFAULT_PIECES_SETTINGS, piecesSettingsSchema } from './pieceSwitch';
 import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
+import { SKILL_AXES } from './skillChart';
+import { skillOfItem, skillRises, skillStandings, skillXp, trainedXp, type Skill, type SkillRise, type SkillStandings } from './skillLevels';
 import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
 import { exerciseXp, recordExercise, type ExerciseAnswer } from './exercisePay';
@@ -315,6 +317,11 @@ export const profileSchema = z
      * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
      */
     xpCarry: z.number().min(0).lt(1).optional(),
+    /**
+     * `trainerXp` by the skill it trained (ft_1_79), the sum the same. Optional, no version bump (d069.3): absent, `trainedXp`
+     * shares out what was earned before; the first XP after that writes it down, so it never changes again.
+     */
+    skillXp: z.partialRecord(z.enum(SKILL_AXES), count).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
     /** The placing round (ft_1_74): the levels it found, apart from the earned ones, and when Kiur brings it. Optional, no version bump (d069). */
@@ -368,6 +375,8 @@ export interface PieceRecord {
 export interface ProgressSummary {
   totalXp: number;
   level: LevelInfo;
+  /** Each skill's XP and level (ft_1_79); their XP sums to `totalXp`. */
+  skills: SkillStandings;
   pieces: Record<string, PieceRecord>;
 }
 
@@ -417,21 +426,22 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
   for (const b of profile.tugs) totalXp += b.xp; // tugs add XP; they do not change a piece's stars or completions
   for (const e of profile.exchanges ?? []) totalXp += e.xp; // as do exchanges (ft_1_21.AC28)
   totalXp += profile.trainerXp; // the note-name trainer's right names (ft_0_17.AC3)
-  return { totalXp, level: levelForXp(totalXp, config.levels), pieces };
+  return { totalXp, level: levelForXp(totalXp, config.levels), skills: skillStandings(skillXp(profile)), pieces };
 }
 
 /**
- * Add the XP of right names in the note-name trainer (ft_0_17.AC3). Whole XP, never negative, so the total only grows; the
- * trainer's rules decided the amount (`core/trainer`). `levelUp` is the player level the XP reached, null when it reached
- * none (ft_0_17.AC12).
+ * Add XP a trainer or a lesson paid (ft_0_17.AC3) to the skill it trained (ft_1_79). Whole XP, never negative, so the total only
+ * grows; the trainer's rules decided the amount (`core/trainer`). What waits in the buffer goes to the skill whose answer makes
+ * it whole. `levelUp` is the player level the XP reached, null when it reached none (ft_0_17.AC12); `rises` the skills that rose.
  */
-export function addTrainerXp(profile: ProfileData, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null; paid: number } {
+export function addTrainerXp(profile: ProfileData, skill: Skill, xp: number, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; levelUp: number | null; rises: SkillRise[]; paid: number } {
   const before = deriveProgress(profile, config);
   const { paid, carry } = throughBuffer(profile.xpCarry ?? 0, xp);
-  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + paid, xpCarry: carry };
+  const trained = trainedXp(profile);
+  const next: ProfileData = { ...profile, trainerXp: profile.trainerXp + paid, xpCarry: carry, skillXp: { ...trained, [skill]: trained[skill] + paid } };
   const after = deriveProgress(next, config);
   const up = levelEvents(before, after)[0];
-  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null, paid };
+  return { profile: next, before, after, levelUp: up?.type === 'LevelUp' ? up.to : null, rises: skillRises(before.skills, after.skills), paid };
 }
 
 /**
@@ -453,7 +463,9 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
 export function payExercise(profile: ProfileData, key: string, answer: ExerciseAnswer, worth: number, today: DayString, config: ProgressionConfig): ReturnType<typeof addTrainerXp> {
   const items = profile.trainerItems ?? {};
   const { xp, paid } = exerciseXp(items[key], answer, worth, today);
-  return addTrainerXp({ ...profile, trainerItems: recordExercise(items, key, answer, paid, today) }, xp, config);
+  // paid first: XP from before the skills were kept is shared out by the items as they stood
+  const outcome = addTrainerXp(profile, skillOfItem(key), xp, config);
+  return { ...outcome, profile: { ...outcome.profile, trainerItems: recordExercise(items, key, answer, paid, today) } };
 }
 
 /** The student's levels on the concept ladders: those earned by playing, and above them those the placing round found (ft_1_74 rule 5). */
@@ -514,13 +526,12 @@ export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[
 
 /**
  * Pay a finished line of a lesson, of Kiur's questions or of the test (ft_0_10.AC10): its XP (`lineXp`) by how new or due the
- * item is on `today`, through the trainer XP's buffer, and the item recorded. Never lowers XP.
+ * item is on `today`, through the trainer XP's buffer, into the `skill` it trains, and the item recorded. Never lowers XP.
  */
-export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig): { profile: ProfileData; xp: number; levelUp: number | null } {
+export function payLine(profile: ProfileData, key: string, line: PlayedLine, today: DayString, config: ProgressionConfig, skill: Skill = skillOfItem(key)): { profile: ProfileData; xp: number; levelUp: number | null } {
   const items = profile.trainerItems ?? {};
-  const recorded: ProfileData = { ...profile, trainerItems: recordTrainerItem(items, key, today) };
-  const { profile: next, levelUp, paid } = addTrainerXp(recorded, lineXp(line) * familiarity(items[key], today), config);
-  return { profile: next, xp: paid, levelUp };
+  const { profile: next, levelUp, paid } = addTrainerXp(profile, skill, lineXp(line) * familiarity(items[key], today), config);
+  return { profile: { ...next, trainerItems: recordTrainerItem(items, key, today) }, xp: paid, levelUp };
 }
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */
@@ -571,6 +582,11 @@ export interface LevelUp {
   from: number;
   to: number;
 }
+/** A skill rose (ft_1_79): what a choice at a level will listen to. */
+export interface SkillLevelUp extends SkillRise {
+  type: 'SkillLevelUp';
+  v: typeof EVENT_VERSION;
+}
 export interface TugFinished {
   type: 'TugFinished';
   v: typeof EVENT_VERSION;
@@ -581,7 +597,7 @@ export interface TugFinished {
   totalXp: number;
 }
 /** Progression's own domain events: the results screen, a dashboard or the tug can listen to them. */
-export type ProgressEvent = XpAwarded | LevelUp | TugFinished;
+export type ProgressEvent = XpAwarded | LevelUp | SkillLevelUp | TugFinished;
 
 export interface AttemptOutcome {
   profile: ProfileData;
@@ -662,10 +678,12 @@ export function recordAttempt(
   return { profile: next, attempt, before, after, events };
 }
 
-/** A level reached between two progress summaries (nothing when the level did not change). Player levels lock no piece (ft_1_13.AC3). */
+/** The levels reached between two progress summaries, the player's first, then each skill's. Player levels lock no piece (ft_1_13.AC3). */
 function levelEvents(before: ProgressSummary, after: ProgressSummary): ProgressEvent[] {
-  if (after.level.level <= before.level.level) return [];
-  return [{ type: 'LevelUp', v: EVENT_VERSION, from: before.level.level, to: after.level.level }];
+  return [
+    ...(after.level.level > before.level.level ? [{ type: 'LevelUp' as const, v: EVENT_VERSION, from: before.level.level, to: after.level.level } satisfies LevelUp] : []),
+    ...skillRises(before.skills, after.skills).map((rise): SkillLevelUp => ({ type: 'SkillLevelUp', v: EVENT_VERSION, ...rise })),
+  ];
 }
 
 /**

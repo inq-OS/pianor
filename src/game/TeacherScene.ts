@@ -182,8 +182,8 @@ export class TeacherScene extends TeacherPage {
 
   /** The three pages at the head, the one open filled, and the lesson studio, for every player at once, at the right end (ft_1_43 rule 2). */
   private drawTabs(book: RegisterLayout): number {
-    // a pixel over the table's line, for the letters that hang under theirs
-    const y = book.top + 7, height = REGISTER.row + 1;
+    // two rows higher than a ruled line, for the letters that hang under it
+    const y = book.top + 6, height = REGISTER.row + 2;
     let x = book.left.x;
     for (const view of VIEWS) {
       const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 14;
@@ -192,7 +192,7 @@ export class TeacherScene extends TeacherPage {
     }
     const studio = t('teacher.studio'), width = this.textWidth(studio) + 12;
     this.button({ x: book.right.x + book.right.w - width / 2, y, width, height, look: 'ink', inkBox: true, label: studio, labelWidth: width - 6, onClick: () => this.openStudio() });
-    return y + REGISTER.row - 1;
+    return y + REGISTER.row;
   }
 
   /** This week (ft_1_26.AC12): a ruled line a piece, its bars coloured by how they went, the days it was played on and the date it is due. */

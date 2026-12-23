@@ -66,7 +66,7 @@ describe('piece XP and piece level (ft_1_13)', () => {
 
   it('ft_1_13.AC3: a level-up announces no unlocked pieces: player levels lock no piece', () => {
     const out = addTugRecord(fresh(), tug('a', 300), config, NOW);
-    expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp']);
+    expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp', 'SkillLevelUp']);
   });
 
   it('ft_1_13.AC1: piece XP and level never go down, and the player XP never moves, however passes come (property)', async () => {

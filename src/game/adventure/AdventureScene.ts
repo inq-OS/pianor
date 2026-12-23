@@ -40,6 +40,7 @@ import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
@@ -200,6 +201,8 @@ export class AdventureScene extends PixelScene {
   private today: CastToday | null = null;
   /** The day `today` was read for. */
   private castDay = '';
+  /** The pieces the student has learned, as the cast was read; null before. */
+  private learnedNow: number | null = null;
   /** The character unwell today (ft_1_73), once the world is read, and the one just made well. */
   private unwell: { readonly id: CharacterId; readonly ailment: Ailment } | null = null;
   private helped: CharacterId | null = null;
@@ -283,6 +286,7 @@ export class AdventureScene extends PixelScene {
     this.looking = null;
     this.lookTimer = null;
     this.lookImage = null;
+    this.learnedNow = null;
     this.curriculum = null;
     this.today = null;
     this.unwell = null;
@@ -1030,7 +1034,7 @@ export class AdventureScene extends PixelScene {
     const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, dayOf }),
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), dayOf }),
       // the same line for a whole hour, so a talk opened again at once does not change its mind
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };
@@ -1159,6 +1163,7 @@ export class AdventureScene extends PixelScene {
     this.curriculum = curriculum;
     this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays) };
     this.castDay = this.todayString();
+    this.learnedNow = here.learned;
     this.unwell = this.unwellNow();
     this.keepLearnedTaught();
     const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
@@ -1695,7 +1700,7 @@ export class AdventureScene extends PixelScene {
       played: (events, turn, firstTry) => {
         if (context.profiles.profile.id !== player) return;
         void context.profiles.recordBarPlays(pairBarPlays(events, turn, new Date().toISOString()));
-        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+        if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
       },
       ended: () => {
         this.book = null;
@@ -1775,7 +1780,7 @@ export class AdventureScene extends PixelScene {
       warmedUp: (events, turn, firstTry) => {
         if (context.profiles.profile.id !== player) return;
         void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
-        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+        if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
         // its XP is its own, so the exchange's time begins after it (core_24)
         startedMs = performance.now();
       },

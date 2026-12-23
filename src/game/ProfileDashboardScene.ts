@@ -2,21 +2,21 @@ import { firstPrintedBar } from '../core/chart';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
-import { isStringKey as isTextKey, strings, t, type StringKey as TextKey } from '../core/text/strings';
+import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { KIUR_ZZZ_FROM, plantStage } from './ui/pixel/keri/roomLife';
 import { panelBitmap } from './ui/pixel/frames';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, wrap } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { shieldName } from './room/shieldName';
 import { playerStats } from '../core/progression/playerStats';
-import { skillChart, type SkillChart } from '../core/progression/skillChart';
-import { playerLevel } from '../core/concepts';
-import { ladderDots, skillChartView, symbolBitmap } from './ui/pixel/skillArt';
+import { SKILL_AXES } from '../core/progression/skillChart';
+import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
+import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
@@ -187,11 +187,14 @@ const CARD_LINE = 10;
 const CARD_PAD = 6;
 /** The player's card's bar toward the next level, with the room under it, and the gap between that block and the stats. */
 const CARD_BAR_ROWS = 8;
-const CARD_STATS_GAP = 4;
-/** The skill chart's rim radius (ft_1_47), and the width the stats' lines keep on the card's left: the chart stands to their right. */
-const CARD_CHART_RADIUS = 22;
-const CARD_STATS_WIDTH = 150;
-/** The concept ladders' rows under the stats (d361, `conceptRowsLayout`): a line's height, the gap between two rows of a line, the room of a branch's mark and of the number after it. */
+const CARD_GAP = 4;
+/** A skill's row on the card (ft_1_79): its height, and the room of its symbol, its name, its level and, at the right, its XP. */
+const CARD_SKILL = { row: 13, symbol: 16, name: 78, number: 14, xp: 54, bar: 7 } as const;
+/** Under the skills, what the chosen one is made of: the height kept for the most lines, the room of a count's line, and the button that opens what trains it. */
+const CARD_DETAIL_HEIGHT = 45;
+const CARD_COUNT_WIDTH = 150;
+const CARD_TRAIN = { width: 26, height: 16 } as const;
+/** The concept ladders' rows in the detail (d361, `conceptRowsLayout`): a line's height, the gap between two rows of a line, the room of a branch's mark and of the number after it. */
 const CARD_ROW = 11;
 const CARD_ROW_GAP = 5;
 const CARD_MARK_WIDTH = 19;
@@ -262,8 +265,8 @@ export class ProfileDashboardScene extends PixelScene {
   private touched = false;
   /** The player's card is open over the room (ft_1_20.AC13): its buttons are then the only ones the keyboard reaches. */
   private cardOpen = false;
-  /** The skill chart read from the knowledge document when the card opened (ft_1_47); the estimate until it is read. */
-  private skillCard: SkillChart | null = null;
+  /** The skill whose detail the player's card shows (ft_1_79). */
+  private cardSkill: Skill = 'reading';
   private cardButtons: PixelButton[] = [];
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
@@ -477,16 +480,7 @@ export class ProfileDashboardScene extends PixelScene {
     // the card and the backpack's menu never lie one over the other: opening the card closes the backpack
     if (open) this.closeMenu();
     this.cardOpen = open;
-    this.skillCard = null;
     this.redraw();
-    if (!open) return;
-    // the chart from the knowledge document comes a moment later; the estimate stands in until then
-    const profiles = contextOf(this).profiles;
-    void profiles.skillChartOf(profiles.profile.id).then((chart) => {
-      if (chart === null || !this.cardOpen || !this.sys.isActive()) return;
-      this.skillCard = chart;
-      this.redraw();
-    });
   }
 
   /** Opening the backpack closes the player's card. */
@@ -2853,39 +2847,20 @@ export class ProfileDashboardScene extends PixelScene {
   }
 
   /**
-   * The player's card over the room (ft_1_20.AC13; the shield opens a window of
-   * detailed stats and skills, for now what the game already tracks): the name, level and total XP, the bar toward the next level, then what the save counts.
-   * Returns its buttons; a press outside the card closes it.
+   * The player's card over the room (ft_1_20.AC13, ft_1_79): the name, the rank with its bar and the total XP, which only
+   * grows; then the six skills, each with its level and a bar toward the next, whose XP is the rank's; and under them what the
+   * pressed skill is made of. Returns its buttons; a press outside the card closes it.
    */
   private card(): PixelButton[] {
-    const context = contextOf(this);
-    const stats = playerStats(context.profiles.profile, context.profiles.progress);
-    // the total XP, which only grows, by the level; under it a bar toward the next level and the XP inside the level under
-    // the bar: that alone would look like XP lost at every level-up
+    const { profiles } = contextOf(this);
+    const stats = playerStats(profiles.profile, profiles.progress);
+    // the total XP by the rank; under it a bar toward the next one and the XP inside the rank: that alone would look like XP
+    // lost at every rank up
     const xp = stats.xpForLevel === null ? t('menu.xpTop', { xp: stats.totalXp }) : t('card.xpTotal', { xp: stats.totalXp });
     const toNext = stats.xpForLevel === null ? null : t('card.toNext', { xp: stats.xpIntoLevel, next: stats.xpForLevel, level: stats.level + 1 });
-    // the player level is the sum of the concept levels, each ladder a row of dots under the stats (d361); XP is the rank
-    const rows = context.profiles.conceptRows;
-    const lines: [string, string][] = [
-      [t('card.pieces'), String(stats.piecesPlayed)],
-      [t('card.passes'), String(stats.passes)],
-      [t('card.fiveStars'), String(stats.fiveStarPieces)],
-      [t('card.tugsWon'), String(stats.tugsWon)],
-      [t('card.noteTrainer'), String(stats.noteTrainerXp)],
-      [t('card.earPoints'), String(stats.earPoints)],
-    ];
-    // the bar's block: the bar, then its words on a line of their own
     const barBlock = toNext === null ? 0 : CARD_BAR_ROWS + CARD_LINE;
-    // the skill chart (ft_1_47) stands to the right of the stats, estimated from what the save counts today
-    const chart = this.skillCard ?? skillChart(context.profiles.profile, context.profiles.progress);
-    const view = skillChartView(chart, CARD_CHART_RADIUS);
-    const statsBlock = Math.max(CARD_LINE * lines.length + 2, view.layout.h);
-    const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
-    // every row's dots start at one line, past the widest symbol
-    const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
-    const symbolHeight = Math.max(0, ...symbols.map((b) => b.height));
-    const conceptLayout = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
-    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP + statsBlock + CARD_STATS_GAP + CARD_ROW * conceptLayout.lines;
+    const skillsBlock = CARD_SKILL.row * SKILL_AXES.length;
+    const h = 2 * CARD_PAD + CARD_LINE + barBlock + CARD_GAP + skillsBlock + CARD_GAP + CARD_DETAIL_HEIGHT;
     const { width, height } = this.px;
     const x = Math.floor((width - CARD_WIDTH) / 2);
     const y = Math.max(0, Math.floor((this.mainRows - h) / 2));
@@ -2895,67 +2870,104 @@ export class ProfileDashboardScene extends PixelScene {
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    const name = this.label(x + CARD_PAD, y + CARD_PAD, context.profiles.profile.name, C.gold, { sharp: true });
-    const level = this.label(name.x + name.width + 6, y + CARD_PAD, t('card.level', { level: playerLevel(rows) }), C.white, { sharp: true }).setName('card:level');
-    const rank = this.label(level.x + level.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.dim, { sharp: true });
+    const name = this.label(x + CARD_PAD, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
+    const rank = this.label(name.x + name.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
     this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
       this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
       this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
-    const statsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_STATS_GAP;
-    lines.forEach(([label, value], i) => {
-      const lineY = statsTop + CARD_LINE * i + 2;
-      this.label(x + CARD_PAD, lineY, label, C.dim, { sharp: true });
-      const shown = this.label(0, lineY, value, C.white, { sharp: true });
-      shown.x = x + CARD_PAD + CARD_STATS_WIDTH - shown.width;
+    const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
+    const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
+    const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    // left of the backpack, which stays over the card's corner and may be opened from here
+    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
+    return [close, ...skills, ...feeders];
+  }
+
+  /** One skill's row on the card: its symbol, name and level, and the bar and XP toward the next level. A press shows its detail. */
+  private skillRow(skill: Skill, x: number, y: number): PixelButton {
+    const { level, xp, intoLevel, forLevel } = contextOf(this).profiles.progress.skills[skill];
+    const chosen = this.cardSkill === skill;
+    const middle = y + CARD_SKILL.row / 2;
+    if (chosen) this.root.add(this.add.rectangle(x + 2, y, CARD_WIDTH - 4, CARD_SKILL.row, PALETTE[C.panelDark]).setOrigin(0, 0));
+    // the row lights up under the pointer and the arrow keys; its name is written on it, so no bubble
+    const lit = this.add.rectangle(x + 2, y, CARD_WIDTH - 4, CARD_SKILL.row, PALETTE[C.white], 0.15).setOrigin(0, 0).setVisible(false);
+    this.root.add(lit);
+    const symbol = symbolBitmap(skill, xp > 0, 'card');
+    this.root.add(new PixelImage(this, x + CARD_PAD, Math.round(middle - symbol.height / 2), symbol));
+    const textY = y + 2;
+    const left = x + CARD_PAD + CARD_SKILL.symbol;
+    this.label(left, textY, t(`skill.${skill}`), chosen ? C.gold : C.white, { sharp: true });
+    const number = this.label(0, textY, String(level), C.gold, { sharp: true }).setName(`card:skill:${skill}:${level}`);
+    number.x = left + CARD_SKILL.name + CARD_SKILL.number - number.width;
+    const barX = left + CARD_SKILL.name + CARD_SKILL.number + 5;
+    const right = x + CARD_WIDTH - CARD_PAD;
+    this.root.add(new PixelBar(this, barX, Math.round(middle - CARD_SKILL.bar / 2), right - CARD_SKILL.xp - barX, CARD_SKILL.bar, intoLevel / forLevel));
+    const toNext = this.label(0, textY, t('card.skillXp', { xp: intoLevel, next: forLevel }), C.white, { sharp: true });
+    toNext.x = right - toNext.width;
+    const w = CARD_WIDTH - 4;
+    return this.button({
+      x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row), tooltip: '',
+      onHover: (over) => lit.active && lit.setVisible(over),
+      onClick: () => {
+        this.cardSkill = skill;
+        this.redraw();
+      },
     });
-    // each concept ladder's row: its symbol, or for a reading branch the note its hand position is named by, the level reached
-    // and a dot per level (d361)
+  }
+
+  /**
+   * What a skill is made of, under the skills: its concept ladders, a dot per level (d361), and what else the save counts of it.
+   * Its button opens what trains it (ft_1_47 rule 4): Kiur's asking when questions on it are due, else its trainer.
+   */
+  private skillDetail(skill: Skill, x: number, top: number): PixelButton[] {
+    const { profiles } = contextOf(this);
+    const rows = profiles.conceptRows.filter((row) => skillOfLadder(row.id) === skill);
+    const left = x + CARD_PAD;
+    // every row's dots start at one line, past the widest symbol
     // the letters give way to small pictures: TODO(painter, R2) in core_22
-    const rowsTop = statsTop + statsBlock + CARD_STATS_GAP;
+    const symbols = rows.map((row) => symbolBitmap(row.kind, row.reached > 0, 'card'));
+    const symbolRoom = Math.max(0, ...symbols.map((b) => b.width)) + 2;
+    const { cells, lines } = conceptRowsLayout(rows, CARD_WIDTH - 2 * CARD_PAD, symbolRoom, CARD_ROW_GAP);
     rows.forEach((row, i) => {
-      const cell = conceptLayout.cells[i]!;
-      const rowX = x + CARD_PAD + cell.x;
-      const rowY = rowsTop + CARD_ROW * cell.line;
+      const cell = cells[i]!;
+      const rowX = left + cell.x;
+      const rowY = top + CARD_ROW * cell.line;
       const symbol = symbols[i]!;
-      const ink = row.reached > 0 ? C.white : C.dim;
       if (cell.symbol) this.root.add(new PixelImage(this, rowX, rowY, symbol));
       const textX = rowX + (cell.symbol ? symbolRoom : 0);
-      if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, ink, { sharp: true });
+      if (row.mark !== undefined) this.label(textX, rowY + 1, row.mark, row.reached > 0 ? C.white : C.dim, { sharp: true });
       // the number stands between the mark and its dots, so it is never taken for the next row's
       const numberX = textX + (row.mark === undefined ? 0 : CARD_MARK_WIDTH);
       const reached = this.label(0, rowY + 1, String(row.reached), row.reached > 0 ? C.gold : C.dim, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
       reached.x = numberX + CARD_NUMBER_WIDTH - reached.width;
       const dots = ladderDots(row.reached, row.top, 3, 1, row.earned);
-      this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbolHeight - dots.height) / 2), dots));
+      this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbol.height - dots.height) / 2), dots));
     });
-    // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
-    const chartX = x + CARD_WIDTH - CARD_PAD - view.layout.w;
-    this.root.add(new PixelImage(this, chartX, statsTop, view.bitmap));
-    if (chart.estimated) {
-      const estimated = this.label(0, statsTop, '~', C.dim, { sharp: true });
-      estimated.x = chartX + view.layout.w - estimated.width;
-    }
-    for (const n of view.numbers) {
-      const text = this.label(0, statsTop + n.box.y + 2, n.text, n.best === null ? C.dim : C.white, { sharp: true });
-      text.x = n.side === 'right' ? chartX + n.box.x + n.box.w + 2 : chartX + n.box.x - 2 - text.width;
-    }
-    // rule 4: a press on an axis's symbol opens what feeds it; its name is only in the tooltip (d312)
-    const feeders = chart.axes.flatMap((axis, i) => {
-      const scene = feederScene(axis.opens);
-      const box = view.numbers[i]!.box;
-      // rule 4: an axis whose topics have cards due opens Kiur's asking with them, else its trainer
-      const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, axis.axis, c.topic));
-      if (scene === null && due.length === 0) return [];
-      const key = `skill.${axis.axis}`;
-      const name = isTextKey(key) ? t(key) : axis.axis;
-      return [this.button({ x: chartX + box.x + box.w / 2, y: statsTop + box.y + box.h / 2, width: box.w + 2, height: box.h + 2, label: name, sharp: true, tooltip: name, picture: createBitmap(box.w + 2, box.h + 2), onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)) })];
+    const stats = playerStats(profiles.profile, profiles.progress);
+    const counts: [string, number][] = skill === 'repertoire'
+      ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.tugsWon'), stats.tugsWon]]
+      : skill === 'ear' ? [[t('card.earPoints'), stats.earPoints]] : [];
+    counts.forEach(([label, value], i) => {
+      const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;
+      this.label(left, lineY, label, C.dim, { sharp: true });
+      const shown = this.label(0, lineY, String(value), C.white, { sharp: true });
+      shown.x = left + CARD_COUNT_WIDTH - shown.width;
     });
-    // left of the backpack, which stays over the card's corner and may be opened from here
-    const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close, ...feeders];
+    const opens = KNOWLEDGE_RULES.skills.axes.find((axis) => axis.id === skill)?.opens;
+    // a trainer the teacher took off the stand is not opened from here either: the pieces then
+    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings).some((c) => c.id === opens);
+    const feeder = feederScene(onStand ? opens : 'piano');
+    const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
+    const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));
+    if (scene === null && due.length === 0) return [];
+    const label = t(due.length > 0 ? 'card.asks' : 'card.train', { skill: t(`skill.${skill}`) });
+    return [this.button({
+      x: x + CARD_WIDTH - CARD_PAD - CARD_TRAIN.width / 2, y: top + CARD_DETAIL_HEIGHT - CARD_TRAIN.height / 2, ...CARD_TRAIN, label, sharp: true, icon: TOOL_ICONS.play, iconOnly: true, tooltip: label,
+      onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)),
+    })];
   }
 
   /**

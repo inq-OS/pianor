@@ -831,7 +831,7 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     const b = await open();
     await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
     await Promise.resolve();
-    expect(await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.addTrainerXp(5).then((x) => x.saved)])).toEqual([true, true, true]);
+    expect(await Promise.all([b.updateKeyLights({ enabled: true }), b.addDrillItems(['note:60'], sam), b.addTrainerXp('reading', 5).then((x) => x.saved)])).toEqual([true, true, true]);
     const loaded = await repository.load(sam);
     expect(loaded.ok && [loaded.profile.settings.keyLights.enabled, loaded.profile.trainerXp]).toEqual([true, 5]);
     expect((await repository.loadKnowledge(sam)).record!.drill.map((c) => c.item)).toEqual(['note:60']);
@@ -843,7 +843,7 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
       const { a, b, repository } = await twoWindows();
       const sam = a.profile.id;
       await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
-      const saved = await Promise.all([b.recordBarPlays(plays(1)), second === 'bar' ? b.recordBarPlays(plays(2)) : b.addTrainerXp(5).then((x) => x.saved)]);
+      const saved = await Promise.all([b.recordBarPlays(plays(1)), second === 'bar' ? b.recordBarPlays(plays(2)) : b.addTrainerXp('reading', 5).then((x) => x.saved)]);
       expect(saved).toEqual([true, true]);
       const loaded = await repository.load(sam);
       expect(loaded.ok && [loaded.profile.practice.bars.map((x) => x.bar), loaded.profile.trainerXp], second).toEqual([b.profile.practice.bars.map((x) => x.bar), b.profile.trainerXp]);
