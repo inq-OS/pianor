@@ -35,6 +35,44 @@ describe('conditionHolds (ft_1_22.AC1)', () => {
   });
 });
 
+describe('a talk with a student met before (ft_1_22.AC14)', () => {
+  const nodes = {
+    menu: say('l.menu', { recall: true, choices: [{ text: 'c.more', next: 'menu' }, { text: 'c.bye', next: 'bye' }] }),
+    bye: say('l.bye', { effects: [{ leave: true }] }),
+  };
+  const c: Conversation = { ...conv(nodes), recalls: { answers: ['l.a1', 'l.a2'], storm: ['l.storm'], plain: ['l.menu', 'l.plain'] } };
+  const opening = (recalls: TalkFacts['recalls'], recallSeed = '') => startTalk(c, { ...facts, recalls: recalls!, recallSeed })!;
+  const seeds = Array.from({ length: 40 }, (_, i) => `${i}`);
+
+  it('ft_1_22.AC14 opens on the strongest memory it has a line for, with the memory\'s words and the node\'s own choices', () => {
+    const words = { right: 4, total: 5 };
+    const recalls = [{ kind: 'learned', words: { piece: 'x' } }, { kind: 'answers', words }, { kind: 'away', words: { days: 9 } }, { kind: 'storm' }, { kind: 'plain' }] as const;
+    const steps = seeds.map((seed) => opening(recalls, seed));
+    expect(new Set(steps.map((s) => s.line))).toEqual(new Set(['l.a1', 'l.a2']));
+    for (const s of steps) expect(s).toMatchObject({ node: 'menu', words, end: false, choices: nodes.menu.choices });
+  });
+
+  it('ft_1_22.AC14 with nothing to remember draws among the lines of the moment, the same line for the same seed', () => {
+    const recalls = [{ kind: 'storm' }, { kind: 'plain' }] as const;
+    expect(new Set(seeds.map((seed) => opening(recalls, seed).line))).toEqual(new Set(['l.storm', 'l.menu', 'l.plain']));
+    for (const seed of seeds) expect(opening(recalls, seed)).toEqual(opening(recalls, seed));
+  });
+
+  it('ft_1_22.AC14 says the node\'s own line at a first meeting, and whenever the talk comes back to the node', () => {
+    expect(startTalk(c, facts)!.line).toBe('l.menu');
+    const first = opening([{ kind: 'storm' }]);
+    expect(first.line).toBe('l.storm');
+    expect(continueTalk(c, first, 0)).toMatchObject({ node: 'menu', line: 'l.menu' });
+    expect(continueTalk(c, first, 0)!.words).toBeUndefined();
+  });
+
+  it('ft_1_22.AC14 the linter wants a known key for every line, and recalls and a node that opens with them together', () => {
+    expect(lintConversation(c, { hasKey: (k) => k !== 'l.storm' })).toEqual([{ message: 'missing string key l.storm' }]);
+    expect(lintConversation(conv(nodes))).toEqual([{ message: 'recalls and a node with recall go together' }]);
+    expect(lintConversation(c)).toEqual([]);
+  });
+});
+
 describe('startTalk and continueTalk (ft_1_22.AC1)', () => {
   it('shows the start node with its visible choices and steps by the chosen one', () => {
     const c = conv({

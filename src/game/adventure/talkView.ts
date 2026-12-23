@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { CharacterDef } from '../../core/character/character';
 import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
-import type { Outcome, TalkFacts } from '../../core/dialogue/talk';
+import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
 import { choiceLayout, lineSpot, studentHead, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
@@ -28,7 +28,7 @@ export interface TalkHandlers {
 }
 
 /** The words of a line, a page at a time (the game's font), for `talkFlow`. */
-const pagesOf = (key: StringKey): number => spokenPages(lineText(key)).length;
+const pagesOf = (key: StringKey, words?: TalkStep['words']): number => spokenPages(lineText(key, words)).length;
 
 /**
  * A conversation drawn over a scene (ft_1_22.AC1; the painter's look `talkArt.ts`, its places `core/layout/talk.ts`):
@@ -65,9 +65,9 @@ export class TalkView {
   }
 
   /** What the talk shows now; null once it is over. For the tests and the self-playing demo. */
-  get state(): { showing: TalkFlow['showing']; node: string; line: StringKey; page: number; choices: StringKey[]; lit: number } | null {
+  get state(): { showing: TalkFlow['showing']; node: string; line: StringKey; words?: TalkStep['words']; page: number; choices: StringKey[]; lit: number } | null {
     const f = this.flow;
-    return f ? { showing: f.showing, node: f.step.node, line: f.said ?? f.step.line, page: f.page, choices: f.step.choices.map((c) => c.text), lit: this.lit } : null;
+    return f ? { showing: f.showing, node: f.step.node, line: f.said ?? f.step.line, ...(f.step.words && !f.said ? { words: f.step.words } : {}), page: f.page, choices: f.step.choices.map((c) => c.text), lit: this.lit } : null;
   }
 
   /** The index of the shown choice that leads to a node starting `outcome` (the self-playing demo); -1 when none does. */
@@ -178,7 +178,7 @@ export class TalkView {
     this.handlers.speaking(characterSpeaks);
     if (f.showing === 'choices') return this.drawChoices(f);
     const student = f.showing === 'student' || f.step.speaker === 'student';
-    const text = lineText(f.said ?? f.step.line);
+    const text = f.said ? lineText(f.said) : lineText(f.step.line, f.step.words);
     const pages = spokenPages(text);
     const rows = pages[f.page] ?? [];
     const colour = student ? talkColour('student') : talkColour(f.step.speaker, this.character.id);

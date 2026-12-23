@@ -187,10 +187,12 @@ interface Conversation {
   readonly id: ConversationId;
   readonly start: NodeId;
   readonly nodes: Readonly<Record<NodeId, ConversationNode>>;
+  readonly recalls?: Readonly<Partial<Record<RecallKind, readonly StringKey[]>>>;  // to a student met before (ft_1_22.AC14)
 }
 interface ConversationNode {
   readonly speaker: Speaker;
   readonly line: StringKey;
+  readonly recall?: true;                         // a talk that opens here says a line of `recalls` instead, if one fits
   readonly when?: Condition;                      // a node whose condition fails is skipped to `next`
   readonly choices?: readonly Choice[];           // at most 3; the student's lines
   readonly next?: NodeId;                         // without choices; none ends the talk

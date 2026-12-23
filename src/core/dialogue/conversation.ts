@@ -9,6 +9,7 @@ import {
   idSchema, pieceIdSchema, stringKeySchema,
   type CharacterId, type ConversationId, type ItemId, type NodeId, type PieceId, type StringKey,
 } from '../contracts';
+import { RECALL_KINDS, type RecallKind } from './recall';
 
 export type Speaker = 'character' | 'student' | 'kiur';
 
@@ -17,10 +18,14 @@ export interface Conversation {
   readonly id: ConversationId;
   readonly start: NodeId;
   readonly nodes: Readonly<Record<NodeId, ConversationNode>>;
+  /** What the character says to a student it meets again (ft_1_22.AC14): lines by what it remembers, or by the moment. */
+  readonly recalls?: Readonly<Partial<Record<RecallKind, readonly StringKey[]>>>;
 }
 export interface ConversationNode {
   readonly speaker: Speaker;
   readonly line: StringKey;
+  /** When the talk opens on this node, a line of `recalls` is said in place of `line`, if one fits. */
+  readonly recall?: true;
   /** A node whose condition fails is skipped to `next`. */
   readonly when?: Condition;
   /** At most 3; the student's lines. */
@@ -104,6 +109,7 @@ const choiceSchema = z.strictObject({ text: stringKeySchema, next: idSchema, whe
 const nodeSchema = z.strictObject({
   speaker: z.enum(['character', 'student', 'kiur']),
   line: stringKeySchema,
+  recall: z.exactOptional(z.literal(true)),
   when: z.exactOptional(conditionSchema),
   choices: z.exactOptional(z.array(choiceSchema).min(1).max(3)),
   next: z.exactOptional(idSchema),
@@ -115,4 +121,5 @@ export const conversationSchema: z.ZodType<Conversation> = z.strictObject({
   id: idSchema,
   start: idSchema,
   nodes: z.record(idSchema, nodeSchema),
+  recalls: z.exactOptional(z.partialRecord(z.enum(RECALL_KINDS), z.array(stringKeySchema).min(1))),
 });
