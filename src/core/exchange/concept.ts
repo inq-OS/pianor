@@ -27,6 +27,7 @@ const CHANGE_SCHEMAS = {
   shift: z.object({ kind: z.literal('shift'), arg: z.number().int().min(-6).max(6).refine((n) => n !== 0) }).strict(),
   dotted: z.object({ kind: z.literal('dotted'), arg: z.union([z.literal(2), z.literal(4), z.literal(8)]), hand }).strict(),
   held: z.object({ kind: z.literal('held'), arg: z.union([z.literal(1), z.literal(5)]) }).strict(),
+  mode: z.object({ kind: z.literal('mode'), arg: z.union([z.literal(0), z.literal(3)]) }).strict(),
 } satisfies Record<PlayedKind, z.ZodType>;
 const changeSchema = z.union(Object.values(CHANGE_SCHEMAS));
 

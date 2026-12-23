@@ -8,6 +8,7 @@ import { dotted } from './dotted.ts';
 import { playable, soundable } from './gate.ts';
 import { held } from './held.ts';
 import { atHome, key, shift, type Home } from './move.ts';
+import { mode } from './mode.ts';
 import type { Changed } from './parts.ts';
 import { slip } from './slip.ts';
 
@@ -27,6 +28,8 @@ function apply(change: Change, phrase: KnownPhrase, seed: string): Changed | Ref
       return dotted(change, phrase, seed);
     case 'held':
       return held(change, phrase);
+    case 'mode':
+      return mode(change, phrase);
     case 'slip':
       return slip(change, phrase, seed);
   }

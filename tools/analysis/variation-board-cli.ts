@@ -1,5 +1,5 @@
 /**
- * `npx tsx tools/analysis/variation-board-cli.ts <octave|widen|key|shift|dotted|held> [--low n] [--arg n] [--seed s] [--out file] [--abcjs url]`:
+ * `npx tsx tools/analysis/variation-board-cli.ts <octave|widen|key|shift|dotted|held|mode> [--low n] [--arg n] [--seed s] [--out file] [--abcjs url]`:
  * the variation board of core_19 rule 5, twenty variations (two a level) over ten levels of the change's ladder from
  * `--low` (default 1), of pairs from the pieces in content/pieces, each plain and changed, in test-logs/variation-board-<change>.html.
  */

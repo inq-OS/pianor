@@ -13,7 +13,7 @@ const ARGS: Readonly<Record<ChangeKind, readonly number[]>> = { ...WARM_UP_ARGS,
 /** The changes of a kind to try; a slip by the scale and by the sign. */
 const changes = (kind: ChangeKind) => [...ARGS[kind].map((arg) => ({ kind, arg })), ...(kind === 'slip' ? [1, -1].map((arg) => ({ kind, arg, by: 'sign' })) : [])] as Change[];
 /** The least pairs of the shipped pieces each change serves; about half of what it served when it was built (155 pairs). */
-const LEAST: Readonly<Record<ChangeKind, number>> = { octave: 50, widen: 25, key: 75, shift: 50, dotted: 20, held: 8, slip: 60 };
+const LEAST: Readonly<Record<ChangeKind, number>> = { octave: 50, widen: 25, key: 75, shift: 50, dotted: 20, held: 8, mode: 50, slip: 60 };
 let pairs: { chart: Chart; from: number; to: number }[] = [];
 
 describe('the changes over the shipped pieces (core_19 rule 3)', () => {
