@@ -20,7 +20,16 @@ export const footView = (): View => viewFrom(EYE, AT, 492.75, 320, 882);
 /** The sun: high on the right, so the wall's left goes into the shade. */
 export const SUN = norm([-1, 0.78, -0.02]);
 
-export const MADE = { none: 0, wall: 1, rim: 2, under: 3, rail: 4, iron: 5, door: 6, jamb: 7, lintel: 8, side: 9, step: 10, sill: 11, glass: 12, lamp: 13 } as const;
+export const MADE = { none: 0, wall: 1, rim: 2, under: 3, rail: 4, iron: 5, door: 6, jamb: 7, lintel: 8, side: 9, step: 10, sill: 11, glass: 12, lamp: 13, anchor: 14 } as const;
+
+/**
+ * The two sides of the foot that are painted. Both are looked at from the same distance, so both are built and painted
+ * alike; the side of the arch lies opposite the doors, so its picture is turned over at the end: the sun and what hangs on
+ * the tower come to the other hand, as they do when one walks round.
+ */
+export type Side = 'doors' | 'arch';
+/** What the strokes and stones of a side are shifted by, so that no two sides have the same ones. */
+export const saltOf = (side: Side): number => (side === 'arch' ? 53.7 : 0);
 
 /** The turn the doors stand at, and the scale of what a person uses. */
 export const DOOR = 116 * DEG;
@@ -28,7 +37,7 @@ export const SMALL = 0.42;
 /** The wall's top. */
 export const TOP = 15.7;
 /** How far out the iron lip on the wall's top reaches. */
-export const LIP = 8.34;
+export const LIP = 7.94;
 /** The thin steel hoops round the wall, and the row of dark field stones under one of them. */
 export const HOOPS = [3.3, 5.7, 8.3] as const;
 export const FIELD_STONES = { from: 5.22, to: 5.48 } as const;
@@ -38,7 +47,7 @@ export const WINDOW = { half: 0.056, from: 10.0, spring: 11.35, rise: 0.22 } as 
 /** How far out the wall stands at a height: a base course that sticks out, then a slow taper. */
 export function reach(y: number): number {
   const s = clamp01(1 - y / TOP);
-  return 7.95 + 0.4 * (0.5 * s + 0.5 * s ** 3) + 0.22 * clamp01((1.08 - y) / 0.13);
+  return 7.55 + 0.8 * (0.5 * s + 0.5 * s ** 3) + 0.22 * clamp01((1.08 - y) / 0.13);
 }
 
 /**
@@ -49,7 +58,7 @@ export function reach(y: number): number {
  * seem to tip over the viewer. It is
  * as stout beside the wall as the real one: its column is about a quarter of the lip's width.
  */
-const DRAWN = { across: 48, foot: 486, look: 18, more: 1.5, far: 40, away: 0.021 } as const;
+const DRAWN = { across: 48, foot: 502, look: 19, more: 1.4, far: 40, away: 0.034 } as const;
 export const IRON_FROM = 100;
 /** The level way from the viewer to the tower. */
 export const TO_TOWER = norm([-EYE[0], 0, -EYE[2]]);
@@ -131,7 +140,9 @@ function doorway(b: Build): void {
  * A step, worn by feet: a slab with round corners that dips in the middle and lies askew on the one below; the lowest is the
  * fattest and juts out to one side. On its front `v` runs from 0 to 1, on its tread from 1 to 2; `u` is metres across.
  */
-const STEPS = [{ left: 1.17, right: 0.98, out: 0.76, low: -0.02, high: 0.105, skew: 0.016 }, { left: 0.86, right: 0.99, out: 0.53, low: 0.09, high: 0.19, skew: -0.02 }, { left: 0.84, right: 0.77, out: 0.32, low: 0.18, high: 0.272, skew: 0.014 }] as const;
+const STEPS = [{ left: 1.17, right: 0.98, out: 0.76, low: -0.02, high: 0.105, skew: 0.016 }, { left: 0.86, right: 0.99, out: 0.53, low: 0.09, high: 0.19, skew: -0.02 }, { left: 0.84, right: 0.77, out: 0.32, low: 0.18, high: 0.272, skew: 0.014 },
+  // the worn sill of the arch
+  { left: 1.06, right: 0.99, out: 0.3, low: -0.02, high: 0.062, skew: -0.006 }] as const;
 function step(b: Build, i: number): void {
   const s = STEPS[i]!, part = 140 + i, across: V3 = [-Math.sin(DOOR), 0, Math.cos(DOOR)], ahead: V3 = [Math.cos(DOOR), 0, Math.sin(DOOR)], sides = 40;
   const at = (x: number, out: number, y: number): V3 => add(add(mul(across, x), mul(ahead, reach(0) + out)), [0, y, 0]);
@@ -159,7 +170,7 @@ export function rail(b: Build, r: number, y: number, high: number, posts: number
   for (const up of [high * 0.5, high]) b.pole(Array.from({ length: 65 }, (_, i) => at(DOOR + (i / 32 - 1) * 1.62, up - 0.012 * high * noise2(i / 5, up, 608))), (t) => thick * (0.85 + 0.5 * noise2(t * 14, up, 609)), MADE.rail, part, 6, false);
 }
 
-export function buildFoot(): Build {
+export function buildFoot(side: Side): Build {
   const b = new Build();
   b.bend = bent;
   lathe(b, Array.from({ length: 160 }, (_, i) => { const y = -0.3 + ((TOP + 0.3) * i) / 159; return [reach(Math.max(0, y)), y] as const; }), MADE.wall, 1);
@@ -168,6 +179,7 @@ export function buildFoot(): Build {
   lathe(b, [[LIP - 0.04, 15.72], [LIP, 15.74], [LIP, 15.92], [LIP + 0.07, 15.93], [LIP + 0.07, 16], [LIP - 0.2, 16.02]], MADE.rim, 3);
   // taller than a true one, or from down here it would hardly show
   rail(b, LIP - 0.1, 15.98, 1.9, 78, 4, 0.034);
-  doorway(b);
+  if (side === 'doors') doorway(b);
+  else step(b, 3);
   return b;
 }

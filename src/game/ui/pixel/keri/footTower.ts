@@ -2,12 +2,12 @@ import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, type Corner, type V3 } from '../paint/stage.ts';
 import { brushed, F, of } from './footInks.ts';
-import { DEG, DOOR, IRON_FROM, lathe, MADE, rail, TO_TOWER } from './footSet.ts';
+import { DEG, DOOR, IRON_FROM, lathe, MADE, rail, type Side, TO_TOWER } from './footSet.ts';
 
 /**
  * The red iron tower on the lighthouse's stone drum, after the real one (`docs/keri.md`, section 3): a riveted column with a
  * small window, a gallery on openwork brackets, a watch room with its little door, a lamp room of ten panes with a railing of
- * hoops round it, a ribbed dome with a vent. The fog bell hangs at its left, the lattice of the daymark stands at its right.
+ * hoops round it, a ribbed dome with a vent. The fog bell hangs at its left, with the foghorn on its post beside it.
  * Its iron is painted red and dark; nothing on it is rusty.
  *
  * Metres of its own from its foot (`footSet.ts` draws them onto the picture).
@@ -16,7 +16,7 @@ import { DEG, DOOR, IRON_FROM, lathe, MADE, rail, TO_TOWER } from './footSet.ts'
 /** The heights where one part ends and the next begins. */
 const BRACKET = 3.7, FLOOR = 5.1, WATCH = 6.72, GLASS = 6.86, EAVE = 8.36;
 const PANES = 10, PANE = (Math.PI * 2) / PANES, FIRST = DOOR - PANE * 0.62;
-const PART = { column: 5, floor: 6, watch: 8, under: 9, ring: 10, eave: 12, dome: 13, vent: 14, soffit: 15, bracket: 20, mullion: 40, arm: 60, lattice: 70, lamps: 80 } as const;
+const PART = { column: 5, floor: 6, watch: 8, under: 9, ring: 10, eave: 12, dome: 13, vent: 14, soffit: 15, bracket: 20, mullion: 40, arm: 60, horn: 80 } as const;
 
 const at = (turn: number, r: number, y: number): V3 => [r * Math.cos(turn), y + IRON_FROM, r * Math.sin(turn)];
 
@@ -57,26 +57,17 @@ export function layTower(b: Build): void {
   hung(b);
 }
 
-/** What hangs on the tower and stands by it: the bell on its arm, the daymark's lattice, two signal lamps on a post. */
+/** What hangs on the tower and stands by it: the bell on its arm, the foghorn on a post. */
 function hung(b: Build): void {
   const f = mul(TO_TOWER, -1), left: V3 = [-TO_TOWER[2], 0, TO_TOWER[0]], to = (out: number, y: number, near = 0.6): V3 => add(mul(left, out), add(mul(f, near), [0, IRON_FROM + y, 0]));
   b.pole([to(0.9, 2.2), to(1.4, 2.26), to(1.86, 2.2), to(2.12, 2.02)], (t) => 0.065 - 0.02 * t, MADE.iron, PART.arm, 6);
   b.pole([to(1.22, 2.66), to(1.84, 2.22)], () => 0.028, MADE.iron, PART.arm + 1, 6);
   b.pole([2.2, 2.04, 1.88, 1.68, 1.46, 1.24, 1.1].map((y) => to(1.88, y)), (t) => [0.07, 0.15, 0.27, 0.31, 0.35, 0.42, 0.54][Math.round(t * 6)]!, MADE.lamp, PART.arm + 2, 14);
   b.pole([to(1.88, 1.2), to(1.88, 0.94)], () => 0.08, MADE.lamp, PART.arm + 3, 8);
-  const mark = (out: number, y: number): V3 => to(-1.52 - out, y, 0.2 - 0.5 * out);
-  for (const out of [0, 0.42]) b.pole([mark(out, -0.25 - 0.5 * out), mark(out, 2.75 + 0.3 * out)], () => 0.035, MADE.iron, PART.lattice, 6);
-  for (let k = 0; k < 7; k++) {
-    const y = 0.01 + 0.39 * k;
-    b.pole([mark(0, y), mark(0.42, y + 0.44)], () => 0.024, MADE.iron, PART.lattice + 1, 5);
-    b.pole([mark(0, y + 0.39), mark(0.42, y + 0.05)], () => 0.024, MADE.iron, PART.lattice + 1, 5);
-  }
-  for (const y of [0.8, 2.2]) b.pole([to(-1.2, y, 0.2), mark(0, y)], () => 0.03, MADE.iron, PART.lattice + 2, 5);
-  // the two lamps look different ways, one up and one down
-  b.pole([to(2.95, -0.9, 0.9), to(2.9, 0.4, 0.9), to(3.02, 0.92, 0.9)], () => 0.05, MADE.iron, PART.lamps, 6);
-  b.pole([to(1.3, 0.42, 0.9), to(2.9, 0.34, 0.9)], () => 0.03, MADE.iron, PART.lamps, 6);
-  b.pole([to(2.94, 0.88, 0.8), to(3.18, 1.02, 1.05), to(3.27, 1.07, 1.16)], (t) => (t > 0.6 ? 0.21 : 0.14), MADE.iron, PART.lamps + 1, 10);
-  b.pole([to(2.94, 0.34, 0.8), to(3.12, 0.16, 1.05), to(3.18, 0.1, 1.16)], (t) => (t > 0.6 ? 0.16 : 0.11), MADE.iron, PART.lamps + 1, 10);
+  // the foghorn on its post: one long horn with a wide mouth, turned out to sea and a little up
+  b.pole([to(2.9, -0.9, 0.9), to(2.9, 0.86, 0.9)], () => 0.06, MADE.iron, PART.horn, 6);
+  b.pole([to(1.3, 0.42, 0.9), to(2.9, 0.36, 0.9)], () => 0.03, MADE.iron, PART.horn, 6);
+  b.pole([to(2.62, 0.84, 0.86), to(2.9, 0.95, 0.92), to(3.12, 1.04, 0.98), to(3.28, 1.1, 1.03), to(3.38, 1.14, 1.07)], (t) => [0.09, 0.12, 0.15, 0.23, 0.34][Math.round(t * 4)]!, MADE.iron, PART.horn + 1, 14);
 }
 
 /** The light on a round red part, `a` from -1 at its left edge to 1 at its right: flat tones with one drawn border between each two. */
@@ -104,10 +95,10 @@ function columnTone(turn: number, y: number): number {
 }
 
 /** The watch room: its little door with a grated hatch, the shade of the lamp room's floor along its top. */
-function watchTone(turn: number, y: number): number {
+function watchTone(turn: number, y: number, side: Side): number {
   const a = turn - DOOR, base = redAt(turn, y, 1.35), x = a + 0.02, v = (y - FLOOR - 0.24) / 1.1;
   if (y > WATCH - 0.1) return of(F.paint, y > WATCH + 0.03 ? clamp01(base + 0.2) : 0.06);
-  if (Math.abs(x) < 0.23 && v < 1) {
+  if (side === 'doors' && Math.abs(x) < 0.23 && v < 1) {
     if (Math.abs(x) > 0.2 || v > 0.95) return of(F.paint, 0.02);
     if (Math.abs(x) < 0.12 && v > 0.52 && v < 0.84) return of(F.paint, (x * 24 + 9) % 1 < 0.4 || (v * 14) % 1 < 0.3 ? 0.03 : clamp01(base + 0.06));
     return of(F.paint, x > 0.13 && Math.abs(v - 0.42) < 0.05 ? 0.9 : clamp01(base + 0.08));
@@ -125,10 +116,9 @@ const SEEN = Array.from({ length: 10 }, (_, i) => { const a = (i + 0.42) * 36; r
 const SIDES = [0.34, 0.6, 0.76, 0.5, 0.3, 0.2, 0.14, 0.1, 0.12, 0.18] as const;
 const sideOf = (u: number): number => SIDES[Math.floor(u) % PANES]!;
 
-/** What is made of bars: the brackets, the lamp room's uprights, the bell's arm, the lattice, the signal lamps. */
+/** What is made of bars: the brackets, the lamp room's uprights, the bell's arm, the foghorn. */
 function barTone(part: number, sun: number): number {
-  if (part >= PART.lamps) return of(F.iron, part > PART.lamps && sun > 0.2 ? 0.62 : sun > 0.1 ? 0.4 : 0.12);
-  if (part >= PART.lattice) return part > PART.lattice ? of(F.iron, 0.24) : of(F.slate, sun > 0 ? 0.86 : 0.44);
+  if (part >= PART.horn) return of(F.iron, part > PART.horn && sun > 0.15 ? 0.62 : sun > 0.1 ? 0.4 : 0.14);
   if (part >= PART.arm) return of(F.paint, 0.1);
   if (part >= PART.mullion) return of(F.slate, sun > 0.2 ? 0.95 : sun > -0.2 ? 0.7 : 0.4);
   // each bracket takes the light of the side it stands on
@@ -137,12 +127,12 @@ function barTone(part: number, sun: number): number {
 }
 
 /** The red iron, part by part. */
-export function towerTone(part: number, u: number, v: number, sun: number): number {
+export function towerTone(part: number, u: number, v: number, sun: number, side: Side): number {
   const round = v - IRON_FROM;
   if (part >= PART.bracket) return barTone(part, sun);
   switch (part) {
     case PART.column: return columnTone(u, round);
-    case PART.watch: return watchTone(u, round);
+    case PART.watch: return watchTone(u, round, side);
     case PART.under: return of(F.paint, Math.abs((((u - DOOR) / (18 * DEG)) % 1)) < 0.06 ? 0 : 0.06);
     case PART.floor: return of(F.paint, round > FLOOR + 0.17 ? 0.84 : clamp01(redAt(u, 0, 1.4) + 0.04));
     case PART.soffit: return of(F.paint, 0.03);

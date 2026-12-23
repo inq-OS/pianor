@@ -1,7 +1,8 @@
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { anchorShade, archTone, underRung } from './footArch.ts';
 import { brushed, F, of } from './footInks.ts';
-import { bent, DOOR, FIELD_STONES, footView, HOOPS, reach, SUN, TOP, WINDOW } from './footSet.ts';
+import { bent, DOOR, FIELD_STONES, footView, HOOPS, reach, saltOf, type Side, SUN, TOP, WINDOW } from './footSet.ts';
 import { seen } from '../paint/stage.ts';
 
 /**
@@ -52,7 +53,7 @@ function stoneAt(turn: number, height: number): Stone {
 }
 
 /** What the wall is asked at a pixel: its place, the size of a pixel there in metres across and up, and whether something's shade lies on it. */
-export interface WallSpot { turn: number; y: number; wide: number; tall: number; cast: boolean }
+export interface WallSpot { turn: number; y: number; wide: number; tall: number; cast: boolean; side: Side }
 
 /** The sun on a face that looks `turn`. */
 const sunOn = (turn: number): number => Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] + 0.03;
@@ -79,9 +80,10 @@ function windowTone({ turn, y, cast }: WallSpot): number | null {
 /** How high a hoop hangs at a turn: it sags between its clamps. */
 const hoopAt = (hoop: number, turn: number): number => hoop + 0.03 * (noise2(turn * 4.2, hoop, 634) - 0.5);
 /** A hoop: a thin band of steel with a bright upper edge, joined here and there by a pair of clamps. */
-function hoopTone({ turn, y, tall }: WallSpot, lit: boolean): number | null {
+function hoopTone({ turn: at, y, tall, side }: WallSpot, lit: boolean): number | null {
+  const turn = at + saltOf(side);
   for (const [k, hoop] of HOOPS.entries()) {
-    const up = y - hoopAt(hoop, turn), clamp = Math.abs((((turn + 0.09 * k) / 0.3) % 1) - 0.5) < 0.055, half = clamp ? 0.075 : 0.026 + 0.03 * noise2(turn * 9, k, 632);
+    const up = y - hoopAt(hoop, at), clamp = Math.abs((((turn + 0.09 * k) / 0.3) % 1) - 0.5) < 0.055, half = clamp ? 0.075 : 0.026 + 0.03 * noise2(turn * 9, k, 632);
     // out of the sun it is lost here and there
     if (!lit && !clamp && noise2(turn * 6, k * 3, 633) > 0.52) continue;
     if (Math.abs(up) > Math.max(half, tall)) continue;
@@ -111,14 +113,15 @@ const brushAt = (y: number): number => (y < HOOPS[0] ? 1 : y < HOOPS[1] ? 0.7 : 
  * edge and a narrow turn at the lit one.
  */
 type Light = 'bright' | 'middle' | 'dark' | 'glow';
-function lightAt(turn: number, y: number, cast: boolean): Light {
+function lightAt(turn: number, y: number, cast: boolean, side: Side): Light {
+  const own = turn + saltOf(side);
   // -1 at the wall's left edge, 1 at its right. The borders are cut in a few long strokes that lean with the courses; low
   // down one sees less of the round, so the shade comes in nearer
-  const stroke = 0.2 * (noise2(turn * 1.7 + 0.5 * y, y * 0.4, 624) - 0.5) + 0.13 * (noise2(turn * 5, y * 1.9, 623) - 0.5), off = (turn - DOOR) / 0.97;
+  const stroke = 0.2 * (noise2(own * 1.7 + 0.5 * y, y * 0.4, 624) - 0.5) + 0.13 * (noise2(own * 5, y * 1.9, 623) - 0.5), off = (turn - DOOR) / 0.97;
   const a = off * (off < 0 ? 1.2 + 1.0 * smoothstep(7, 0.5, y) : 1 + 0.4 * smoothstep(6, 0.5, y)) + stroke;
   if (a < -1.08 - 0.3 * smoothstep(7, 0.5, y)) return 'glow';
   // by the door the shade runs up to the doorway's own
-  if (cast || a < -0.42 + 0.44 * smoothstep(2.9, 2.1, y + 6 * (off + 0.12))) return 'dark';
+  if (cast || a < -0.42 + (side === 'arch' ? 0.2 : 0.44) * smoothstep(2.9, 2.1, y + 6 * (off + 0.12))) return 'dark';
   return a < 0.04 || a > 0.88 ? 'middle' : 'bright';
 }
 /** Each light's tone, how far its stones stray from it, its stone's run, and how many of them (0 to 1) are of the cool bed. None is ochre: a single one reads as a stain. */
@@ -141,16 +144,19 @@ function weather(turn: number, y: number, own: number): number {
 /** A joint's tone: a little paler than the stones it parts where the sun lies on them, or a thin shade; dark out of the sun. */
 const jointAt = (light: Light, own: number): number => (light === 'bright' ? (own > 0.5 ? 0.94 : 0.68) : light === 'middle' ? (own > 0.5 ? 0.72 : 0.46) : 0.12);
 
+/** How much darker a stone is for the thin shade of a hoop, or of the anchor that leans there. */
+const shadeAt = (turn: number, y: number, side: Side): number => (underHoop(turn, y) || (side === 'arch' && anchorShade(turn, y)) ? 0.16 : 0);
+
 export function wallTone(spot: WallSpot): number {
-  const { turn, y, wide, tall } = spot, k = brushAt(y), flat = sheetTurn(turn), along = flat * 26 * k, up = y * 16 * k, s = stoneAt(flat, sheetHeight(turn, y)), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
+  const { turn, y, wide, tall, side } = spot, k = brushAt(y), flat = sheetTurn(turn) + saltOf(side), along = flat * 26 * k, up = y * 16 * k, s = stoneAt(flat, sheetHeight(turn, y)), h = (n: number): number => hash2(s.id * 7 + n, s.row, 625);
   // the light's border bends a little to the stones it crosses
-  const cast = spot.cast || underLip(turn, y, h(6)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast), dark = light === 'dark' || light === 'glow';
-  const other = windowTone({ ...spot, cast }) ?? hoopTone(spot, !dark);
+  const cast = spot.cast || underLip(turn, y, h(6)) || (side === 'arch' && underRung(turn, y)), light = lightAt(turn + 0.35 * (s.turn - flat), y, cast, side), dark = light === 'dark' || light === 'glow';
+  const other = (side === 'arch' ? archTone(turn, y) : windowTone({ ...spot, cast })) ?? hoopTone(spot, !dark);
   if (other !== null) return other;
   // a stone is of one colour, and nearly all of them of one family
   const { tone, stray, run: body, cool } = LIGHTS[light], run = dark && h(4) < cool ? F.slate : body;
-  if (y > FIELD_STONES.from && y < FIELD_STONES.to) return fieldStone(turn, y, dark) ?? of(body, clamp01(tone - 0.06));
-  let t = tone + weather(turn, y, h(11)) + stray * (h(2) - 0.5) - (h(4) < cool ? (dark ? 0.08 : 0.07) : 0) - (underHoop(turn, y) ? 0.16 : 0) - 0.16 * smoothstep(0.6, 0.05, y + 0.4 * (noise2(turn * 20, y * 3, 628) - 0.5));
+  if (y > FIELD_STONES.from && y < FIELD_STONES.to) return fieldStone(turn + saltOf(side), y, dark) ?? of(body, clamp01(tone - 0.06));
+  let t = tone + weather(turn + saltOf(side), y, h(11)) + stray * (h(2) - 0.5) - (h(4) < cool ? (dark ? 0.08 : 0.07) : 0) - shadeAt(turn, y, side) - 0.16 * smoothstep(0.6, 0.05, y + 0.4 * (noise2(turn * 20, y * 3, 628) - 0.5));
   // joints: paler mortar in the light, and only some are drawn; elsewhere the stones' own tones part them
   const drawn = fbm(turn * 9 * k, y * 1.5, 2, 646), thick = (0.008 + 0.02 * noise2(turn * 34 * k, y * 6 * k, 647)) / k;
   if ((drawn > 0.46 && s.under < Math.max(thick, tall * 0.52)) || (drawn > 0.52 && s.left < Math.max(thick, wide * 0.52))) return of(dark ? F.dusky : F.crag, jointAt(light, h(12)));
