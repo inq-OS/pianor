@@ -51,6 +51,8 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **Purpose.** The student walks Keri: the map, painted scenes, and close-ups whose painted lines are the staff, where a built trainer runs as a job that changes the island for good (d302). Its minigames and puzzles are solved at the keyboard, by reading and playing, never by combining items; nothing on the island must be solved before the student may play. Later the sea chart takes the student island to island (ft_Y_16). The island's lore opens in layers by player level, and the lighthouse is the summit.
 
+**The story is the maintainer's.** The maintainer writes the adventure's story part by part, beside the other work, and sets bottlenecks that hold the player until the next part is ready. We build what carries it (puzzles, clues, bottlenecks, an easy way to add a part) and write no story unasked. A bottleneck closes the adventure's next part only, never the room, a piece, a trainer or a character. `AX-3 provisional:` it reads as waiting (fog, a boat due back), never as a puzzle, so nobody hunts for an answer that does not exist yet.
+
 **Owns.** The walk (ft_1_17), Keri and its map (ft_1_18), the scenes (ft_1_19), the scene runtime and walkers (ft_1_24), close-ups (ft_1_38), the sea chart (ft_Y_16), the sky (ft_1_14), place sounds and quiet music (ft_1_40, ft_1_41), seasonal looks (ft_Y_14); [art-direction.md](../art-direction.md), [keri.md](../keri.md), [painter-project.md](painter-project.md).
 
 **Never.** Opens a place the maintainer has not confirmed (d113), or grows faster than the painting allows (d353).

@@ -32,6 +32,8 @@ export interface PairDays {
 export interface MetRecord {
   readonly firstDay: DayString;
   readonly lastDay: DayString;
+  /** When the character last said what it remembers of the student (ft_1_22.AC14, ISO time). Optional, as saves from before it have none (d069.3). */
+  readonly toldAt?: string;
   /** For a `generated` name, drawn once. */
   readonly generatedName?: string;
   /** The phrase book is these, over all characters. */

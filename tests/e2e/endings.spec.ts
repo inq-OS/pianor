@@ -1,4 +1,4 @@
-// Covers ft_1_75.AC6 (and AC3, AC4 on the screen).
+// Covers ft_1_59.AC6, ft_1_75.AC6 (and AC3, AC4 on the screen).
 // Endings from the stand: a tune stops before its end, and the student brings it home.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -143,4 +143,12 @@ test.describe('Endings (ft_1_75)', () => {
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 1]);
     expectNoErrors(errors);
   });
+});
+
+test('ft_1_59.AC6 the rounds are drawn from tunes: a study with a tune is among them, a plain study is not', async ({ page }) => {
+  const errors = await openEndings(page);
+  const tunes = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { tunes: { chart: { id: string } }[] }).tunes.map((tune) => tune.chart.id), SCENE);
+  expect(tunes).toEqual(expect.arrayContaining(['twinkle-twinkle', 'beyer-op101-10']));
+  expect(tunes).not.toContain('beyer-op101-03');
+  expectNoErrors(errors);
 });

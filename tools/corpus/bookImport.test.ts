@@ -201,6 +201,12 @@ describe('the movements cut into the chunk numbers (core_08.AC27)', () => {
     expect(report).toContain('Against the key: 1 numbers, bars 12/16 (75%), notes 89%.');
   });
 
+  it('ft_Y_04.AC70 the report names the bars to compare with the print first', () => {
+    const row = { number: 7, bars: 8, notes: 40, outcome: 'written', notation: 'same', warnings: 0 };
+    expect(chunkReport('Chunk 1', 'a movement per number', [{ ...row, near: ['bar 2 (right hand): Eb6, where bar 6, otherwise the same, has E6'] }])).toContain('- No. 7 bar 2 (right hand): Eb6, where bar 6, otherwise the same, has E6');
+    expect(chunkReport('Chunk 1', 'a movement per number', [{ ...row, near: [] }])).not.toContain('compare with the print');
+  });
+
   it('core_08.AC27 a typed piece or an open file of the number is kept as the key; only an earlier machine reading is replaced', () => {
     expect(fateOf({ file: 'piece.abc', tags: ['czerny-op599'] }, MACHINE_TAG)).toBe('keep-typed');
     expect(fateOf({ file: 'score.chart.json', tags: ['czerny-op599', 'open-file'] }, MACHINE_TAG)).toBe('keep-open');

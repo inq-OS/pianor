@@ -64,7 +64,7 @@ const fileText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 const world: WorldState = {
   flags: ['met-puuvaim'], items: ['golden-leaf'],
-  met: { puuvaim: { firstDay: '1998-11-17', lastDay: '1998-11-18', taught: ['puuvaim-1'], taughtOn: { 'puuvaim-1': '1998-11-17' }, tugs: { won: 1, lost: 2, bestLevel: 1 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } },
+  met: { puuvaim: { firstDay: '1998-11-17', lastDay: '1998-11-18', toldAt: '1998-11-18T15:00:00.000Z', taught: ['puuvaim-1'], taughtOn: { 'puuvaim-1': '1998-11-17' }, tugs: { won: 1, lost: 2, bestLevel: 1 }, lastLostTug: { piece: 'puuvaim-1', at: '1998-11-18T16:00:00.000Z' } } },
   teacherVisits: [{ day: '1998-11-18', piece: 'little-steps', result: 'notYet' }],
 };
 const knowledge: Knowledge = keepMedal(addEvidence(emptyKnowledge(), [
