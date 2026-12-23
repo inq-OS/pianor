@@ -51,15 +51,16 @@ describe('a round as it is played (ft_1_74.AC8)', () => {
     expect(run.tune()).toBeNull();
     expect(run.result('2000-01-01').levels).toEqual({});
   });
-  it('ft_1_74.AC8 two quick keys before a page is turned do not make every later tune slow', () => {
-    const steady = (quickFirst: boolean) => {
+  it('ft_1_74.AC8 a few quick keys before a page is turned do not make every later tune slow', () => {
+    const steady = (quickKeys: number) => {
       const run = new PlacingRun(ladders, {}, 's', () => tunes);
-      run.skip(now(run), quickFirst ? play(false, 2, 250) : [], 3000);
+      run.skip(now(run), quickKeys > 0 ? play(false, quickKeys, 250) : [], 3000);
       for (let n = 0; n < 10 && run.tune() !== null; n++) run.finish(now(run), play(false, undefined, 1000), 10_000);
       return run.result('2000-01-01');
     };
-    expect(steady(true).levels).toEqual(steady(false).levels);
-    expect(steady(true).levels['reading-c4']).toBeGreaterThan(0);
+    const untouched = steady(0).levels;
+    expect(untouched['reading-c4']).toBeGreaterThan(0);
+    for (const quickKeys of [2, 5]) expect(steady(quickKeys).levels).toEqual(untouched);
   });
   it('ft_1_74.AC8 a page turned unplayed shows no level as read', () => {
     const run = new PlacingRun(ladders, {}, 's', () => tunes);
