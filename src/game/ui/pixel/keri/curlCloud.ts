@@ -61,10 +61,10 @@ const FLAT = 0.8;
 const LIT = 0.2, SHADED = 0.3;
 
 /** A stamp of the brush: a filled disc. */
-interface Dot { x: number; y: number; d: number }
-type Point = readonly [number, number];
+export interface Dot { x: number; y: number; d: number }
+export type Point = readonly [number, number];
 /** A part of the cloud that is lit on its own: its stamps, and the line of its curl. */
-interface Part { dots: Dot[]; seam: Point[] }
+export interface Part { dots: Dot[]; seam: Point[] }
 
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
@@ -75,7 +75,7 @@ const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 
  * begins `thick` wide and comes to the width at which its turns close on one another, so the roll is solid; `seam` is
  * where one turn lies on the last, the curl's line.
  */
-function roll(x0: number, y0: number, heading0: number, side: number, size: number, turns: number, thick: number): Part {
+export function roll(x0: number, y0: number, heading0: number, side: number, size: number, turns: number, thick: number): Part {
   const pitch = (1 - ROLL_END) / turns;
   // the middle line's first radius, so that the roll's rim is `size` from its middle
   const radius = size / (1 + pitch / 2), band = radius * pitch + 1;

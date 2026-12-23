@@ -15,17 +15,13 @@ import { tone } from './keriPalette.ts';
 export interface BoatRuns {
   ink: number;
   hull: readonly number[];
-  red: readonly number[];
   wood: readonly number[];
   stone: readonly number[];
   shingle: readonly number[];
-  sponge: readonly number[];
   dry: readonly number[];
   sea: readonly number[];
   /** Tar and brown canvas: the rowing boat's hull, a furled sail. */
   tar: readonly number[];
-  /** The lamp's glass when lit (dusk and night), else null. */
-  lit: number | null;
 }
 
 /** Fine pixels per metre at the berths (about 17 m from the eye). */
@@ -72,23 +68,6 @@ function quad(a: Pt, c: Pt, b: Pt, n = 20): [number, number][] {
 
 const lerp2 = (a: Pt, b: Pt, u: number): [number, number] => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 
-/**
- * A polygon's edges cut into short pieces, each point nudged by a smooth noise up to `amp` pixels: the hand's wobble, so
- * no cabin or box is ruler-straight.
- */
-function wonky(pts: readonly Pt[], amp: number, seed: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i]!, b = pts[(i + 1) % pts.length]!;
-    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5));
-    for (let k = 0; k < n; k++) {
-      const [x, y] = lerp2(a, b, k / n);
-      out.push([x + amp * (fbm(x / 7, y / 7, 2, seed) - 0.5) * 2, y + amp * (fbm(x / 7 + 9, y / 7, 2, seed + 1) - 0.5) * 2]);
-    }
-  }
-  return out;
-}
-
 /** Fills a polygon (even-odd, pixel centres), each pixel's colour from `colour`. */
 function fill(put: Put, pts: readonly Pt[], colour: (x: number, y: number) => number): void {
   const ys = pts.map((p) => p[1]);
@@ -110,15 +89,6 @@ function stroke(put: Put, ax: number, ay: number, bx: number, by: number, c: num
   for (let i = 0; i <= n; i++) {
     const x = ax + ((bx - ax) * i) / n, y = ay + ((by - ay) * i) / n;
     for (let k = 0; k < width; k++) put(x + (steep ? k : 0), y + (steep ? 0 : k), c);
-  }
-}
-
-/** A line along points, each pixel's colour from `colour` (its place along the line, 0 to 1). */
-function trace(put: Put, pts: readonly Pt[], colour: (u: number) => number): void {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [ax, ay] = pts[i]!, [bx, by] = pts[i + 1]!;
-    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
-    for (let k = 0; k <= n; k++) put(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, colour((i + k / n) / (pts.length - 1)));
   }
 }
 
@@ -144,7 +114,7 @@ class BoatPainter {
     this.stern = MARGIN;
     this.bitmap = createBitmap(this.w, this.h);
     this.owner = new Uint8Array(this.w * this.h);
-    for (const run of [r.hull, r.red, r.wood, r.stone, r.shingle, r.sponge, r.dry, r.sea, r.tar]) for (const c of run) if (!this.darkest.has(c)) this.darkest.set(c, run[0]!);
+    for (const run of [r.hull, r.wood, r.stone, r.shingle, r.dry, r.sea, r.tar]) for (const c of run) if (!this.darkest.has(c)) this.darkest.set(c, run[0]!);
   }
 
   readonly put: Put = (x, y, c) => {
@@ -216,18 +186,6 @@ class BoatPainter {
     });
   }
 
-  /** A mast at `t` along the boat, `tall` metres over the water, leaning `lean` pixels at its top: three pixels wide, lit on its left. */
-  mast(t: number, tall: number, lean: number, c: readonly number[], from = 4): { x: number; y: number } {
-    const [x0, y0] = this.gunwale(t);
-    const top = { x: x0 + lean, y: Math.max(3, this.Y(tall)) };
-    this.as(() => {
-      stroke(this.put, x0 - 1, y0 + from, top.x - 1, top.y, col(c, 0.4), 3);
-      stroke(this.put, x0, y0 + from, top.x, top.y, col(c, 0.85), 1);
-      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 0; dy++) this.put(top.x + dx, top.y + dy, col(c, dy === -1 && dx < 1 ? 0.85 : 0.5));
-    });
-    return top;
-  }
-
   /** The mooring lines: from the bow and the stern, sagging down behind the quay's parapet to the bollards on its far side. */
   moor(): void {
     const s = this.s;
@@ -282,68 +240,18 @@ class BoatPainter {
     this.rowing(this.r);
   }
 
-  /**
-   * The Prangli fisherman's rowing boat: tarred and clinker-built, high and round at both ends, a patch nailed on, an old
-   * tyre for a fender; a net heaped in it and hanging over the side with its corks, a bucket, a fish crate with a tail
-   * sticking out, two oars stood up crossed, and a short leaning mast with its brown sail brailed up to it.
-   */
+  /** The fisherman's rowing boat: tarred and clinker-built, high and round at both ends, a patch nailed on, with nothing in it but its oars (as in the hut's scenes, `bowBoat.ts`). */
   private rowing(r: BoatRuns): void {
     this.inside(r.wood, 7);
-    // two oars stood up crossed against the stern, their blades' tips painted red
-    for (const [t, lean, tall] of [[0.1, -15, 66], [0.2, 9, 60]] as const) {
-      const [ox, oy] = this.gunwale(t);
-      const tx = ox + lean, ty = oy - tall;
+    // the two oars lie across the thwarts, their blades out over the stern, one a little higher than the other
+    for (const [from, rise, out] of [[0.74, 21, -8], [0.6, 11, 2]] as const) {
+      const [ax, ay] = this.gunwale(from), [ex, ey] = this.gunwale(0.02), tx = ex - out, ty = ey - rise;
       this.as(() => {
-        stroke(this.put, ox - 1, oy + 4, tx - 1, ty + 8, col(r.wood, 0.85), 3);
-        for (let k = 0; k <= 17; k++) {
-          const half = k < 12 ? 3 : k < 15 ? 2 : 1;
-          const cx = tx - (lean / tall) * (10 - k);
-          for (let dx = -Math.round(half); dx <= Math.round(half); dx++) this.put(cx + dx, ty - 10 + k, k < 3 ? col(r.red, dx < 0 ? 0.75 : 0.55) : col(r.wood, dx < 0 ? 1 : 0.8));
-        }
+        stroke(this.put, ax, ay - 1, tx, ty, col(r.wood, 0.85), 3);
+        const long = Math.hypot(tx - ax, ty - ay), dx = (tx - ax) / long, dy = (ty - ay) / long;
+        for (let k = -4; k < 16; k += 0.5) for (let v = -3.5; v <= 3.5; v += 0.5) if (Math.abs(v) < (k < 0 ? 1.5 + (k + 4) / 2 : k > 13 ? 2.5 : 3.6)) this.put(Math.round(tx + dx * k - dy * v), Math.round(ty + dy * k + dx * v), col(r.wood, v > 0 ? 1 : 0.7));
       });
     }
-    // the bucket on the stern thwart, its handle up
-    const [kx, ky] = this.gunwale(0.25);
-    this.as(() => {
-      fill(this.put, wonky([[kx - 5, ky - 9], [kx + 5, ky - 10], [kx + 4, ky + 2], [kx - 4, ky + 2]], 0.5, 41), (x, y) => (y <= ky - 9 ? col(r.stone, 0.95) : col(r.stone, x < kx - 1 ? 0.85 : x < kx + 2 ? 0.65 : 0.45)));
-      trace(this.put, quad([kx - 4, ky - 10], [kx + 1, ky - 19], [kx + 5, ky - 11]), () => col(r.stone, 0.3));
-    });
-    // the mast, leaning forward, with the brown sail brailed to it in lumps under rope ties, its sprit standing up aft
-    const top = this.mast(0.66, 3.0, 5, r.wood);
-    const [mx, my] = this.gunwale(0.66);
-    this.as(() => {
-      for (let y = Math.round(top.y + 14); y <= my - 2; y++) {
-        const u = (y - top.y) / (my - top.y);
-        const cx = mx + (top.x - mx) * (1 - u);
-        const half = 1.5 + 1.6 * Math.sin(Math.PI * Math.min(1, (u - 0.15) * 1.25)) + 0.6 * Math.sin(y / 2.7);
-        for (let dx = -Math.round(half) - 1; dx <= Math.round(half); dx++) {
-          const tie = (y + 3) % 7 === 0;
-          this.put(cx + dx, y, tie ? col(r.dry, dx < 0 ? 0.9 : 0.6) : col(r.tar, dx < -half / 2 ? 0.6 : dx < 1 ? 0.42 : 0.28));
-        }
-      }
-    });
-    this.as(() => stroke(this.put, mx + 2, my - 4, top.x - 22, top.y + 6, col(r.wood, 0.75), 2));
-    // the net heaped amidships: a dark mesh, its holes letting the boat through, a line of corks along its top
-    const [nx, ny] = this.gunwale(0.45);
-    const heap = (x: number, y: number): boolean => (x + y) % 3 === 0 || (x - y) % 3 === 0 || hash2(x, y, 43) > 0.85;
-    this.as(() => {
-      fill(this.put, wonky([[nx - 26, ny + 2], [nx - 20, ny - 8], [nx - 8, ny - 13], [nx + 6, ny - 11], [nx + 16, ny - 4], [nx + 20, ny + 2]], 1.5, 44), (x, y) => (heap(x, y) || y > ny - 2 ? col(r.tar, 0.15) : -1));
-    });
-    this.as(() => {
-      const line = quad([nx - 24, ny - 3], [nx - 4, ny - 18], [nx + 18, ny - 3], 6);
-      for (const [i, [fx, fy]] of line.entries()) for (let dy = -1; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy - 0.5) < 3.4) this.put(fx + dx, fy + dy, i === 3 ? col(r.red, dy <= 0 ? 0.85 : 0.6) : col(r.sponge, dy <= 0 && dx < 1 ? 1 : 0.8));
-    });
-    // the fish crate up forward, a tail and a head sticking out of it
-    const [cx, cy] = this.gunwale(0.82);
-    this.as(() => {
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -10; dx <= 10; dx++) {
-        const yy = dy + dx * 0.15;
-        if (Math.hypot(dx / 10, yy / 3.2) > 1) continue;
-        this.put(cx + 2 + dx, cy - 13 + dy, dx === 7 && dy === -1 ? r.ink : col(yy < -1 ? r.stone : r.hull, yy < -1 ? 0.7 : yy < 1 ? 1 : 0.6));
-      }
-      fill(this.put, [[cx - 7, cy - 13], [cx - 13, cy - 19], [cx - 11, cy - 13], [cx - 14, cy - 8]], () => col(r.stone, 0.75));
-    });
-    this.as(() => fill(this.put, wonky([[cx - 8, cy + 2], [cx - 9, cy - 8], [cx + 9, cy - 9], [cx + 8, cy + 2]], 0.6, 45), (x, y) => (Math.round(y - cy) === -5 ? col(r.wood, 0.4) : col(r.wood, x < cx - 5 ? 0.95 : 0.75))));
     // the clinker hull: tarred planks overlapping, each lit at its lower edge and shaded under the one above
     this.hull((x, y, d, up) => {
       if (up < 5) return col(r.tar, 0.05);
@@ -357,49 +265,7 @@ class BoatPainter {
     // a patch of new wood nailed over a split plank
     const [px] = this.gunwale(0.58), pg = this.top(px);
     this.as(() => fill(this.put, [[px - 6, pg + 6], [px + 6, pg + 5], [px + 7, pg + 13], [px - 5, pg + 14]], (x, y) => ((x === Math.round(px - 4) || x === Math.round(px + 5)) && (y === pg + 7 || y === pg + 12) ? col(r.stone, 0.95) : col(r.wood, y < pg + 8 ? 0.85 : 0.65))));
-    // the net's end hanging out over the rail, a cork at its foot
-    this.as(() => fill(this.put, wonky([[nx - 14, pg - 1], [nx - 2, pg - 2], [nx - 4, pg + 6], [nx - 9, pg + 12], [nx - 12, pg + 5]], 0.8, 46), (x, y) => (heap(x, y) ? col(r.tar, 0.2) : -1)));
-    this.as(() => { for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) this.put(nx - 9 + dx, pg + 12 + dy, col(r.sponge, dy === 0 ? 1 : 0.7)); });
-    // an old tyre on a rope for a fender
-    const [tx] = this.gunwale(0.3), tg = this.top(tx);
-    this.as(() => {
-      stroke(this.put, tx, tg, tx + 1, tg + 4, col(r.dry, 0.5));
-      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
-        const d = Math.hypot(dx, dy);
-        if (d <= 4.8 && d > 2) this.put(tx + 1 + dx, tg + 9 + dy, col(r.stone, dx + dy < -3 ? 0.45 : 0.15));
-      }
-    });
   }
-
-  /**
-   * A railing from column `x0` to `x1`, standing on `foot` (the near gunwale unless told): fat posts of uneven height,
-   * each leaning its own way, one snapped short, the top rail sagging from post to post.
-   */
-  private fence(x0: number, x1: number, c: readonly number[], seed: number, foot: (x: number) => number = (x) => this.top(x)): void {
-    this.as(() => {
-      const n = Math.max(2, Math.round((x1 - x0) / 10));
-      const tops: [number, number][] = [];
-      for (let i = 0; i <= n; i++) {
-        const x = Math.round(x0 + ((x1 - x0) * i) / n + (hash2(i, seed, 85) - 0.5) * 3);
-        const g = Math.round(foot(x));
-        const snapped = i > 0 && i < n && hash2(i, seed, 86) > 0.78;
-        const tall = snapped ? 6 : 11 + Math.round(hash2(i, seed, 87) * 3);
-        const lean = Math.round((hash2(i, seed, 88) - 0.5) * 5);
-        for (let k = 0; k <= tall; k++) {
-          const cx = x + Math.round((lean * k) / tall);
-          for (let dx = -1; dx <= 2; dx++) this.put(cx + dx, g - k, col(c, dx < 1 ? 0.95 : 0.6));
-        }
-        if (!snapped) tops.push([x + lean, g - tall]);
-      }
-      const first = tops[0]!, last = tops[tops.length - 1]!;
-      const along: [number, number][] = [[first[0] - 4, first[1] + 1], ...tops, [last[0] + 5, last[1] + 1]];
-      for (let i = 0; i + 1 < along.length; i++) {
-        const a = along[i]!, b = along[i + 1]!;
-        for (const [x, y] of quad(a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 2.5], b, 16)) for (let k = -1; k <= 2; k++) for (let dx = 0; dx <= 1; dx++) this.put(x + dx, y + k, col(c, k <= 0 ? 1 : 0.6));
-      }
-    });
-  }
-
 }
 
 /**

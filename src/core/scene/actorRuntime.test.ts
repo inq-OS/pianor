@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from './actor';
-import { actorFrame, actorStateOf, placeActor } from './actorRuntime';
+import { actorFrame, actorStateOf, behindWay, placeActor } from './actorRuntime';
 
 const kiur: ActorDef = {
   schemaVersion: 1, id: 'kiur', sheet: 'kiur', size: { w: 48, h: 40 }, anchor: { x: 24, y: 39 },
@@ -15,6 +15,17 @@ describe('ActorDef: a sheet or the template character (ft_1_24.AC3, d142)', () =
     expect(actorDefSchema.parse(templated).template?.features['hair']).toBe('generate');
     expect(actorDefSchema.safeParse(bare).success).toBe(false);
     expect(actorDefSchema.safeParse({ ...templated, sheet: 'kiur' }).success).toBe(false);
+  });
+});
+
+describe('who stands behind a way on', () => {
+  const way = { area: { x: 100, y: 50, w: 40, h: 30 } };
+
+  it('is only looked at: a press there takes the way; beside it, or with no way shown, the character is pressed', () => {
+    expect(behindWay({ x: 120, y: 60 }, [way])).toBe(true);
+    expect(behindWay({ x: 140, y: 60 }, [way])).toBe(false);
+    expect(behindWay({ x: 120, y: 80 }, [way])).toBe(false);
+    expect(behindWay({ x: 120, y: 60 }, [])).toBe(false);
   });
 });
 
