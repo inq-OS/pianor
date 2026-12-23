@@ -1707,6 +1707,7 @@ export class AdventureScene extends PixelScene {
     const player = context.profiles.profile.id;
     const show = this.world ? showWanted(this.world) : false;
     const warmUp = this.warmUpWith(def.id, asked, show);
+    const startedMs = performance.now();
     context.placeSounds?.setPlaying(true);
     this.exchange = ExchangeView.open(this, this.talkLayer, {
       visitor: def.id,
@@ -1746,7 +1747,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        this.keeping = this.keepExchange(def, state, asked, player);
+        this.keeping = this.keepExchange(def, state, asked, player, Math.round(performance.now() - startedMs));
       },
     });
     return true;
@@ -1784,14 +1785,14 @@ export class AdventureScene extends PixelScene {
   }
 
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
-  private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string): Promise<void> {
+  private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string, ms: number): Promise<void> {
     const { profiles } = contextOf(this);
     if (profiles.profile.id !== player) return;
     const at = new Date().toISOString();
     // every exchange is kept, a left one too, even before its first answer: the trial reads it (ft_1_21.AC36); a left one
     // keeps its XP as a lesson's notes do (AX-1)
     const record = exchangeRecord(state, at, asked.made);
-    if (record) await profiles.completeExchange({ ...record, turns: record.turns.map((turn) => ({ ...turn })) });
+    if (record) await profiles.completeExchange({ ...record, ms, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world.items.length;
     // a concept character gives the rung of the level it asked at (ft_1_52 rule 5)

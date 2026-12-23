@@ -57,6 +57,10 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
     this.showStaff(this.widest);
   }
 
+  protected override get what(): string {
+    return `${super.what}:${this.round.home.semitones}`;
+  }
+
   protected makePage(): LinesPage {
     return transposePage(this.round);
   }
