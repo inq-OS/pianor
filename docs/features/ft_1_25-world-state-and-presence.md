@@ -42,5 +42,4 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## Parts
 
-- TODO(R3): the game reads `presence` for every player since ft_1_37 (`castToday`; a power user (ft_Y_20) and `?actors=1` still see every character), and the teacher sets each character's days and chance there. Still to do: a character's own chance in its file, instead of the one `appearChance` for all.
 - TODO(R3): the traveler says what it waits for, once wanderers have lines of their own (ft_1_22).
