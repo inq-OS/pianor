@@ -34,3 +34,11 @@ export function tieChain(links: TieLinks, root: number): number[] {
   for (let next = links.next.get(root); next !== undefined; next = links.next.get(next)) chain.push(next);
   return chain;
 }
+
+/** Each note's end tick as held: a tied note's is the end of the last note tied after it. */
+export function tiedEnds(chart: Chart, links: TieLinks = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)))): number[] {
+  return chart.notes.map((n, i) => {
+    const last = chart.notes[tieChain(links, i).at(-1) ?? i] ?? n;
+    return last.tick + last.dur;
+  });
+}

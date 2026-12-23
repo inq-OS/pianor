@@ -5,7 +5,7 @@
  * each hand's clef, the two things a reading most often gets wrong, can be put right here, against the sheet.
  */
 import { cropOf, fitIn, nextTurn, shownRect, turnTransform, turnedSize, wholeOf, type Rect, type Turn, type View } from '../../core/editor/photoCrop';
-import { handRanges, reclef, rekey } from '../../core/editor/photoFix';
+import { handRanges, withFixes, type PhotoFixes } from '../../core/editor/photoFix';
 import { importPieceFile } from '../../core/editor/pieceFile';
 import { keyName } from '../../core/editor/key';
 import type { EditorHand, EditorPiece } from '../../core/editor/model';
@@ -267,7 +267,16 @@ export class PhotoTool {
 
   /** Step 4: what was read, with the key signature and each hand's clef to put right against the sheet. */
   private showCheck(read: EditorPiece, author: string, reply: Extract<PhotoReply, { ok: true }>): void {
+    let fixes: PhotoFixes = { fifths: null, clefs: { RH: 0, LH: 0 } };
     let piece = read;
+    /** Takes the fixes when every note stays on the keyboard. */
+    const fix = (next: PhotoFixes) => {
+      const made = withFixes(read, next);
+      if (made.offKeys) return render(t('editor.photoTool.offKeys'));
+      fixes = next;
+      piece = made.piece;
+      render();
+    };
     this.canvas = null;
     this.stage.style.overflow = 'auto';
     const body = el('div', { id: 'photo-tool-check', style: 'max-width:44em;line-height:1.8' });
@@ -279,18 +288,10 @@ export class PhotoTool {
         const signs = fifths === 0 ? '' : ` (${Math.abs(fifths)}${fifths > 0 ? '♯' : '♭'})`;
         key.append(el('option', { value: String(fifths), textContent: `${keyName(fifths, piece.mode, naming)}${signs}`, selected: fifths === piece.fifths }));
       }
-      key.onchange = () => {
-        piece = rekey(piece, Number(key.value), piece.mode);
-        render();
-      };
+      key.onchange = () => fix({ ...fixes, fifths: Number(key.value) });
       const pitch = (p: { step: EditorPiece['notes'][number]['step']; octave: number; alter: -1 | 0 | 1 }) => `${noteLabel(p, naming)}${p.octave}`;
       const hands = handRanges(piece).map((range) => {
-        const move = (hand: EditorHand, direction: 1 | -1) => {
-          const moved = reclef(piece, hand, direction);
-          if (!moved) return render(t('editor.photoTool.offKeys'));
-          piece = moved;
-          render();
-        };
+        const move = (hand: EditorHand, direction: 1 | -1) => fix({ ...fixes, clefs: { ...fixes.clefs, [hand]: fixes.clefs[hand] + direction } });
         return el('div', { className: `photo-tool-hand-${range.hand}`, style: 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0' },
           `${t('editor.photoTool.hand', { hand: t(range.hand === 'RH' ? 'editor.photoTool.rh' : 'editor.photoTool.lh'), low: pitch(range.low), high: pitch(range.high) })} `,
           ...this.buttons(

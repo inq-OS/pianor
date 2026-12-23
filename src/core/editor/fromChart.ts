@@ -7,7 +7,8 @@
  * Refused for the whole piece (no piece comes back): no hand to play, two parts for one hand, a meter other than 2/4, 3/4
  * or 4/4, a meter or key change. Per note: a length the editor has no button for (thirty-second,
  * triplet, double dot), a start off the sixteenth grid, a note across a bar line, a double sharp or flat, a key off the EZ-220, two rhythms
- * at once in one hand; past the editor's last bar. Tempo changes and voices in unison are only warned about.
+ * at once in one hand; past the editor's last bar. Tempo changes, voices in unison and staccato, accent and fermata
+ * marks are only warned about.
  */
 import { PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -163,11 +164,16 @@ class Taker {
     const flagged = new Set<string>();
     let unisons = 0;
     let pastEnd = 0;
+    let marked = 0;
     const notes = this.chart.notes.filter((n) => handOf.has(n.track)).sort((a, b) => a.tick - b.tick || a.voice - b.voice || a.midi - b.midi);
     for (const n of notes) {
       const hand = handOf.get(n.track)!;
       if (n.bar >= bars) pastEnd++;
-      else if (!tooLong.has(n.bar)) unisons += this.note(n, hand);
+      else if (!tooLong.has(n.bar)) {
+        const refused = this.problems.length;
+        unisons += this.note(n, hand);
+        if (n.articulations !== undefined && this.problems.length === refused) marked++;
+      }
       else if (!flagged.has(`${hand}${n.bar}`)) {
         flagged.add(`${hand}${n.bar}`);
         const b = this.chart.bars[n.bar]!;
@@ -176,6 +182,8 @@ class Taker {
     }
     if (unisons > 0) this.warnings.push(`${plural(unisons, 'note', 'notes')} sounding the same key twice in one hand at once were taken once`);
     if (pastEnd > 0) this.warnings.push(`${plural(pastEnd, 'note', 'notes')} past bar ${MAX_BARS} left out`);
+    // the piece maker cannot write these marks yet (core_09.AC79)
+    if (marked > 0) this.warnings.push(`${plural(marked, 'note has a staccato, accent or fermata mark', 'notes have a staccato, accent or fermata mark')}, which the piece maker cannot write yet: taken without it`);
   }
 
   /** One note; 1 when it was a unison taken once, else 0. */

@@ -5,6 +5,7 @@
  * them: the pieces they share say how they map, and a noisy source counts less. A source left out for a thing costs nothing,
  * so plays join as one more source the day there are any. Fitted by expectation and maximisation. Pure.
  */
+import { logScore } from '../../src/core/difficulty';
 import { pairwiseAccuracy, type BenchItem } from './bench';
 
 export interface Rating {
@@ -148,15 +149,13 @@ export function farthest(ratings: readonly Rating[], source: string, most = 10):
 }
 
 export const OUR_SCORE = 'our score';
-/** AX-3 provisional: added before the logarithm, so the easiest pieces are not pulled far apart. */
-const SCORE_FROM = 5;
 
 /** The ratings of a labelled set: every grader's grade, and once per piece our score, as a logarithm since a grade is a step that grows with the score. */
 export function gradeRatings(items: readonly BenchItem[]): Rating[] {
   const scores = new Map(items.flatMap((i) => (i.piece ? [[i.piece, i.measures['score']!] as const] : [])));
   return [
     ...items.flatMap((i): Rating[] => (i.piece ? [{ thing: i.piece, source: i.book, value: i.label }] : [])),
-    ...[...scores].map(([thing, score]): Rating => ({ thing, source: OUR_SCORE, value: Math.log(score + SCORE_FROM) })),
+    ...[...scores].map(([thing, score]): Rating => ({ thing, source: OUR_SCORE, value: logScore(score) })),
   ];
 }
 

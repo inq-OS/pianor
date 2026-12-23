@@ -12,6 +12,7 @@ What is open in the structure of the code, and the ideas for it that wait. The l
 | 14 | Percent, share (0 to 1) and beats a minute are all plain numbers: a mix-up compiles | medium |
 | 15 | The practice log is a capped list of the newest bar plays and also the only source of facts that must outlive it | small |
 | 16 | A played gap is held against its written length in five places (`wait.ts`, `pulse.ts`, `tempo.ts`, `livePace.ts`, `playXp.ts`) | small |
+| 17 | The teacher's pages are copies: Snippet and Helper share about 80 lines, and Key lights, Young, Learn help and Start levels one "rows, Save, back" page | small |
 
 - TODO(R2): item 13: a player's store that takes the lock, reads again and writes in one step, so no caller can write what it read too early; `ProfileService` keeps only what the screens show. With it goes the app folder below.
 - TODO(R3): an app folder under `src/` with its own lint boundary (no Phaser, no DOM; `core` and `io` interfaces only) and the coverage gate, holding `ProfileService`, `OwnPieces` and the practice session classes that import no Phaser: the layer between the scenes and the core.
@@ -19,6 +20,7 @@ What is open in the structure of the code, and the ideas for it that wait. The l
 - TODO(R2): item 14: named number types for a whole percent, a share and a pace, each made by one function that rounds or checks, taken first by the save format and the judge's settings; then a fraction of a percent handed to the save does not compile.
 - TODO(R2): item 15: facts beside the log, not read from it: a gold bar kept when it is won (about 130 rounds of four bars of a learned 32-bar piece push the other bars' plays out and their gold fades, `goldenBars`); a new feature that reads the log says what it does when a play is dropped.
 - TODO(R3): item 16: one function gives a play's gaps (moments, chords, ties, swing, fermata, time away), and the five read it.
+- TODO(R3): item 17: one base page for the teacher's settings (the draft, Save that says when it failed, back), taken by a page when it is next changed.
 - TODO(R3): item 11: a round driver in `src/core/trainer/` (lives, again pause, XP delta, level reached) and one trainer base scene; first sight (ft_1_49) and the scales and chords trainer (ft_1_29) build on it.
 - TODO(R3): item 12: split by what the screen holds, never in one pass: the practice screen's learning view, results and toolbar into `game/practice/` parts, first what a pass measures (onsets, time away, bars played: a page opened over the piece once cost XP because each page had to be remembered by hand); the editor's bubble, circle and band drawers into `game/editor/`. Each split keeps the screenshots unchanged.
 

@@ -65,6 +65,9 @@ describe('mode (core_19 rule 3)', () => {
     expect(refusal(phraseOf('C E D ^F | G4 |]'), minor)).toBeNull();
     expect(refusal(phraseOf('C E D C | C4 |]'), major)).toBe('bad-argument');
     expect(refusal(phraseOf('C E D C | C4 |]'), MODE_COLOURS.dorian)).toBe('bad-argument');
+    // a minor tune whose third is raised somewhere sounds major there already
+    expect(refusal(phraseOf('A B ^c d | e ^G A2 | c4 | A4 |]', 'Am'), major)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('A, ^C E A, | A,4 |]', 'Am'), major)).toBe('nothing-to-change');
     // no home note, so the low third would sound as home; or the home note once in passing
     expect(refusal(phraseOf('E G E D | D F D2 |]'), minor)).toBe('nothing-to-change');
     expect(refusal(phraseOf('E G C F | D F D2 |]'), minor)).toBe('nothing-to-change');

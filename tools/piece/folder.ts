@@ -8,7 +8,8 @@ import { contentStyles } from './styles.ts';
 
 /** Folders of `piecesDir` that hold a `piece.abc`, in name order. */
 export function listPieceFolders(piecesDir: string): string[] {
-  if (!existsSync(piecesDir)) return [];
+  // a file beside the folders (the corpus keeps its book index there) holds no pieces
+  if (!existsSync(piecesDir) || !statSync(piecesDir).isDirectory()) return [];
   return readdirSync(piecesDir)
     .filter((name) => statSync(join(piecesDir, name)).isDirectory() && existsSync(join(piecesDir, name, 'piece.abc')))
     .sort();
