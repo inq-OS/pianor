@@ -8,11 +8,12 @@ import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { Rect } from '../core/layout/rect';
 import { t } from '../core/text/strings';
-import type { BarPlay } from '../core/progression';
+import { piecePlays, type BarPlay } from '../core/progression';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
-import { startScene } from './scenes';
+import { startScene, type SceneData } from './scenes';
+import { giving } from './teacher/giving';
 import { createBitmap } from './ui/pixel/bitmap';
 import { drawnText, measure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
@@ -21,10 +22,12 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { StaffView } from './ui/staff/StaffView';
 
 export interface AnalyzeData {
-  /** The piece that is analysed, for the active player. */
+  /** The piece that is analysed, for the active player (or `teacher`'s). */
   chartId: string;
   /** How the piece was being practised (its section, hand, tempo, the song it was opened from): Back opens it so again. */
   from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong'>;
+  /** Opened by the teacher from This week (ft_1_26.AC12) for this player, who need not be the active one: Back goes there. */
+  teacher?: string;
 }
 
 /**
@@ -42,6 +45,11 @@ export class AnalyzeScene extends PixelScene {
   /** The page of the staff on screen, for a piece too long to show whole (Previous and Next); null until it is known, then the chosen section's. */
   private page: number | null = null;
   private from: AnalyzeData['from'];
+  private teacher: string | undefined;
+  /** The bar plays of the player looked at; null while another player's are read. */
+  private plays: BarPlay[] | null = null;
+  /** Why another player's plays are not shown or cannot be added to, said in the title's place. */
+  private notice: 'menu.playerBusy' | 'admin.failed' | null = null;
 
   protected override keyboardNavigation = true;
 
@@ -54,10 +62,61 @@ export class AnalyzeScene extends PixelScene {
     this.selected = 0;
     this.page = null;
     this.from = data.from;
+    this.teacher = data.teacher;
+    this.plays = null;
+    this.notice = null;
+    // the gear opens the active player's settings: not beside another player's name
+    this.toolbarPlayer = data.teacher === undefined;
+  }
+
+  override create(): void {
+    const { profiles } = contextOf(this);
+    if (this.teacher === undefined) this.plays = profiles.practiceFor(this.chartId);
+    super.create();
+    if (this.teacher === undefined) return;
+    const visit = this.visit;
+    void profiles.practiceLogOf(this.teacher).catch(() => null).then((log) => {
+      if (this.visit !== visit) return;
+      this.plays = log === null ? [] : piecePlays(log, this.chartId);
+      if (log === null) this.notice = 'admin.failed';
+      this.redraw();
+    });
   }
 
   protected override back(): void {
-    startScene(this, 'practice', { ...this.from, chartId: this.chartId });
+    if (this.teacher === undefined) startScene(this, 'practice', { ...this.from, chartId: this.chartId });
+    else startScene(this, 'teacher', { player: this.teacher, view: 'week' });
+  }
+
+  /**
+   * Practises the proposed section, as the player looked at: from the teacher's page that player is opened first, through
+   * their own gate when they have a password (d316), as the main menu asks even for the player opened last; one open in
+   * another window stays there and is said so.
+   */
+  private async practise(data: PracticeData): Promise<void> {
+    const { profiles, profileLocks } = contextOf(this);
+    const id = this.teacher;
+    if (id !== undefined) {
+      const visit = this.visit;
+      if (await profileLocks.hasActivePassword(id).catch(() => false)) {
+        if (this.visit === visit) this.leaveTeacher('profileGate', { id, practice: data });
+        return;
+      }
+      const result = id === profiles.profile.id ? 'ok' : await profiles.switchTo(id).catch(() => 'unreadable' as const);
+      if (this.visit !== visit) return;
+      if (result !== 'ok') {
+        this.notice = result === 'busy' ? 'menu.playerBusy' : 'admin.failed';
+        this.redraw();
+        return;
+      }
+    }
+    this.leaveTeacher('practice', data);
+  }
+
+  /** On to a player's screen: a piece given from the manager's page does not wait for whoever opens the teacher's next (`giving`). */
+  private leaveTeacher<K extends 'practice' | 'profileGate'>(key: K, data: SceneData[K]): void {
+    if (this.teacher !== undefined) giving.piece = null;
+    startScene(this, key, data);
   }
 
   protected draw(): void {
@@ -69,7 +128,7 @@ export class AnalyzeScene extends PixelScene {
     this.sky();
     // right of the door under the band (ft_1_20), not under it
     const titleX = this.titleX(layout.graphTitle.x);
-    const plays = profiles.practiceFor(this.chartId);
+    const plays = this.plays ?? [];
     const heat = pieceHeat(plays, chart.bars.length);
     const sections = weakestSections(heat);
 
@@ -91,7 +150,7 @@ export class AnalyzeScene extends PixelScene {
     const nextX = width - 40, previousX = nextX - 18;
     const countRight = previousX - 8 - 4;
     const titleEnd = count === null ? layout.title.x + layout.title.w : countRight - this.textWidth(count) - 4;
-    this.label(titleX, layout.title.y, this.fitLabel([pieceTitle(chart)], titleEnd - titleX), C.gold);
+    this.label(titleX, layout.title.y, this.fitLabel([this.heading(pieceTitle(chart))], titleEnd - titleX), C.gold);
     const view = new StaffView(this, staffLayout, undefined, { noteNames: false, fingers: false }, { x: 0, y: this.mainTop + layout.staff.y * scale });
     view.showPage(page, false);
     if (count !== null) {
@@ -124,7 +183,7 @@ export class AnalyzeScene extends PixelScene {
       this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.page = null; this.redraw(); } }).setActive(i === this.selected);
       this.button({
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
-        onClick: () => startScene(this, 'practice', { chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
+        onClick: () => void this.practise({ chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
       });
     });
 
@@ -139,6 +198,13 @@ export class AnalyzeScene extends PixelScene {
       this.label(below.x, below.y + below.h + 6, t('analyze.cutShort', { n: printedBar(chart, hottest), short }), C.white, { maxWidth: below.w });
     }
     this.drawGraph(layout.plot, hottest, plays);
+  }
+
+  /** The piece's title, after the player's name where the teacher looks; or that the player cannot be opened here. */
+  private heading(title: string): string {
+    if (this.notice) return t(this.notice);
+    const name = contextOf(this).profiles.profiles.find((p) => p.id === this.teacher)?.name;
+    return name === undefined ? title : `${name}: ${title}`;
   }
 
   /** The plot: guide lines at 0, 50 and the ideal 100 percent (gold), a dot per play of the bar, oldest left. */
