@@ -33,7 +33,7 @@ What the lines rest on: about 1,100 files, a typecheck of 4 seconds and good sea
 
 ## Music tools for agents
 
-One reason covers them: each repeats what the game has (ABC compiler, staff, player, theory), and an agent still cannot hear. What is missing is judging whether a made tune is good; that needs measures of our own, not a server.
+One reason covers them: each repeats what the game has (ABC compiler, staff, player, theory), and an agent still cannot hear. Judging whether a tune is good is our own work now (core_25, the `judge-music` skill): no skill or server found was tested to tell good music from bad. Those opened were read as text and never run or installed.
 
 | Tool | What it is | Verdict | Why | Look again when |
 |---|---|---|---|---|
@@ -41,6 +41,18 @@ One reason covers them: each repeats what the game has (ABC compiler, staff, pla
 | [alegauss/piano](https://github.com/alegauss/piano) | an Electron practice app, MIT | looked at | early, and does less than the game | it grows a part we lack |
 | midi-mcp-server (two projects: tubone24, sandst1) | text to a MIDI file; a virtual MIDI port in Python | looked at | the first is no longer kept up; the second needs MIDI, which the cloud lacks. We have a virtual keyboard | an agent must drive the game over real MIDI |
 | music21-mcp, musicxml-abc-mcp | score analysis and conversion | looked at | wrap music21; our own readers and theory code do this | as music21 in the library |
+| music21-mcp as a critic (another of the name: SimonsonM, MIT) | finds parallels, crossed voices and rough joins | looked at | three rules of chorale writing; nothing on a wrong note, a tune's line or a chord that does not fit | not foreseen |
+| [music-production-skill](https://github.com/atorixa/music-production-skill) | a skill with a script that reviews a MIDI file, code MIT | looked at, one idea used | names a note outside the chord by how the tune comes to it and leaves it, as we do now (`src/core/musicality/tune.ts`); no test of its verdicts | not foreseen |
+| gradus-analyst and its @gradusmusic/notation-mcp | counterpoint and analysis for agents, TypeScript, MIT | looked at | source read, not run; rules of strict counterpoint, which plain piano pieces break all the time | we teach counterpoint |
+| music-composition-skills (jtydhr88), claude-music-skill (EtienneLescot), music-theory-skill (jamcgrath), bytecode-soundtrack | skills that tell an agent how to compose | looked at | advice in words, no source for a rule, no test | one brings a test |
+| russian-harmony (josautxiao) | a skill of school harmony | looked at | CC BY-NC, and a textbook's part-writing rules | not foreseen |
+| mgunes1 and StevenReale counterpoint checkers, westerparse, musescore-theory-plugins | check written exercises | looked at | strict counterpoint and part writing; the last is GPL-3 | we teach counterpoint |
+| @r_masseater/fumx-rules | said to hold music rules | looked at | the package is empty | not foreseen |
+| incon, voicer | R packages: how consonant a chord is, how to voice a chord row, MIT | looked at | the best studied numbers for single chords; roughness was tried by our own code and flags too little (research library, section 6) | voicings are made by the game |
+| melody-features | over two hundred numbers of a tune, Python, MIT | open | not run: our own findings came first | ft_1_70 tells characters apart, or core_25 needs a tune's line in numbers |
+| Audiobox Aesthetics, SongEval, MuQ-Eval | models that mark a recording's quality | looked at | deaf to a wrong note in solo piano, and the weights cannot be loaded in the cloud | one is shown to hear wrong notes in piano |
+| pytheory | scales and chords in Python, MIT | looked at | our theory code does it | not foreseen |
+| musiclaude (kmessaii), Libretto (Xyc-arch), suno-lab, music-generator (galenspikes), midi-mcp (TripleAt), counterpoint (TheSecondComing123), music-composition (SJY051) | names met in a search | not opened | found late; Libretto's paper is in the research library | a next search for a judge: open these first |
 
 ## Reading, writing and drawing music
 
@@ -53,7 +65,7 @@ One reason covers them: each repeats what the game has (ABC compiler, staff, pla
 | alphaTab | reads and plays Guitar Pro tabs, MPL-2.0 | looked at | a whole renderer, about twenty times the size of guitarpro-parser, which is in use | tabs are to be shown or played |
 | PyGuitarPro | reads Guitar Pro tabs in Python | open | licence not checked; one reader is enough | guitarpro-parser fails on a file we need |
 | Songsterr's note data | guitar tabs online | looked at | fetching it was refused as unsafe | it offers an open interface |
-| Tonal, abjad | theory and score libraries | looked at | our theory code is tested and fits our format | not foreseen |
+| Tonal, abjad | theory and score libraries | looked at | our theory code is tested and fits our format; Tonal's voice-leading package picks voicings and checks none | not foreseen |
 | Web MIDI wrapper libraries | nicer calls over the browser's MIDI | looked at | the raw interface is enough (d238) | not foreseen |
 
 ## Sound and the acoustic piano

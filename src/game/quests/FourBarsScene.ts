@@ -105,7 +105,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** This round's count shows from its end on: the row it made, and what it paid. */
   private ended: { row: number; xp: number; won: boolean } | null = null;
   /** The bars being played: their right keys this time through (one a moment), and the wrong ones, now and in all. */
-  private line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
+  protected line: { notes: number[]; ms: number[]; ticks: Set<number>; wrong: number; misses: number } = { notes: [], ms: [], ticks: new Set(), wrong: 0, misses: 0 };
   /** The bars are played again for a wrong key: a loop stands over them. */
   protected again = false;
   private overAtMs = 0;
@@ -242,7 +242,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Silence what sounds, but for the key `keep` the student has just struck. */
   protected stopListening(keep?: number): void {
     this.listenAlong?.stop(keep);
-    if (this.phase === 'find') this.redraw();
+    if (this.phase !== 'over') this.redraw();
   }
 
   /** The bars to play as written, the others dim; `heard` stands beside its note until that is played. */
@@ -279,6 +279,8 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   private judged(event: NoteJudged, heard: WrongKey | null, until: number): void {
     const { line, session } = this;
+    // the student plays: what still sounds gives way
+    if (this.listenAlong?.isPlaying) this.stopListening(event.midi);
     if (event.verdict !== 'correct') {
       line.wrong += 1;
       line.misses += 1;
@@ -308,11 +310,24 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
       return;
     }
     this.again = true;
-    this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
     this.redraw();
     // at once, so the first key of a quick student is heard; not inside the judge's own call
-    this.time.delayedCall(0, () => { if (this.phase === 'play') this.session?.restart(); });
+    this.time.delayedCall(0, () => {
+      if (this.phase !== 'play') return;
+      this.fromFirstKey();
+      this.playedAgain();
+    });
   }
+
+  /** The bars wait for their first key again. */
+  protected fromFirstKey(): void {
+    this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
+    this.session?.clearWrongKey();
+    this.session?.restart();
+  }
+
+  /** The bars wait to be played once more. */
+  protected playedAgain(): void {}
 
   /** The kept progress after this round. */
   protected abstract afterRound(progress: RowProgress<S>, counted: boolean, asked: string): RowProgress<S>;
@@ -392,10 +407,25 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const n = this.steps.indexOf(this.round.step) + 1;
     const step = this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n, of: this.steps.length }))], C.white);
     const row = slipRow(this.ended?.row ?? this.progress.row, this.quest.need(), TICK);
+    this.drawKind(step.x, COUNT_Y);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     // a bar is worth less than a point: what it paid shows when a whole one moved on
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
+  }
+
+  /** What kind of thing the round asks, left of the count that begins at `x`; nothing where the quest has one kind only. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected drawKind(x: number, y: number): void {}
+
+  /** Whether the strip's ear can be pressed now. */
+  protected get canListen(): boolean {
+    return this.phase === 'find';
+  }
+
+  /** The strip's words for hearing the round again. */
+  protected get listenLabel(): StringKey {
+    return this.quest.listen;
   }
 
   /** Bars of `written` on the screen, or the part `across` of them (layout x), from over the staff to under it, and the top of their mark, over the notes there. */
@@ -418,10 +448,10 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
 
   protected override stripActions(): ToolbarItem[] {
     const listening = this.listenAlong?.isPlaying === true;
-    const label = t(listening ? 'slip.stop' : this.quest.listen);
+    const label = t(listening ? 'slip.stop' : this.listenLabel);
     const listen: ToolbarItem = {
       label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label,
-      disabled: this.phase !== 'find', main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
+      disabled: !this.canListen, main: this.phase === 'find', onClick: () => (listening ? this.stopListening() : this.listen()),
     };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: this.phase !== 'over', main: this.phase !== 'find', onClick: () => this.next() };
     return this.phase === 'find' ? [next, listen] : [listen, next];

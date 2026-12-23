@@ -166,6 +166,7 @@ export class ProfileService {
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
     // window has it, this one shows it but writes nothing until that one lets it go
     if (!(refused && active.id === wanted)) await service.claim(active.id);
+    service.foldLog();
     return service;
   }
 
@@ -743,11 +744,15 @@ export class ProfileService {
    * still holds for this session. False too when that window has just let it go with a newer save: this window shows that
    * save from then on, and this one change is not kept (d159).
    */
-  private async persist(): Promise<boolean> {
+  private persist(): Promise<boolean> {
+    return this.persistBy((repository) => repository.save(this.active));
+  }
+
+  private async persistBy(save: (repository: ProfileRepository) => Promise<void>): Promise<boolean> {
     if (this.standIn) return false;
     if ((await this.claimToWrite(this.active.id)) !== 'mine') return false;
     try {
-      await this.options.repository.save(this.active);
+      await save(this.options.repository);
       return true;
     } catch (error) {
       console.error('the save failed', error);
@@ -820,8 +825,11 @@ export class ProfileService {
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
-    this.active = { ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) };
-    return this.persist();
+    const before = this.active.practice;
+    const played = { ...this.active, practice: appendBarPlays(before, plays, dayOf) };
+    this.active = played;
+    // as the player stands at the write: a change made beside the bar (a new name) is never written over with the state before it
+    return this.persistBy((repository) => (this.active.practice === played.practice ? repository.savePlays(this.active, before, plays) : repository.save(this.active)));
   }
 
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
@@ -1278,8 +1286,15 @@ export class ProfileService {
       await this.options.repository.setActiveId(id);
       this.knowledgeCache = null;
       await this.adopt(profile);
+      this.foldLog();
       return 'ok';
     });
+  }
+
+  /** The bars saved one by one join the player's log on the disk now that the player is just opened and nobody plays yet; nothing waits for it. */
+  private foldLog(): void {
+    if (this.standIn || this.held !== this.active.id) return;
+    this.options.repository.foldLog(this.active).catch((error: unknown) => console.error('the practice log was not written whole; its parts stand', error));
   }
 
   /** Runs `work` after the claims, switches and new players asked for before it. */
@@ -1302,15 +1317,19 @@ export class ProfileService {
    * save is gone or cannot be read, or this window went on to another. A window that claims late must never write the copy it
    * read at its start over what was played since.
    */
-  private async claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
-    if (this.held === id && this.active.id === id) return 'mine';
+  private claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
+    // every caller gets the one promise itself, so the writes go on in the order they were asked for: a bar's write holds the
+    // player as the bar left them, and must not land on a newer one
     if (this.claiming?.id === id) return this.claiming.answer; // the change of this call was made on the same copy
+    if (this.held === id && this.active.id === id) return Promise.resolve('mine');
     const answer = this.inTurn(() => this.claimLate(id));
     const claiming = { id, answer };
     this.claiming = claiming;
-    return answer.finally(() => {
+    const done = () => {
       if (this.claiming === claiming) this.claiming = null;
-    });
+    };
+    answer.then(done).catch(done);
+    return answer;
   }
 
   private async claimLate(id: string): Promise<'mine' | 'busy' | 'newer'> {

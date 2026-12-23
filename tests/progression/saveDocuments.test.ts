@@ -57,7 +57,9 @@ const bar = (n: number, tempoPercent: number) => ({
   at: `1998-11-17T10:00:0${n}.000Z`, pieceId: 'a', bar: n, notes: 4, firstTry: 4, timing: null, mode: 'wait' as const, tempoPercent, section: null, misses: [],
 });
 const key = (id: string, name: string) => `pianor/v1/player/${id}/${name}`;
-const pretty = (text: string | null) => `${JSON.stringify(JSON.parse(text!), null, 2)}\n`;
+/** A stored text without the stamp the repository puts ahead of a practice log's fields. */
+const unstamped = (text: string | null) => text?.replace(/^\{"stamp":"[\w-]+",/, '{') ?? null;
+const pretty = (text: string | null) => `${JSON.stringify(JSON.parse(unstamped(text)!), null, 2)}\n`;
 const fileText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 const world: WorldState = {
@@ -673,7 +675,7 @@ describe('core_11.AC3: export and import carry every document', () => {
     expect(Object.keys(JSON.parse(text).documents)).toEqual(['profile', 'practiceLog', 'world', 'curriculum', 'knowledge']);
     const other = setup();
     expect(await other.repository.importProfile(text, 'replace')).toMatchObject({ ok: true, profile: { id: p.id } });
-    for (const name of SAVE_DOCUMENT_NAMES) expect(await other.store.get(key(p.id, name)), name).toBe(await store.get(key(p.id, name)));
+    for (const name of SAVE_DOCUMENT_NAMES) expect(unstamped(await other.store.get(key(p.id, name))), name).toBe(unstamped(await store.get(key(p.id, name))));
   });
 
   it('refuses an export with any document newer than this game, with a plain message, and stores nothing', async () => {

@@ -496,7 +496,7 @@ describe('the motif of the made pairs (core_21 rule 29)', () => {
 
 describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
   const withHands: PoolContext = { ...context, ladders: [...ladders, ...shippedLadders('hands')], selfBand: false };
-  const shows: Record<number, readonly (string | null)[]> = { 1: [null], 2: [null], 3: ['hands-by-turns'], 4: ['unison'], 5: ['held-home', 'home-fifth'], 6: ['open-fifth'], 7: ['broken-fifth'], 8: ['chords'] };
+  const shows: Record<number, readonly (string | null)[]> = { 1: [null], 2: [null], 3: ['hands-by-turns'], 4: ['unison'], 5: ['held-home', 'home-fifth'], 6: ['broken-fifth'], 7: ['open-fifth'], 8: ['chords'] };
 
   it('core_21.AC31 each hands level up to three notes at once is shown by one hand alone or by its own texture, at exactly that level', () => {
     for (const [level, textures] of Object.entries(shows)) {

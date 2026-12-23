@@ -79,6 +79,12 @@ describe('the teacher\'s helpers', () => {
     expect(helperProposals([{ piece: 'x', bars: [{ bar: 1, left: 0, right: 0 }, { bar: 2, left: 0, right: 0 }] }])).toEqual([]);
   });
 
+  it('ft_1_55.AC5 bars an open helper already asks for are not proposed again', () => {
+    const bars = [{ bar: 3, left: 0, right: 4 }, { bar: 4, left: 1, right: 3 }, { bar: 7, left: 2, right: 0 }, { bar: 8, left: 2, right: 1 }];
+    expect(helperProposals([{ piece: 'twinkle', bars }], [{ piece: 'twinkle', from: 3, to: 4 }])).toEqual([{ piece: 'twinkle', from: 7, to: 8, hand: 'left' }]);
+    expect(helperProposals([{ piece: 'twinkle', bars }], [{ piece: 'ode', from: 3, to: 4 }])).toHaveLength(2);
+  });
+
   it('ft_1_55.AC9 the seal glows only when every play was clean', () => {
     expect(helperSeal({ clean: 2, plays: 3, slips: 0 })).toBe('none');
     expect(helperSeal({ clean: 3, plays: 3, slips: 0 })).toBe('glowing');

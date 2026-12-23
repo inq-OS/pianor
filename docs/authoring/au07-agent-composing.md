@@ -22,4 +22,6 @@ Prompt (fill in the brackets):
 >
 > Then loop: run `npm run piece:lint`. Every line has the form `file:line:column severity: message [rule]`. Fix every error, and every warning that is not musically right to keep, and run it again, until there are no errors. Then run `npm run piece:build`. Stop there. Never set `status` to `"approved"`, and never open or change other pieces. Report the piece id, the theme, and each remaining warning with a one-line reason.
 
+Then judge what you wrote by its facts: `npx tsx tools/analysis/music-facts-cli.ts content/pieces/<id>` and the `judge-music` skill, section 5; clear or change every place it names.
+
 The loop is the same for a person writing by hand. A few things the linter says that are easy to miss: a leap is counted in steps of the scale (a third is 2), the left hand's hand position is C3 to G3, a whole-bar rest is `Z`, and a voice ends on C or the `no-cadence` warning asks for a reason. Run `npm run piece:preview` to listen and play along before approving.
