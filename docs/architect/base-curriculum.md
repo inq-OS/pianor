@@ -22,6 +22,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 ## 1. Source
 
 - A published piano curriculum of a public Estonian arts school: two stages (younger, middle), an individual lesson one to four times a week, 35 weeks a year, ongoing spoken feedback, and one concert appearance with two pieces to finish the younger stage.
+- The order of its strands is checked against exam boards, method books and studies in [beginner-course-order.md](../knowledge/beginner-course-order.md).
 - TODO(R3): check it against the current national framework curriculum for hobby schools, and against the school plan the maintainer's family follows, if the maintainer names one.
 - Open licences were searched: no CC BY multi-year piano course exists; open theory texts (CC BY-SA, CC BY-NC-SA) are not copied.
 
@@ -38,6 +39,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 | Chromatic scale | up and down over several octaves | up and down | ft_1_29 |
 | Repertoire | one or two studies of different technique, at least three pieces of different character a year | at least two studies, two pieces, two ensemble pieces a year | piece book |
 | Analysis | form and harmony of a piece, simply | the same, deeper | ft_1_39 |
+| Playing by ear and making music | a rhythm tapped back, a short tune copied, an ending of one's own; every exam board read gives the ear about a tenth of its marks | the same, longer; a tune in another key | ear trainer (ft_1_10), Mend (ft_1_68), endings (ft_1_75), major and minor (ft_1_76), exchange (ft_1_21), piece maker (ft_1_02); a rhythm tapped back is missing (core_01) |
 | Hearing and self-assessment | listen to one's own playing, say what to change | the same | results screen, symbols (d312) |
 | Performing | play two pieces for others to end the stage | solo outside the school; ensemble | TODO(R3): a showcase node (ft_1_21 tug) |
 | Chord symbols and accompaniment | | introduced | ft_1_29 |
@@ -64,4 +66,5 @@ The level table (`content/curriculum/levels.json`) and the shipped pieces, check
 **Learning and fluency are two skills.** Learning a piece bar by bar and Wait mode take a piece in without rehearsing a mistake, and stay as they are (AX-0). Reading new music without stopping is trained apart, in first sight, where the music never waits. Reading serves playing, never the other way round (d335).
 
 - TODO(R3): waits on core_16 "the base course's year 1 as a plan": a round of five first-sight passages on every practice day, its focus following the strand being taught that week (a key with its scale, a note value with its rhythm).
+- TODO(R2): tunes for three gaps below level 6, each checked and read as d262 says: plain eighths in both hands' reach (one approved tune has them, while the old books hold dozens at that stage), a tune in the left hand (one approved tune; beginners whose left hand got the tunes played better in the one trial of it), and a loud and a soft place marked in the easy tunes (none has a mark; all five method books seen bring them in the first book). See [beginner-course-order.md](../knowledge/beginner-course-order.md).
 - Drafts written for the keys of the scale strand (awaiting approval on the review board): G major at level 3 (`fern-path`, `lantern-waltz`), level 4 (`gentle-tide`) and level 5 (`breeze-run`); F major at level 4 (`warm-hearth`) and level 5 (`maple-dance`, `ode-to-joy-in-f`); A minor at level 4 (`evening-bell`) and level 5 (`winter-lamp`). Both hands at level 4: `gentle-tide`, `warm-hearth`, `evening-bell`. F major and A minor have no level 3 piece, since the level's right-hand range (C4 to G4) holds no B flat and no A. TODO(R3): run the piece reviewer agent (`.claude/agents/piece-reviewer.md`) on them, approve the ones it passes and mend the others, then update the counts in the table above.
