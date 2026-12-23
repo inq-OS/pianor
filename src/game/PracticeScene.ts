@@ -13,7 +13,7 @@ import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
-import { handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
+import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
 import { medalValueIcon } from './practice/rewardNotes';
 import { learnsOnOpen } from '../core/learn/route';
@@ -2269,10 +2269,9 @@ export class PracticeScene extends PixelScene {
     if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
     const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
     const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
-    // a long section may begin with bars of rests, which nobody could play clean
-    let { first } = section;
-    while (first < section.last && !sectionHasNotes(chart, first, Math.min(section.last, first + HELPER_RULES.barsMax - 1))) first++;
-    const draft = draftFromPractice(chart.id, chart.bars.length, { first, last: section.last }, hand, hands);
+    const alone = this.handNow;
+    const plays = (first: number, last: number) => (alone === undefined ? sectionHasNotes(chart, first, last) : handsIn(chart, first, last).includes(alone));
+    const draft = draftFromPractice(chart.id, chart.bars.length, section, hand, hands, plays);
     return { draft, cut: draft.bars?.first !== section.first || draft.bars.last !== section.last };
   }
 

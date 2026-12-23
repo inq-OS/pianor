@@ -55,6 +55,14 @@ describe('homework from the bars being practised (ft_1_55.AC17)', () => {
   it('more bars than a helper asks for: the first ones', () => {
     expect(ask(2, 11)).toMatchObject({ from: 3, to: 6 });
   });
+  it('a long section begins where the practised hand has something to play', () => {
+    const plays = (first: number, last: number) => first <= 7 && last >= 6;
+    const from = (first: number, last: number) => helperAskOf(draftFromPractice('twinkle', 12, { first, last }, 'left', hands, plays));
+    expect(from(0, 11)).toMatchObject({ from: 4, to: 7, hand: 'left' });
+    expect(from(6, 11)).toMatchObject({ from: 7, to: 10 });
+    // nothing to play anywhere: the bars as marked
+    expect(from(8, 11)).toMatchObject({ from: 9, to: 12 });
+  });
   it('a piece of one bar gives no homework', () => {
     expect(ask(0, 0, undefined, 1)).toBeNull();
   });

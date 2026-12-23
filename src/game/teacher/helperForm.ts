@@ -36,11 +36,14 @@ export function draftFromProposal(proposal: HelperAsk, barCount: number, hands: 
 
 /**
  * Homework from the bars being practised (ft_1_55.AC17): the section `bars` (0-based) and the hand practised alone. One bar
- * takes the next with it (the last bar the one before); of a longer section the first `barsMax` bars.
+ * takes the next with it (the last bar the one before); of a longer section the first `barsMax` bars where there is something
+ * to play (`plays`: by that hand, in bars `first` to `last`), as bars of rests could never be played clean.
  */
-export function draftFromPractice(piece: string, barCount: number, bars: { first: number; last: number }, hand: 'left' | 'right' | undefined, hands: readonly Hand[]): HelperDraft {
+export function draftFromPractice(piece: string, barCount: number, bars: { first: number; last: number }, hand: 'left' | 'right' | undefined, hands: readonly Hand[], plays: (first: number, last: number) => boolean = () => true): HelperDraft {
   const { barsMin, barsMax } = HELPER_RULES;
-  const first = Math.max(0, Math.min(bars.first, barCount - barsMin));
+  const starts = Array.from({ length: Math.max(1, bars.last - bars.first + 1) }, (_, i) => bars.first + i);
+  const start = starts.find((b) => plays(b, Math.min(bars.last, b + barsMax - 1))) ?? bars.first;
+  const first = Math.max(0, Math.min(start, barCount - barsMin));
   const last = Math.min(barCount - 1, clamp(bars.last, first + barsMin - 1, first + barsMax - 1));
   return { ...newHelperDraft(piece, barCount, hands), bars: { first, last }, hand: hand !== undefined && hands.includes(hand) ? hand : (hands[0] ?? 'both') };
 }

@@ -165,6 +165,11 @@ export class HomeworkCardScene extends PixelScene {
     const { player, draft } = this.card;
     const ask = helperAskOf(draft);
     if (this.state !== 'ready' || ask === null || this.justOpened) return;
+    // the timer stands while the laptop sleeps, her 30 minutes do not
+    if (contextOf(this).teacher.lock.unlockedFor() <= 0) {
+      this.close(CANCELLED);
+      return;
+    }
     const { opening } = this;
     this.state = 'sending';
     this.redraw();
