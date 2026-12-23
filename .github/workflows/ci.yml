@@ -5,7 +5,8 @@ name: CI
 # Steps use only npm scripts and Node tools, so they run on any machine alike.
 #   - every pull request push: the static checks and unit tests jobs side by side (the check job is their gate), and the
 #     art rules job
-#   - label `ci:e2e` on a pull request: also the Linux end-to-end tests of the affected areas (browser-tests.yml)
+#   - label `ci:e2e` on a pull request: also the Linux end-to-end tests of the affected areas (browser-tests.yml), once the
+#     check job passed: ten runners for a commit that is about to be replaced make every other pull request wait
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
 #   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
 #   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
@@ -37,6 +38,9 @@ jobs:
     if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.labels.outputs.e2e }}
+      visual: ${{ steps.labels.outputs.visual }}
     steps:
       - name: Static checks and unit tests passed
         env:
@@ -44,6 +48,21 @@ jobs:
         run: |
           echo "static and unit: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+      # The labels as they are now, not as they were at the push: a label added while this job waited starts nothing by
+      # itself (pr-events.yml leaves it to this run). Never fails the check: unreadable, the labels of the push count.
+      - name: Are the browser tests asked for
+        id: labels
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AT_PUSH: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.labels[].name] | join(" ")') || now=$AT_PUSH
+          echo "labels: $now"
+          for kind in e2e visual; do
+            case " $now " in *" ci:$kind "*) echo "$kind=true" ;; *) echo "$kind=false" ;; esac
+          done >> "$GITHUB_OUTPUT"
 
   # Everything that needs no browser, apart from the unit tests. On a docs-only change only the docs steps run.
   static:
@@ -207,19 +226,20 @@ jobs:
           (cd /tmp/base && npx tsx tools/analysis/autoplay-sweep-cli.ts --runs 10 --json /tmp/grades-base.json > /dev/null) || true
           npx tsx tools/analysis/grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"
 
-  # The browser jobs (browser-tests.yml): on a push to a pull request with a ci: label, and in the nightly and manual runs.
-  # Adding the label to a pull request starts them from pr-events.yml.
+  # The browser jobs (browser-tests.yml): on a pull request with a ci: label once the check job passed (a failed check skips
+  # them; rerunning its failed jobs or a new push brings them back), and in the nightly and manual runs whatever the check says.
+  # A label added after the check job ran starts them from pr-events.yml.
   browser:
     name: browser
+    needs: check
     if: >-
-      github.event_name == 'workflow_dispatch' || github.event.schedule == '0 2 * * *' ||
-      contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
-      contains(github.event.pull_request.labels.*.name, 'ci:visual')
+      !cancelled() && (github.event_name != 'pull_request' ||
+      (needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true')))
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}
-      e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}
-      visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}
+      e2e: ${{ github.event_name != 'pull_request' || needs.check.outputs.e2e == 'true' }}
+      visual: ${{ github.event_name != 'pull_request' || needs.check.outputs.visual == 'true' }}
 
   # A red nightly run opens (or comments on) one issue, so it is seen the next morning (d090).
   nightly-alert:
