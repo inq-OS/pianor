@@ -3,7 +3,7 @@ id: "ft_1_73"
 title: "Ailments and moods: characters who ask the student for help"
 scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
-status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, steps 1 to 5); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); left: the painted looks, every later ailment, mood"
+status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); left: the painted looks, every later ailment, mood"
 completeness: 20
 depends_on: ["ft_1_72", "ft_1_75", "ft_1_22", "ft_1_70", "core_19"]
 ---

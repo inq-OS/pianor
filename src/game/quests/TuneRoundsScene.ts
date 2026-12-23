@@ -2,7 +2,7 @@ import { AILMENT_RULES, helpRound, type AilmentPicture } from '../../core/ailmen
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
 import type { KeyboardInput } from '../../io/keyboard';
-import { SentTwice, type NoteEvent, type NoteJudged } from '../../core/judge';
+import { SentTwice, type NoteEvent, type NoteJudged, type WrongNoteJudged } from '../../core/judge';
 import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
@@ -79,10 +79,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected session: PlaySession | null = null;
   private listenAlong: ListenAlong | null = null;
   protected phase: 'play' | 'over' = 'play';
-  /** How many of the missing notes are back, which had a wrong key first (by their place among the missing), and what the last wrong key missed. */
+  /** How many of the missing notes are back, which had a wrong key first, and what the last wrong key missed at which note; notes by their index on the staff. */
   protected put = 0;
   protected missed = new Set<number>();
-  private miss: MissMark | null = null;
+  private miss: { readonly mark: MissMark; readonly note: number } | null = null;
   /** The right keys of the round, for its pay. */
   private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
   /** What sounds now: what is asked, or the whole tune at the end. */
@@ -116,10 +116,20 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected abstract get missing(): number[];
   /** The last of the missing notes, by its index on the staff. */
   protected abstract get lastPlace(): number;
-  /** What the wrong key `midi` missed for the note asked now. */
-  protected abstract missOf(midi: number): MissMark | null;
-  /** Whether `midi` is right for the note asked now. */
+  /** What the wrong key `midi` missed for `note` of those asked now. */
+  protected abstract missOf(midi: number, note: number): MissMark | null;
+  /** Whether `midi` is right for a note asked now. */
   protected abstract isRight(midi: number): boolean;
+  /** The missing notes asked now: the first, unless several sound at once. */
+  protected get askedNow(): number[] {
+    return this.missing.slice(0, 1);
+  }
+  /** Which of those a wrong key was meant for; the first where not told. */
+  protected meantFor?(event: WrongNoteJudged): number;
+  /** What the staff leaves out: the missing notes, and what would tell them. */
+  protected get unseen(): number[] {
+    return this.missing;
+  }
   /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
@@ -246,10 +256,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       line.notes.push(event.midi);
       line.ms.push(event.timeMs);
     } else {
-      const before = this.counts();
-      this.missed.add(this.put);
+      const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
+      this.missed.add(note);
       line.misses += 1;
-      this.miss = this.missOf(event.midi);
+      this.miss = mark && { mark, note };
       // the round will not count: leaving it now does not save the row
       if (before && !this.counts()) void this.keep(afterStepMiss(this.progress));
     }
@@ -332,7 +342,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       durationHelp: missing.length > 0 ? DEFAULT_DURATION_HELP : durationHelp,
     });
     const view = session.staffView;
-    view?.setHidden(missing);
+    view?.setHidden(this.unseen);
     view?.setCursor(null);
     this.listenAlong?.relight();
     this.drawMarks(this.overStaff().setName('roundMarks'));
@@ -350,7 +360,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
   }
 
-  /** The empty places; once it is the student's turn, the one asked now in blue with its `?`, or with what the last key missed; and at the end a tick, counted or not. */
+  /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick, counted or not. */
   private drawMarks(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px, { missing } = this;
     if (!layout) return;
@@ -358,11 +368,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.drawUnder?.(layer, image);
     const listening = !this.heard || this.listenAlong?.isPlaying === true;
     if (this.phase === 'over') for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
+    const now = this.askedNow, marked = this.miss?.note ?? now[0];
     gapSlots(layout, missing).forEach((slot, i) => {
-      const next = slot.note === missing[0] && !listening;
+      const next = now.includes(slot.note) && !listening;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
       image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
-      if (next || (this.miss && slot.note === missing[0])) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss, MARK) : slipMark('ask', MARK), `roundMark:${this.miss?.miss ?? 'ask'}`);
+      if (slot.note === marked && (next || this.miss)) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss.mark, MARK) : slipMark('ask', MARK), `roundMark:${this.miss?.mark.miss ?? 'ask'}`);
     });
   }
 
