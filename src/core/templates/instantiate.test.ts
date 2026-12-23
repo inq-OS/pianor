@@ -525,6 +525,26 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     expect(refused('reading-c3', 5, { hands: 2 }).pairs.length).toBe(3);
   }, 90_000);
 
+  it('core_21.AC39 no bar leans on a clash with the note the left hand holds: a half step or a major seventh, in any octave, resolves onto it or passes', () => {
+    for (const [ladder, level] of [['reading-across', 1], ['reading-across', 5], ['reading-c4', 8], ['hands', 5], ['hands', 7], ['hands', 8]] as const) {
+      const { pairs } = poolFor({ ladder, level, count: 12, seed: 'ac39' }, withHands);
+      expect(pairs.length, `${ladder} ${level}`).toBe(12);
+      for (const { chart, abc } of pairs) {
+        const left = chart.tracks.find((t) => t.hand === 'LH')?.id;
+        const tune = chart.notes.filter((n) => n.track !== left).sort((a, b) => a.tick - b.tick);
+        for (const bar of chart.bars) {
+          const held = chart.notes.filter((n) => n.track === left && n.tick === bar.startTick && n.tick + n.dur === bar.endTick);
+          const first = tune.findIndex((n) => n.tick === bar.startTick);
+          const [note, next] = [tune[first], tune[first + 1]];
+          for (const low of note ? held : []) {
+            const resolves = next !== undefined && Math.abs(next.midi - note!.midi) === 1 && (next.midi - low.midi) % 12 === 0;
+            if ([1, 11].includes((note!.midi - low.midi) % 12)) expect(resolves, `${ladder} ${level} bar ${bar.index + 1}\n${abc}`).toBe(true);
+          }
+        }
+      }
+    }
+  }, 180_000);
+
   it('core_21.AC36 a request may name its signature and tempo, and a student who reads only the bass staff is given a left hand tune', () => {
     const own = { 'reading-c4': 0, 'reading-c3': 6 };
     const { pairs } = poolFor({ ladder: 'intervals', level: 2, levels: own, count: 2, seed: 'ac36' }, { ...withHands, keys: [1], bpm: 72, ladders: withHands.ladders.map((l) => ({ ...l, levels: l.levels.map((x) => (x.rule.kind === 'reading' && x.rule.notes ? { ...x, rule: { ...x.rule, notes: x.rule.notes.map((n) => n.replace(/^F(?=\d)/u, 'F#')) } } : x)) })) });

@@ -3,8 +3,8 @@ id: "core_25"
 title: "Judging music: facts, sourced rules and a tested reviewer"
 scope: "Whether written music sounds good, judged by agents who hear nothing: the harmony of each bar and what each tune note does against it worked out by code; the places worth a second look with how often real music of the style has one; a page of sourced rules and a skill that judges by them; a hidden test of real music mixed with spoiled copies, which any judge must pass before it is used; later, ratings by a teacher or student that correct the limits"
 effort: "large"
-status: "slices 1 to 4 built: the facts and findings, the rates of the old books, the rules page and the judge-music skill, the hidden test, and the piece-reviewer agent judging by them, since they beat its old way on longer pieces and tie on short passages; not built: people's ratings (slice 5), the made phrases held to the findings (slice 6), hints for imported pieces (slice 7), jazz (slice 8)"
-completeness: 60
+status: "slices 1 to 4 and 6 built: the facts and findings, the rates of the old books, the rules page and the judge-music skill, the hidden test, and the piece-reviewer agent judging by them, since they beat its old way on longer pieces and tie on short passages; the generator refuses a bar that leans on a clash with a held left hand (slice 6); not built: people's ratings (slice 5), hints for imported pieces (slice 7), jazz (slice 8)"
+completeness: 70
 depends_on: ["core_18", "core_21", "ft_1_59"]
 ---
 # core_25: Judging music
@@ -41,7 +41,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 | 3 | The hidden test (rule 7) | built |
 | 4 | The piece-reviewer judges by facts and skill; boards read in parts of 14 | built |
 | 5 | People's marks correct the limits (rule 8) | not built |
-| 6 | Made phrases and character tunes held to the rare findings before they are offered (core_21, ft_1_70) | not built |
+| 6 | Made phrases, in a character's voice too, refused for the one finding the books bear out ([core_21](core_21-templates.md) rule 38); the others stay pointers, for refusing them all loses as many good phrases as bad | built |
 | 7 | An importer's report names the findings of a new piece as hints (ft_1_59, ft_Y_04) | not built |
 | 8 | Jazz: chord symbols given instead of guessed, rates from more solos (ft_1_58) | not built |
 
@@ -61,7 +61,6 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 ## Tags
 
 - NEEDS-HUMAN: a piano teacher marks one board of 14 pieces by ear (slice 5); until then no person has checked a verdict.
-- TODO(R2): made phrases and character tunes refused for a rub, a hanging or a foreign note (slice 6), agreed with core_21 and ft_1_70 first; measure how many made pairs it drops.
 - TODO(R2): the findings of an imported piece as hints in its report (slice 7): a rub or a misfit bar is where a misread note hides.
 - TODO(R2): book pieces both ways of judging refused may hold a misread note; check them against a print: `lemoine-op37-33` bar 6 (an E held four beats against the E flat of the next chord, where the bars around hold two), `burgmuller-op100-07` bar 8, `duvernoy-op176-16` bars 16 and 18. If the marks are right, the judge finds import mistakes, which is slice 7's reason.
 - IDEA: reviewers with no facts marked real one-hand book phrases below made ones of the same difficulty: are drills and accompaniment figures judged fairly?
