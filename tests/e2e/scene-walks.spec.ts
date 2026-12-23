@@ -52,6 +52,35 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   expectNoErrors(errors);
 });
 
+test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be pressed as it goes', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
+  type Hours = Scene & { today: { picked: Record<string, string>; characters: Record<string, string>; wanderers: object }; redraw(): void; followHours(): void };
+  // he is the one here today, without the day's draw
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
+    scene.today = { picked: { fisherman: 'plaza' }, characters: { fisherman: 'plaza' }, wanderers: {} };
+    scene.redraw();
+  });
+  await expect.poll(() => sceneButton(page, 'plaza', '???')).toBeGreaterThanOrEqual(0);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
+    scene.today = { ...scene.today, picked: {} };
+    scene.followHours();
+  });
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  await expect.poll(async () => { const at = await him(page); return at.walking && at.x !== 400; }).toBe(true);
+  expect(await sceneButton(page, 'plaza', '???')).toBe(-1);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 90_000 && scene.stanceOf('fisherman'); t += 50) scene.walkers.tick(50);
+  });
+  await expect.poll(() => him(page)).toBeNull();
+  expectNoErrors(errors);
+});
+
 test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({ page }) => {
   const errors = await openPlaza(page, '&motion=still');
   await letGameRun(page, 10, 1000);

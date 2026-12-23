@@ -121,9 +121,37 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
 
   it('ft_1_24.AC10 who is no longer here, and is not on the way out, is gone', () => {
     const walkers = new SceneWalkers(knoll, 'keep');
-    for (const id of ['a', 'b']) walkers.stand(id, place(knoll, 'left-of-the-fire'));
+    walkers.stand('a', place(knoll, 'right-of-the-fire'));
+    walkers.stand('b', place(knoll, 'left-of-the-fire'));
     walkers.keep(['b']);
     expect([walkers.stance('a'), walkers.stance('b')?.x]).toEqual([null, 196]);
+  });
+
+  it.each(grounds.map((s) => [s.id, s] as const))('ft_1_24.AC10 %s: who arrives never ends where another stands, whatever that one did meanwhile', (_id, scene) => {
+    const places = walkedPlaces(scene), exit = scene.ground.outs[0]!.exit;
+    for (let seed = 0; seed < 60; seed++) {
+      const walkers = new SceneWalkers(scene, `meet#${seed}`);
+      walkers.stand('a', places[0]!);
+      run(walkers, 200_000);
+      walkers.stand('b', places.at(-1)!, exit);
+      for (let t = 0; t < 120_000 && walkers.stance('b')!.walking; t += FRAME) walkers.tick(FRAME);
+      expect(walkers.stance('b')!.walking).toBe(false);
+      expect(distance(walkers.stance('a')!, walkers.stance('b')!), `seed ${seed}`).toBeGreaterThan(5);
+    }
+  });
+
+  it('ft_1_24.AC10 one wanted again on its way out turns back, and one settled stands at once where it was coming to', () => {
+    const walkers = new SceneWalkers(knoll, 'back'), own = place(knoll, 'right-of-the-fire');
+    walkers.stand('a', own);
+    walkers.leave('a', 'to-house');
+    run(walkers, 2000);
+    walkers.stand('a', own);
+    expect(walkers.leaving).toEqual([]);
+    run(walkers, 7000);
+    expect(walkers.stance('a')).toMatchObject({ x: own.x, y: own.y, walking: false });
+    walkers.stand('b', place(knoll, 'left-of-the-fire'), 'to-crossroads');
+    walkers.settle('b');
+    expect(walkers.stance('b')).toMatchObject({ x: 196, y: 183, walking: false });
   });
 
   it('ft_1_24.AC10 where a scene has no ground, or the place is off it, everybody stays and leaves at once', () => {

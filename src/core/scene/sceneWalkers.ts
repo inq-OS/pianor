@@ -54,14 +54,36 @@ export class SceneWalkers {
     this.walked = walkedPlaces(scene);
   }
 
-  /** `id` is here, on `place` unless it is here already; with `exit` it is seen coming from there. */
+  /**
+   * `id` is here, on `place` unless it is here already; with `exit` it is seen coming from there. Where somebody stands on `place` it
+   * goes to the nearest free one; one on the way out turns back.
+   */
   stand(id: string, place: StandingPlace, exit?: string): void {
-    if (this.walkers.has(id)) return;
-    const random = Random.derive(this.seed, id);
-    const walker: Walker = { home: place, random, place, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to), look: { facing: place.facing, seen: 'side', since: 0 } };
+    const known = this.walkers.get(id), at = this.stance(id);
+    if (known && at) {
+      if (known.walk?.to === null) this.setOff(known, at, this.freeNear(id, known.home));
+      return;
+    }
+    const random = Random.derive(this.seed, id), free = this.freeNear(id, place);
+    const walker: Walker = { home: place, random, place: free, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to), look: { facing: free.facing, seen: 'side', since: 0 } };
     this.walkers.set(id, walker);
     const out = exit === undefined ? undefined : this.out(exit, random);
-    if (out && this.walked.includes(place)) this.setOff(walker, out, place);
+    if (out && this.walked.includes(free)) this.setOff(walker, out, free);
+  }
+
+  /** `id` stands at once where it was coming to: one unwell is not kept waiting on its way in. */
+  settle(id: string): void {
+    const walker = this.walkers.get(id);
+    if (!walker?.walk?.to) return;
+    walker.place = walker.walk.to;
+    walker.walk = null;
+  }
+
+  /** `place`, or the free one nearest to it when somebody else stands there or is on the way to it. */
+  private freeNear(id: string, place: StandingPlace): StandingPlace {
+    const taken = [...this.walkers].filter(([other]) => other !== id).map(([, w]) => (w.walk ? w.walk.to : w.place));
+    if (!taken.includes(place) || !this.walked.includes(place)) return place;
+    return this.walked.filter((p) => !taken.includes(p)).sort((a, b) => distance(a, place) - distance(b, place))[0] ?? place;
   }
 
   /** `id` leaves the scene, by `exit` or any way out; with none it is gone at once. */
