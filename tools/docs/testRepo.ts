@@ -50,7 +50,6 @@ export function decision(id: string, features: string[] = ['all'], extra: Record
 export const INDEX_BLOCKS = {
   features: ['ft_0', 'core', 'ft_1', 'ft_Y']
     .map((g) => `<!-- docs:index features ${g} -->\n<!-- /docs:index -->`)
-    .concat(['<!-- docs:completeness -->\n<!-- /docs:completeness -->'])
     .join('\n\n'),
   decisions: '<!-- docs:index decisions -->\n<!-- /docs:index -->',
   authoring: '<!-- docs:index authoring -->\n<!-- /docs:index -->',

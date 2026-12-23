@@ -1,6 +1,6 @@
 # The base curriculum: a three-year beginner course
 
-The first shipped plan of [core_16](../features/core_16-curriculum-plans.md) ([d325](../decisions/game.md#d325)), the MVP goal of the curriculum programme ([program-curriculum.md](program-curriculum.md)). The order and kinds of skill follow a public music-school piano curriculum; the words, the pieces and the tests are ours. A syllabus is a list of topics and their order; we copy no text, no chart and no repertoire list. Pieces in every node are our own or public domain and pass `piece:lint`; only the maintainer approves one.
+The first shipped plan of [core_16](../features/core_16-curriculum-plans.md) ([d325](../decisions/game.md#d325)), the MVP goal of the curriculum programme ([program-curriculum.md](program-curriculum.md)). The order and kinds of skill follow a public music-school piano curriculum; the words, the pieces and the tests are ours. A syllabus is a list of topics and their order; we copy no text, no chart and no repertoire list. Pieces in every node are our own or public domain and pass `piece:lint`; a reviewer agent approves one after the checks (d262).
 
 **The frame of reference.** The course is how the whole curriculum feature is judged: it must run in the game end to end, from the teacher's editing to the student's recall, and each part is built for what the course needs of it. A part the course never uses is questioned (AX-0, d151).
 
@@ -48,7 +48,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 
 1. TODO(R3): map every row to a topic id of the catalog and mark each gap (a lesson, a piece, a test) in `docs/features/ft_1_39-theory-lessons.md`.
 2. Year 1 as a plan file in the curricula folder of core_16 (`content/curricula/`, built in core_16 slice 1), once step 1 is done (a TODO in core_16); years 2 and 3 are the same file extended.
-3. Pieces: the number needed per node is listed; they are written as drafts, by hand or in the piece maker; the maintainer approves.
+3. Pieces: the number needed per node is listed; they are written as drafts, by hand or in the piece maker, and approved by d262.
 
 ## 4. Reading fluency: how fast the course gets there
 
