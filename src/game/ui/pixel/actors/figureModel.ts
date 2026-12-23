@@ -124,7 +124,7 @@ export interface Pose {
   room?: { readonly right?: number; readonly below?: number };
 }
 
-/** What keeps one colour whoever holds it: a fishing line, a herring's belly. */
+/** A fishing line keeps its colour whoever holds the rod. */
 const PALE: Ramp = [0x2a2838, 0x5a6480, 0x98a4b0, 0xc8d0cc, 0xf4f0e0];
 export const INK = 0x1a100c;
 export const MOUTH = 0x4a1612;
@@ -695,14 +695,15 @@ function face(r: Rig, put: Put, tip: P): void {
 
 /** The middle of the fish on the stick a hand holds. */
 const fishAt = (hand: P): P => [hand[0] + 23, hand[1] + 4];
-/** A herring, block by block, its mouth to the fire: a digit is a tone of `PALE`. */
+/** A herring, block by block, its mouth to the fire: a digit is a tone of `GRILLED`. */
+const GRILLED: Ramp = [0x2e1a12, 0x8a4c1c, 0xd8942c, 0xf6cc74, 0xfde8b0];
 const HERRING = ['1....1111..', '11.1111111.', '.1122222202', '11.333333..', '1....333...'];
 
 function fishOnStick(r: Rig, put: Put, hand: P): void {
   const [x, y] = fishAt(hand);
   const px = Math.floor((x + r.ox) / r.g) - 5;
   const py = Math.floor((r.oy - y) / r.g) - 2;
-  HERRING.forEach((row, dy) => [...row].forEach((c, dx) => { if (c !== '.') put(px + dx, py + dy, PALE[Number(c)]!); }));
+  HERRING.forEach((row, dy) => [...row].forEach((c, dx) => { if (c !== '.') put(px + dx, py + dy, GRILLED[Number(c)]!); }));
 }
 
 export function fade(r: Rig, rgba: Uint8Array): void {
