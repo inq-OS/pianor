@@ -47,6 +47,7 @@ One person, one `Look`: every view takes the same features, ramps, grid and hour
 - **Seated** (`seats.ts`, `{ seat: 'log' | 'ledge' }`): seen from the side in idle, talk and listen. On a log the anchor is the ground, on a ledge the ledge itself, with the legs over it; `water` says how far below it the fishing line's float lies. `held: fish` is a herring on a stick, for the knoll's fire; it is drawn from the side only, from the front and behind the hands are empty.
 - **The map walker** (`mapWalker.ts`): a speck of 2 x 4 blocks (4 x 8 fine pixels), the size of the hero on the first game's island map, so nobody covers a house or a path: one row each for hat, face, coat and legs, two steps, three views; a child is a row shorter, a brimmed hat reaches a block out each side. Taller figures on the map were turned down.
 - The walk's step grows and shrinks with the place's size, so a far figure does not stride.
+- **A bald head's fringe** hangs to the collar in every view, as broad as the head and cut ragged from behind: a bare neck under it reads as a face with a visor, hair that narrows as a beard, two lit locks as eyes.
 - What is too thin to shade (a line) is `flat`; what is small and must be known (the fish) is set by hand, or the shaded edge eats it.
 
 ## Still to do
