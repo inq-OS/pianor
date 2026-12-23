@@ -91,7 +91,7 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     const notes = ask(trade, round, 0, 16);
     notes.forEach((n, bar) => (Math.floor(bar / 4) % 2 === 0 ? expect(bar % 4 === 0 ? n : 1).toBeGreaterThan(0) : expect(n).toBe(0)));
     expect([0.5, 3.1, 3.9, 4.1, 8.1].map((at) => { const { turn, countIn } = trade.now(at); return [turn, countIn && [countIn.left, numeralOf(countIn.chord)]]; })).toEqual([['game', null], ['game', [4, 'I']], ['game', [1, 'I']], ['player', null], ['game', null]]);
-    expect(trade.now(-0.5)).toEqual({ turn: null, game: null, player: null, countIn: null });
+    expect(trade.now(-0.5)).toEqual({ turn: null, bar: null, game: null, player: null, countIn: null });
     // the player's bars stay to be read while the game plays again
     expect(trade.now(9).player!.from).toBe(4);
   });
@@ -161,6 +161,48 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(ask(trade, round, 0, 8)).toEqual([4, 4, 4, 4, 0, 0, 0, 0]);
     expect(line(trade, 'game', 1).slice(0, 5)).toEqual([0, 1, 2, 3, 4].map((i) => [62 + i, i * PPQ, PPQ]));
     expect(soundingAt(trade.written(trade.now(1).game!), 500)).toEqual([1]);
+  });
+
+  it('stays on a turn\'s last bar when the next turn is asked for late, as after a stutter', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 4);
+    expect([-0.1, 0, 1.5, 3.99, 4.02, 5.3].map((at) => trade.now(at).bar)).toEqual([null, 0, 1, 3, 3, 3]);
+    expect(trade.now(4.02).countIn!.left).toBe(1);
+  });
+
+  it('ft_1_81.AC11 ends an answer where a change of chords cuts it short', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 6);
+    const other = roundOf(named('three-chords'), null, trade);
+    ask(trade, other, 6, 8);
+    play(trade, [[67, 4, 4.5], [69, 5.5, 6.4], [71, 6.5, 6.75]]);
+    expect(line(trade, 'player', 7)).toEqual([[67, 0, 960], [69, 1.5 * FULL, 960]]);
+  });
+
+  it('makes a phrase where the song\'s tune has a triplet, which the line of sixteenths could not show as it sounds', () => {
+    const { trade } = trading();
+    const third = PPQ / 3;
+    const straight = Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, end: (i + 1) * PPQ, midi: 96 }));
+    const triplet = [0, 1, 2].map((i) => ({ tick: 8 * FULL + i * third, end: 8 * FULL + (i + 1) * third, midi: 96 }));
+    trade.tune = { key: four, notes: [...straight, ...triplet, ...straight.slice(1).map((n) => ({ ...n, tick: n.tick + 8 * FULL, end: n.end + 8 * FULL }))] };
+    const round = roundOf({ ...four, form: ['A', 'A', 'A'] }, null, trade);
+    ask(trade, round, 0, 12);
+    expect(trade.now(0).game!.notes.every((n) => n.midi === 96)).toBe(true);
+    const made = trade.now(8).game!.notes;
+    expect(made.length).toBeGreaterThan(2);
+    expect(made.every((n) => n.midi < 96 && n.down % (PPQ / 4) === 0)).toBe(true);
+  });
+
+  it('reads swing bar by bar: switched on in the player\'s turn it is written even from there, and the game\'s line follows what is heard', () => {
+    const { trade, round } = trading(four, 'sixteenth');
+    ask(trade, round, 0, 5);
+    ask(trade, roundOf({ ...four, swing: true }, null, trade), 5, 9);
+    const long = 5 + 320 / FULL;
+    play(trade, [[67, 4, 4.125], [69, 4.125, 4.25], [71, 5, long], [72, long, 5.25]]);
+    expect(line(trade, 'player', 8).map(([, tick]) => tick)).toEqual([0, 240, FULL, FULL + 240]);
+    const game = trade.now(8.5).game!;
+    expect(trade.tickOf(game, 8 + 319 / FULL)).toBeLessThan(240);
+    expect(trade.tickOf(game, 8 + 320 / FULL)).toBeCloseTo(240);
   });
 
   it('spells a key by the chord it is played over, then by the scale and the track\'s other chords', () => {

@@ -6,12 +6,12 @@ import { canSwing } from '../core/backing/feel';
 import { fittingNotes } from '../core/backing/fittingNotes';
 import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
 import { TRADE_BARS } from '../core/backing/phrase';
-import { Trade, blankLine, canTrade, soundingAt, type TradeTurn } from '../core/backing/trade';
+import { Trade, blankLine, canTrade, soundingAt } from '../core/backing/trade';
 import { SURE_FROM, songBacking, type SongBacking } from '../core/backing/songBacking';
 import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
 import type { Chart } from '../core/chart';
-import { beatQuarters, PPQ, ticksPerBar } from '../core/chart/time';
+import { beatQuarters, PPQ } from '../core/chart/time';
 import { keyName } from '../core/editor/key';
 import { backingLayout } from '../core/layout/backing';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -149,6 +149,8 @@ export class BackingScene extends PixelScene {
     this.past = [];
     this.tradeOn = false;
     this.trade = null;
+    // another player, or new levels since the last visit
+    this.made = null;
   }
 
   override create(): void {
@@ -556,14 +558,14 @@ export class BackingScene extends PixelScene {
       const turn = count && who === 'player' ? null : now[who];
       const chart = turn ? trade.written(turn, at) : (this.blank ??= blankLine(this.track));
       const sounds = playing && now.turn === who;
-      const bar = turn && sounds ? Math.floor(at - turn.from) : null;
+      const bar = turn && sounds ? now.bar : null;
       // an answer has no rests yet but in the bars gone by, and a line nobody has played none
       const until = !turn ? 0 : bar !== null && who === 'player' ? bar : TRADE_BARS;
       const faint = playing && now.turn !== null && !sounds && !(count && who === 'player');
       const drawn = `${until}${faint}`;
       if (chart !== line.chart || drawn !== line.drawn) this.drawLine(line, this.lineRooms[i]!.staff, chart, until, faint);
       line.drawn = drawn;
-      const lit = sounds && (who === 'game' || this.held.size > 0) ? soundingAt(chart, this.tickOf(turn!)) : [];
+      const lit = sounds && (who === 'game' || this.held.size > 0) ? soundingAt(chart, trade.tickOf(turn!, at)) : [];
       if (lit.join() !== line.lit) {
         line.lit = lit.join();
         line.view!.setInks(new Map(lit.map((n) => [n, RING])));
@@ -575,10 +577,6 @@ export class BackingScene extends PixelScene {
       if (marked !== line.marked) this.markTurn(i, sounds || begins, left, bar);
       line.marked = marked;
     });
-  }
-
-  private tickOf(turn: TradeTurn): number {
-    return (this.tradeAt - turn.from) * ticksPerBar(turn.track.meter, PPQ);
   }
 
   private drawLine(line: TradeLine, room: Rect, chart: Chart, until: number, faint: boolean): void {
