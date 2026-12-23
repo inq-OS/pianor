@@ -26,18 +26,21 @@ export interface CastHereInput {
   /** The player's curriculum as read, before the admin's defaults are put under it. */
   readonly curriculum: Curriculum;
   readonly log: PracticeLog;
-  /** In the room: the student's next outing starts from now (ft_1_25.AC8). */
-  readonly fresh?: boolean;
 }
 
 /**
- * The outing under way: where the characters stand is settled in the room, before the student steps out, and holds until they
- * are back in it, so nobody moves while the student is on the island. A reload settles it anew.
+ * The outing under way: where the characters stand is settled as the room reads it, before the student steps out, and holds until
+ * they are back in the room, so nobody moves while the student is on the island. A reload settles it anew.
  */
 let current: { readonly player: string; readonly day: string; readonly outing: Outing } | null = null;
 
-function outingOf(scene: Phaser.Scene, { player, day, log, world, fresh }: CastHereInput, learned: number): Outing {
-  if (!fresh && current?.player === player && current.day === day) return current.outing;
+/** The student is in the room: their next outing is settled by the next read (ft_1_25.AC8). */
+export function startOuting(): void {
+  current = null;
+}
+
+function outingOf(scene: Phaser.Scene, { player, day, log, world }: CastHereInput, learned: number): Outing {
+  if (current?.player === player && current.day === day) return current.outing;
   const { sky } = contextOf(scene).flags, { phase, wind } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
   current = { player, day, outing: { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind }, world, minutes: played.total, learned } };

@@ -57,7 +57,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   wanderers: [
     {
       id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
-      habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { village: 10 } }],
+      habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
       unwell: {
         chance: 0.25,
         ailments: [

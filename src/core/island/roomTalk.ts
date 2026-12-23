@@ -35,8 +35,10 @@ export interface RoomTalkInput {
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
-  /** Who stands in which scene now (`CastToday.characters`): Kiur tells where, one a visit, each once a day; none when absent. */
+  /** Who stands in which scene now (`CastToday.characters`): Kiur tells where, one a visit; none when absent. */
   readonly here?: Readonly<Record<CharacterId, string>> | undefined;
+  /** The scene Kiur last told of today, by character: he tells of one again only once it stands elsewhere (ft_1_25.AC8). */
+  readonly toldHere?: Readonly<Record<CharacterId, string>>;
   /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
   readonly helper?: { readonly piece: PieceId; readonly scene: string } | null;
 }
@@ -46,6 +48,8 @@ export interface RoomTalk {
   readonly kiur: readonly KiurLine[];
   /** The teacher is in the room: the piece she checks first and her first line; null when she does not land today. */
   readonly checkup: { readonly piece: PieceId; readonly arrival: TeacherLine } | null;
+  /** The character Kiur tells of now and its scene, for the caller to keep as told (`toldHere`); null when none. */
+  readonly tellsOf: { readonly id: CharacterId; readonly scene: string } | null;
   /** The next time of day she comes today, in minutes after midnight, when she is not here yet; null when none. */
   readonly next: number | null;
 }
@@ -69,20 +73,22 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
   const boat = teacherBoat(day, teacherDays(owed, day), input.presenceRules);
   const today = boat?.progress === 1 ? (checkup !== null ? boat : next !== null ? { progress: TODAY_COMING } : null) : boat;
   // who stands on Keri now is told before the boat that is still coming, but not once she waits at the piano
-  const met = today?.progress === 1 ? [] : characterHere(input);
+  const tellsOf = today?.progress === 1 ? null : characterHere(input);
+  const met: KiurLine[] = tellsOf ? [{ ...headsUpLine(tellsOf.id, tellsOf.scene), params: {} }] : [];
   const heads = met.length > 0 ? [] : headsUps({}, today);
   const said = kiurSays({ occasion: input.occasion, advice, remindedToday: input.remindedToday, headsUps: heads, visit: input.visit, minPlays: input.minPlays });
   const reminder = input.assigned && !input.remindedToday ? [assignedLine(input.assigned)] : [];
-  return { kiur: [...overdue(said, curriculum, day), ...reminder, ...met, ...helperLines(input.helper, input.remindedToday)], checkup, next };
+  return { kiur: [...overdue(said, curriculum, day), ...reminder, ...met, ...helperLines(input.helper, input.remindedToday)], checkup, tellsOf, next };
 }
 
 /**
- * Where a character stands now, so a student who wants it finds it (ft_1_25.AC5): the first return to the room tells of the
- * first, the next of the second; then nothing, so the room does not say the same all day. AX-3 provisional: counted by visits, not kept. The helper's note goes first.
+ * The character Kiur tells of, so a student who wants it finds it (ft_1_25.AC5): on each return to the room the first one he
+ * has not told of where it stands now; then nobody, until one has moved on (AC8), so the room does not say the same all day.
+ * AX-3 provisional. The helper's note goes first.
  */
-function characterHere({ occasion, visit, here = {}, helper }: RoomTalkInput): KiurLine[] {
-  const [id, scene] = Object.entries(here)[visit - 1] ?? [];
-  return occasion !== 'room' || helper || id === undefined || scene === undefined ? [] : [{ ...headsUpLine(id, scene), params: {} }];
+function characterHere({ occasion, here = {}, toldHere = {}, helper }: RoomTalkInput): RoomTalk['tellsOf'] {
+  const found = occasion !== 'room' || helper ? undefined : Object.entries(here).find(([id, scene]) => toldHere[id] !== scene);
+  return found ? { id: found[0], scene: found[1] } : null;
 }
 
 /**

@@ -60,9 +60,11 @@ describe('a habit (ft_1_25.AC8, AC9)', () => {
 describe('the characters\' habits (ft_1_25.AC8, AC9)', () => {
   it('ft_1_25.AC8 the fisherman sits by the fire at dusk, and in a storm is in the village and never by the water', () => {
     expect(shares(fisherman, outing({ phase: 'dusk' }))['knoll']!).toBeGreaterThan(0.6);
-    const storm = shares(fisherman, outing({ wind: 3 }), all);
-    expect(storm['docks']).toBeUndefined();
-    expect(storm['plaza']!).toBeGreaterThan(0.5);
+    for (const phase of SKY_PHASES) {
+      const storm = shares(fisherman, outing({ phase, wind: 3 }), all);
+      expect(storm['docks'], phase).toBeUndefined();
+      expect(storm['plaza']!, phase).toBeGreaterThan(0.5);
+    }
   });
 
   it('ft_1_25.AC9 the fisherman comes to the village more once he was made well, the traveler out into nature once three pieces are learned', () => {
