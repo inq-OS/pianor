@@ -23,8 +23,9 @@ export interface RealPlay {
   dayOf: (iso: string) => string;
   /** The entries the game could not read and left out, by document. */
   dropped: readonly string[];
-  /** The auto-player's bars left out: its passes, sessions and answers carry no mark, so they are still counted. */
+  /** The auto-player's bars and rounds left out: its passes, sessions and answers carry no mark, so they are still counted. */
   autoBars: number;
+  autoRounds: number;
 }
 
 /**
@@ -184,10 +185,10 @@ export function realPlayOf(json: unknown, dayOf: (iso: string) => string): RealP
     if (left.length > 0) dropped.push(`${doc.name}: ${left.length}`);
     return value;
   };
-  const log = read(practiceLogDocument);
+  const log = read(practiceLogDocument), { rounds, ...profile } = read(profileDocument());
   return {
-    profile: read(profileDocument()), log: { ...log, bars: log.bars.filter((bar) => bar.auto !== true) },
+    profile: rounds ? { ...profile, rounds: rounds.filter((round) => round.auto !== true) } : profile, log: { ...log, bars: log.bars.filter((bar) => bar.auto !== true) },
     knowledge: read(knowledgeDocument), curriculum: read(curriculumDocument), today: dayOf(wrapper.exportedAt), dayOf, dropped,
-    autoBars: log.bars.filter((bar) => bar.auto === true).length,
+    autoBars: log.bars.filter((bar) => bar.auto === true).length, autoRounds: (rounds ?? []).filter((round) => round.auto === true).length,
   };
 }

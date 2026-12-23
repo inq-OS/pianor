@@ -4,7 +4,7 @@ import { chartSchema, type Chart } from '../chart';
 import { learnPlan } from '../learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands, learnStepBars, START_PROGRESS, type LearnProgress } from '../learn/progress';
 import { compilePiece } from '../piece/compile';
-import { firstAsked, melodyIn, meantNote, missedIn, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, startedAt, transposeBars, transposeCounts, transposePage, transposeRound, transposeRounds, transposeTunes, TRANSPOSE_OPEN, TRANSPOSE_RULES, TRANSPOSE_STEP_IDS, TRANSPOSE_STEPS, type TransposeRound, type TransposeStep } from './index';
+import { firstAsked, melodyIn, meantNote, missedIn, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, startedAt, transposeBars, transposeCounts, transposePage, transposeRound, transposeRounds, transposeTunes, TRANSPOSE_RULES, TRANSPOSE_STEP_IDS, TRANSPOSE_STEPS, type TransposeRound, type TransposeStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = TRANSPOSE_STEPS as [TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep];
@@ -306,8 +306,7 @@ describe('which tunes are learned (ft_1_72 rule 4)', () => {
 });
 
 describe('the steps by name', () => {
-  it('ft_1_72.AC6 each step has the name it is saved by, and the screen opens the first nine', () => {
+  it('ft_1_72.AC6 each step has the name it is saved by', () => {
     expect(TRANSPOSE_STEPS.map((s) => s.id)).toEqual([...TRANSPOSE_STEP_IDS]);
-    expect(TRANSPOSE_OPEN.map((s) => s.id)).toEqual(['note', 'bar', 'line', 'sign', 'ear', 'start', 'wide', 'far', 'hands']);
   });
 });

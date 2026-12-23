@@ -24,6 +24,7 @@ import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
 import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
+import { STEADY_RULES } from '../steady/progress';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
@@ -219,6 +220,7 @@ export const TUNABLES: readonly Tunable[] = [
     firstTry: { feature: 'ft_1_72', note: 'Transposing: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
     row: { feature: 'ft_1_72', note: 'Transposing: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     tunes: { feature: 'ft_1_72', note: 'Transposing: a tune is drawn from this many that serve the step; fewer learned ones, and tunes of the level come in', unit: 'count', min: 1, max: 10, step: 1 },
+    pace: { feature: 'ft_1_72', note: 'Transposing, and major and minor: the pace of the last step, played in time, as a share of the tune\'s own', unit: 'share', min: 0.3, max: 1, step: 0.05 },
   }, { context: ['SIDE_QUEST_RULES'] }),
   ...fieldsOf('learn', 'ENDING_RULES', 'ending', ENDING_RULES, {
     row: { feature: 'ft_1_75', note: 'Endings: rounds with every missing note right at the first key, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
@@ -227,6 +229,9 @@ export const TUNABLES: readonly Tunable[] = [
     firstTry: { feature: 'ft_1_76', note: 'Major and minor: share of a round\'s missing notes, the changed ones aside, that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
     row: { feature: 'ft_1_76', note: 'Major and minor: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TRANSPOSE_RULES'] }),
+  ...fieldsOf('learn', 'STEADY_RULES', 'steady', STEADY_RULES, {
+    row: { feature: 'ft_1_77', note: 'A steady beat: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['PULSE_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },

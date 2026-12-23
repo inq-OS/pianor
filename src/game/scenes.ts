@@ -77,6 +77,7 @@ export interface SceneData {
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
   'modes': AskData | undefined;
+  'steady': AskData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
