@@ -218,7 +218,7 @@ test.describe('the Prangli fisherman at the docks', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_22.AC1 he is met inside the hut only: from the docks a press on him takes the way to the hut, and from the sea nobody stands in it', async ({ page }) => {
+  test('ft_1_22.AC1 he is met inside the hut only: from the docks and from the sea he is only seen, and a press on him takes the way to the hut', async ({ page }) => {
     const errors = await openGame(page, '?actors=1');
     const actors = (scene: string) => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { stanceOf(id: string): unknown }).stanceOf('fisherman') !== null, scene);
     const seen: Record<string, { stands: boolean; pressed: boolean }> = {};
@@ -231,7 +231,7 @@ test.describe('the Prangli fisherman at the docks', () => {
       await letGameRun(page, 3, 50);
       seen[scene] = { stands: await actors(scene), pressed: (await sceneButton(page, scene, '???')) >= 0 };
     }
-    expect(seen).toEqual({ docks: { stands: true, pressed: false }, 'docks-hut': { stands: false, pressed: false }, [HUT]: { stands: true, pressed: true } });
+    expect(seen).toEqual({ docks: { stands: true, pressed: false }, 'docks-hut': { stands: true, pressed: false }, [HUT]: { stands: true, pressed: true } });
     expectNoErrors(errors);
   });
 });
