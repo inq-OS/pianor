@@ -88,9 +88,8 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   await page.evaluate(async ({ id, p }) => {
     const { profiles } = window.__game.registry.get('context');
     const progress = await profiles.learnProgressFor(id, p);
-    const base = await profiles.loadOk(id);
-    await profiles.options.repository.save({ ...base, learning: { ...base.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } });
-    if (profiles.active.id === id) profiles.active = { ...profiles.active, learning: { ...profiles.active.learning, [p]: { ...progress, spots: [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }] } } };
+    const spots = [{ bar: 1, tick: 1920, stage: 'tempo', count: 1 }, { bar: 3, tick: 5760, stage: 'tempo', count: 1 }];
+    await profiles.keeper.changeOther(id, (base: { learning?: object }) => ({ ...base, learning: { ...base.learning, [p]: { ...progress, spots } } }));
     window.__game.scene.stop('teacher');
     window.__game.scene.start('teacherPiece', { player: id, piece: p });
   }, { id: player, p: piece });

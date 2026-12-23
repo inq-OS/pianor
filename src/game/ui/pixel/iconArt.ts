@@ -45,6 +45,9 @@ export const NOTE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kcccccccccn', 'kckkkkkkck
 /** A small pencil for an 11 pixel button: an own piece's edit button on its card (ft_1_12; own art). */
 export const PENCIL: Bitmap = fromAscii(['.....kk', '....kpk', '...kgk.', '..kgk..', '.kgk...', 'kck....', 'kk.....'], LEGEND);
 
+/** A dumbbell: the piece is a study from a teaching book, an exercise and no song (ft_1_59.AC5; own art). */
+export const DUMBBELL: Bitmap = fromAscii(['.kk.......kk.', 'kssk.....kssk', 'kssk.....kssk', 'ksskkkkkkkssk', 'ksskssssskssk', 'ksskkkkkkkssk', 'kssk.....kssk', 'kssk.....kssk', '.kk.......kk.'], LEGEND);
+
 /** The New piece card's pencil, a size up from `PENCIL` (own art): eraser top right, the lead bottom left. */
 const BIG_PENCIL: Bitmap = fromAscii([
   '.........kk.',

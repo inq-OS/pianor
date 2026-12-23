@@ -11,6 +11,7 @@ import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { CHARACTERS, WANDERER_RULES } from '../adventure/scenesData';
 import { contextOf } from '../context';
+import { tunePieces } from '../pieceList';
 import { openHaunts } from './islandVisit';
 
 /** What `castHere` needs of the moment: the player's own documents, read by the scene, and the day and minute now. */
@@ -28,7 +29,7 @@ export interface CastHereInput {
 /** The needs the player can answer (ft_1_73): with a tune learned, and the teacher's switch for its rounds on. */
 export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
   const { profiles, pieces } = contextOf(scene), settings = profiles.learnSettings, can = new Set<AilmentNeed>();
-  if (!pieces.list().some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), settings))) return can;
+  if (!tunePieces(pieces.list()).some(({ chart }) => pieceLearned(chart, profiles.learnProgressOf(chart.id), settings))) return can;
   if (transposeOn(settings)) can.add('reach');
   if (endingOn(settings)) can.add('home');
   if (modesOn(settings)) can.add('colour');
@@ -45,7 +46,7 @@ export async function castHere(scene: Phaser.Scene, input: CastHereInput): Promi
   const defaults = await castDefaults.read();
   const curriculum = withCastDefaults(input.curriculum, defaults.cast);
   const barCount = (piece: string) => pieces.find(piece)?.chart.bars.length;
-  const learned = pieces.list().map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
+  const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const cast = castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, player: input.player, answers: needsAnswered(scene),
