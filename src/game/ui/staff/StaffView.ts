@@ -199,6 +199,8 @@ const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
 /** A mark over the bars (A, B, a part's name; text 1.1 spaces high) stands this far over the beat dots, and not above this much from the sheet's top (staff spaces). */
 const MARK_CLEAR = 1.1;
+/** Over a mistake ring it stands further off: the play arrow points down at the ring's note between them. */
+const MARK_OVER_RING = 2.4;
 const MARK_TOP = 0.6;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
@@ -643,9 +645,13 @@ export class StaffView {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
-    const near = [...this.lanes.flatMap((lane) => lane.dots), ...rings].filter((d) => d.system === system && Math.abs(d.y - base) < MARK_CLEAR * S).map((d) => d.y);
-    if (near.length === 0) return this.origin.y + base;
-    const above = Math.min(...near) - MARK_CLEAR * S;
+    const close = (y: number, clear: number) => Math.abs(y - base) < clear * S;
+    const clear = [
+      ...this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system && close(d.y, MARK_CLEAR)).map((d) => d.y - MARK_CLEAR * S),
+      ...rings.filter((m) => m.system === system && close(m.y, MARK_CLEAR)).map((m) => m.y - MARK_OVER_RING * S),
+    ];
+    if (clear.length === 0) return this.origin.y + base;
+    const above = Math.min(...clear);
     return this.origin.y + (above >= MARK_TOP * S ? Math.min(base, above) : base);
   }
 

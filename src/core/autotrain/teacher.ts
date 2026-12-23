@@ -1,6 +1,6 @@
 import { pieceHeat, weakestSections } from '../analysis/barHeat';
 import type { Chart } from '../chart';
-import { printedBar } from '../chart/time';
+import type { BarRange } from '../difficulty';
 import type { LearnProgress } from '../learn/progress';
 import type { BarPlay } from '../progression/practiceLog';
 import { MIN_TEMPO_PERCENT, startTempo } from './director';
@@ -31,12 +31,20 @@ export function withTempoTarget(progress: LearnProgress, piece: Chart, percent: 
 }
 
 /**
- * The bars missed most lately (ft_1_26.AC11), as printed bar numbers in order: the weakest sections of the practice log, as on
- * the Analyze screen, and the sore bars of the shared mistake record (ft_1_35 rule 10); `plays` are the piece's own, oldest first.
+ * The bars missed most lately (ft_1_26.AC11), in order, bars next to each other as one range: the weakest sections of the
+ * practice log, as on the Analyze screen, and the sore bars of the shared mistake record (ft_1_35 rule 10); `plays` are the
+ * piece's own, oldest first, and `barCount` its bars.
  */
-export function missedMost(progress: Pick<LearnProgress, 'spots'>, plays: readonly BarPlay[], piece: Chart): number[] {
-  const hot = weakestSections(pieceHeat(plays, piece.bars.length)).flatMap((s) => Array.from({ length: s.last - s.first + 1 }, (_, i) => s.first + i));
-  return [...new Set([...hot, ...soreBars(progress.spots)])].sort((a, b) => a - b).map((bar) => printedBar(piece, bar));
+export function missedMost(progress: Pick<LearnProgress, 'spots'>, plays: readonly BarPlay[], barCount: number): BarRange[] {
+  const hot = new Set(soreBars(progress.spots));
+  for (const s of weakestSections(pieceHeat(plays, barCount))) for (let bar = s.first; bar <= s.last; bar += 1) hot.add(bar);
+  const out: BarRange[] = [];
+  for (const bar of [...hot].sort((a, b) => a - b)) {
+    const before = out.at(-1);
+    if (before?.last === bar - 1) out[out.length - 1] = { first: before.first, last: bar };
+    else out.push({ first: bar, last: bar });
+  }
+  return out;
 }
 
 /** A target `by` percent from `target`, kept whole from the slowest tempo to 100 (the teacher's steps, rule 12). */

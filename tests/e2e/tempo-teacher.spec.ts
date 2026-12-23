@@ -94,7 +94,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
     window.__game.scene.start('teacherPiece', { player: id, piece: p });
   }, { id: player, p: piece });
   await waitForScene(page, 'teacherPiece');
-  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '90%', 'Bars missed most', expect.stringMatching(/^[0-9]+ [0-9]+$/)]));
+  await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '90%', 'Bars missed most', '2, 4', expect.stringMatching(/^(Mo|Tu|We|Th|Fr|Sa|Su) \d{4}-\d\d-\d\d$/)]));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-tempo-target.png` });
   expectNoErrors(errors);
 });

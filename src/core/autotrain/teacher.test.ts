@@ -53,18 +53,20 @@ describe('the bars missed most on the teacher\'s view (ft_1_26)', () => {
 
   it('ft_1_26.AC11 names the bars the practice log finds hottest, with no Tempo run yet, and the sore bars beside them', () => {
     const log = [play(0, 4), play(2, 1), play(3, 4)];
-    expect(missedMost(START_PROGRESS, log, piece)).toEqual([3]);
-    expect(missedMost({ ...START_PROGRESS, spots: [{ bar: 0, tick: 0, stage: 'tempo', count: 1 }] }, log, piece)).toEqual([1, 3]);
-    expect(missedMost(START_PROGRESS, [], piece)).toEqual([]);
+    expect(missedMost(START_PROGRESS, log, 4)).toEqual([{ first: 2, last: 2 }]);
+    const sore = (bar: number) => ({ ...START_PROGRESS, spots: [{ bar, tick: 0, stage: 'tempo' as const, count: 1 }] });
+    expect(missedMost(sore(0), log, 4)).toEqual([{ first: 0, last: 0 }, { first: 2, last: 2 }]);
+    expect(missedMost(sore(1), log, 4)).toEqual([{ first: 1, last: 2 }]);
+    expect(missedMost(START_PROGRESS, [], 4)).toEqual([]);
     // a bar played well since is no longer named
-    expect(missedMost(START_PROGRESS, [play(2, 3), play(2, 4), play(2, 4), play(2, 4)], piece)).toEqual([]);
+    expect(missedMost(START_PROGRESS, [play(2, 3), play(2, 4), play(2, 4), play(2, 4)], 4)).toEqual([]);
   });
 });
 
 describe('the sore bars on the teacher\'s view (ft_1_35 rule 10)', () => {
-  it('ft_1_35.AC8 ft_1_35.AC11 gives the bars with a Tempo mistake in the shared record as printed bar numbers, in order', () => {
-    expect(missedMost(START_PROGRESS, [], piece)).toEqual([]);
+  it('ft_1_35.AC8 ft_1_35.AC11 gives the bars with a Tempo mistake in the shared record in order', () => {
+    expect(missedMost(START_PROGRESS, [], 4)).toEqual([]);
     const spots = [{ bar: 3, tick: 5760, stage: 'tempo' as const, count: 1 }, { bar: 1, tick: 1920, stage: 'notes' as const, count: 2 }, { bar: 0, tick: 0, stage: 'tempo' as const, count: 1 }];
-    expect(missedMost({ ...opened({ sore: [2] }), spots }, [], piece)).toEqual([1, 4]);
+    expect(missedMost({ ...opened({ sore: [2] }), spots }, [], 4)).toEqual([{ first: 0, last: 0 }, { first: 3, last: 3 }]);
   });
 });

@@ -79,6 +79,20 @@ test.describe('the student\'s road (ft_1_45)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_45.AC2 a piece with its first gate won opens at the next one', async ({ page }) => {
+    const errors = await toRoom(page, '?device=virtual&learn=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveLearnProgress('breeze-run', { step: 40, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: Array.from({ length: 40 }, () => 'gold'), lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z', bpm: [60], stepBars: 1 });
+    });
+    await withPieces(page);
+    await expect.poll(() => roadButton(page)).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Next on your road'));
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: { chartId: string; layer?: string } }).startData)).toMatchObject({ chartId: 'breeze-run', layer: 'pulse' });
+    expectNoErrors(errors);
+  });
+
   test('core_16.AC8 a milestone done puts its prize in the backpack, whose tooltip names what was played to earn it', async ({ page }) => {
     const errors = await toRoom(page);
     // the teacher's own plan: a milestone that needs one lesson, and the player has the lesson's medal

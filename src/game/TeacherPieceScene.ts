@@ -3,6 +3,7 @@ import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum'
 import { weekdayOf } from '../core/island/teacher';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
+import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, piecePlays } from '../core/progression/practiceLog';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -57,8 +58,8 @@ export class TeacherPieceScene extends TeacherPage {
   /** Why the last save failed, or empty. */
   private status = '';
   private saving = false;
-  /** The player's Tempo target for the piece as saved and as she sets it, and its sore bars (ft_1_35 rules 10, 12); null while read. */
-  private tempo: { saved: number; draft: number; missed: number[] } | null = null;
+  /** The player's Tempo target for the piece as saved and as she sets it, and the bars missed most (ft_1_35 rules 10, 12; ft_1_26.AC11); null while read. */
+  private tempo: { saved: number; draft: number; missed: string } | null = null;
 
   constructor() {
     super('teacherPiece');
@@ -99,7 +100,7 @@ export class TeacherPieceScene extends TeacherPage {
     void Promise.all([profiles.learnProgressFor(player, pieceId), profiles.practiceLogOf(player).catch(() => null)]).then(([progress, log]) => {
       if (!this.scene.isActive() || progress === null || this.draft?.piece !== pieceId) return;
       const target = tempoTargetOf(progress);
-      this.tempo = { saved: target, draft: target, missed: missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart) };
+      this.tempo = { saved: target, draft: target, missed: formatBarList(missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart.bars.length), chart) };
       this.redraw();
     });
   }
@@ -184,7 +185,7 @@ export class TeacherPieceScene extends TeacherPage {
           label: by > 0 ? `+${by}` : String(by), disabled: next === tempo.draft, onClick: () => { this.tempo = { ...tempo, draft: next }; this.redraw(); },
         });
       });
-      this.valueLine(left, y + REGISTER.row, t('teacher.field.missedMost'), C.umberDark, tempo.missed.length > 0 ? tempo.missed.join(' ') : '-', tempo.missed.length > 0 ? C.redDark : C.ink);
+      this.valueLine(left, y + REGISTER.row, t('teacher.field.missedMost'), C.umberDark, tempo.missed || '-', tempo.missed ? C.redDark : C.ink);
     }
     // every line of both pages ruled to the foot (the art review); what went wrong on the last of them
     const last = this.ruleToFoot(book, first);
