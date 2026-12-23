@@ -4,7 +4,7 @@ import { chartSchema, type Chart } from '../chart';
 import { learnPlan } from '../learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands, learnStepBars, START_PROGRESS, type LearnProgress } from '../learn/progress';
 import { compilePiece } from '../piece/compile';
-import { firstAsked, melodyIn, missedIn, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, startedAt, transposeBars, transposeCounts, transposePage, transposeRound, transposeRounds, transposeTunes, TRANSPOSE_OPEN, TRANSPOSE_RULES, TRANSPOSE_STEP_IDS, TRANSPOSE_STEPS, type TransposeRound, type TransposeStep } from './index';
+import { firstAsked, melodyIn, meantNote, missedIn, movedBy, moveMiss, nextTransposeRound, outOfReach, roundKey, startedAt, transposeBars, transposeCounts, transposePage, transposeRound, transposeRounds, transposeTunes, TRANSPOSE_OPEN, TRANSPOSE_RULES, TRANSPOSE_STEP_IDS, TRANSPOSE_STEPS, type TransposeRound, type TransposeStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const [missingNote, missingBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands] = TRANSPOSE_STEPS as [TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep, TransposeStep];
@@ -187,11 +187,19 @@ describe('a round of transposing (ft_1_72 rule 2)', () => {
     expect(asked).toHaveLength(moved.notes.length);
     // either hand may strike first and start the tune
     const round = at(transposeRounds(two, WHOLE, bothHands, 's'), 5);
+    const first = (played: number) => meantNote(round, firstAsked(round), played);
     expect(firstAsked(round).map((i) => round.moved.notes[i]!.midi).sort((a, b) => a - b)).toEqual([53, 65]);
     expect(startedAt(round, 67)!.home.semitones).toBe(7);
     expect(startedAt(round, 55)!.home.semitones).toBe(7);
+    // a wrong first key is told from the hand it lies nearer to, over any of the starts
+    const [right, left] = [first(75), first(57)];
+    expect(left).not.toBe(right);
+    expect(missedIn(round, left, 57)).toMatchObject({ miss: 'too-far', right: 55 });
+    expect(missedIn(round, right, 75)).toMatchObject({ miss: 'too-far', right: 67 });
     // the reach stands on the upper staff, so a tune in the left hand waits
     expect(transposeRounds(tune('V:RH clef=treble\nV:LH clef=bass\nV:RH\nz4 | z4 | z4 | z4 |]\nV:LH\nC, D, E, F, | G,2 E,2 | F, E, D, E, | C,4 |]'), WHOLE, bothHands, 's')).toEqual([]);
+    // an empty place stands for one key, so a left hand of chords waits too
+    expect(transposeRounds(tune('V:RH clef=treble\nV:LH clef=bass\nV:RH\nC D E F | G2 E2 | F E D E | C4 |]\nV:LH\n[C,E,]4 | E,4 | G,4 | C,4 |]'), WHOLE, bothHands, 's')).toEqual([]);
     // a tune for one hand has no left hand to bring
     expect(transposeRounds(fiveKeys, WHOLE, bothHands, 's')).toEqual([]);
   });

@@ -5,7 +5,7 @@
  */
 import type { Chart, ChartNote } from '../chart';
 import { isBlackKey, pitchClass, spellingToMidi } from '../chart/pitch.ts';
-import { firstAsked, type TransposeRound } from './round.ts';
+import type { TransposeRound } from './round.ts';
 
 /**
  * - `sign`: the right letter without its sharp or flat (or with one it does not have);
@@ -31,13 +31,26 @@ export function moveMiss(written: Chart, moved: Chart, index: number, played: nu
   return Math.abs(went) > Math.abs(asked) ? 'too-far' : 'too-near';
 }
 
+const nearest = (keys: readonly number[], played: number): number => keys.reduce((a, b) => (Math.abs(b - played) < Math.abs(a - played) ? b : a));
+
+/** The keys right for note `index` now: its own, or, while the start is open, one for each start. */
+function rightKeys({ moved, starts }: TransposeRound, index: number): number[] {
+  return starts.length > 0 ? starts.map((s) => s.moved.notes[index]!.midi) : [moved.notes[index]!.midi];
+}
+
+/** Which of the notes asked together (`indexes`, one of each hand) a wrong key was meant for: the one a right key of which lies nearest. */
+export function meantNote(round: TransposeRound, indexes: readonly number[], played: number): number {
+  const far = (i: number) => Math.abs(nearest(rightKeys(round, i), played) - played);
+  return indexes.reduce((a, b) => (far(b) < far(a) ? b : a));
+}
+
 /** What a wrong key missed, and the right key it is told from: the way to go is from the one to the other. */
 export interface Missed {
   readonly miss: MoveMiss;
   readonly right: number;
 }
 
-/** What the key `played` missed for note `index`, or, while the start is open, for the nearest key that would start the tune; `null` for a right key. */
+/** What the key `played` missed for note `index`, or, while the start is open, for the nearest key that note may start at; `null` for a right key. */
 export function missedIn(round: TransposeRound, index: number, played: number): Missed | null {
   const { written, moved, starts } = round;
   // one start alone is a note like any other
@@ -45,8 +58,7 @@ export function missedIn(round: TransposeRound, index: number, played: number): 
     const miss = moveMiss(written, moved, index, played);
     return miss && { miss, right: moved.notes[index]!.midi };
   }
-  const open = firstAsked(round).flatMap((i) => starts.map((s) => ({ own: written.notes[i]!.midi, right: s.moved.notes[i]!.midi })));
-  const { own, right } = open.reduce((a, b) => (Math.abs(b.right - played) < Math.abs(a.right - played) ? b : a));
+  const own = written.notes[index]!.midi, right = nearest(rightKeys(round, index), played);
   if (played === right) return null;
   if (played === own) return { miss: 'old-place', right };
   const asked = right - own, went = played - own;

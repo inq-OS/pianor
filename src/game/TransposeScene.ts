@@ -4,7 +4,7 @@ import { reachBands } from '../core/layout/reachBand';
 import { gapCharts, heldFrom } from '../core/learn/gaps';
 import type { StepRow } from '../core/learn/rowQuest';
 import { melodyOf } from '../core/phrases';
-import { missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_OPEN, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
+import { meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_OPEN, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
 import { contextOf } from './context';
 import { PlaySession } from './practice/PlaySession';
 import { STAFF_TOP } from './quests/FourBarsScene';
@@ -121,8 +121,8 @@ export class TransposeScene extends TuneRoundsScene<TransposeStepId, TransposeSt
 
   /** Of two hands' notes the one nearest the key. */
   protected override meantFor(event: WrongNoteJudged): number {
-    const far = (i: number) => Math.abs(this.keyOf(i) - event.midi);
-    return this.askedNow.reduce((a, b) => (far(b) < far(a) ? b : a));
+    const { asked } = this.round;
+    return asked.indexOf(meantNote(this.round, this.askedNow.map((i) => asked[i]!), event.midi));
   }
 
   protected override get unseen(): number[] {
