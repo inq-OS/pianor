@@ -263,7 +263,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
     // the rock just under the boards lies in their shade
     const below = made === MADE.rock && p[1] > 0.5 && p[1] < 0.86;
     const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!, under = made === MADE.plank && Math.hypot(p[0], p[2]) < 2.75 + 0.2 * (noise2(p[0] * 2, p[2] * 2, 23) - 0.5), dark = under || below || shaded(p, n);
-    out[i] = made === MADE.rock ? rock(p, n, dark) : made === MADE.thatch || made === MADE.under ? thatch(made, u, v, n, dark) : (fitting(made, u, v, n, dark) ?? wood(made, u, v, n, p, dark, part));
+    out[i] = below && n[1] > 0.66 ? of(ROCK, 0.06) : made === MADE.rock ? rock(p, n, dark) : made === MADE.thatch || made === MADE.under ? thatch(made, u, v, n, dark) : (fitting(made, u, v, n, dark) ?? wood(made, u, v, n, p, dark, part));
   }
   outline(stage, out);
   washed(stage, out);
