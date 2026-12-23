@@ -7,7 +7,8 @@ import { add, dot, mul, rayOf, seen, Stage, type V3, type View } from '../paint/
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
-import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, IRON_FROM, jambWide, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
+import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
+import { layTower, paneTone, towerTone } from './footTower.ts';
 import { rimTone, underTone, wallTone } from './footWall.ts';
 
 /**
@@ -19,14 +20,14 @@ export const footPalette = (phase: SkyPhase): readonly number[] => SHARED.at(pha
 export const footRuns = (): typeof F => F;
 
 /** The row at the viewer's eye height, where the sea would lie if the wall did not hide it. */
-export const FOOT_HORIZON = 1057;
+export const FOOT_HORIZON = 1129;
 
 /** The clouds behind the tower, each its own (art-direction rule 13), their heads to the left: the wind's way. */
 const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  { at: [-14, 128], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 1.35 } } },
-  { at: [452, 236], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
-  { at: [440, 78], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
-  { at: [-30, 500], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
+  { at: [-26, 206], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 30, turns: 1.35 } } },
+  { at: [452, 300], spec: { length: 170, girth: 19, belly: 0.42, neck: 0.4, taper: 1.2, bend: 9, wave: 0.8, phase: 2.1 } },
+  { at: [430, 96], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
+  { at: [-30, 572], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
 ];
 const cloudsOf = (): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
 
@@ -78,7 +79,7 @@ function sky(out: Uint8Array): void {
   const run = [...F.zenith, ...F.sky.slice(1)];
   for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) {
     const stroke = 0.75 * noise2(x / 260 + y / 70, y / 26, 691) + 0.25 * noise2(x / 90, y / 7, 690) - 0.5;
-    out[y * FOOT_W + x] = of(run, clamp01(0.9 * (y / 800) ** 0.95 + 0.17 * stroke));
+    out[y * FOOT_W + x] = of(run, clamp01(0.9 * (y / 860) ** 0.95 + 0.17 * stroke));
   }
 }
 
@@ -91,39 +92,14 @@ function toneAt(stage: Stage, i: number, x: number): number {
     case MADE.under: return underTone(u, v);
     case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
-    case MADE.iron: return ironTower(part, u, v, sun);
-    case MADE.glass: return glassTone(u, v);
-    case MADE.lamp: return of(F.iron, sun > 0.3 ? 0.8 : sun > 0 ? 0.5 : 0.18);
+    case MADE.iron: return towerTone(part, u, v, sun);
+    case MADE.glass: return paneTone(u, v);
+    case MADE.lamp: return of(F.iron, sun > 0.45 ? 0.74 : sun > 0.1 ? 0.46 : 0.16);
     case MADE.door: return doorTone(u, v);
     case MADE.jamb: case MADE.lintel: case MADE.side: case MADE.sill: return surround(made, part, u, v, sun);
     case MADE.step: return stepTone(part, stage, i, n);
     default: return R.ink;
   }
-}
-/** The iron tower: red plates that overlap, a row of rivets along each lap, the brackets and the ring they carry. Even paint, for blotches would read as rust. */
-function ironTower(part: number, u: number, v: number, sun: number): number {
-  // three flat reds with one bent border between each two, and a little of the sky's light on the dark edge
-  const y = v - IRON_FROM, a = (u - DOOR) / 1.35 + 0.09 * Math.sin(y * 1.1 + 0.6) + 0.05 * (noise2(u * 5, y * 2.4, 692) - 0.5);
-  const base = part === 9 ? 0.1 : a < -0.92 ? 0.3 : a < -0.28 ? 0.16 : a < 0.16 || a > 0.84 ? 0.38 : 0.58, wear = base;
-  if (part >= 40) return of(F.paint, part >= 60 ? 0.16 : 0.1);
-  if (part >= 20) return of(F.paint, sun > 0.1 ? 0.78 : 0.3);
-  if (part === 12) { // the dome: ribs from its foot to its cap
-    const rib = u / 0.42 - Math.floor(u / 0.42);
-    return of(F.paint, y < 9.36 ? 0.08 : rib < 0.09 && y < 10.2 ? 0.06 : clamp01(wear + (rib < 0.2 ? 0.14 : 0)));
-  }
-  if (part !== 5 && part !== 8) return of(F.paint, part === 6 ? clamp01(base + 0.12) : wear);
-  const high = part === 5 ? 1.3 : 0.93, wide = 0.62, ring = Math.floor((y - 0.25) / high), at = u / wide + 0.5 * (ring & 1), over = (at - Math.floor(at)) * wide, up = y - 0.25 - ring * high;
-  if (up < 0.05 || (over < 0.035 && hash2(Math.floor(at), ring, 696) > 0.45)) return of(F.paint, clamp01(base - 0.3));
-  if (up < 0.1 && base > 0.5) return of(F.paint, 0.76);
-  if (up > 0.17 && up < 0.24 && (over / 0.2) % 1 < 0.36) return of(F.paint, clamp01(base - 0.16));
-  return of(F.paint, wear);
-}
-/** The lamp room's panes: the sky through them, the lens standing dark and bright inside. */
-function glassTone(u: number, v: number): number {
-  const y = v - IRON_FROM - 7.48, a = u - DOOR;
-  if (y < 0.12 || y > 1.7) return of(F.paint, 0.08);
-  if (Math.abs(a) < 0.42 && y > 0.3 && y < 1.5) return of(F.slate, (y * 7) % 1 < 0.3 ? 0.3 : a > 0.12 ? 0.95 : a > -0.2 ? 0.74 : 0.5); // the lens in its rings
-  return of(F.sky, clamp01(0.62 + 0.3 * (y / 1.8) + ((u * 5 + y * 1.4) % 1 < 0.22 ? 0.3 : 0)));
 }
 function surround(made: number, part: number, u: number, v: number, sun: number): number {
   if (made === MADE.sill) return of(F.crag, 0.92);
@@ -210,7 +186,9 @@ export interface FootPicture { bitmap: Bitmap; clouds: { x: number; y: number; b
 
 export function paintFoot(phase: SkyPhase): FootPicture {
   const view = footView(), stage = new Stage(FOOT_W, FOOT_H, view), out = new Uint8Array(FOOT_W * FOOT_H), bitmap: Bitmap = { width: FOOT_W, height: FOOT_H, pixels: out };
-  stage.lay(buildFoot().tris);
+  const set = buildFoot();
+  layTower(set);
+  stage.lay(set.tris);
   sky(out);
   const clouds = cloudsOf();
   for (const c of clouds) blit(bitmap, c.bitmap, c.x, c.y);

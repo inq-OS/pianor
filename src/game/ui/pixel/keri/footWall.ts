@@ -146,13 +146,14 @@ export function underTone(turn: number, y: number): number {
   const at = turn / LIP_PLATE + 0.1 * hash2(Math.floor(turn / LIP_PLATE), 9, 641), over = at - Math.floor(at);
   if (over < 0.03) return of(F.iron, 0);
   // the pale wall throws some light up on it, in strokes
-  return of(F.iron, brushed(0.1 + 0.2 * smoothstep(15.6, 15.5, y) + 0.12 * (hash2(Math.floor(at), 1, 641) - 0.3), turn * 12, y * 3, 642, 12, 1));
+  return of(F.iron, brushed(0.1 + 0.2 * smoothstep(15.5, 15.38, y) + 0.12 * (hash2(Math.floor(at), 1, 641) - 0.3), turn * 12, y * 3, 642, 12, 1));
 }
 /** Its face, which the sun reaches: a lap and two bolts where plates meet, a worn pale upper edge that comes and goes. */
 export function rimTone(turn: number, y: number): number {
   const at = turn / LIP_PLATE + 0.1 * hash2(Math.floor(turn / LIP_PLATE), 9, 641), over = at - Math.floor(at), sun = sunOn(turn) + 0.7 * (noise2(turn * 14, y * 5, 645) - 0.5);
   if (over < 0.03) return of(F.iron, 0.04);
-  if (y > 15.92) return of(F.iron, sun > 0.42 ? 1 : sun > 0.05 ? 0.7 : 0.36);
-  if (over < 0.1 && y > 15.8 && y < 15.9) return of(F.iron, sun > 0.1 ? 0.8 : 0.42);
+  if (y > 15.89 && y < 15.93) return of(F.iron, 0.04); // the plate's own shade
+  if (y > 15.93) return of(F.iron, sun > 0.42 ? 1 : sun > 0.05 ? 0.7 : 0.36);
+  if (over < 0.1 && y > 15.78 && y < 15.87) return of(F.iron, sun > 0.1 ? 0.8 : 0.42);
   return of(F.iron, brushed((sun > 0.5 ? 0.62 : sun > 0.1 ? 0.42 : 0.2) + 0.14 * (hash2(Math.floor(at), 3, 643) - 0.5), turn * 22, y * 10, 644, 8, 2));
 }

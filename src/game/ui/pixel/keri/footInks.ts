@@ -16,7 +16,7 @@ const ZENITH = [0x142c68, 0x1f4690, 0x2e62b2] as const;
 /** Old iron, blue-black to a cold shine. */
 const IRON = [0x0a0814, 0x1a1a30, 0x2e3450, 0x4c5872, 0x788898, 0xb4c2c4] as const;
 /** The lighthouse's red-painted iron tower. */
-const PAINT = [0x180816, 0x3a1024, 0x6c1c28, 0xa2342a, 0xd0603a, 0xf0a468] as const;
+const PAINT = [0x180816, 0x3a1024, 0x6c1c28, 0x9c3028, 0xc4523a, 0xeaa070] as const;
 export const SHARED = scenePalette({ crag: CRAG, dusky: DUSKY, slate: SLATE, moor: MOOR, iron: IRON, paint: PAINT, zenith: ZENITH }, ['grass', 'bush', 'bloom'], { sky: 4 });
 export const R = SHARED.run, F = SHARED.fine;
 
