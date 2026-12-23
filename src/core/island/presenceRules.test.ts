@@ -178,11 +178,11 @@ describe("the teacher's boat (ft_1_25.AC4)", () => {
 });
 
 describe('the world document records (ft_1_25.AC1)', () => {
-  it('meeting sets the first day once and moves the last day on', () => {
+  it('meeting sets the first day once and moves the last day on; what it remembers counts from that first day (ft_1_22.AC14)', () => {
     let world = meetCharacter(empty, 'puuvaim', '1998-11-18');
     world = meetCharacter(world, 'puuvaim', '1998-11-20');
     world = meetCharacter(world, 'puuvaim', '1998-11-19');
-    expect(world.met['puuvaim']).toEqual({ firstDay: '1998-11-18', lastDay: '1998-11-20', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } });
+    expect(world.met['puuvaim']).toEqual({ firstDay: '1998-11-18', lastDay: '1998-11-20', toldAt: '1998-11-18T00:00:00', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } });
     expect(empty.met).toEqual({});
   });
 

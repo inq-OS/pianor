@@ -31,7 +31,7 @@ Reserved ids, no file yet; each file is written by the slice that starts it:
 - **core_20 Rhythm without a clock** (side track B): long and short judged from the ratio of the student's own notes in Wait mode; research first, section 7. <!-- docs:ignore: reserved ids -->
 - **core_21 Generator to a target** (side track C): candidates generated under hard rules and scored by the difficulty estimator (core_08); research first, section 7. <!-- docs:ignore: reserved ids -->
 - **ft_1_56 Improvised form** (side track C, after stage 2): the student plays an answer of their own under a character's rules shown as symbols, written on the staff as played, judged by the concept rules. <!-- docs:ignore: reserved ids -->
-- **ft_Y_28 onward: concept packages**, one file each, written when a package is ordered (section 5). <!-- docs:ignore: reserved ids -->
+- **ft_Y_29 onward: concept packages**, one file each, written when a package is ordered (section 5). <!-- docs:ignore: reserved ids -->
 
 ### What changes in what exists
 
@@ -95,7 +95,7 @@ Save documents (core_11): no version step in stage 1. The `world` document gains
 
 The numbers of section 8 are tunables on the System config page (the exchange group), so the home trial can try others with no build. Content: stage 2 adds one file per concept, stage 3 one file per visitor family; each is checked when loaded, and a contract test in CI rejects a file that breaks the package rules.
 
-**A concept package** (ft_Y_28 onward) is one data file, one finding rule and at most one change rule; it may not touch the judge, the staff, the exchange or a scene. Its **N half** (so the piece can be learned): what the staff must draw and the judge must judge, the finding rule with bars where it must and must not fire, tester runs. Its **C half** (the character): the change rule with every refusal case, its levels and forms, the family that carries it, what it does as an ally, the lesson and trainer it leans on, a sample board per level, a check that each level yields enough playable pairs, and an end-to-end test that reaches it from the menu, loses once, learns an answer and wins. <!-- docs:ignore: reserved ids -->
+**A concept package** (ft_Y_29 onward) is one data file, one finding rule and at most one change rule; it may not touch the judge, the staff, the exchange or a scene. Its **N half** (so the piece can be learned): what the staff must draw and the judge must judge, the finding rule with bars where it must and must not fire, tester runs. Its **C half** (the character): the change rule with every refusal case, its levels and forms, the family that carries it, what it does as an ally, the lesson and trainer it leans on, a sample board per level, a check that each level yields enough playable pairs, and an end-to-end test that reaches it from the menu, loses once, learns an answer and wins. <!-- docs:ignore: reserved ids -->
 
 ## 6. Stages and gates
 
