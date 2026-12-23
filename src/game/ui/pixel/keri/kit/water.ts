@@ -60,6 +60,8 @@ export interface SeaOptions {
   band: number;
   /** The way the water drifts: 1 to the right, -1 to the left (the wind's way). */
   way: 1 | -1;
+  /** How far neighbouring tones mix in an ordered dither where one meets the next; 0 lays them flat. */
+  mix: number;
 }
 
 /** Where the dark far band ends in a column, in rows under the horizon: its lower edge ragged along the swell (rule 2). */
@@ -124,7 +126,7 @@ export const sea: KitFill<SeaOptions, SeaGround> = {
   note: 'water.md',
   atlas: 'dock, sea,outdoor',
   uses: ['sea'],
-  options: { band: 33, way: 1 },
+  options: { band: 33, way: 1, mix: 0.2 },
   variants: { bay: {}, 'narrow-band': { band: 20 }, 'drift-left': { way: -1 } },
   sample: (o, width, height) => seaPatch(width, height, []),
   paint(b, g, o, seed) {
@@ -135,7 +137,7 @@ export const sea: KitFill<SeaOptions, SeaGround> = {
       const t = seaTone(b, g, o, x, y, at, seed);
       // the bottom shows in the shallows: its stones darker under the water
       const stony = at.shore < 3.2 && underwater(at.gx, at.gz, seed);
-      b.put(x, y, stony ? beside(all, t, -2) : tone(all, t, x, y, 0.2));
+      b.put(x, y, stony ? beside(all, t, -2) : tone(all, t, x, y, o.mix));
     }
     waves(b, g, o, seed, all);
   },
@@ -192,7 +194,7 @@ export const rings: KitFill<SeaOptions, SeaGround> = {
   note: 'water.md',
   atlas: 'dock, sea,outdoor',
   uses: ['sea'],
-  options: { band: 33, way: 1 },
+  options: { band: 33, way: 1, mix: 0.2 },
   variants: { posts: {}, 'drift-left': { way: -1 } },
   sample: (o, width, height) => seaPatch(width, height, [
     { x: width * 0.42, y: height * 0.55, r: 2.5, leg: true }, { x: width * 0.5, y: height * 0.58, r: 2.5, leg: true },

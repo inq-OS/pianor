@@ -1297,12 +1297,13 @@ export class AdventureScene extends PixelScene {
     const today = this.today?.helper;
     const place = this.sceneData.places.find((p) => (p.scale ?? 1) === 1) ?? this.sceneData.places[0];
     if (!today || today.scene !== this.sceneData.id || !place) return;
-    // a note left behind, not a character: it lies on the scene's first place
-    const scale = 2;
-    const x = Math.round((origin.x + place.x) / ART_DETAIL) - 40 - Math.floor((NOTE.width * scale) / 2);
+    // a note left behind, not a character: it lies beside the scene's first place, smaller and nearer to it where the place is far off
+    const near = place.scale ?? 1, scale = near < 1 ? 1 : 2;
+    const x = Math.round((origin.x + place.x) / ART_DETAIL - 40 * near) - Math.floor((NOTE.width * scale) / 2);
     const y = Math.round((origin.y + place.y) / ART_DETAIL) - NOTE.height * scale;
     this.root.add(new PixelImage(this, x, y, NOTE).setOrigin(0, 0).setScale(scale).setName('helperNote'));
-    const box: Rect = { x, y, w: NOTE.width * scale, h: NOTE.height * scale };
+    // a far note is still as easy to press as a near one
+    const more = NOTE.width * (2 - scale) / 2, box: Rect = { x: x - more, y: y - more, w: NOTE.width * scale + 2 * more, h: NOTE.height * scale + 2 * more };
     this.button({ ...rectCentre(box), label: t('helper.label'), picture: createBitmap(box.w, box.h), onClick: () => this.pressHelper() });
     if (!this.helperAsking) return;
     // what the student finds, the bars to play on a small staff, then the hand and the ticks to earn (d312, ft_1_55.AC16)
@@ -1891,8 +1892,8 @@ interface AskedExchange {
 }
 
 /** A scene an exit can lead to: one of the adventure scenes the game registers. */
-function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' {
-  return id === 'knoll' || id === 'crossroads' || id === 'docks';
+function isAdventureScene(id: string): id is 'knoll' | 'crossroads' | 'docks' | 'plaza' {
+  return id === 'knoll' || id === 'crossroads' || id === 'docks' || id === 'plaza';
 }
 
 /** Where actor `id` stands in the view's back-to-front order; one off the stage sorts first (it is hidden). */

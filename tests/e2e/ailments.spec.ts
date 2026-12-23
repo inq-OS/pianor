@@ -202,8 +202,8 @@ test.describe('A homesick wanderer (ft_1_73, ft_1_75)', () => {
   type Traveller = { ids: string[]; saying: string | null; asking: boolean };
   /** The screen the traveller sent today stands in, opened. */
   const findTraveller = async (page: Page): Promise<string> => {
-    for (const k of ['knoll', 'crossroads']) {
-      await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'crossroads']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+    for (const k of ['knoll', 'crossroads', 'plaza']) {
+      await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
       if ((await here(page, k)).ids.includes('traveller')) return k;

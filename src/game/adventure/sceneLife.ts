@@ -2,9 +2,10 @@ import type { Rect } from '../../core/layout/rect';
 import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
 import { docksPlan, docksView } from '../../core/layout/docks';
 import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
+import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
-import type { Bitmap } from '../ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import type { LoadedPictures, Overlay } from '../ui/pixel/pack';
@@ -208,9 +209,30 @@ const CROSSROADS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.crossroad
   gulls: { n: 2, span: 3, box: { x: 60, y: 44, w: 520, h: 64 } },
 };
 
+const plaza = plazaPlan();
+
+/** The village plaza (ft_1_19): the flags on the ropes from roof to roof fly on the wind, the ropes hold still. */
+const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>> = {
+  pictures: PAINTED.plaza,
+  living: SCENE_LIVING.plaza!,
+  view: plazaView,
+  horizon: plaza.horizon,
+  way: PLAZA_WAY,
+  leastClouds: 2,
+  layers: (picture) => [
+    { overlay: { x: 0, y: 0, frames: [createBitmap(1, 1)] }, ms: 0, blown: picture.flags.map((flag) => ({ kind: 'hang' as const, ...flag })) },
+    { overlay: picture.ropes, ms: 0 },
+  ],
+  // as on the knoll itself, no smoke at night
+  live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, plaza.fire, picture.smoke, PLAZA_SMOKE)]),
+  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 10, y: 262, w: 200, h: 50 }, 7, seed), most: 7 }]),
+  gulls: { n: 4, span: 3, box: { x: 60, y: 52, w: 270, h: 46 } },
+};
+
 /** Each painted place's life by its picture id (`SceneData.picture`). */
 export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   knoll: KNOLL_LIFE,
   docks: DOCKS_LIFE,
   crossroads: CROSSROADS_LIFE,
+  plaza: PLAZA_LIFE,
 };

@@ -24,8 +24,8 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     await waitForScene(page, 'profile');
     // it stands in one of its open scenes, drawn for the day: look in each until it is found
     let key = '';
-    for (const k of ['knoll', 'crossroads']) {
-      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+    for (const k of ['knoll', 'crossroads', 'plaza']) {
+      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
       if ((await here(page, k)).ids.includes('traveller')) { key = k; break; }

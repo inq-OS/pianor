@@ -91,6 +91,6 @@ Measured on every room of the right height (MI2 72 backgrounds, MI1 EGA 54, and 
 
 - **Before painting a scene:** pick the eye by the kind of place (section 1), how much it leans for who lives there (section 2), the day or night value plan (section 3), then the shapes (section 4).
 - Ours: the docks use the room-wide fan (`splay` in `src/core/layout/docks.ts`) and leaning legs: that fits the wharf-at-night choice in section 1.
-- TODO(painter, R2): waits on the village square, a shelved scene: ask the maintainer whether its eye stands over the roofs (MI1's and Fate of Atlantis's town view, which its roughs took) or at head height like MI2's streets; then give each house the lean of who lives there, a hat roof if wooden, one wall in shade and stones only in patches.
+- Ours: the village plaza is seen over the roofs, as MI1's and Fate of Atlantis's towns are (section 1); its houses lean and their roofs sag.
 - IDEA(painter): a per-thing lean in the painter's kit (a seeded 1 to 4 degree tilt, the odd one to 8, scaled by who lives there), separate from the room-wide `splay`.
 - IDEA(painter): a barrel fold (walls in at the top) for a cramped wooden room, the mirror of `splay`.

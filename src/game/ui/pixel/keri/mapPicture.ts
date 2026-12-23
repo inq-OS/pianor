@@ -1011,6 +1011,7 @@ class MapPainter {
     knoll: (c, at) => this.firePlace(c, at),
     docks: (c, at) => this.jettyPlace(c, at),
     crossroads: (c, at) => this.crossroadsMark(c, at),
+    plaza: (c, at) => this.plazaMark(c, at),
   };
 
   /**
@@ -1098,6 +1099,32 @@ class MapPainter {
       }
     }
     for (const [dx, dy] of [[-5, -5], [5, -6], [0, 6]] as const) for (const [tx, ty] of [[0, 0], [0, -1], [1, -1], [-1, 0], [0, -2], [1, 0]] as const) c.put(Math.round(fork.x) + dx + tx, Math.round(fork.y) + dy + ty, lit(ty < 0 ? DRY[1] : DRY[0], this.hour.light), thing);
+  }
+
+  /**
+   * The plaza's place on the map (ft_1_19.AC2): a round of pale cobbles between the red shed and the blue roofs, its bed of
+   * roses in the middle and the ball posts round its rim.
+   */
+  private plazaMark(c: Canvas, at: WorldPoint): void {
+    const { light } = this.hour, foot = this.plan.view.toScreen(at), x = Math.round(foot.x), y = Math.round(foot.y);
+    const thing = c.soft();
+    const RX = 13, RY = 6;
+    for (let dy = -RY; dy <= RY + 1; dy++) for (let dx = -RX; dx <= RX; dx++) {
+      const far = Math.hypot(dx / (RX + 0.4), dy / (RY + 0.3)) + 0.12 * (noise2((x + dx) / 3, (y + dy) / 2, 98) - 0.5);
+      // a dark edge under its near side lifts it off the grass
+      if (far > 1) { if (dy > 0 && Math.hypot(dx / (RX + 0.4), (dy - 1) / (RY + 0.3)) <= 1) c.put(x + dx, y + dy, lit(BANK[1], light), thing); continue; }
+      const cobble = hash2((x + dx) >> 1, y + dy, 99);
+      c.put(x + dx, y + dy, lit(cobble > 0.72 ? PARCHMENT[1] : cobble < 0.2 ? STONE[1] : PATH, light), thing);
+    }
+    // the bed: a kerb round green, a rose here and there
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const far = Math.hypot(dx / 4.4, dy / 2.4);
+      if (far <= 1) c.put(x + dx, y + dy, lit(far > 0.72 ? STONE[dy > 0 ? 1 : 3] : tone(GRASS, 2), light), thing);
+    }
+    for (const a of [0.3, 1.2, 2.1, 3.4, 4.3, 5.4]) {
+      const px = x + Math.round(RX * Math.cos(a)), py = y + Math.round(RY * Math.sin(a));
+      c.put(px, py - 2, lit(STONE[3], light), thing); c.put(px, py - 1, lit(STONE[1], light), thing); c.put(px, py, lit(STONE[0], light), thing);
+    }
   }
 
   /**

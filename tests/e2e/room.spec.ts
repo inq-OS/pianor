@@ -128,6 +128,26 @@ test.describe('the player room', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_19.AC2 ft_1_19.AC13 the village plaza is open on the map: pressed, its flags, sea and clouds move, its road leads to the crossroads and back', async ({ page }) => {
+    const errors = await toRoom(page);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Village plaza'));
+    await waitForScene(page, 'plaza');
+    // every flag, the sea, the clouds and the gulls
+    const moving = await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { animators: unknown[] }).animators.length);
+    expect(moving).toBeGreaterThan(35);
+    await page.screenshot({ path: 'test-results/plaza.png' });
+    for (const way of ['Grassy knoll', "Warden's house"]) expect(await sceneButton(page, 'plaza', way)).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'plaza', await sceneButton(page, 'plaza', 'Crossroads'));
+    await waitForScene(page, 'crossroads');
+    await clickButton(page, 'crossroads', await sceneButton(page, 'crossroads', 'Village plaza'));
+    await waitForScene(page, 'plaza');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'keriMap');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_19.AC2 ft_1_19.AC5 the docks are painted on the map but shut while closed; opened, their sea, clouds and lamp move, and Back returns to the map', async ({ page }) => {
     const errors = await toRoom(page);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
@@ -207,9 +227,9 @@ test.describe('the player room', () => {
     expect(first.clouds).toHaveLength(3);
     // the sea, the lamp, the gulls' flock (ft_1_19.AC13) and three clouds move
     expect(first.animators).toBe(6);
-    // the warden's house, the knoll and the crossroads (ft_1_19.AC2: the scenes a new player has open), and the docks,
-    // closed, whose name says it is not open yet (the pier, terrace and plaza are shelved off the map)
-    expect(first.buttons).toHaveLength(4);
+    // the warden's house, the knoll, the crossroads and the plaza (ft_1_19.AC2: the scenes a new player has open), and the docks,
+    // closed, whose name says it is not open yet (the pier and the terrace are shelved off the map)
+    expect(first.buttons).toHaveLength(5);
     expect(first.labels.filter((l) => l.endsWith(': not open yet'))).toHaveLength(1);
     for (const b of first.buttons) {
       expect(b.x).toBeGreaterThanOrEqual(0);
@@ -944,7 +964,7 @@ test.describe('the way out of the room, and what the room and the map say', () =
     expect(await reached('profile')).toEqual(expect.arrayContaining(['Change player', 'Kiur', 'Piano', 'Your card', 'Exercises', 'Telephone', 'Door', 'Backpack', 'Settings']));
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     await waitForScene(page, 'keriMap');
-    expect(await reached('keriMap')).toEqual(expect.arrayContaining(['Back', "Warden's house", 'Grassy knoll', 'Crossroads', 'Backpack', 'Settings']));
+    expect(await reached('keriMap')).toEqual(expect.arrayContaining(['Back', "Warden's house", 'Grassy knoll', 'Crossroads', 'Village plaza', 'Backpack', 'Settings']));
     expectNoErrors(errors);
   });
 
