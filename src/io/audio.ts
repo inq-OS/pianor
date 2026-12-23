@@ -90,6 +90,8 @@ export interface AmbienceSound {
 export interface MusicSound {
   /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
   play(hour: (() => SkyPhase) | null): void;
+  /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
+  setPresent(present: () => readonly string[] | null): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
 }

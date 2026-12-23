@@ -1,6 +1,7 @@
 // Covers core_13.AC1, core_13.AC5, core_13.AC6.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import { swingOf, tickToMs } from '../chart';
 import { WaitMode } from '../judge/wait';
 import type { JudgeEvent } from '../judge/types';
 import { learnPace, paceClick, waveQuarterMs } from './livePace';
@@ -46,6 +47,23 @@ describe('learnPace', () => {
     expect(pace.press).toMatchObject({ place: 0, atMs: 5300, mark: { side: 'late', far: false } }); // the next bar's first beat
     expect(pace.press!.mark!.at).toBeCloseTo(0.3);
     expect(learnPace(chart, played([1000, 2000, 3000, 4000]), null).press!.mark).toMatchObject({ side: 'even', at: 3 });
+  });
+
+  it('core_13.AC5 marks a swing piece\'s keys even at any steady pace, its eighths swung or even (core_09.AC80)', () => {
+    const ticks = [0, 480, 960, 1200, 1440, 1680, 1920, 2160, 2400, 2880];
+    const swing = chartWith(ticks.map((tick, i) => ({ tick, dur: (ticks[i + 1] ?? 3360) - tick, midi: 60 + i })), { swing: true, tempoMap: [{ tick: 0, bpm: 120 }] });
+    const heard = swingOf(swing)!;
+    for (const speed of [0.7, 1, 1.3]) {
+      for (const place of [heard, (tick: number) => tick]) {
+        const mode = new WaitMode(swing);
+        const events: JudgeEvent[] = [];
+        const sides = ticks.map((tick, i) => {
+          events.push(...mode.handle({ kind: 'on', midi: 60 + i, velocity: 80, timeMs: 1000 + tickToMs(swing.tempoMap, place(tick), swing.ppq) / speed, source: 'test' }));
+          return learnPace(swing, events, null).press!.mark?.side;
+        });
+        expect([speed, ...sides.slice(2)]).toEqual([speed, ...ticks.slice(2).map(() => 'even')]);
+      }
+    }
   });
 
   it('keeps a mark of a long pause within one beat of its dot', () => {

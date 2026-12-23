@@ -15,7 +15,7 @@ import type { MenuData } from './MenuScene';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { createBitmap } from './ui/pixel/bitmap';
-import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, pixelStars, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
 import { drawPieceInfo } from './menu/PieceInfoCard';
 import { openTextField } from './ui/textField';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -146,7 +146,7 @@ export class SongsScene extends PixelScene {
    */
   private newSongRow(x: number, y: number, width: number): void {
     const button = this.button({
-      x, y, width: width - 4, height: CARD_HEIGHT - 6, label: t('songs.new'), look: 'ink', align: 'left', labelWidth: width - 12,
+      x, y, width: width - 4, height: CARD_HEIGHT - 6, label: t('songs.new'), look: 'ink', sharpInk: true, align: 'left', labelWidth: width - 12,
       onClick: () => {
         // one field at a time: a second press keeps the one open
         if (this.naming) return;
@@ -185,7 +185,7 @@ export class SongsScene extends PixelScene {
     const whole = pieceTitle(song);
     const title = clipToWidth(whole, room, sharpMeasure);
     const button = this.button({
-      x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', align: 'left', labelWidth: room,
+      x: x - (factsWidth + 6) / 2, y, width: width - factsWidth - 6, height: CARD_HEIGHT / 2, label: title, look: 'ink', sharpInk: true, align: 'left', labelWidth: room,
       // a cut title's whole words in its tooltip
       ...wholeIfCut(title, whole),
       onClick: () => startScene(this, 'song', { songId: song.id, ...(this.book ? { book: this.book } : {}) }),
@@ -213,7 +213,7 @@ export class SongsScene extends PixelScene {
     if (!this.book) this.wholeSongButtons(song, right, top);
     // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
     this.button({
-      x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), look: 'ink', inkBox: true,
+      x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), ...SHARP_INK_BOX,
       disabled: songs.joinedChart(song) === null,
       onClick: () => this.showInfo(song.id),
     });
@@ -223,12 +223,12 @@ export class SongsScene extends PixelScene {
   private wholeSongButtons(song: Song, right: number, top: number): void {
     const { songs } = contextOf(this);
     this.button({
-      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: pieceTitle(song) }), look: 'ink', inkBox: true, icon: TOOL_ICONS.play, iconOnly: true,
+      x: right - SMALL / 2 - 2 * (SMALL + SMALL_GAP), y: top + 23, width: SMALL, height: SMALL, label: t('song.play', { name: pieceTitle(song) }), ...SHARP_INK_BOX, icon: TOOL_ICONS.play, iconOnly: true,
       disabled: songs.joinedChart(song) === null,
       onClick: () => startScene(this, 'practice', { chartId: songChartId(song.id), fromSong: 'songs' }),
     });
     this.button({
-      x: right - SMALL / 2 - SMALL - SMALL_GAP, y: top + 23, width: SMALL, height: SMALL, label: t('stats.button'), look: 'ink', inkBox: true,
+      x: right - SMALL / 2 - SMALL - SMALL_GAP, y: top + 23, width: SMALL, height: SMALL, label: t('stats.button'), ...SHARP_INK_BOX,
       onClick: () => startScene(this, 'results', { chartId: songChartId(song.id), fromSong: 'songs' }),
     });
   }

@@ -27,6 +27,7 @@ export class PlaceSounds {
   private place: ReturnType<typeof ambientPlace> = null;
   private playing = false;
   private hushed = false;
+  private present: (() => readonly string[] | null) | null = null;
   private hushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
@@ -49,6 +50,20 @@ export class PlaceSounds {
     // the hour is read as each tune begins, so a long stay on one screen hears the next hour's tunes
     this.options.music?.play(this.place ? () => this.options.look().phase : null);
     this.apply();
+  }
+
+  /**
+   * A scene tells who stands in it, each adding a voice to its music (ft_1_41.AC6): `present` is read as the music goes, null
+   * while somebody talks. Returns what the scene calls as it closes; a scene opened since keeps its own.
+   */
+  peopled(present: () => readonly string[] | null): () => void {
+    this.present = present;
+    this.options.music?.setPresent(present);
+    return () => {
+      if (this.present !== present) return;
+      this.present = null;
+      this.options.music?.setPresent(() => []);
+    };
   }
 
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */

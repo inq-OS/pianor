@@ -1,0 +1,123 @@
+// Covers ft_1_24.AC10: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
+// spoken to where it stands and goes on after; with reduced motion everybody stays.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+
+interface Stance { x: number; y: number; walking: boolean }
+interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
+
+const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
+
+/** The plaza with the fisherman on it (`?actors=1`). */
+async function openPlaza(page: Page, more = ''): Promise<PageErrors> {
+  const errors = await openGame(page, `?actors=1${more}`);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman') !== null);
+  return errors;
+}
+
+test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, talks where it stands and goes on', async ({ page }) => {
+  const errors = await openPlaza(page);
+  const home = await him(page);
+  expect(home).toMatchObject({ x: 400, y: 296, walking: false });
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  // his rest passes at once
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 120_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
+  });
+  await expect.poll(async () => { const at = await him(page); return at.walking && Math.hypot(at.x - home.x, at.y - home.y) > 8; }).toBe(true);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/stroll.png` });
+  // the press area goes with him, and he waits while the pointer is on it
+  const button = await sceneButton(page, 'plaza', '???');
+  const at = await buttonPoint(page, 'plaza', button);
+  await page.mouse.move(at.x, at.y);
+  await letGameRun(page, 3, 100);
+  const waits = await him(page);
+  expect(waits.walking).toBe(true);
+  await letGameRun(page, 10, 500);
+  expect(await him(page)).toEqual(waits);
+  await clickButton(page, 'plaza', button);
+  const talking = () => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).talkState !== null);
+  await expect.poll(talking).toBe(true);
+  await page.mouse.move(5, at.y);
+  await letGameRun(page, 10, 500);
+  expect(await him(page)).toEqual(waits);
+  await page.keyboard.press('Escape');
+  await expect.poll(talking).toBe(false);
+  await expect.poll(async () => (await him(page)).walking, { timeout: 30_000 }).toBe(false);
+  expect((await him(page)).x).not.toBe(home.x);
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be pressed as it goes', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
+  type Hours = Scene & { today: { picked: Record<string, string>; characters: Record<string, string>; wanderers: object }; redraw(): void; followHours(): void };
+  // he is the one here today, without the day's draw
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
+    scene.today = { picked: { fisherman: 'plaza' }, characters: { fisherman: 'plaza' }, wanderers: {} };
+    scene.redraw();
+  });
+  await expect.poll(() => sceneButton(page, 'plaza', '???')).toBeGreaterThanOrEqual(0);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
+    scene.today = { ...scene.today, picked: {} };
+    scene.followHours();
+  });
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  await expect.poll(async () => { const at = await him(page); return at.walking && at.x !== 400; }).toBe(true);
+  expect(await sceneButton(page, 'plaza', '???')).toBe(-1);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 90_000 && scene.stanceOf('fisherman'); t += 50) scene.walkers.tick(50);
+  });
+  await expect.poll(() => him(page)).toBeNull();
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and of two that overlap the one in front takes the press', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('crossroads'); });
+  await waitForScene(page, 'crossroads');
+  type Cross = Scene & { today: object | null; coming: Map<string, string>; sceneData: { places: { id: string }[] }; redraw(): void; walkers: { stand(id: string, place: object): void; walkers: Map<string, { place: object }> } };
+  await page.waitForFunction(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).today !== null);
+  // somebody stands on his place, so he ends on the path to the plaza, by which he comes
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
+    scene.walkers.stand('other', scene.sceneData.places.find((p) => p.id === 'spot-2')!);
+    scene.coming.set('fisherman', 'plaza');
+    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: {} };
+    scene.redraw();
+  });
+  const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).stanceOf('fisherman'));
+  expect(await stance()).toMatchObject({ walking: true });
+  await expect.poll(stance, { timeout: 30_000 }).toMatchObject({ walking: false, x: 388, y: 196 });
+  await expect.poll(() => sceneButton(page, 'crossroads', '???')).toBeGreaterThanOrEqual(0);
+  // the traveler, drawn after him, stands just behind him
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
+    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
+    scene.redraw();
+    const at = scene.walkers.walkers.get('traveller')!;
+    at.place = { id: 'behind', x: 390, y: 190, facing: 'left', scale: 0.4 };
+    scene.redraw();
+  });
+  await letGameRun(page, 3, 100);
+  await clickButton(page, 'crossroads', await sceneButton(page, 'crossroads', '???'));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Scene).talkState !== null)).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({ page }) => {
+  const errors = await openPlaza(page, '&motion=still');
+  await letGameRun(page, 10, 1000);
+  expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.size)).toBe(0);
+  expect(await him(page)).toMatchObject({ x: 400, y: 296, walking: false });
+  expectNoErrors(errors);
+});

@@ -80,7 +80,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_81.AC9 ft_1_81.AC7 from a song: its chords stand there read from its notes, one is set by hand and undone, and Back is the song again', async ({ page }) => {
+  test('ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, and Back is the song again', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
     await pressPracticeButton(page, 'Chords and backing track');
@@ -88,6 +88,8 @@ test.describe('backing tracks (ft_1_81)', () => {
     expect(await sceneTexts(page, 'backing')).toContain('Jingle Bells');
     const read = await track(page);
     expect(read.sections[0]!.bars.split('|').every((bar) => bar.trim() === 'I')).toBe(true);
+    // written with the song: the seventh bar is D7, which the tune alone does not tell
+    expect(await section(page, 'B')).toBe('IV | I | II7 | V7');
     // the last C on the screen is the section's last chord (the first one is section C)
     await clickButton(page, 'backing', await lastButton(page, 'backing', 'C'));
     await expect.poll(() => lastButton(page, 'backing', 'F')).toBeGreaterThanOrEqual(0);
@@ -101,7 +103,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(() => track(page)).toEqual(read);
     await pick(page, 'Chords of section A', 'I  IV  V  I');
     await expect.poll(() => section(page, 'A')).toBe('I | IV | V | I');
-    await pick(page, 'Chords of section A', 'Chords as the game reads them');
+    await pick(page, 'Chords of section A', 'The song\'s own chords');
     await expect.poll(() => track(page)).toEqual(read);
     await page.keyboard.press('Escape');
     await waitForScene(page, 'practice');

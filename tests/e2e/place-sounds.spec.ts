@@ -9,6 +9,12 @@ const playing = (page: Page) => page.evaluate(() => window.__game.registry.get('
 /** The time of day whose music plays now, or null. */
 const musicFor = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.music.phaseShown as string | null);
 
+/** Presses a settings button once the page shows it: it is drawn again a moment after the step before is kept. */
+async function press(page: Page, label: string): Promise<void> {
+  await expect.poll(() => sceneButton(page, 'settings', label)).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'settings', await sceneButton(page, 'settings', label));
+}
+
 const open = (page: Page, key: string, data: object = {}) => page.evaluate(([k, d]) => {
   for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
   window.__game.scene.start(k, d);
@@ -35,6 +41,20 @@ test.describe('place sounds (ft_1_40)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_41.AC6 ft_1_41.AC8 the music hears who stands on the knoll, nobody while one of them talks, and nobody in the room', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1');
+    const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
+    await expect.poll(heard).toContain('puuvaim');
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+    await expect.poll(heard).toBeNull();
+    await open(page, 'profile');
+    await waitForScene(page, 'profile');
+    await expect.poll(heard).toEqual([]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_40.AC4 the settings book steps the place sounds and keeps the step for the player', async ({ page }) => {
     // the screens are opened directly, so the page stops at the player list
     const errors = await openGame(page, undefined, 'en', 'profiles');
@@ -43,11 +63,11 @@ test.describe('place sounds (ft_1_40)', () => {
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     // a press goes quieter first, and from off round to the loudest
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Place sounds medium'));
+    await press(page, 'Place sounds medium');
     await expect.poll(volume).toBe(1);
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Place sounds quiet'));
+    await press(page, 'Place sounds quiet');
     await expect.poll(volume).toBe(0);
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'No sounds of the place'));
+    await press(page, 'No sounds of the place');
     await expect.poll(volume).toBe(3);
     expectNoErrors(errors);
   });
@@ -59,9 +79,9 @@ test.describe('place sounds (ft_1_40)', () => {
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     // quieter first, and from off round to the loudest, as the place sounds
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Music quiet'));
+    await press(page, 'Music quiet');
     await expect.poll(volume).toBe(0);
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'No music'));
+    await press(page, 'No music');
     await expect.poll(volume).toBe(3);
     expectNoErrors(errors);
   });
@@ -72,7 +92,7 @@ test.describe('place sounds (ft_1_40)', () => {
     expect(await volume()).toBe(2);
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
-    await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Sound effects medium'));
+    await press(page, 'Sound effects medium');
     await expect.poll(volume).toBe(1);
     expectNoErrors(errors);
   });

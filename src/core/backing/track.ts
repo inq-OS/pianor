@@ -26,9 +26,9 @@ export type BackingBar = readonly BarChord[];
 
 /**
  * Bars as text, `I | IV V | %`: a bar's chords share its beats evenly, the first ones taking what is left over, a chord may name its beats (`I:3 V:1`), and
- * `%` is the bar before again. Null where a word is no chord or a bar's beats do not add up.
+ * `%` is the bar before again. `chordOf` reads one word. Null where a word is no chord or a bar's beats do not add up.
  */
-export function parseBars(text: string, beats: number): BackingBar[] | null {
+export function readBars(text: string, beats: number, chordOf: (word: string) => DegreeChord | null): BackingBar[] | null {
   const bars: BackingBar[] = [];
   for (const bar of text.split('|')) {
     const words = bar.trim().split(/\s+/).filter(Boolean);
@@ -39,7 +39,7 @@ export function parseBars(text: string, beats: number): BackingBar[] | null {
     if (words.length === 0 || words.length > beats) return null;
     const chords = words.map((word, i): BarChord | null => {
       const [name, own] = word.split(':') as [string, string | undefined];
-      const chord = parseNumeral(name);
+      const chord = chordOf(name);
       const share = Math.floor(beats / words.length) + (i < beats % words.length ? 1 : 0);
       return chord && { chord, beats: own === undefined ? share : Number(own) };
     });
@@ -49,6 +49,9 @@ export function parseBars(text: string, beats: number): BackingBar[] | null {
   }
   return bars;
 }
+
+/** Bars of numerals, as a track's sections and the library's progressions hold them. */
+export const parseBars = (text: string, beats: number): BackingBar[] | null => readBars(text, beats, parseNumeral);
 
 export function barsText(bars: readonly BackingBar[]): string {
   return bars.map((bar) => {

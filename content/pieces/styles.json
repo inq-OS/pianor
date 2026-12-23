@@ -4,6 +4,7 @@
   "styles": [
     { "id": "folk", "nameKey": "style.folk" },
     { "id": "classical", "nameKey": "style.classical" },
+    { "id": "jazz", "nameKey": "style.jazz" },
     { "id": "exercise", "nameKey": "style.exercise" },
     { "id": "original", "nameKey": "style.original" }
   ]

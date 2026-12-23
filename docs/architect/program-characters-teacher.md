@@ -112,6 +112,7 @@ interface SceneData {
   readonly picture: string;                       // the painted picture's id in tools/art/pictures.ts; the hour comes from the sky (ft_1_14)
   readonly hotspots: readonly Hotspot[];
   readonly places: readonly StandingPlace[];      // where actors stand
+  readonly ground?: Ground;                       // where they walk
   readonly exits: readonly Exit[];
   readonly musicTie?: StringKey;                  // what the place has to do with music (d132), shown on looking
 }
@@ -120,7 +121,7 @@ interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: 
 interface Exit { readonly id: string; readonly area: Rect; readonly to: SceneId | 'map' | 'room'; readonly name: StringKey }
 ```
 
-- No walk area in the MVP (Q1 of the plan, "current MVP - C": nobody walks inside a scene); a later version adds `walkArea` as an optional field.
+- `ground` (optional): the lines one walks on, the size of a figure by its feet's height, and where each way out leaves the picture (ft_1_24.AC10); without it everybody stays where they stand.
 - An actor in a scene stands on a `StandingPlace`; a character's place for today comes from `Presence` (A.9).
 
 ### A.4 `ActorDef` (ft_1_24; painter)
