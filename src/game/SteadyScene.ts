@@ -1,6 +1,6 @@
 import type { Chart } from '../core/chart';
 import type { JudgeEvent, NoteEvent, NoteJudged } from '../core/judge';
-import { defaultLaneLook, laneY, type LaneMark } from '../core/layout/beatLane';
+import { defaultLaneLook, laneY, paceColour, type LaneMark } from '../core/layout/beatLane';
 import type { StepRow } from '../core/learn/rowQuest';
 import { nextSteadyRound, STEADY_RULES, STEADY_STEPS, steadyRun, type ChosenSteady, type SteadyRun, type SteadyStep, type SteadyStepId } from '../core/steady';
 import type { RoundFor, TransposeTune } from '../core/transpose';
@@ -55,7 +55,7 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
         onCompleted: () => this.finish(),
       },
     });
-    this.session.setLanes([defaultLaneLook()]);
+    this.session.setLanes([defaultLaneLook('above')]);
   }
 
   /** The first right key begins the tune: what sounds stops, and nothing is redrawn under the student's hands. */
@@ -75,7 +75,9 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
 
   private measure(): void {
     this.run = steadyRun(this.round.tune, this.judged, this.step);
-    this.marks = new Map(this.run.notes.map(({ tick, side, far }) => [tick, { side, far, arrow: true }]));
+    const { notes } = this.run;
+    // the first note is where the beat begins, told once the clock has found it
+    this.marks = new Map<number, LaneMark>([...(notes.length > 0 ? [[this.round.tune.notes[0]!.tick, { side: 'even', far: false }] as const] : []), ...notes.map(({ tick, side, far }) => [tick, { side, far, arrow: true }] as const)]);
   }
 
   /** While the tune is played, whether it still can. */
@@ -125,9 +127,16 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
   }
 
   /** Each note played, those on their beat the right ones; the spread, so a step's band can be held against real playing. */
-  protected override answers(): { of: number; right: number; spread: number } {
-    const { played, off, spread } = this.run;
-    return { of: played, right: Math.max(0, played - off), spread: Math.round(spread * 100) };
+  protected override answers(): { of: number; right: number; spread?: number } {
+    const { played, off, spread, notes } = this.run;
+    return { of: played, right: Math.max(0, played - off), ...(notes.length > 0 ? { spread: Math.round(spread * 100) } : {}) };
+  }
+
+  /** At the end the notes off their beat stand out on the staff too, in the colour of their dots. */
+  protected override drawUnder(): void {
+    if (this.phase !== 'over') return;
+    const off = new Map(this.run.notes.filter((n) => n.side !== 'even').map((n) => [n.tick, paceColour(n)]));
+    this.session!.staffView?.setPaceColours(new Map(this.round.tune.notes.flatMap((n, i) => { const colour = off.get(n.tick); return colour === undefined ? [] : [[i, colour] as const]; })));
   }
 
   /** Clear of the beat lane, whose last dot tells of the last note. */

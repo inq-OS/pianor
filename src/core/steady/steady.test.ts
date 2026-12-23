@@ -110,6 +110,27 @@ describe('a round played (ft_1_77 rule 5)', () => {
   });
 });
 
+it('ft_1_77.AC3 ft_1_77.AC4 a round that counts was never told lost on the way, whichever hand comes first and wherever a wrong key was put right', () => {
+  const on = (mode: WaitMode, midi: number, timeMs: number) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+  const lostOnTheWay = (events: readonly JudgeEvent[], tuned: Chart, s: SteadyStep) => events.some((_, i) => !steadyRun(tuned, events.slice(0, i + 1), s).holds);
+  // a wrong key at the second note, before there is a pace
+  const early = played(beats, () => 0, 700, [1]);
+  expect([steadyRun(beats, early, step('beats')).counts, lostOnTheWay(early, beats, step('beats'))]).toEqual([true, false]);
+  // the left hand 120 ms before the right wherever both play
+  const mode = new WaitMode(both), low = both.tracks.find((t) => t.hand === 'LH')!.id;
+  const apart = buildSteps(both).flatMap((s) => {
+    const at = 1000 + (s.tick / 480) * 700, hands = [...s.noteIndices].sort((a, b) => Number(both.notes[b]!.track === low) - Number(both.notes[a]!.track === low));
+    return hands.flatMap((n) => on(mode, both.notes[n]!.midi, at + (hands.length > 1 ? (both.notes[n]!.track === low ? -60 : 60) : 0)));
+  });
+  expect([steadyRun(both, apart, step('close')).counts, lostOnTheWay(apart, both, step('close'))]).toEqual([true, false]);
+});
+
+it('ft_1_77.AC3 wrong keys before the first note break no beat', () => {
+  const mode = new WaitMode(beats), wrong = [100, 101].flatMap((midi, i) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: i * 300, source: 'test' }));
+  const rest = buildSteps(beats).flatMap((s) => s.noteIndices.flatMap((n) => mode.handle({ kind: 'on', midi: beats.notes[n]!.midi, velocity: 80, timeMs: 1000 + (s.tick / 480) * 700, source: 'test' })));
+  expect(steadyRun(beats, [...wrong, ...rest], step('even'))).toMatchObject({ off: 0, counts: true });
+});
+
 it('ft_1_77.AC4 three counted rounds in a row clear a step; one that did not count starts the row again', () => {
   let at = START_STEADY;
   for (const counted of [true, false, true, true, true]) at = afterStepRound(at, stepNow(STEADY_STEP_IDS, at), counted, 'x:0', STEADY_RULES.row);

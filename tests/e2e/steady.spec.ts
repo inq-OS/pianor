@@ -1,6 +1,7 @@
 // Covers ft_1_77.AC5 (and AC3, AC6 on the screen).
 // A steady beat from the stand: a known tune sways, and the student plays it evenly at a pace of their own.
 import { type Page } from '@playwright/test';
+import { PACE_COLOURS } from '../../src/core/layout/beatLane';
 import { expect, test } from './fixtures';
 import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
 
@@ -17,7 +18,7 @@ type Note = { midi: number; tick: number };
 type View = {
   phase: string; sounds: string; step: { id: string }; percent: number;
   round: { tune: { notes: Note[]; tempoMap: { bpm: number }[] } };
-  run: { notes: { side: string }[]; off: number; counts: boolean };
+  run: { notes: { side: string; tick: number }[]; off: number; counts: boolean };
   listenAlong: { isPlaying: boolean } | null;
   ended: { row: number; xp: number } | null;
   children: { getByName(name: string): { list: { name: string }[] } | null };
@@ -25,7 +26,7 @@ type View = {
 const snap = (page: Page) => page.evaluate((key) => {
   const v = window.__game.scene.getScene(key) as unknown as View;
   return {
-    phase: v.phase, step: v.step.id, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended, off: v.run.off, sides: v.run.notes.map((n) => n.side),
+    phase: v.phase, step: v.step.id, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended, off: v.run.off, lateTick: v.run.notes.find((n) => n.side === 'late')?.tick, sides: v.run.notes.map((n) => n.side),
     pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: v.round.tune.notes.map(({ midi, tick }) => ({ midi, tick })),
     marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark)/.test(n)) ?? [],
   };
@@ -81,6 +82,9 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(over.sides).toContain('late');
     expect(over.marks).toEqual([]);
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
+    // the note that came late is told on the staff too, once it is over
+    const lateAt = notes.findIndex((n) => n.tick === over.lateTick);
+    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key as string) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i as number), [SCENE, lateAt] as const)).toBe(PACE_COLOURS.far);
     const steps = new Set(notes.map((n) => n.tick)).size;
     expect(await roundsKept(page)).toEqual([{ kind: 'steady', step: 'beats', of: steps, right: steps - over.off, wrong: 0, counted: false }]);
     await shot(page, '4-stopped');

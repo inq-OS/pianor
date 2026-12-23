@@ -1327,6 +1327,12 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** Notes played off their beat in Wait mode (ft_1_77 rule 5), by chart note, in the colour of their dots on the beat lane; the others keep theirs. */
+  setPaceColours(colours: ReadonlyMap<number, number>): void {
+    this.layout.notes.forEach((n, slot) => { this.scoreColours[slot] = colours.get(n.index) ?? null; });
+    this.drawNotes();
+  }
+
   /** Tempo mode: where the piece is now (null shows no grey). The page turns to it, so the grey always meets the notes being played. */
   setPlayhead(playhead: Playhead | null): void {
     this.playhead = playhead;
