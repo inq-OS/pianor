@@ -3,7 +3,7 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type View } from '../paint/stage.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
-import { F, of } from './pierInks.ts';
+import { F, of, R } from './pierInks.ts';
 import { MADE, openArch, rimAt, STATUE, SUN, underPier } from './pierShape.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 
@@ -156,4 +156,9 @@ export function lapped(stage: Stage, pic: Uint8Array, dry: (i: number) => boolea
     if (stage.made[i - W] === MADE.vault || underPier(water[i]![0], water[i]![2])) { pic[i] = of(F.sea, 0); if (noise2(x / 3, y, 134) > 0.4) pic[i - W] = of(noise2(x / 4, 2, 135) > 0.5 ? F.bush : F.crag, 0.24); if (!dry(i + W) && noise2(x / 5, y, 136) > 0.35) pic[i + W] = of(F.sea, 0.06); continue; }
     if (noise2(x / 6, y / 3, 132) > 0.34) pic[i] = of(F.sea, hash2(x >> 2, y, 133) > 0.4 ? 0.94 : 0.74);
   }
+}
+
+/** A gull on the wind, each wing `size` pixels long. */
+export function gull(put: (x: number, y: number, c: number) => void, x: number, y: number, size: number): void {
+  for (const g of [-1, 1]) for (let k = 0; k <= size; k++) { const up = Math.round(size * 0.42 * Math.sin((k / size) * 2.6)); put(x + g * k, y - up, k > size * 0.75 ? of(F.crag, 0.3) : R.cloud[0]!); if (k < size * 0.6) put(x + g * k, y - up + 1, of(F.cloud, 0.4)); }
 }

@@ -24,10 +24,10 @@ The scene round her: `paintPier` in `pierPicture.ts` (the paint), `pierShape.ts`
 - **Closed below by dark rocks** right under the viewer in both lower corners, and long curling pale lines on the water round the platform with a deep blue one behind each (rooms 1-051 and 2-028). Grass grows on the rocks only where they are nearly level.
 - **Moss and lichen** on the boulder are lone specks, the weed sits only at its foot; patches read as paint laid on.
 - Ours, not the island's: the pier's bend, its arches, the platform, the creels and the boat.
-- `TODO(painter)`: the dawn by eye, moving water and clouds as layers, the entry in `tools/art/pictures.ts`, the two close-ups, and the walk boxes in `content/scenes/` once the scene format holds them.
+- `TODO(painter)`: the dawn by eye, moving water and clouds as layers, the entry in `tools/art/pictures.ts`, the second close-up, the other hours of the first, and the walk boxes in `content/scenes/` once the scene format holds them.
 
 - **The round platform** round its foot lies almost at sea level; the stairs go down to it from the left of the pier's end. The statue keeps its height.
-- **Close-up 1:** from the low platform, a click on the statue's foot pans the view up along it. It only shows that the statue is a place of interest.
+- **Close-up 1:** from the low platform, a click on the statue's foot pans the view up along it. It only shows that the statue is a place of interest. Painted by day: `paintPierBelow` in `pierBelow.ts`, one picture of 640 x 920 whose lowest 360 rows are the start screen, with the pan out of sight above. The viewer stands about 18 metres from her, a little to the left. Her head, arms and hands are modelled in the round (`pierSculpt.ts`, `pierBelowHer.ts`) and laid in flat planes, since a drawing made for the front view does not turn; masonry and sea are the main view's own (`pierStage.ts`). The raw rock is broken into long blocks and slivers (`broken`): `split`, made for a small picture, reads as weaving at this size. A gull on the boulder's shoulder gives the measure.
 - **Close-up 2:** the statue's side, one tall picture up to the head, where the player arrives once it is unlocked and can try to climb with all the needed items.
 
 ## What it is

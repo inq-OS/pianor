@@ -11,7 +11,7 @@ import { leanRock } from './leanRock.ts';
 import { F, fromVillage, of, R, SHARED } from './pierInks.ts';
 import { buildPier, EYE, HORIZON, openArch, pierView, statueShape } from './pierShape.ts';
 import { pierFire, pierFireBurns, type PierFire } from './pierFire.ts';
-import { closed, dryOn, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
+import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
 import { paintStatue, split } from './pierStatue.ts';
 import type { Flat } from './plazaBuild.ts';
 import { creels, sailing } from './plazaProps.ts';
@@ -52,7 +52,7 @@ export function paintPier(phase: SkyPhase = 'day'): PierPicture {
   raw(put);
   const ring = boat(put);
   sailing((x, y, c) => put(x, y, fromVillage(c)), 103, 143);
-  gulls(put);
+  for (const [x, y, size] of [[232, 64, 8], [254, 80, 5]] as const) gull(put, x, y, size);
   moored(put, ring);
   gear(put);
   // what the fire's light never meets: she, under her own pan, and the skerries, which turn their backs to it
@@ -182,9 +182,4 @@ const COIL = ['...lllllm....', '.lmddddddml..', 'lmdlmkkmldml.', 'mdlmkkkkdmdm.'
 function gear(put: Put): void {
   creels((x, y, c) => put(x, y, fromVillage(c)), 218, 233);
   COIL.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') put(352 + x, 331 + y, c === 'k' ? of(F.crag, 0.2) : of(F.tan, c === 'l' ? 0.98 : c === 'm' ? 0.72 : 0.3)); }));
-}
-
-/** Two gulls over the sea. */
-function gulls(put: Put): void {
-  for (const [x, y, s] of [[232, 64, 8], [254, 80, 5]] as const) for (const g of [-1, 1]) for (let k = 0; k <= s; k++) { const up = Math.round(s * 0.42 * Math.sin((k / s) * 2.6)); put(x + g * k, y - up, k > s * 0.75 ? of(F.crag, 0.3) : R.cloud[0]!); if (k < s * 0.6) put(x + g * k, y - up + 1, of(F.cloud, 0.4)); }
 }
