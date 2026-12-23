@@ -244,5 +244,6 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d375](game.md#d375) | A character has a voice: the musical traits of a set of pieces (its own tunes and pieces that fit it), drawn by the phrase generator; its phrases now and then quote one of those pieces, and the character tells its traits and the history and artists of its pieces when asked | ft_1_70, ft_1_22, core_21 |
 | [d376](game.md#d376) | Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village | ft_1_25, ft_1_37, ft_1_22 |
 | [d377](game.md#d377) | Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing | ft_1_25, ft_1_24, ft_1_37 |
+| [d378](game.md#d378) | A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it | ft_1_80, ft_1_12, ft_1_65 |
 | [d379](game.md#d379) | A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP | ft_1_81, ft_1_58 |
 <!-- /docs:index -->
