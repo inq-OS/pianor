@@ -1702,6 +1702,7 @@ export const strings = {
   'item.keyLamp': 'Little lamp',
   'item.earnedBy': '{name}: for {by}',
   'plan.first-steps': 'First steps',
+  'plan.first-month': 'First month',
   'plan.my-lessons': 'Teacher\'s lessons',
   'item.glassBead': 'Glass bead',
   'item.brassButton': 'Brass button',

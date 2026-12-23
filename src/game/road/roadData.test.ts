@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { emptyKnowledge, addEvidence } from '../../core/knowledge/knowledge';
 import { teacherMarkEvidence } from '../../core/knowledge/assessment';
-import { roadsOf, type RoadInput } from './roadData';
+import type { PracticeLog } from '../../core/progression';
+import { roadPiecesDone, roadsOf, type RoadInput } from './roadData';
 import { FIRST_STEPS_PLAN } from './shippedPlans';
 
 const input = (assignment: object, over: Partial<RoadInput> = {}): RoadInput => ({
@@ -30,6 +31,25 @@ describe('a player\'s roads on a day (roadsOf)', () => {
     const done = new Set(['pebble-hop', 'chord-steps']);
     expect(stateOf(roadsOf(input({ grading: 'teacher' }, { knowledge: marked(2), piecesDone: done })), 'half-step')).toBe('suggested');
     expect(stateOf(roadsOf(input({ grading: 'teacher' }, { knowledge: marked(3), piecesDone: done })), 'half-step')).toBe('done');
+  });
+});
+
+describe('a piece of a plan', () => {
+  const played = (piece: string) => ['1999-01-07', '1999-01-08', '1999-01-09'].flatMap((day) => [0, 1].map((bar) => ({
+    pieceId: piece, bar, at: `${day}T10:00:00Z`, mode: 'wait' as const, tempoPercent: 100, section: null, notes: 4, firstTry: 4, timing: null, misses: [],
+  })));
+  const done = (curriculum: Curriculum | null, log: object[]) => [...roadPiecesDone(curriculum, { bars: log } as unknown as PracticeLog, () => 2, '1999-01-10', (iso) => iso.slice(0, 10))];
+
+  it('core_16.AC4 is done once the student holds it at its level, though the teacher\'s own list does not name it', () => {
+    const given = { ...input({}).curriculum!, base: 85 };
+    expect(done(given, played('pebble-hop'))).toEqual(['pebble-hop']);
+    expect(done(given, played('pebble-hop').slice(0, 2))).toEqual([]);
+    expect(done(null, played('pebble-hop'))).toEqual([]);
+  });
+
+  it('core_16.AC4 of the teacher\'s own plan counts the same way', () => {
+    const own = { schemaVersion: 1 as const, id: 'mine', nodes: [{ id: 'a', kind: 'piece' as const, ref: 'my-tune' }], links: [] };
+    expect(done({ schemaVersion: 1, base: 85, pieces: [], plans: [{ plan: 'mine', own }] } as unknown as Curriculum, played('my-tune'))).toEqual(['my-tune']);
   });
 });
 

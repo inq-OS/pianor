@@ -11,7 +11,7 @@ export type OwnLessonNames = readonly Pick<LessonSource, 'id' | 'topic'>[];
 
 /**
  * A node's name, for a tooltip or a prize's tooltip only (ft_1_45 AC3: no sentence on the road): its own title, a lesson's
- * topic (a teacher's own lesson's from `own`, ft_1_43.AC7), a piece's title, else its kind.
+ * topic (a teacher's own lesson's from `own`, ft_1_43.AC7), a piece's title, a trainer's name as on the stand, else its kind.
  */
 export function nodeName(plan: Plan, id: string, pieces: Pick<GameContext['pieces'], 'find'>, own: OwnLessonNames = []): string {
   const node = plan.nodes.find((n) => n.id === id);
@@ -27,6 +27,7 @@ export function nodeName(plan: Plan, id: string, pieces: Pick<GameContext['piece
     const piece = pieces.find(node.ref);
     if (piece) return pieceTitle(piece.chart);
   }
+  if (node.kind === 'trainer') return t(node.ref === 'ear' ? 'room.ear' : 'room.sight');
   return t(`road.${node.kind}` as 'road.test');
 }
 

@@ -14,7 +14,7 @@ export type TestReturn = 'road' | 'profile';
 
 /**
  * What a press on a node of the road opens (ft_1_45 rule 4: every node, whatever its state, d305): a lesson its lesson, a
- * piece its first gate not won, a test its check (core_16's test screen, `test`), a review Kiur's asking with its topics' due cards (`openReview`). `AX-3
+ * piece its first gate not won, a test its check (core_16's test screen, `test`), a review Kiur's asking with its topics' due cards (`openReview`), a trainer its screen. `AX-3
  * provisional:` a test whose spec the game does not ship opens the lesson book, and so does a review with no card due or
  * no plan given; a milestone and a group open nothing here (the road shows them). Returns whether anything opened.
  */
@@ -38,6 +38,9 @@ export function openRoadNode(scene: Phaser.Scene, node: Pick<RoadNode, 'kind' | 
     case 'helper':
       // a helper that is still to be played opens the practice on its bars (ft_1_55.AC14); one done or gone home opens nothing
       void openHelper(scene, node.id);
+      return true;
+    case 'trainer':
+      startScene(scene, node.ref === 'ear' ? 'earTrainer' : 'firstSight', undefined);
       return true;
     case 'milestone':
     case 'group':
