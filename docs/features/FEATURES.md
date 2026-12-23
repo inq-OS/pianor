@@ -31,11 +31,11 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 <!-- docs:completeness -->
 | Scope | Features at 100 | Done % |  |
 |---|---|---|---|
-| MVP, iteration 0 | 15 of 19 | 88 | `##################..` |
+| MVP, iteration 0 | 15 of 19 | 92 | `##################..` |
 | Iteration 1 | 4 of 73 | 66 | `#############.......` |
 | Core behaviour | 0 of 23 | 75 | `###############.....` |
 | Iteration not defined yet | 0 of 20 | 42 | `########............` |
-| Overall | 19 of 135 | 64 | `#############.......` |
+| Overall | 19 of 135 | 65 | `#############.......` |
 <!-- /docs:completeness -->
 
 ## MVP, iteration 0 (ft_0_00 to ft_0_17)
@@ -57,7 +57,7 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 | [ft_0_11](ft_0_11-piece-preview.md) | Piece preview and first content | Preview tool, approval workflow, menu paging, first pieces | done | 100 |  | done; review and approval open (Human) |
 | [ft_0_12](ft_0_12-generators.md) | Generators and agent composing | Five seeded generators, regeneration, the agent prompt | done | 100 |  | done |
 | [ft_0_13](ft_0_13-pixel-art-and-menus.md) | Pixel art and menus | Original pixel kit, whole-number zoom, menu, results, credits, eighth notes | done | 100 | 2 | done; look not reviewed (Human) |
-| [ft_0_14](ft_0_14-hosting-and-pwa.md) | Run locally | One command serves the production build on localhost; works with no internet; tested on a modest laptop at 1920x1080 with the EZ-220 | simple | 0 | 2 | not started; local only, no hosting (d068) |
+| [ft_0_14](ft_0_14-hosting-and-pwa.md) | Run locally | One command serves the production build on localhost; works with no internet; tested on a modest laptop at 1920x1080 with the EZ-220 | simple | 85 | 2 | built: one command builds, serves and opens the game in its own window, local only, no hosting (d068); open: the maintainer's try on a modest laptop with the EZ-220 |
 | [ft_0_15](ft_0_15-grand-staff-and-two-hands.md) | Grand staff and two hands | Grand staff layout, two-hand steps, the together bonus | done | 100 | 1 | done; real two-hand play open (Human) |
 | [ft_0_16](ft_0_16-one-line-staff-and-settings.md) | One-line staff and settings | A few lines of staff at a time, one scrolling sheet on the practice screen, settings screen | done | 100 | 1 | done; playtest questions open (Human) |
 | [ft_0_17](ft_0_17-note-trainer.md) | Note-name trainer | A trainer that shows one note on the staff (its name only after a wrong press, AX-1); the student names it on the keyboard; three lives; letter names with a B or H setting; gentle steps (white keys first) and no time limits; earned XP is kept, a round ends with its result line | medium | 80 |  | built (screen, room entry, B/H toggle, lives, XP saved to the profile, slipped chords, round result, level line); playtest open (Human) |
