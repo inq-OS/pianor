@@ -1,4 +1,4 @@
-// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8 (the characters' own figures), ft_1_42.AC4 (the effects' setting).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
@@ -52,6 +52,21 @@ test.describe('place sounds (ft_1_40)', () => {
     await open(page, 'profile');
     await waitForScene(page, 'profile');
     await expect.poll(heard).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC8 the oak spirit on the knoll hums figures made up from its own tunes', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1');
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
+    // the plan is stepped ahead of the audio clock, so nobody waits for the first chord to pass
+    await expect.poll(() => page.evaluate(() => {
+      const { music, context } = window.__game.registry.get('context').audio;
+      const last = (window as unknown as { ahead?: number }).ahead ?? (context.currentTime as number);
+      music.tick(last + 4);
+      (window as unknown as { ahead?: number }).ahead = last + 4;
+      return music.hummed as string[];
+    }), { timeout: 30_000 }).toContain('puuvaim');
     expectNoErrors(errors);
   });
 

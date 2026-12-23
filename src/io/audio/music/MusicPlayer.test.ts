@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../../../content/music/tunes.json';
 import voicesJson from '../../../../content/music/voices.json';
-import { voicesFileSchema } from '../../../core/sound/sceneVoices';
+import { voicesFileSchema, type Hum } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext } from '../../../../tests/helpers/fakeAudio';
@@ -12,7 +12,7 @@ import { MusicPlayer } from './MusicPlayer';
 const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 
-function setup() {
+function setup(hum?: Hum) {
   const context = new FakeContext();
   const fetched: number[] = [];
   const instruments: string[] = [];
@@ -21,6 +21,7 @@ function setup() {
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
     voices: voicesFileSchema.parse(voicesJson).voices,
     voiceSample: (instrument) => { instruments.push(instrument); return Promise.resolve(new ArrayBuffer(VOICE_FILE)); },
+    hum,
   });
   /** Moves the audio clock on to `t`, ticking every half second as the live player does. */
   const runTo = async (t: number) => {
@@ -114,6 +115,21 @@ describe('the music player (ft_1_41)', () => {
     player.tick();
     const late = context.sources.slice(before).filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
     for (const s of late) expect(s.startedAt).toBeGreaterThan(90);
+  });
+
+  it('ft_1_82.AC8 a character with tunes of its own plays what is made up for it, once its turn comes', async () => {
+    const asked: string[] = [];
+    const { player, runTo } = setup((voice) => {
+      asked.push(voice.character);
+      return { said: 'a note', notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
+    });
+    player.setPresent(() => ['fisherman']);
+    player.play(() => 'day');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(40);
+    expect(new Set(asked)).toEqual(new Set(['fisherman']));
+    expect(player.hummed).toEqual(['fisherman']);
   });
 
   it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {

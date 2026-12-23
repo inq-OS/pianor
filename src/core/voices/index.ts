@@ -1,5 +1,6 @@
 /** Characters' voices (ft_1_70): its only door. Builds on templates. */
 export * from './figure.ts';
+export * from './hum.ts';
 export * from './manner.ts';
 export * from './pack.ts';
 export * from './rules.ts';

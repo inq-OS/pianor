@@ -47,7 +47,7 @@ describe('the voices of those present (ft_1_41)', () => {
   });
 
   it('one whose recordings are not here yet is company: the traveler does not lead beside it', () => {
-    const play = (present: string[]) => planVoices(tunes[0]!, 1, 0, present, voices, startVoices(), mulberry32(1), (i) => i === 'guitar');
+    const play = (present: string[]) => planVoices(tunes[0]!, 1, 0, present, voices, startVoices(), mulberry32(1), { ready: (i) => i === 'guitar' });
     expect(play(['traveller', 'fisherman'])[0]!.notes.length).toBe(voices.find((v) => v.character === 'traveller')!.figures[0]!.length);
     expect(play(['fisherman'])).toEqual([]);
   });
