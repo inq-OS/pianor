@@ -27,7 +27,7 @@ export const FIRE = { x: PAN.x, y: PAN.y - 11 } as const;
 /** The light by day: from the upper right, a little toward the viewer. */
 const DAY = [0.6, -0.62, 0.5] as const;
 
-interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; seam: Uint8Array; hair: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
+interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; seam: Uint8Array; hair: Set<number>; cloth: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
 
 /** The middle line and the half width of a limb at `t` (0 its first bone, 1 its last), smooth from one bone to the next. */
 function along(bones: readonly Bone[], t: number): readonly [number, number, number] {
@@ -48,6 +48,39 @@ function limb(c: Carving, bones: readonly Bone[], lift = 0): void {
       if (px < c.x0 || py < c.y0 || px >= c.x0 + c.w || py >= c.y0 + c.h || d > 1 || d >= near[i]!) continue;
       near[i] = d; c.part[i] = part; c.seam[i] = 0; c.nx[i] = dx; c.ny[i] = dy;
       c.tone[i] = lift;
+    }
+  }
+}
+
+/** The free hem of her robe, from the corner that flies out behind her, in waves down to the rock and along it to her standing side. */
+const ROBE_HEM = [[501, 141], [496, 146], [495, 153], [491, 160], [490, 168], [485, 177], [481, 192], [481, 214], [488, 220], [495, 218]] as const;
+
+type Place = readonly [number, number];
+/** The place at `t` along a line of places, smooth from one to the next. */
+const onLine = (line: readonly Place[], t: number): readonly [number, number] => { const [x, y] = along(line.map(([px, py]): Bone => [px, py, 1]), Math.min(0.9999, t)); return [x, y]; };
+
+/**
+ * A cloth: it hangs from the line `from`, bends by way of `mid` and ends at `hem`, gathered into `folds` that are close
+ * where it hangs and open toward the hem. Each fold has a ridge in the light, a side away from it and a dark cut; at the
+ * hem the folds stand out and in, and the dark inside of the cloth shows between them.
+ */
+function cloth(c: Carving, from: readonly Place[], mid: readonly Place[], hem: readonly Place[], folds: number, lift: number): void {
+  const part = ++c.parts;
+  c.cloth.add(part);
+  for (let u = 0; u <= 1; u += 0.0015) {
+    const [ax, ay] = onLine(from, u), [bx, by] = onLine(mid, u), [hx, hy] = onLine(hem, u), [qx, qy] = onLine(hem, Math.min(1, u + 0.02));
+    // no two folds of a width
+    const phase = (u + 0.035 * Math.sin(u * 9 + 1)) * folds * 2 * Math.PI, ridge = Math.sin(phase), out = 1 + 0.05 * Math.sin(phase + 0.6);
+    const far = Math.hypot(qx - hx, qy - hy) || 1, wx = (qx - hx) / far, wy = (qy - hy) / far;
+    for (let v = 0; v <= out; v += 0.004) {
+      const k = 1 - v, x = k * k * ax + 2 * k * v * bx + v * v * hx, y = k * k * ay + 2 * k * v * by + v * v * hy, px = Math.floor(x), py = Math.floor(y);
+      if (px < c.x0 || py < c.y0 || px >= c.x0 + c.w || py >= c.y0 + c.h) continue;
+      const i = (py - c.y0) * c.w + px - c.x0, side = Math.cos(phase);
+      c.part[i] = part; c.nx[i] = wx * side * 0.8; c.ny[i] = wy * side * 0.8;
+      // the cut between two folds starts at another height each time
+      const cut = ridge < -0.86 && v > 0.12 + 0.3 * noise2(Math.floor(phase / (2 * Math.PI)), 4, 219);
+      c.seam[i] = cut && v < 0.93 ? 1 : 0;
+      c.tone[i] = v > 0.93 && ridge < -0.35 ? 0.2 : 0.56 + lift + 0.2 * ridge + 0.2 * side * (wx * DAY[0] + wy * DAY[1]) + (v > 0.95 ? 0.16 : 0);
     }
   }
 }
@@ -98,53 +131,50 @@ export interface HairShape {
   strands: number;
   small: number;
 }
-export const HAIR: HairShape = { long: 1, fat: 1, curl: 1, lift: 0, wave: 0, strands: 3, small: 2 };
+export const HAIR: HairShape = { long: 0.6, fat: 0.7, curl: 0.9, lift: -13, wave: 0, strands: 3, small: 3 };
 
-/** Her locks as they are drawn, back to front: the bones, the curl's radius, how light it lies; `small` tells which of the small curls it is. */
-const LOCKS: readonly { bones: readonly Bone[]; size: number; light: number; small?: number }[] = [
-  { bones: [[560, 104, 5], [549, 118, 7], [536, 128, 6.4], [523, 131, 5]], size: 9, light: -0.06 },
-  { bones: [[545, 122, 3.4], [535, 119, 4], [528, 119, 3.6]], size: 6, light: -0.04, small: 3 },
+/** Her locks as they are drawn, back to front: the bones, the curl's radius, how light it lies; `small` tells which of the small curls it is, `behind` that it falls behind her back. */
+const LOCKS: readonly { bones: readonly Bone[]; size: number; light: number; small?: number; behind?: boolean }[] = [
+  { bones: [[560, 104, 5], [548, 116, 5.6], [532, 126, 5], [517, 127, 3.8]], size: 8.5, light: -0.12, behind: true },
+  { bones: [[556, 110, 3.4], [548, 124, 4], [538, 137, 3.4]], size: 6, light: -0.14, small: 3, behind: true },
   { bones: [[570, 84, 4], [559, 78, 5], [547, 78, 4.4]], size: 7.5, light: 0, small: 1 },
   { bones: [[562, 97, 6], [548, 106, 8], [532, 112, 8.2], [518, 110, 6]], size: 10.5, light: -0.02 },
-  { bones: [[545, 91, 4], [535, 86, 4.4], [528, 85, 4]], size: 7, light: 0.02, small: 2 },
+  { bones: [[549, 92, 5], [538, 86, 5.4], [530, 84, 4.6]], size: 7.5, light: 0.02, small: 2 },
   { bones: [[568, 88, 6], [551, 90, 8.6], [532, 97, 8.6], [514, 97, 6.4]], size: 13, light: 0.05 },
   { bones: [[556, 86, 3], [548, 83, 3.4], [542, 83, 3]], size: 5, light: 0.06, small: 4 },
 ];
 /** Her hair: one heavy heap of fat locks close on one another, as a fat cloud is a heap of curls, each rolled up at its end and no two of a size; smaller curls break from its back. */
-function hair(c: Carving, o: HairShape): void {
+function hair(c: Carving, o: HairShape, back: boolean): void {
   const [rx, ry] = [566, 92], turn = (o.lift * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
-  const lines = Array.from({ length: Math.round(o.strands) }, (_, i) => (o.strands < 2 ? 0 : -0.45 + (0.85 * i) / (Math.round(o.strands) - 1)));
-  for (const [n, { bones, size, light, small }] of LOCKS.entries()) {
-    if (small && small > o.small) continue;
+  // never more strands than the lock is wide enough to keep apart
+  const lines = (r: number): number[] => { const n = Math.min(Math.round(o.strands), Math.floor((r * o.fat) / 1.7)); return Array.from({ length: n }, (_, i) => (n < 2 ? 0 : -0.45 + (0.85 * i) / (n - 1))); };
+  for (const [n, { bones, size, light, small, behind = false }] of LOCKS.entries()) {
+    if (behind !== back || (small && small > o.small)) continue;
     const laid = bones.map(([x, y, r], i): Bone => {
       const dx = (x - rx) * o.long, dy = (y - ry) * (0.4 + 0.6 * o.long) + (i ? o.wave * Math.sin(i * 2.1 + n * 1.3) : 0);
       return [rx + dx * cos - dy * sin, ry + dx * sin + dy * cos, Math.max(1.5, r * o.fat)];
     });
-    lock(c, laid, Math.max(3, size * o.curl), 1, light, small ? lines.slice(0, 1).map(() => 0) : lines);
+    lock(c, laid, Math.max(3, size * o.curl), 1, light, lines(small ? 2.4 : Math.max(...bones.map((q) => q[2]))));
   }
 }
 
 function carve(shape: HairShape): Carving {
-  const w = 200, h = 176, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), hair: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
+  const w = 200, h = 176, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), hair: new Set(), cloth: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
   // the far arm and the leg she leaps with
   limb(c, [[563, 110, 3.6], [580, 106, 3.2], [593, 101, 2.3], [600, 102, 2.2]], -0.14);
   limb(c, [[600, 101, 2.6], [604, 103, 2.7], [604, 106, 1.8]], -0.1);
   limb(c, [[549, 139, 7], [562, 147, 6.6], [573, 155, 5]], -0.04);
   limb(c, [[573, 155, 4.6], [566, 166, 4], [557, 177, 2.8]], -0.04);
   limb(c, [[557, 177, 2.6], [553, 181, 2.4], [547, 183, 1]], -0.04);
-  // the robe: folds that sweep back from the waist and splay into the rough rock they were cut from
-  const folds: readonly (readonly Bone[])[] = [
-    [[548, 130, 5], [530, 140, 5], [512, 144, 4], [497, 141, 2.6], [489, 144, 0.9]],
-    [[548, 134, 5.5], [530, 150, 6], [512, 160, 5], [499, 163, 2.8], [492, 168, 1]],
-    [[553, 134, 6], [541, 152, 6.5], [525, 171, 6.2], [509, 188, 6], [505, 214, 7]],
-    [[550, 134, 6], [533, 154, 6.6], [513, 173, 7], [496, 190, 8], [488, 212, 9]],
-    [[552, 133, 6], [538, 153, 4.6], [520, 173, 4.6], [503, 190, 5.4], [497, 216, 7]],
-  ];
-  folds.forEach((bones, i) => limb(c, bones, [-0.1, -0.02, -0.12, 0, 0.05][i]));
+  // the robe: one wide cloth that hangs from her waist, blows out behind her and runs down into the rough rock it was cut
+  // from; a shorter fall of it lies over the thigh she leaps with
+  cloth(c, [[557, 135], [564, 139]], [[566, 147], [571, 143]], [[566, 157], [571, 156], [577, 151]], 3, -0.02);
+  cloth(c, [[545, 127], [559, 138]], [[524, 132], [533, 153], [538, 162]], ROBE_HEM, 7, 0);
+  hair(c, shape, true);
   // her body, bent like a bow, the sash at her waist, her neck
   limb(c, [[551, 134, 6.4], [552, 126, 5.6], [557, 117, 7.6], [562, 111, 6.6]], 0.04);
   limb(c, [[545, 128, 2], [552, 131, 2], [559, 131, 1.6]], 0.12);
-  hair(c, shape);
+  hair(c, shape, false);
   limb(c, [[556, 108, 5], [560, 101, 5], [563, 96, 4.4]], -0.16);
   limb(c, [[562, 108, 4.4], [566, 101, 4], [568, 97, 3.6]], -0.04);
   // the near arm
@@ -153,9 +183,23 @@ function carve(shape: HairShape): Carving {
   return c;
 }
 
+/** Closes the small gaps between her locks, where a few pixels of sky would show through the stone: they are deep dark cuts. */
+function closed(c: Carving): Set<number> {
+  const seen = new Set<number>(), shut = new Set<number>();
+  for (let from = c.w; from < c.part.length; from++) {
+    if (c.part[from] || seen.has(from)) continue;
+    const gap = [from];
+    seen.add(from);
+    for (let k = 0; k < gap.length; k++) for (const j of [gap[k]! - 1, gap[k]! + 1, gap[k]! - c.w, gap[k]! + c.w]) if (j >= 0 && j < c.part.length && !c.part[j] && !seen.has(j)) { seen.add(j); gap.push(j); }
+    if (gap.length < 30) for (const i of gap) shut.add(i);
+  }
+  return shut;
+}
+
 /** The planes a carver leaves: four flat tones by how the stone is turned, a ragged border between them. */
 function plane(c: Carving, i: number, x: number, y: number): number {
   const across = Math.hypot(c.nx[i]!, c.ny[i]!) || 1, rough = 0.16 * (noise2(x / 3, y / 3, 211) - 0.5);
+  if (c.cloth.has(c.part[i]!)) { const t = c.tone[i]! + rough * 0.6; return t > 0.78 ? 0.9 : t > 0.6 ? 0.74 : t > 0.42 ? 0.56 : t > 0.26 ? 0.38 : 0.2; }
   // hair is lit as the clouds are: pale on top, one broad middle tone, shaded underneath
   if (c.hair.has(c.part[i]!)) { const up = -c.ny[i]! + 0.25 * c.nx[i]! + c.tone[i]! + rough; return up > 0.42 ? 0.88 : up > -0.3 ? 0.7 : up > -0.72 ? 0.5 : 0.34; }
   // a limb has a face toward the viewer and one to each side, with a hard ridge between them
@@ -173,11 +217,10 @@ function heat(c: Carving, i: number, x: number, y: number): number {
 
 /** `isRock` tells where the boulder is: there her robe has no line round it and its ridges run out ragged into the stone. */
 export function paintFairy(paint: Put, burns: boolean, isRock: (x: number, y: number) => boolean, shape: HairShape = HAIR): void {
-  const c = carve(shape), put: Put = (x, y, colour) => paint(x, y + DOWN, colour), rock = (x: number, y: number): boolean => isRock(x, y + DOWN);
+  const c = carve(shape), shut = closed(c), put: Put = (x, y, colour) => paint(x, y + DOWN, colour), rock = (x: number, y: number): boolean => isRock(x, y + DOWN);
   for (let y = c.y0; y < c.y0 + c.h; y++) for (let x = c.x0; x < c.x0 + c.w; x++) {
     const i = (y - c.y0) * c.w + x - c.x0, own = c.part[i]!;
-    // a lone gap between two locks is a dark cut, never a speck of sky
-    if (!own) { if ([i - 1, i + 1, i - c.w, i + c.w].filter((j) => c.part[j]).length > 2) put(x, y, R.crag[1]!); continue; }
+    if (!own) { if (shut.has(i)) put(x, y, R.crag[1]!); continue; }
     const joined = y > 180 && rock(x, y);
     if (y > 188 && (!joined || y > 194 + 20 * noise2(x / 3.4, 2, 216))) continue;
     const beside = [i - 1, i + 1, i - c.w, i + c.w].map((j) => c.part[j] ?? 0);
@@ -197,36 +240,39 @@ export function paintFairy(paint: Put, burns: boolean, isRock: (x: number, y: nu
   HEAD.rows.forEach((row, j) => [...row].forEach((ch, i) => {
     const t = HEAD.tones[ch];
     if (t === undefined) return;
-    const lit = burns && t > 0.2 && i > 8 && j > 6;
-    put(HEAD.x + i, HEAD.y + j, lit ? of(F.ember, 0.12 + 0.5 * t * (0.5 + j / 34)) : of(F.crag, t));
+    const lit = burns && t > 0.2 && i > 11 && j > 8;
+    put(HEAD.x + i, HEAD.y + j, lit ? of(F.ember, 0.12 + 0.5 * t * (0.4 + j / 34)) : of(F.crag, t));
   }));
 }
 
 /** Her head from the side, too small for limbs: her eyes closed, her hair in strands; `#` the ink line, then dark to light. */
 const HEAD: { x: number; y: number; tones: Readonly<Record<string, number>>; rows: readonly string[] } = {
-  x: 560, y: 79,
-  tones: { '#': 0, k: 0.26, d: 0.36, m: 0.52, s: 0.58, l: 0.72, S: 0.76, h: 0.9 },
+  x: 556, y: 74,
+  tones: { '#': 0, k: 0.26, d: 0.36, m: 0.52, s: 0.6, l: 0.72, S: 0.78, h: 0.9 },
   rows: [
-    '......#######.......',
-    '....##sSSSSSs##.....',
-    '...#sSSSSssSSks#....',
-    '..#sSSSssksSSskk#...',
-    '.#sSSssksSSskkmll#..',
-    '#sSssksSSsskmllhhl#.',
-    '#SssksSSskmllhhhhl#.',
-    'sSskssSSskmmlhhhhl#.',
-    'sskssSSskkmkkkkhhl#.',
-    'skssSSskmkmlldmkkh#.',
-    'kssSSskmmmml###lhhl#',
-    'ssSSskmmkmmllhhhhhl#',
-    'sSSsk#dmmmmlhhhlhll#',
-    'sSsk##dmmmmlhhhll##.',
-    '#sk#.#ddmmmlhkkkl#..',
-    '.##..#ddmmmllhmll#..',
-    '.....#dddmmmllhll#..',
-    '......#dddmmmmml#...',
-    '.......###dmmm##....',
-    '..........####......',
+    '.........######.........',
+    '......###SSSSSs###......',
+    '....##SSSSsssSSSSs##....',
+    '...#SSSsskkssssSSSSs#...',
+    '..#SSsskksSSSSkkssSSs#..',
+    '.#SSskksSSSssskkkksSSk#.',
+    '#SSskssSSsskkSSSskksSs#.',
+    '#SskssSSskkSSSssskkkss#.',
+    'SskssSSskSSSskkkllhkks#.',
+    'skssSSskSSskkmllhhhhkk#.',
+    'kssSSskSSskmmllhhhhhhk#.',
+    'ssSSskSSskmmlkkkkhhkkh#.',
+    'sSSskSSskmmmldmkhhhmkh#.',
+    'SSskSSskmmmm###lhhh##h#.',
+    'SskSSskm#mmmmlhhhhhhhhh#',
+    'skSSskkm#dmmmlhhhhlhhll#',
+    'kSSskkmmddmmmlhhhhlll##.',
+    'SSsk.#mdddmmmlhhkkkh#...',
+    'Ssk...#dddmmmllhhmml#...',
+    'sk....#ddddmmmllhhl#....',
+    'k.....#dddddmmmmll#.....',
+    '.......##dddmmm###......',
+    '.........#####..........',
   ],
 };
 

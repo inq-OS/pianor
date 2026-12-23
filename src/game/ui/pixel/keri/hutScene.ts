@@ -248,7 +248,7 @@ function sauna(put: Put, burns: boolean): void {
 
 /**
  * Keri lighthouse from the water, after the crossroads' (`crossroadsPicture.ts`): the fat limestone drum with its two
- * hoops, the flat top's rim and railing, the slim rust-red column with its gallery, the lantern, the dome and its ball;
+ * hoops of clean dark iron, the flat top's rim and railing, the slim rust-red column with its gallery, the lantern, the dome and its ball;
  * lit from the right in a few flat bands. Drawn grand, as in every scene. `T` is its height without the rod, `lean` how many pixels its top stands off its foot.
  */
 function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number, lit: boolean): void {
@@ -264,7 +264,7 @@ function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number,
     across(y, r, (u, x) => {
       if (Math.abs(u) > 1 - 0.8 / r) return R.crag[1]!;
       const row = y + (1 - u * u) * (1.4 + 1.6 * (1 - s)), at = (row - drumTop) / (foot - drumTop);
-      if (Math.abs(at - 0.4) < 0.016 || Math.abs(at - 0.7) < 0.016) return u > 0.1 ? R.rust[2]! : R.rust[1]!;
+      if (Math.abs(at - 0.4) < 0.016 || Math.abs(at - 0.7) < 0.016) return u > 0.1 ? R.crag[3]! : R.crag[1]!;
       const course = Math.floor(row) % 4 === 0 && hash2(x >> 2, Math.floor(row), 153) > 0.4;
       return of(F.crag, 0.36 + 0.58 * band(u, x, y) - (course ? 0.09 : 0) - (fbm(x / 2.5, y / 10, 2, 152) > 0.7 ? 0.1 : 0));
     });

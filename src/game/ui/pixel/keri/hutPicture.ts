@@ -122,7 +122,7 @@ function inRock(x: number, height: number, z: number): boolean {
     const k = stepAt(up, out), step = STEPS[Math.max(0, k)]!, high = k < 0 ? 0.9 : step.high;
     if (y > high - 0.15 * clamp01(1 - (up - step.from - step.askew * out) / 0.4) - step.dip * Math.max(0, 1 - ((out - 0.5 * (hash2(k, 3, 22) - 0.5)) / 0.36) ** 2) + 0.04 * (noise2(x * 5, z * 5, 16) - 0.5) + 0.06 * Math.max(0, Math.abs(out) - 0.4)) return false;
   }
-  return y < ROCK_FLOOR || (y < ROCK_FLOOR + Math.min(0.42, 0.8 * (r - 2.62)) + 0.34 * (noise2(deg / 4, 2, 17) - 0.5) && r > 2.62 && out > 0.3 && up > 1.6);
+  return y < ROCK_FLOOR || (y < ROCK_FLOOR + Math.min(0.1, 0.8 * (r - 2.62)) + 0.12 * (noise2(deg / 4, 2, 17) - 0.5) && r > 2.62 && out > 0.3 && up > 1.6);
 }
 
 // ---- the hut
@@ -309,7 +309,10 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   }
   outline(stage, out);
   washed(stage, out);
-  paintFairy(put, lampLit(brush), (x, y) => stage.made[y * w + x] === MADE.rock);
+  // where she stands the rock is covered: the fire's light on the rock must not fall on her
+  const over = new Set<number>();
+  paintFairy((x, y, c) => { put(x, y, c); over.add(y * w + x); }, lampLit(brush), (x, y) => stage.made[y * w + x] === MADE.rock);
+  for (const i of over) stage.made[i] = 0;
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
