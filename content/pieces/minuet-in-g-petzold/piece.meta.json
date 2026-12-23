@@ -6,6 +6,7 @@
   },
   "composer": "Christian Petzold",
   "level": 7,
+  "unlockLevel": 6,
   "status": "approved",
   "hands": [
     "RH",

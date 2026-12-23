@@ -4,7 +4,8 @@
   "titles": {
     "et": "Tuuleveski"
   },
-  "level": 6,
+  "level": 7,
+  "unlockLevel": 6,
   "status": "approved",
   "hands": [
     "RH",
