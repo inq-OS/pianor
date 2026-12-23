@@ -1417,7 +1417,7 @@ export const strings = {
   'settings.durationHelpBoth': 'Ghost notes and band',
   'settings.keyboard': 'On-screen keyboard',
   'settings.showKeyboard': 'Show the keyboard',
-  'keri.asStudent': 'See Keri as a student does',
+  'keri.asStudent': 'Only who a student meets now',
   'keri.seeAll': 'See everyone again',
   'autoplay.button': 'Let the game play',
   'autoplay.stop': 'Stop',

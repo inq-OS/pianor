@@ -400,6 +400,10 @@ export abstract class PixelScene extends Phaser.Scene {
   protected autoPlayHere = false;
   /** A screen of Keri a power user may look at as a student (ft_Y_20.AC8): turns it over with `turn` and shows itself again; null elsewhere. */
   protected onAsStudent: ((turn: () => void) => void) | null = null;
+  /** Whether something open on the screen holds that press back for now. */
+  protected asStudentWaits(): boolean {
+    return false;
+  }
   /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
   protected topCentreTaken = 0;
   /** The auto-player's grade picker is open under its hand. */
@@ -1756,19 +1760,20 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * The door and the gear over the top corners (rule 3), and the backpack. Each is the toolbar's own boxed button on its wooden
-   * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
-   */
-  /**
-   * A power user's look at Keri as a student sees it (ft_Y_20.AC8): an eye left of the hand's place, lit while on. The
-   * screen says what follows a press (`onAsStudent`); it does nothing while something is open there.
+   * A power user's look at Keri as a student sees it (ft_Y_20.AC8): a student's face left of the hand's place, lit while on,
+   * greyed and shut while the screen has something open (`asStudentWaits`). The screen says what follows a press (`onAsStudent`).
    */
   private drawAsStudent(layer: Phaser.GameObjects.Container, corner: Rect): void {
     if (this.onAsStudent === null || !fullAccess(this)) return;
     const { powerUsers, profiles } = contextOf(this), id = profiles.profile.id, on = powerUsers.asStudent(id);
     const r = { ...corner, x: Math.round(this.px.width / 2 - corner.w * 1.5) - BACKPACK_GAP };
     const label = t(on ? 'keri.seeAll' : 'keri.asStudent');
-    this.buttonOn(layer, { ...rectCentre(r), label, tooltip: label, icon: ICONS.asStudent, iconOnly: true, onClick: () => this.onAsStudent?.(() => powerUsers.setAsStudent(id, !on)) }).setActive(on);
+    const face = this.buttonOn(layer, {
+      ...rectCentre(r), label, tooltip: label, icon: ICONS.asStudent, iconOnly: true,
+      onClick: () => { if (!this.asStudentWaits()) this.onAsStudent?.(() => powerUsers.setAsStudent(id, !on)); },
+    });
+    face.setActive(on);
+    this.animators.push(() => face.setAlpha(this.asStudentWaits() ? STATUS_UNLIT : 1));
   }
 
   /**
@@ -1846,6 +1851,10 @@ export abstract class PixelScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * The door and the gear over the top corners (rule 3), and the backpack. Each is the toolbar's own boxed button on its wooden
+   * plate, solid at all times: over a book or a picture a bare picture was lost, and Back looks the same on every screen.
+   */
   private drawCorners(): void {
     const corners = frameCorners(this.px.width);
     // over the staff too: a screen whose staff fills the main area (practice, the piece maker) would hide them

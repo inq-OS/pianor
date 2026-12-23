@@ -146,12 +146,14 @@ export class AdventureScene extends PixelScene {
   /** The power user's hand (ft_1_57): the tug and the exchange open over the scene, so a grade can be set before one starts. */
   protected override autoPlayHere = true;
   protected override onAsStudent = (turn: () => void): void => {
-    if (!this.free || this.menuOpen) return;
     turn();
     this.redraw();
     // other scenes are open to a student, so its characters may stand elsewhere
     void this.readCast(this.talkVisit);
   };
+  protected override asStudentWaits(): boolean {
+    return !this.free || this.menuOpen;
+  }
   private look: SceneLook | null = null;
   /** Shown by the screensaver (ft_1_17.AC4): any input goes back to the room, and Back does too. */
   private visiting = false;
@@ -427,6 +429,8 @@ export class AdventureScene extends PixelScene {
   }
 
   protected override clear(): void {
+    // what is drawn anew has no pan under way
+    this.panning = false;
     this.figures.clear();
     this.characterSpots.clear();
     this.talk?.clear();
