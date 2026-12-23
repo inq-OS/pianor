@@ -1,6 +1,6 @@
 import { demandOf } from '../../core/concepts';
 import type { Chart } from '../../core/chart';
-import { suggestOn } from '../../core/learn/progress';
+import { lastPractised, suggestOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import { SUGGEST_RULES, suggestable, suggestToday, workedOn, type OfferedPiece } from '../../core/suggest';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -29,7 +29,7 @@ const allWon = (context: Pick<GameContext, 'profiles'>, chart: Chart) => gatesOf
 /** Whether a piece in hand leaves room for a suggestion: it is not being worked on, and the teacher left suggestions on. */
 export function idle(context: Pick<GameContext, 'profiles'>, inHand: Chart, now: Date): boolean {
   const { profiles } = context;
-  return suggestOn(profiles.learnSettings) && !workedOn({ since: profiles.inHandSince, lastDay: profiles.learnProgressOf(inHand.id).lastDay, won: allWon(context, inHand) }, dayString(now));
+  return suggestOn(profiles.learnSettings) && !workedOn({ since: profiles.inHandSince, lastDay: lastPractised(profiles.learnProgressOf(inHand.id)), won: allWon(context, inHand) }, dayString(now));
 }
 
 /**

@@ -38,10 +38,15 @@ export function resting(log: readonly Suggested[], today: DayString, rules: Sugg
   return out;
 }
 
-/** The log with the last suggestion marked as taken when `piece`, just taken in hand, is the one; the same log when not. */
-export function withTaken(log: readonly Suggested[], piece: string): readonly Suggested[] {
+/** Whether `piece` is today's suggestion and not taken yet: only looked at, it leaves the piece in hand as it is until a note of it is played. */
+export function onlySuggested(log: readonly Suggested[], piece: string, today: DayString): boolean {
   const last = log.at(-1);
-  return last === undefined || last.piece !== piece || last.taken ? log : [...log.slice(0, -1), { ...last, taken: true }];
+  return last?.piece === piece && last.day === today && !last.taken;
+}
+
+/** The log with today's suggestion marked as taken when `piece`, just taken in hand, is the one; the same log when not. */
+export function withTaken(log: readonly Suggested[], piece: string, today: DayString): readonly Suggested[] {
+  return onlySuggested(log, piece, today) ? [...log.slice(0, -1), { ...log.at(-1)!, taken: true }] : log;
 }
 
 export interface SuggestInput {
@@ -74,14 +79,9 @@ export function suggestToday(input: SuggestInput, rules: SuggestRules = SUGGEST_
 
 /**
  * Whether the piece in hand is being worked on, so nothing else is suggested: some stage is still to win, and it was taken in
- * hand (`since`) or its notes were last practised, or finished, within `workDays` days.
+ * hand (`since`) or last practised, in any stage, within `workDays` days.
  */
 export function workedOn(hand: { readonly since?: DayString | undefined; readonly lastDay: DayString | null; readonly won: boolean }, today: DayString, rules: SuggestRules = SUGGEST_RULES): boolean {
   return !hand.won && [hand.since, hand.lastDay].some((day) => day && today <= shiftDay(day, rules.workDays));
 }
 
-/** Whether `piece` is the last suggestion and not taken yet: only looked at, it leaves the piece in hand as it is until a note of it is played. */
-export function onlySuggested(log: readonly Suggested[], piece: string): boolean {
-  const last = log.at(-1);
-  return last?.piece === piece && !last.taken;
-}

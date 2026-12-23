@@ -95,22 +95,25 @@ describe('the suggestion over the days (core_26)', () => {
   it('core_26.AC3 one that was taken does not rest, and with every piece resting there is still a suggestion', () => {
     const log = [0, 1, 2].map((i): Suggested => ({ day: shiftDay(DAY, i), piece: 'first', step: 8 }));
     expect([...resting(log, shiftDay(DAY, 3))]).toEqual(['first']);
-    expect([...resting(withTaken(log, 'first'), shiftDay(DAY, 3))]).toEqual([]);
+    expect([...resting(withTaken(log, 'first', shiftDay(DAY, 2)), shiftDay(DAY, 3))]).toEqual([]);
     expect(suggestToday(input({ offered: LIBRARY.slice(0, 1), log, today: shiftDay(DAY, 3) }))?.shown.piece).toBe('first');
   });
 
   it('core_26.AC4 the last suggestion is only looked at until it is taken; any other piece is not', () => {
     const { log } = suggestToday(input())!;
-    expect([onlySuggested(log, 'first'), onlySuggested(log, 'right'), onlySuggested(withTaken(log, 'first'), 'first'), onlySuggested([], 'first')]).toEqual([true, false, false, false]);
+    expect([onlySuggested(log, 'first', DAY), onlySuggested(log, 'right', DAY), onlySuggested(withTaken(log, 'first', DAY), 'first', DAY), onlySuggested([], 'first', DAY)]).toEqual([true, false, false, false]);
+    // one from another day is no suggestion any more: the piece is the student's own pick, or the teacher's
+    expect(onlySuggested(log, 'first', shiftDay(DAY, 1))).toBe(false);
   });
 
   it('core_26.AC5 taking the suggested piece in hand marks it as taken, once; another piece marks nothing', () => {
     const { log } = suggestToday(input())!;
-    expect(withTaken(log, 'right')).toBe(log);
-    const taken = withTaken(log, 'first');
+    expect(withTaken(log, 'right', DAY)).toBe(log);
+    expect(withTaken(log, 'first', shiftDay(DAY, 1))).toBe(log);
+    const taken = withTaken(log, 'first', DAY);
     expect(taken).toEqual([{ day: DAY, piece: 'first', step: 8, taken: true }]);
-    expect(withTaken(taken, 'first')).toBe(taken);
-    expect(withTaken([], 'first')).toEqual([]);
+    expect(withTaken(taken, 'first', DAY)).toBe(taken);
+    expect(withTaken([], 'first', DAY)).toEqual([]);
   });
 
   it('core_26.AC4 a piece in hand is worked on for some days after it was taken in hand or its notes were practised, never once every stage is won', () => {

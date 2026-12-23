@@ -20,6 +20,8 @@ import { cardTopics } from '../../core/recall/recall';
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
 export interface RoadData {
   readonly roads: readonly PlayerRoad[];
+  /** The player's curriculum could not be read, so a plan may be missing from `roads`. */
+  readonly unread: boolean;
   readonly knowledge: Knowledge;
   readonly today: string;
   /** The nodes the opened assignments give the player (`assignedNodes`), for the telephone and Kiur (core_16 rule 6). */
@@ -78,7 +80,7 @@ export async function loadRoad(context: Pick<GameContext, 'profiles' | 'pieces' 
   const [input, ownLessons] = await Promise.all([readRoadInput(context, context.profiles.profile.id), context.teacher.lessons().catch(() => [])]);
   const roads = roadsOf(input);
   const assigned = input.curriculum === null ? [] : assignedNodes(input.curriculum, new Map(roads.map((r) => [r.plan.id, r.plan])), { id: input.id }, input.today);
-  return { roads, knowledge: input.knowledge, today: input.today, assigned, ownLessons };
+  return { roads, unread: input.curriculum === null, knowledge: input.knowledge, today: input.today, assigned, ownLessons };
 }
 
 /** The world's items with the prizes the road's milestones have earned added (core_16 rule 4), only items the game knows. */

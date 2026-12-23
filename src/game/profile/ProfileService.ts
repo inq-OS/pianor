@@ -566,12 +566,13 @@ export class ProfileService {
 
   /**
    * Make `pieceId` the active player's piece in hand and save (ft_1_62 rule 1); nothing is written when it already is. The
-   * piece suggested last is marked as taken with it (core_26 rule 5).
+   * piece suggested today is marked as taken with it (core_26 rule 5).
    */
   async holdPiece(pieceId: string): Promise<boolean> {
     if (this.active.inHand === pieceId) return true;
-    const suggested = withTaken(this.suggestions, pieceId);
-    this.active = { ...this.active, inHand: pieceId, inHandOn: dayString(this.options.now?.() ?? new Date()), ...(suggested === this.suggestions ? {} : { suggested: [...suggested] }) };
+    const today = dayString(this.options.now?.() ?? new Date());
+    const suggested = withTaken(this.suggestions, pieceId, today);
+    this.active = { ...this.active, inHand: pieceId, inHandOn: today, ...(suggested === this.suggestions ? {} : { suggested: [...suggested] }) };
     return this.persist();
   }
 

@@ -85,7 +85,7 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
     before = found.shown.piece;
     sameInARow = Math.max(sameInARow, row);
     if (random.next() >= student.takes) continue;
-    log = withTaken(log, found.shown.piece);
+    log = withTaken(log, found.shown.piece, today);
     const piece = offered.find((p) => p.id === found.shown.piece)!;
     biggest = Math.max(biggest, found.shown.step);
     if ((piece.demand.hands ?? 0) === 2) first.left ??= day + 1;

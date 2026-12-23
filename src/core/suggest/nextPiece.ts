@@ -7,7 +7,7 @@ import { stretch } from '../difficulty';
 
 /**
  * `AX-3 provisional`, held against play as `suggest.taken` and `suggest.step` (core_24): a piece in hand is being worked on
- * while its notes were practised, or learned, within `workDays` days; a piece suggested on `restAfter` days running and not
+ * while it was taken up or practised within `workDays` days; a piece suggested on `restAfter` days running and not
  * taken rests for `restDays` days; `readShare` is how much a piece the student only reads says of what the hands can do;
  * `waitsMost` is the most levels a ladder never met is brought nearer by waiting; a piece with nothing new is as far away as
  * a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the student plays; a piece played

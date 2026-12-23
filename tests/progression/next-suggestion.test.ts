@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
+import { startTempoProgress } from '../../src/core/autotrain/progress';
+import { START_PERFORMANCE } from '../../src/core/learn/performance';
+import { START_PULSE } from '../../src/core/learn/pulse';
 import { ProfileRepository, parseProgressionConfig } from '../../src/core/progression';
 import type { GameContext } from '../../src/game/context';
 import type { Piece } from '../../src/game/pieceList';
@@ -51,6 +54,21 @@ describe('the piece suggested to play next', () => {
     expect(profiles.suggestions).toEqual([]);
   });
 
+  it('core_26.AC2 with every step of the plan done the next piece is suggested again', async () => {
+    const { profiles, hand } = await game();
+    const plan = { plan: 'own', own: { schemaVersion: 1, id: 'own', nodes: [{ id: 'half-step', kind: 'lesson', ref: 'half-step' }], links: [] } };
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [], plans: [plan] } as never);
+    expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+    await profiles.keepLessonMedal('half-step', 'gold', []);
+    expect(await hand()).toEqual({ held: 'easy', from: 'suggested', next: undefined });
+  });
+
+  it('core_26.AC2 nothing is suggested while the teacher\'s plan cannot be read', async () => {
+    const { profiles, hand } = await game();
+    profiles.curriculumOf = () => Promise.resolve(null);
+    expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+  });
+
   it('core_26.AC4 a piece just picked or being worked on stands alone; one left for days has the next piece beside it', async () => {
     const { profiles, hand } = await game();
     await profiles.holdPiece('hard');
@@ -59,6 +77,18 @@ describe('the piece suggested to play next', () => {
     await profiles.saveLearnProgress('hard', { ...START_PROGRESS, step: 1, medals: ['gold'], lastDay: '1998-10-10' });
     expect(await hand(day(6))).toEqual({ held: 'hard', from: 'chosen', next: undefined });
     expect(await hand(day(10))).toEqual({ held: 'hard', from: 'chosen', next: 'easy' });
+  });
+
+  it('core_26.AC4 a piece worked on in a later stage is being worked on, however long ago its notes were', async () => {
+    const { profiles, hand } = await game();
+    await profiles.holdPiece('hard');
+    const notes = { ...START_PROGRESS, step: 1, medals: ['gold' as const], lastDay: '1998-10-05' };
+    const stages = { pulse: { ...START_PULSE, lastDay: '1998-10-20' }, tempo: { ...startTempoProgress(4, 50), lastDay: '1998-10-20' }, performance: { ...START_PERFORMANCE, lastDay: '1998-10-20' } };
+    for (const [stage, kept] of Object.entries(stages)) {
+      await profiles.saveLearnProgress('hard', { ...notes, [stage]: kept });
+      expect([stage, (await hand(day(16))).next]).toEqual([stage, undefined]);
+      expect([stage, (await hand(day(25))).next]).toEqual([stage, 'easy']);
+    }
   });
 
   it('core_26.AC5 a suggestion is kept by its day and marked when it is taken, once a day, over a restart', async () => {

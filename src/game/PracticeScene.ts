@@ -801,7 +801,7 @@ export class PracticeScene extends PixelScene {
     // one-off from Kiur's board leaves the piece in hand as it is, and a character's piece taught on Keri stays with the
     // character; a suggested one becomes it with its first note, so a look at it swaps nothing (core_26 rule 6)
     if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) {
-      this.holdsWithNote = onlySuggested(context.profiles.suggestions, this.fullChart.id);
+      this.holdsWithNote = onlySuggested(context.profiles.suggestions, this.fullChart.id, dayString(new Date()));
       if (!this.holdsWithNote) this.holdPiece();
     }
     // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)

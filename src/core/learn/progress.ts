@@ -318,6 +318,12 @@ export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
 }
 
+/** The day the piece was last practised in learning, in whichever stage; null before its first run. */
+export function lastPractised(progress: LearnProgress): DayString | null {
+  const days = [progress.lastDay, progress.pulse?.lastDay, progress.tempo?.lastDay, progress.performance?.lastDay].filter((day) => day != null);
+  return days.sort().at(-1) ?? null;
+}
+
 /** Whether the room's map suggests what to play next (core_26 rule 6): unless the teacher switched it off. */
 export function suggestOn(settings: LearnSettings): boolean {
   return settings.suggest !== false;

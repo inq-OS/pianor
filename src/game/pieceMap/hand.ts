@@ -41,7 +41,7 @@ export async function readHand(context: Context, now: Date = new Date()): Promis
   const player = profiles.profile.id;
   const chosen = pieces.find(profiles.chosenInHand ?? '')?.chart;
   if (chosen && !idle(context, chosen, now)) return { held: { chart: chosen, from: 'chosen' }, next: null };
-  const roads = await loadRoad(context).then((r) => r.roads).catch(() => null);
+  const roads = await loadRoad(context).then((r) => (r.unread ? null : r.roads)).catch(() => null);
   const suggest = (beside: Chart | null) => (roads === null || nextRoad(roads) !== null || profiles.profile.id !== player ? null : readSuggestion(context, beside, now));
   if (chosen) return { held: { chart: chosen, from: 'chosen' }, next: suggest(chosen) };
   const has = (id: string) => pieces.find(id) !== undefined;
