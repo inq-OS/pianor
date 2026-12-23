@@ -11,7 +11,7 @@ import type { StepOutcome } from './spots';
  * The loop of a note missed again (ft_1_32 rule 24): after a wrong key at the same note two times in a row that a run of the step came to it, that note is
  * played alone with the note before it, the rest of its beat and the note it lands on, until it comes clean twice in a row;
  * then the step is asked again as before. It earns nothing, moves no step on and ends after `most` laps whatever is played,
- * so it never holds a student. Pure.
+ * so it never holds a student: a loop that ended so is not played again for its note until the note came right once. Pure.
  */
 
 /** AX-3 provisional: tunables of the System config page (ft_1_63). */
@@ -39,12 +39,14 @@ export interface NoteLoop {
 export interface MissedNote {
   tick: number;
   runs: number;
+  /** Its loop ended with no clean laps: no other one until the note comes right (or a new day). */
+  looped?: true;
 }
 
 const tick = z.int().nonnegative();
 /** The saved forms (`LearnProgress.loop` and `.missed`, optional, no version bump: d069.3). */
 export const noteLoopSchema = z.object({ tick, from: tick, to: tick, clean: z.int().nonnegative(), laps: z.int().nonnegative() });
-export const missedNotesSchema = z.array(z.object({ tick, runs: z.int().positive() }));
+export const missedNotesSchema = z.array(z.object({ tick, runs: z.int().positive(), looped: z.literal(true).exactOptional() }));
 
 /** The steps of the written piece that a run of `step` asks. */
 const stepsOf = (piece: Chart, step: Pick<LearnStep, 'firstBar' | 'lastBar' | 'hand'>): PlayStep[] =>
@@ -72,7 +74,7 @@ export function loopSpan(piece: Chart, step: Pick<LearnStep, 'firstBar' | 'lastB
 
 /**
  * The progress after a run of `run`'s step, `after` being what the run itself made of `before` (`afterRun`): of its `outcomes` (`keyOutcomes`)
- * each note missed has one more run against it and each note right is forgotten, so a slip now and then in a long step loops
+ * each note missed has one more run against it and each note right is forgotten (also that its loop did not help), so a slip now and then in a long step loops
  * nothing; when one has `NOTE_LOOP_RULES.after`, the one missed in the most runs (the first of them) is looped next. A step
  * that is done, or a recall check passed, forgets them all. One loop a run at most.
  */
@@ -81,18 +83,19 @@ export function afterMisses(piece: Chart, run: Pick<LearnRun, 'step'>, before: L
   const rest = withoutLoop(after);
   if (after.step !== before.step || after.recall !== before.recall) return rest;
   const runs = new Map(known.map((m) => [m.tick, m.runs]));
+  const looped = new Set(known.filter((m) => m.looped).map((m) => m.tick));
   // a note played twice in a run (a repeat) is missed when either play was wrong
   const missed = new Set(outcomes.filter((o) => o.slip !== null).map((o) => o.tick));
   for (const o of outcomes) if (!missed.has(o.tick)) runs.delete(o.tick);
   for (const t of missed) runs.set(t, (runs.get(t) ?? 0) + 1);
-  const due = [...missed].filter((t) => runs.get(t)! >= NOTE_LOOP_RULES.after)
+  const due = [...missed].filter((t) => runs.get(t)! >= NOTE_LOOP_RULES.after && !looped.has(t))
     .sort((a, b) => runs.get(b)! - runs.get(a)! || a - b)
     .flatMap((t) => {
       const span = loopSpan(piece, run.step, t);
       return span ? [{ tick: t, ...span, clean: 0, laps: 0 }] : [];
     })[0];
   if (due) runs.delete(due.tick);
-  const left = [...runs].map(([t, n]) => ({ tick: t, runs: n }));
+  const left = [...runs].map(([t, n]) => ({ tick: t, runs: n, ...(looped.has(t) ? { looped: true as const } : {}) }));
   return { ...rest, ...(left.length > 0 ? { missed: left } : {}), ...(due ? { loop: due } : {}) };
 }
 
@@ -109,9 +112,10 @@ export function afterLap(progress: LearnProgress, outcome: RunOutcome, today: st
   const { loop, ...rest } = progress;
   if (!loop) return progress;
   const next = { ...loop, clean: outcome === 'perfect' ? loop.clean + 1 : 0, laps: loop.laps + 1 };
-  const done = next.clean >= NOTE_LOOP_RULES.clean || next.laps >= NOTE_LOOP_RULES.most;
+  const helped = next.clean >= NOTE_LOOP_RULES.clean, done = helped || next.laps >= NOTE_LOOP_RULES.most;
+  const missed = done && !helped ? [...(rest.missed ?? []), { tick: loop.tick, runs: 1, looped: true as const }] : rest.missed;
   // note names shown: hidden for the next, as after a run with them (rule 3)
-  return { ...rest, lastDay: today, ...(outcome === 'hinted' ? { confirm: true } : {}), ...(done ? {} : { loop: next }) };
+  return { ...rest, ...(missed ? { missed } : {}), lastDay: today, ...(outcome === 'hinted' ? { confirm: true } : {}), ...(done ? {} : { loop: next }) };
 }
 
 /**

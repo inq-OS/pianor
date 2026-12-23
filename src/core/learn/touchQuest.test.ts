@@ -86,6 +86,18 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
     expect(p).toEqual({ counted: 0, missed: 0, played: true });
   });
 
+  it('ft_1_68.AC4 a chunk that never counts holds nobody: after as many tries as brought it the next one comes, then the whole piece', () => {
+    let p: TouchProgress = { ...START_TOUCH, chunks: [chunks[1]!, chunks[2]!] };
+    for (let i = 1; i < SIDE_QUEST_RULES.touchHelpAfter; i++) p = after(p, run(1, 5));
+    expect(p.chunks).toHaveLength(2);
+    p = after(p, run(1, 5));
+    expect(p).toMatchObject({ missed: 0, chunks: [chunks[2]] });
+    // a try that counts starts the next chunk from none
+    expect(after(after(p, run(1, 5)), run(5, 5))).toEqual({ counted: 0, missed: 0, played: true });
+    for (let i = 0; i < SIDE_QUEST_RULES.touchHelpAfter; i++) p = after(p, run(1, 5));
+    expect(p).toEqual({ counted: 0, missed: 0, played: true });
+  });
+
   it('a piece of one chunk stays whole', () => {
     let p = START_TOUCH;
     for (let i = 0; i < 5; i++) p = afterTouchRun(p, run(1, 20), { chunks: chunks.slice(0, 1), weak: [1] });

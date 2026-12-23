@@ -40,6 +40,8 @@ AX-0: the made phrases, the characters and the trainers then ask at the edge of 
 | 3 | (built) The teacher's page: when the round comes, what it found, take the levels back | simple |
 
 - TODO(painter, R2): Kiur's tunes: the pile of sheets, the offer with Kiur holding them, and the panel of what was found are plain shapes; paint them.
+- TODO(R2): ergonomics sweep: a wrong or stray key makes a page turned by accident final; only the first right key of the new tune should.
+- IDEA: from the ergonomics sweep: after a long stall or several wrong keys on one note the page button moves a little, as only the mouse turns the page; and a round that found nothing ends on Kiur with the played pile, not straight in the room.
 - NEEDS-HUMAN: a real student's round: whether the tunes feel like playing and not like a test, and whether the levels fit.
 - IDEA: a found level that ordinary play contradicts for days sinks by itself; until then the teacher takes it back.
 
