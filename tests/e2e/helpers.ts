@@ -766,8 +766,10 @@ export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Ne
 
 /** Go back to the first page of the menu, clicking Previous as a player would. */
 /** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */
+const NEXT_WORDS = ['Next', 'Järgmine', 'JÄRGMINE'];
+
 async function pagerButton(page: Page, which: 'Previous' | 'Next'): Promise<number> {
-  const words = which === 'Next' ? ['Next', 'Järgmine', 'JÄRGMINE'] : ['Previous', 'Eelmine', 'EELMINE'];
+  const words = which === 'Next' ? NEXT_WORDS : ['Previous', 'Eelmine', 'EELMINE'];
   for (const word of words) {
     const index = await menuButton(page, word);
     if (index >= 0) return index;
@@ -785,7 +787,7 @@ export async function turnMenuPage(page: Page, index: number): Promise<void> {
   await waitForScene(page, 'menu');
 }
 
-/** Open the menu at its first page, at once and not by pressing Previous twenty times: `ft_1_02c` tests the turning itself. */
+/** Open the menu at its first page, at once and not by pressing Previous a page at a time: ft_1_12.AC12 tests the turning itself. */
 async function rewindMenu(page: Page): Promise<void> {
   const previous = await pagerButton(page, 'Previous');
   if (previous < 0) return;
@@ -824,16 +826,15 @@ export async function openPiece(page: Page, title: string): Promise<void> {
  * and the whole book that way more than 20 seconds on a slow machine. The turning itself is tested in `practice.spec.ts`.
  */
 async function menuTitles(page: Page, pages: number): Promise<string[]> {
-  const labels = await page.evaluate((most) => {
+  const labels = await page.evaluate(({ most, nextWords }) => {
     const menu = window.__game.scene.getScene('menu') as unknown as {
-      page: number; redraw(): void; buttons: { objects: { text?: string }[]; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[];
+      page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[];
     };
     const found: string[] = [];
     for (let at = 0; at < most; at++) {
       if (menu.page !== at) {
         menu.page = at;
         menu.redraw();
-        if (menu.page !== at) break; // past the last page the book stays on it
       }
       found.push(...menu.buttons.map((b) => {
         // a picture alone (the book's tools bookmark) carries no title
@@ -843,9 +844,11 @@ async function menuTitles(page: Page, pages: number): Promise<string[]> {
         // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title
         return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
       }));
+      // the last page's Next is disabled; a short or an empty book has none
+      if (!menu.buttons.some((b) => !b.disabled && nextWords.includes(b.options.label))) break;
     }
     return found;
-  }, pages);
+  }, { most: pages, nextWords: NEXT_WORDS });
   return labels.filter(isPieceLabel);
 }
 
