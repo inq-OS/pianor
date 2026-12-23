@@ -212,6 +212,8 @@ const worldStateSchema = z.object({
   met: z.record(z.string().min(1), z.object({
     firstDay: day,
     lastDay: day,
+    // ft_1_22.AC14: added without a version step (d069.3); absent, memories count from the start of `lastDay`
+    toldAt: z.string().min(1).exactOptional(),
     generatedName: z.string().min(1).exactOptional(),
     taught: z.array(z.string().min(1)),
     taughtOn: z.record(z.string().min(1), day).exactOptional(),

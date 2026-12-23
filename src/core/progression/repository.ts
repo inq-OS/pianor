@@ -17,8 +17,11 @@ import { emptyProfile, type ProfileData } from './profile';
 
 /** Which window may write a player (d159). */
 export interface PlayerLock {
-  /** Claims a player for this window; a claim on another player frees the one held before. False while another window holds it. */
-  claim(id: string): Promise<boolean>;
+  /**
+   * Claims a player for this window; a claim on another player frees the one held before. False while another window holds it.
+   * `whileBoth` runs when the claim is granted and before the player held before is freed; when it throws, that one stays held.
+   */
+  claim(id: string, whileBoth?: () => Promise<void>): Promise<boolean>;
   /** Runs `work` while no other window can claim the player, and keeps the player held before; null, with nothing run, while another window holds it. */
   during<T>(id: string, work: () => Promise<T>): Promise<T | null>;
 }
@@ -239,6 +242,11 @@ export class ProfileRepository {
 
   async setActiveId(id: string): Promise<void> {
     await this.store.set(ACTIVE_KEY, id);
+  }
+
+  /** Whether the player has a save; a document of a player who has none (deleted meanwhile) must not be written. */
+  async exists(id: string): Promise<boolean> {
+    return (await this.store.get(documentKey(id, 'profile'))) !== null;
   }
 
   /** Remove a player's save. The caller moves the active pointer; this only removes the save (ft_1_07, admin). */
@@ -526,6 +534,11 @@ export class ProfileRepository {
     if (text === null) return { ok: true, value: this.docs[name].empty() };
     const read = await this.readMended(name, id, text);
     return read.ok ? { ok: true, value: read.value } : read;
+  }
+
+  /** A document's text as it stands in the store, null when there is none: what another window's write is told by. */
+  documentText(id: string, name: OwnDocument): Promise<string | null> {
+    return this.store.get(documentKey(id, name));
   }
 
   /** Writes one document alone; the others stay byte for byte as they were (core_11.AC4). */

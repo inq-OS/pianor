@@ -715,12 +715,14 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
   function sharedLocks() {
     const owners = new Map<string, string>();
     return (window: string) => ({
-      claim: (id: string) => {
+      claim: async (id: string, whileBoth?: () => Promise<void>) => {
         const owner = owners.get(id);
-        if (owner !== undefined && owner !== window) return Promise.resolve(false);
-        for (const [held, by] of owners) if (by === window) owners.delete(held);
+        if (owner !== undefined && owner !== window) return false;
+        const before = [...owners].filter(([held, by]) => by === window && held !== id);
         owners.set(id, window);
-        return Promise.resolve(true);
+        await whileBoth?.();
+        for (const [held] of before) owners.delete(held);
+        return true;
       },
       during: <T>(id: string, work: () => Promise<T>): Promise<T | null> => (owners.has(id) && owners.get(id) !== window ? Promise.resolve(null) : work()),
     });
