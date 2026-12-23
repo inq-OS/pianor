@@ -84,7 +84,7 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
     // the note that came late is told on the staff too, once it is over
     const lateAt = notes.findIndex((n) => n.tick === over.lateTick);
-    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key as string) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i as number), [SCENE, lateAt] as const)).toBe(PACE_COLOURS.far);
+    expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, lateAt] as const)).toBe(PACE_COLOURS.far);
     const steps = new Set(notes.map((n) => n.tick)).size;
     expect(await roundsKept(page)).toEqual([{ kind: 'steady', step: 'beats', of: steps, right: steps - over.off, wrong: 0, counted: false }]);
     await shot(page, '4-stopped');
