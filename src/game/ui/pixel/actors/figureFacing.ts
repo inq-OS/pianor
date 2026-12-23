@@ -1,5 +1,5 @@
 import {
-  CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
+  byHand, CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -328,7 +328,7 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   wear(r, away);
   held(r, arms(r, pose, away), away);
   const { rgba, put } = paint(r);
-  if (!away) face(r, put);
+  if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }
