@@ -24,7 +24,7 @@ export interface Conversation {
 export interface ConversationNode {
   readonly speaker: Speaker;
   readonly line: StringKey;
-  /** When the talk opens on this node, a line of `recalls` is said in place of `line`, if one fits. */
+  /** The first time a talk comes to such a node, a line of `recalls` is said in place of `line`, if one fits. */
   readonly recall?: true;
   /** A node whose condition fails is skipped to `next`. */
   readonly when?: Condition;

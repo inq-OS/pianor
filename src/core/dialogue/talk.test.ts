@@ -58,6 +58,16 @@ describe('a talk with a student met before (ft_1_22.AC14)', () => {
     for (const seed of seeds) expect(opening(recalls, seed)).toEqual(opening(recalls, seed));
   });
 
+  it('ft_1_22.AC14 a talk that opens on something else tells the memory when it first comes to such a node, and says so', () => {
+    const ill: Conversation = { ...conv({ ill: say('l.ill', { when: { unwell: true }, choices: [{ text: 'c.other', next: 'menu' }], next: 'menu' }), ...nodes }), recalls: c.recalls! };
+    const first = startTalk(ill, { ...facts, unwell: true, recalls: [{ kind: 'answers' }] })!;
+    expect(first.line).toBe('l.ill');
+    expect(first.recalled).toBeUndefined();
+    const second = continueTalk(ill, first, 0)!;
+    expect(second).toMatchObject({ node: 'menu', recalled: true });
+    expect(second.line).toMatch(/^l\.a[12]$/);
+  });
+
   it('ft_1_22.AC14 says the node\'s own line at a first meeting, and whenever the talk comes back to the node', () => {
     expect(startTalk(c, facts)!.line).toBe('l.menu');
     const first = opening([{ kind: 'storm' }]);

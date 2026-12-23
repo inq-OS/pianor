@@ -174,6 +174,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(first.line).toMatch(/^talk\.puuvaim\.recall\.answers/);
     expect(first).toMatchObject({ words: { right: 3, total: 4 } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/remembers.png` });
+    // the telling is kept, so it is not told again
+    await expect.poll(async () => (await world(page)).met.puuvaim).toMatchObject({ toldAt: expect.stringContaining('1998-11-20') });
     // one press on, his choices: remembering costs none
     await page.keyboard.press('Space');
     expect(await talk(page)).toMatchObject({ showing: 'choices' });

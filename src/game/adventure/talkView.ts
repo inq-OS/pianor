@@ -21,6 +21,8 @@ export interface TalkPlace {
 export interface TalkHandlers {
   /** A node was shown: apply its flag and item effects to the world and save. */
   effects(effects: readonly Effect[]): void;
+  /** The character has told what it remembers of the student (ft_1_22.AC14). */
+  remembered(): void;
   /** The character speaks (true) or listens (false): its figure shows its state. */
   speaking(on: boolean): void;
   /** The talk is over; the outcome of its last node, if it had one (`teach`, `tug`, `checkup` start playing). */
@@ -155,6 +157,7 @@ export class TalkView {
   private shown(): void {
     const f = this.flow!;
     if (f.newEffects.length > 0) this.handlers.effects(f.newEffects);
+    if (f.step.recalled) this.handlers.remembered();
     this.lit = 0;
     this.draw();
   }

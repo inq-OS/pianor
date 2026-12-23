@@ -92,7 +92,7 @@ import type { Chart } from '../../core/chart';
 import type { TugState } from '../../core/exchange/tug';
 import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
-import { meetCharacter } from '../../core/island/presenceRules';
+import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf } from '../../core/dialogue/recall';
 import type { TalkFacts } from '../../core/dialogue/talk';
@@ -983,6 +983,11 @@ export class AdventureScene extends PixelScene {
         // asked who it is: its name shows from now on (ft_1_22.AC10)
         if (named && this.sys.isActive()) this.redraw();
       },
+      remembered: () => {
+        if (!this.world) return;
+        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString());
+        save();
+      },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
       ended: (outcome) => {
@@ -1012,7 +1017,7 @@ export class AdventureScene extends PixelScene {
     const dayOf = (iso: string) => dayString(new Date(iso));
     const learned = Object.entries(profile.learning ?? {}).flatMap(([id, { learnedAt }]) => {
       const chart = learnedAt === undefined || met?.taught.includes(id) ? undefined : context.pieces.find(id)?.chart;
-      return chart ? [{ title: pieceTitle(chart), day: dayOf(learnedAt!) }] : [];
+      return chart ? [{ title: pieceTitle(chart), at: learnedAt! }] : [];
     });
     const cleanDays = (piece: PieceId) => cleanPlayDays(profile.practice, piece, context.pieces.find(piece)?.chart.bars.length ?? 0, dayOf);
     const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn ? [p.mineOn] : []));

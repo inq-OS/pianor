@@ -233,6 +233,9 @@
       "talk.puuvaim.recall.learned1",
       "talk.puuvaim.recall.learned2"
     ],
+    "newTune": [
+      "talk.puuvaim.recall.newTune"
+    ],
     "healed": [
       "talk.puuvaim.recall.healed1",
       "talk.puuvaim.recall.healed2"

@@ -276,6 +276,9 @@
     "learned": [
       "talk.fisherman.recall.learned"
     ],
+    "newTune": [
+      "talk.fisherman.recall.newTune"
+    ],
     "healed": [
       "talk.fisherman.recall.healed"
     ],

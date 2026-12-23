@@ -44,6 +44,8 @@ export interface TalkStep {
   readonly line: StringKey;
   /** What fills the line's placeholders. */
   readonly words?: Recall['words'];
+  /** The line is of the character's `recalls`: its memories are told now. */
+  readonly recalled?: true;
   /** The choices whose condition holds, in order; pass the index into this list to `continueTalk`. */
   readonly choices: readonly Choice[];
   /** Every effect of the node, in order; the caller applies them to the world. */
@@ -106,13 +108,15 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
     const after = effects.reduce(applyEffect, facts);
     const outcome = effects.find(outcomeOf);
     const choices = (node.choices ?? []).filter((ch) => (ch.when === undefined || conditionHolds(ch.when, after)) && teachesAllowed(conv.nodes[ch.next], after));
+    const recalled = node.recall ? recalledLine(conv, facts) : null;
     return {
       node: current,
       speaker: node.speaker,
       line: node.line,
       choices,
       effects,
-      facts: after,
+      // said once a talk: a node come back to says its own line
+      ...(recalled ? { ...recalled, recalled: true, facts: { ...after, recalls: [] } } : { facts: after }),
       ...(outcome !== undefined ? { outcome } : {}),
       end: outcome !== undefined || (choices.length === 0 && node.next === undefined),
     };
@@ -122,12 +126,10 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
 
 /** The first node shown when the talk opens; null if the conversation has nothing to say with these facts. */
 export function startTalk(conv: Conversation, facts: TalkFacts): TalkStep | null {
-  const step = show(conv, conv.start, facts);
-  const said = step && conv.nodes[step.node]?.recall ? recalledLine(conv, facts) : null;
-  return step && said ? { ...step, ...said } : step;
+  return show(conv, conv.start, facts);
 }
 
-/** The line that opens a talk with a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment. */
+/** The line said to a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment. */
 function recalledLine(conv: Conversation, facts: TalkFacts): Pick<TalkStep, 'line' | 'words'> | null {
   const told = (facts.recalls ?? []).flatMap((recall) => (conv.recalls?.[recall.kind] ?? []).map((line) => ({ line, recall })));
   const first = told[0];
