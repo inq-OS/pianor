@@ -3,6 +3,7 @@ import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { seen, type Stage, type V3, type View } from '../paint/stage.ts';
 import { F, of, R, SHARED } from './footInks.ts';
+import { grownOver } from './footBack.ts';
 import { DOOR, FOOT_H, FOOT_W, MADE, reach, saltOf, type Side } from './footSet.ts';
 import { rose, roseFlower } from './kit/bushes.ts';
 import { clump } from './kit/grass.ts';
@@ -44,6 +45,16 @@ export function grasses(out: Uint8Array, stage: Stage, view: View, phase: SkyPha
   for (const { x, y, k, turn, out: far } of rows) {
     const shade = shaded(turn), lush = noise2((turn + salt) * 8, 5, 753), tall = 4 + 26 * hash2(k, 3, 751) ** 2.4 * (0.4 + lush) + 3 * far, dry = !shade && hash2(k, 4, 751) > 0.82;
     clump.paint(shade ? dim : lit, x, y, optionsOf(clump, 'middle', { tall: Math.round(tall), dry }), k);
+  }
+}
+
+/** The grass that has grown up round the sunk anchor and over its lowest iron since it came to lie there. */
+export function overgrown(out: Uint8Array, stage: Stage, view: View, phase: SkyPhase): void {
+  const b = brush(out, stage, phase, null, false);
+  const tufts = Array.from({ length: 52 }, (_, k) => ({ k, at: grownOver(hash2(k, 1, 758), 0.2 * (hash2(k, 2, 758) - 0.6)) })).sort((p, q) => p.at[1] - q.at[1]);
+  for (const { k, at: [turn, r] } of tufts) {
+    const [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)] as V3);
+    if (noise2(k * 0.37, 1, 759) > 0.3) clump.paint(b, Math.round(x), Math.round(y) + 1, optionsOf(clump, 'middle', { tall: 5 + Math.round(17 * hash2(k, 3, 758) ** 1.8), dry: hash2(k, 4, 758) > 0.7 }), 700 + k);
   }
 }
 

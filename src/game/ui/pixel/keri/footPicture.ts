@@ -5,11 +5,11 @@ import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, rayOf, Stage, type V3 } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
-import { anchorTone, layBack, underAnchor } from './footBack.ts';
+import { anchorTone, layBack, roundAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
 import { burns, LAMP, lampLight, litPane, stars } from './footLamp.ts';
-import { grasses, nearPlants, strays } from './footPlants.ts';
+import { grasses, nearPlants, overgrown, strays } from './footPlants.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, saltOf, type Side, SMALL, SUN } from './footSet.ts';
 import { layTower, paneHeight, paneTone, towerTone } from './footTower.ts';
 import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
@@ -56,10 +56,12 @@ function castOn(turn: number, y: number): boolean {
  */
 const WAY = { from: 8.95, to: 11.1 } as const;
 function groundTone(p: V3, x: number, y: number, side: Side): number {
-  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : underAnchor(real, r), left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
+  const r = Math.hypot(p[0], p[2]), real = Math.atan2(p[2], p[0]), round = side === 'back' ? roundAnchor(real, r) : null, turn = real + saltOf(side), cast = side === 'doors' ? Math.abs(real - DOOR) < 0.3 && castGround(p) : round === 'shade', left = 0.4 * (noise2(turn * 9, r * 2, 681) - 0.5) + (DOOR - real) * 2.6 - 0.42;
   // its edge is broken by the blades and stones it falls over
   const torn = 0.26 * (noise2(turn * 26, r * 4, 692) - 0.5) + 0.07 * (noise2(x / 3, y / 2, 693) - 0.5);
   const shade = cast || (left + torn > 0 && r < 10.2 + 0.5 * left + torn);
+  // the anchor's weight burst the ground: dark crumbled earth lies heaped round it
+  if (round === 'heap') return of(F.moor, clamp01(0.36 + 0.5 * (noise2(turn * 90, r * 16, 758) - 0.5) + 0.3 * (hash2(x >> 1, y >> 1, 759) - 0.5) - (shade ? 0.16 : 0)));
   // blades lean in over the way's edge, unevenly
   const rag = 0.5 * (noise2(turn * 13, 3, 682) - 0.5) + 0.22 * (noise2(x / 3.2, y / 9, 683) - 0.5);
   const inside = Math.min(r - WAY.from, WAY.to - r) + rag;
@@ -150,7 +152,14 @@ function outline(stage: Stage, out: Uint8Array): void {
   }
 }
 
-export interface FootPicture { bitmap: Bitmap; clouds: { x: number; y: number; bitmap: Bitmap }[]; palette: readonly number[]; stage: Stage }
+export interface FootPicture {
+  bitmap: Bitmap;
+  clouds: { x: number; y: number; bitmap: Bitmap }[];
+  palette: readonly number[];
+  stage: Stage;
+  /** 1 where the plants before the viewer stand: they hide who walks behind them. As the finished picture stands. */
+  near: Bitmap;
+}
 
 /** Turns a picture over, left to right. */
 function turnedOver(from: Bitmap): Bitmap {
@@ -181,7 +190,10 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   outline(stage, out);
   grasses(out, stage, view, phase, side, WAY.from, (turn) => (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1);
   strays(out, stage, view, phase, side, WAY.from, WAY.to);
+  if (over) overgrown(out, stage, view, phase);
+  const bare = out.slice();
   nearPlants(out, stage, phase, side);
+  const near: Bitmap = { ...bitmap, pixels: out.map((c, i) => (c === bare[i] ? 0 : 1)) };
   grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.18 });
-  return { bitmap: over ? turnedOver(bitmap) : bitmap, clouds, palette: footPalette(phase), stage };
+  return { bitmap: over ? turnedOver(bitmap) : bitmap, clouds, palette: footPalette(phase), stage, near: over ? turnedOver(near) : near };
 }
