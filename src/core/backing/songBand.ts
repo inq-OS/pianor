@@ -37,7 +37,7 @@ export function songBand(chart: Chart, kept: BackingTrack | null): SongBand | nu
   const first = firstBar(chart)!;
   // a form the player changed no longer has the piece's bars, and one cut short for the screen not all of them
   const { sections, form } = shapeOf(track) === shapeOf(own.track) ? toKey(track, own.track) : own.track;
-  return { track: { ...own.track, sections, form, feel: track.feel, sound: track.sound }, tune: own.tune, first, pickUp: first === 0 ? 0 : chart.bars[0]!.endTick - chart.bars[0]!.startTick };
+  return { track: { ...own.track, sections, form, feel: track.feel, sound: track.sound, guitar: track.guitar }, tune: own.tune, first, pickUp: first === 0 ? 0 : chart.bars[0]!.endTick - chart.bars[0]!.startTick };
 }
 
 /** The score of `jobs` under `played`, at `percent` of the song's tempo (the strings of a strum are crossed as fast at any). */

@@ -1,17 +1,18 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
-import type { SongClock } from '../../io/audio';
+import type { Guitar } from '../../core/backing/track';
+import type { BandInstrument, SongClock } from '../../io/audio';
 import { LOOKAHEAD_MS, SAME_MS, TICK_MS, handNote, type Instrument } from '../band/handNote';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
 /** How soon before its time a note is handed over at the latest. */
 const SEND_MARGIN_MS = 20;
 
-export type Players = Readonly<Record<'guitar' | 'piano' | 'bass', Instrument>>;
+export type Players = Readonly<Record<'piano' | 'bass', Instrument> & Record<Guitar, Instrument & Pick<BandInstrument, 'playable'>>>;
 
-const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound);
+const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
 
 /** Who leads over the band: the one of the two that does not play its chords, so the two voices are told apart. */
-const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? 'guitar' : 'piano');
+const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? round.guitar : 'piano');
 
 /** Where a round lies on the song clock: when its bar 0 began, or would have, and which bar of the play that was. */
 interface Laid {
@@ -28,6 +29,8 @@ const barAt = ({ round, startAtMs, firstBar }: Laid, ms: number): number => firs
  * yet, so the beat never breaks.
  */
 export class BackingPlayer {
+  /** The guitar that could be heard last. */
+  private guitar: Guitar | null = null;
   private handle: unknown = null;
   private round: Round | null = null;
   /** The song time bar 0 of the round now playing began, or would have begun. */
@@ -163,7 +166,14 @@ export class BackingPlayer {
     }
   }
 
+  /** A guitar still being fetched leaves its notes to the one before it, or to the piano, so no chord falls silent. */
+  private playing(asked: keyof Players): keyof Players {
+    if (asked === 'piano' || asked === 'bass') return asked;
+    if (this.players[asked].playable) this.guitar = asked;
+    return this.guitar ?? 'piano';
+  }
+
   private hand(instrument: keyof Players, note: LeadNote, base: number): void {
-    handNote(this.players[instrument], note, base + note.startMs, base + note.endMs);
+    handNote(this.players[this.playing(instrument)], note, base + note.startMs, base + note.endMs);
   }
 }

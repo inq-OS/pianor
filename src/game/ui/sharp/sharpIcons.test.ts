@@ -17,6 +17,7 @@ import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixe
 import { STAFF_FONT } from '../staff/staffFont';
 import { ADMIN_ICONS } from './adminIcons';
 import { BOOK_ICONS } from './bookIcons';
+import { BUTTON_ICONS } from './buttonIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ITEM_ICONS } from './itemShapes';
 import { SHARP_ICON_IDS, sharpIcon } from './sharpIcons';
@@ -91,8 +92,8 @@ describe('the sharp icons of the application layer (d338)', () => {
 
   it('the sharp set and the switched pixel icons cover the same names', () => {
     const pixel = new Set(SWITCHED.map(nameOf));
-    // the admin set, the book's, the piece maker's and its items (their own files and tests) add the rest
-    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS) && !(id in BOOK_ICONS)).sort());
+    // the admin set, the book's, the button icons, the piece maker's and its items (their own files and tests) add the rest
+    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS) && !(id in BOOK_ICONS) && !(id in BUTTON_ICONS)).sort());
   });
 
   it('every sharp icon draws only in its pixel icon\'s colours, so a button tints both alike', () => {
@@ -136,8 +137,8 @@ describe('the sharp icons of the application layer (d338)', () => {
   });
 
   it('a name with no sharp icon has none: the button keeps its pixel icon', () => {
-    expect(iconNameOf(TOOL_ICONS.bug)?.id).toBe('tool.bug');
-    expect(sharpIcon('tool.bug')).toBeNull();
+    expect(iconNameOf(TOOL_ICONS.ribbon)?.id).toBe('tool.ribbon');
+    expect(sharpIcon('tool.ribbon')).toBeNull();
     expect(iconNameOf({ width: 1, height: 1, pixels: new Uint8Array(1) })).toBeUndefined();
   });
 });

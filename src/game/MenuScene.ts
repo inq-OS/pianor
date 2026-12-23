@@ -1029,7 +1029,7 @@ export class MenuScene extends PixelScene {
         const inset = cell.x < width / 2 ? shift : 0;
         // in the piece maker (no bookmarks to say where the player is) the card says its words beside a shorter staff
         const art = newPieceArt(this.maker ? MAKER_NEW_STAFF : cardWidth - inset - 2 * NEW_PIECE_INSET);
-        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: !this.maker, look: 'ink', sharpInk: true, onClick: () => startScene(this, 'editor', {}) }));
+        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: !this.maker, look: 'ink', onClick: () => startScene(this, 'editor', {}) }));
         // the piece maker with no own piece yet says where they will be
         if (this.maker && pieces.length === 1) {
           this.label(cell.x + shift + NEW_PIECE_INSET, y + NEW_PIECE_HEIGHT / 2 + 8, t('menu.maker.none'), C.umberDark, { maxWidth: cardWidth - shift - 2 * NEW_PIECE_INSET });
@@ -1398,7 +1398,7 @@ export class MenuScene extends PixelScene {
     // a cut title ends in an ellipsis; the whole title is in its tooltip
     const cut = fitted.lines.join(' ') !== whole;
     const button = this.button({
-      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', sharpInk: true, align: mirrored ? 'right' : 'left', labelWidth: room,
+      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
       ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });

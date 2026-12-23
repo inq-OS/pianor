@@ -1,0 +1,7 @@
+Nylon guitar: Spanish classical guitar, recorded for the FreePats project
+https://github.com/freepats/spanish-classical-guitar
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: the notes recorded from MIDI 38 to 77 (`<midi>.mp3`), one take each, tuned by up to a sixth of a half step,
+evened in loudness, cut to 6 seconds at most, mono and packed as MP3.

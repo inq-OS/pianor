@@ -19,7 +19,7 @@ This is the role play of the game, and its result is real: the party is the band
 
 Everything here is a proposal, `AX-3 provisional:`.
 
-1. **A musician joins when the student can play their part.** The musician shows their part of a tune on the staff; the student learns it on the piano, and once it is played clean on a later day (the rule of the phrase book, ft_1_22.AC5) the musician joins and plays it. So each new voice in the band is a part the student has read and knows from inside.
+1. **A musician has to be persuaded** (d380), and is persuaded by music. Each asks for it in its own way `AX-3 provisional:` the fisherman wants a beat steady enough to haul a net to, the oak spirit an old tune played from memory, the traveler an answer to a phrase, the border guard bars traded in fours. Last comes the same for all, **their part:** the musician shows their part of a tune on the staff; the student learns it on the piano, and once it is played clean on a later day (the rule of the phrase book, ft_1_22.AC5) the musician joins and plays it. So each new voice in the band is a part the student has read and knows from inside.
 2. **Four jobs:** the tune, a second voice, the chords, the bass. A band sounds good because its jobs are shared out, not because of its instruments: three guitars work as tune, chords and bass, three tunes at once do not. An instrument can do the jobs its range allows, most can do two or three, and the student picks which.
 3. **Every band sounds right.** One musician alone is music, two are a duet, and a job nobody has is left out, never filled by the game. More musicians of one job take turns or share it. No choice is wrong and none is locked by a level.
 4. **What makes a band the student's own:** whom they went to and in which order, which job each got, which tunes they learned together. The game suggests, it never picks.
@@ -43,7 +43,7 @@ Decided (d380): friends are many, seats are few, and the student chooses who sit
 
 - **Seats** `AX-3 provisional:` the student and one musician at first, then two, three, five.
 - **A name is made by playing for others,** so it is no number: it is the hosts who heard the band and would ask it again, each with what was played for them. It never falls. A new seat comes with enough different hosts, so one easy event played again and again wins none (AX-1).
-- **Seats lock nothing** (the rule that levels never lock): they only say how many play at an event. Every piece, part, musician and place is open as before, and in the student's own room any band of any size may be tried.
+- **Seats lock nothing** (the rule that levels never lock): they only say how many play at an event. Every piece, part, musician and place is open as before, and in the student's own room a band of any size may be tried, from the musicians already persuaded. They are heard there, not seen: the room stays private (d354).
 - **The band drifts by itself inside the choice:** a musician's part grows with its level, which is the student's own level on what that character teaches ([ft_1_52](ft_1_52-concept-character.md)), so those the student plays with most have the richest parts.
 - **What keeps a leaning student whole:** each of the four jobs asks for another skill (the tune: reading a line; the second voice: intervals and the ear; the chords: the left hand and harmony; the bass: the bass clef and the pulse), and a full band needs all four, whoever plays them.
 - No class is picked at the start (ft_1_22.AC8): what the student has played is what they are.
@@ -77,7 +77,6 @@ The maintainer's idea: a character asks the student to play at its event some da
 
 - TODO(R4): try slice 1 as a listening and playing trial with one tune before anything is kept in a save.
 - IDEA: the band the student has heard as the music of the main menu.
-- NEEDS-HUMAN: how a musician joins (rule 1): by its part being learned, as proposed, or another way.
 
 ## Acceptance criteria
 
@@ -85,4 +84,4 @@ The maintainer's idea: a character asks the student to play at its event some da
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
 - **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing.
-- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any band.
+- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded.

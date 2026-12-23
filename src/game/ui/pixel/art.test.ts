@@ -114,6 +114,8 @@ describe('inkBounds and the letter box of a label', () => {
     expect(labelOverflow(box, { left: 12, top: 21, right: 48, bottom: 32 })).toBe(1);
     expect(labelOverflow(box, { left: 9, top: 22, right: 48, bottom: 33 })).toBe(3);
     expect(labelOverflow(box, { left: 14, top: 24, right: 40, bottom: 30 })).toBeLessThan(0);
+    // a sharp ink box's one thin line takes less room
+    expect(labelOverflow(box, { left: 12, top: 21, right: 48, bottom: 32 }, 1)).toBe(0);
   });
 });
 

@@ -14,11 +14,11 @@ const STRETCH = 3;
 
 /** Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it. */
 export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
-  return (voice, { chord, chords, alone, seconds, heard }, rng) => {
+  return (voice, { chord, chords, alone, seconds, heard, after }, rng) => {
     const own = voice.tunes === undefined ? undefined : repertoires.get(voice.tunes);
     if (!own) return null;
     const recorded = VOICE_SAMPLES[voice.instrument];
     const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
-    return makeFigure({ ...own, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard }, new Random(rng()));
+    return makeFigure({ ...own, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after }, new Random(rng()));
   };
 }

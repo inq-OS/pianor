@@ -1,7 +1,7 @@
 import { jobsWithout } from '../../core/band/score';
 import { bandScore, songBand, type SongBand } from '../../core/backing/songBand';
 import { trackAt } from '../../core/backing/book';
-import type { BackingTrack } from '../../core/backing/track';
+import { guitarOf, type BackingTrack } from '../../core/backing/track';
 import type { Chart, PlayChart } from '../../core/chart';
 import type { Hand } from '../../core/learn/plan';
 import type { Transport } from '../../core/transport';
@@ -33,9 +33,10 @@ export function playUnder({ piece, kept, play, firstBar, hand, percent, loops }:
   // the student who plays the tune has the band's chords and bass under it; the left hand alone is the ground under the band's tune
   const jobs = jobsWithout(hand === 'LH' ? 'bass' : 'tune');
   const score = bandScore(band, { bars: play.chart.bars, written: play.writtenBar.map((bar) => bar + firstBar), loops }, jobs, percent);
-  void audio.band.load();
-  const { sound } = band.track;
-  const player = before ?? new BandPlayer({ tune: audio.band[sound === 'piano' ? 'guitar' : 'piano'], chords: audio.band[sound], bass: audio.band.bass }, audio.clock);
+  const guitar = guitarOf(band.track);
+  void audio.band.load(guitar);
+  const [chords, tune] = band.track.sound === 'piano' ? [audio.band.piano, audio.band.guitars[guitar]] : [audio.band.guitars[guitar], audio.band.piano];
+  const player = before ?? new BandPlayer({ tune, chords, bass: audio.band.bass }, audio.clock);
   player.play(score, transport, loops);
   return player;
 }
