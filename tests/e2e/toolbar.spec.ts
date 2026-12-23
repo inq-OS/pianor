@@ -10,7 +10,9 @@ import { TARGET_VIEW } from './targetView';
  */
 // only the teacher's screens keep the toolbar (ft_1_20.AC10); the other screens' frame is in strip.spec.ts
 const SCREENS = [
-  ['teacher', {}],
+  ['teacher', { view: 'week' }],
+  ['teacher', { view: 'homework' }],
+  ['teacher', { view: 'setup' }],
 ] as const;
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -38,8 +40,8 @@ const pianoShown = (page: Page) => page.evaluate(() => getComputedStyle(document
 const onScreen = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.keyboardSettings.onScreen as boolean);
 
 test.describe('the toolbar of the teacher\'s screens (d088)', () => {
-  test('the teacher\'s screen has the toolbar on top with settings and Back, and its buttons under the vine', async ({ page }) => {
-    const errors = await openGame(page);
+  for (const lang of ['en', 'et'] as const) test(`the teacher's three pages have the toolbar on top with Back, its buttons side by side, and their own under the vine, in ${lang}`, async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', lang);
     // her screens are behind her password (ft_1_26.AC1)
     await page.evaluate(() => window.__game.registry.get('context').teacher.lock.check('pianor'));
     let first: Awaited<ReturnType<typeof frame>> | null = null;
@@ -59,6 +61,9 @@ test.describe('the toolbar of the teacher\'s screens (d088)', () => {
         expect(r.x, key).toBeGreaterThanOrEqual(0);
         expect(r.x + r.width, key).toBeLessThanOrEqual(f.px.width);
       }
+      // no button on the bar lies over another: its words fit beside Back in both languages (ft_1_26.AC12)
+      const along = [...f.bar].sort((a, b) => a.x - b.x);
+      along.slice(1).forEach((r, i) => expect(r.x, JSON.stringify(data)).toBeGreaterThanOrEqual(along[i]!.x + along[i]!.width));
       for (const r of f.main) expect(r.y, key).toBeGreaterThanOrEqual(0);
       // the global items stay where they are from screen to screen
       first ??= f;

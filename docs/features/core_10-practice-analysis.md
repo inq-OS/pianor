@@ -29,6 +29,7 @@ The practice screen's **Analyze** button shows, for the piece being practised, w
 - **core_10.AC6** The 3 weakest sections are a pure function of the heat; a piece played cleanly has none.
 - **core_10.AC7** The proposed start tempo is a pure function of the section's plays, never above the piece's tempo.
 - **core_10.AC8** The Analyze button opens the screen with the heat gradient, the graph and the weakest sections; a piece not played yet shows its plain staff with no line of text. A long piece opens on the page of the chosen section, the page and the number of pages written beside the title ("2/5"); choosing another section turns to its page; Back opens the piece with the section, hand and tempo it was being practised with.
+- **core_10.AC9** From the teacher's This week (ft_1_26.AC12) the screen shows the plays of the player looked at, active or not, the player's name before the title; Practice opens that player first (through their password when they have one), Back returns to This week.
 
 ## TODO
 
