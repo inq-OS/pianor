@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
-import { fbm, hash2, noise2 } from '../paint/noise.ts';
+import { fbm, noise2 } from '../paint/noise.ts';
 import { bowlFlameAt, FLAME_GRID, type FirePan } from './bowlFlame.ts';
+import { roll } from './curlCloud.ts';
 import { of, SHARED } from './hutScene.ts';
 
 /**
@@ -26,49 +27,73 @@ export const FIRE = { x: PAN.x, y: PAN.y - 11 } as const;
 /** The light by day: from the upper right, a little toward the viewer. */
 const DAY = [0.6, -0.62, 0.5] as const;
 
-interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; w: number; h: number; x0: number; y0: number; parts: number }
+interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; seam: Uint8Array; hair: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
+
+/** The middle line and the half width of a limb at `t` (0 its first bone, 1 its last), smooth from one bone to the next. */
+function along(bones: readonly Bone[], t: number): readonly [number, number, number] {
+  const n = bones.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, q = (k: number): Bone => bones[Math.max(0, Math.min(n, k))]!;
+  const [a, b, d, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
+  const s = (k: 0 | 1): number => 0.5 * (2 * b[k] + (d[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * f * f * f);
+  return [s(0), s(1), b[2] + (d[2] - b[2]) * f];
+}
 
 /** One limb along its bones, smooth from one to the next; `lift` makes a whole part lighter or darker. */
 function limb(c: Carving, bones: readonly Bone[], lift = 0): void {
-  const part = ++c.parts, at = (t: number): [number, number, number] => {
-    const n = bones.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, q = (k: number): Bone => bones[Math.max(0, Math.min(n, k))]!;
-    const [a, b, d, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
-    const s = (k: 0 | 1): number => 0.5 * (2 * b[k] + (d[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * f * f * f);
-    return [s(0), s(1), b[2] + (d[2] - b[2]) * f];
-  };
+  const part = ++c.parts, at = (t: number): readonly [number, number, number] => along(bones, t);
   const near = new Float32Array(c.w * c.h).fill(9);
   for (let t = 0; t <= 1; t += 0.004) {
     const [x, y, r] = at(t);
     for (let py = Math.floor(y - r); py <= y + r + 1; py++) for (let px = Math.floor(x - r); px <= x + r + 1; px++) {
       const i = (py - c.y0) * c.w + px - c.x0, dx = (px + 0.5 - x) / r, dy = (py + 0.5 - y) / r, d = Math.hypot(dx, dy);
       if (px < c.x0 || py < c.y0 || px >= c.x0 + c.w || py >= c.y0 + c.h || d > 1 || d >= near[i]!) continue;
-      near[i] = d; c.part[i] = part; c.nx[i] = dx; c.ny[i] = dy;
+      near[i] = d; c.part[i] = part; c.seam[i] = 0; c.nx[i] = dx; c.ny[i] = dy;
       c.tone[i] = lift;
     }
   }
 }
 
 /**
- * Her hair: long locks that stream back and up from under her head (`HEAD`) in the wind of her leap, each a few strands
- * that run side by side and close to one worn point.
+ * A lock of her hair, made as the clouds are (`curlCloud.ts`): one full stroke that streams away from her head through
+ * `bones` and rolls up into a solid round curl of radius `size`, its curl a soft line inside; `side` 1 rolls it up, -1
+ * under. `lines` are the shares of its width at which a strand is drawn along it.
  */
-function hair(c: Carving): void {
-  // one heavy mass that parts into three tails, the longest down behind her back, and a thin one torn loose on top
-  const locks: readonly (readonly Bone[])[] = [
-    [[570, 84, 3.4], [556, 78, 3.6], [540, 80, 3], [524, 73, 2], [512, 74, 1.1]],
-    [[563, 96, 5], [553, 106, 6], [543, 118, 6], [529, 126, 5.4], [517, 136, 3.8], [502, 138, 1.8]],
-    [[565, 92, 5], [551, 98, 6], [538, 109, 6], [523, 114, 5], [508, 124, 2.4]],
-    [[567, 87, 5], [551, 88, 6], [535, 96, 5.8], [517, 97, 4.6], [502, 105, 2.2]],
-    [[570, 83, 4.6], [554, 81, 5.6], [537, 86, 5.4], [522, 85, 4], [511, 90, 2]],
-  ];
-  for (const [n, bones] of locks.entries()) for (const s of [-1, 1, 0]) {
-    const last = bones[bones.length - 1]!, tail: Bone = [last[0] - 9 - 6 * hash2(n, s + 2, 218), last[1] - 5 + 1.6 * s, 0.6];
-    limb(c, [...bones.map(([x, y, r], i): Bone => [x + (i ? 1.5 * s : 0), y + s * r * 0.72, r * 0.62]), tail], [-0.06, -0.12, -0.06, 0.02, 0.06][n]! + 0.05 * s);
+function lock(c: Carving, bones: readonly Bone[], size: number, side: 1 | -1, lift: number, lines: readonly number[]): void {
+  limb(c, bones, lift);
+  const part = c.parts, [x, y, r] = bones[bones.length - 1]!, [bx, by] = bones[bones.length - 2]!, inside = (px: number, py: number): number => (py - c.y0) * c.w + px - c.x0;
+  c.hair.add(part);
+  const heading = Math.atan2(y - by, x - bx), curl = roll(x, y, heading, side, size, 1.45, r * 2), xs = curl.seam.map((q) => q[0]), ys = curl.seam.map((q) => q[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  for (const dot of curl.dots) for (let py = Math.floor(dot.y - dot.d / 2); py <= dot.y + dot.d / 2; py++) for (let px = Math.floor(dot.x - dot.d / 2); px <= dot.x + dot.d / 2; px++) {
+    if (Math.hypot(px + 0.5 - dot.x, py + 0.5 - dot.y) > dot.d / 2) continue;
+    const i = inside(px, py);
+    // the roll is lit as one round thing, never as a coiled rope, and the stroke's own light passes into it
+    const from = c.part[i] === part ? clamp01(Math.hypot(px - x, py - y) / size) : 1, mixed = (old: number, d: number): number => old * (1 - from) + Math.max(-1, Math.min(1, d / (size + 1))) * from;
+    c.nx[i] = mixed(c.nx[i]!, px + 0.5 - cx); c.ny[i] = mixed(c.ny[i]!, py + 0.5 - cy);
+    if (from >= 1) c.part[i] = part;
+    c.tone[i] = lift; c.seam[i] = 0;
+  }
+  // the curl's line: from where the stroke comes in, once round toward the middle
+  for (let t = 0; t <= 1; t += 0.004) {
+    const a = heading - (side * Math.PI) / 2 + side * 2 * Math.PI * (1.15 * t + 0.02), far = size * (0.68 - 0.46 * t);
+    c.seam[inside(Math.floor(cx + far * Math.cos(a)), Math.floor(cy + 0.9 * far * Math.sin(a)))] = 1;
+  }
+  for (const off of lines) for (let t = 0.12; t < 0.94; t += 0.004) {
+    const [px, py, pr] = along(bones, t), [qx, qy] = along(bones, t + 0.02), far = Math.hypot(qx - px, qy - py) || 1;
+    c.seam[inside(Math.floor(px - ((qy - py) / far) * pr * off), Math.floor(py + ((qx - px) / far) * pr * off))] = 1;
   }
 }
 
+/** Her hair: one heavy heap of fat locks close on one another, as a fat cloud is a heap of curls, each rolled up at its end and no two of a size; smaller curls break from its back. */
+function hair(c: Carving): void {
+  lock(c, [[560, 104, 5], [549, 118, 7], [536, 128, 6.4], [523, 131, 5]], 9, 1, -0.06, [0]);
+  lock(c, [[570, 84, 4], [559, 78, 5], [547, 78, 4.4]], 7.5, 1, 0, [0]);
+  lock(c, [[562, 97, 6], [548, 106, 8], [532, 112, 8.2], [518, 110, 6]], 10.5, 1, -0.02, [-0.35, 0.25]);
+  lock(c, [[545, 91, 4], [535, 86, 4.4], [528, 85, 4]], 7, 1, 0.02, []);
+  lock(c, [[568, 88, 6], [551, 90, 8.6], [532, 97, 8.6], [514, 97, 6.4]], 13, 1, 0.05, [-0.45, 0, 0.4]);
+}
+
 function carve(): Carving {
-  const w = 160, h = 160, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), w, h, x0: 478, y0: 52, parts: 0 };
+  const w = 160, h = 160, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), hair: new Set(), w, h, x0: 478, y0: 52, parts: 0 };
   // the far arm and the leg she leaps with
   limb(c, [[563, 110, 3.6], [580, 106, 3.2], [593, 101, 2.3], [600, 102, 2.2]], -0.14);
   limb(c, [[600, 101, 2.6], [604, 103, 2.7], [604, 106, 1.8]], -0.1);
@@ -99,6 +124,8 @@ function carve(): Carving {
 /** The planes a carver leaves: four flat tones by how the stone is turned, a ragged border between them. */
 function plane(c: Carving, i: number, x: number, y: number): number {
   const across = Math.hypot(c.nx[i]!, c.ny[i]!) || 1, rough = 0.16 * (noise2(x / 3, y / 3, 211) - 0.5);
+  // hair is lit as the clouds are: pale on top, one broad middle tone, shaded underneath
+  if (c.hair.has(c.part[i]!)) { const up = -c.ny[i]! + 0.25 * c.nx[i]! + c.tone[i]! + rough; return up > 0.42 ? 0.88 : up > -0.3 ? 0.7 : up > -0.72 ? 0.5 : 0.34; }
   // a limb has a face toward the viewer and one to each side, with a hard ridge between them
   const k = (across < 0.46 ? 0.2 : 0.86) / across, nx = c.nx[i]! * k, ny = c.ny[i]! * k, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
   const l = nx * DAY[0] + ny * DAY[1] + nz * DAY[2] + c.tone[i]! + rough;
@@ -125,6 +152,7 @@ export function paintFairy(paint: Put, burns: boolean, isRock: (x: number, y: nu
     // an ink line round her, and a dark cut where one limb lies over another
     if (beside.includes(0) && !joined) { put(x, y, R.crag[0]!); continue; }
     if (beside.some((p) => p > own)) { put(x, y, R.crag[1]!); continue; }
+    if (c.seam[i]) { put(x, y, of(F.crag, burns ? 0.14 : 0.24)); continue; }
     let t = plane(c, i, x, y);
     // weather: worn pits, a crack or two, lichen where the rain sits
     if (noise2(x / 1.7, y / 1.7, 212) > 0.84) t -= 0.14;

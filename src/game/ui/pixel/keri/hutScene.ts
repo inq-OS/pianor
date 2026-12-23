@@ -191,43 +191,42 @@ export function paintShallows(put: Put, w: number): void {
   }
 }
 
-/** The sauna standing upright: its colour at a place, `x` from its corner (the gable left of -1, the long side right of it) and `up` over its foot; 0 where it is not. */
+/**
+ * The sauna standing upright, its long side to the sea: its colour at a place, `x` from its middle and `up` over its
+ * foot; 0 where it is not. Its end shows as a narrow strip at the right. KERI-TODO: what the wall to the sea has on it
+ * (a door, a window); it is plain boards till then.
+ */
 function saunaWall(x: number, up: number, burns: boolean): number {
-  const gable = x < -1, top = gable ? 15 + 12 * (1 - Math.abs(x + 7.5) / 6.5) : 15;
-  if (x < -14 || x > 15 || up < 0 || up > top) return 0;
-  if (x === -1) return R.rust[0]!;
-  if (gable && x > -12 && x < -3 && up > 6 && up < 15) {
-    if (x === -11 || x === -4 || up === 7 || up === 14) return R.shingle[3]!;
-    if (x === -8 || up === 11) return R.shingle[2]!;
-    return burns ? of(F.ember, 0.85) : R.sky[1]!;
-  }
-  if (!gable && x > 3 && x < 9 && up < 11) return x === 4 || up === 10 ? R.wood[1]! : R.rust[1]!;
-  // clapboards, a shadow line under each; the gable faces away from the light
-  if (up % 3 === 0) return of(F.boards, gable ? 0.18 : 0.5);
-  return of(F.boards, gable ? 0.42 : up > 12 ? 0.4 : 0.84);
+  const end = x > 10, top = end ? 15 + 12 * (1 - Math.abs(x - 13.5) / 3.6) : 15;
+  if (x < -17 || x > 17 || up < 0 || up > top) return 0;
+  if (x === 10) return R.rust[0]!;
+  if (end && x > 11 && x < 16 && up > 6 && up < 14) return x === 12 || x === 15 || up === 7 || up === 13 ? R.shingle[3]! : burns ? of(F.ember, 0.85) : R.sky[1]!;
+  // clapboards, a shadow line under each; the end takes the light, the sea's side lies in the eaves' shade above
+  if (up % 3 === 0) return of(F.boards, end ? 0.5 : 0.2);
+  return of(F.boards, end ? 0.9 : up > 11 ? 0.24 : 0.52);
 }
-/** Its roof: the barge boards over the gable, and the heavy slope over the long side, sagging in its middle, orange with lichen. */
+/** Its roof: the heavy slope toward the sea, sagging in its middle, orange with lichen, and the barge boards of its right end. */
 function saunaRoof(x: number, up: number): number {
-  const barge = up - 14 - 13 * (1 - Math.abs(x + 7.5) / 7.5);
-  if (x > -17 && x < -1 && barge >= 0 && barge < 3) return barge >= 2 ? R.rust[3]! : R.rust[1]!;
-  const v = (up - 12) / 17, from = 1 - 8.5 * v, to = 19 - 5 * v, u = (x - from) / (to - from);
-  if (u < 0 || u > 1 || v < 0 || up + Math.sin(u * Math.PI) * 1.6 * v > 29.5) return 0;
-  if ((x + Math.round(v * 5)) % 4 === 0) return R.rust[1]!;
+  const v = (up - 12) / 17, from = -19.5 + 4 * v, to = 11.5 + 3 * v, u = (x - from) / (to - from), barge = up - 13.5 - 13 * (1 - Math.abs(x - 14) / 4.6);
+  if (x > to && x < 19 && up > 12 && barge >= 0 && barge < 3.4) return barge >= 2 ? R.rust[3]! : R.rust[1]!;
+  if (u < 0 || u > 1 || v < 0 || up + Math.sin(u * Math.PI) * 1.8 * v > 29.5) return 0;
+  if (v < 0.07) return R.rust[0]!;
+  if ((x + 40 - Math.round(v * 4)) % 4 === 0) return R.rust[1]!;
   const lichen = noise2(x / 3, up / 2, 186);
   return lichen > 0.62 ? R.rust[3]! : lichen > 0.3 ? R.rust[2]! : of(F.thatch, 0.4);
 }
 function saunaChimney(x: number, up: number): number {
-  const i = x - 6;
+  const i = x + 8;
   if (i < 0 || i > 4 || up < 22 || up > 36) return 0;
   return up > 34 ? R.crag[2]! : up % 3 === 0 ? R.crag[4]! : R.rust[i > 2 ? 2 : 1]!;
 }
 
 /**
  * The sauna between the lighthouse and the boulder, as the crossroads has it (`crossroadsPicture.ts`): a tall little hut of
- * mint-green clapboards under a steep heavy roof, its window, its door and its crooked chimney; it leans with the round of the land.
+ * mint-green clapboards under a steep heavy roof with a crooked chimney, turned with its roof's slope to the sea; it leans with the round of the land.
  */
 function sauna(put: Put, burns: boolean): void {
-  const cx = 224, foot = Math.round(swellRow(cx)) + 8, k = slope(cx) * 0.55, lean = slope(cx) * 0.9, wide = 60, high = 52;
+  const cx = 226, foot = Math.round(swellRow(cx)) + 8, k = slope(cx) * 0.55, lean = slope(cx) * 0.9, wide = 60, high = 52;
   const shown = new Uint8Array(wide * high);
   // each pixel of the picture asks which place of the upright hut it shows, so the lean leaves no holes
   for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) {
@@ -253,7 +252,7 @@ function sauna(put: Put, burns: boolean): void {
  * lit from the right in a few flat bands. Drawn grand, as in every scene. `T` is its height without the rod, `lean` how many pixels its top stands off its foot.
  */
 function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number, lit: boolean): void {
-  const drumTop = foot - T * 0.54, rFoot = T * 0.165, rTop = T * 0.14, iron = F.rust;
+  const drumTop = foot - T * 0.5, rFoot = T * 0.25, rTop = T * 0.2, iron = F.rust;
   const mid = (y: number): number => cx + ((foot - y) / T) * lean + Math.sin(((foot - y) / T) * Math.PI);
   // everything round is seen from below: `arch` lifts the middle of a level edge
   const across = (y: number, r: number, tone: (u: number, x: number) => number, arch = 0): void => {
@@ -261,7 +260,7 @@ function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number,
   };
   const band = (u: number, x: number, y: number): number => Math.round(clamp01(0.5 + 0.46 * u + 0.16 * (noise2(x / 3, y / 5, 154) - 0.5)) * 4) / 4;
   for (let y = Math.round(drumTop); y <= foot; y++) {
-    const s = (y - drumTop) / (foot - drumTop), r = rTop + (rFoot - rTop) * s + Math.sin(s * Math.PI) * 0.8;
+    const s = (y - drumTop) / (foot - drumTop), r = rTop + (rFoot - rTop) * (0.55 * s + 0.45 * s ** 3);
     across(y, r, (u, x) => {
       if (Math.abs(u) > 1 - 0.8 / r) return R.crag[1]!;
       const row = y + (1 - u * u) * (1.4 + 1.6 * (1 - s)), at = (row - drumTop) / (foot - drumTop);
@@ -276,19 +275,19 @@ function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number,
   rail(top - 2, rTop + 0.6, 3);
   // the window high on the drum
   for (let k = 0; k < 4; k++) for (const dx of [2, 3]) put(mid(top + 8) + dx, top + 7 + k, R.ink);
-  const gallery = Math.round(drumTop - T * 0.26);
+  const gallery = Math.round(drumTop - T * 0.27);
   const metal = (y: number, r: number): void => across(y, r, (u, x) => (u < -0.75 ? iron[0]! : of(iron, 0.18 + 0.66 * band(u, x, y))));
-  for (let y = gallery; y < top - 1; y++) metal(y, 3.4 + 0.9 * ((y - gallery) / (top - gallery)) + 3 * clamp01(1 - (top - y) / 6) ** 2);
+  for (let y = gallery; y < top - 1; y++) metal(y, 5 + 1 * ((y - gallery) / (top - gallery)) + 5 * clamp01(1 - (top - y) / 9) ** 2);
   for (const dx of [0, 1]) for (let k = 0; k < 2; k++) put(mid(gallery + 10) + dx, gallery + 10 + k, R.ink);
-  for (let k = 1; k <= 3; k++) across(gallery + k + 1, 6.6 - k, (u) => (Math.abs(u) > 0.7 ? R.ink : of(iron, 0.3)));
-  for (let k = 0; k < 2; k++) across(gallery + k, 6.8, (u) => (k ? iron[1]! : u > 0 ? R.rust[3]! : R.rust[2]!));
-  rail(gallery - 1, 6, 3);
-  for (let y = gallery - 4; y < gallery; y++) metal(y, 2.8);
-  const lens = gallery - 11;
-  for (let y = lens; y < gallery - 4; y++) across(y, 3.7, (u, x) => (Math.abs(u) > 0.8 || x === Math.round(mid(y)) ? R.ink : lit ? of(F.ember, 0.95) : u > 0 ? R.sky[4]! : R.sky[2]!));
-  across(gallery - 4, 5, (u) => (u > 0 ? R.rust[2]! : R.rust[1]!));
-  for (let k = 0; k < 4; k++) across(lens - 1 - k, 4.6 * Math.sqrt(1 - (k / 4.2) ** 2), (u) => (u > 0.1 ? R.rust[2]! : u > -0.5 ? R.rust[1]! : R.rust[0]!));
-  for (let k = 5; k < 12; k++) put(mid(lens), lens - k, k < 7 ? R.rust[1]! : R.ink);
+  for (let k = 1; k <= 3; k++) across(gallery + k + 1, 9 - k, (u) => (Math.abs(u) > 0.7 ? R.ink : of(iron, 0.3)));
+  for (let k = 0; k < 2; k++) across(gallery + k, 9.4, (u) => (k ? iron[1]! : u > 0 ? R.rust[3]! : R.rust[2]!));
+  rail(gallery - 1, 8.6, 3);
+  for (let y = gallery - 4; y < gallery; y++) metal(y, 4.2);
+  const lens = gallery - 13;
+  for (let y = lens; y < gallery - 4; y++) across(y, 5, (u, x) => (Math.abs(u) > 0.8 || x === Math.round(mid(y)) ? R.ink : lit ? of(F.ember, 0.95) : u > 0 ? R.sky[4]! : R.sky[2]!));
+  across(gallery - 4, 6.4, (u) => (u > 0 ? R.rust[2]! : R.rust[1]!));
+  for (let k = 0; k < 6; k++) across(lens - 1 - k, 6 * Math.sqrt(1 - (k / 6.2) ** 2), (u) => (u > 0.1 ? R.rust[2]! : u > -0.5 ? R.rust[1]! : R.rust[0]!));
+  for (let k = 7; k < 14; k++) put(mid(lens), lens - k, k < 9 ? R.rust[1]! : R.ink);
 }
 
 /** A house of the lighthouse village: its corner's column, its foot's row over the land's top there, the widths of its end and its long side, its walls and its roof. */
@@ -320,22 +319,22 @@ function house(put: Put, o: House, burns: boolean): void {
     const c = at(px, up);
     if (c) put(o.x + px, foot - up, [at(px + 1, up), at(px - 1, up), at(px, up + 1), up ? at(px, up - 1) : 1].includes(0) ? R.rust[0]! : c);
   }
-  for (let px = -o.end - 1; px <= o.long + 1; px++) for (let up = -1; up <= Math.round(2.4 * hash2(o.x + px, 1, 184)); up++) put(o.x + px, foot - up, of(F.bush, up < 0 ? 0.42 : 0.6));
 }
 
 /**
  * The land with what stands on it. The lighthouse village as the world model places its houses, seen from the docks: the
- * side building at the lighthouse's foot and the cinema house to the left of it behind the swell's top, both under tin
- * roofs; the red shed and the old boat shed to the right of it; the sauna nearer, on its own swell.
+ * side building at the lighthouse's foot and the cinema house to the left of it, both under tin roofs; the red shed and
+ * the old boat shed to the right of it, all behind the hill's top; the sauna nearer, on its own swell.
  */
 export function paintVillage(brush: KitBrush, w: number, burns: boolean): void {
   const put: Put = (x, y, c) => brush.put(Math.round(x), Math.round(y), c), tin = [of(F.sea, 0.1), of(F.sea, 0.3), of(F.sea, 0.42), of(F.sea, 0.52), of(F.shingle, 0.8)], foot = Math.round(bellyRow(94)) + 4;
-  house(put, { x: 30, foot: 3, end: 11, long: 21, wall: 10, rise: 9, hip: true, roof: tin, walls: F.shingle, lean: -0.1, chimney: 0 }, burns);
-  house(put, { x: 58, foot: 3, end: 6, long: 30, wall: 12, rise: 9, hip: false, roof: tin, walls: F.shingle, lean: -0.05, chimney: 8 }, burns);
-  lighthouse(put, 94, foot, 118, -7, burns);
+  // the village lies over the hill: the land is painted after it and hides its feet, of some houses all but the roof
+  house(put, { x: 16, foot: 10, end: 12, long: 27, wall: 12, rise: 11, hip: true, roof: tin, walls: F.shingle, lean: -0.1, chimney: 0 }, burns);
+  house(put, { x: 47, foot: 7, end: 9, long: 34, wall: 13, rise: 11, hip: false, roof: tin, walls: F.shingle, lean: -0.05, chimney: 6 }, burns);
+  house(put, { x: 181, foot: 9, end: 9, long: 22, wall: 9, rise: 10, hip: false, roof: F.crag, walls: F.wood.slice(0, 7), lean: 0.1, chimney: 0 }, false);
+  house(put, { x: 142, foot: 12, end: 12, long: 32, wall: 11, rise: 12, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.06, chimney: 0 }, burns);
+  lighthouse(put, 96, foot, 112, -6, burns);
   land(put, w);
-  house(put, { x: 172, foot: 5, end: 9, long: 15, wall: 7, rise: 8, hip: false, roof: F.crag, walls: F.wood.slice(0, 7), lean: 0.12, chimney: 0 }, false);
-  house(put, { x: 130, foot: 6, end: 10, long: 25, wall: 10, rise: 9, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.07, chimney: 0 }, burns);
   sauna(put, burns);
   growth(brush);
   stones(put);
