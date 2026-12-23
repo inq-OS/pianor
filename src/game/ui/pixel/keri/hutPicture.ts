@@ -278,9 +278,11 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   near(lit, out, stage, view);
+  // the rope is laid after the grain: the water under it stands still too
+  const grained = out.slice();
   paintMooring(put, ring);
   gull(out, view);
-  for (let i = 0; i < out.length; i++) if (!open[i] && out[i]) covered[i] = 1;
+  grained.forEach((c, i) => { if (c !== out[i]) covered[i] = 1; });
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
   return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit), water: glints } };
