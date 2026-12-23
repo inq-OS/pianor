@@ -7,6 +7,7 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
+import { roundAnswers } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
@@ -88,8 +89,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
   private ended: { row: number; xp: number } | null = null;
-  /** For the round log (core_24 rule 6): when the round began, and how often what is asked sounded. */
+  /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
   private startedMs = 0;
+  private total = 0;
+  private slipped = new Set<number>();
   private heardTimes = 0;
   /** What sounds first in the round's phase was heard, or stopped: what is asked while the student plays, the whole tune at the end. */
   private heard = false;
@@ -242,7 +245,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.ended = null;
     this.startedMs = performance.now();
     this.heardTimes = 0;
+    this.slipped = new Set();
     this.showRound();
+    this.total = this.missing.length;
     this.reminded = 0;
     // what is asked sounds first, so it is a tune and not keys; a key ends it
     this.hearSoon(LISTEN_AFTER_MS);
@@ -272,6 +277,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     } else {
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
+      this.slipped.add(this.placeInRound(note));
       line.misses += 1;
       this.miss = mark && { mark, note };
       // the round will not count: leaving it now does not save the row
@@ -304,9 +310,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return String(this.round.bars.from);
   }
 
+  /** The place of the missing note `note` among the round's, the same all through it; a staff made again with fewer missing numbers its notes anew. */
+  protected placeInRound(note: number): number {
+    return note;
+  }
+
   /** A round left with something answered already is kept as left; one only looked at is none. */
   private logLeft(): void {
-    if (this.phase !== 'play' || this.put + this.missed.size === 0) return;
+    if (this.phase !== 'play' || this.put + this.slipped.size === 0) return;
     this.logRound({ counted: false, left: true });
     // told once: the scene is one object for every visit
     this.phase = 'over';
@@ -314,9 +325,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
-    const of = this.put + this.missing.filter((note) => this.missed.has(note)).length;
     void contextOf(this).profiles.logRound({
-      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, of, right: of - this.missed.size, wrong: this.line.misses,
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...roundAnswers(this.total, this.missing.map((note) => this.placeInRound(note)), this.slipped), wrong: this.line.misses,
       ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }

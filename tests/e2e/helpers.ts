@@ -838,8 +838,8 @@ export async function openDetails(page: Page, chartId: string, tab: 'info' | 'st
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { tab: string }).tab)).toBe('stats');
 }
 
-/** The rounds of quests and trainers the practice log keeps (core_24.AC6), without their times and places. */
+/** The rounds of quests and trainers the profile keeps (core_24.AC6), without their times and places. */
 export const roundsKept = (page: Page) => page.evaluate(() => {
-  const rounds = (window.__game.registry.get('context').profiles.profile.practice.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; plays?: number; left?: true }[];
+  const rounds = (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; plays?: number; left?: true }[];
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });

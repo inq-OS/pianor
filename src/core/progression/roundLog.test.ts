@@ -1,7 +1,6 @@
 // Covers core_24.AC6 (the round log and its cap).
 import { describe, expect, it } from 'vitest';
-import { appendBarPlays } from './recordBars';
-import { MAX_ROUNDS_PER_KIND, roundSchema, withRound, type Round } from './roundLog';
+import { MAX_ROUNDS_PER_KIND, roundAnswers, roundSchema, withRound, type Round } from './roundLog';
 
 const round = (kind: string, n: number): Round => ({ at: `1999-03-01T10:00:00.${String(n % 1000).padStart(3, '0')}Z`, kind, step: 'one', asked: String(n), of: 4, right: 3, wrong: 1, counted: true });
 
@@ -19,8 +18,11 @@ describe('the round log (core_24.AC6)', () => {
     expect(JSON.stringify(full).length * MAX_ROUNDS_PER_KIND * 8).toBeLessThan(600_000);
   });
 
-  it('is kept when bars are added to the practice log', () => {
-    const rounds = [round('ear', 1)];
-    expect(appendBarPlays({ bars: [], rounds }, [], (iso) => iso.slice(0, 10))).toEqual({ bars: [], rounds });
+  it('counts a note once it is back or had a wrong key, by its place in the round', () => {
+    // three missing: the first back after a wrong key, the second with a wrong key and still missing, the third not reached
+    expect(roundAnswers(3, [1, 2], new Set([0, 1]))).toEqual({ of: 2, right: 0 });
+    // two hands' notes put back by one key
+    expect(roundAnswers(4, [2, 3], new Set())).toEqual({ of: 2, right: 2 });
+    expect(roundAnswers(3, [], new Set([1]))).toEqual({ of: 3, right: 2 });
   });
 });

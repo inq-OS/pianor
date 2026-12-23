@@ -823,14 +823,14 @@ export class ProfileService {
     return this.persist();
   }
 
-  /** Whether the power user's auto-player plays now (ft_1_57): `main.ts` tells; never without one. */
-  autoPlaying: () => boolean = () => false;
+  /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
+  autoPlayedWithin: (ms: number) => boolean = () => false;
 
   /** Keep a round of a quest or a trainer that ends now (core_24 rule 6), and save. False when the save failed. */
   async logRound(round: Omit<Round, 'at' | 'auto'>): Promise<boolean> {
     const at = (this.options.now?.() ?? new Date()).toISOString();
-    const kept: Round = { at, ...round, ...(this.autoPlaying() ? { auto: true } : {}) };
-    this.active = { ...this.active, practice: { ...this.active.practice, rounds: withRound(this.active.practice.rounds, kept) } };
+    const kept: Round = { at, ...round, ...(this.autoPlayedWithin(round.ms ?? 60_000) ? { auto: true } : {}) };
+    this.active = { ...this.active, rounds: withRound(this.active.rounds, kept) };
     return this.persist();
   }
 

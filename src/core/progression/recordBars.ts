@@ -173,7 +173,7 @@ export function appendBarPlays(log: PracticeLog, plays: readonly BarPlay[], dayO
   const coldBars = keepColdBars(log, all.filter((play) => !kept.has(play)), dayOf);
   const wholePlays = capSummaries([...(log.wholePlays ?? []), ...summaries]);
   const gone = dropped.size > 0 ? droppedMs(log, all, kept, dayOf) : log.droppedMs;
-  return { ...log, bars, ...(gone ? { droppedMs: gone } : {}), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
+  return { bars, ...(gone ? { droppedMs: gone } : {}), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
 }
 
 /** The newest `MAX_PLAY_SUMMARIES_PER_PIECE` summaries of each piece, in the order they were kept. */

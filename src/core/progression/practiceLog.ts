@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { MIDI_MAX } from '../chart/midi';
 import { storedDaySchema, storedPercentSchema } from '../contracts';
-import { roundSchema } from './roundLog';
 
 /**
  * The practice log (core_10, d092; profile v16 on): one entry for every bar of every play, whole piece or section, so the
@@ -146,8 +145,6 @@ export const practiceLogSchema = z.object({
   wholePlays: z.array(playSummarySchema).exactOptional(),
   /** By local day, the practice time (ms) that went from the bars with those the cap dropped (`practiceTime.ts`); absent in older saves and while none were dropped (d069.3). */
   droppedMs: z.record(storedDaySchema, z.int()).exactOptional(),
-  /** The rounds of the quests and trainers no other list keeps (core_24 rule 6); absent in older saves and before the first (d069.3). */
-  rounds: z.array(roundSchema).exactOptional(),
 });
 
 export type PracticeLog = z.infer<typeof practiceLogSchema>;

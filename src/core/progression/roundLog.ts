@@ -1,7 +1,8 @@
 /**
  * The round log (core_24 rule 6): one small record for every round of a quest or a trainer that no other list keeps, so the
  * numbers such a round goes by (how many in a row clear a step, how much must be right, what it pays) can be held against real
- * play later: what was not written down while the student played is lost. Kept in the practice log. Pure.
+ * play later: what was not written down while the student played is lost. Kept in the profile, which such a round writes anyway
+ * (the practice log is many times its size). Pure.
  *
  * A quest built on `FourBarsScene` or `TuneRoundsScene` has it with nothing to add. Another writes one record a round.
  */
@@ -55,4 +56,13 @@ export function withRound(rounds: readonly Round[] | undefined, round: Round): R
   if (over <= 0) return all;
   let out = over;
   return all.filter((r) => r.kind !== round.kind || out-- <= 0);
+}
+
+/**
+ * What a round of missing notes had answered: of `total` notes the `missing` ones are not back yet, and `slipped` had a wrong key
+ * first, all by their place in the round. A note counts once it is back or had a wrong key.
+ */
+export function roundAnswers(total: number, missing: readonly number[], slipped: ReadonlySet<number>): Pick<Round, 'of' | 'right'> {
+  const of = total - missing.filter((place) => !slipped.has(place)).length;
+  return { of, right: of - slipped.size };
 }

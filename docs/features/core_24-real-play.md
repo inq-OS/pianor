@@ -37,13 +37,14 @@ little nor too much), so nothing waits on a tool then.
    synthetic students.
 
 6. **What is not written down while the student plays is lost** (`src/core/progression/roundLog.ts`). Every round of a quest or trainer
-   that no other list keeps leaves one small record in the practice log (`rounds`): its kind and step, the piece and what it asked,
+   that no other list keeps leaves one small record in the profile (`rounds`): its kind and step, the piece and what it asked,
    how much was answered and right at once, wrong answers, whether it counted, its time, the XP it moved on, how often what is asked
    sounded again, how often its bars were played until right, the character who asked for it, and the auto-player's mark. A round left with
    something answered is kept as `left`; one only looked at is none. Fox ear, Mend, transposing, endings, major and minor have it
    from their two base scenes (`FourBarsScene`, `TuneRoundsScene`), so a quest built on either has it with nothing to add; the
    Touch quest keeps a record a run, and a missed note's loop one when it ends (`of` its laps, `right` the clean ones in a row at
-   its end). A new activity on neither writes its own (`ProfileService.logRound`). The newest 300 of a kind are kept (some 60 KB).
+   its end). A new activity on neither writes its own (`ProfileService.logRound`). The newest 300 of a kind are kept (some 60 KB);
+   they are not in the practice log, which is many times the profile's size and is written with every bar.
    A First sight passage and an exchange keep the time they took (`ms`) in their own records.
 
 `AX-3 provisional:` every range a number was meant to bring about (`meant`), the least answers, and five days or pieces.
@@ -64,7 +65,7 @@ little nor too much), so nothing waits on a tool then.
 - **core_24.AC3** The report says first what to change, with today's value; a number with too little play says how much is missing; a file that is no backup is refused with the reason, and entries of one that the game cannot read are counted.
 - **core_24.AC4** The file that holds a guess names its entry.
 - **core_24.AC5** The timing lab's CSV gives back the sessions the game wrote; another file is refused.
-- **core_24.AC6** A round of a quest or trainer played to its end or left half way is in the practice log, one only looked at is not; the log keeps the newest of each kind, a save from before it opens as ever, and a broken record costs only itself.
+- **core_24.AC6** A round of a quest or trainer played to its end or left half way is in the player's save, one only looked at is not; the save keeps the newest of each kind, a save from before it opens as ever, and a broken record costs only itself.
 
 ## TODO
 
