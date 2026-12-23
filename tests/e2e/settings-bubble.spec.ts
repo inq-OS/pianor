@@ -66,6 +66,8 @@ test('ft_1_20.AC31 practice keeps its preferences on the settings bar and what i
   await shoot(page, '4-practice-staff-open');
   await step(page, 'practice', 3, 'When the music moves on');
   await expect.poll(async () => (await profiles(page)).follow).not.toBe(before.follow);
+  // the column opens again a moment after the change: pressing its button before that would close it
+  await expect.poll(() => settingOpen(page, 'practice')).toBe(3);
   await step(page, 'practice', 3, 'Bar numbers');
   await expect.poll(async () => (await profiles(page)).bars).not.toBe(before.bars);
   // a group's button pressed again closes it

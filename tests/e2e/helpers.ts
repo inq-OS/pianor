@@ -297,9 +297,11 @@ async function inSettings(page: Page, key: string, label: string): Promise<numbe
     await expect.poll(() => settingOpen(page, key)).toBeNull();
   }
   const count = (await settingButtons(page, key)).length;
+  // a plain switch (practice's key light) has no choices: a press would only flip it
+  const opens = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { settingCells: { item: { menu?: unknown } }[] }).settingCells.map((c) => c.item.menu !== undefined), key);
   for (let i = 0; i < count; i++) {
     const cell = (await settingButtons(page, key))[i]!;
-    if (cell < 0) continue;
+    if (cell < 0 || !opens[i]) continue;
     await clickButton(page, key, cell);
     await expect.poll(() => settingOpen(page, key)).toBe(i);
     const inside = await lastButton(page, key, label);

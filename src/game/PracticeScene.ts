@@ -2765,7 +2765,7 @@ export class PracticeScene extends PixelScene {
     if (!this.keyLightOffered) return null;
     const { profiles } = contextOf(this);
     return {
-      label: t('settings.keyLights'), icon: TOOL_ICONS.keyLight, active: profiles.keyLights.enabled, tooltip: t('settings.keyLights'),
+      label: t('settings.keyLights'), icon: TOOL_ICONS[profiles.keyLights.enabled ? 'keyLightOn' : 'keyLight'], active: profiles.keyLights.enabled, tooltip: t('settings.keyLights'),
       onClick: () => {
         // the choice holds in memory at once, so the keys follow the press and never wait for the save
         void this.watchSave(`profile:${profiles.profile.id}`, profiles.updateKeyLights({ enabled: !profiles.keyLights.enabled }));
