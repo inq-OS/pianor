@@ -1,6 +1,7 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
+import type { ExercisePay } from '../core/progression/exercisePay';
 import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -220,9 +221,9 @@ export class NoteTrainerScene extends PixelScene {
     this.stopListening();
     this.evidence?.keep();
     this.keeper.session.nextItem();
-    // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
+    // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.exercisePay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -255,6 +256,10 @@ export class NoteTrainerScene extends PixelScene {
     if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(drillDue(this.book!, new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('theory.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
     if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
     return items;
+  }
+
+  private notePay(): ExercisePay {
+    return this.exercisePay(() => this.notes.waited(performance.now()));
   }
 
   private hasDrill(): boolean {
@@ -296,7 +301,7 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
       const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
       this.drillStep = drillStepIndex(queue.queue);
-      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.exercisePay()));
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.notePay()));
     });
   }
 

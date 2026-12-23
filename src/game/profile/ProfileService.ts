@@ -14,7 +14,7 @@ import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
 import { keyLightHelps } from '../../core/progression/xp';
-import { exercisePot, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/trainerReward';
+import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
 import type { PlayMeasure } from '../../core/progression/playXp';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
@@ -129,6 +129,8 @@ export class ProfileService {
   /** The players whose save could not be read when the game started (copied aside; shown on the main menu, never played). */
   private readonly damagedSummaries: readonly { id: string; name: string }[];
   private derived: ProgressSummary;
+  /** The active player's exercises of the day (`exercisePay`): not saved, the practice record keeps what lasts. */
+  private sitting = { id: '', day: new ExerciseSitting('') };
   /** The player this window has held since it read the save in memory; null while another window may have written a newer one. */
   private held: string | null = null;
   /** The late claim under way (`claimToWrite`), shared by the writes that wait for it. */
@@ -352,14 +354,22 @@ export class ProfileService {
   }
 
   /**
-   * How an exercise pays a right answer (ft_0_10.AC11: a note name, an ear question, a chord, a scale): what it adds to what
-   * its item has paid before, through the trainer XP's buffer and saved at once, so a lost round cannot take it away; it
-   * returns the whole XP the buffer moved on now. `saving` (when given) follows that save.
+   * How an exercise pays an answer, right or wrong (ft_0_10.AC11: a note name, an ear question, a chord, a scale): by what the
+   * student has shown of its item, today here and before in the practice record, less what it has paid already; through the
+   * trainer XP's buffer and saved at once, so a lost round cannot take it away. It returns the whole XP the buffer moved on now.
+   * `answerMs` tells how long the answer being paid took, null where no time is measured; `saving` (when given) follows the save.
    */
-  exercisePay(saving?: (saved: Promise<boolean>) => void): ExercisePay {
+  exercisePay(answerMs: () => number | null = () => null, saving?: (saved: Promise<boolean>) => void): ExercisePay {
+    const { id } = this.active;
+    let record: PracticeRecord | null = null;
+    void this.practiceRecordOf().then((read) => {
+      record = read;
+    });
     return (key, answer) => {
-      const now = this.options.now?.() ?? new Date();
-      const outcome = payExercise(this.active, key, answer, dayString(now), this.options.config);
+      const today = dayString(this.options.now?.() ?? new Date());
+      if (this.sitting.id !== id || this.sitting.day.day !== today) this.sitting = { id, day: new ExerciseSitting(today) };
+      const worth = this.sitting.day.answer(key, answer, answerMs(), record);
+      const outcome = payExercise(this.active, key, answer, worth, today, this.options.config);
       this.active = outcome.profile;
       this.derived = outcome.after;
       const saved = this.persist();

@@ -252,9 +252,10 @@ export class ChordTrainerScene extends PixelScene {
     this.evidence?.keep();
     void this.keepChords();
     this.keeper.session.nextItem();
-    // a right chord is paid by its notes and how new the chord is (a pair's quick change also), and saved at once (ft_0_10 reward signals)
+    // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
-    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, this.exercisePay()) : new ChordRound(content, index, seed, this.exercisePay());
+    const pay = this.exercisePay(() => this.chords.waited(performance.now()));
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay);
     this.chords.show(itemOfChord(content, this.round.target()), performance.now());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
     const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });

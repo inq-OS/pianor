@@ -132,15 +132,15 @@ describe('TouchRound (ft_1_60.AC4)', () => {
 
   it('pays once, by the share of notes played with the asked touch; nothing right pays nothing', () => {
     const paid: string[] = [];
-    const round = new TouchRound({ touch: 'portato', hand: 'LH' }, (key, { xp }) => {
-      paid.push(key);
-      return Math.round(xp);
+    const round = new TouchRound({ touch: 'portato', hand: 'LH' }, (key, { how, counts }) => {
+      paid.push(`${key} ${how} ${counts}`);
+      return 4;
     });
     playLine(round, 0.7);
     expect(round.settle()).toBeGreaterThan(0);
     expect(round.settle()).toBe(0);
-    expect(paid).toEqual(['touch:portato:LH']);
-    expect(Object.keys(round.worth)).toEqual(['touch:portato:LH']);
+    expect(paid).toEqual(['touch:portato_LH right 3']);
+    expect(Object.keys(round.worth)).toEqual(['touch:portato_LH']);
     const none = new TouchRound({ touch: 'portato', hand: 'RH' });
     playLine(none, 1.0);
     expect(none.settle()).toBe(0);

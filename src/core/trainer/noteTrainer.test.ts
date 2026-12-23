@@ -105,54 +105,36 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     expect(second.round.found).toBe(1);
   });
 
-  it('ft_0_17.AC13: a right name is paid by the pay of the round, by its place in a run of names read right', () => {
-    const asked: number[] = [];
-    let round = createRound(RANGE, 'pay-1', (_key, { xp }) => { asked.push(xp); return xp + 100; });
+  it('ft_0_17.AC13: every answered note goes to the pay of the round as right or missed, and its XP into the round', () => {
+    const told: string[] = [];
+    const round = createRound(RANGE, 'pay-1', (key, { how, full, share }) => { told.push(`${key} ${how} ${share} of ${full}`); return how === 'right' ? 3 : 0; });
     const right = pressKey(round, round.target);
-    expect(asked).toEqual([1]);
-    expect(right.earned).toBe(101);
-    expect(right.round.xp).toBe(101);
-    round = right.round;
-    expect(round.streak).toBe(1);
+    expect([right.earned, right.round.xp]).toEqual([3, 3]);
+    const wrong = pressKey(right.round, wrongOf(right.round.target));
+    // the name stands on the note now: finding it pays nothing
+    const given = pressKey(wrong.round, right.round.target);
+    expect([wrong.earned, given.earned, given.round.xp]).toEqual([0, 0, 3]);
+    expect(told).toEqual([`note:${round.target} right 1 of 10`, `note:${right.round.target} missed 0 of 10`]);
+  });
+
+  it('ft_0_17.AC13: the note that ends the round is told as missed too', () => {
+    const told: string[] = [];
+    let round = createRound(RANGE, 'pay-2', (key, { how }) => { told.push(`${key} ${how}`); return 0; });
+    for (let i = 0; i < 3; i++) round = pressKey(round, wrongOf(round.target)).round;
+    expect(round.over).toBe(true);
+    expect(told).toEqual([`note:${round.target} missed`]);
   });
 
   it('ft_0_10.AC15 the notes of a step hold ten XP each', () => {
     expect(noteWorth({ low: 60, high: 67, whiteKeys: true })).toEqual({ 'note:60': 10, 'note:62': 10, 'note:64': 10, 'note:65': 10, 'note:67': 10 });
   });
 
-  it('ft_0_17.AC13: the run pays 1 XP, then 2, and so on up to 10, and stays at 10', () => {
-    let round = createRound(RANGE, 'streak-1');
-    const earned: number[] = [];
-    for (let i = 0; i < 13; i++) {
-      const press = pressKey(round, round.target);
-      earned.push(press.earned);
-      round = press.round;
-    }
-    expect(earned).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10]);
-    expect(round.xp).toBe(45 + 40);
-  });
-
-  it('ft_0_17.AC13: a wrong press ends the run: the name given away pays 0 and the next one pays 1 again', () => {
-    let round = createRound(RANGE, 'streak-2');
-    for (let i = 0; i < 4; i++) round = pressKey(round, round.target).round; // 1 + 2 + 3 + 4
-    const wrong = pressKey(round, wrongOf(round.target));
-    expect(wrong.round.streak).toBe(0);
-    const given = pressKey(wrong.round, round.target);
-    expect(given.earned).toBe(0);
-    const next = pressKey(given.round, given.round.target);
-    expect(next.earned).toBe(1);
-    expect(pressKey(next.round, next.round.target).earned).toBe(2);
-    expect(round.xp).toBe(10);
-    expect(next.round.xp).toBe(10 + 1);
-  });
-
-  it('ft_0_17.AC13: keys pressed together that take a wrong key back keep the run (AC8)', () => {
-    let round = createRound(RANGE, 'streak-3');
-    for (let i = 0; i < 3; i++) round = pressKey(round, round.target, 1000 * (i + 1)).round;
+  it('ft_0_17.AC13: keys pressed together that take a wrong key back make the note right (AC8)', () => {
+    const told: string[] = [];
+    const round = createRound(RANGE, 'pay-3', (_key, { how }) => { told.push(how); return 1; });
     const first = pressKey(round, wrongOf(round.target), 5000);
-    const second = pressKey(first.round, round.target, 5000 + NOTE_TRAINER_CHORD_WINDOW_MS);
-    expect(second.earned).toBe(4);
-    expect(second.round.streak).toBe(4);
+    expect(pressKey(first.round, round.target, 5000 + NOTE_TRAINER_CHORD_WINDOW_MS).earned).toBe(1);
+    expect(told).toEqual(['right']);
   });
 
   it('a right name read without help is a first try even when its pay is 0 XP', () => {

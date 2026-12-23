@@ -22,7 +22,8 @@ import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
 import { answersToday, exchangeXp } from '../exchange/answer';
-import { exerciseXp, familiarity, recordExercise, recordTrainerItem, trainerItemSeenSchema, type ExerciseAnswer } from './trainerReward';
+import { exerciseXp, recordExercise, type ExerciseAnswer } from './exercisePay';
+import { familiarity, recordTrainerItem, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
 import { higherOf, placingSchema } from '../placing/found';
 import type { PracticeRecord } from '../trainer/noteBook';
@@ -432,13 +433,14 @@ export function throughBuffer(carry: number, xp: number): { paid: number; carry:
 }
 
 /**
- * Pay a right answer of an exercise (ft_0_10.AC11: a note name, an ear question, a chord, a scale): what it adds to what its
- * item has paid before (`exerciseXp`), through the trainer XP's buffer, and the item recorded. Never lowers XP.
+ * Pay an answer of an exercise (ft_0_10.AC11: a note name, an ear question, a chord, a scale), `worth` a share of what its item
+ * holds (`ExerciseSitting`): what that adds to what the item has paid before (`exerciseXp`), through the trainer XP's buffer,
+ * and the item recorded. Never lowers XP.
  */
-export function payExercise(profile: ProfileData, key: string, answer: ExerciseAnswer, today: DayString, config: ProgressionConfig): ReturnType<typeof addTrainerXp> {
+export function payExercise(profile: ProfileData, key: string, answer: ExerciseAnswer, worth: number, today: DayString, config: ProgressionConfig): ReturnType<typeof addTrainerXp> {
   const items = profile.trainerItems ?? {};
-  const { xp, paid } = exerciseXp(items[key], answer, today);
-  return addTrainerXp({ ...profile, trainerItems: recordExercise(items, key, paid, today) }, xp, config);
+  const { xp, paid } = exerciseXp(items[key], answer, worth, today);
+  return addTrainerXp({ ...profile, trainerItems: recordExercise(items, key, answer, paid, today) }, xp, config);
 }
 
 /** The student's levels on the concept ladders: those earned by playing, and above them those the placing round found (ft_1_74 rule 5). */

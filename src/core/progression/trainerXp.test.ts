@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import progressionJson from '../../../content/curriculum/progression.json';
 import { parseProgressionConfig } from './config';
 import { lineXp } from './playXp';
-import { streakAnswer } from './trainerReward';
+import type { ExerciseAnswer } from './exercisePay';
 import { addTrainerSession, addTrainerXp, addTugRecord, payExercise, throughBuffer, deriveProgress, emptyProfile, payLine, profileSchema, TRAINER_SESSIONS_KEPT } from './profile';
 
 const config = parseProgressionConfig(progressionJson);
@@ -123,9 +123,10 @@ describe('finished trainer sessions are kept on the profile (no save version bum
 
 describe('an exercise is paid for doing better than before, through the buffer (ft_0_10.AC11)', () => {
   const DAY = '1998-10-27';
+  const RIGHT: ExerciseAnswer = { how: 'right', full: 10 };
   const play = (answers: number, keys: number, from = profile()) => {
     let p = from;
-    for (let i = 0; i < answers; i++) p = payExercise(p, `note:${48 + (i % keys)}`, streakAnswer(i + 1), DAY, config).profile;
+    for (let i = 0; i < answers; i++) p = payExercise(p, `note:${48 + (i % keys)}`, RIGHT, Math.min(1, (i + 1) / 10), DAY, config).profile;
     return p;
   };
   const xpOf = (p: ReturnType<typeof profile>) => deriveProgress(p, config).totalXp;
@@ -133,7 +134,7 @@ describe('an exercise is paid for doing better than before, through the buffer (
   it('ft_0_10.AC11 five keys answered all day pay fifty XP in all, however long, and nothing the days after', () => {
     const p = play(500, 5);
     expect(xpOf(p)).toBe(50); // unguarded: 5000
-    expect(payExercise(p, 'note:48', streakAnswer(10), '1998-10-28', config).paid).toBe(0);
+    expect(payExercise(p, 'note:48', RIGHT, 1, '1998-10-28', config).paid).toBe(0);
   });
 
   it('ft_0_10.AC11 more keys hold more, so the next step pays again', () => {
@@ -143,9 +144,9 @@ describe('an exercise is paid for doing better than before, through the buffer (
 
   it('ft_0_10.AC11 the item is saved with what it has paid, fractions wait in the buffer, and the save stays valid', () => {
     let p = profile();
-    for (let i = 0; i < 4; i++) p = payExercise(p, 'ear:60', { ...streakAnswer(1), xp: 0.25 }, DAY, config).profile;
+    for (let i = 0; i < 4; i++) p = payExercise(p, 'ear:60', { ...RIGHT, how: 'missed' }, 0.025, DAY, config).profile;
     expect(xpOf(p)).toBe(1);
-    expect(p.trainerItems?.['ear:60']).toEqual({ n: 4, day: DAY, today: 4, paid: 1 });
+    expect(p.trainerItems?.['ear:60']).toEqual({ n: 1, day: DAY, today: 1, paid: 1 });
     expect(profileSchema.parse(p)).toEqual(p);
   });
 });

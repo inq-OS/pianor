@@ -9,7 +9,7 @@
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
-import { flatExercisePay, streakAnswer, STREAK_REWARD, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward';
+import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay';
 import { Random } from '../random';
 import { nextInDrill, type DrillQueue } from './noteDrill';
 
@@ -57,9 +57,7 @@ export interface TrainerRound {
   readonly named: boolean;
   /** The last press's first key, for joining keys pressed together (AC8); null when presses carry no time. */
   readonly press: OpenPress | null;
-  /** The names read right without help in a row, up to now: the next one pays `streakXp(streak + 1)`. A wrong press ends the run. */
-  readonly streak: number;
-  /** Pays a right name by its place in the run (ft_0_17.AC13). */
+  /** Pays an answered name by what the student has shown of that note (ft_0_17.AC13). */
   readonly pay: ExercisePay;
   /**
    * A drill (ft_1_51 rule 5): the targets come from its queue, not the seed; a wrong press costs no life, and the round is over
@@ -92,8 +90,8 @@ function keysOf(range: TrainerRange): number[] {
   return keys;
 }
 
-/** What the notes of a range hold (ft_0_10.AC11): each the XP of the top of a run. */
-export const noteWorth = (range: TrainerRange): ExerciseWorth => Object.fromEntries(keysOf(range).map((k) => [`note:${k}`, STREAK_REWARD.max]));
+/** What the notes of a range hold (ft_0_10.AC11): each the same. */
+export const noteWorth = (range: TrainerRange): ExerciseWorth => Object.fromEntries(keysOf(range).map((k) => [`note:${k}`, EXERCISE_PAY.full]));
 
 function checkRange(range: TrainerRange): void {
   const { low, high } = range;
@@ -133,7 +131,6 @@ export function createRound(range: TrainerRange, seed: string, pay: ExercisePay 
     over: false,
     named: false,
     press: null,
-    streak: 0,
     pay,
   };
 }
@@ -149,12 +146,14 @@ export function createDrillRound(range: TrainerRange, drill: DrillQueue, pay: Ex
   return { ...createRound(range, 'drill', pay), target, drill };
 }
 
+/** The shown note as it is answered now: one whose name was given away is worth nothing. */
+const answerTo = ({ named }: TrainerRound) => ({ how: named ? 'missed' : 'right', full: EXERCISE_PAY.full, share: named ? 0 : 1, quickMs: QUICK_MS.note }) as const;
+
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
-  const streak = round.named ? 0 : round.streak + 1;
-  const earned = round.named ? 0 : round.pay(`note:${round.target}`, streakAnswer(streak));
-  const next = { ...round, step, found: step, xp: round.xp + earned, named: false, streak, press };
+  const earned = round.pay(`note:${round.target}`, answerTo(round));
+  const next = { ...round, step, found: step, xp: round.xp + earned, named: false, press };
   if (round.drill) {
     // a drill's next note is its queue's head: a note named right at once leaves, a missed one comes back later (ft_1_51.AC4)
     const drill = nextInDrill(round.drill, !round.named);
@@ -182,5 +181,8 @@ export function pressKey(round: TrainerRound, midi: number, atMs?: number): Pres
   // a drill has no lives: a wrong press shows the name and the note comes back later (ft_1_51 rule 5)
   const lives = round.drill ? round.lives : round.lives - 1;
   const press = atMs === undefined ? null : { atMs, before: { ...round, press: null } };
-  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: { ...round, lives, over: lives === 0, named: true, streak: 0, press } };
+  const next = { ...round, lives, over: lives === 0, named: true, press };
+  // the note that ends the round is never found: its miss is told now
+  if (next.over) round.pay(`note:${round.target}`, answerTo(next));
+  return { verdict: 'wrong', reason, direction, earned: 0, firstTry: false, round: next };
 }

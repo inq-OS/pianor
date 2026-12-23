@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
-import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
+import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, itemOfChord, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
 const on = (midi: number): NoteEvent => ({ kind: 'on', midi, velocity: 90, timeMs: 0, source: 'test' });
@@ -103,22 +103,25 @@ describe('ChordRound (ft_1_29.AC2)', () => {
     }
   });
 
-  it('ft_1_29.AC10 a right chord is paid by the pay of the round, by its name, up to its XP for each chord of the run (ft_0_10.AC11)', () => {
-    const asked: string[] = [];
-    const round = new ChordRound({ ...content, steps: [{ id: 'one', nameKey: 'chords.step.c1', chords: ['C'] }] }, 0, 's', (key, { xp, upTo, full }) => { asked.push(`${key}x${xp} ${upTo} ${full}`); return 7; });
+  it('ft_1_29.AC10 a chord is paid by the pay of the round, by its key in the practice record; each wrong key before it halves its part, and the one that ends the round is told as missed (ft_0_10.AC11)', () => {
+    const told: string[] = [];
+    const round = new ChordRound({ ...content, steps: [{ id: 'one', nameKey: 'chords.step.c1', chords: ['C'] }] }, 0, 's', (key, { how, share, full }) => { told.push(`${key} ${how} ${share} of ${full}`); return 7; });
     const chord = () => { for (const k of [60, 64, 67]) round.press(off(k)); press(round, [60, 64, 67]); };
     chord();
+    round.press(on(61));
+    round.press(on(63));
     chord();
-    expect(round.press(on(61)).verdict).toBe('wrong');
     chord();
-    expect(asked).toEqual(['chord:Cx1 1 10', 'chord:Cx1 2 10', 'chord:Cx1 1 10']);
     expect(round.state().xp).toBe(21);
+    round.press(on(61));
+    expect(round.state().over).toBe(true);
+    expect(told).toEqual(['chord:C-major right 1 of 10', 'chord:C-major missed 0.25 of 10', 'chord:C-major right 1 of 10', 'chord:C-major missed 0 of 10']);
   });
 
   it('ft_0_10.AC15 a step holds ten times what each chord pays, and in a step of pairs each change once', () => {
     const steps = [{ id: 'a', nameKey: 'chords.step.c1' as const, chords: ['C', 'D', 'G7'] }, { id: 'b', nameKey: 'chords.step.p1' as const, chords: ['C', 'F'], progression: { limitMs: 2000, bonus: 2 } }];
-    expect(chordWorth({ ...content, steps }, 0)).toEqual({ 'chord:C': 10, 'chord:D': 20, 'chord:G7': 30 });
-    expect(chordWorth({ ...content, steps }, 1)).toEqual({ 'chord:C': 10, 'chord:F': 10, 'pair:C>F': 2, 'pair:F>C': 2 });
+    expect(chordWorth({ ...content, steps }, 0)).toEqual({ 'chord:C-major': 10, 'chord:D-major': 20, 'chord:G-dominant7': 30 });
+    expect(chordWorth({ ...content, steps }, 1)).toEqual({ 'chord:C-major': 10, 'chord:F-major': 10, 'pair:C>F': 2, 'pair:F>C': 2 });
   });
 
   it('a note let go before the chord is complete must be pressed again', () => {
@@ -317,8 +320,8 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     const { first, second } = round.pair()!;
     play(round, first, 1000);
     const done = play(round, second, 2900);
-    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 1900, inTime: true, bonus: 2 } });
-    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad + 2, transition: { ms: 1900, inTime: true, bonus: 2 } });
+    expect(done).toMatchObject({ verdict: 'correct', transition: { ms: 1900, inTime: true, bonus: 1 } });
+    expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad + 1, transition: { ms: 1900, inTime: true, bonus: 1 } });
   });
 
   it('ft_1_29.AC11 a change that is too slow still counts and still pays its chords, but no bonus, and costs no life', () => {
@@ -330,13 +333,13 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     expect(round.state()).toMatchObject({ solved: 2, xp: 2 * CHORD_REWARD.triad, lives: CHORD_LIVES });
   });
 
-  it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, so a pair pays its quickest change once', () => {
+  it('ft_1_29.AC11 the bonus is paid by the pair\'s own item key, one with a wrong key counting for less', () => {
     const asked: string[] = [];
-    const round = pairRound(5000, 3, (key, { xp }) => { asked.push(`${key}x${xp}`); return xp; });
+    const round = pairRound(5000, 3, (key, { how, full, counts = 1 }) => { asked.push(`${key} ${how} ${full}x${counts}`); return 0; });
     const { first, second } = round.pair()!;
     play(round, first, 0);
     play(round, second, 100);
-    expect(asked).toEqual([`chord:${first.name}x1`, `chord:${second.name}x1`, `pair:${first.name}>${second.name}x3`]);
+    expect(asked).toEqual([`${itemOfChord(content, first)} right 10x1`, `${itemOfChord(content, second)} right 10x1`, `pair:${first.name}>${second.name} right 3x3`]);
   });
 
   it('ft_1_29.AC11 after a pair a new pair starts whose first chord is not the last one played; a wrong key costs a life but not the clock', () => {

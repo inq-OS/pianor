@@ -1,6 +1,7 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD, type ExerciseAnswer } from '../progression/trainerReward.ts';
+import type { ExerciseAnswer } from '../progression/exercisePay.ts';
+import { SHAPE_REWARD } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
@@ -155,13 +156,27 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.settle()).toBe(0);
     expect(asked).toHaveLength(1);
     expect(asked[0]![0]).toBe('shape:C');
-    const { xp, upTo, full } = asked[0]![1];
-    expect(xp).toBeGreaterThan(0);
-    expect(upTo).toBe(xp);
-    expect(xp).toBeLessThan(full);
+    const { how, share, full } = asked[0]![1];
+    expect(how).toBe('left');
+    expect(share).toBeCloseTo(2 / 15);
     expect(round.worth).toEqual({ 'shape:C': full });
     expect(full).toBeCloseTo(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR)));
     expect(round.state().xp).toBe(7);
+  });
+
+  it('ft_1_29.AC9: a clean round counts for three right answers, a wrong key for one fewer, and a lost one for one', () => {
+    const play = (wrong: number) => {
+      const told: ExerciseAnswer[] = [];
+      const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (_key, answer) => { told.push(answer); return 0; });
+      const [first, ...rest] = stepKeys(C_MAJOR).flat();
+      playScale(round, [first!]);
+      for (let i = 0; i < wrong; i++) { round.press(on(63)); round.press(off(63)); }
+      playScale(round, rest);
+      round.settle();
+      return told[0]!;
+    };
+    expect([0, 1, 2].map(play)).toMatchObject([{ how: 'right', counts: 3, share: 1 }, { how: 'missed', counts: 2 }, { how: 'missed', counts: 1 }]);
+    expect(play(3)).toMatchObject({ how: 'missed', counts: 1 });
   });
 
   it('a round with no right note pays nothing and asks no pay', () => {

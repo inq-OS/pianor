@@ -7,6 +7,7 @@ import type { StaffLayout } from '../core/layout/staffTypes';
 import { noteLabel } from '../core/text/noteName';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { ItemTally } from '../core/trainer/practiceRecord';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
 import { TRAINER_TOUCHES, TouchRound, type TouchChoice } from '../core/trainer/touchTrainer';
 import { rankBadge } from './ui/pixel/rankArt';
@@ -49,6 +50,7 @@ export class TouchTrainerScene extends PixelScene {
   /** The wrong key on the staff beside the awaited note (d312), until the next right key. */
   private playedWrong: { midi: number; reason: WrongReason } | null = null;
   private level: number | null = null;
+  private readonly asked = new ItemTally();
   private overAtMs: number | null = null;
   private roundCount = 0;
   private leaving = false;
@@ -146,6 +148,7 @@ export class TouchTrainerScene extends PixelScene {
     this.level = null;
     this.roundCount += 1;
     this.round = new TouchRound(this.choice, this.exercisePay());
+    this.asked.show(this.round.item, performance.now());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.overAtMs !== null) {
@@ -154,11 +157,14 @@ export class TouchTrainerScene extends PixelScene {
       }
       const result = this.round.press(event);
       if (result.verdict === 'ignored' || result.verdict === 'over') return;
-      if (result.verdict === 'wrong') this.playedWrong = { midi: result.midi, reason: result.reason };
-      else if (result.verdict === 'correct') this.playedWrong = null;
+      if (result.verdict === 'wrong') {
+        this.playedWrong = { midi: result.midi, reason: result.reason };
+        this.asked.miss();
+      } else if (result.verdict === 'correct') this.playedWrong = null;
       // the round is over once the last key is up: every hold is known
       if (this.round.finished) {
         this.overAtMs = performance.now();
+        this.asked.right(performance.now());
         this.level = this.settle() ?? this.level;
       }
       this.redraw();
@@ -172,6 +178,8 @@ export class TouchTrainerScene extends PixelScene {
     const { profiles } = contextOf(this);
     const before = profiles.progress.level.level;
     this.round.settle();
+    // the line played or left goes into the practice record, whose days the pay reads (ft_0_10.AC11)
+    void contextOf(this).profiles.keepAnswers(this.asked.take(), false);
     return levelReached(before, profiles.progress.level.level);
   }
 

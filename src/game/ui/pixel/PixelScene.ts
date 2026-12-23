@@ -17,7 +17,7 @@ import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
 import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
-import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/trainerReward';
+import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
@@ -1684,10 +1684,10 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.linePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How an exercise pays a right answer (`ProfileService.exercisePay`), each save followed by the lost-save sign. */
-  protected exercisePay(): ExercisePay {
+  /** How an exercise pays an answer (`ProfileService.exercisePay`), each save followed by the lost-save sign; `answerMs` tells how long it took. */
+  protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
-    return profiles.exercisePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
   /** The step's pot as drawn, for tests; null while a screen shows none. */

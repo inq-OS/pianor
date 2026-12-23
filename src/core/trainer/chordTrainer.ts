@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
-import { flatExercisePay, STREAK_REWARD, streakXp, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward';
+import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExerciseAnswer, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay';
 import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
@@ -240,10 +240,13 @@ export interface StaffNote {
 /** The staff note's octave starts at middle C. */
 const STAFF_NOTE_LOW = 60;
 
+/** The XP a chord holds: its own by `chordXp`, as many times as a note holds. */
+const chordFull = (chord: Chord): number => chordXp(chord) * EXERCISE_PAY.full;
+
 /** What the chords of a step hold, and on a step of two in a row each change between them (ft_0_10.AC11). */
 export function chordWorth(content: ChordContent, stepIndex: number): ExerciseWorth {
   const { chords, progression } = content.steps[stepIndex]!;
-  const worth: Record<string, number> = Object.fromEntries(chords.map((name) => [`chord:${name}`, chordXp(parseChord(content, name)) * STREAK_REWARD.max]));
+  const worth: Record<string, number> = Object.fromEntries(chords.map((name) => parseChord(content, name)).map((chord) => [itemOfChord(content, chord), chordFull(chord)]));
   if (progression) for (const a of chords) for (const b of chords) if (a !== b) worth[`pair:${a}>${b}`] = progression.bonus;
   return worth;
 }
@@ -259,8 +262,6 @@ export class ChordRound {
   private lives = CHORD_LIVES;
   private xp = 0;
   private solved = 0;
-  /** The chords played right in a row: a wrong key starts the run again. */
-  private run = 0;
   private readonly progression: ChordProgression | undefined;
   /** In a progression step: the pair's second chord while the first is asked, and the first with the time it was completed while the second is. */
   private second: Chord | null = null;
@@ -269,13 +270,13 @@ export class ChordRound {
 
   /** A drill being played (ft_1_51 rule 5): the chords still to play; null in a step's round. */
   private drill: DrillQueue<string> | null = null;
-  /** In a drill: a key outside the current chord was pressed, so it comes back later. */
-  private missedNow = false;
+  /** Keys outside the current chord pressed for it: each halves what it pays, and in a drill it comes back later. */
+  private misses = 0;
   private readonly content: ChordContent;
 
   /**
-   * `pay` pays a right chord (`chord:<name>`, its XP by `chordXp` until it has paid that for each chord of the run) and a pair's change in time
-   * (`pair:<a>><b>`), each less what it has paid before (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
+   * `pay` pays a right chord (by its key in the practice record) and a pair's change in time (`pair:<a>><b>`), each by what the
+   * student has shown of it (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
    * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
    * when the queue is empty.
    */
@@ -345,10 +346,11 @@ export class ChordRound {
     if (this.state().over) return { verdict: 'over' };
     const chord = this.current;
     if (!chord.pitchClasses.includes(event.midi % 12)) {
+      this.misses += 1;
       // a drill takes no life: the chord comes back later instead (ft_1_51 rule 5)
-      if (this.drill) this.missedNow = true;
-      else this.lives -= 1;
-      this.run = 0;
+      if (!this.drill) this.lives -= 1;
+      // the chord that ends the round is never found: its miss is told now
+      if (this.lives === 0) this.pay(itemOfChord(this.content, chord), { ...this.answerTo(chord), share: 0 });
       return { verdict: 'wrong', midi: event.midi };
     }
     this.fresh.add(event.midi);
@@ -356,14 +358,13 @@ export class ChordRound {
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
     // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
     if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
-    this.run += 1;
-    const xp = chordXp(chord);
-    this.xp += this.pay(`chord:${chord.name}`, { xp, upTo: xp * streakXp(this.run), full: xp * STREAK_REWARD.max });
+    const { misses } = this;
+    this.xp += this.pay(itemOfChord(this.content, chord), this.answerTo(chord));
+    this.misses = 0;
     this.solved += 1;
     let transition: ChordTransition | undefined;
     if (this.drill) {
-      this.drill = nextInDrill(this.drill, !this.missedNow);
-      this.missedNow = false;
+      this.drill = nextInDrill(this.drill, misses === 0);
       const head = this.drill.queue[0];
       if (head !== undefined) this.current = chordOfItem(this.content, head)!;
     } else if (this.progression && this.second) {
@@ -372,7 +373,7 @@ export class ChordRound {
       this.current = this.second;
       this.second = null;
     } else {
-      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression);
+      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression, misses);
       this.opened = null;
       this.current = this.pick(chord);
       if (this.progression) this.second = this.partnerOf(this.current);
@@ -383,11 +384,15 @@ export class ChordRound {
     return transition ? { verdict: 'correct', chord, transition } : { verdict: 'correct', chord };
   }
 
+  private answerTo(chord: Chord): ExerciseAnswer {
+    return { how: this.misses > 0 ? 'missed' : 'right', full: chordFull(chord), share: 0.5 ** this.misses, quickMs: QUICK_MS.chord };
+  }
+
   /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time. */
-  private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression): ChordTransition {
+  private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression, misses: number): ChordTransition {
     const ms = Math.max(0, atMs - opened.atMs);
     const inTime = ms <= progression.limitMs;
-    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { xp: progression.bonus, upTo: progression.bonus, full: progression.bonus }) : 0;
+    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { how: misses > 0 ? 'missed' : 'right', full: progression.bonus, counts: misses > 0 ? 1 : 3 }) : 0;
     this.xp += bonus;
     this.transition = { ms, inTime, bonus };
     return this.transition;
