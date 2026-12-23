@@ -83,7 +83,7 @@ export function spellOver(track: BackingTrack, chord: DegreeChord, midi: number)
   const signature = keyAlters(track.fifths);
   const own = chordSpellings(track, chord);
   const others = playedBars(track).flatMap((b) => b.chords.flatMap((c) => chordSpellings(track, c.chord)));
-  const scale = STEPS.map((step) => ({ step, alter: signature[step] as number }));
+  const scale = STEPS.map((step) => ({ step, alter: signature[step] }));
   const found = [...own, ...scale, ...others].find((s) => Math.abs(s.alter) < 2 && pitchClass(STEP_SEMITONES[s.step] + s.alter) === pitchClass(midi))
     ?? outsider(track, midi);
   if (!found) return spellKey(track, midi);
