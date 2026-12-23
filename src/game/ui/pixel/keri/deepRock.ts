@@ -53,7 +53,7 @@ function slabTone(s: Slab, { go, v, off, left, wide, len, cracks, far, u }: Plac
   const at = v + sway + 0.17 * stroke + 0.05 * fine, turn = clamp01((at - s.plane) / 0.12), next = clamp01((at - s.plane - 0.24) / 0.1);
   let t = s.top + (s.shade + 0.17 - s.top) * turn + (-0.17) * next + 0.2 * stroke * (1 - 0.4 * turn) + 0.12 * fine;
   // cross facets: broad pieces along it, each a little lighter or darker
-  const piece = go / 46 + 0.6 * v + hash2(seed, 1, 806), id = Math.floor(piece), f = piece - id, own = hash2(id, seed, 807) - 0.5;
+  const piece = go / 46 + 0.6 * v + 0.42 * (noise2(off / 8, go / 60 + seed, 817) - 0.5) + hash2(seed, 1, 806), id = Math.floor(piece), f = piece - id, own = hash2(id, seed, 807) - 0.5;
   t += 0.16 * own * (1 - 0.5 * turn);
   if (f < 0.045 && at < s.plane + 0.1 && hash2(id, seed, 808) > 0.45 && off > 3) t -= 0.34;
   for (let k = 1; k <= cracks; k++) {

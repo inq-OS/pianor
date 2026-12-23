@@ -6,63 +6,22 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fringe, kelp, star, tube } from './deepGrowth.ts';
 import { brushed, F, INKS, of } from './deepInks.ts';
 import { DEEP_H, DEEP_W, paintSlab, type Point, type Put, type Slab } from './deepRock.ts';
-import { anchor, chest, crab, fill, fish, helmeted, line } from './deepThings.ts';
+import { anchor, crab, fill, fish, helmeted, line } from './deepThings.ts';
+import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
  * Under water at the statue's rock (`shelf/docs/keri/scene-port.md`): one looks down between dark rocks at a pool of light on
- * the bed, where the platform's stair goes on down to a dark mouth in the foot of the boulder.
+ * the bed, where the platform's stair goes on down to a dark mouth in the foot of the boulder. What is worth finding lies in
+ * the cavern behind it, never out here. It is for later play; until then the water shows `deepAbove.ts`.
  */
 
 export const deepPalette = (phase: SkyPhase): readonly number[] => INKS.at(phase);
 export const deepRuns = (): typeof F => F;
 
-/** The pool of light on the sand: its middle and how far it reaches, in fine pixels. */
-const POOL = { x: 308, y: 226, wide: 214, high: 134 } as const;
-/** How much light lies on the bed at a place: 1 in the pool's middle, 0 in the dark. */
-function pool(x: number, y: number): number {
-  const a = Math.atan2(y - POOL.y, x - POOL.x), rag = 0.13 * (noise2(a * 2.2 + 9, 1, 931) - 0.5) + 0.05 * (noise2(a * 9, 2, 931) - 0.5);
-  return clamp01(1 - Math.hypot((x - POOL.x) / POOL.wide, (y - POOL.y) / POOL.high) + rag);
-}
-/** Soft hollows in the sand: where, how wide and how high. */
-const HOLLOWS = [[214, 252, 24, 6], [278, 296, 30, 7], [420, 262, 22, 6], [352, 268, 15, 4], [250, 176, 17, 4], [404, 184, 15, 4], [246, 222, 13, 3]] as const;
-/** The water and the bed: black above, then the pool, breaking up at its rim into ragged level strokes; the sand is never one tone. */
-function water(out: Uint8Array): void {
-  for (let y = 0; y < DEEP_H; y++) for (let x = 0; x < DEEP_W; x++) {
-    const p = pool(x, y) + 0.12 * (noise2(x / 21, y / 2.4, 934) - 0.5), back = 0.035 * smoothstep(20, 200, y) + 0.05 * noise2(x / 120, y / 40, 932);
-    let lit = 0.72 * smoothstep(-0.02, 0.44, p) + 0.27 * smoothstep(0.36, 0.86, p);
-    if (lit > 0.4) {
-      lit += 0.17 * (noise2(x / 34, y / 7, 935) - 0.5) + 0.13 * (noise2(x / 8, y / 1.5, 936) - 0.5);
-      for (const [hx, hy, wide, high] of HOLLOWS) lit -= 0.17 * clamp01(1.5 - 1.5 * (Math.hypot((x - hx) / wide, (y - hy) / high) + 0.5 * (noise2(x / 6, y / 2, 937) - 0.5)));
-    }
-    out[y * DEEP_W + x] = of(F.deep, brushed(clamp01(Math.max(back, lit)), x / 15, y / 1.9, 933, 19, 1.7));
-  }
-}
-/** What lies on the sand: ripples, stones, shells, and the crab's tracks. */
-function sand(put: Put): void {
-  for (let k = 0; k < 26; k++) {
-    const x = 170 + 270 * hash2(k, 1, 941), y = 168 + 128 * hash2(k, 2, 941), long = 9 + 26 * hash2(k, 3, 941), p = pool(x, y);
-    if (p < 0.2) continue;
-    for (let t = 0; t < 1; t += 0.5 / long) { const px = x + long * (t - 0.5), py = y + 3.4 * Math.sin(t * 3 + k) - 5 * (t - 0.5) * (hash2(k, 4, 941) - 0.5); if (noise2(px / 5, k, 942) > 0.34) { put(px, py, of(F.deep, 0.2 + p * 0.98)); put(px, py + 1, of(F.deep, 0.1 + p * 0.78)); } }
-  }
-  // small stones, lit on top, each lopsided its own way and with its shade beside it
-  for (let k = 0; k < 40; k++) {
-    const h = (q: number): number => hash2(k, q, 943), x = 160 + 300 * h(1), y = 164 + 172 * h(2), p = pool(x, y), r = 0.8 + 2.7 * h(3) ** 3;
-    if (p < 0.12 || Math.hypot(x - 392, (y - 238) * 1.6) < 26) continue;
-    for (let j = -r - 1; j <= r + 1; j++) for (let i = -r * 2; i <= r * 2 + 2; i++) {
-      const lop = 1 + 0.3 * Math.sin(Math.atan2(j, i) * 2 + 6 * h(4)), d = Math.hypot(i / 1.5, j) / lop;
-      if (d < r) put(x + i, y + j, of(k % 3 ? F.reef : F.pearl, clamp01((j + 0.3 * i < -0.2 * r ? 0.4 : 0.22) + 0.34 * p)));
-      else if (Math.hypot((i - 1.6) / 1.6, j - 0.8) < r) put(x + i, y + j, of(F.deep, 0.12 + 0.5 * p));
-    }
-  }
-}
-/** The shade a thing throws on the sand: the light stands high and a little to the left. */
-function shade(out: Uint8Array, x: number, y: number, wide: number, high: number, deep: number): void {
-  for (let j = -high; j <= high; j++) for (let i = -wide; i <= wide; i++) {
-    const px = Math.round(x + i), py = Math.round(y + j), at = py * DEEP_W + px, d = Math.hypot(i / wide, j / high) + 0.24 * (noise2(px / 7, py / 2, 944) - 0.5), k = F.deep.indexOf(out[at]!);
-    if (px < 0 || py < 0 || px >= DEEP_W || py >= DEEP_H || k < 0 || d > 1) continue;
-    out[at] = F.deep[Math.round(k * (1 - deep * (d < 0.7 ? 1 : 0.55)))]!;
-  }
-}
+const POOL: Pool = { x: 308, y: 226, wide: 214, high: 134, hollows: [[214, 252, 24, 6], [278, 296, 30, 7], [420, 262, 22, 6], [352, 268, 15, 4], [250, 176, 17, 4], [404, 184, 15, 4], [246, 222, 13, 3]] };
+const SHAFTS: readonly Shaft[] = [[300, 26, 1], [350, 13, 0.7], [420, 34, 1], [470, 12, 0.6], [246, 12, 0.6]];
+/** The brow keeps the shafts out of the mouth. */
+const inMouth = (x: number, y: number): boolean => y > 26 && y < 100 && x > 284 && x < 364;
 
 /** The boulder's foot, farther off: two legs and the brow over the mouth between them. */
 const BOULDER: readonly Slab[] = [
@@ -148,22 +107,6 @@ const RIGHT_FRONT: readonly Slab[] = [
   { lit: [[424, 372], [434, 336], [462, 314], [498, 314], [530, 334]], low: [[440, 382], [470, 380], [500, 380], [520, 378], [532, 362]], top: 0.62, shade: 0.24, plane: 0.36, teal: 0.24 },
 ];
 
-/** Shafts of light that slant down from the opening above: where each stands at the top, how wide, how strong. */
-const SHAFTS = [[300, 26, 1], [350, 13, 0.7], [420, 34, 1], [470, 12, 0.6], [246, 12, 0.6]] as const;
-/** The brow keeps the shafts out of the mouth. */
-const inMouth = (x: number, y: number): boolean => y > 26 && y < 100 && x > 284 && x < 364;
-/** Lifts what stands in a shaft a tone or two of its own run; each shaft widens and dies away downward. */
-function shafts(out: Uint8Array): void {
-  const place = new Map<number, readonly [readonly number[], number]>();
-  for (const run of [F.deep, F.reef, F.teal, F.weed, F.pearl, F.violet]) run.forEach((c, k) => place.set(c, [run, k]));
-  for (let y = 0; y < 236; y++) for (let x = 0; x < DEEP_W; x++) {
-    let lift = 0;
-    for (const [at, wide, strong] of SHAFTS) { const c = at - 0.34 * y, w = wide * (0.7 + y / 210), d = Math.abs(x - c) / w; if (d < 1) lift = Math.max(lift, strong * (d < 0.6 ? 1 : 0.5) * (1 - y / 236)); }
-    const i = y * DEEP_W + x, p = place.get(out[i]!), k = inMouth(x, y) ? 0 : Math.floor(lift * 2.2 + 0.6 * noise2((x + 0.34 * y) / 5, y / 60, 972));
-    if (p && k > 0) out[i] = p[0][Math.min(p[0].length - 1, p[1] + k)]!;
-  }
-}
-
 /** The fish that pass in the dark, one of them the wrong way: where, how long, how light. */
 const SCHOOL = [[104, 14, 16], [128, 20, 14], [152, 27, 15], [92, 30, 12], [118, 36, 17], [146, 45, 13], [98, 49, 14], [127, 57, 15], [157, 62, 13], [150, 9, 12]] as const;
 
@@ -173,8 +116,8 @@ export interface DeepPicture { bitmap: Bitmap; palette: readonly number[] }
 export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   const out = new Uint8Array(DEEP_W * DEEP_H), put: Put = (x, y, c) => { const i = Math.round(x), j = Math.round(y); if (i >= 0 && j >= 0 && i < DEEP_W && j < DEEP_H) out[j * DEEP_W + i] = c; };
   const slabs = (all: readonly Slab[], seed: number): void => all.forEach((s, k) => paintSlab(put, s, seed + k));
-  water(out);
-  sand(put);
+  water(out, POOL);
+  sand(put, POOL, [[392, 238, 26]]);
   for (const [x, tall, k] of [[36, 90, 1], [58, 100, 2], [76, 78, 3], [100, 60, 4]] as const) kelp(put, x, 110, tall, k, 0.16);
   shade(out, 322, 160, 150, 18, 0.62);
   paintSlab(put, FAR_ROCK, 19);
@@ -190,15 +133,12 @@ export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   star(put, 436, 150, 12, 46, 0.2); star(put, 422, 138, 9, 47, 0.3); paintSlab(put, { lit: [[424, 172], [434, 156], [452, 152], [466, 160], [474, 172]], low: [[430, 180], [440, 184], [452, 185], [464, 182], [473, 178]], top: 0.5, shade: 0.16, plane: 0.36, far: 0.1, cracks: 1 }, 29); cups(put, 452, 162, 13, 6, 5, 48, 6.4, 0.25); fingers(put, 410, 112, 20, 5, 49, 0.1, 0.35);
   fingers(put, 184, 160, 20, 6, 50, -0.2, 0.2); star(put, 192, 176, 9, 51, 0.1);
   for (const [x, y, long] of SCHOOL) fish(put, x, y, long, x === 98 ? -1 : 1, 0.6 + 0.2 * hash2(x, y, 971));
-  shafts(out);
+  shafts(out, SHAFTS, 236, inMouth);
   // on the bed
-  shade(out, 336, 207, 32, 6, 0.4); chest(put, 294, 166);
   shade(out, 226, 214, 20, 4, 0.5); crab(put, 224, 207);
   shade(out, 478, 236, 28, 5, 0.5); anchor(put, 466, 232);
   if (figure) {
     shade(out, 396, 243, 20, 4, 0.55);
-    // the chain from the chest to the belt, link by link over the sand
-    for (let k = 0; k <= 17; k++) { const t = k / 17, cx = 343 + 38 * t, cy = 197 + 26 * t + 9 * Math.sin(Math.PI * t); for (const [a, c] of k % 2 ? [[0, 0.8], [1, 0.5]] as const : [[-1, 0.7], [0, 0.95], [1, 0.8], [2, 0.4]] as const) { put(cx + a, cy + 1, of(F.warm, 0.05)); put(cx + a, cy, of(F.warm, c)); if (!(k % 2) && (a < 0 || a > 1)) put(cx + a, cy - 1, of(F.warm, c)); else if (!(k % 2)) put(cx + a, cy - 2, of(F.warm, c)); } }
     // the hose: a dark edge, a lit side, bound at every span
     const hose = (t: number): Point => [366 + 28 * t + 13 * Math.sin(Math.PI * t) - 4 * Math.sin(t * 9) * (1 - t), -2 + 202 * t];
     for (let t = 0; t <= 1; t += 0.002) { const [hx, hy] = hose(t), bound = (t * 30) % 1 < 0.2; for (const [q, c] of [[-1, 0.04], [0, 0.72], [1, 0.42], [2, 0.04]] as const) put(hx + q, hy, of(F.warm, bound ? c * 0.5 : c)); }

@@ -3,7 +3,7 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './deepInks.ts';
 import type { Point, Put } from './deepRock.ts';
 
-/** The things on the bed under water: the chest, the crab with its key, the anchor, the fish, the figure with the hose. */
+/** The things on the bed under water: the crab, the anchor, the fish, the figure with the hose. */
 
 /** Whether a place lies in a polygon. */
 export function inside(at: readonly Point[], x: number, y: number): boolean {
@@ -26,53 +26,12 @@ export function line(put: Put, at: readonly Point[], colour: number | ((t: numbe
   }
 }
 
-/** The chest, sunk a little askew in the sand: old planks gone dark, brass straps with the light on them. */
-export function chest(put: Put, x: number, y: number): void {
-  const at = (p: readonly Point[]): Point[] => p.map(([a, b]) => [x + a, y + b]);
-  const front: Point[] = at([[1, 18], [43, 24], [42, 43], [3, 37]]), side: Point[] = at([[43, 24], [52, 16], [50, 34], [42, 43]]);
-  const lid: Point[] = at([[0, 19], [2, 7], [8, 1], [16, 0], [47, 4], [52, 9], [52, 17], [43, 25]]), end: Point[] = at([[43, 25], [43, 15], [47, 8], [51, 7], [52, 10], [52, 17]]);
-  fill(put, front, (a, b) => { const v = (b - y - 18 - (a - x) * 0.14) / 6.6, f = v - Math.floor(v); return of(F.warm, f < 0.16 ? 0.05 : 0.34 + 0.1 * (hash2(Math.floor(v), 1, 901) - 0.5) + 0.16 * (noise2(a / 7, b / 1.4, 902) - 0.5) - 0.1 * clamp01(v / 3)); });
-  fill(put, side, (a, b) => of(F.warm, 0.14 + 0.1 * noise2(a / 4, b / 1.5, 903)));
-  fill(put, lid, (a, b) => { const v = (b - y - (a - x) * 0.11) / 19, f = (v * 4.4) % 1; return of(F.warm, f < 0.14 ? 0.16 : 0.74 - 0.5 * clamp01(v) + 0.14 * (noise2(a / 9, b / 1.3, 904) - 0.5)); });
-  fill(put, end, () => of(F.warm, 0.1));
-  for (const s of [8, 33]) {
-    const skew = 0.13 * s;
-    fill(put, at([[s, 18 + skew], [s + 5, 18.7 + skew], [s + 5, 38 + skew], [s + 1, 37.4 + skew]]), (a) => of(F.warm, a - x < s + 1 ? 0.86 : a - x > s + 3.6 ? 0.36 : 0.66));
-    fill(put, at([[s - 1, 18 + skew], [s + 1, 7 + skew * 0.6], [s + 6, 0.6 + skew * 0.5], [s + 11, 0.8 + skew * 0.5], [s + 6, 8 + skew * 0.6], [s + 5, 18.7 + skew]]), (a, b) => of(F.warm, 0.98 - 0.028 * (b - y - skew * 0.5) - (a - x > s + 5 ? 0.16 : 0)));
-    for (const b of [22, 31]) put(x + s + 2, y + b + skew, of(F.warm, 1));
-  }
-  // the lock: a big plate with its keyhole
-  fill(put, at([[19, 16], [29, 17.4], [28.6, 31], [20, 29.6]]), (a, b) => of(F.warm, a - x < 20.5 || b - y < 18.5 ? 0.98 : a - x > 27.4 || b - y > 28 ? 0.4 : 0.76));
-  fill(put, at([[22.6, 21], [26, 21.4], [25.4, 24.4], [26, 28], [22.8, 27.6], [23.4, 24.4]]), () => of(F.warm, 0));
-  // its lines, and the sand heaped against it
-  line(put, at([[0, 19], [2, 7], [8, 1], [16, 0]]), of(F.warm, 0.04));
-  line(put, at([[0, 19], [43, 25], [51, 18]]), of(F.warm, 0));
-  line(put, at([[43, 25], [42, 43]]), of(F.warm, 0.04));
-  line(put, at([[8, 0], [16, -1], [45, 3]]), of(F.warm, 0.5));
-  // low sand has crept up against it here and there
-  for (let a = -5; a < 54; a++) {
-    const heap = 9 * (noise2(a / 9, 1, 905) - 0.42), top = 38.5 + a * 0.13 - (a > 42 ? (a - 42) * 1.1 : 0) - heap;
-    for (let b = 0; b < heap + 1.5; b++) put(x + a, y + top + b, of(F.deep, b < 1.2 ? 0.98 : 0.86));
-  }
-}
-
-/** The chest's key as the crab holds it: a big ring, two stout teeth, a dark line round it. */
-function heldKey(put: Put, x: number, y: number): void {
-  const key = (t: number): number => of(F.warm, t);
-  const metal: [number, number, number][] = [];
-  for (let a = -11; a <= 17; a++) for (let b = 0; b < 3; b++) metal.push([a, b - 10 - a * 0.05, b ? (b > 1 ? 0.5 : 0.8) : 1]);
-  for (let a = 0; a < 6.3; a += 0.08) for (const r of [3.2, 4.1, 5]) metal.push([-16 + r * Math.cos(a), -8.6 + r * Math.sin(a), Math.sin(a) + Math.cos(a) < 0 ? 1 : 0.62]);
-  for (const a of [12, 13, 16, 17]) for (let b = 0; b < (a < 14 ? 5 : 6); b++) metal.push([a, b - 8.4, a % 4 === 0 ? 0.95 : 0.6]);
-  for (const [a, b] of metal) for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) put(x + a + i, y + b + k, key(0.06));
-  for (const [a, b, t] of metal) put(x + a, y + b, key(t));
-}
-/** The crab, reared up behind the key it holds: round shell, two unlike claws, eyes on stalks that look two ways. */
+/** The crab, both claws up: round shell, two unlike claws, eyes on stalks that look two ways. */
 export function crab(put: Put, x: number, y: number): void {
-  const s = (t: number): number => of(F.shell, t);
+  const s = (t: number): number => of(F.warm, 0.12 + 0.62 * t);
   for (const g of [-1, 1]) for (let k = 0; k < 3; k++) line(put, [[x + g * 7, y + 2 + k], [x + g * (12 + k), y - 1 + 2.4 * k], [x + g * (14.5 + 0.6 * k), y + 5 + 2 * k]], (t) => s(t < 0.5 ? 0.5 : 0.25));
   for (let j = -6; j <= 6; j++) for (let i = -10; i <= 10; i++) { const d = Math.hypot(i / 10, j / 6.2); if (d < 1) put(x + i, y + j, s(d > 0.86 ? 0.04 : 0.72 - 0.09 * j - 0.02 * i + (hash2(i, j, 911) > 0.86 ? 0.25 : 0))); }
   for (const [g, up] of [[-1, 9.5], [1, 7]] as const) { line(put, [[x + g * 2, y - 5], [x + g * 3.6, y - 5 - up]], s(0.6)); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b >= 0) put(x + g * 3.6 + a, y - 6 - up + b, of(F.pearl, a === g && b === 0 ? 0 : 1)); }
-  heldKey(put, x, y);
   // the left claw is the big one
   for (const [g, r, up] of [[-1, 5.4, -9], [1, 3.8, -8]] as const) {
     line(put, [[x + g * 8, y - 2], [x + g * 12, y - 4], [x + g * 11.5, y + up + 2]], s(0.45), 2);
