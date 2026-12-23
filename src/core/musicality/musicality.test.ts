@@ -77,6 +77,10 @@ describe('places worth a second look (core_25 rule 4)', () => {
     expect(kinds(tune('g a b a | c4 |]', 'E F G F | C4 |]'))).not.toContain('parallel');
   });
 
+  it('core_25.AC3 does not ask an upbeat for a chord of its own', () => {
+    expect(kinds(tune('c/4^c/4d/4^d/4 | e c e g | c3 |]', 'z | [C,E,G,]4 | [C,E,G,]3 |]'))).not.toContain('misfit');
+  });
+
   it('core_25.AC3 finds a chord from outside the key that leads nowhere, not one that falls a fifth', () => {
     const over = (middle: string, tuneBar: string) => kinds(tune(`c e g e | ${tuneBar} | g4 | c4 |]`, `[C,E,G,]4 | ${middle}4 | [G,B,D]4 | [C,E,G,]4 |]`));
     expect(over('[E,^G,B,]', 'e ^g b e')).toContain('odd-chord');
@@ -123,6 +127,29 @@ describe('where a bar begins and what lies on (core_25 rules 1 and 6)', () => {
     const sheet = factSheet(readMusic(tune('c/ d/ e/ | f2 e2 | c2- c/ |]')));
     expect(sheet).toContain('bar 0 [');
     expect(sheet).toMatch(/3\.5 C5\(1\) 0\.5, 4 D5\(2\) 0\.5 .*, 4\.5 E5\(3\) 0\.5/);
+  });
+
+  it('core_25.AC5 counts an upbeat in the middle back from its bar line too, after the short bar it completes', () => {
+    const whole = tune('c e g | c2 G | c d e | c2 G | c3 |]', undefined, 'C', '3/4');
+    const split = [1440, 2880, 4320, 5760].flatMap((tick, i) => (i % 2 === 0 ? [tick, tick + 960] : [tick]));
+    const starts = [0, ...split];
+    const barOf = (tick: number) => starts.filter((t) => t <= tick).length - 1;
+    const chart: Chart = {
+      ...whole, notes: whole.notes.map((n) => ({ ...n, bar: barOf(n.tick) })),
+      bars: starts.map((startTick, index) => ({ index, startTick, endTick: starts[index + 1] ?? 7200 })),
+    };
+    const sheet = factSheet(readMusic(chart));
+    expect(sheet).toMatch(/^bar 2 .*\] 1 C5\(1\) 2 /m);
+    expect(sheet).toMatch(/^bar 3 .*\] 3 G4\(5\) 1 /m);
+    expect(sheet).toMatch(/^bar 5 .*\] 1 C5\(1\) 2 /m);
+    expect(sheet).toMatch(/^bar 6 .*\] 3 G4\(5\) 1 /m);
+    expect(readMusic(chart).harmony.map((h) => h.pulse.place)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2]);
+  });
+
+  it('core_25.AC5 keeps a note the tune holds over the bar line in the tune, not under it', () => {
+    const sheet = factSheet(readMusic(tune('c e g2- | g4 |]')));
+    expect(sheet).toMatch(/^bar 2 .*\] held G5\(5\) 4$/m);
+    expect(sheet).not.toContain('under:');
   });
 
   it('core_25.AC5 lists a note held over from the bar before, and each note under the tune with its own length', () => {

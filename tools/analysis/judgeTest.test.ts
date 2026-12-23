@@ -57,6 +57,20 @@ describe('the boards (core_25 rule 7)', () => {
     expect(judgeBoards(passages, { book: 16 }, SPOIL_KINDS, 'test')).toEqual(boards);
   });
 
+  it('core_25.AC8 says that a piece is cut, and does not judge the end of the cut', () => {
+    const board = (cut: boolean) => judgeBoards(passages.map((p) => ({ ...p, cut })), { book: 16 }, SPOIL_KINDS, 'cut')[0];
+    const [cut, whole] = [board(true), board(false)];
+    expect(cut.sheets.join('\n').match(/^== p\d\d \(book, cut after its last bar here\) ==$/gm)).toHaveLength(cut.key.tunes.length);
+    expect(whole.facts.join('\n')).toMatch(/(open|half)-end/);
+    expect(cut.facts.join('\n')).not.toMatch(/(open|half|short)-end/);
+  });
+
+  it('core_25.AC5 calls out only what lies in the bars asked for', () => {
+    const { chart } = looseAbc('X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nV:RH clef=treble\nV:RH\nc e g e | f d B d | c e g e | d f a2 |]');
+    expect(factsText(chart!)).toContain('open-end');
+    expect(factsText(chart!, undefined, undefined, [0, 1])).toContain('LOOK AGAIN: nothing found');
+  });
+
   it('core_25.AC8 says so when too few passages can be spoiled', () => {
     expect(() => judgeBoards(passages.slice(0, 5), { book: 16 }, SPOIL_KINDS, 'test')).toThrow(/only \d+ of 16 book passages/);
   });

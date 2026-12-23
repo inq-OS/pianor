@@ -98,7 +98,7 @@ function board(tunes: readonly Shown[], name: string, rates?: FindingRates): Jud
   return {
     key: { schemaVersion: 1, board: name, tunes: shown.map(({ id, entry }) => ({ id, ...entry })) },
     sheets: parts.map((part) => part.map(text).join('\n')),
-    facts: parts.map((part) => `${FACTS_LEGEND}\n\n${part.map((t) => `${text(t)}${factsText(t.chart, rates, t.entry.style)}\n`).join('\n')}`),
+    facts: parts.map((part) => `${FACTS_LEGEND}\n\n${part.map((t) => `${text(t)}${factsText(t.chart, rates, t.entry.style, undefined, t.cut)}\n`).join('\n')}`),
   };
 }
 
@@ -113,10 +113,10 @@ export function looseAbc(text: string): { chart: Chart | null; errors: string[] 
   return { chart, errors: diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.file}${d.line === undefined ? '' : `:${d.line}`}: ${d.message}`) };
 }
 
-/** The facts of a passage and the places to look at again, as a reviewer reads them: all of it, or `bars` (0-based) in their place in the whole. */
-export function factsText(chart: Chart, rates?: FindingRates, style?: string, bars: readonly [number, number] = [0, chart.bars.length - 1]): string {
+/** The facts of a passage and the places to look at again, as a reviewer reads them: all of it, or `bars` (0-based) in their place in the whole. The end of a `cut` piece is not its own, so nothing is said of it. */
+export function factsText(chart: Chart, rates?: FindingRates, style?: string, bars: readonly [number, number] = [0, chart.bars.length - 1], cut = false): string {
   const read = readMusic(chart);
-  const lines = findingLines(chart, read.findings.filter((f) => f.bar >= bars[0] && f.bar <= bars[1]), rates, style);
+  const lines = findingLines(chart, read.findings.filter((f) => f.bar >= bars[0] && f.bar <= bars[1] && !(cut && f.kind.endsWith('-end'))), rates, style);
   return `FACTS: ${factSheet(read, ...bars)}\nLOOK AGAIN: ${lines.length === 0 ? 'nothing found' : `\n${lines.join('\n')}`}`;
 }
 

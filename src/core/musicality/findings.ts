@@ -4,7 +4,7 @@
  */
 import type { Chart } from '../chart';
 import { homeClasses, romanOf, type Harmony } from './harmony.ts';
-import { lastBy, pitchClass, together, type Heard, type Pulse, type Sounding } from './sounding.ts';
+import { barStart, lastBy, pitchClass, together, type Heard, type Pulse, type Sounding } from './sounding.ts';
 import { STEP, type TuneNote } from './tune.ts';
 
 export const FINDING_KINDS = ['grind', 'hanging', 'foreign', 'misfit', 'odd-chord', 'leap', 'parallel', 'off-beat', 'same-bar', 'open-end', 'half-end', 'short-end'] as const;
@@ -102,9 +102,10 @@ function foreign(read: Read): Finding[] {
   });
 }
 
-/** A bar whose notes no chords explain well. */
+/** A bar whose notes no chords explain well; an upbeat needs none of its own. */
 function misfits(read: Read): Finding[] {
   return read.chart.bars.flatMap((bar): Finding[] => {
+    if (barStart(read.chart, bar.index) < bar.startTick) return [];
     const here = read.harmony.filter((h) => h.pulse.bar === bar.index && h.chord);
     const fit = here.reduce((s, h) => s + h.fit, 0) / Math.max(1, here.length);
     if (here.length === 0 || fit >= LIMITS.misfit) return [];

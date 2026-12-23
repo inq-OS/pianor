@@ -39,9 +39,10 @@ function barLine(read: Read, bar: number): string {
     return [`${i === 0 ? '' : `beat ${h.pulse.place + 1} `}${ROOTS[h.chord.root]!}${h.chord.quality} ${romanOf(chart, h.pulse.tick, h.chord)}${h.heard ? '' : '?'}`];
   });
   const tune = read.tune.filter((t) => t.note.bar === bar);
-  const mine = new Set(tune.map((t) => t.note));
-  const line = tune.map((t) => tuneText(read, t, beat(t.note.tick), long)).join(', ');
   const first = chart.bars[bar]!.startTick;
+  const mine = new Set(read.sounding.tune);
+  const lasting = read.sounding.tune.filter((n) => n.tick < first && n.end > first).map((n) => `held ${withDegree(read, n)} ${round((n.end - first) / long)}`);
+  const line = [...lasting, ...tune.map((t) => tuneText(read, t, beat(t.note.tick), long))].join(', ');
   const under = new Map<string, Heard[]>();
   for (const n of read.sounding.notes) {
     const held = n.tick < first && n.end > first;
@@ -56,8 +57,10 @@ function barLine(read: Read, bar: number): string {
 function tuneText(read: Read, t: TuneNote, beat: number, long: number): string {
   const { note, from, role } = t;
   const move = from === null ? '' : from === 0 ? ' =' : ` ${from > 0 ? '+' : '-'}${INTERVALS[Math.abs(from) % 12]!}${Math.abs(from) > 12 ? ' and an 8ve' : ''}`;
-  return `${beat} ${nameOf(note)}(${DEGREE[pitchClass(note.midi - homeClasses(read.chart, note.tick).tonic)]!}) ${round((note.end - note.tick) / long)}${move}${role === 'chord' ? '' : ` ${ROLE_SAYS[role]}${underOf(read, note)}`}`;
+  return `${beat} ${withDegree(read, note)} ${round((note.end - note.tick) / long)}${move}${role === 'chord' ? '' : ` ${ROLE_SAYS[role]}${underOf(read, note)}`}`;
 }
+
+const withDegree = (read: Read, note: Heard) => `${nameOf(note)}(${DEGREE[pitchClass(note.midi - homeClasses(read.chart, note.tick).tonic)]!})`;
 
 /** The notes sounding under a tune note when it starts, each with its interval. */
 function underOf(read: Read, note: Heard): string {

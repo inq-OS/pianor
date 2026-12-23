@@ -90,9 +90,18 @@ function pulsesOf(chart: Chart): Pulse[] {
   });
 }
 
-/** Where a bar's first beat is: a pick-up is counted back from its bar line, as if the bar were whole. */
+/** Where a bar's first beat is: an upbeat is counted back from its bar line, as if the bar were whole. */
 export function barStart(chart: Chart, index: number): number {
   const bar = chart.bars[index]!;
-  const pickup = index === 0 && firstPrintedBar(chart) === 0;
-  return pickup ? bar.endTick - ticksPerBar(meterAt(chart.meterMap, bar.startTick), chart.ppq) : bar.startTick;
+  return isUpbeat(chart, index) ? bar.endTick - wholeBar(chart, index) : bar.startTick;
+}
+
+const wholeBar = (chart: Chart, index: number): number => ticksPerBar(meterAt(chart.meterMap, chart.bars[index]!.startTick), chart.ppq);
+
+/** The pick-up of a piece, or a short bar inside it that makes the short bar before it whole (the upbeat of a new section). */
+function isUpbeat(chart: Chart, index: number): boolean {
+  if (index === 0) return firstPrintedBar(chart) === 0;
+  const [before, bar] = [chart.bars[index - 1]!, chart.bars[index]!];
+  const whole = wholeBar(chart, index);
+  return bar.endTick - bar.startTick < whole && bar.endTick - before.startTick === whole && !isUpbeat(chart, index - 1);
 }
