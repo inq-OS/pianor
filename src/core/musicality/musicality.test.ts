@@ -1,0 +1,102 @@
+// Covers the facts and findings a judge of written music reads (core_25 rules 1 to 6), on small tunes written for each case.
+import { describe, expect, it } from 'vitest';
+import type { Chart } from '../chart';
+import { compilePiece } from '../piece/compile';
+import { FACTS_LEGEND, factSheet, findingLines, parseRates, ratesOf, readMusic, type FindingKind } from './index';
+
+function tune(rh: string, lh?: string, key = 'C', meter = '4/4'): Chart {
+  const abc = [`X:1`, `T:T`, `M:${meter}`, 'L:1/4', 'Q:1/4=80', `K:${key}`, 'V:RH clef=treble', ...(lh ? ['V:LH clef=bass'] : []), 'V:RH', rh, ...(lh ? ['V:LH', lh] : [])].join('\n');
+  const meta = { id: 't', title: 'T', level: 1, status: 'draft', hands: lh ? ['RH', 'LH'] : ['RH'], phrases: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'test' } };
+  const { chart, diagnostics } = compilePiece({ abc, meta: JSON.stringify(meta) });
+  if (!chart) throw new Error(diagnostics.map((d) => d.message).join('; '));
+  return chart;
+}
+const kinds = (chart: Chart): FindingKind[] => readMusic(chart).findings.map((f) => f.kind);
+const chords = (chart: Chart) => readMusic(chart).harmony.filter((h) => h.pulse.place === 0).map((h) => `${h.chord?.root}${h.chord?.quality}`);
+const roles = (chart: Chart) => readMusic(chart).tune.map((t) => t.role);
+
+const HOME = tune('c e g e | f d B d | c e g e | c4 |]', '[C,E,G,]4 | [G,,B,,F,]4 | [C,E,G,]4 | [C,E,G,]4 |]');
+
+describe('the harmony of a passage (core_25 rule 2)', () => {
+  it('core_25.AC1 names the chord of each bar from both hands, broken chords too', () => {
+    expect(chords(HOME)).toEqual(['0', '77', '0', '0']);
+    expect(chords(tune('g2 g2 | a2 f2 | g4 |]', 'C, G, E, G, | F,, C, A,, C, | C, G, E, G, |]'))).toEqual(['0', '5', '0']);
+  });
+
+  it('core_25.AC1 tells a chord that is heard from one guessed from the tune alone', () => {
+    expect(readMusic(HOME).harmony.every((h) => h.heard)).toBe(true);
+    expect(readMusic(tune('c2 c2 | c4 |]')).harmony.some((h) => h.heard)).toBe(false);
+    expect(factSheet(readMusic(tune('c2 c2 | c4 |]')))).toMatch(/\[.*\?\]/);
+  });
+
+  it('a tied note is heard once, over its whole length', () => {
+    const { sounding } = readMusic(tune('c4- | c2 e2 |]'));
+    expect(sounding.notes.map((n) => n.end - n.tick)).toEqual([2880, 960]);
+  });
+});
+
+describe('what each tune note does (core_25 rule 3)', () => {
+  const over = (rh: string) => roles(tune(`${rh} |]`, '[C,E,G,]4 |]'));
+  it('core_25.AC2 names a note outside the chord by how the tune comes to it and leaves it', () => {
+    expect(over('c d e g')).toEqual(['chord', 'passing', 'chord', 'chord']);
+    expect(over('c d c g')).toEqual(['chord', 'neighbour', 'chord', 'chord']);
+    expect(over('g d e c')).toEqual(['chord', 'leapt-to', 'chord', 'chord']);
+    expect(over('e f c g')).toEqual(['chord', 'escape', 'chord', 'chord']);
+    expect(over('c a e g')).toEqual(['chord', 'hanging', 'chord', 'chord']);
+  });
+});
+
+describe('places worth a second look (core_25 rule 4)', () => {
+  it('core_25.AC3 finds nothing in a plain tune that comes home', () => {
+    expect(kinds(HOME)).toEqual([]);
+  });
+
+  it('core_25.AC3 finds a half step held against the left hand that never moves on by step, not one that resolves', () => {
+    const left = '[C,E,G,]4 | [C,E,G,]4 |]';
+    expect(kinds(tune('c f2 c | c4 |]', left))).toContain('grind');
+    expect(kinds(tune('c f e c | c4 |]', left))).not.toContain('grind');
+  });
+
+  it('core_25.AC3 finds a note outside the key met once, not one the tune leans on by half step', () => {
+    const left = '[C,E,G,]4 | [C,E,G,]4 | [C,E,G,]4 |]';
+    expect(kinds(tune('c e _a c | c e g e | c4 |]', left))).toContain('foreign');
+    expect(kinds(tune('c e g ^f | g e g e | c4 |]', left))).not.toContain('foreign');
+  });
+
+  it('core_25.AC3 finds a leap past an octave and back, a bar three times in a row, and a slip off the beat', () => {
+    expect(kinds(tune("c d e f | g b' g f | e d c2 |]"))).toContain('leap');
+    expect(kinds(tune('c d e c | c d e c | c d e c | c4 |]'))).toContain('same-bar');
+    expect(kinds(tune('c d e f | g f e d | z/2 c d e f/2 | z/2 c d e f/2 | e d e d | c d e f | g f e d | c4 |]'))).toContain('off-beat');
+  });
+
+  it('core_25.AC3 tells an end at home, an end on the fifth and an end nowhere apart', () => {
+    const end = (last: string, low: string) => kinds(tune(`c e g e | ${last}4 |]`, `[C,E,G,]4 | ${low} |]`)).filter((k) => k.endsWith('end'));
+    expect(end('c', '[C,E,G,]4')).toEqual([]);
+    expect(end('d', '[G,,B,,D,]4')).toEqual(['half-end']);
+    expect(end('a', '[F,,A,,C,]4')).toEqual(['open-end']);
+  });
+});
+
+describe('the lines a reviewer reads (core_25 rules 5 and 6)', () => {
+  const clash = tune('c f2 c | c4 |]', '[C,E,G,]4 | [C,E,G,]4 |]');
+
+  it('core_25.AC4 says how many real passages of the style hold a finding, and marks a rare one', () => {
+    const rates = parseRates({ schemaVersion: 1, styles: { book: { passages: 100, share: { grind: 0.03 } }, jazz: { passages: 10, share: { grind: 0.6 } } } });
+    const lines = (style?: string) => findingLines(clash, readMusic(clash).findings, rates, style).filter((l) => l.includes('grind'));
+    expect(lines()[0]).toMatch(/^RARE bar 1: grind: F5 against E3 .*\[3 in 100 real book passages have one\]$/);
+    expect(lines('jazz')[0]).toMatch(/^bar 1: grind: .*\[60 in 100 real jazz passages have one\]$/);
+    expect(lines('waltz')[0]).toMatch(/book/);
+  });
+
+  it('core_25.AC4 counts the share of passages with a finding, not the findings', () => {
+    expect(ratesOf([clash, HOME, HOME, HOME])).toMatchObject({ passages: 4, share: { grind: 0.25, foreign: 0 } });
+  });
+
+  it('core_25.AC5 writes every tune note with its beat, degree, length and move, and the notes under it', () => {
+    const sheet = factSheet(readMusic(clash));
+    expect(sheet.split('\n')[0]).toBe('2 bars, 4/4, C major by its signature');
+    expect(sheet).toContain('1 C5(1) 1, 2 F5(4) 2 +4th *no step in or out over G3 m7 E3 m2 C3 4th, 4 C5(1) 1 -4th');
+    expect(sheet).toContain('under: 1 G3+E3+C3 4');
+    expect(FACTS_LEGEND).toContain('degree of the key');
+  });
+});

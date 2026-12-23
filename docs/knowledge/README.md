@@ -13,5 +13,6 @@ What we know and might use one day, before there is a design for it. Look here b
 | [tools-tried.md](tools-tried.md) | Utilities, agent add-ons, MCP servers and packages somebody asked about: the verdict, the number, and what would reopen it |
 | [theory/learning-catalog.md](theory/learning-catalog.md) | Everything a piano student can learn, one row per topic with its id and what the game can do for it today ([ft_1_39](../features/ft_1_39-theory-lessons.md)) |
 | [theory/circle-of-fifths.md](theory/circle-of-fifths.md) | The fifteen keys, their signatures, relative minors, the enharmonic steps, our spelling choices, B and H names ([ft_1_28](../features/ft_1_28-circle-of-fifths.md)) |
+| [theory/what-sounds-good.md](theory/what-sounds-good.md) | What makes written music sound good or wrong: sourced rules, the styles each holds in, and what nobody measured ([core_25](../features/core_25-judging-music.md)) |
 
 The theory pages are about the music itself and are never shown to the student; how notation is drawn is in [notation.md](../notation.md). A feature that needs a topic to be right adds a page in `theory/`.

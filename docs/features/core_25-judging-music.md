@@ -1,0 +1,67 @@
+---
+id: "core_25"
+title: "Judging music: facts, sourced rules and a tested reviewer"
+scope: "Whether written music sounds good, judged by agents who hear nothing: the harmony of each bar and what each tune note does against it worked out by code; the places worth a second look with how often real music of the style has one; a page of sourced rules and a skill that judges by them; a hidden test of real music mixed with spoiled copies, which any judge must pass before it is used; later, ratings by a teacher or student that correct the limits"
+effort: "large"
+status: "slices 1 to 4 built: the facts and findings, the rates of the old books, the rules page and the judge-music skill, the hidden test, and the piece-reviewer agent judging by them, since they beat its old way on longer pieces and tie on short passages; not built: people's ratings (slice 5), the made phrases held to the findings (slice 6), hints for imported pieces (slice 7), jazz (slice 8)"
+completeness: 60
+depends_on: ["core_18", "core_21", "ft_1_59"]
+---
+# core_25: Judging music
+
+Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet agents write, import and approve most of the music the student plays (d262). A wrong note in a piece teaches a wrong note, and a dull tune is not played again (AX-0, AX-2). This feature gives a judge what an ear would: facts worked out by code, rules with a source, and a test of the judge itself. The rules: [what-sounds-good.md](../knowledge/theory/what-sounds-good.md). What was searched, and why no ready skill or server was taken: [tools-tried.md](../knowledge/tools-tried.md) and the [research library](../knowledge/research-library.md), section 2.
+
+## Rules
+
+1. **What sounds** (`src/core/musicality/sounding.ts`): the played notes with ties joined, the tune (the top note of the melody's hand, of the other hand where that one rests), and the pulses of the meter. `src/core/musicality/index.ts` is the one door.
+2. **The harmony of each pulse** (`harmony.ts`): the row of chords that explains best what sounds over the whole passage, nine kinds of chord on twelve roots; a change costs more off the first beat. A chord with fewer than three different notes under it is marked as guessed.
+3. **What each tune note does** (`tune.ts`): it belongs to the chord, or it is named by how the tune comes to it and leaves it (passing, neighbour, held, leapt to, escape, repeated, hanging). That is what makes a rub sound meant or wrong.
+4. **Findings** (`findings.ts`) are places worth a second look, never verdicts: a half step held against the other hand that nothing resolves, a hanging note, a note outside the key met once, a bar whose notes no chord explains, a chord that leads nowhere, a leap out and back, outer voices moving in the same fifths, a bar off the beat, one bar three times in a row, an end away from home. The limits are `AX-3 provisional:`.
+5. **Rates beside findings** (`content/bank/musicality-rates.json`, written by `judge-board-cli.ts rates`): the share of real passages of a style that hold each finding. One under 5 in 100 is marked `RARE` and must be cleared by name. 44 in 100 real book passages have some finding, 1 to 3 in 100 a rub, a hanging or a foreign note. The books' rates are counted from the repository; the folk (37 passages) and jazz (12) rates came from collections that stay out of it, so they are only their counts, and the jazz ones are rough.
+6. **The facts as text** (`factSheet.ts`, `music-facts-cli.ts`): bar by bar, so a judge never works out an interval or a chord. Models do that badly from ABC, and well from facts.
+7. **A judge is tested before it is used** (`judge-board-cli.ts`, `judgeTest.ts`, `spoils.ts`): real passages or pieces from books nothing was tuned on, mixed with copies spoiled in one of 14 known ways and with harmless copies (another key, a passing note added). Each passage is real on one board and spoiled on its twin; five ways of spoiling are kept off the boards one tunes on. A reader marks at most 14 tunes and never sees the key. A new way of judging replaces the old one only when it wins here, and the test is run again when the model, its effort or the skill changes.
+
+   | Read by Opus 5.6, medium | Spoiled caught | Good passed | Good refused |
+   |---|---|---|---|
+   | 54 pieces of 14 to 25 bars (longer ones their first 16): notes alone | 14 of 24 | 26 of 30 | 1 |
+   | the same, with facts and skill | **23 of 24** | 24 of 30 | 1 |
+   | 82 passages of 4 to 12 bars: notes alone | 30 of 36 | 33 of 46 | 3 |
+   | the same, with facts and skill | 26 of 36 | 38 of 46 | 2 |
+
+   So the facts and the skill are for pieces; on short passages they only make a reader milder, and the board-reviewer keeps its own way. Splitting the boards helps both: 41 other tunes of the same kinds, read in one go, gave 21 and 19 of 36 caught. One reading each, so a difference of a few tunes means nothing; the one on pieces does (nine spoiled pieces only the new way caught, none only the old). The findings with no reader caught 56 to 78 in 100 but called 25 to 56 in 100 good ones wrong, and in jazz they are of no use alone. A piece's facts cost its reader about 4,000 tokens more.
+8. **People's ears come last and count most.** A teacher's or a student's marks on a board (its replies, or the page's picks) are read by the same `score`. Up to a hundred marks correct how strict the limits and the pass mark are, a third held back to check; they cannot mend a judge that puts tunes in the wrong order. Not built (slice 5).
+9. **Sound-based judging is left out:** no model that listens is shown to notice a wrong note in solo piano (research library, section 11).
+
+## Slices
+
+| Slice | What | State |
+|---|---|---|
+| 1 | Facts, findings and rates in core (rules 1 to 6) | built |
+| 2 | The rules page and the `judge-music` skill | built |
+| 3 | The hidden test (rule 7) | built |
+| 4 | The piece-reviewer judges by facts and skill; boards read in parts of 14 | built |
+| 5 | People's marks correct the limits (rule 8) | not built |
+| 6 | Made phrases and character tunes held to the rare findings before they are offered (core_21, ft_1_70) | not built |
+| 7 | An importer's report names the findings of a new piece as hints (ft_1_59, ft_Y_04) | not built |
+| 8 | Jazz: chord symbols given instead of guessed, rates from more solos (ft_1_58) | not built |
+
+## Acceptance criteria
+
+- **core_25.AC1** The chord of each bar is named from both hands, broken chords too, and one guessed from the tune alone says so.
+- **core_25.AC2** A tune note outside its chord is named by how the tune comes to it and leaves it.
+- **core_25.AC3** A planted rub, foreign note, wide leap, repeated bar, slip off the beat and open end are found; the same rub resolved by step, a chromatic neighbour and a plain tune are not.
+- **core_25.AC4** Each finding says how many real passages of its style hold one, and a rare one is marked.
+- **core_25.AC5** The facts name every tune note with its beat, degree, length and move, and what sounds under it.
+- **core_25.AC6** Passages of books nothing was tuned on seldom hold a rub, a hanging or a foreign note.
+- **core_25.AC7** Every way of spoiling gives another valid passage of the same bars; a harmless copy keeps the tune.
+- **core_25.AC8** No board shows a passage twice or tells what was done to it; it comes in parts of at most 14 tunes, and says so when too few passages can be spoiled.
+- **core_25.AC9** The score counts good tunes passed and spoiled ones caught, and leaves out a tune nobody marked.
+- **core_25.AC10** [human] A teacher's or a student's marks on one board beside the reviewer's.
+
+## Tags
+
+- NEEDS-HUMAN: a piano teacher marks one board of 14 pieces by ear (slice 5); until then no person has checked a verdict.
+- TODO(R2): made phrases and character tunes refused for a rub, a hanging or a foreign note (slice 6), agreed with core_21 and ft_1_70 first; measure how many made pairs it drops.
+- TODO(R2): the findings of an imported piece as hints in its report (slice 7): a rub or a misfit bar is where a misread note hides.
+- IDEA: the outside test marked by five folk music experts (60 made slängpolskor, research library section 2): does our judge put tunes in their order?
+- IDEA: kern text beside ABC for the reader; one study found models read it better.
