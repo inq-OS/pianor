@@ -666,6 +666,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.startLevels.putBack': 'Jäta alles',
   'teacher.startLevels.taken': 'Kaovad, kui salvestad.',
   'teacher.startLevels.note': 'Mõni minut uusi viise leiab tasemed, mida õpilane juba loeb. Kiur valib: kui õpilane loeb oma tasemetest kõrgemalt.',
+  'teacher.learnHelp.line.hearFirst': 'Uus lugu: üks kord kuulata',
+  'teacher.learnHelp.note.hearFirst': 'Uus lugu mängitakse õppima asudes üks kord tervikuna ette. Iga klahv peatab mängimise.',
   'teacher.learnHelp.line.noteLoop': 'Noodid: korda eksitud nooti',
   'teacher.learnHelp.note.noteLoop': '{n} {n|kord|korda} järjest eksitud nooti korratakse koos naabernootidega, kuni see on {clean} {clean|kord|korda} järjest õige, kõige rohkem {most} korda.',
   'teacher.learnHelp.line.pulseClick': 'Pulss: abiklõps',

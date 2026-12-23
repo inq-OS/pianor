@@ -28,6 +28,8 @@ export interface AppConfig {
      * end-to-end tests that play whole pieces, and autoplay never learns (its director plays whole pieces).
      */
     readonly learn: boolean;
+    /** Dev only: `?hear=0` opens a new piece in Learn without playing it first (ft_1_32 rule 25), for the end-to-end tests of the learning itself. */
+    readonly hearFirst: boolean;
     /** Dev-only demo scene to open instead of the game, e.g. "staff". */
     readonly demo: string | null;
     /** How the staff demo lays out (`?piece=3&hints=nf&vw=1366&vh=768&zoom=1&cx=400&cy=200`). */
@@ -156,6 +158,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       actors: dev && params.get('actors') === '1',
       editor: params.get('editor') !== '0',
       learn: params.get('learn') !== '0' && autoplay === null,
+      hearFirst: !(dev && params.get('hear') === '0'),
       demo: dev ? params.get('demo') : null,
       staffDemo: staffDemoView(params),
       sky: skyFlag(params, dev),
