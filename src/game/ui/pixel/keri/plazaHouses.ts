@@ -56,7 +56,8 @@ function pane(x: number, y: number, w: number, h: number, frame: number, shade: 
 
 export const wallTone = (look: Look, at: Wall): number => (look === 'boats' ? boatsWall(at) : look === 'shed' ? shedWall(at) : look === 'warden' ? wardenWall(at) : limeWall(at));
 
-function boatsWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
+/** Nobody lights a lamp in here. */
+function boatsWall({ side, along, high, wide, wall, dark }: Wall): number {
   const mid = along - wide / 2;
   // the gable toward the plaza stands open: dark inside, the stem of the boat on its cradle just showing
   if (side === 2 && Math.abs(mid) < 0.36 * wide && high < 2.75) {
@@ -64,7 +65,7 @@ function boatsWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
     if (high < 0.22) return of(F.tan, 0.3);
     return hull ? of(F.boards, high > 1.62 ? 0.7 : off < 0.1 ? 0.56 : 0.32) : of(F.boards, 0);
   }
-  const glass = side === 1 ? pane(along - 6.7, high - 1.75, 0.5, 0.42, of(F.boards, 0.62), of(F.boards, 0.06), lit) : undefined;
+  const glass = side === 1 ? pane(along - 6.7, high - 1.75, 0.5, 0.42, of(F.boards, 0.62), of(F.boards, 0.06), false) : undefined;
   return glass ?? oldBoards(along, high, wall, dark ? 0.4 : 0.76, side);
 }
 

@@ -28,7 +28,8 @@ function reaches(lamp: Lamp, eyes: Stage, p: V3, n: V3): number {
   const d = sub(lamp.at, p), far = Math.hypot(...d), l = mul(d, 1 / far), face = dot(l, n);
   if (far > lamp.reach * 5 || face < 0.02) return 0;
   const ahead = lamp.to ? -dot(l, lamp.to) : 1;
-  if (ahead < 0.05) return 0;
+  // the eaves over a window keep its light down
+  if (ahead < 0.05 || (lamp.to && d[1] < -0.05 * far)) return 0;
   const s = seen(eyes.view, add(p, mul(n, 0.1))), x = Math.floor(s[0]), y = Math.floor(s[1]);
   if (s[2] <= 0 || x < 0 || y < 0 || x >= SIZE || y >= SIZE || eyes.far[y * SIZE + x]! < s[2] - 0.12) return 0;
   return (lamp.strong * Math.sqrt(face) * ahead ** 0.35) / (1 + (far / lamp.reach) ** 2);

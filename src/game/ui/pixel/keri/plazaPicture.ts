@@ -197,9 +197,10 @@ function shining(k: number, side: 1 | 2, along: number, high: number, strong: nu
   const p = fan(add([h.at[0] + (h.lean[0] * high) / h.wall, LEVEL + high, h.at[1] + (h.lean[1] * high) / h.wall], mul(on, wide)));
   return { at: add(p, mul(to, 0.12)), to, strong, reach };
 }
-/** The windows that light the plaza before the player adds anything: the red shed's two, the boat shed's small one, and what comes between the planks of the side building. */
+/** The windows that light the plaza before the player adds anything: the red shed's two, the cinema's two behind its roof, and what comes between the planks of the side building. */
 const windowLamps = (): Lamp[] => [
-  shining(2, 1, 3.5, 1.85, 1.5, 5), shining(2, 1, 10.6, 1.85, 1.5, 5), shining(3, 1, 6.7, 1.75, 1.6, 2.6),
+  shining(2, 1, 3.5, 1.85, 1.5, 5), shining(2, 1, 10.6, 1.85, 1.5, 5),
+  shining(1, 1, 3, 2, 1.7, 4.2), shining(1, 1, 9.6, 2, 1.7, 4.2),
   shining(0, 2, 3.4, 2.2, 0.5, 2), shining(0, 1, 3.6, 2.2, 0.6, 2), shining(0, 1, 12, 2.2, 0.6, 2),
 ];
 /** Where no lamp reaches: what hangs in the air (the flags, the roofs' ironwork) keeps the night's own colours. */
@@ -282,7 +283,8 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   serpents(put);
   bunting(put);
   const hung = pic.map((c, i) => (c === bare[i] ? 0 : 1));
-  grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
+  // by night the sea's dark tones stand further apart to the eye: the day's grain would be static there
+  if (!night) grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
@@ -312,7 +314,7 @@ function paintSky(put: (x: number, y: number, c: number) => void, w: number, hor
 function paintSea(brush: KitBrush, ground: readonly (Ground | undefined)[], horizon: number): void {
   const w = PLAZA_W, side = (p: V3): Flat => { const d = sub(p, EYE); return [dot(d, ACROSS), dot(d, FLAT)]; };
   const region: SeaGround = {
-    width: w, height: PLAZA_H, horizon, glint: 120, stands: [],
+    width: w, height: PLAZA_H, horizon, glint: brush.hour.night ? -9999 : 120, stands: [],
     place(x, y) {
       const g = x >= 0 && x < w && y > horizon && y < PLAZA_H ? ground[Math.floor(y) * w + Math.floor(x)] : undefined;
       if (!g || g.inland > 0) return null;
