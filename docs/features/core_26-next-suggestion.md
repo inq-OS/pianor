@@ -3,7 +3,7 @@ id: "core_26"
 title: "What to play next: one suggestion when no teacher's plan leads"
 scope: "A student without a teacher's plan finds one piece to play next on the room's map: a new one a small step above what they read and play, the same all day; a piece being worked on, a teacher's piece and a plan's next step come before it; whether it was taken is kept in the save, so real play can judge the choice; later the exercise of the skill that lags beside the pieces"
 effort: "medium"
-status: "slices 1 and 2 built: the choice, tried on simulated students over 90 days, and the suggestion on the room's map with its record and the teacher's switch; the exercises (slice 3) wait on ft_0_10's rule for pay that levels off"
+status: "slices 1 and 2 built: the choice, tried on simulated students over 90 days, and the suggestion on the room's map with its record and the teacher's switch; the exercises (slice 3) are next"
 completeness: 65
 depends_on: ["core_16", "core_22", "ft_1_62"]
 ---
@@ -34,7 +34,7 @@ AX-0: the next piece is one press from the keys. AX-1: the suggestion is a step 
 |---|---|---|
 | 1 | The choice, its record, the trial on simulated students | built |
 | 2 | The room's map, the piece map, the teacher's switch, the entries of core_24 | built |
-| 3 | Exercises beside pieces: the exercise of the ladder that lags | waits on ft_0_10 |
+| 3 | Exercises X
 
 ## Acceptance criteria
 
@@ -47,5 +47,5 @@ AX-0: the next piece is one press from the keys. AX-1: the suggestion is a step 
 
 ## TODO
 
-- TODO(R2): **exercises beside pieces** (slice 3): when one ladder lags behind what the pieces ask, suggest its exercise in place of a piece, and never one with nothing left to teach the student. It waits on ft_0_10 "exercises pay less, and every trainer is a finite source of XP", which says when an exercise has nothing left; read it from there, no second rule.
+- TODO(R2): **exercises beside pieces** (slice 3): when one ladder lags behind what the pieces ask, suggest its exercise in place of a piece, and never one with nothing left to teach the student. What is left in an exercise is read from ft_0_10's pay (`src/core/progression/exercisePay.ts`), no second rule.
 - TODO(R2): with every step of a plan done the room's sheet still pulls out the road, not the suggested piece's own map with its swap; choose what the sheet opens then without hiding the finished road.

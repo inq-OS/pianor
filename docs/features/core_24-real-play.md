@@ -54,7 +54,7 @@ little nor too much), so nothing waits on a tool then.
 
 | # | What | State |
 |---|---|---|
-| 1 | The register, the command `npm run play:report`, 20 numbers read from the backup | built |
+| 1 | The register, the command `npm run play:report`, 21 numbers read from the backup | built |
 | 2 | The timing lab's recordings: second touches judged wrong, neighbour keys struck beside a right one, the jitter on the way to the game, keys judged early or late in Tempo mode | built |
 | 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
 | 4 | The round log of rule 6, and the time a passage and an exchange took | built |
