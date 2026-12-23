@@ -1,3 +1,4 @@
+import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
@@ -309,6 +310,17 @@ export class ProfileService {
   /** Keep where the active player stands in major and minor, and save; false when the save failed (it still holds for this session). */
   async saveModes(progress: ModeProgress): Promise<boolean> {
     this.active = { ...this.active, modes: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in the steady-beat trainer (ft_1_77 rule 6); the start for a new player. */
+  get steadyProgress(): SteadyProgress {
+    return this.active.steady ?? START_STEADY;
+  }
+
+  /** Keep where the active player stands in the steady-beat trainer, and save; false when the save failed (it still holds for this session). */
+  async saveSteady(progress: SteadyProgress): Promise<boolean> {
+    this.active = { ...this.active, steady: progress };
     return this.persist();
   }
 
