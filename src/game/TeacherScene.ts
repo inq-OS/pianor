@@ -7,7 +7,6 @@ import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
 import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { language } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
@@ -18,6 +17,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher, leaveFor } from './adminGuard';
 import { contextOf } from './context';
+import { pieceNames, type PieceNames } from './pieceNames';
 import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
@@ -219,16 +219,17 @@ export class TeacherScene extends TeacherPage {
     const rows = week.rows.slice(slice.first, slice.first + slice.count);
     // one table over both columns: no gutter
     this.ruling({ ...book, left: { x: left.x, w: end - left.x }, right: { x: end, w: 0 } }, Array.from({ length: rows.length + 1 }, (_, i) => first + i * REGISTER.row - 2), [], top, top);
-    rows.forEach((row, i) => this.drawWeekRow(row, first + i * REGISTER.row, at, barsRoom, left.x));
+    const names = pieceNames(contextOf(this).pieces);
+    rows.forEach((row, i) => this.drawWeekRow(row, names, first + i * REGISTER.row, at, barsRoom, left.x));
     this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered));
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'week', page }));
   }
 
-  private drawWeekRow(row: WeekRow, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
+  private drawWeekRow(row: WeekRow, names: PieceNames, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
     const chart = contextOf(this).pieces.find(row.piece)?.chart;
     const room = at.bars - x - WEEK.gap;
     // a long name in smaller letters before it is cut: a book piece's number stands at its end
-    const name = clipToWidth(chart ? pieceTitle(chart) : row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
+    const name = names.fit(row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
     this.button({
       // the whole line, bars and all
       x: (x - INK_INDENT + at.end) / 2, y: y + 4, width: at.end - x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
@@ -333,10 +334,8 @@ export class TeacherScene extends TeacherPage {
     const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
     const slice = pageOf(statuses.length, this.page, { singlePageMax: fit.single, perPage: fit.paged });
     const byPiece = new Map(curriculum.pieces.map((p) => [p.piece, p]));
-    const rows = statuses.slice(slice.first, slice.first + slice.count).map((status) => {
-      const chart = pieces.find(status.piece)?.chart;
-      return { status, cells: rowCells(status, byPiece.get(status.piece)!, chart ? pieceTitle(chart) : status.piece) };
-    });
+    const names = pieceNames(pieces);
+    const rows = statuses.slice(slice.first, slice.first + slice.count).map((status) => ({ status, cells: rowCells(status, byPiece.get(status.piece)!, names.whole(status.piece)) }));
     const at = this.columnsOf(book, rows.map((r) => r.cells));
     // the headings over the ruling, the ruling under every line the page holds, then a line a piece
     for (const key of ['deadline', ...MARKS] as const) this.label(at[key], below + 2, t(`teacher.col.${key}`), C.umberDark);
@@ -348,7 +347,7 @@ export class TeacherScene extends TeacherPage {
       const y = first + i * REGISTER.row;
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
       const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
-      const name = clipToWidth(cells.piece, room, (v) => this.textWidth(v));
+      const name = names.fit(status.piece, room, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
         x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left',
@@ -384,7 +383,7 @@ export class TeacherScene extends TeacherPage {
     const name = contextOf(this).profiles.profiles.find((p) => p.id === this.player)?.name ?? '';
     const clip = (v: string) => clipToWidth(v, page.w, (x) => this.textWidth(x));
     // the piece's name on a line of its own, then what to do with it: the name is never cut to make room for the buttons
-    this.label(page.x, top + 2, clip(t('teacher.give.piece', { title: pieceTitle(chart) })), C.ink, { maxWidth: page.w });
+    this.label(page.x, top + 2, clip(t('teacher.give.piece', { title: pieceNames(contextOf(this).pieces).whole(given) })), C.ink, { maxWidth: page.w });
     const y = top + REGISTER.row + 2;
     const on = this.curriculum.pieces.some((p) => p.piece === given);
     // already on the ringed player's curriculum: said, and its own line below opens it

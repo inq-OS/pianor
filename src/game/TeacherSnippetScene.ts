@@ -8,11 +8,10 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import type { StaffLayout } from '../core/layout/staff';
 import { layoutForSettings } from '../core/layout/staffSettings';
-import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { pieceNames, type PieceNames } from './pieceNames';
 import { startScene } from './scenes';
 import {
   CARRIERS, PRIZES, SNIPPET_FIELDS, SNIPPET_STEPS, handChoices, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet,
@@ -136,6 +135,10 @@ export class TeacherSnippetScene extends PixelScene {
     else this.drawForm(draft);
   }
 
+  private get names(): PieceNames {
+    return pieceNames(contextOf(this).pieces);
+  }
+
   /** Every piece this build offers, down the left page and on down the right; a click opens its staff to mark the bars. */
   private drawPicker(): void {
     const { pieces } = contextOf(this);
@@ -148,12 +151,13 @@ export class TeacherSnippetScene extends PixelScene {
     const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;
     const width = (value: string) => this.textWidth(value);
+    const names = pieceNames(pieces);
     all.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
       const page = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
         x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
-        label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
+        label: names.fit(piece.chart.id, page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => {
           // one hand or the other is a choice only in a piece for both hands (ft_Y_21 rule 1)
           const hands = handChoices(piece.chart.tracks.filter((t) => t.role === 'play').map((t) => t.hand ?? ''));
@@ -182,7 +186,7 @@ export class TeacherSnippetScene extends PixelScene {
       ? hint
       : t('teacher.snippet.previewTitle', { carrier: carrierLabel(CARRIERS[draft.carrier]!), name: this.playerName, prize: prizeLabel(PRIZES[draft.prize]!) });
     this.label(8, 1, heading, C.gold, { maxWidth: width - 48 });
-    if (marking) this.label(8, 10, clipToWidth(pieceTitle(chart), width - 48, (value) => this.textWidth(value)), C.white);
+    if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && snippet) {
       this.label(8, 10, t('home.snippet.goal', { from: snippet.from, to: snippet.to, start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
     }
@@ -227,11 +231,9 @@ export class TeacherSnippetScene extends PixelScene {
 
   /** The piece's name over the left page, a ruled line a field with its value, and its steps in inked boxes on the right page. */
   private drawForm(draft: SnippetDraft): void {
-    const { pieces } = contextOf(this);
     const book = this.register();
     const { left, right } = book;
-    const chart = pieces.find(draft.piece)?.chart;
-    const first = this.registerTitle(left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const first = this.registerTitle(left, book.top, this.names.whole(draft.piece)) + 4;
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
@@ -271,9 +273,8 @@ export class TeacherSnippetScene extends PixelScene {
 
   /** Sent: the piece's name and what was sent, the page ruled to its foot; Back returns to the teacher's list. */
   private drawSent(draft: SnippetDraft): void {
-    const chart = contextOf(this).pieces.find(draft.piece)?.chart;
     const book = this.register();
-    const first = this.registerTitle(book.left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const first = this.registerTitle(book.left, book.top, this.names.whole(draft.piece)) + 4;
     this.ruleToFoot(book, first);
     this.ruledText(book.left, first, this.status, C.ink);
   }
@@ -317,10 +318,9 @@ export class TeacherSnippetScene extends PixelScene {
   private async send(draft: SnippetDraft): Promise<void> {
     if (this.sending) return;
     const ctx = contextOf(this);
-    const chart = ctx.pieces.find(draft.piece)?.chart;
     const player = this.start.player;
     const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    const list = snippetList(draft, { id, player, title: chart ? pieceTitle(chart) : draft.piece });
+    const list = snippetList(draft, { id, player, title: this.names.whole(draft.piece) });
     if (list === null) return;
     this.sending = true;
     let open = false;

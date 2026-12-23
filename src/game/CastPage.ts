@@ -3,13 +3,12 @@ import { pageOf } from '../core/layout/paging';
 import { flowLine, REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import type { CastHolder, CastSetting } from '../core/island/cast';
-import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { DAY_HOURS, JITTER_STEPS } from '../core/island/castHours';
 import { castChanged, changedMembers, castLines, castValues, paintCastHour, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
 import { WEEK_ORDER } from './teacher/testsForm';
@@ -211,8 +210,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
 
   /** A piece's title as the page writes it: the catalogue's, else its id. */
   protected pieceName(piece: string): string {
-    const chart = contextOf(this).pieces.find(piece)?.chart;
-    return chart ? pieceTitle(chart) : piece;
+    return pieceNames(contextOf(this).pieces).whole(piece);
   }
 
   /** The cast along the head of the form, to go from one to the next; without it the form is headed by the chosen one's name. */
@@ -354,13 +352,16 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
 
   /** The pieces offered for picking, in the order the list shows them. */
   protected pickable(): { id: string; title: string; note?: string }[] {
-    return contextOf(this).pieces.list().map((piece) => ({ id: piece.chart.id, title: pieceTitle(piece.chart) }));
+    const { pieces } = contextOf(this);
+    const names = pieceNames(pieces);
+    return pieces.list().map((piece) => ({ id: piece.chart.id, title: names.whole(piece.chart.id) }));
   }
 
   /** The pieces this build offers, down the left page and on down the right; a click gives the chosen one that piece. */
   private drawPicker(book: RegisterLayout, member: CastMember, page: number): void {
     const first = this.registerTitle(book.left, book.top, t('teacher.cast.pickFor', { name: member.name })) + 2;
     const all = this.pickable();
+    const names = pieceNames(contextOf(this).pieces);
     const current = this.draft?.cast?.characters?.[member.id]?.piece ?? this.baseOf(member.id).piece;
     const fit = registerRows(first, book.bottom, REGISTER.row);
     const paging = { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged };
@@ -379,7 +380,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       if (piece.note !== undefined) this.label(side.x + side.w - note + 4, y, piece.note, C.umberDark);
       this.button({
         x: side.x + (side.w - note) / 2, y: y + 4, width: side.w - note, height: REGISTER.row + 2, look: 'ink', align: 'left',
-        label: clipToWidth(piece.title, side.w - note - 6, (v) => this.textWidth(v)), labelWidth: side.w - note - 6,
+        label: names.fit(piece.id, side.w - note - 6, (v) => this.textWidth(v)), labelWidth: side.w - note - 6,
         onClick: () => { if (this.draft) this.draft = withPiece(this.draft, member.id, piece.id, this.baseOf(member.id)); this.picking = null; this.leaving = false; this.redraw(); },
       }).setActive(piece.id === current);
     });

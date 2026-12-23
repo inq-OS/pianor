@@ -3,8 +3,8 @@ id: "ft_1_80"
 title: "Versions of one song"
 scope: "A song with several arrangements (a beginner's, the full one) is one entry of the piece book; the practice screen switches between them, each keeping its own records; the player joins and separates versions by hand where the title cannot tell"
 effort: "medium"
-status: "slices 1 and 2 built: pieces of one title are one card in the book, the button beside the title in practice and learning switches between them, the song opens at the version used last, a workset and a pin hold the song, and the versions tab of the details screen turns between versions and lets a superuser join and separate them. Open: the drawers of all pieces, the teacher's lists and the drafts. Not verified: with the maintainer's own arrangements, and on a tablet"
-completeness: 75
+status: "all three slices built: pieces of one title are one card in the book, the button beside the title in practice and learning switches between them, the song opens at the version used last, a workset and a pin hold the song, and the versions tab of the details screen turns between versions and lets a superuser join and separate them. The drawers of all pieces and the teacher's lists tell pieces of one title apart. Open: a key for the versions in practice. Not verified: with the maintainer's own arrangements, and on a tablet"
+completeness: 90
 depends_on: ["ft_1_12", "ft_0_09", "ft_1_65"]
 ---
 # ft_1_80: Versions of one song
@@ -24,6 +24,7 @@ A song may be here as a beginner arrangement, one with eighth notes and the full
 7. A version the player turned off (ft_1_02c) is not offered; with one left the song is a plain piece.
 8. **The versions tab** of the details screen (ft_1_12 rule 7), a stack of sheets under the other two, lists the versions, easiest first, with rule 4's signs and their titles; a press on one turns the screen to it (the version's signs stand under the stars), and Play then makes the song open at it. Any player has it for a song of more than one version. A superuser has it for every piece but the parts of a song, and there **joins and separates**: the sheets with a plus list the other songs, the likeliest first (most words of the title in common, then the same composer, then by title), and a pick joins that song with all its versions; the scissors beside a version make it a song of its own. Each shows the versions as they will be, and is kept only at the tick (d286); an undo beside the plus takes the last change back in one press. The wheel, Page Up and Page Down turn the pages of a long list, round from the last to the first. Who may do it, as for deleting and approving a piece, is AX-3 provisional.
 9. **Done by hand comes before the title** (`src/core/piece/versionsByHand.ts`): joined pieces are one song whatever their titles and composers, and a separated one is no version by its title until it is joined again. Kept for every player of the device (`pianor-admin/song-versions`, `schemaVersion` 1), as which pieces are one song is the same for all; no player's records change.
+10. **Lists that name every piece** stay lists of pieces, as each is turned on, given or picked on its own: the drawers of all pieces, the teacher's lists and pickers (on the phone too) and the cast's. There pieces of one title, versions or not, carry after a comma what tells them apart (`twinNotes`, `src/core/text/twinNotes.ts`): the bars, else the grade, else the number of notes, the first that differs for all of them. A long title is cut before the note is. The Drafts bookmark's cards show the grade's insignia already.
 
 ## Slices
 
@@ -31,7 +32,7 @@ A song may be here as a beginner arrangement, one with eighth notes and the full
 |---|---|---|
 | 1 | One card, the switch, the version kept, worksets and pins (built) | medium |
 | 2 | The versions tab of the details screen: turn between versions, join a piece to a song and separate it by hand (built) | medium |
-| 3 | The drawers of all pieces, the teacher's lists and the drafts tell versions apart by their signs | medium |
+| 3 | The drawers of all pieces and the teacher's lists tell pieces of one title apart (built) | medium |
 
 ## Acceptance criteria
 
@@ -45,10 +46,10 @@ A song may be here as a beginner arrangement, one with eighth notes and the full
 - **ft_1_80.AC9** A piece separated by hand stands alone although its title is another's, the versions it leaves stay one song, and it can be joined again.
 - **ft_1_80.AC10** The record of what was joined and separated is read back; a missing or broken one leaves the versions to the titles.
 - **ft_1_80.AC11** The versions tab turns the details screen between versions; a player who is no superuser changes nothing there, and a piece with one version has no tab for them.
+- **ft_1_80.AC12** In the drawers of all pieces and in the teacher's lists every piece of a shared title carries a note no twin has; a title only one piece has carries none.
 - **ft_1_80.AC7** Does the student find the other versions, and does the stack of sheets say there are some? [human]
 
 ## TODO
 
-- TODO(R2): slice 3; two versions stand under one name in the drawers of all pieces and in the teacher's lists until then.
 - TODO(R2): from the ergonomics review: a key for the versions with arrows and Enter (practice has no keyboard walk to the button); the sheets' sign on the practice button too, so book and button are seen to be one thing; watch whether the stars are read as a grade.
 - TODO(painter, R2): the stack of sheets (`versionSign`, `src/game/ui/sharp/versionShapes.ts`) is a plain sketch.

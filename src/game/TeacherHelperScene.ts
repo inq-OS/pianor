@@ -9,11 +9,11 @@ import type { StaffLayout } from '../core/layout/staff';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { EMPTY_PRACTICE_LOG } from '../core/progression/practiceLog';
 import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { pieceNames, type PieceNames } from './pieceNames';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { HELPER_FIELDS, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper, type HelperDraft, type HelperField } from './teacher/helperForm';
 import { sendHomework } from './teacher/sendHomework';
@@ -174,6 +174,10 @@ export class TeacherHelperScene extends PixelScene {
     return `${clipToWidth(title, room - width(` ${mark}`), width)} ${mark}`;
   }
 
+  private get names(): PieceNames {
+    return pieceNames(contextOf(this).pieces);
+  }
+
   /** The proposals at the top of the left page, then every piece; a press opens the card or the piece's staff. */
   private drawPicker(): void {
     const { pieces } = contextOf(this);
@@ -181,9 +185,9 @@ export class TeacherHelperScene extends PixelScene {
     let first = this.registerTitle(book.left, book.top, t('teacher.helper.pick')) + 2;
     first += this.ruledText(book.left, first, t('teacher.helper.open', { n: this.open.length, max: HELPER_RULES.maxOpen }), this.free ? C.umberDark : C.redDark) * REGISTER.row;
     const width = (value: string) => this.textWidth(value);
+    const { names } = this;
     for (const h of this.open) {
-      const chart = this.chartOf(h.piece);
-      this.label(book.left.x, first, this.titled(chart ? pieceTitle(chart) : h.piece, helperMark(h), book.right.x + book.right.w - book.left.x), C.umberDark);
+      this.label(book.left.x, first, this.titled(names.whole(h.piece), helperMark(h), book.right.x + book.right.w - book.left.x), C.umberDark);
       first += REGISTER.row;
     }
     this.proposals.forEach((p, i) => {
@@ -193,7 +197,7 @@ export class TeacherHelperScene extends PixelScene {
       const mark = helperMark({ from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
       this.button({
         x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
-        label: this.titled(`${i + 1} ${pieceTitle(chart)}`, mark, book.left.w - 6), labelWidth: book.left.w - 6,
+        label: this.titled(`${i + 1} ${names.whole(p.piece)}`, mark, book.left.w - 6), labelWidth: book.left.w - 6,
         // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
         onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
       });
@@ -206,7 +210,7 @@ export class TeacherHelperScene extends PixelScene {
         if (!chart) return;
         this.button({
           x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
-          label: this.titled(pieceTitle(chart), helperMark(h), book.left.w - 6), labelWidth: book.left.w - 6,
+          label: this.titled(names.whole(h.piece), helperMark(h), book.left.w - 6), labelWidth: book.left.w - 6,
           onClick: () => void this.again(h.id),
         });
       });
@@ -221,7 +225,7 @@ export class TeacherHelperScene extends PixelScene {
       const y = first + (i % lines) * REGISTER.row;
       this.button({
         x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
-        label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
+        label: names.fit(piece.chart.id, page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => { this.draft = newHelperDraft(piece.chart.id, piece.chart.bars.length, this.handsOf(piece.chart.id)); this.staffPage = 0; this.go('bars'); },
       });
     });
@@ -238,7 +242,7 @@ export class TeacherHelperScene extends PixelScene {
     const { width, height, scale } = this.px;
     const ask = helperAskOf(draft);
     this.label(8, 1, marking ? hint : t('teacher.helper.previewTitle', { name: this.playerName }), C.gold, { maxWidth: width - 48 });
-    if (marking) this.label(8, 10, clipToWidth(pieceTitle(chart), width - 48, (value) => this.textWidth(value)), C.white);
+    if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && ask) {
       const mark = helperMark({ from: ask.from, to: ask.to, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays ?? draft.plays, clean: 0 });
       this.label(8, 10, `${mark}  ${t('teacher.helper.days', { n: draft.days })}`, C.white, { maxWidth: width - 16 });
@@ -281,8 +285,7 @@ export class TeacherHelperScene extends PixelScene {
   private drawForm(draft: HelperDraft): void {
     const book = this.register();
     const { left, right } = book;
-    const chart = this.chartOf(draft.piece);
-    const first = this.registerTitle(left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const first = this.registerTitle(left, book.top, this.names.whole(draft.piece)) + 4;
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
@@ -316,9 +319,8 @@ export class TeacherHelperScene extends PixelScene {
   }
 
   private drawSent(draft: HelperDraft): void {
-    const chart = this.chartOf(draft.piece);
     const book = this.register();
-    const first = this.registerTitle(book.left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const first = this.registerTitle(book.left, book.top, this.names.whole(draft.piece)) + 4;
     this.ruleToFoot(book, first);
     this.ruledText(book.left, first, this.status, C.ink);
   }

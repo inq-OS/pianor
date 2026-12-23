@@ -7,6 +7,7 @@ import { CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import { guardAdmin, guardPowerUser } from './adminGuard';
 import { CastPage, castMembers, FORM_RULES, type CastMember, type PieceBox } from './CastPage';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { startScene } from './scenes';
 import { withPiece, type CastLine, type CastKind } from './teacher/castForm';
 import { byDifficulty, castRow, ownPieces, stepByDifficulty, type CastRow } from './teacher/castTable';
@@ -221,7 +222,9 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   /** The pieces easiest first, each with its points (d157). */
   protected override pickable(): { id: string; title: string; note?: string }[] {
-    const all = contextOf(this).pieces.list().map((p) => ({ id: p.chart.id, difficulty: p.difficulty, title: this.pieceName(p.chart.id) }));
+    const { pieces } = contextOf(this);
+    const names = pieceNames(pieces);
+    const all = pieces.list().map((p) => ({ id: p.chart.id, difficulty: p.difficulty, title: names.whole(p.chart.id) }));
     const ranked = byDifficulty(all);
     const unranked = all.filter((p) => p.difficulty === undefined);
     return [...ranked.map((p) => ({ id: p.id, title: p.title, note: String(p.difficulty) })), ...unranked.map((p) => ({ id: p.id, title: p.title }))];
