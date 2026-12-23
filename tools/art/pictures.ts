@@ -17,6 +17,7 @@ import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
+import { FOOT_HORIZON, footPalette, footRuns, paintFoot } from '../../src/game/ui/pixel/keri/footPicture.ts';
 import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
 import { paintHutInside } from '../../src/game/ui/pixel/keri/hutInside.ts';
 import type { HutLayers } from '../../src/game/ui/pixel/keri/hutLayers.ts';
@@ -189,6 +190,10 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
+  'lighthouse-foot'(phase) {
+    const picture = paintFoot(phase);
+    return { bitmap: picture.bitmap, palette: picture.palette, day: footPalette('day'), horizon: FOOT_HORIZON, clouds: picture.clouds.map((c) => c.bitmap), runs: footRuns(), kinds: SHARED_KINDS, apart: APART, shared: true, moving: [] };
+  },
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);
