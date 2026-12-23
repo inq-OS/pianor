@@ -1,7 +1,7 @@
 // Covers core_03.AC7: marked bars count the clean laps in a row on the A mark and offer a slower tempo after missed laps.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneTexts, waitForScene } from './helpers';
 
 const CLEAN = [67, 65, 65, 64, 62, 60];
 /** The same bars with one wrong key before the right one. */
@@ -10,8 +10,8 @@ const MISSED = [67, 71, 65, 65, 64, 62, 60];
 const marks = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.sectionMarksShown as string[]);
 const laps = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').startData.lap ?? 0) as number);
 const percent = (page: Page) => page.evaluate(() => window.__game.scene.getScene('practice').percent as number);
-/** Whether the strip's slower button is lit. */
-const slowerLit = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').stripActions() as { label: string; active?: boolean }[]).find((item) => item.label === '-')?.active === true);
+/** Whether the strip's slower button is offered. */
+const slowerOffered = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').stripActions() as { label: string; offered?: boolean }[]).find((item) => item.label === '-')?.offered === true);
 
 /** The pictures of the screens, kept only with PREVIEW_DIR set. */
 async function shot(page: Page, name: string): Promise<void> {
@@ -62,7 +62,57 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
     await lap(page, MISSED);
     await lap(page, MISSED);
     await expect.poll(() => marks(page)).toContain('A ♩70 ↻7 ✓0/3');
-    expect(await slowerLit(page)).toBe(false);
+    expect(await slowerOffered(page)).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('a trip to the settings in the middle of a missed lap does not save the count', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    await markBars(page);
+    await lap(page, CLEAN);
+    await lap(page, CLEAN);
+    const thereAndBack = async () => {
+      await openSettings(page);
+      await clickToolbar(page, 'back');
+      await waitForScene(page, 'practice');
+    };
+    const step = () => page.evaluate(() => window.__game.scene.getScene('practice').playSession.controller.getState().stepIndex as number);
+    // Wait mode picks the lap up where it stood, its wrong key too
+    await playWithVirtualPiano(page, [67, 71]);
+    await expect.poll(step).toBe(1);
+    await thereAndBack();
+    expect(await step()).toBe(1);
+    await expect.poll(() => marks(page)).toContain('A ♩70 ↻3 ✓2/3');
+    await page.keyboard.press('Space');
+    await expect.poll(() => marks(page)).toContain('A ♩70 ↻3 ✓0/3');
+    // a lap with nothing wrong keeps the count
+    await lap(page, CLEAN);
+    await playWithVirtualPiano(page, [67]);
+    await expect.poll(step).toBe(1);
+    await thereAndBack();
+    await page.keyboard.press('Space');
+    await expect.poll(step).toBe(0);
+    await expect.poll(() => marks(page)).toContain('A ♩70 ↻4 ✓1/3');
+    expectNoErrors(errors);
+  });
+
+  test('a page opened over a missed lap in Tempo mode starts it over as a missed one', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    await page.evaluate(() => { (window.__game.scene.getScene('practice') as unknown as { setMode(choice: string): void }).setMode('tempo'); });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { transport: unknown }).transport !== null)).toBe(true);
+    await markBars(page);
+    const streak = () => page.evaluate(() => { const s = window.__game.scene.getScene('practice'); return { missed: (s.startData.lapStreak?.missed ?? 0) as number, wrong: s.lapWrong as boolean }; });
+    // the first key starts the count-in; with no more keys the first note's time runs out
+    await playWithVirtualPiano(page, [67]);
+    await expect.poll(async () => (await streak()).wrong, { timeout: 20_000 }).toBe(true);
+    // the teacher shows how it goes, and gives the keyboard back
+    await press(page, 'Teacher plays');
+    await press(page, 'Teacher plays');
+    await expect.poll(streak).toEqual({ missed: 1, wrong: false });
     expectNoErrors(errors);
   });
 
@@ -75,7 +125,7 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
     const missed = [67, 71, 65, 65];
     for (let i = 0; i < 3; i++) await lap(page, missed.slice(0, 4));
     await expect.poll(() => marks(page)).toContain('A ♩70 ↻4 →♩63');
-    expect(await slowerLit(page)).toBe(true);
+    expect(await slowerOffered(page)).toBe(true);
     expect(await percent(page)).toBe(100);
     // the offer stands on one line with its A, over the ring of the note missed
     expect(await page.evaluate(() => {
@@ -86,7 +136,7 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
     await press(page, '-');
     await expect.poll(() => percent(page)).toBe(90);
     await expect.poll(() => marks(page)).toContain('A ♩63 ↻4 ✓0/3');
-    expect(await slowerLit(page)).toBe(false);
+    expect(await slowerOffered(page)).toBe(false);
     expectNoErrors(errors);
   });
 
@@ -104,9 +154,26 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
       await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 4; v.redraw(); });
       await shot(page, `4-teacher-${lang}`);
-      const words = lang === 'en' ? ['Marked bars', 'Goal: in a row', '3 laps', 'gold at the goal.', 'Offered after', 'press or not.'] : ['Märgitud taktid', 'Eesmärk: järjest', '3 ringi', 'kuldne.', 'Pakutakse pärast', 'seda vajutada.'];
+      const words = lang === 'en' ? ['Marked bars', 'Goal: in a row', '3 laps', 'starts again.', 'After missed laps', 'not pressed.'] : ['Märgitud taktid', 'Eesmärk: järjest', '3 ringi', 'kuldne.', 'Vigaseid ringe', 'vaid vajutusest.'];
       for (const word of words) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(word);
+      // the goal one up and the slower offer off, saved for this player only
+      const tap = async (label: string, nth = 0) => {
+        const all = await page.evaluate((text) => (window.__game.scene.getScene('teacherLearnHelp').buttons as { options: { label: string } }[]).flatMap((b, i) => (b.options.label === text ? [i] : [])), label);
+        await clickButton(page, 'teacherLearnHelp', all[nth]!);
+      };
+      await tap('+');
+      await tap(lang === 'en' ? 'No' : 'Ei', 1);
+      expect((await sceneTexts(page, 'teacherLearnHelp')).join(' ')).toContain(lang === 'en' ? '(default 3)' : '3)');
       await shot(page, `4-teacher-${lang}`);
+      await tap(lang === 'en' ? 'Save' : 'Salvesta');
+      await expect.poll(() => page.evaluate(() => {
+        const { profiles } = window.__game.registry.get('context');
+        return profiles.learnSettingsOf(profiles.profile.id).then((s: { laps?: unknown } | null) => s?.laps);
+      })).toEqual({ inRow: 4, slower: false });
+      await page.evaluate(() => { window.__game.scene.stop('teacherLearnHelp'); window.__game.scene.start('practice', { chartId: 'little-steps' }); });
+      await waitForScene(page, 'practice');
+      await markBars(page);
+      await expect.poll(() => marks(page)).toContain('A ♩70 ↻1 ✓0/4');
       expectNoErrors(errors);
     });
   }
@@ -123,7 +190,7 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
     await expect.poll(() => marks(page)).toContain('A ♩70 ↻1');
     for (let i = 0; i < 3; i++) await lap(page, MISSED);
     await expect.poll(() => marks(page)).toContain('A ♩70 ↻4');
-    expect(await slowerLit(page)).toBe(false);
+    expect(await slowerOffered(page)).toBe(false);
     expectNoErrors(errors);
   });
 });

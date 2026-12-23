@@ -685,7 +685,7 @@ export class StaffView {
         this.markTexts.push({ text: gold, system: bar.system, value: '', of: label });
         end = gold.x + gold.displayWidth;
       }
-      used.set(index, end + 0.6 * S);
+      used.set(index, end + 1.1 * S);
     }
     this.placeSectionMarks();
     this.drawRunMark();

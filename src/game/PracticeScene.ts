@@ -350,9 +350,9 @@ export interface PracticeData {
   lap?: number;
   /**
    * Back from the settings (Wait mode): the keys of the pass left there and the notes it was played on (`chartNotes`), so
-   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. Tempo mode keeps no keys, so it starts the pass again.
+   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong. Tempo mode keeps no keys, so it starts the pass again.
    */
-  resume?: { keys: readonly NoteEvent[]; notes: string };
+  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean };
   /**
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
    * and the click that was running keeps running.
@@ -899,7 +899,9 @@ export class PracticeScene extends PixelScene {
     const keys = this.listening || this.leaving || this.locked ? [] : this.playSession.passKeys;
     // the grind goes on from the lap just ended, with what it held or cleared (ft_1_67 rule 11)
     const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
-    return { ...this.startData, ...this.carry(), ...grind, ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart) } } : {}) };
+    return { ...this.startData, ...this.carry(), ...grind, 
+      // picked up, the lap goes on with what was wrong in it; only a lap that cannot be is started over (`takeLapUp`)
+      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong }, lapStreak: this.lapStreak } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
@@ -1053,11 +1055,12 @@ export class PracticeScene extends PixelScene {
   }
 
   /** What every restart passes on: the click, and the session with its passes. */
-  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary' | 'waitRun'> {
+  private carry(): Pick<PracticeData, 'click' | 'clickOffset' | 'session' | 'passes' | 'lastResult' | 'intro' | 'learnPaceBpm' | 'sanctuary' | 'waitRun' | 'lapStreak'> {
     // the intro's lesson keeps where its learning is from one run to the next (ft_1_31.AC8)
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
-    return { ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
+    // a lap left with something wrong in it is a missed one, whatever starts it over (core_03 rule 11)
+    return { lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
   }
 
   override create(): void {
@@ -1112,6 +1115,7 @@ export class PracticeScene extends PixelScene {
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
     this.onsets = [];
+    this.takeLapUp();
     this.wasAway = false;
     this.autoSinceLogged = false;
     this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
@@ -1482,7 +1486,7 @@ export class PracticeScene extends PixelScene {
     this.listenAlong?.stop();
     this.stopMetronome();
     delete this.startData.teacherPlays;
-    restartScene(this, { ...this.startData, ...this.carry(), listen: on, lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...(this.hearing ? { heardNow: true as const } : {}) });
+    restartScene(this, { ...this.startData, ...this.carry(), listen: on, ...(this.hearing ? { heardNow: true as const } : {}) });
   }
 
   /**
@@ -3393,6 +3397,13 @@ export class PracticeScene extends PixelScene {
     return this.startData.section !== undefined && this.picking === null && this.startData.snippet === undefined && this.startData.helper === undefined;
   }
 
+  /** Back from the settings: the lap goes on with what was wrong in it, or, not picked up, is a lap started over (core_03 rule 11). */
+  private takeLapUp(): void {
+    const wrong = this.resume?.wrong === true;
+    if (this.playSession.resumed) this.lapWrong = wrong;
+    else if (wrong) this.startData.lapStreak = lapsAfterBreak(this.lapStreak, true);
+  }
+
   /** The laps in a row up to this one (core_03 rule 11). */
   private get lapStreak(): LapStreak {
     return this.startData.lapStreak ?? NO_LAPS;
@@ -3415,10 +3426,10 @@ export class PracticeScene extends PixelScene {
     return rules?.slower && heard ? slowerOffered(this.lapStreak, this.percent, rules.slowerAfter) : null;
   }
 
-  /** What stands after the lap on the A mark: the slower tempo offered ("→♩63", in gold), else the clean laps in a row ("✓2/3", in gold at the goal). */
+  /** What stands after the lap on the A mark: the slower tempo offered ("→♩63"), else the clean laps in a row ("✓2/3", in gold at the goal). */
   private lapGoal(): { text: string; reached: boolean } | null {
     const slower = this.slowerNow;
-    if (slower !== null) return { text: this.slowerMark(slower), reached: true };
+    if (slower !== null) return { text: this.slowerMark(slower), reached: false };
     const rules = this.lapRules;
     return rules?.count ? streakMark(this.lapStreak, rules.inRow) : null;
   }
@@ -3428,10 +3439,10 @@ export class PracticeScene extends PixelScene {
     return `${MARK.to}${tempoMark((this.chart.tempoMap[0]!.bpm * percent) / 100, false, this.beatQuarters)}`;
   }
 
-  /** The slower button's tooltip and light: lit, with the tempo it gives, while that tempo is offered (core_03 rule 11). */
-  private slowerLook(): { tooltip: string; active: boolean } {
+  /** The slower button's tooltip, with the tempo it gives, and its look while that tempo is offered (core_03 rule 11). */
+  private slowerLook(): { tooltip: string; offered: boolean } {
     const offered = this.slowerNow;
-    return { tooltip: offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`, active: offered !== null };
+    return { tooltip: offered === null ? t('practice.slower') : `${t('practice.slower')} ${this.slowerMark(offered)}`, offered: offered !== null };
   }
 
   /** Art rows of the tools strip, with the ramp strip under it while it is shown. */
@@ -3660,7 +3671,7 @@ export class PracticeScene extends PixelScene {
       this.button({ x: place(ICON_WIDTH), y, width: ICON_WIDTH, height: h, label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, iconOnly: true, tooltip: t('practice.autoReset'), onClick: () => this.toggleAutoReset() })
         .setActive(play.autoReset === true);
     }
-    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) }).setActive(this.slowerLook().active);
+    this.button({ x: place(STEP_WIDTH), y, width: STEP_WIDTH, height: h, label: '-', disabled: this.percent <= TEMPO_PERCENT.min, onClick: () => this.setPercent(this.percent - TEMPO_PERCENT.step) });
     const percent = this.sceneText(x, y - TEXT_RISE, t('practice.percent', { n: Math.round(this.percent) }), { color: C.white, shadow: C.groove });
     this.root.add(percent);
     x += PERCENT_WIDTH + BAR_GAP;
@@ -3940,7 +3951,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    restartScene(this, { ...this.startData, section: { first: bar, last, from: true }, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry(), lapStreak: NO_LAPS });
   }
 
   /** Whether a press is on the strip's window (ft_0_16 rule 12), where a drag scrolls the sheet; not on a button or a menu. */
@@ -3982,7 +3993,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry(), lapStreak: NO_LAPS });
   }
 
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */
@@ -4000,7 +4011,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     const log = this.startData.sectionLog;
     const chips = log && log.laps > 0 ? sectionLogChips({ laps: log.laps, clean: log.clean, from: log.fromBpm, to: this.bpmNow }, this.beatQuarters) : undefined;
-    restartScene(this, { ...this.startData, section: undefined, lap: 0, lapStreak: NO_LAPS, sectionLog: undefined, sectionChips: chips, ...this.carry() });
+    restartScene(this, { ...this.startData, section: undefined, lap: 0, sectionLog: undefined, sectionChips: chips, ...this.carry(), lapStreak: NO_LAPS });
   }
 
   /**
@@ -4019,7 +4030,7 @@ export class PracticeScene extends PixelScene {
     // the student's turn (ft_1_26.AC13), unless the teacher only set where the piece starts
     if (!teacherGoesOn) delete this.startData.teacherPlays;
     // Kuula starts over from its first note, play from its first bar
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening, lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong) });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening });
   }
 
   /**

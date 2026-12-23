@@ -11,7 +11,7 @@ import { startScene } from './scenes';
 import {
   canStepLapNumber, clearLapNumber, ownLapNumber, shownLapNumber, stepLapNumber,
   canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherCounts, shownTempoNumber, stepTempoNumber,
-  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, type LearnHelpLine, type LearnHelpPart,
+  TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart,
 } from './teacher/learnHelpForm';
 import { C } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
@@ -33,7 +33,7 @@ const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', boo
 interface SteppedLine {
   name: string;
   value: string;
-  /** The System config value, written beside a number the teacher set. */
+  /** The System config value, written beside a number the teacher set, with no unit so that it stays on its line. */
   standard: string;
   /** The teacher set it for this player. */
   own: boolean;
@@ -221,7 +221,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
    */
   private numberLine(book: RegisterLayout, y: number, draft: LearnSettings, key: AutotrainNumber): void {
     this.steppedLine(book, y, {
-      name: t(`teacher.learnHelp.number.${key}`), value: tempoNumberShown(key, shownTempoNumber(draft, key)), standard: tempoNumberShown(key, AUTOTRAIN_RULES[key]),
+      name: t(`teacher.learnHelp.number.${key}`), value: tempoNumberShown(key, shownTempoNumber(draft, key)), standard: tempoNumberText(key, AUTOTRAIN_RULES[key]),
       own: ownTempoNumber(draft, key) !== undefined, can: (by) => canStepTempoNumber(draft, key, by), step: (by) => stepTempoNumber(draft, key, by), clear: () => clearTempoNumber(draft, key),
     });
   }
@@ -230,7 +230,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
   private lapLine(book: RegisterLayout, y: number, draft: LearnSettings, key: LapNumber): void {
     const laps = (n: number) => t('teacher.learnHelp.unit.laps', { n });
     this.steppedLine(book, y, {
-      name: t(`teacher.learnHelp.lap.${key}`), value: laps(shownLapNumber(draft, key)), standard: laps(LAP_RULES[key]),
+      name: t(`teacher.learnHelp.lap.${key}`), value: laps(shownLapNumber(draft, key)), standard: String(LAP_RULES[key]),
       own: ownLapNumber(draft, key) !== undefined, can: (by) => canStepLapNumber(draft, key, by), step: (by) => stepLapNumber(draft, key, by), clear: () => clearLapNumber(draft, key),
     });
   }
