@@ -120,7 +120,7 @@ function hand(b: Block, way: 1 | -1, arm: number): void {
 }
 /** The far hand's fingers: they pass behind the bowl and close along its side. */
 function behind(b: Block): void {
-  limb(b, [[PAN.x + 35, 46, 3.4], [PAN.x + 38.4, 45, 3.4], [PAN.x + 41, 44, 3]], -0.2);
+  limb(b, [[PAN.x + 35, 46, 3.4], [PAN.x + 38.4, 45, 3.4], [PAN.x + 39.6, 42, 3.2]], -0.2);
   limb(b, [[PAN.x + 36, 49, 3.2], [PAN.x + 41, 44.4, 3.3], [PAN.x + 45.6, 39, 3.1], [PAN.x + 49, 32.6, 2.5]], -0.08);
 }
 
