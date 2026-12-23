@@ -1,3 +1,4 @@
+import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
@@ -50,7 +51,7 @@ import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staff
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
   DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
-  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, withRound, type Round,
+  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
@@ -309,6 +310,17 @@ export class ProfileService {
   /** Keep where the active player stands in major and minor, and save; false when the save failed (it still holds for this session). */
   async saveModes(progress: ModeProgress): Promise<boolean> {
     this.active = { ...this.active, modes: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in the steady-beat trainer (ft_1_77 rule 6); the start for a new player. */
+  get steadyProgress(): SteadyProgress {
+    return this.active.steady ?? START_STEADY;
+  }
+
+  /** Keep where the active player stands in the steady-beat trainer, and save; false when the save failed (it still holds for this session). */
+  async saveSteady(progress: SteadyProgress): Promise<boolean> {
+    this.active = { ...this.active, steady: progress };
     return this.persist();
   }
 
@@ -847,10 +859,10 @@ export class ProfileService {
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
   autoPlayedWithin: (ms: number) => boolean = () => false;
 
-  /** Keep a round of a quest or a trainer that ends now (core_24 rule 6), and save. False when the save failed. */
+  /** Keep a round of a quest or a trainer that ends now (core_24 rule 6), and save. The auto-player's is marked. False when the save failed. */
   async logRound(round: Omit<Round, 'at' | 'auto'>): Promise<boolean> {
     const at = (this.options.now?.() ?? new Date()).toISOString();
-    const kept: Round = { at, ...round, ...(this.autoPlayedWithin(round.ms ?? 60_000) ? { auto: true } : {}) };
+    const kept: Round = { at, ...round, ...(this.autoPlayedWithin(roundLasted(round)) ? { auto: true } : {}) };
     this.active = { ...this.active, rounds: withRound(this.active.rounds, kept) };
     return this.persist();
   }

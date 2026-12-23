@@ -102,7 +102,7 @@ AX-0: the student reads every bar they play and never rehearses a mistake. AX-1:
 
 ## Numbers kept as built
 
-Weighed against the axioms; they stay as built until real runs of the student say otherwise. The gates and the beat are held against play as `learn.steps` and `learn.even` ([core_24](core_24-real-play.md)):
+Weighed against the axioms; they stay as built until real runs of the student say otherwise. The gates, the beat and a missed note's loop are held against play as `learn.steps`, `learn.even` and `learn.loop` ([core_24](core_24-real-play.md)):
 - `MAX_LEARN_TESTS` 60 runs kept per piece: storage only, enough for a trend over weeks; "even" stays the share of gaps within 50%, not the robust spread.
 - `FOCUS_RULES` (the latest 3 runs, a bar slow from 130%, drift from 10%, uneven from 15%, a hand 8 points worse, tempo differing by 15%), the trend from 4 runs, the strip's full tint at 160%: they only choose which measured fact to say first (AX-2.1), so no choice among them changes what the student plays.
 - `TEMPO_RULES` (a gap even within 50% of the run's pace, a stop at three times a note's length, three gaps in five even and no stop, an uneven run asked again at most once, d281): set so a beginner reading in Wait mode is not held back for the pace; a tighter rule would add repetitions (AX-1) but cannot be checked against the calibration line without real runs.

@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /* The CI rules of the workflow ledger, held against the workflow files themselves (d042, d090, d165, d288, d289). Read as text. */
@@ -14,6 +16,28 @@ const block = (text: string, key: string, indent: number): string => {
   return next < 0 ? rest : rest.slice(0, next + 1);
 };
 const job = (name: string, id: string): string => block(block(`\n${file(name)}`, 'jobs', 0), id, 2);
+/** The shell of a job's step, by the start of its name, ready for `bash -c`. */
+const shell = (jobText: string, step: string): string => {
+  const from = jobText.slice(jobText.indexOf(`- name: ${step}`));
+  const body = /run: \|\n([\s\S]*?)(?=\n {6}- |$)/.exec(from)?.[1] ?? '';
+  return body.replace(/^ {10}/gm, '');
+};
+/** Runs a step's shell with a stand-in `gh` (a bash body) first on the path; gives its exit code and what it wrote to GITHUB_OUTPUT. */
+const runStep = (script: string, gh: string, env: Record<string, string>, cwd = process.cwd()): { status: number; output: string } => {
+  const dir = mkdtempSync(join(tmpdir(), 'pianor-ci-'));
+  try {
+    writeFileSync(join(dir, 'gh'), `#!/usr/bin/env bash\n${gh}\n`);
+    chmodSync(join(dir, 'gh'), 0o755);
+    const out = join(dir, 'out');
+    writeFileSync(out, '');
+    const status = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+      cwd, env: { ...process.env, PATH: `${dir}${delimiter}${process.env['PATH'] ?? ''}`, GITHUB_OUTPUT: out, GITHUB_REPOSITORY: 'x/y', ...env }, encoding: 'utf8',
+    }).status ?? -1;
+    return { status, output: readFileSync(out, 'utf8') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
@@ -38,8 +62,8 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('the gate fails when either job failed, was cancelled or skipped', () => {
-    const gate = /run: \|\n([\s\S]*)$/.exec(job('ci.yml', 'check'))?.[1] ?? '';
-    const run = (results: string): number => spawnSync('bash', ['-e', '-c', gate.replace(/^ {10}/gm, '')], { env: { ...process.env, RESULTS: results }, encoding: 'utf8' }).status ?? -1;
+    const gate = shell(job('ci.yml', 'check'), 'Static checks and unit tests passed');
+    const run = (results: string): number => spawnSync('bash', ['-e', '-c', gate], { env: { ...process.env, RESULTS: results }, encoding: 'utf8' }).status ?? -1;
     expect(run('success success')).toBe(0);
     for (const results of ['success failure', 'failure success', 'cancelled success', 'success skipped']) expect(run(results)).toBe(1);
   });
@@ -85,8 +109,60 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('runs the browser tests only on a label, by hand or on the schedule', () => {
-    expect(file('ci.yml')).toContain("e2e: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:e2e') }}");
-    expect(file('ci.yml')).toContain("visual: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:visual') }}");
+    const browser = job('ci.yml', 'browser');
+    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`${kind}: \${{ github.event_name != 'pull_request' || needs.check.outputs.${kind} == 'true' || `);
+    expect(job('pr-events.yml', 'browser')).toContain("e2e: ${{ github.event.label.name == 'ci:e2e' }}");
+  });
+
+  it('starts the browser tests of a pull request only once the check job passed; the nightly and manual runs start them whatever it says', () => {
+    const browser = job('ci.yml', 'browser');
+    expect(browser).toContain('needs: check');
+    expect(browser).toContain("!cancelled() && (github.event_name != 'pull_request' ||");
+    expect(browser).toContain("(needs.check.result == 'success' && (needs.check.outputs.e2e == 'true' || needs.check.outputs.visual == 'true'))");
+  });
+
+  it('a draft has no check job, so its label alone starts the browser tests, at once and on every push', () => {
+    const browser = job('ci.yml', 'browser');
+    expect(browser).toContain('(github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, \'ci:e2e\') ||');
+    for (const kind of ['e2e', 'visual']) expect(browser).toContain(`|| (github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'ci:${kind}')) }}`);
+    const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
+    expect(runStep(script, 'case "$1" in run) echo 7 ;; api) echo "" ;; esac', { SHA: 'abc', DRAFT: 'true' }).output.trim()).toBe('start=true');
+  });
+
+  it('the check job reads the labels as they are now, so a label added while it waited counts; unreadable three times, it takes those of the push, warns and stays green', () => {
+    const script = shell(job('ci.yml', 'check'), 'Are the browser tests asked for');
+    const read = (gh: string, atPush: string) => runStep(script, gh, { AT_PUSH: atPush, NUMBER: '1', RETRY_WAIT: '0' });
+    expect(read('echo "ci:e2e other"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=false\n' });
+    expect(read('echo "ci:visual ci:e2e"', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=true\n' });
+    expect(read('echo ""', 'ci:e2e')).toEqual({ status: 0, output: 'e2e=false\nvisual=false\n' });
+    expect(read('echo "{}"; exit 1', 'ci:visual')).toEqual({ status: 0, output: 'e2e=false\nvisual=true\n' });
+    // one failed call is not the end of it: the second answers
+    expect(read('if [ -e "$GITHUB_OUTPUT.once" ]; then echo ci:e2e; else touch "$GITHUB_OUTPUT.once"; exit 1; fi', '')).toEqual({ status: 0, output: 'e2e=true\nvisual=false\n' });
+    expect(script).toContain('::warning::');
+    expect(script).toContain('timeout 20 gh api');
+  });
+
+  it('a label starts the browser tests at once when the check job has run or runs, and leaves them to CI while it waits', () => {
+    const script = shell(job('pr-events.yml', 'when'), 'Has the check job');
+    /** `run`: the CI run on the head commit; `check`: its check job's state, empty while its needs still run. */
+    const start = (run: string, check: string): string =>
+      runStep(script, `case "$1" in run) ${run} ;; api) ${check} ;; esac`, { SHA: 'abc', DRAFT: 'false' }).output.trim();
+    const [found, none, broken] = ['echo 7', 'true', 'exit 1'];
+    for (const state of ['completed success', 'completed skipped', 'in_progress ']) expect(start(found, `echo "${state}"`)).toBe('start=true');
+    for (const state of ['', 'queued ', 'waiting ', 'pending ', 'completed failure', 'completed cancelled']) expect(start(found, `echo "${state}"`)).toBe('start=false');
+    // no CI run, or GitHub does not answer: twice is better than never
+    expect(start(none, broken)).toBe('start=true');
+    expect(start(broken, broken)).toBe('start=true');
+    expect(start(found, broken)).toBe('start=true');
+    expect(job('pr-events.yml', 'browser')).toContain("needs: when\n    if: needs.when.outputs.start == 'true'");
+  });
+
+  it('a newer browser run of a pull request replaces the older one, whichever event started it; full runs never replace each other', () => {
+    for (const [id, name] of [['e2e', 'e2e-${{ matrix.shard }}'], ['visual', 'visual']] as const) {
+      const text = job('browser-tests.yml', id);
+      expect(text).toContain(`group: browser-${name}-\${{ inputs.full && github.run_id || github.ref }}`);
+      expect(text).toContain('cancel-in-progress: true');
+    }
   });
 
   it('runs everything on main every night (d090): one schedule, daily, which the browser jobs and the fresh painting follow', () => {
@@ -105,6 +181,57 @@ describe('the CI workflows (d042, d090)', () => {
     const alert = job('ci.yml', 'nightly-alert');
     expect(alert).toContain("github.event.schedule == '0 2 * * *'");
     expect(alert).toContain('gh issue create');
+  });
+});
+
+describe('the update of open pull requests after a merge to main', () => {
+  it('pushes only to one GitHub cannot merge because of a generated table, never to one that merges as it is', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pianor-update-'));
+    const work = join(dir, 'work');
+    const git = (...args: string[]): string => {
+      const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: args[0] === 'init' ? dir : work, encoding: 'utf8' });
+      if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
+      return run.stdout.trim();
+    };
+    /** A page: hand-written text above and below a generated table, and a line far from both. */
+    const page = (text: string, row: string, last = 'end'): string =>
+      `${text}\n\n<!-- docs:index authoring -->\n${row}\n<!-- /docs:index -->\n\n1\n2\n3\n4\n5\n${last}\n`;
+    const commit = (body: string): void => {
+      writeFileSync(join(work, 'PAGE.md'), body);
+      git('commit', '-qam', 'change');
+    };
+    try {
+      git('init', '-q', '--bare', '-b', 'main', 'origin.git');
+      git('init', '-q', '-b', 'main', 'work');
+      git('remote', 'add', 'origin', join(dir, 'origin.git'));
+      writeFileSync(join(work, '.gitattributes'), 'PAGE.md merge=docs-index\n');
+      writeFileSync(join(work, '.gitignore'), 'tools\n');
+      symlinkSync(join(process.cwd(), 'tools'), join(work, 'tools'));
+      writeFileSync(join(work, 'PAGE.md'), page('text', 'row'));
+      git('add', '.gitattributes', '.gitignore', 'PAGE.md');
+      git('commit', '-qm', 'start');
+      const bodies = { clean: page('text', 'row', 'end of the branch'), table: page('text', 'row of the branch'), text: page('text of the branch', 'row') };
+      for (const [name, body] of Object.entries(bodies)) {
+        git('checkout', '-q', '-b', name, 'main');
+        commit(body);
+      }
+      git('checkout', '-q', 'main');
+      commit(page('text of main', 'row of main'));
+      git('push', '-q', 'origin', 'main', 'clean', 'table', 'text');
+      git('fetch', '-q', 'origin');
+      const before = Object.fromEntries(Object.keys(bodies).map((name) => [name, git('rev-parse', `origin/${name}`)]));
+
+      const script = shell(job('update-prs.yml', 'update'), 'Merge main into each open pull request');
+      expect(runStep(script, 'printf "clean\\ntable\\ntext\\n"', {}, work).status).toBe(0);
+      git('fetch', '-q', 'origin');
+      expect(git('rev-parse', 'origin/clean')).toBe(before['clean']);
+      expect(git('rev-parse', 'origin/text')).toBe(before['text']);
+      expect(git('rev-parse', 'origin/table')).not.toBe(before['table']);
+      expect(git('merge-base', 'origin/table', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
+      expect(git('show', 'origin/table:PAGE.md')).toContain('text of main');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -393,6 +393,23 @@ export function openEnding(): Bitmap {
 }
 
 /**
+ * A steady beat (ft_1_77 rule 7): four notes at even distances on one line, each over its dot of the beat lane. AX-3 provisional:
+ * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_77).
+ */
+export function evenBeats(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [11, 17, 23, 29]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const cx of [12, 25, 38, 51]) {
+    for (let y = 20; y <= 26; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 23, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 10; y <= 23; y++) pen(cx + 4, y, C.ink);
+    for (let y = 34; y <= 40; y++) for (let x = cx - 3; x <= cx + 3; x++) if (within(x, y, cx, 37, 3.2, 3.2)) pen(x, y, C.blue);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
  * Major and minor (ft_1_76 rule 7): one note on one line of a staff twice, on the light half of a card as it is and on the dark half
  * with a flat. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_76).
  */
