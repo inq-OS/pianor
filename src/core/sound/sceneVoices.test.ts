@@ -4,7 +4,7 @@ import tunesJson from '../../../content/music/tunes.json';
 import voicesJson from '../../../content/music/voices.json';
 import { mulberry32 } from '../random';
 import { TUNE_ROUNDS, tunesFileSchema, type Tune } from './music';
-import { VOICE_SAMPLES, planVoices, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
+import { VOICE_SAMPLES, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
 
 const { tunes } = tunesFileSchema.parse(tunesJson);
 const { voices } = voicesFileSchema.parse(voicesJson);
@@ -32,12 +32,19 @@ describe('the voices of those present (ft_1_41)', () => {
 
   it('ft_1_41.AC6 every note is in the tune\'s scale, a long one in the chord sounding, and near a recorded one', () => {
     for (const tune of tunes) {
-      const scale = new Set(tune.chords.flatMap((c) => c.notes.map((n) => n % 12)));
       for (const { chord, turns } of whole(tune, ALL)) for (const turn of turns) for (const n of turn.notes) {
-        expect(scale).toContain(n.midi % 12);
+        expect(scaleOver(tune, chord)).toContain(n.midi % 12);
         if (n.length >= 1.2) expect(chord.notes.map((c) => c % 12)).toContain(n.midi % 12);
         expect(Math.min(...VOICE_SAMPLES[turn.instrument].map((m) => Math.abs(m - n.midi))), `${tune.id} ${turn.character} ${n.midi}`).toBeLessThanOrEqual(3);
       }
+    }
+  });
+
+  it('ft_1_41.AC6 no voice walks three half steps in a row, also where two chords of a tune hold F and F sharp', () => {
+    for (const tune of tunes) for (const chord of tune.chords) {
+      const scale = scaleOver(tune, chord);
+      for (const n of chord.notes) expect(scale).toContain(n % 12);
+      for (let pc = 0; pc < 12; pc++) expect([0, 1, 2].every((by) => scale.has((pc + by) % 12)), `${tune.id} ${chord.bass} ${pc}`).toBe(false);
     }
   });
 

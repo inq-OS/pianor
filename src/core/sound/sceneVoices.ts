@@ -86,11 +86,27 @@ function walk(from: number, steps: number, of: ReadonlySet<number>): number {
   return key;
 }
 
+/**
+ * The scale a voice walks over `chord`: the chord's own notes, then the other chords' by how many hold them, but never three
+ * half steps in a row. So where one chord of the tune has F and another F sharp, each chord keeps its own.
+ */
+export function scaleOver(tune: Tune, chord: Tune['chords'][number]): ReadonlySet<number> {
+  const scale = new Set(chord.notes.map(pitchClass));
+  const held = tune.chords.map((c) => new Set(c.notes.map(pitchClass)));
+  const count = (pc: number) => held.filter((c) => c.has(pc)).length;
+  const others = [...new Set(held.flatMap((c) => [...c]))].filter((pc) => !scale.has(pc)).sort((a, b) => count(b) - count(a) || a - b);
+  for (const pc of others) {
+    const has = (by: number) => scale.has(pitchClass(pc + by));
+    if (!((has(-1) && has(1)) || (has(-1) && has(-2)) || (has(1) && has(2)))) scale.add(pc);
+  }
+  return scale;
+}
+
 function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tune: Tune, chord: Tune['chords'][number], start: number): VoiceNote[] {
   const root = pitchClass(chord.bass);
   // the chord's plain notes: its root, third and fifth, of those the tune gives it
   const plain = new Set(chord.notes.map(pitchClass).filter((pc) => [0, 3, 4, 7].includes(pitchClass(pc - root))));
-  const scale = new Set(tune.chords.flatMap((c) => c.notes.map(pitchClass)));
+  const scale = scaleOver(tune, chord);
   const home = nearest(voice.home, plain);
   return figure.map((n) => {
     const stepped = walk(home, n.step, voice.steps === 'chord' ? plain : scale);
