@@ -19,6 +19,11 @@ export interface WorldState {
    * answered with no wrong key. Optional, as saves from before it have none (d069.3).
    */
   readonly pairs?: Readonly<Record<string, PairDays>>;
+  /**
+   * The help given to characters who were unwell (ft_1_73), by character: the counted rounds since it was last well, the
+   * day it last became well, and the picture of what it was helped with. Optional, as saves from before it have none (d069.3).
+   */
+  readonly helped?: Readonly<Record<CharacterId, { readonly rounds: number; readonly wellOn?: DayString; readonly of?: string }>>;
 }
 export interface PairDays {
   readonly heardOn: DayString;

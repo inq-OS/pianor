@@ -53,18 +53,18 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C2 | Whole, half, quarter, eighth, sixteenth notes | drawn | |
 | C3 | Rests | drawn | |
 | C4 | Dotted notes | drawn | dotted half, quarter and eighth |
-| C5 | Double-dotted notes | needs drawing | |
+| C5 | Double-dotted notes | drawn | |
 | C6 | Ties | drawn | |
-| C7 | Thirty-second notes | needs drawing | |
+| C7 | Thirty-second notes | drawn | |
 | C8 | Time signatures 2/4, 3/4, 4/4 | drawn | |
-| C9 | Cut time 2/2 | needs drawing | |
-| C10 | Compound meter 6/8, 9/8, 12/8 | needs drawing | |
+| C9 | Cut time 2/2 | drawn | |
+| C10 | Compound meter 6/8, 9/8, 12/8 | drawn | |
 | C11 | Counting aloud | needs a feature | |
 | C12 | Pick-up bars | drawn | |
 | C13 | Syncopation | drawn | |
 | C14 | Triplets | drawn | |
-| C15 | Other tuplets (duplets, quintuplets) | needs drawing | |
-| C16 | Swing feel | needs a feature | [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
+| C15 | Other tuplets (duplets, quintuplets) | needs drawing | five, six and more notes to a beat group are drawn (core_09); duplets are not |
+| C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | needs drawing | |
 | C19 | Meter changes inside a piece | needs drawing | |
@@ -102,8 +102,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | E13 | The blues scale | drawn | |
 | E14 | The modes (Dorian to Locrian) | drawn | |
 | E15 | Whole-tone scale | drawn | |
-| E16 | Key changes inside a piece | needs drawing | |
-| E17 | Transposing | drawn | |
+| E16 | Key changes inside a piece | drawn | |
+| E17 | Transposing | trained | transposing trainer ([ft_1_72](../../features/ft_1_72-transposing.md)) |
 
 ## F. Intervals
 
@@ -145,7 +145,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | H1 | Chords of a key and Roman numerals | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
 | H2 | The primary chords I, IV, V | drawn | chord wheel on the circle of fifths (ft_1_48), shown, not trained |
-| H3 | Cadences (perfect, plagal, imperfect, interrupted) | drawn | |
+| H3 | Cadences (perfect, plagal, imperfect, interrupted) | drawn | the walk home to the last note is trained ([ft_1_75](../../features/ft_1_75-endings.md)), the cadences by name are not |
 | H4 | The dominant seventh and where it goes | drawn | |
 | H5 | Common progressions (I V vi IV, ii V I) | drawn | |
 | H6 | The twelve-bar blues | drawn | |
@@ -163,12 +163,12 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| I1 | Legato and the slur | drawn | legato judged in Tempo mode (core_09) |
+| I1 | Legato and the slur | trained | touch trainer ([ft_1_60](../../features/ft_1_60-touch-trainer.md)); legato judged in Tempo mode (core_09) |
 | I2 | Slur and tie told apart | drawn | |
-| I3 | Staccato | needs drawing | |
-| I4 | Accent | needs drawing | |
+| I3 | Staccato | trained | touch trainer (ft_1_60) |
+| I4 | Accent | drawn | |
 | I5 | Tenuto | needs drawing | |
-| I6 | Marcato, staccatissimo, portato | needs drawing | |
+| I6 | Marcato, staccatissimo, portato | needs drawing | portato is drawn and trained (ft_1_60); the marcato and staccatissimo signs are not drawn |
 | I7 | Phrase marks | drawn | |
 
 ## J. Ornaments
@@ -177,9 +177,9 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | J1 | Grace notes | drawn | |
 | J2 | Appoggiatura | needs drawing | |
-| J3 | Mordent, upper and lower | needs drawing | |
-| J4 | Trill | needs drawing | |
-| J5 | Turn | needs drawing | |
+| J3 | Mordent, upper and lower | drawn | |
+| J4 | Trill | drawn | |
+| J5 | Turn | drawn | |
 | J6 | Glissando | needs drawing | |
 
 ## K. Dynamics, tempo and expression
@@ -192,7 +192,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | K4 | Tempo words (Largo to Presto) | needs drawing | |
 | K5 | The metronome mark | drawn | tempo of every piece |
 | K6 | Ritardando, accelerando, a tempo | needs drawing | |
-| K7 | Fermata | needs drawing | |
+| K7 | Fermata | drawn | |
 | K8 | Rubato | idea | |
 | K9 | Character words (dolce, cantabile, maestoso) | needs drawing | |
 | K10 | Playing loud and soft on purpose | needs a feature | key velocity, after the hardware spike |
@@ -236,11 +236,11 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | O1 | Finding a heard note | trained | ear trainer |
 | O2 | Two heard notes | trained | ear trainer |
-| O3 | Major or minor by ear | needs a feature | |
+| O3 | Major or minor by ear | trained | major and minor trainer ([ft_1_76](../../features/ft_1_76-major-and-minor.md)): a tune's thirds played back by ear |
 | O4 | Chord qualities by ear | needs a feature | |
-| O5 | Cadences by ear | needs a feature | |
+| O5 | Cadences by ear | needs a feature | the home note is heard and found (ft_1_75); no cadence is told from another |
 | O6 | Playing back a heard rhythm | needs a feature | |
-| O7 | Playing back a heard melody | needs a feature | |
+| O7 | Playing back a heard melody | needs a feature | the Mend quest asks for a few missing notes of a heard tune (ft_1_68); no whole tune is played back |
 | O8 | Meter by ear | needs a feature | |
 | O9 | Playing a tune by ear | idea | |
 

@@ -1,5 +1,5 @@
 import { C } from '../pixel/palette';
-import { ellipse, line, loop, pt, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The piece map's ink (ft_1_62, the application layer, d338): the colours its sharp words take on the map's paper, whose
@@ -47,14 +47,34 @@ export function questTouch(size: number, won: boolean): SharpIcon {
 }
 
 /**
- * The Ear quest's mark (ft_1_68 rules 1 and 4): on its seal an ear, its rim and the fold inside, with two sound waves coming in.
- * Open on a paper seal, won on a gold one. TODO(painter, R2) in ft_1_62.
+ * The Ear quest's mark (ft_1_68 rules 1 and 4), "Fox ear" to the student: on its seal a fox's head, its eyes closed to listen, with
+ * two sound waves coming in. Open on a paper seal, won on a gold one. TODO(painter, R2) in ft_1_62.
  */
-export function questEar(size: number, won: boolean): SharpIcon {
+export function questFox(size: number, won: boolean): SharpIcon {
   const c = size / 2, u = size / 16;
   const at = (points: readonly (readonly [number, number])[]) => points.map(([x, y]) => pt(c + x * u, c + y * u));
-  const rim = at([[-1.6, -0.6], [-1.4, -2.8], [0.2, -4.2], [2.2, -4.0], [3.5, -2.4], [3.4, -0.2], [2.4, 1.4], [1.6, 2.6], [1.2, 4.0], [0, 4.7], [-1.1, 4.0], [-1.2, 2.9]]);
-  const fold = at([[0.2, -0.8], [0.6, -2.2], [1.8, -2.0], [1.9, -0.6], [0.8, 0.6], [0.3, 1.8]]);
-  const waves = [at([[-3, -2.2], [-3.6, -0.6], [-3, 1]]), at([[-4.6, -3.2], [-5.5, -0.6], [-4.6, 2]])];
-  return { width: size, height: size, parts: [...seal(size, won), line(rim, 0.9, PAPER.ink), line(fold, 0.7, PAPER.ink), ...waves.map((w) => line(w, 0.7, won ? C.blueDark : PAPER.path))] };
+  const head = at([[-2.2, -5.2], [0.2, -2.2], [2.6, -2.2], [5, -5.2], [5.2, -0.6], [3.4, 2], [1.4, 4.6], [-0.6, 2], [-2.4, -0.6]]);
+  const ears = [at([[-1.4, -3.4], [0, -1.6], [-1.6, -0.8]]), at([[4.2, -3.4], [2.8, -1.6], [4.4, -0.8]])];
+  const eyes = [at([[-0.5, 0.3], [0.2, 0.7], [0.8, 0.4]]), at([[2, 0.4], [2.6, 0.7], [3.3, 0.3]])];
+  const waves = [at([[-3.4, -1.8], [-3.9, -0.4], [-3.4, 1]]), at([[-4.9, -2.6], [-5.7, -0.4], [-4.9, 1.8]])];
+  return {
+    width: size, height: size,
+    parts: [
+      ...seal(size, won), polygon(head, C.orange), loop(head, 0.8, PAPER.ink), ...ears.map((ear) => polygon(ear, PAPER.ink)),
+      ...eyes.map((eye) => line(eye, 0.6, PAPER.ink)), ...waves.map((wave) => line(wave, 0.7, won ? C.blueDark : PAPER.path)),
+    ],
+  };
+}
+
+/**
+ * The Mend quest's mark (ft_1_68 rules 1 and 6): on its seal two staff lines with an empty dashed place between them, and the note
+ * that fell off under it; won, the note back in its place. TODO(painter, R2) in ft_1_62.
+ */
+export function questMend(size: number, won: boolean): SharpIcon {
+  const c = size / 2, u = size / 16;
+  const at = (x: number, y: number) => pt(c + x * u, c + y * u);
+  const lines = [-3.2, 0.2].map((y) => line([at(-5.2, y), at(5.2, y)], 0.5, PAPER.path));
+  const note = (x: number, y: number) => [ellipse(c + x * u, c + y * u, 1.9 * u, 1.4 * u, { fill: PAPER.ink }), line([at(x + 1.7, y), at(x + 1.7, y - 4.2)], 0.6, PAPER.ink)];
+  const place = Array.from({ length: 6 }, (_, i) => arc(c - 1.4 * u, c - 1.5 * u, 2 * u, (i * Math.PI) / 3, (i * Math.PI) / 3 + 0.6, 0.5 * u, PAPER.ink));
+  return { width: size, height: size, parts: [...seal(size, won), ...lines, ...(won ? note(-1, -1.5) : [...place, ...note(2, 4.4)])] };
 }

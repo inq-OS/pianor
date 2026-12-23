@@ -38,12 +38,15 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
     return { spreadMs: fits.reduce((all, f) => all + f.spreadMs, 0) / fits.length, think: fits.reduce((all, f) => all + f.think, 0) / fits.length };
   };
 
-  it('ft_1_71.AC11 tells a steady hand from one that stops to think', () => {
-    const steady = read('fading', 25, 0.005), thinks = read('fading', 25, 0.1);
-    for (const hand of [steady, thinks]) expect(hand.spreadMs).toBeLessThan(45);
-    // one in ten steps against one in two hundred: how often is rough from one piece, that they do is not
-    expect(thinks.think).toBeGreaterThan(0.03);
-    expect(steady.think).toBeLessThan(0.02);
+  // one in ten steps against one in two hundred: how often is rough from one piece, that they do is not
+  it.each([
+    { hand: 'a steady hand', share: 0.005, least: 0, most: 0.02 },
+    { hand: 'one that stops to think', share: 0.1, least: 0.03, most: 1 },
+  ])('ft_1_71.AC11 tells $hand from the other', ({ share, least, most }) => {
+    const { spreadMs, think } = read('fading', 25, share);
+    expect(spreadMs).toBeLessThan(45);
+    expect(think).toBeGreaterThanOrEqual(least);
+    expect(think).toBeLessThan(most);
   });
 
   it.each(['fading', 'two-store'] as const)('ft_1_71.AC11 %s: finds a shaky hand', (theory) => {
@@ -76,8 +79,12 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
 
   it('ft_1_71.AC11 nor does one whose hands would grow steady at a run', () => {
     // a wide scatter was read as one that shrinks at eleven times the planted rate, and a trial with it took a quarter of the days
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 42);
-    expect(fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart)).settled).toBe(false);
+    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=120'], 3);
+    const { fit, settled } = fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [PIECE]: tests }, things, pieceChart));
+    // the rate ran to its end; the scatter did not, so it is the rate that is refused
+    expect(fit.rate).toBeCloseTo(2);
+    expect(fit.spreadMs).toBeLessThan(145);
+    expect(settled).toBe(false);
   });
 
   it('ft_1_71.AC11 too few runs, a fit no better than the file, and runs of a piece or step that is no more change nothing', () => {

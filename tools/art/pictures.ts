@@ -4,6 +4,7 @@ import { lanternPlan } from '../../src/core/layout/lantern.ts';
 import { keriMapPlan } from '../../src/core/layout/keriMap.ts';
 import { crossroadsPlan } from '../../src/core/layout/crossroads.ts';
 import { knollPlan } from '../../src/core/layout/knoll.ts';
+import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan } from '../../src/core/layout/plaza.ts';
 import { roomPlan } from '../../src/core/layout/room.ts';
 import type { SkyPhase } from '../../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../../src/core/world/world.ts';
@@ -14,6 +15,7 @@ import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pix
 import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
+import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
 import { smokeFrames } from '../../src/game/ui/pixel/paint/smoke.ts';
 import { mapRuns, paintMap } from '../../src/game/ui/pixel/keri/mapPicture.ts';
 import { BEAM_HALF_TURN_MS, drawBeam } from '../../src/game/ui/pixel/keri/beam.ts';
@@ -157,6 +159,25 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
       apart: APART,
       shared: true,
       moving: [...picture.frames.slice(1), ...picture.fore.frames, ...picture.lamp.frames],
+    };
+  },
+  plaza(phase) {
+    const plan = plazaPlan();
+    const picture = paintPlaza(world(), plan, phase);
+    // the clouds drift and the flags fly in the game; here they stand where they are painted, as with reduced motion
+    const at = (o: Overlay, frame: number) => ({ bitmap: o.frames[frame]!, x: o.x, y: o.y });
+    const smoke = phase === 'night' ? [] : [at(smokeFrames(1, PLAZA_WAY, plan.fire, picture.smoke, PLAZA_SMOKE), 0)];
+    return {
+      bitmap: laid(picture.frames[0]!, water(picture.water), ...picture.clouds, at(picture.fore, 0), ...picture.flags, at(picture.ropes, 0), ...smoke),
+      palette: picture.palette,
+      day: plazaPalette('day'),
+      horizon: plan.horizon,
+      clouds: picture.clouds.map((c) => c.bitmap),
+      runs: plazaRuns(),
+      kinds: { ...SHARED_KINDS, lamp: 'light' },
+      apart: APART,
+      shared: true,
+      moving: [...picture.fore.frames, ...picture.flags.map((f) => f.bitmap)],
     };
   },
   lantern(phase) {

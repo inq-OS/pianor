@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -624,6 +624,27 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('a choice whose save ends after the student left the screen does not bring that screen back over the one shown', async ({ page }) => {
+    const errors = await openGame(page);
+    await openProfiles(page);
+    await openAdminPage(page);
+    // the save waits until it is let go, as a slow disk or home server makes it wait
+    await page.evaluate(() => {
+      const { admin } = window.__game.registry.get('context') as { admin: { setPianoSound(to: string): Promise<void> } };
+      const save = admin.setPianoSound.bind(admin);
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      admin.setPianoSound = (to) => free.then(() => save(to));
+    });
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await page.keyboard.press('Escape');
+    const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
+    await expect.poll(shown).toEqual(['profiles']);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toEqual(['profiles']);
+    expectNoErrors(errors);
+  });
+
   test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
@@ -1176,6 +1197,19 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
     await clickButton(page, 'menu', songs);
     await waitForScene(page, 'songs');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs'); // the pointer comes over the handle and draws the ribbon out
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
     expectNoErrors(errors);
   });
 

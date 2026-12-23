@@ -164,12 +164,21 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
         ['teacher', {}], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }],
         ['teacherSnippet', { player: id }], ['teacherHelper', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
-        ['teacherYoung', { player: id }], ['teacherLearnHelp', { player: id }],
+        ['teacherYoung', { player: id }], ['teacherLearnHelp', { player: id }], ['teacherStartLevels', { player: id }],
       ];
       for (const [key, data] of screens) {
         found.push(...(await show(page, key, data)));
         found.push(...(await overlapping(page, key)));
       }
+      // the teacher's page of the placing round at its fullest (ft_1_74.AC10): the tunes wait, a round was played, every ladder rose
+      await page.evaluate((player) => {
+        const levels = { 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 11, 'reading-g2': 4, 'reading-c2': 6, 'reading-c6': 9, 'reading-across': 8, values: 17, intervals: 15 };
+        return window.__game.registry.get('context').profiles.changePlacing(player, () => ({ waiting: true, found: levels, last: { day: '1999-12-28', ms: 1_260_000, tunes: 28, rounds: 1, more: true, levels } })) as Promise<boolean>;
+      }, id);
+      found.push(...(await show(page, 'teacherStartLevels', { player: id })), ...(await overlapping(page, 'teacherStartLevels')));
+      await page.evaluate(() => (window.__game.scene.getScene('teacherStartLevels') as unknown as { change(change: object): void }).change({ take: true }));
+      found.push(...(await overflowing(page, 'teacherStartLevels')), ...(await offScreen(page, 'teacherStartLevels')), ...(await overlapping(page, 'teacherStartLevels')));
+      await page.screenshot({ path: `test-results/start-levels-full-${lang}.png` });
       // the week's grid of a character's hours (ft_1_50.AC8), a view of the cast page
       await page.evaluate(() => {
         const cast = window.__game.scene.getScene('teacherCast') as unknown as { timing: boolean; redraw(): void };

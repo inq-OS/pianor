@@ -1,4 +1,4 @@
-// Covers ft_1_67.AC6 (a Notes run clears the mistakes played right), ft_1_32.AC5 (the markers the practice screen draws), ft_1_32.AC7 (the confirmation play is measured), core_13.AC5 (the pace carried between runs).
+// Covers ft_1_64.AC12 (over to Pulse), ft_1_67.AC6 (a Notes run clears the mistakes played right), ft_1_32.AC5 (the markers the practice screen draws), ft_1_32.AC7 (the confirmation play is measured), core_13.AC5 (the pace carried between runs).
 import { TEMPO_RULES } from '../../core/learn/tempo';
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
@@ -34,10 +34,11 @@ describe('LearnSession', () => {
   const piece = chartWith(midis.map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
 
   function open(saved: LearnProgress = START_PROGRESS, learnSettings = DEFAULT_LEARN_SETTINGS) {
-    const kept = { progress: saved };
+    const kept: { progress: LearnProgress; rounds: Parameters<NonNullable<LearnProfile['logRound']>>[0][] } = { progress: saved, rounds: [] };
     const profileOf: LearnProfile = {
       learnSettings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
       saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+      logRound: (round) => { kept.rounds.push(round); return Promise.resolve(true); },
     };
     return { kept, session: () => LearnSession.open(profileOf, piece, '1998-11-22')! };
   }
@@ -66,8 +67,11 @@ describe('LearnSession', () => {
     await run(1); // a wrong key in a lap
     await run();
     expect(session().run.kind).toBe('loop');
+    expect(kept.rounds).toEqual([]);
     await run();
     expect(session().run.kind).toBe('step');
+    // core_24.AC6: the loop is kept once, as it ended
+    expect(kept.rounds).toEqual([{ kind: 'note-loop', step: 'grow', piece: piece.id, asked: '960', of: 3, right: 2, wrong: 1, counted: true }]);
     expect(kept.progress).toMatchObject({ step: 0, misses: 2, medals: [] });
     await run();
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
@@ -104,6 +108,30 @@ describe('LearnSession', () => {
     next.carriedBpm = 75;
     playRun(next, [0, 500, 1000]);
     expect(next.paceToCarry).toBe(120); // its own pace, three keys a half second apart
+  });
+
+  it('ft_1_64.AC12 the first chunk confirmed goes on to Pulse, and its last growing step does not', async () => {
+    const two = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: midis[i % 4]! })));
+    const kept = { progress: { ...START_PROGRESS, step: 3, lastDay: '1998-11-22' } as LearnProgress };
+    const profileOf: LearnProfile = {
+      learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+      saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+    };
+    // a piece that is not the piece in hand is learned in Notes alone, its next prize lit as ever
+    const alone = LearnSession.open({ ...profileOf, learnProgressOf: () => ({ ...kept.progress, step: 4 }), saveLearnProgress: () => Promise.resolve(true) }, two, '1998-11-22')!;
+    await alone.finish('perfect', 100);
+    expect(alone.nextLayer).toBe('notes');
+    expect(alone.prizeFocus(alone.rewards()).bars).not.toEqual([]);
+    const next: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const s = LearnSession.open(profileOf, two, '1998-11-22')!;
+      s.takesTurns = true;
+      await s.finish('perfect', 100);
+      next.push(`${s.nextLayer} ${kept.progress.step}`);
+      // the confirmed chunk stays in view and nothing of Notes is lit while the screen goes over to Pulse
+      if (i === 1) expect(s.prizeFocus(s.rewards())).toEqual({ chunk: 0, bars: [], chunks: [], clef: false });
+    }
+    expect(next).toEqual(['notes 4', 'pulse 5']);
   });
 
   it('does not measure a growing step, measures the confirmation play, and asks an uneven one again', async () => {

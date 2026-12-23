@@ -33,9 +33,9 @@ export class ListenAlong {
     this.player.start(this.notes, playbackLengthMs(chart, options), onEnd);
   }
 
-  /** Stop at once and silence the piano. */
-  stop(): void {
-    this.player.stop();
+  /** Stop at once and silence the piano, but for the key `keep` the student has just struck. */
+  stop(keep?: number): void {
+    this.player.stop(keep);
   }
 
   /** The chart notes sounding now (empty during the lead-in and rests) when that changed since the last call; else undefined. */

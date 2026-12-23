@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { FirstSightData } from './FirstSightScene';
-import type { SpotTheSlipData } from './SpotTheSlipScene';
+import type { AskData } from './quests/TuneRoundsScene';
+import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
@@ -45,6 +46,7 @@ import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { KiurAsksData } from './KiurAsksScene';
+import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
 import type { ProfileGateData } from './ProfileGateScene';
@@ -70,11 +72,18 @@ export interface SceneData {
   'colourRow': undefined;
   'chordTrainer': undefined;
   'firstSight': FirstSightData | undefined;
-  'spotTheSlip': SpotTheSlipData;
+  'spotTheSlip': QuestSceneData;
+  'mend': QuestSceneData;
+  'transpose': AskData | undefined;
+  'ending': AskData | undefined;
+  'modes': AskData | undefined;
+  'mixedBars': QuestSceneData;
+  'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
   'lesson': LessonData;
   'kiurAsks': KiurAsksData;
+  'kiurTunes': undefined;
   'admin': AdminData | undefined;
   'adminGate': undefined;
   'adminPlayers': AdminPlayersData | undefined;
@@ -99,6 +108,7 @@ export interface SceneData {
   'teacherKeyLights': TeacherKeyLightsData;
   'teacherYoung': TeacherYoungData;
   'teacherLearnHelp': TeacherLearnHelpData;
+  'teacherStartLevels': TeacherStartLevelsData;
   'teacherPassword': undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
@@ -132,6 +142,7 @@ export interface SceneData {
   'knoll': VisitData | undefined;
   'crossroads': VisitData | undefined;
   'docks': VisitData | undefined;
+  'plaza': VisitData | undefined;
 }
 
 export type SceneKey = keyof SceneData;
@@ -141,9 +152,17 @@ export type SceneKey = keyof SceneData;
  * in `SceneData`, or a data type that includes it) can be started without any.
  */
 export function startScene<K extends SceneKey>(from: Phaser.Scene, key: K, ...data: undefined extends SceneData[K] ? [SceneData[K]?] : [SceneData[K]]): void {
+  goTo(from, { key, data: data[0] });
+}
+
+/** A screen and what it is started with, kept as a value: where a page goes back to. */
+export interface ReturnTo { key: string; data?: object | undefined }
+
+/** `startScene` to a screen known only while the game runs. */
+export function goTo(from: Phaser.Scene, to: ReturnTo): void {
   // Phaser only queues the move: a second move asked before it happens (a click, then Esc at once) would start both
   // screens, so a screen on its way out ignores it, until it shuts down or is started anew.
-  if (leaving.has(from)) return;
+  if (hasLeft(from)) return;
   leaving.add(from);
   const settled = (): void => {
     leaving.delete(from);
@@ -152,10 +171,28 @@ export function startScene<K extends SceneKey>(from: Phaser.Scene, key: K, ...da
   };
   from.events.once('shutdown', settled);
   from.events.once('start', settled);
-  from.scene.start(key, freshData(data[0]));
+  // eslint-disable-next-line no-restricted-syntax -- the one place a screen is changed
+  from.scene.start(to.key, freshData(to.data));
 }
 
-/** The screens that asked `startScene` for a move that has not happened yet. */
+/** Starts `scene` over with `data`; nothing once the student has left it. */
+export function restartScene(scene: Phaser.Scene, data: object): void {
+  // eslint-disable-next-line no-restricted-syntax -- the one place a screen is started over
+  if (!hasLeft(scene)) scene.scene.restart(data);
+}
+
+/** `Phaser.Scenes.SHUTDOWN`, as a number so that this file runs without Phaser. */
+const SHUT_DOWN = 8;
+
+/**
+ * Whether `scene` is on its way out or closed. A screen that waited for a save may ask for its move after the student
+ * opened another one; Phaser would start the new screen over that one, and both would take keys and clicks.
+ */
+function hasLeft(scene: Phaser.Scene): boolean {
+  return leaving.has(scene) || scene.sys.getStatus() === SHUT_DOWN;
+}
+
+/** The screens that asked `goTo` for a move that has not happened yet. */
 const leaving = new WeakSet<Phaser.Scene>();
 
 /** Whether `scene` asked for a move that has not happened yet: it is on its way out (an exit pressed, Esc). */

@@ -30,6 +30,8 @@ export interface Blown {
 export const BLOWN_ROOM: Readonly<Record<BlownKind, { x: number; y: number }>> = { flag: { x: 0, y: 4 }, hang: { x: 6, y: 0 }, weed: { x: 5, y: 0 } };
 
 const TAU = Math.PI * 2;
+/** The longest cloth the wind lifts whole, in rows. */
+const LIGHT_CLOTH = 14;
 
 /** How far column `i` from a flag's hoist (of `len` columns) is lifted or dropped at the wind's clock `time` ms, in a gust of strength `gust`. */
 export function flagLift(i: number, len: number, time: number, air: Pick<Air, 'wind'>, gust: number): number {
@@ -41,9 +43,12 @@ export function flagLift(i: number, len: number, time: number, air: Pick<Air, 'w
   return free * reach * (Math.sin(i / 3 - time / 210) + 0.35 * Math.sin(i / 1.7 - time / 130 + 1.3)) + Math.max(0, sink);
 }
 
-/** How far row `k` under a line (of `rows` rows) swings downwind (along `air.way`) at the wind's clock `time` ms, in a gust of strength `gust`. */
+/**
+ * How far row `k` under a line (of `rows` rows) swings downwind (along `air.way`) at the wind's clock `time` ms, in a gust of
+ * strength `gust`. A cloth longer than `LIGHT_CLOTH` rows is heavier and leans less, so its hem goes no further.
+ */
 export function hangSwing(k: number, rows: number, time: number, air: Pick<Air, 'wind' | 'way'>, gust: number): number {
-  const lean = (0.03 + 0.085 * air.wind) * (0.35 + gust) * k;
+  const lean = (0.03 + 0.085 * air.wind) * (0.35 + gust) * k * Math.min(1, LIGHT_CLOTH / rows);
   const flutter = 0.6 * (k / Math.max(1, rows)) * Math.sin(time / 260 - k / 2.5) * (0.3 + 0.25 * air.wind);
   return air.way * (lean + flutter);
 }

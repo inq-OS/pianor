@@ -63,6 +63,10 @@ describe('ft_1_19.AC13 painted things the wind moves, bent as the game runs (swa
     for (let t = 0; t < 5000; t += 50) expect(Math.abs(hangSwing(13, 14, t, STILL_AIR, 0))).toBeLessThan(1);
   });
 
+  it('a long heavy cloth leans less than washing, so its hem stays inside its room in a storm', () => {
+    for (const rows of [16, 24, 36]) for (let t = 0; t < 20_000; t += 50) expect(Math.abs(hangSwing(rows - 1, rows, t, { wind: 3, way: 1 }, 1))).toBeLessThanOrEqual(BLOWN_ROOM.hang.x);
+  });
+
   it('weed keeps its foot and sways to both sides, slowly, inside its room', () => {
     let left = 0, right = 0;
     for (let t = 0; t < 30_000; t += 66) {

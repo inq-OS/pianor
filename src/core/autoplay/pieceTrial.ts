@@ -16,8 +16,9 @@ import { sliceChart } from '../chart/section';
 import { keyOutcomes } from '../learn/spots';
 import { baselineBpm, runTempo, TEMPO_RULES } from '../learn/tempo';
 import type { BarPlay } from '../progression/practiceLog';
+import { playsOn, type Habits } from './habits';
 import { LEARNER_THEORIES, type LearnerNumbers, type LearnerTheory } from './learner';
-import { dayOf, mean, PieceStudent, SITTING_DAYS } from './pieceStudent';
+import { dayOf, mean, PieceStudent, SITTING_DAYS, SITTING_STEPS } from './pieceStudent';
 import { byTheory, verdict, type ByTheory, type Verdict } from './trial';
 
 /**
@@ -33,7 +34,7 @@ export const GAME_GATE = 'long' satisfies LearnGate;
 /** AX-3 provisional: a day's practice and the lines the answers are read by. */
 export const PIECE_TRIAL_RULES = {
   /** Steps of music a learner plays in a day: about a quarter of an hour. */
-  stepsADay: 600,
+  stepsADay: SITTING_STEPS,
   /** A run that ends at once still takes the time of this many steps. */
   leastRun: 4,
   /** The share of a piece at the learner's level that comes right at first sight, the middle learner's. */
@@ -62,6 +63,8 @@ export interface PieceJourneyOptions {
   readonly noteLoop?: boolean;
   /** Per written bar, how much less often it comes right when new (`LearnerOptions.harder`): planted, never read off the game's own difficulty score. */
   readonly harder?: readonly number[];
+  /** What the learner does beside learning (rule 13). */
+  readonly habits?: Habits;
 }
 
 export interface PieceJourney {
@@ -109,20 +112,33 @@ export interface StageJourney {
   readonly lastDay: number;
 }
 
-/** A stage played run by run, a day's music a day from `fromDay`, until it is won or `days` days have gone. */
-export function playDays(steps: number, fromDay: number, days: number, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null } }): StageJourney {
-  const { stepsADay, leastRun } = PIECE_TRIAL_RULES;
+/** A stage played run by run, a day's music a day from `fromDay`, until it is won, `days` days have gone or the learner's habits end it. */
+export function playDays(steps: number, fromDay: number, days: number, { seed, habits = {} }: Pick<PieceJourneyOptions, 'seed' | 'habits'>, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null; passed?: boolean } }): StageJourney {
+  const { leastRun } = PIECE_TRIAL_RULES, { stepsADay = PIECE_TRIAL_RULES.stepsADay, leavesAfter = Infinity, givesUpAfter = Infinity } = habits;
   const runsAt = Array.from({ length: steps }, () => 0);
-  let runs = 0, played = 0, lastDay = fromDay;
-  for (let day = fromDay; day < fromDay + days && !stage.won(); day++) {
+  let runs = 0, played = 0, lastDay = fromDay, leftInARow = 0;
+  for (let day = fromDay; day < fromDay + days && !stage.won() && leftInARow < givesUpAfter; day++) {
+    if (!playsOn(habits, seed, day)) continue;
     lastDay = day;
     stage.sitDown(dayOf(day));
-    for (let today = 0; today < stepsADay && !stage.won(); ) {
-      const { reached, step } = stage.run(day + (SITTING_DAYS * today) / stepsADay, dayOf(day));
-      if (step !== null) runsAt[step]!++;
+    let at: number | null = null, tries = 0;
+    leftInARow++;
+    for (let today = 0; !stage.won(); ) {
+      if (today >= stepsADay) {
+        leftInARow = 0;
+        break;
+      }
+      const { reached, step, passed } = stage.run(day + (SITTING_DAYS * today) / SITTING_STEPS, dayOf(day));
+      if (step !== null) {
+        runsAt[step]!++;
+        // a recall check and a loop's laps are no try at the step
+        tries = step === at ? tries + 1 : 1;
+        at = step;
+      }
       runs++;
       played += reached;
       today += Math.max(leastRun, reached);
+      if (tries > leavesAfter && step !== null && !passed) break;
     }
   }
   return { wonOn: stage.won() ? lastDay - fromDay + 1 : null, runs, played, runsAt, lastDay };
@@ -132,7 +148,7 @@ export function playDays(steps: number, fromDay: number, days: number, stage: { 
 export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number, noteLoop = true): StageJourney & { readonly progress: LearnProgress } {
   const plan = learnPlan(piece);
   let progress: LearnProgress = START_PROGRESS;
-  const journey = playDays(plan.length, 0, days, {
+  const journey = playDays(plan.length, 0, days, student.options, {
     sitDown: (today) => (progress = sitDown(plan, progress, today)),
     won: () => isLearned(plan, progress),
     run: (at, today) => {
@@ -154,7 +170,7 @@ export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, 
       if (noteLoop) {
         progress = afterMisses(piece, now, before, progress, keyOutcomes(piece, sliceChart(piece, now.firstBar, now.lastBar), now.firstBar, run.events));
       }
-      return { reached: run.reached, step };
+      return { reached: run.reached, step, passed: step !== null && progress.step > step };
     },
   });
   return { ...journey, progress };

@@ -145,6 +145,30 @@ describe('SamplerPiano notes', () => {
     expect(faded).toHaveLength(3);
   });
 
+  it('silences on allNotesOff a note whose end is set for later, and one not begun yet', async () => {
+    const { ctx, piano } = await setup();
+    piano.noteOn(60, 80);
+    piano.noteOff(60, 4000);
+    piano.noteOn(62, 80, 200);
+    piano.noteOff(62, 4000);
+    piano.allNotesOff();
+    const [sounding, ahead] = ctx.sources;
+    expect(ctx.gains[1]!.gain.calls.at(-1)).toMatchObject({ type: 'target', args: [0, ctx.currentTime, expect.any(Number)] });
+    expect(sounding!.stoppedAt).toBeLessThan(1);
+    expect(ahead!.stoppedAt).toBe(ctx.currentTime);
+  });
+
+  it('keeps the key asked for sounding on allNotesOff, not the same note played by the game', async () => {
+    const { ctx, piano } = await setup();
+    piano.noteOn(60, 80);
+    piano.noteOff(60, 4000);
+    piano.noteOn(60, 80);
+    piano.noteOn(64, 80);
+    piano.allNotesOff(60);
+    const faded = ctx.gains.slice(1).map((g) => g.gain.calls.some((c) => c.type === 'target' && c.args[1] === ctx.currentTime));
+    expect(faded).toEqual([true, false, true]);
+  });
+
   it('sets and clamps the master volume', async () => {
     const { ctx, piano } = await setup();
     const master = ctx.gains[0]!;
@@ -159,6 +183,21 @@ describe('SamplerPiano notes', () => {
   it('connects the master gain to the destination', async () => {
     const { ctx } = await setup();
     expect(ctx.gains[0]!.connections).toContain(ctx.destination);
+  });
+});
+
+describe('SamplerPiano starts with the sound (ft_0_07.AC5)', () => {
+  it('ft_0_07.AC5 a note skips the quiet its recording begins with, with the full samples and the light ones', async () => {
+    const ctx = new FakeContext();
+    ctx.quietStartMs = 12;
+    const piano = new SamplerPiano(ctx.asAudioContext(), { baseUrl: '/a/', fetchFn: fakeFetch() });
+    await piano.ready;
+    piano.noteOn(60, 80, 1000);
+    expect(lastSource(ctx).startedAt).toBe(1);
+    expect(lastSource(ctx).startedFrom).toBeCloseTo(0.01, 6);
+    await piano.setSound('light');
+    piano.noteOn(62, 80, 1000);
+    expect(lastSource(ctx).startedFrom).toBeCloseTo(0.01, 6);
   });
 });
 

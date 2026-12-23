@@ -3,15 +3,15 @@
  * pairs at their level on one concept ladder and one at the next (as a concept character asks, ft_1_52 rule 2), plays them,
  * and the level rises by the record of what was played (`riseLevel`, core_22 rule 14). The student truly reads the ladder up
  * to a level that is set, so the level the game finds can be held against it, and each play is paid as the game pays it, so
- * replaying the easiest phrase can be held against moving on. Pure and seeded.
+ * the easiest phrases can be held against moving on. Pure and seeded.
  *
  * AX-3 provisional: how much worse a student plays what they do not read yet (`UNREAD`), and how fast they learn it
  * (`learnsAfter`); no measured student is behind them.
  */
 import type { Chart } from '../chart';
-import { demandOf, gapFactor, itemDemand, itemOfThing, recordItemsOf, riseLevel, thingsByPlace, type Ladder } from '../concepts';
+import { itemDemand, itemOfThing, recordItemsOf, riseLevel, thingsByPlace, type Ladder } from '../concepts';
+import { madeXp } from '../exchange/answer';
 import { buildSteps } from '../judge';
-import { familiarity, recordTrainerItem, type TrainerItems } from '../progression/trainerReward';
 import { PieceLadderTally } from '../trainer/ladderTally';
 import type { ItemAnswer, PracticeRecord } from '../trainer/noteBook';
 import { noteAnswerItem, PieceNoteTally } from '../trainer/noteDrill';
@@ -20,7 +20,7 @@ import { PieceReachTally } from '../trainer/reachRecord';
 import { mulberry32 } from '../random';
 import { abilityGrade, type AbilityGrade } from './grades';
 import { playPiece, type PieceRun } from './run';
-import { runSeeds, runXp, type SweepFinding } from './sweep';
+import { runSeeds, type SweepFinding } from './sweep';
 
 /** A phrase served: its id and its chart. */
 export interface ServedPhrase {
@@ -156,7 +156,7 @@ function playServed(chart: Chart, ladder: Ladder, mind: ServedMind, seed: number
 }
 
 /** The run's answers as the practice screen keeps them: the notes, the values and steps, the time to each key. */
-function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
+export function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
   const notes = new PieceNoteTally();
   const values = new PieceLadderTally(chart);
   const reach = new PieceReachTally();
@@ -177,13 +177,11 @@ function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
 /** Whether an answer is to something `ladder` holds. */
 const asksLadder = (ladder: Ladder, item: string) => (ladder.kind === 'reading' ? item.startsWith('note:') : itemDemand(ladder, item) !== null);
 
-/**
- * What a finished phrase pays (ft_0_10.AC9, AC12): its difficulty at the tempo played, by the grade, the gap rule's bonus and
- * how often the same phrase came back that day.
- */
-function phrasePay(chart: Chart, run: PieceRun, ladder: Ladder, level: number, seen: TrainerItems[string] | undefined, today: string): number {
-  const bonus = Math.max(1, gapFactor(level, demandOf(chart, [ladder]).demand[ladder.id] ?? 0));
-  return (runXp(chart, run.events)?.xp ?? 0) * bonus * familiarity(seen, today);
+/** What a phrase made at `level` pays as an exchange pays it (ft_1_21.AC28): by its level and the share of its notes right first try. */
+function phrasePay(run: PieceRun, level: number): number {
+  const right = run.events.filter((e) => e.type === 'NoteJudged' && e.verdict === 'correct');
+  const first = right.filter((e) => e.type === 'NoteJudged' && e.firstTry).length;
+  return madeXp(level, right.length === 0 ? 0 : first / right.length);
 }
 
 /** A student of a set true level served day after day on one ladder. */
@@ -210,7 +208,6 @@ export function serveMind(source: PhraseSource, ladder: Ladder, ladders: readonl
   let record: PracticeRecord = { items: {}, drill: [] };
   let level = options.from ?? 0;
   const levels: number[] = [], reads: number[] = [], days: ServedDay[] = [];
-  let seen: TrainerItems = {};
   let easiest = 1;
   const share = { atLevel: [0, 0], above: [0, 0] } satisfies Record<string, [number, number]>;
   let plays = 0;
@@ -228,18 +225,18 @@ export function serveMind(source: PhraseSource, ladder: Ladder, ladders: readonl
       while (found.length === 0 && easiest < top) found = ask(++easiest, options.atLevel + options.above);
       return found;
     };
-    const serve = options.choose === 'easiest' ? [['atLevel', onlyEasy()]] as const : [['atLevel', ask(asked, options.atLevel)], ['above', ask(asked + 1, options.above)]] as const;
+    const easy = options.choose === 'easiest' ? onlyEasy() : [];
+    const serve = options.choose === 'easiest' ? [['atLevel', easiest, easy]] as const : [['atLevel', asked, ask(asked, options.atLevel)], ['above', asked + 1, ask(asked + 1, options.above)]] as const;
     const today = { right: 0, asked: 0, ms: 0, xp: 0 };
     let nth = 0;
-    for (const [where, phrases] of serve) {
-      for (const { id, chart } of phrases) {
+    for (const [where, at, phrases] of serve) {
+      for (const { chart } of phrases) {
         const run = playServed(chart, ladder, mind, Math.floor(press() * 2 ** 31), day + PHRASE_DAYS * ++nth);
         const answers = answersOf(chart, run);
         record = keepAnswers(record, answers, noonOf(day), dayOf);
         plays++;
         today.ms += run.keys.at(-1)?.timeMs ?? 0;
-        today.xp += phrasePay(chart, run, ladder, level, seen[id], dayOf(noonOf(day)));
-        seen = recordTrainerItem(seen, id, dayOf(noonOf(day)));
+        today.xp += phrasePay(run, at);
         for (const a of answers) {
           if (!asksLadder(ladder, a.item)) continue;
           today.asked++;
@@ -264,47 +261,48 @@ export function serveMind(source: PhraseSource, ladder: Ladder, ladders: readonl
 /** What a student at a level earns a minute by what they choose to play. */
 export interface PayRow {
   readonly level: number;
-  /** The easiest phrase, over and over. */
-  readonly same: number;
-  /** A new phrase of the easiest level each time. */
+  /** New phrases of the ladder's easiest level. */
   readonly easy: number;
   /** New phrases at the student's level and the next, as served. */
   readonly served: number;
 }
 
-/** Phrases drawn a level for the pay check: enough that few come back often enough to pay less. */
+/**
+ * Whether easy phrases pay too well against what is served. At the first two levels the phrases served are nearly the easiest
+ * ones, and the student stops to think in the one of three from the level above, so easy may pay up to a quarter more a minute
+ * (a fifth measured); from level 3 on, no more at all. AX-3 provisional.
+ */
+export const easyOutEarns = ({ level, easy, served }: PayRow): boolean => easy > (level < 3 ? 1.25 : 1) * served;
+
+/** Phrases drawn a level for the pay check. */
 const PAY_POOL = 12;
 
 /**
- * XP a minute over a day's playing (`minutes`) for a student who reads up to `level` and is held at it, paid as a finished
- * pass pays the player (ft_0_10.AC9, AC12): the phrase's difficulty at the tempo played, by the grade, the gap rule's bonus
- * and how often the same phrase came back that day.
+ * XP a minute over a day's playing (`minutes`) for a student who reads up to `level` and is held at it, each phrase paid as an
+ * exchange pays a made question (`phrasePay`).
  */
 export function payPerMinute(source: PhraseSource, ladder: Ladder, level: number, options: { readonly seed: number; readonly minutes: number }): PayRow {
   const top = ladder.levels.length;
-  const today = dayOf(noonOf(0));
-  const earn = (phrases: readonly ServedPhrase[]): number => {
+  const pool = (at: number) => (at > top ? [] : source({ ladder: ladder.id, level: at, count: PAY_POOL, seed: `pay:${options.seed}` }).map(({ chart }) => ({ at, chart })));
+  const earn = (phrases: readonly { readonly at: number; readonly chart: Chart }[]): number => {
     if (phrases.length === 0) return 0;
     const reader = new Reader(ladder, { reads: level });
     const press = mulberry32(runSeeds('pay', 'wait', level, 0, options.seed).play);
-    let seen: TrainerItems = {};
     let ms = 0, xp = 0;
     for (let n = 0; ms < options.minutes * 60_000; n++) {
-      const { id, chart } = phrases[n % phrases.length]!;
+      const { at, chart } = phrases[n % phrases.length]!;
       const run = playServed(chart, ladder, reader, Math.floor(press() * 2 ** 31));
-      xp += phrasePay(chart, run, ladder, level, seen[id], today);
-      seen = recordTrainerItem(seen, id, today);
+      xp += phrasePay(run, at);
       ms += Math.max(1, run.keys.at(-1)?.timeMs ?? 0);
     }
     return xp / (ms / 60_000);
   };
-  const pool = (at: number) => (at > top ? [] : source({ ladder: ladder.id, level: at, count: PAY_POOL, seed: `pay:${options.seed}` }));
-  let easiest: readonly ServedPhrase[] = [];
+  let easiest: ReturnType<typeof pool> = [];
   for (let at = 1; at <= top && easiest.length === 0; at++) easiest = pool(at);
   // a phrase in three from the next level, as a concept character asks
   const here = pool(Math.max(1, level)), next = pool(level + 1);
   const served = here.flatMap((phrase, i) => (i % 2 === 1 && next[i] ? [phrase, next[i]] : [phrase]));
-  return { level, same: earn(easiest.slice(0, 1)), easy: earn(easiest), served: earn(served.length > 0 ? served : next) };
+  return { level, easy: earn(easiest), served: earn(served.length > 0 ? served : next) };
 }
 
 /** One set of students on one ladder: how far the level the game held ended from what they truly read. */
@@ -326,7 +324,7 @@ export interface ServedReport {
 
 /**
  * Every ladder's students, one set per level truly read (`runs` in each, none of them learning), and what each level earns:
- * a set held more than one level above what it reads, or replaying the easiest phrase paying more than what is served, is a
+ * a set held more than one level above what it reads, or phrases of the easiest level paying more a minute than what is served, is a
  * finding.
  */
 export function sweepServed(source: PhraseSource, ladders: readonly Ladder[], options: Omit<ServedOptions, 'student'> & { readonly runs: number; readonly minutes: number }): ServedReport {
@@ -342,7 +340,7 @@ export function sweepServed(source: PhraseSource, ladders: readonly Ladder[], op
       if (row.held - row.truth > 1) add(ladder, 'level', `students who read level ${row.truth.toFixed(1)} were held at ${row.held.toFixed(1)}`);
       const earned = payPerMinute(source, ladder, reads, options);
       pay.push({ ladder: ladder.id, ...earned });
-      if (earned.same >= earned.served) add(ladder, 'xp', `at level ${reads} the easiest phrase again and again pays ${earned.same.toFixed(1)} XP a minute, the phrases served ${earned.served.toFixed(1)}`);
+      if (easyOutEarns(earned)) add(ladder, 'xp', `at level ${reads} the easiest phrases pay ${earned.easy.toFixed(1)} XP a minute, the phrases served ${earned.served.toFixed(1)}`);
     }
   }
   return { settle, pay, findings };

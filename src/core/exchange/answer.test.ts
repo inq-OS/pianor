@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answer, exchangeRecord, exchangeXp, EXCHANGE_RULES, leave, maxTurns, startExchange, tokenNow, type ExchangeRules } from './answer';
+import { answer, answersToday, exchangeRecord, exchangeXp, EXCHANGE_RULES, madeXp, leave, maxTurns, startExchange, tokenNow, type ExchangeRules, type MadeAt } from './answer';
 
 const rules: ExchangeRules = { ...EXCHANGE_RULES };
 const questions = ['a', 'b', 'c', 'd', 'e'];
@@ -60,6 +60,47 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
     let lost = start();
     for (const w of [2, 2, 2]) lost = answer(lost, turn(w, 6), rules);
     expect(exchangeRecord(lost, '2000-01-10T08:00:00Z')).toEqual({ at: '2000-01-10T08:00:00Z', visitor: 'wanderer', outcome: 'lost', turns: lost.turns, xp: 12 });
+  });
+
+  it('ft_1_21.AC28 a made question pays by its level: a harder one always more, whatever its notes, a pair of the book by its notes', () => {
+    for (let level = 1; level < 20; level++) expect(madeXp(level + 1, 1)).toBeGreaterThan(madeXp(level, 1));
+    let s = start();
+    for (const t of [turn(0, 12), turn(0, 6), turn(1, 8)]) s = answer(s, t, rules);
+    const made = new Map([['a', { ladder: 'intervals', level: 3 }], ['b', { ladder: 'intervals', level: 10 }]]);
+    // 5 for twelve notes of level 3, 12 for six of level 10, and 7 notes right of the pair of the book
+    expect(exchangeRecord(s, '2000-01-10T08:00:00Z', made)!.xp).toBe(5 + 12 + 7);
+  });
+
+  it('ft_1_21.AC28 a made question pays the share right first try; one note right pays at least 1, none pays nothing', () => {
+    const made = new Map([['a', { ladder: 'intervals', level: 6 }]]);
+    const xp = (firstTry: number) => exchangeRecord(leave(answer(start(), { wrong: 3, firstTry, notes: 32 }, rules)), '2000-01-10T08:00:00Z', made)!.xp;
+    expect([32, 16, 1, 0].map(xp)).toEqual([8, 4, 1, 0]);
+  });
+
+  it('ft_1_21.AC28 a question answered in more exchanges the same day pays in full in two, then half the time before, a made one and a pair of the book alike', () => {
+    const [t] = answer(start(), turn(0, 16), rules).turns;
+    const again = (made?: MadeAt) => [0, 1, 2, 3, 9].map((times) => exchangeXp({ turns: [{ ...t!, ...(made ? { made } : {}) }] }, new Map([['a', times]])));
+    expect(again({ ladder: 'intervals', level: 6 })).toEqual([8, 8, 4, 2, 1]);
+    expect(again()).toEqual([16, 16, 8, 4, 1]);
+  });
+
+  it('ft_1_21.AC28 a book of three pairs, asked twice each in an exchange, pays in full again when it is tried again', () => {
+    let s = startExchange({ visitor: 'wanderer', seed: 's', questions: ['a', 'b', 'c', 'a', 'b'] }, rules);
+    for (const wrong of [0, 0, 2, 2, 0]) s = answer(s, turn(wrong), rules);
+    const day = (iso: string) => iso.slice(0, 10);
+    const kept = [exchangeRecord(s, '2000-01-10T08:00:00Z')!];
+    const again = () => exchangeXp(s, answersToday(kept, '2000-01-10', day));
+    expect([exchangeXp(s), again()]).toEqual([36, 36]);
+    kept.push(kept[0]!);
+    expect(again()).toBe(18);
+  });
+
+  it('ft_1_21.AC28 the answers of the day are counted by question, over every exchange of that day; one with no note right uses up nothing', () => {
+    const kept = (at: string, ...turns: [string, number][]) => ({ at, turns: turns.map(([pair, firstTry]) => ({ pair, firstTry })) });
+    const day = (iso: string) => iso.slice(0, 10);
+    const exchanges = [kept('1999-12-31T20:00:00Z', ['a', 8]), kept('2000-01-01T08:00:00Z', ['a', 8], ['b', 0]), kept('2000-01-01T09:00:00Z', ['a', 1], ['c', 4])];
+    expect([...answersToday(exchanges, '2000-01-01', day)]).toEqual([['a', 2], ['c', 1]]);
+    expect(answersToday(undefined, '2000-01-01', day).size).toBe(0);
   });
 
   it('core_22.AC24 the record says for which ladder and level a question was made, and nothing for a pair of the book', () => {

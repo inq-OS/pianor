@@ -179,9 +179,10 @@ export class TeacherSnippetScene extends PixelScene {
     const { width, height, scale } = this.px;
     const snippet = snippetOf(draft);
     const heading = marking
-      ? `${pieceTitle(chart)}: ${hint}`
+      ? hint
       : t('teacher.snippet.previewTitle', { carrier: carrierLabel(CARRIERS[draft.carrier]!), name: this.playerName, prize: prizeLabel(PRIZES[draft.prize]!) });
     this.label(8, 1, heading, C.gold, { maxWidth: width - 48 });
+    if (marking) this.label(8, 10, clipToWidth(pieceTitle(chart), width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && snippet) {
       this.label(8, 10, t('home.snippet.goal', { from: snippet.from, to: snippet.to, start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
     }

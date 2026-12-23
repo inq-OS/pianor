@@ -258,6 +258,7 @@ export class FirstSightScene extends PixelScene {
     this.stopMetronome();
     this.session?.destroy();
     this.judged = [];
+    this.shownMs = performance.now();
     this.result = null;
     this.overAtMs = null;
     this.lastBeat = null;
@@ -281,6 +282,9 @@ export class FirstSightScene extends PixelScene {
     if (draw) this.redraw();
   }
 
+  /** When the passage came on the screen. */
+  private shownMs = 0;
+
   /** The passage is over: its measures, and on its first play the record, the staircase's frame and the XP. */
   private finished(): void {
     const session = this.session;
@@ -292,7 +296,7 @@ export class FirstSightScene extends PixelScene {
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
-      cover: this.playCover, measures, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+      cover: this.playCover, measures, ms: performance.now() - this.shownMs, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
     this.overAtMs = performance.now();
@@ -319,7 +323,7 @@ export class FirstSightScene extends PixelScene {
     if (!session || !transport || this.result) return;
     const { audio } = contextOf(this);
     const now = audio.clock.nowMs();
-    session.advance(now);
+    session.advance(audio.clock.keysUntilMs());
     if (!transport.started || this.result) return;
     if (!this.coverFixed) {
       this.coverFixed = true;

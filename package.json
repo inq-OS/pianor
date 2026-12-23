@@ -32,6 +32,8 @@
     "analyze:types": "eslint -c eslint.analyze.config.js .",
     "analyze:unused": "knip --no-progress",
     "analyze:dupes": "jscpd",
+    "voices:build": "tsx tools/voices/build-cli.ts",
+    "voices:measure": "tsx tools/voices/measure-cli.ts",
     "play:report": "tsx tools/analysis/play-report-cli.ts",
     "piece:lint": "tsx tools/piece/lint.ts",
     "piece:build": "tsx tools/piece/build.ts",
@@ -44,6 +46,7 @@
     "docs:check": "tsx tools/docs/cli.ts check",
     "docs:criteria": "tsx tools/docs/cli.ts criteria",
     "todo": "tsx tools/docs/todo-cli.ts",
+    "features": "tsx tools/docs/features-cli.ts",
     "docs:touched": "tsx tools/docs/touched-cli.ts",
     "art:render": "tsx tools/art/render-cli.ts",
     "art:finger-marks": "tsx tools/art/finger-marks-cli.ts",
@@ -56,6 +59,7 @@
     "autoplay:check": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --laps 6 --pool 2 --made content/pieces content/corpus",
     "autoplay:grades": "tsx tools/analysis/autoplay-sweep-cli.ts --runs 10",
     "autoplay:changed": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --changed",
+    "grades:join": "tsx tools/analysis/join-grades-cli.ts",
     "books:check": "tsx tools/corpus/book-check-cli.ts",
     "spike": "vite --open /spike.html"
   },
@@ -102,6 +106,7 @@
   },
   "overrides": {
     "glob": "^15.0.3",
-    "minimatch": "^11.0.12"
+    "minimatch": "^11.0.12",
+    "qs": "^6.16.1"
   }
 }

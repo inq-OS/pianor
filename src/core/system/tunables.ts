@@ -7,6 +7,7 @@
  * and written into the rules object once when a page starts (`applyTunables`). A tunable's field must never be copied into
  * another constant at load (`tunables.test.ts` checks the ones it can).
  */
+import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
@@ -21,6 +22,10 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { VOICE_RULES } from '../voices/rules';
+import { ENDING_RULES } from '../ending/progress';
+import { MODE_RULES } from '../mode/progress';
+import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
 import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
@@ -167,6 +172,7 @@ export const TUNABLES: readonly Tunable[] = [
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
+    chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
   ...fieldsOf('learn', 'PULSE_FOLLOW', 'pulseFollow', PULSE_FOLLOW, {
     lockGain: { feature: 'ft_1_64', note: 'Pulse clock: share of the difference to the pace just played it takes while it locks on', unit: 'share', min: 0, max: 1, step: 0.05 },
@@ -197,11 +203,30 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('learn', 'SIDE_QUEST_RULES', 'sideQuests', SIDE_QUEST_RULES, {
     sightPassages: { feature: 'ft_1_68', note: 'First sight quest: counted passages of the piece\'s focus whose median must reach the player\'s own', unit: 'count', min: 1, max: 50, step: 1 },
     touchCount: { feature: 'ft_1_68', note: 'Touch quest: share of the asked notes in band for a run to count', unit: 'share', min: 0.5, max: 1, step: 0.01 },
-    touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before each chunk is offered on its own', unit: 'count', min: 1, max: 10, step: 1 },
+    touchHelpAfter: { feature: 'ft_1_68', note: 'Touch quest: runs that did not count before the chunks are offered one by one, and tries a chunk gets before the next one', unit: 'count', min: 1, max: 10, step: 1 },
     slipRow: { feature: 'ft_1_68', note: 'Ear quest: rounds found at the first press, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     slipChoices: { feature: 'ft_1_68', note: 'Ear quest: a step needs this many different wrong notes in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
-    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    slipLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many of the steps with a wrong key (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    timeLitSteps: { feature: 'ft_1_68', note: 'Ear quest: the notes light up as they sound in this many of the steps with a wrong length (0: never)', unit: 'count', min: 0, max: 3, step: 1 },
+    timeTries: { feature: 'ft_1_68', note: 'Ear quest: times a bar found is played before a wrong rhythm no longer holds the round (1: the rhythm is never asked)', unit: 'count', min: 1, max: 10, step: 1 },
+    mendRow: { feature: 'ft_1_68', note: 'Mend quest: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    mendChoices: { feature: 'ft_1_68', note: 'Mend quest: a step needs this many different answers in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
+    mendRight: { feature: 'ft_1_68', note: 'Mend quest: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.25, max: 1, step: 0.05 },
+    mendLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes and the empty places light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    signLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes light up as they sound in this many of the steps with a wrong key signature (0: never)', unit: 'count', min: 0, max: 3, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
+  ...fieldsOf('learn', 'TRANSPOSE_RULES', 'transpose', TRANSPOSE_RULES, {
+    firstTry: { feature: 'ft_1_72', note: 'Transposing: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
+    row: { feature: 'ft_1_72', note: 'Transposing: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+    tunes: { feature: 'ft_1_72', note: 'Transposing: a tune is drawn from this many that serve the step; fewer learned ones, and tunes of the level come in', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['SIDE_QUEST_RULES'] }),
+  ...fieldsOf('learn', 'ENDING_RULES', 'ending', ENDING_RULES, {
+    row: { feature: 'ft_1_75', note: 'Endings: rounds with every missing note right at the first key, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TRANSPOSE_RULES'] }),
+  ...fieldsOf('learn', 'MODE_RULES', 'mode', MODE_RULES, {
+    firstTry: { feature: 'ft_1_76', note: 'Major and minor: share of a round\'s missing notes, the changed ones aside, that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
+    row: { feature: 'ft_1_76', note: 'Major and minor: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TRANSPOSE_RULES'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
     growAt: { feature: 'ft_1_61', note: 'The wait grows once this many of them beat the light', unit: 'count', min: 1, max: 40, step: 1 },
@@ -240,6 +265,13 @@ export const TUNABLES: readonly Tunable[] = [
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
+    share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },
+  }, { context: ['CONCEPT_RULES'] }),
+  ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
+    rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
+    wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },
+  }, { context: ['TRANSPOSE_RULES'] }),
 ];
 
 /**

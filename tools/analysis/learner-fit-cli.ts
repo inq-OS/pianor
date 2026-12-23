@@ -11,7 +11,7 @@ import { emptyRecord } from '../../src/core/trainer/practiceRecord';
 import { dayString } from '../../src/io/teacher/teacherDesk';
 import { pieceChart } from './labelledSet';
 import { isPrivatePath, NUMBERS_HOME, readNumbers } from './learnerFiles';
-import { barsOf, factsOf, fitReport, fitTheories, withFits } from './learnerFit';
+import { barsOf, factsOf, fitReport, fitTheories, habitsOf, withFits } from './learnerFit';
 import { realPlayOf } from './realPlay';
 import { fitSteady, steadyReport, steadyRuns, withSteadiness, wrongShare } from './steadinessFit';
 
@@ -31,6 +31,8 @@ if (!file || file.startsWith('--') || (flag !== undefined && (flag !== '--write'
   const pulse = Object.fromEntries(Object.entries(play.profile.learning ?? {}).map(([piece, { pulse: at }]) => [piece, at?.tests ?? []]));
   const steady = fitSteady(remembers, steadyRuns(pulse, barsOf(play), pieceChart), wrongShare(play.log.bars)), fitted = withSteadiness(remembers, steady);
   for (const line of [...fitReport('What is read (notes, lengths, intervals)', facts), '', ...fitReport('What the fingers learn (bars of pieces)', fingers), '', ...steadyReport(numbers, steady)]) console.log(line);
+  const habits = habitsOf(play);
+  console.log(habits ? `\nPlays pieces on ${Math.round(100 * habits.playShare)}% of days, ${habits.stepsADay} notes on the middle one: --habit playShare=${habits.playShare.toFixed(2)},stepsADay=${habits.stepsADay} gives piece-trial-cli's learners the same` : '\nHabits: too little play yet (two weeks from the first bar kept)');
   if (target) {
     if (fitted !== numbers) writeFileSync(target, `${JSON.stringify(fitted, null, 2)}\n`);
     console.log(fitted !== numbers ? `\nwritten: ${target} (a theory whose fit is not worth using keeps the file's numbers); try it with --numbers ${target}` : '\nnothing written: no fit is worth using yet');

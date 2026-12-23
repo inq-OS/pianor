@@ -13,8 +13,8 @@ import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
-import { beatSpread, beatTimes, evenPercent, type Onset } from './evenness.ts';
-import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
+import { beatTimes, type Onset } from './evenness.ts';
+import { beatMs, lineTouches, touchCount, TOUCH_RULES, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
 /** The touches the trainer asks so far: the ones the staff can mark (tenuto and staccatissimo need their marks, slice 3). */
 export const TRAINER_TOUCHES = ['portato', 'staccato', 'legato'] as const satisfies readonly Touch[];
@@ -94,7 +94,6 @@ export interface TouchRoundState {
   right: number;
   judged: number;
   xp: number;
-  even: number | null;
 }
 
 /** One round of the line: Wait mode for the keys, the touch judge for their holds. */
@@ -150,6 +149,8 @@ export class TouchRound {
         this.onsets.push({ ms: event.timeMs, beats: note.tick / PPQ });
         result = { verdict: 'correct' };
       } else {
+        const before = this.played.filter((n) => n !== null).at(-1);
+        if (before && before.wrongMs === undefined && event.timeMs - before.pressMs > TOUCH_RULES.slipMs) before.wrongMs = event.timeMs;
         result = { verdict: 'wrong', reason: judged.reason, direction: judged.direction, midi: judged.midi };
       }
     }
@@ -164,17 +165,21 @@ export class TouchRound {
     return this.played.map((n) => (n === null ? null : known[k++] ?? null));
   }
 
+  /** The round's usual time per beat so far (ms), for the bands of the notes to come; null before it is known. */
+  get paceMs(): number | null {
+    return beatMs(this.played.filter((n): n is TouchNote => n !== null));
+  }
+
   /**
    * The live fill (ft_1_60 rule 7): while the last note played is still down, how far it is through its slot, its beats at
    * the round's usual time per beat so far (none for the first note: no pace yet). By chart note; empty once the key is up.
    */
   live(nowMs: number): Map<number, number> {
     const out = new Map<number, number>();
-    const played = this.played.filter((n): n is TouchNote => n !== null);
     let last = this.played.length - 1;
     while (last >= 0 && this.played[last] === null) last -= 1;
     const note = last >= 0 ? this.played[last]! : null;
-    const beat = beatMs(played);
+    const beat = this.paceMs;
     if (note === null || note.releaseMs !== null || beat === null || beat <= 0) return out;
     out.set(last, Math.max(0, (nowMs - note.pressMs) / (beat * note.beats)));
     return out;
@@ -210,6 +215,6 @@ export class TouchRound {
   state(): TouchRoundState {
     const touches = this.touches();
     const { right, judged } = touchCount(touches);
-    return { done: this.isDone, touches, right, judged, xp: this.xp, even: evenPercent(beatSpread(this.onsets)) };
+    return { done: this.isDone, touches, right, judged, xp: this.xp };
   }
 }

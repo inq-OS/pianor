@@ -4,6 +4,8 @@
  * played to its end (AX-1: a wrong key cracks a token, never ends a phrase). Pure; the screen counts the keys with Learn's
  * judge and hands each finished answer in here.
  */
+import { againToday } from '../progression/trainerReward';
+
 /** The exchange's numbers (program-concepts section 8, choice 2). */
 export interface ExchangeRules {
   /** First to this many tokens wins. */
@@ -44,6 +46,9 @@ export interface ExchangeTurn {
 export interface MadeAt {
   readonly ladder: string;
   readonly level: number;
+  /** The voice of the character it was drawn in, and how strongly it was mixed in (ft_1_70); absent for a plain draw and in older records. */
+  readonly voice?: string | undefined;
+  readonly voiceShare?: number | undefined;
 }
 
 export interface ExchangeState {
@@ -110,13 +115,59 @@ export function answer(state: ExchangeState, played: { wrong: number; firstTry: 
 /** Esc or Back: what was played stays played. */
 export const leave = (state: ExchangeState): ExchangeState => (state.done ? state : { ...state, done: 'left' });
 
-/** 1 XP a note right first try, win, lose or left (ft_1_21.AC28, the lesson rule ft_0_10.AC10). */
-export const exchangeXp = (state: Pick<ExchangeState, 'turns'>): number => state.turns.reduce((sum, t) => sum + t.firstTry, 0);
+/**
+ * What a made question pays (ft_1_21.AC28, d356: paid for what was hard, never for how many notes): this much and one more for
+ * each level of its ladder, all of it for an answer right at the first keys. AX-3 provisional: with 2 an exchange's made
+ * questions pay on average over a ladder about what their notes paid at 1 XP each.
+ */
+export const MADE_PAY = { base: 2, perLevel: 1 } as const;
 
-/** The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. `made` says which pairs were made, and for what level. */
+/** The XP of a made question of `level` with `share` (0 to 1) of its answer's notes right first try; a fraction, rounded once an exchange. */
+export const madeXp = (level: number, share: number): number => (MADE_PAY.base + MADE_PAY.perLevel * level) * Math.min(1, Math.max(0, share));
+
+/** The exchanges of a day in which a question was answered with a note right, by question (`answersToday`). */
+export type AnsweredToday = ReadonlyMap<string, number>;
+
+/**
+ * In how many of the exchanges kept on `day` each question was answered with at least one note right (ft_1_21.AC28): an
+ * exchange started again the same day asks the same questions, so the pay needs it. A question asked twice in one exchange (a
+ * book with few pairs) counts once, so a lost exchange is tried again for full pay whatever the book. `dayOf` is the player's
+ * day of a time.
+ */
+export function answersToday(exchanges: readonly { readonly at: string; readonly turns: readonly Pick<ExchangeTurn, 'pair' | 'firstTry'>[] }[] | undefined, day: string, dayOf: (iso: string) => string): AnsweredToday {
+  const answered = new Map<string, number>();
+  for (const { at, turns } of exchanges ?? []) {
+    if (dayOf(at) !== day) continue;
+    for (const pair of new Set(turns.filter((t) => t.firstTry > 0).map((t) => t.pair))) answered.set(pair, (answered.get(pair) ?? 0) + 1);
+  }
+  return answered;
+}
+
+/** What the pay reads of a turn, as played or as saved. */
+export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { readonly made?: MadeAt | undefined };
+
+/**
+ * What the turns pay, win, lose or left: a pair of the book 1 XP a note right first try, a made one by its level (`madeXp`);
+ * a question answered in two exchanges `today` pays half from then on, each time half the time before (`againToday`); a note
+ * right pays at least 1.
+ */
+export function exchangeXp({ turns }: { readonly turns: readonly PaidTurn[] }, today: AnsweredToday = new Map()): number {
+  let xp = 0;
+  for (const { pair, made, firstTry, notes } of turns) {
+    if (firstTry > 0) xp += (made ? madeXp(made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
+  }
+  return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
+}
+
+/**
+ * The profile's record of a finished exchange, a left one too (the trial reads it, ft_1_21.AC36); null while it runs. `made`
+ * says which pairs were made, and for what level. Its XP is a first exchange's of the day; the profile prices one played again
+ * (`addExchangeRecord`).
+ */
 export function exchangeRecord(state: ExchangeState, at: string, made: ReadonlyMap<string, MadeAt> = new Map()): ExchangeRecord | null {
   if (state.done === undefined) return null;
-  return { at, visitor: state.visitor, outcome: state.done, turns: state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) })), xp: exchangeXp(state) };
+  const turns = state.turns.map((turn) => ({ ...turn, ...(made.has(turn.pair) ? { made: made.get(turn.pair)! } : {}) }));
+  return { at, visitor: state.visitor, outcome: state.done, turns, xp: exchangeXp({ turns }) };
 }
 
 /** An answer's count from the judge's events (Learn's Wait judge): wrong keys, notes right at the first key, notes. */

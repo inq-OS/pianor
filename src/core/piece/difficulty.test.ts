@@ -260,6 +260,16 @@ describe('pointsOf (d157)', () => {
     expect(shownPoints(11, proposed)).toBe(22);
     expect(shownPoints(undefined, proposed)).toBe(proposed.points);
   });
+
+  it('core_08.AC41 what others say of a piece moves its points by their weight, never a number a person confirmed', () => {
+    const proposed = difficultyOf(chartWith(run([60, 62, 64, 65])));
+    expect(shownPoints(undefined, proposed, { score: 40, weight: 0 })).toBe(proposed.points);
+    expect(shownPoints(undefined, proposed, { score: 40, weight: 1 })).toBe(pointsOf(40));
+    const half = shownPoints(undefined, proposed, { score: 40, weight: 0.5 });
+    expect(half).toBeGreaterThan(proposed.points);
+    expect(half).toBeLessThan(pointsOf(40));
+    expect(shownPoints(11, proposed, { score: 40, weight: 1 })).toBe(22);
+  });
 });
 
 describe('difficultyOfPassage', () => {

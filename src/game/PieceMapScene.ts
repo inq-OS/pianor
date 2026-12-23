@@ -1,4 +1,4 @@
-import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
+import { builtLayers, stageLayers, type Gate, type LayerId, type SideQuest } from '../core/learn/pieceMap';
 import { barMeter, barPips, pinPlace, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
@@ -33,15 +33,18 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, questEar, questEye, questTouch } from './ui/sharp/pieceMapShapes';
-import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
+import { PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
+import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
 const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
 /** The title's lettering on the map (d321's front set), in layout cells: its small letters' height, the least it is cut down to, its baseline under the title's top. */
 const TITLE = { xHeight: 5.5, least: 4, baseline: ROOM_MAP.title.baseline } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc (Performance's final barline until slice 3 of ft_1_67). */
-const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', ear: 'disc', none: 'disc' };
+const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', ear: 'disc', mend: 'disc', none: 'disc' };
+
+/** Each side quest's mark on its seal (ft_1_68 rule 1). */
+const QUEST_MARK: Partial<Record<LayerId, (size: number, won: boolean) => SharpIcon>> = { firstSight: questEye, touch: questTouch, ear: questFox, mend: questMend };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
@@ -222,7 +225,7 @@ export class PieceMapScene extends PixelScene {
     });
     for (const { quest, place } of quests) {
       const name = t(LAYER_NAME[quest.layer]);
-      const mark = (quest.layer === 'touch' ? questTouch : quest.layer === 'ear' ? questEar : questEye)(place.mark.w, quest.won);
+      const mark = (QUEST_MARK[quest.layer] ?? questEye)(place.mark.w, quest.won);
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(mark, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
       const [count] = gateNumbers(quest);
       // the count under its own seal, in the seal's dark ink, so it is never read as a stage's number (ergonomics review)

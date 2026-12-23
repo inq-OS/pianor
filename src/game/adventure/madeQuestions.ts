@@ -9,8 +9,8 @@ import type { Chart } from '../../core/chart';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../../core/templates';
 import { BenchClient } from '../bench/benchClient';
 
-/** The same request in any order of its levels. */
-const keyOf = (r: MadeRequest): string => JSON.stringify([r.ladder, r.level, r.count, r.seed, Object.entries(r.levels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))]);
+/** The same request in any order of its levels, in the same voice. */
+const keyOf = (r: MadeRequest): string => JSON.stringify([r.ladder, r.level, r.count, r.seed, Object.entries(r.levels ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)), r.voice?.id, r.voice?.share]);
 
 export class MadeQuestions {
   private readonly kept = new Map<string, readonly MadeQuestion[]>();
@@ -37,8 +37,13 @@ export class MadeQuestions {
     return this.asked.size > 0;
   }
 
+  /** What was made for this request; undefined while it is not answered. */
+  made(request: MadeRequest): readonly MadeQuestion[] | undefined {
+    return this.kept.get(keyOf(request));
+  }
+
   /** What is made so far: none for a request not answered yet. */
-  readonly source: MadeSource = (request) => this.kept.get(keyOf(request)) ?? [];
+  readonly source: MadeSource = (request) => this.made(request) ?? [];
 }
 
 let page: MadeQuestions | null = null;

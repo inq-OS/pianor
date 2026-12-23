@@ -5,7 +5,8 @@ import { characterDefSchema } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
-import { castToday, inHours, wandererPlay, type CastTodayInput } from './castToday';
+import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
+import { castToday, inHours, keptStanding, wandererPlay, type CastTodayInput } from './castToday';
 import { DEFAULT_PRESENCE_RULES } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
 import type { WorldState } from './worldState';
@@ -34,6 +35,61 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: always, openScenes: ['knoll'] }), rules).characters).toEqual({ puuvaim: 'knoll' });
     // not enough practice yet: nobody
     expect(castToday(input({ curriculum: always, log: { bars: [] } }), rules).characters).toEqual({});
+  });
+
+  it('ft_1_73.AC2 its hours decide when a character stands in its scene, never whether it is the one unwell today; just made well, it stays while the student is with it', () => {
+    const hours = setCast(plain, 'puuvaim', { chance: 1, hours: { 3: [[9, 10]] } });
+    const cast = (minute: number) => castToday(input({ curriculum: hours, minute }), rules);
+    const inside = cast(9 * 60 + 30), over = cast(11 * 60);
+    expect(over.characters.puuvaim).toBeUndefined();
+    const unwell = (today: typeof inside) => unwellToday([puuvaim, fisherman].filter((c) => today.picked[c.id] !== undefined), empty, '1998-11-18', new Set(['reach']), 'p');
+    expect([unwell(inside), unwell(over)]).toEqual(['puuvaim', 'puuvaim']);
+    expect(keptStanding(over.characters, over.picked, 'puuvaim')).toEqual({ ...over.characters, puuvaim: 'knoll' });
+    expect(keptStanding(over.characters, over.picked, null)).toBe(over.characters);
+    // one not here at all today is not brought by it
+    expect(keptStanding({}, {}, 'puuvaim')).toEqual({});
+    const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'puuvaim', true, '1998-11-18', 'broken-branch'), empty);
+    expect(unwellToday([puuvaim], well, '1998-11-18', new Set(['reach']), 'p')).toBeNull();
+  });
+
+  describe('a homesick wanderer comes by itself on some days (ft_1_73.AC7)', () => {
+    const home = new Set(['home'] as const), DAYS = Array.from({ length: 200 }, (_, i) => new Date(Date.UTC(1998, 0, 1 + i)).toISOString().slice(0, 10));
+    const none = { log: { bars: [] }, player: 'p', answers: home };
+    const comes = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ ...none, day, ...over }), rules).wanderers.traveller !== undefined;
+    const first = DAYS.find((d) => comes(d))!;
+
+    it('ft_1_73.AC7 on about one day in four, the same all day, with a learned piece to ask for once it is well', () => {
+      const share = DAYS.filter((d) => comes(d)).length / DAYS.length;
+      expect(share).toBeGreaterThan(0.15);
+      expect(share).toBeLessThan(0.35);
+      expect(castToday(input({ ...none, day: first }), rules).wanderers).toEqual({ traveller: { scene: expect.any(String), piece: 'a' } });
+    });
+
+    it('ft_1_73.AC7 never for a student who cannot help it, nor when the teacher switched it off or gave it a piece', () => {
+      for (const day of DAYS) {
+        expect(comes(day, { answers: new Set(['reach']) })).toBe(false);
+        expect(comes(day, { answers: undefined })).toBe(false);
+        expect(comes(day, { learned: [] })).toBe(false);
+        expect(comes(day, { curriculum: setCast(plain, 'traveller', { on: false }) })).toBe(false);
+        expect(comes(day, { curriculum: setCast(plain, 'traveller', { piece: 'b' }) })).toBe(false);
+      }
+    });
+
+    it('ft_1_73.AC7 helped in part it comes every day until it is well, stays that day, and then is away for some days', () => {
+      const begun = helpRound(empty, 'traveller', true, first, 'far-home');
+      for (const day of DAYS) expect(comes(day, { world: begun })).toBe(true);
+      const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'traveller', true, first, 'far-home'), empty);
+      const after = DAYS.slice(DAYS.indexOf(first));
+      expect(after.slice(0, AILMENT_RULES.wellDays).map((day) => comes(day, { world: well }))).toEqual([true, ...Array.from({ length: AILMENT_RULES.wellDays - 1 }, () => false)]);
+      expect(after.some((day, i) => i >= AILMENT_RULES.wellDays && comes(day, { world: well }))).toBe(true);
+    });
+
+    it('ft_1_73.AC2 not on a day another is unwell with help begun, nor the day another was made well', () => {
+      const always = setCast(plain, 'puuvaim', { chance: 1 }), both = { log: practised, answers: new Set(['home', 'reach'] as const), curriculum: always };
+      expect(comes(first, both)).toBe(true);
+      expect(comes(first, { ...both, world: helpRound(empty, 'puuvaim', true, first, 'broken-branch') })).toBe(false);
+      expect(comes(first, { ...both, world: { ...empty, helped: { puuvaim: { rounds: 0, wellOn: first } } } })).toBe(false);
+    });
   });
 
   it('ft_1_50.AC8 a character picked for the day stands in its scene only inside its hours; with no minute given, all day', () => {

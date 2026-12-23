@@ -210,13 +210,13 @@ export interface MissedPiece {
  * Up to three proposals for the teacher (ft_1_55.AC5), never sent by the game: in the most urgent piece with misses, the
  * windows of 2 to 4 bars in a row that hold the most misses (the shortest, then the earliest, on a tie), none overlapping
  * another; the hand when more than half the misses of the window are in one hand. When that piece has fewer than three
- * windows, the next pieces fill the rest.
+ * windows, the next pieces fill the rest. Bars one of the `open` helpers already asks for are left out.
  */
-export function helperProposals(pieces: readonly MissedPiece[]): HelperAsk[] {
+export function helperProposals(pieces: readonly MissedPiece[], open: readonly Pick<Helper, 'piece' | 'from' | 'to'>[] = []): HelperAsk[] {
   const out: HelperAsk[] = [];
   for (const { piece, bars } of pieces) {
     const byBar = new Map(bars.map((b) => [b.bar, b]));
-    const used = new Set<number>();
+    const used = new Set(bars.map((b) => b.bar).filter((bar) => open.some((h) => h.piece === piece && bar >= h.from && bar <= h.to)));
     while (out.length < HELPER_RULES.proposals) {
       let best: { from: number; to: number; sum: number; left: number; right: number } | undefined;
       for (const first of byBar.keys()) {
@@ -278,7 +278,7 @@ export function missedPieces(log: PracticeLog, pieces: readonly string[]): Misse
 }
 
 /** The scenes of Keri a helper may stand in (never the room, d354); an open one is drawn for the day. `AX-3 provisional:` the wanderer's. */
-export const HELPER_SCENES: readonly string[] = ['knoll', 'docks', 'crossroads'];
+export const HELPER_SCENES: readonly string[] = ['knoll', 'docks', 'crossroads', 'plaza'];
 
 /**
  * The helper standing in a scene of Keri today (ft_1_55.AC6, d354): the first one open today, in one of `HELPER_SCENES` that is

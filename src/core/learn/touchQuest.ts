@@ -3,6 +3,7 @@ import type { Chart } from '../chart';
 import { portatoNotes } from '../chart/articulations';
 import { unrollRepeats } from '../chart/repeats';
 import { tieChain, tieLinks } from '../chart/ties';
+import { buildSteps } from '../judge/steps';
 import type { NoteTouch, Touch } from '../trainer/touch';
 import { TRAINER_TOUCHES, type TrainerTouch } from '../trainer/touchTrainer';
 import type { QuestStatus } from './pieceMap';
@@ -31,7 +32,7 @@ export interface TouchProgress {
   counted: number;
   /** The runs counted with each touch asked before (`written`: as marked), so trying another never loses them. */
   aside?: Partial<Record<TrainerTouch | 'written', number>>;
-  /** Whole runs in a row that did not count, toward the help (`touchHelpAfter`). */
+  /** Runs in a row that did not count, of the whole piece toward the help or of the chunk asked toward the next (`touchHelpAfter`). */
   missed: number;
   /** A run was played to its end, counted or not: the piece's card shows the quest's sign (rule 3). */
   played?: true;
@@ -70,7 +71,8 @@ function writtenTouches(chart: Chart): (Touch | null)[] {
 /**
  * The touch asked of each written note of `chart` (rule 3): `every` of them all, or without it what the piece marks. A note no
  * run can judge fairly is asked none: one still sounding when the last keys go down (its release comes after the run), one
- * under a fermata, and under legato one that the same key or a rest follows, which cannot be tied over. Judged on the piece as
+ * under a fermata, one whose key is struck again before it ends (another voice or hand on it, also at the same moment: one key
+ * is one press), and under legato one that the same key or a rest follows, which cannot be tied over. Judged on the piece as
  * played: a repeat's note is asked only what every pass asks of it, so none where the slur or the next key is lost at the jump.
  */
 export function questTouches(chart: Chart, every?: Touch): (Touch | null)[] {
@@ -85,8 +87,12 @@ function playedTouches(chart: Chart, every?: Touch): (Touch | null)[] {
   const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
   const links = tieLinks(chart, played);
   const keysAt = new Map<number, Set<number>>();
+  const strikes = new Map<number, number[]>();
+  const unisons = new Set(buildSteps(chart).flatMap((step) => step.unisons.map((u) => u.index)));
   chart.notes.forEach((n, i) => {
-    if (played.has(n.track) && !links.continuations.has(i)) keysAt.set(n.tick, (keysAt.get(n.tick) ?? new Set()).add(n.midi));
+    if (!played.has(n.track) || links.continuations.has(i)) return;
+    keysAt.set(n.tick, (keysAt.get(n.tick) ?? new Set()).add(n.midi));
+    strikes.set(n.midi, [...(strikes.get(n.midi) ?? []), n.tick]);
   });
   const lastOnset = Math.max(...keysAt.keys());
   const marked = every ? null : writtenTouches(chart);
@@ -95,7 +101,7 @@ function playedTouches(chart: Chart, every?: Touch): (Touch | null)[] {
     if (touch === null || !played.has(n.track) || links.continuations.has(i) || n.articulations?.includes('fermata')) return null;
     const end = chart.notes[tieChain(links, i).at(-1) ?? i]!;
     const endTick = end.tick + end.dur;
-    if (endTick > lastOnset) return null;
+    if (endTick > lastOnset || unisons.has(i) || strikes.get(n.midi)!.some((t) => t > n.tick && t < endTick)) return null;
     const next = keysAt.get(endTick);
     return touch === 'legato' && (!next || next.has(n.midi)) ? null : touch;
   });
@@ -149,14 +155,16 @@ const better = (a: Medal | undefined, b: Medal | undefined) => MEDAL_ORDER[Math.
 /**
  * The quest after a finished run (rule 3): a whole run that counts is one toward the win; after `touchHelpAfter` in a row that do
  * not, the chunks with a slip (`weak`, the bars with a note out or a wrong key; every chunk with none given) come one at a time,
- * each until it counts once, and then the whole piece again.
+ * each until it counts once or was tried `touchHelpAfter` times, so none holds the student, and then the whole piece again.
  */
 export function afterTouchRun(progress: TouchProgress, run: TouchRun, at: { chunks: readonly TouchChunk[]; weak: readonly number[] }): TouchProgress {
   const { chunks, ...kept } = progress;
   const rest = { ...kept, played: true as const };
   if (chunks) {
-    const left = run.counts ? chunks.slice(1) : chunks;
-    return left.length > 0 ? { ...rest, chunks: left } : rest;
+    const missed = run.counts ? 0 : progress.missed + 1;
+    if (!run.counts && missed < SIDE_QUEST_RULES.touchHelpAfter) return { ...rest, missed, chunks };
+    const left = chunks.slice(1);
+    return { ...rest, missed: 0, ...(left.length > 0 ? { chunks: left } : {}) };
   }
   if (run.counts) {
     const medal = better(progress.medal, run.medal ?? undefined);

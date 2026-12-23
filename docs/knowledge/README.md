@@ -9,8 +9,10 @@ What we know and might use one day, before there is a design for it. Look here b
 | Page | What it holds |
 |---|---|
 | [research-library.md](research-library.md) | Every paper, dataset and tool found so far, used or not, a line each |
+| [beginner-course-order.md](beginner-course-order.md) | What a beginner's course teaches and in what order: studies, exam boards, method books and ten old books beside our ladders, and what real play would show if ours is wrong |
 | [tools-tried.md](tools-tried.md) | Utilities, agent add-ons, MCP servers and packages somebody asked about: the verdict, the number, and what would reopen it |
 | [theory/learning-catalog.md](theory/learning-catalog.md) | Everything a piano student can learn, one row per topic with its id and what the game can do for it today ([ft_1_39](../features/ft_1_39-theory-lessons.md)) |
 | [theory/circle-of-fifths.md](theory/circle-of-fifths.md) | The fifteen keys, their signatures, relative minors, the enharmonic steps, our spelling choices, B and H names ([ft_1_28](../features/ft_1_28-circle-of-fifths.md)) |
+| [theory/what-sounds-good.md](theory/what-sounds-good.md) | What makes written music sound good or wrong: sourced rules, the styles each holds in, and what nobody measured ([core_25](../features/core_25-judging-music.md)) |
 
 The theory pages are about the music itself and are never shown to the student; how notation is drawn is in [notation.md](../notation.md). A feature that needs a topic to be right adds a page in `theory/`.

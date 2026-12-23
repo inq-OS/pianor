@@ -46,10 +46,17 @@ export function staffFor(midi: number, mode: StaffMode): EditorHand {
 }
 
 /**
- * The spelling of a pitch in the key of the piece: flat keys spell black keys as flats, the others as sharps. The alter
- * is always -1, 0 or 1 here, since a bare MIDI number never needs a double accidental.
+ * The spelling of a pitch in the key of the piece: flat keys spell black keys as flats, the others as sharps, and a minor
+ * key's leading note is the raised seventh of its scale (C sharp in D minor, F sharp in G minor, never D flat or G flat).
+ * The alter is always -1, 0 or 1 here, since a bare MIDI number never needs a double accidental.
  */
-export function spellKey(piece: Pick<EditorPiece, 'fifths'>, midi: number): { step: Step; octave: number; alter: Alter } {
+export function spellKey(piece: Pick<EditorPiece, 'fifths' | 'mode'>, midi: number): { step: Step; octave: number; alter: Alter } {
+  if (piece.mode === 'minor' && piece.fifths < 0) {
+    // the tonic of the minor key with these flats: A for none, a fifth down for each
+    const tonic = (9 + 7 * (piece.fifths + 12)) % 12;
+    const sharp = midiToSpelling(midi, false);
+    if ((midi + 1) % 12 === tonic && sharp.alter === 1) return { step: sharp.step, octave: sharp.octave, alter: 1 };
+  }
   const spelled = midiToSpelling(midi, piece.fifths < 0);
   return { step: spelled.step, octave: spelled.octave, alter: spelled.alter as Alter };
 }

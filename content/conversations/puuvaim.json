@@ -1,8 +1,21 @@
 {
   "schemaVersion": 1,
   "id": "puuvaim",
-  "start": "taught",
+  "start": "helped",
   "nodes": {
+    "helped": {
+      "speaker": "character",
+      "line": "talk.puuvaim.helped",
+      "when": {
+        "helped": true
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "taught"
+    },
     "taught": {
       "speaker": "character",
       "line": "talk.puuvaim.taught",
@@ -22,6 +35,35 @@
         },
         {
           "leave": true
+        }
+      ],
+      "next": "unwell"
+    },
+    "unwell": {
+      "speaker": "character",
+      "line": "talk.puuvaim.unwell",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.askHelp",
+          "next": "help"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
         }
       ],
       "next": "hello"
@@ -167,6 +209,15 @@
       "effects": [
         {
           "exchange": true
+        }
+      ]
+    },
+    "help": {
+      "speaker": "character",
+      "line": "talk.puuvaim.help",
+      "effects": [
+        {
+          "help": true
         }
       ]
     }

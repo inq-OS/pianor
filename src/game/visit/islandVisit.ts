@@ -16,17 +16,20 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'crossroads';
+export type KeriScreen = 'knoll' | 'docks' | 'crossroads' | 'plaza';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
   docks: { scene: 'docks', label: () => t('map.scene.docks') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
+  plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
 };
 
 /** What a scene of Keri is started with: `visiting` when the screensaver shows it (ft_1_17.AC4). */
 export interface VisitData {
   visiting?: boolean;
+  /** The character the student has just made well (ft_1_73): it speaks as the student comes back to it. */
+  helped?: string;
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
 }

@@ -219,10 +219,14 @@ export interface PlayMode {
   readonly id: string;
   handle(event: NoteEvent): JudgeEvent[];
   /**
-   * Let time pass: `nowMs` is the clock now. Modes that run on the clock (Tempo) close the notes whose time is over and
-   * return the events; Wait only ends a chart with nothing to play. The scene calls it every frame.
+   * Let time pass: every key pressed before `nowMs` has been handled. Modes that run on the clock (Tempo) close the notes
+   * whose time is over and return the events; Wait only ends a chart with nothing to play. The scene calls it every frame,
+   * with the moment the keys have come up to (`SongClock.keysUntilMs`), not the clock now: a key handled after its window
+   * closed is lost.
    */
   advance?(nowMs: number): JudgeEvent[];
+  /** Where the piece stands at `nowMs`, for the playhead: the clock now, or the moment a clock that waits for the player stands at. */
+  standsAt?(nowMs: number): number;
   setHints?(hints: Hints): void;
   getState(): PlayState;
 }

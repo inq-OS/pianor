@@ -1,6 +1,6 @@
 // Covers ft_1_68.AC1 (when Touch appears), ft_1_68.AC3 (what each choice asks) and ft_1_68.AC4 (what counts).
 import { describe, expect, it } from 'vitest';
-import { chartFromAbc } from '../../../tests/helpers/charts';
+import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import type { NoteTouch, Touch } from '../trainer/touch';
 import { DEFAULT_LEARN_SETTINGS, learnProgressSchema, START_PROGRESS, startOver } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
@@ -28,6 +28,16 @@ describe('what the Touch quest asks (ft_1_68 rule 3)', () => {
 
   it('ft_1_68.AC3 every note portato asks it of every note, but not of the last, whose release comes after the run', () => {
     expect(questTouches(chartFromAbc('C D E F | G4 |'), 'portato')).toEqual(['portato', 'portato', 'portato', 'portato', null]);
+  });
+
+  it('ft_1_68.AC3 a key written in both hands at once is one press and asked once, and one struck again before it ends is asked nothing, so every note asked can be right', () => {
+    const rh = (tick: number, midi: number, dur = 480) => ({ tick, dur, midi });
+    const lh = (tick: number, midi: number, dur = 480) => ({ tick, dur, midi, track: 'lh' });
+    // C4 in both hands on beat 1; the left hand's half note E4 struck again by the right hand inside it
+    const piece = chartWith([rh(0, 60), lh(0, 60), rh(480, 62), lh(480, 64, 960), rh(960, 64), rh(1440, 65)]);
+    const asked = questTouches(piece, 'portato');
+    expect(asked.filter((_, i) => piece.notes[i]!.tick === 0).sort()).toEqual([null, 'portato'].sort());
+    expect(asked[piece.notes.findIndex((n) => n.dur === 960)]).toBeNull();
   });
 
   it('legato is not asked where the next key is the same one or a rest follows: neither can be tied over', () => {
@@ -83,6 +93,18 @@ describe('the Touch quest\'s runs (ft_1_68 rules 3 and 4)', () => {
     p = after(p, run(1, 5)); // a chunk that does not count is played again
     expect(p.chunks).toHaveLength(2);
     p = after(after(p, run(5, 5)), run(5, 5));
+    expect(p).toEqual({ counted: 0, missed: 0, played: true });
+  });
+
+  it('ft_1_68.AC4 a chunk that never counts holds nobody: after as many tries as brought it the next one comes, then the whole piece', () => {
+    let p: TouchProgress = { ...START_TOUCH, chunks: [chunks[1]!, chunks[2]!] };
+    for (let i = 1; i < SIDE_QUEST_RULES.touchHelpAfter; i++) p = after(p, run(1, 5));
+    expect(p.chunks).toHaveLength(2);
+    p = after(p, run(1, 5));
+    expect(p).toMatchObject({ missed: 0, chunks: [chunks[2]] });
+    // a try that counts starts the next chunk from none
+    expect(after(after(p, run(1, 5)), run(5, 5))).toEqual({ counted: 0, missed: 0, played: true });
+    for (let i = 0; i < SIDE_QUEST_RULES.touchHelpAfter; i++) p = after(p, run(1, 5));
     expect(p).toEqual({ counted: 0, missed: 0, played: true });
   });
 

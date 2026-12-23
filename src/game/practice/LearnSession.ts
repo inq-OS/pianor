@@ -3,12 +3,14 @@ import { sliceChart } from '../../core/chart/section';
 import { buildSteps, type JudgeEvent } from '../../core/judge';
 import { markersByNote, mistakeMarkers } from '../../core/learn/markers';
 import { PRIZE } from '../../core/layout/learnPrizes';
-import { handChart, learnPlan, type LearnStep } from '../../core/learn/plan';
+import { handChart, LEARN_RULES, learnPlan, type LearnStep } from '../../core/learn/plan';
 import {
   afterRun, best, currentRun, goldenBars, halfLearned, isLearned, isMeasured, learnedSince, learnHands, learnNoteLoop, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
-import { afterLap, afterMisses, loopChart, loopedRun, loopShown, withoutLoop } from '../../core/learn/noteLoop';
+import { afterLap, afterMisses, loopChart, loopedRun, loopShown, NOTE_LOOP_RULES, withoutLoop, type NoteLoop } from '../../core/learn/noteLoop';
+import type { Round } from '../../core/progression/roundLog';
 import { LearnRunJudge, type LearnRunVerdict } from '../../core/learn/run';
+import { layerAfterRun } from '../../core/learn/stageOrder';
 import { clearedSpots, keyOutcomes, withSpots } from '../../core/learn/spots';
 import { prizeFocus, shownWithPiece, type PrizeFocus } from '../../core/learn/view';
 import { baselineBpm, runTempo, TEMPO_RULES, type RunTempo } from '../../core/learn/tempo';
@@ -22,6 +24,8 @@ export interface LearnProfile {
   saveLearnProgress(pieceId: string, progress: LearnProgress): Promise<boolean>;
   practiceFor(pieceId: string): BarPlay[];
   recordFor(pieceId: string): { completions: number } | undefined;
+  /** Keep a round that no other list keeps (core_24 rule 6). */
+  logRound?(round: Omit<Round, 'at' | 'auto'>): Promise<boolean>;
 }
 
 /**
@@ -112,6 +116,8 @@ export class LearnSession {
   prizeFocus(rewards: LearnRewards): PrizeFocus {
     // the piece just learned: nothing is aimed at, and the last chunk's quarters stay with the clef earned
     if (this.learned) return { chunk: Math.max(0, rewards.chunks.length - 1), bars: [], chunks: [], clef: false };
+    // over to Pulse next (ft_1_64 rule 17): the chunk just confirmed keeps its note, no prize of Notes is lit
+    if (this.confirmed) return { chunk: Math.floor(this.confirmed.lastUnit / LEARN_RULES.chunkUnits), bars: [], chunks: [], clef: false };
     // a lap of a missed note's loop earns nothing (rule 24): no prize is lit
     if (this.run.loop) return { ...prizeFocus(this.run.step, this.plan, rewards), bars: [], chunks: [], clef: false };
     return prizeFocus(this.run.step, this.plan, rewards);
@@ -248,9 +254,11 @@ export class LearnSession {
     // a spot played right with both hands clears its Notes mistakes, also in a run a wrong key stopped (ft_1_67 rule 9); a run
     // with note names shown, or of one hand, clears none
     const { step, firstBar, lastBar, loop } = this.run;
+    const before = this.progress;
     if (loop) {
       // a lap moves nothing but its loop: no step, no medal, no mistake cleared (rule 24)
       this.progress = afterLap(this.progress, outcome, this.today);
+      if (!this.progress.loop) this.logLoop(loop, outcome === 'perfect');
       return this.save();
     }
     const outcomes = keyOutcomes(this.piece, handChart(sliceChart(this.piece, firstBar, lastBar), step.hand), firstBar, this.events);
@@ -261,8 +269,25 @@ export class LearnSession {
     const after = afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString());
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
     this.measured = null;
+    if (this.takesTurns) this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
+    if (this.nextLayer === 'pulse') this.confirmed = step;
     return this.save();
   }
+
+  /** The loop that ended with this lap, for real play to say whether its numbers do what they should (core_24 rule 6). */
+  private logLoop(loop: NoteLoop, clean: boolean): void {
+    const laps = loop.laps + 1, right = clean ? loop.clean + 1 : 0;
+    void this.profile.logRound?.({ kind: 'note-loop', step: this.run.step.kind, piece: this.piece.id, asked: String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
+  }
+
+  /** Notes and Pulse take turns, chunk by chunk: only for the piece in hand, whose map has both gates (ft_1_64 rule 17). */
+  takesTurns = false;
+
+  /** The step that ended the Notes run before Pulse comes; null while Notes goes on. */
+  private confirmed: LearnStep | null = null;
+
+  /** The layer the sitting goes on in once the run ended (`finish`): Pulse when the bars just confirmed are due in it (ft_1_64 rule 17). */
+  nextLayer: 'notes' | 'pulse' = 'notes';
 
   /** Keep the progress; a failed save resolves false. */
   private save(): Promise<boolean> {

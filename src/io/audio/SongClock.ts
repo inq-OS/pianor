@@ -1,5 +1,7 @@
 import type { SongClock } from '../audio';
 import { MS_PER_SECOND } from '../../core/chart';
+import { MIDI_LATENCY } from '../../core/transport/latency';
+import { KeysArrived, type AfterWaiting } from './KeysArrived';
 
 /** The part of `AudioContext` the clock needs. */
 export interface ClockContext {
@@ -16,9 +18,11 @@ export interface ClockContext {
  */
 export class AudioSongClock implements SongClock {
   private readonly startedAtDom: number;
+  private readonly arrived: KeysArrived;
 
-  constructor(private readonly context: ClockContext, private readonly domNow: () => number = () => performance.now()) {
+  constructor(private readonly context: ClockContext, private readonly domNow: () => number = () => performance.now(), afterWaiting?: AfterWaiting) {
     this.startedAtDom = domNow();
+    this.arrived = new KeysArrived(domNow, afterWaiting);
   }
 
   nowMs(): number {
@@ -31,5 +35,10 @@ export class AudioSongClock implements SongClock {
       return stamp.contextTime * MS_PER_SECOND + (domMs - stamp.performanceTime);
     }
     return this.nowMs() - (this.domNow() - domMs);
+  }
+
+  /** On the clock the keys carry, not `nowMs`: that one runs ahead of it by the sound's output delay, and a real keyboard's own delay is taken off its keys too. */
+  keysUntilMs(): number {
+    return this.fromDomTime(this.arrived.untilDomMs()) - MIDI_LATENCY.lateMs;
   }
 }

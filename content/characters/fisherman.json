@@ -11,5 +11,10 @@
   "prizes": ["net-float", "net-needle", "gull-feather", "holed-stone", "ships-bell"],
   "lessons": ["talk.fisherman.who"],
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
+  "ailments": [
+    { "need": "colour", "picture": "lone-boat", "wish": "minor" },
+    { "need": "colour", "picture": "grey-sky", "wish": "major" }
+  ],
+  "voice": "fisherman",
   "scenes": ["docks"]
 }

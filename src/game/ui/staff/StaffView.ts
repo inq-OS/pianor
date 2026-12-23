@@ -16,6 +16,7 @@ import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
+import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
@@ -197,9 +198,6 @@ const TINTED_LINE = 1.6;
 const PLAYED_NAME_ALPHA = 0.85;
 const PLAYED_INK = '#d7263d';
 const PLAYED_NAME_GAP = 1.7;
-/** A mark over the bars (A, B, a part's name; text 1.1 spaces high) stands this far over the beat dots, and not above this much from the sheet's top (staff spaces). */
-const MARK_CLEAR = 1.1;
-const MARK_TOP = 0.6;
 /** The bar and line numbers shown while the sheet is scrolled by hand (ft_0_16 rule 12) go this long after it stops, then fade. */
 export const SCROLL_NUMBERS_MS = 5000;
 
@@ -636,15 +634,23 @@ export class StaffView {
   /**
    * The screen y of the marks over a line's bars (a section's letters, a song's part names): just over the top staff, or
    * over the beat lane's dots when they would stand on them, so the words never sit on the dots; on a line with no room
-   * above its dots they stay where they were.
+   * above its dots they stay where they were (`core/layout/markHeight`). `span`: the mark's own left and right on the staff; it also stands over a
+   * mistake ring there (`setMarkers`), so neither hides the other.
    */
-  private markY(system: number): number {
+  private markY(system: number, span?: { left: number; right: number }): number {
     const S = this.layout.staffSpace;
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
-    const near = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system && Math.abs(d.y - base) < MARK_CLEAR * S).map((d) => d.y);
-    if (near.length === 0) return this.origin.y + base;
-    const above = Math.min(...near) - MARK_CLEAR * S;
-    return this.origin.y + (above >= MARK_TOP * S ? Math.min(base, above) : base);
+    const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
+    const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
+  }
+
+  /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it. */
+  private placeSectionMarks(): void {
+    for (const { text, system } of this.markTexts) {
+      const left = text.x - this.origin.x;
+      text.setY(this.markY(system, { left, right: left + text.displayWidth }));
+    }
   }
 
   setSectionMarks(marks: SectionMarks | null): void {
@@ -673,6 +679,7 @@ export class StaffView {
       }
       used.set(index, end + 0.6 * S);
     }
+    this.placeSectionMarks();
     this.drawRunMark();
     this.drawStaff();
     this.setHints(this.hints);
@@ -968,6 +975,7 @@ export class StaffView {
       const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
       this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
     }
+    this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
     this.drawMarkers();
   }
@@ -1156,7 +1164,7 @@ export class StaffView {
     }
     this.drawLane(true);
     // the marks over the bars keep clear of the dots
-    for (const mark of this.markTexts) mark.text.setY(this.markY(mark.system));
+    this.placeSectionMarks();
     for (const mark of this.partTexts) if (mark.bar !== undefined) mark.text.setY(this.markY(mark.system)); // a fold's words stay under the staff
     if (this.partMarks) this.drawStaff();
     this.drawRunMark();
@@ -1887,7 +1895,8 @@ export class StaffView {
   private drawHowMarks(shown: (index: number | null) => boolean): void {
     const { layout } = this;
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
-    for (const mark of layout.articulations ?? []) if (this.onPage(mark.system)) this.drawArticulation(mark);
+    // a mark stands by its note's height, so one left standing would tell where a missing note goes
+    for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
@@ -1961,7 +1970,7 @@ export class StaffView {
     if (mark && this.onPage(mark.system) && !this.colourLook) {
       const S = this.layout.staffSpace;
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.1)}px`, color: PLAYED_INK };
-      this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.y + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
+      this.playedName = this.own(this.scene.add.text(this.origin.x + mark.x, this.origin.y + mark.nameUnder + PLAYED_NAME_GAP * S, name, style).setOrigin(0.5).setAlpha(PLAYED_NAME_ALPHA));
       // an octave off names its reason as a mark (d312): an 8 right of the played head, which stands an octave from the awaited one
       if (octave) this.playedOctave = this.own(this.scene.add.text(this.origin.x + mark.x + mark.rx + 0.5 * S, this.origin.y + mark.y, MARK.octave, style).setOrigin(0, 0.5).setAlpha(PLAYED_NAME_ALPHA));
     }

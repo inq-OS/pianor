@@ -1,4 +1,4 @@
-// Covers ft_1_12.AC7.
+// Covers ft_1_12.AC7, ft_1_68.AC7.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
@@ -89,6 +89,25 @@ describe('the key that was played, on the staff (ft_1_12.AC7)', () => {
     const far = playedMark(deepLayout, deep, [0], 36)!;
     expect(far.beyond).toBe('below');
     expect(far.y).toBeCloseTo(awaited.y + space);
+  });
+
+  it('ft_1_68.AC7: against a missing note it stands in the empty place, with its accidental on its left the two in the middle', () => {
+    const plain = playedMark(layout, chart, [1], 69, true)!, black = playedMark(layout, chart, [1], 70, true)!;
+    const sign = (ACCIDENTAL_BOX.sharp.width * S) / 2;
+    expect(plain.x).toBe(glyph(1).column);
+    // its name stands under the staff, not on its lines
+    expect(plain.nameUnder).toBe(layout.systems[0]!.staves[0]!.bottomLineY);
+    expect(black.accidental).toBe(1);
+    expect(black.accidentalX + sign).toBeLessThan(black.x - black.rx);
+    expect((black.accidentalX - sign + black.x + black.rx) / 2).toBeCloseTo(glyph(1).column);
+  });
+
+  it('ft_1_76.AC3: against a missing note a key the page writes by the same letter keeps that letter', () => {
+    const two = chartWith([{ tick: 0, dur: 960, midi: 63 }, { tick: 960, dur: 960, midi: 64 }]);
+    const page: Chart = { ...two, notes: two.notes.map((n) => (n.midi === 63 ? { ...n, spelling: { step: 'E', alter: -1, octave: 4 } } : n)) };
+    const asked = page.notes.findIndex((n) => n.midi === 64);
+    expect(playedMark(lay(page), page, [asked], 63, true)!.spelling).toMatchObject({ step: 'E', alter: -1 });
+    expect(playedMark(lay(page), page, [asked], 61, true)!.spelling).toMatchObject({ step: 'C', alter: 1 });
   });
 
   it('ft_1_12.AC7: is null when nothing is awaited or the note is not on the shown layout', () => {

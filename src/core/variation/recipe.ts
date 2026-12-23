@@ -7,6 +7,7 @@ import { type GateContent, type VariationOptions, type VariationRecipe, type Var
 import type { Chart } from '../chart';
 import { WIDEN_MAX } from './changes.ts';
 import { KEY_MAX, SHIFT_MAX } from './move.ts';
+import { MODE_ARGS } from './mode.ts';
 import { variation } from './variation.ts';
 
 const hand = z.enum(['RH', 'LH']).optional();
@@ -19,6 +20,7 @@ const changeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('shift'), arg: z.int().min(-SHIFT_MAX).max(SHIFT_MAX).refine((n) => n !== 0) }).strict(),
   z.object({ kind: z.literal('dotted'), arg: oneOf(2, 4, 8), hand }).strict(),
   z.object({ kind: z.literal('held'), arg: oneOf(1, 5) }).strict(),
+  z.object({ kind: z.literal('mode'), arg: z.int().refine((n) => MODE_ARGS.includes(n)) }).strict(),
   z.object({ kind: z.literal('slip'), arg: oneOf(1, 2, -1, -2), by: z.enum(['scale', 'sign', 'leap']).optional(), hand }).strict(),
 ]);
 

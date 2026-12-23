@@ -27,6 +27,8 @@ export interface PlayedMark {
   beyond: 'above' | 'below' | null;
   /** The centre of the accidental: between the awaited note's head and the mark's own ink, clear of both. */
   accidentalX: number;
+  /** The height its name stands under: the head's, or in a missing note's empty place at least the staff's foot, clear of the lines. */
+  nameUnder: number;
   ledgerLines: { y: number; x1: number; x2: number }[];
 }
 
@@ -39,8 +41,12 @@ const ACCIDENTAL_CLEAR = 0.2;
 /** A mark goes at most this many ledger lines off its staff (positions 0 to 8 are the lines), or one step past the awaited note. */
 const MAX_LEDGERS = 2;
 
-/** Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out. */
-export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number): PlayedMark | null {
+/**
+ * Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out.
+ * `inGap`: the awaited note is missing on the staff (ft_1_68 rule 6), so the mark stands in its empty place, its accidental on
+ * its left as on a written note and the two in the middle of it; it is spelled as the page writes that key, where it does.
+ */
+export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number, inGap = false): PlayedMark | null {
   const glyphs = layout.notes.filter((g) => awaited.includes(g.index));
   const nearest = glyphs.reduce<(typeof glyphs)[number] | null>((best, g) => {
     if (!best) return g;
@@ -49,7 +55,9 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   if (!nearest) return null;
   const staff = layout.systems[nearest.system]!.staves[nearest.staff]!;
   const fifths = keyAt(chart.keyMap, chart.notes[nearest.index]!.tick).fifths;
-  const spelling = midiToSpelling(midi, fifths < 0);
+  // where the page writes that key itself, by the same letter: an E flat for the E asked is no D sharp
+  const written = inGap ? chart.notes.filter((n) => n.midi === midi) : [], letter = chart.notes[nearest.index]!.spelling.step;
+  const spelling = (written.find((n) => n.spelling.step === letter) ?? written[0])?.spelling ?? midiToSpelling(midi, fifths < 0);
   const S = layout.staffSpace;
   const low = Math.min(-2 * MAX_LEDGERS, nearest.position - 2);
   const high = Math.max(8 + 2 * MAX_LEDGERS, nearest.position + 2);
@@ -63,15 +71,20 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   const ledgers = ledgerLinePositions(position);
   // a printed accidental stands right of the awaited head and pushes the mark right by its width, so it covers neither
   const signWidth = accidental === null ? 0 : ACCIDENTAL_BOX[accidentalKind(accidental)].width * S;
-  const accidentalX = nearest.column + nearest.headRx + ACCIDENTAL_CLEAR * S + signWidth / 2;
   const leftReach = ledgers.length > 0 ? reach : nearest.headRx;
-  const x = accidental === null
+  const inPlace = nearest.column + (accidental === null ? 0 : (signWidth + ACCIDENTAL_CLEAR * S) / 2);
+  const accidentalX = inGap
+    ? inPlace - leftReach - ACCIDENTAL_CLEAR * S - signWidth / 2
+    : nearest.column + nearest.headRx + ACCIDENTAL_CLEAR * S + signWidth / 2;
+  const beside = accidental === null
     ? nearest.column + nearest.headRx * PLAYED_OFFSET
     : Math.max(nearest.column + nearest.headRx * PLAYED_OFFSET, accidentalX + signWidth / 2 + ACCIDENTAL_CLEAR * S + leftReach);
+  const x = inGap ? inPlace : beside;
   return {
     system: nearest.system,
     x,
     y: yOf(position),
+    nameUnder: inGap ? Math.max(yOf(position), staff.bottomLineY) : yOf(position),
     rx: nearest.headRx,
     ry: nearest.headRy,
     spelling,

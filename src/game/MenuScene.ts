@@ -15,7 +15,7 @@ import { dayNumber } from '../core/curriculum/evaluate';
 import type { Medal } from '../core/curriculum/play';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { pieceClef, pieceLearned } from '../core/learn/route';
-import { barlinePrize, clefPrize, earPrize, eyePrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
+import { barlinePrize, clefPrize, eyePrize, foxPrize, mendPrize, touchPrize, metronomePrize, signaturePrize } from './practice/rewardNotes';
 import { performanceRewards } from '../core/learn/performance';
 import { tempoRewards } from '../core/autotrain/prizes';
 import { autotrainRulesFor } from '../core/autotrain/rules';
@@ -130,7 +130,7 @@ const FINISHED_HAT: Readonly<Record<Medal | 'none', readonly [number, number, nu
   none: [C.leafLight, C.leaf, C.leafDark],
 };
 /** A prize on a piece's card, by the stage or quest it is of. */
-interface CardSign { bitmap: Bitmap; name: string; kind: 'ear' | 'touch' | 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }
+interface CardSign { bitmap: Bitmap; name: string; kind: 'mend' | 'ear' | 'touch' | 'eye' | 'barline' | 'mark' | 'signature' | 'clef' }
 
 /** Each bookmark's picture (ft_1_12.AC10): the book's whole list, the pencil of an own piece, the teacher's hat, a head for the characters'. */
 const BOOKMARK_ICON: Readonly<Record<Bookmark, () => Bitmap>> = { all: () => TOOL_ICONS.bookOpen, own: () => ICONS.maker, curriculum: () => TOOL_ICONS.teacherHat, character: () => TOOL_ICONS.head, drafts: () => TOOL_ICONS.draftSeal };
@@ -734,6 +734,12 @@ export class MenuScene extends PixelScene {
       return kept && at.x >= 0 && at.x < wide && at.y >= top && at.y < top + TAB.h;
     };
     let out = false;
+    /** The pointer's arrival drew the ribbon out: the press that follows it means "open", so it does not shut it again. */
+    let byHover = false;
+    const press = (): void => {
+      if (out && byHover) byHover = false;
+      else draw(!out);
+    };
     const draw = (open: boolean) => {
       if (open === out) return;
       out = open;
@@ -747,6 +753,7 @@ export class MenuScene extends PixelScene {
         inside.add(name);
         this.toolsShut?.remove();
         this.toolsShut = null;
+        if (!out) byHover = true;
         draw(true);
         return;
       }
@@ -763,7 +770,7 @@ export class MenuScene extends PixelScene {
     const handle = this.own(new PixelButton(this, this.root, {
       x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
       // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
-      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: () => draw(!out), onHover: hover('handle'),
+      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: press, onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it
@@ -1225,7 +1232,7 @@ export class MenuScene extends PixelScene {
     return [...this.questSigns(piece), ...signs];
   }
 
-  /** The side quests' prizes on a card, outside the stages' (ft_1_68): the Ear quest's ear, Touch's sign, then First sight's eye, each an outline once begun. */
+  /** The side quests' prizes on a card, outside the stages' (ft_1_68): the Mend quest's note, the Ear quest's fox, Touch's sign, then First sight's eye, each an outline once begun. */
   private questSigns(piece: Piece): CardSign[] {
     const { profiles } = contextOf(this);
     const kept = profiles.learnProgressOf(piece.chart.id);
@@ -1240,10 +1247,15 @@ export class MenuScene extends PixelScene {
       const won = kept.quests?.touch !== undefined;
       signs.unshift({ bitmap: touchPrize(won, kept.touch.medal ?? null), name: `touchPrize:${won ? 'won' : 'empty'}`, kind: 'touch' });
     }
-    // and the Ear quest's ear once a round of it was played (ft_1_68 rule 4): its outline, then won
+    // and the Ear quest's fox once a round of it was played (ft_1_68 rule 4): its outline, then won
     if (kept.ear && kept.ear.rounds > 0) {
       const won = kept.quests?.ear !== undefined;
-      signs.unshift({ bitmap: earPrize(won), name: `earPrize:${won ? 'won' : 'empty'}`, kind: 'ear' });
+      signs.unshift({ bitmap: foxPrize(won), name: `foxPrize:${won ? 'won' : 'empty'}`, kind: 'ear' });
+    }
+    // and the Mend quest's note once a round of it was played (ft_1_68 rule 6): its outline, then won
+    if (kept.mend && kept.mend.rounds > 0) {
+      const won = kept.quests?.mend !== undefined;
+      signs.unshift({ bitmap: mendPrize(won), name: `mendPrize:${won ? 'won' : 'empty'}`, kind: 'mend' });
     }
     return signs;
   }

@@ -19,6 +19,12 @@ export interface SongClock {
   nowMs(): number;
   /** Map a DOM timestamp (`event.timeStamp`, the `performance.now()` timeline) onto song time. */
   fromDomTime(domMs: number): number;
+  /**
+   * The song time up to which every key pressed has reached the game (`KeysArrived`), as a key pressed then carries it: a
+   * judge that runs on time is moved to this moment, never to `nowMs`, so a key still waiting behind a slow picture is not
+   * counted as missed (core_01.AC15). Ask once at every picture.
+   */
+  keysUntilMs(): number;
 }
 
 export interface PianoSound {
@@ -32,7 +38,8 @@ export interface PianoSound {
   noteOn(midi: number, velocity: number, atMs?: number): void;
   /** Release a note (the damper comes down) now or at song time `atMs`. */
   noteOff(midi: number, atMs?: number): void;
-  allNotesOff(): void;
+  /** Silence every note, also one due later; `keep` leaves the key the student has just struck sounding (the game's own sound; a keyboard's stops whole). */
+  allNotesOff(keep?: number): void;
   /** Master volume, 0 to 1. */
   setVolume(volume: number): void;
   /** The full recordings or the light ones (short and mono, ft_0_07.AC3). */
@@ -57,9 +64,11 @@ export interface MetronomeSound {
    * Start clicking. The first beat is at `startAtMs` song time, or as soon as possible; with `beats`, stop after that many.
    * Beats at a time in `silentAtMs` are counted and reported but not clicked (a count-in's grace note, d121).
    * `beatQuarters` is one click's length in quarters when it is not a quarter (1.5 in 6/8, 2 in 2/2, d332); `bpm` stays quarter beats.
+   * With `takeOverAtMs` a click already running (one without `beats`) goes on up to that song time and this one follows it, no
+   * beat lost or clicked twice (a section's next lap, core_03.AC4); without it the old click stops at once.
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[] }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number }): void;
   stop(): void;
   /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;

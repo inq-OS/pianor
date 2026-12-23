@@ -1,3 +1,6 @@
+import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
+import { START_MODE, type ModeProgress } from '../../core/mode/progress';
+import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -46,13 +49,14 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
-  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payStreak, payTrainerRun, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
+import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, itemDemand, ladderRows, readingGap, type Ladder, type LadderRow } from '../../core/concepts';
 import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
@@ -156,11 +160,13 @@ export class ProfileService {
     const wanted = fresh ? null : await options.repository.getActiveId();
     const refused = wanted !== null && options.lock !== undefined && !(await options.lock.claim(wanted));
     const active = fresh ? options.repository.newProfile('') : await options.repository.loadActiveOrCreate();
-    const service = new ProfileService(options, active, await options.repository.listProfiles(), await options.repository.damagedProfiles());
+    const { players, damaged } = await options.repository.listPlayers();
+    const service = new ProfileService(options, active, players, damaged);
     service.standIn = fresh;
     // the player this window starts on is claimed at once, so a second window started later cannot take it (d159); when another
     // window has it, this one shows it but writes nothing until that one lets it go
     if (!(refused && active.id === wanted)) await service.claim(active.id);
+    service.foldLog();
     return service;
   }
 
@@ -271,6 +277,39 @@ export class ProfileService {
     this.active = outcome.profile;
     this.derived = outcome.after;
     return { saved: await this.persist(), levelUp: outcome.levelUp };
+  }
+
+  /** Where the active player stands in transposing (ft_1_72 rule 6); the start for a new player. */
+  get transposeProgress(): TransposeProgress {
+    return this.active.transpose ?? START_TRANSPOSE;
+  }
+
+  /** Keep where the active player stands in transposing, and save; false when the save failed (it still holds for this session). */
+  async saveTranspose(progress: TransposeProgress): Promise<boolean> {
+    this.active = { ...this.active, transpose: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in the endings trainer (ft_1_75 rule 7); the start for a new player. */
+  get endingProgress(): EndingProgress {
+    return this.active.ending ?? START_ENDING;
+  }
+
+  /** Keep where the active player stands in the endings trainer, and save; false when the save failed (it still holds for this session). */
+  async saveEnding(progress: EndingProgress): Promise<boolean> {
+    this.active = { ...this.active, ending: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in major and minor (ft_1_76 rule 6); the start for a new player. */
+  get modeProgress(): ModeProgress {
+    return this.active.modes ?? START_MODE;
+  }
+
+  /** Keep where the active player stands in major and minor, and save; false when the save failed (it still holds for this session). */
+  async saveModes(progress: ModeProgress): Promise<boolean> {
+    this.active = { ...this.active, modes: progress };
+    return this.persist();
   }
 
   /** The First sight log (ft_1_49): counted passages, the staircase's frame and the baselines; empty for a new player. */
@@ -705,11 +744,15 @@ export class ProfileService {
    * still holds for this session. False too when that window has just let it go with a newer save: this window shows that
    * save from then on, and this one change is not kept (d159).
    */
-  private async persist(): Promise<boolean> {
+  private persist(): Promise<boolean> {
+    return this.persistBy((repository) => repository.save(this.active));
+  }
+
+  private async persistBy(save: (repository: ProfileRepository) => Promise<void>): Promise<boolean> {
     if (this.standIn) return false;
     if ((await this.claimToWrite(this.active.id)) !== 'mine') return false;
     try {
-      await this.options.repository.save(this.active);
+      await save(this.options.repository);
       return true;
     } catch (error) {
       console.error('the save failed', error);
@@ -782,7 +825,21 @@ export class ProfileService {
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
-    this.active = { ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) };
+    const before = this.active.practice;
+    const played = { ...this.active, practice: appendBarPlays(before, plays, dayOf) };
+    this.active = played;
+    // as the player stands at the write: a change made beside the bar (a new name) is never written over with the state before it
+    return this.persistBy((repository) => (this.active.practice === played.practice ? repository.savePlays(this.active, before, plays) : repository.save(this.active)));
+  }
+
+  /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */
+  autoPlayedWithin: (ms: number) => boolean = () => false;
+
+  /** Keep a round of a quest or a trainer that ends now (core_24 rule 6), and save. False when the save failed. */
+  async logRound(round: Omit<Round, 'at' | 'auto'>): Promise<boolean> {
+    const at = (this.options.now?.() ?? new Date()).toISOString();
+    const kept: Round = { at, ...round, ...(this.autoPlayedWithin(round.ms ?? 60_000) ? { auto: true } : {}) };
+    this.active = { ...this.active, rounds: withRound(this.active.rounds, kept) };
     return this.persist();
   }
 
@@ -1054,9 +1111,49 @@ export class ProfileService {
     return widest ? gapFactor(levels[widest.ladder]!, levels[widest.ladder]! + widest.by) : 1;
   }
 
+  /** The active player's placing round (ft_1_74): when Kiur brings it, what it found. */
+  get placing(): Placing {
+    return this.active.placing ?? {};
+  }
+
+  /** Whether Kiur offers the round on this visit (ft_1_74 rule 7). */
+  async bringsTunes(now: Date = new Date()): Promise<boolean> {
+    const { id } = this.active;
+    const record = await this.practiceRecordOf();
+    return this.active.id === id && kiurOffers(this.placing, dayString(now), () => readsAbove(record, READING_LADDERS, this.ladderLevels));
+  }
+
+  /** Kiur has offered the tunes: they wait in the room. False when the save failed. */
+  async tunesOffered(): Promise<boolean> {
+    this.active = { ...this.active, placing: offered(this.placing) };
+    return this.persist();
+  }
+
+  /** What a round found, over or left, kept on the profile of `player`, who played it; false when the save failed. */
+  async keepPlacing(player: string, round: PlacedRound): Promise<boolean> {
+    return this.changePlacing(player, (placing) => keepRound(placing, round));
+  }
+
+  /** A player's placing round and the levels it found that play has not earned yet, for the teacher's page; null when that save cannot be read. */
+  async placingOf(id: string): Promise<{ placing: Placing; found: Readonly<Record<string, number>> } | null> {
+    const profile = id === this.active.id ? this.active : await this.loadOk(id).catch(() => null);
+    if (!profile) return null;
+    const earned = earnedLevels(profile);
+    return { placing: profile.placing ?? {}, found: Object.fromEntries(Object.entries(profile.placing?.found ?? {}).filter(([ladder, level]) => level > (earned[ladder] ?? 0))) };
+  }
+
+  /** Change a player's placing round as it stands in the save now, and save; false when it failed. */
+  async changePlacing(id: string, change: (placing: Placing) => Placing): Promise<boolean> {
+    if (id === this.active.id) {
+      this.active = { ...this.active, placing: placingSchema.parse(change(this.placing)) };
+      return this.persist();
+    }
+    return this.changeOther(id, (base) => ({ ...base, placing: placingSchema.parse(change(base.placing ?? {})) }));
+  }
+
   /** The active player's row on each concept ladder, the reading branches, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
   get conceptRows(): LadderRow[] {
-    return ladderRows(LEVEL_LADDERS, this.ladderLevels);
+    return ladderRows(LEVEL_LADDERS, this.ladderLevels, earnedLevels(this.active));
   }
 
   /** The student's level on a ladder by id (core_22.AC14): 0 before its first level. */
@@ -1141,7 +1238,7 @@ export class ProfileService {
 
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */
   async completeExchange(record: ExchangeRecordData): Promise<CompletionOutcome> {
-    return this.commit(addExchangeRecord(this.active, record, this.options.config));
+    return this.commit(addExchangeRecord(this.active, record, this.options.config, (iso) => dayString(new Date(iso))));
   }
 
   /**
@@ -1189,8 +1286,15 @@ export class ProfileService {
       await this.options.repository.setActiveId(id);
       this.knowledgeCache = null;
       await this.adopt(profile);
+      this.foldLog();
       return 'ok';
     });
+  }
+
+  /** The bars saved one by one join the player's log on the disk now that the player is just opened and nobody plays yet; nothing waits for it. */
+  private foldLog(): void {
+    if (this.standIn || this.held !== this.active.id) return;
+    this.options.repository.foldLog(this.active).catch((error: unknown) => console.error('the practice log was not written whole; its parts stand', error));
   }
 
   /** Runs `work` after the claims, switches and new players asked for before it. */
@@ -1213,15 +1317,19 @@ export class ProfileService {
    * save is gone or cannot be read, or this window went on to another. A window that claims late must never write the copy it
    * read at its start over what was played since.
    */
-  private async claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
-    if (this.held === id && this.active.id === id) return 'mine';
+  private claimToWrite(id: string): Promise<'mine' | 'busy' | 'newer'> {
+    // every caller gets the one promise itself, so the writes go on in the order they were asked for: a bar's write holds the
+    // player as the bar left them, and must not land on a newer one
     if (this.claiming?.id === id) return this.claiming.answer; // the change of this call was made on the same copy
+    if (this.held === id && this.active.id === id) return Promise.resolve('mine');
     const answer = this.inTurn(() => this.claimLate(id));
     const claiming = { id, answer };
     this.claiming = claiming;
-    return answer.finally(() => {
+    const done = () => {
       if (this.claiming === claiming) this.claiming = null;
-    });
+    };
+    answer.then(done).catch(done);
+    return answer;
   }
 
   private async claimLate(id: string): Promise<'mine' | 'busy' | 'newer'> {

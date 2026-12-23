@@ -1,11 +1,11 @@
 ---
 id: "ft_1_73"
 title: "Ailments and moods: characters who ask the student for help"
-scope: "The world and its lore: a character is unwell in a way that comes from its own life (a sore throat, homesickness, a grey day, seasickness, no sleep) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
+scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
-status: "designed and approved by the maintainer; of the ailments only the core of the sore throat (ft_1_72) is built"
-completeness: 5
-depends_on: ["ft_1_72", "ft_1_22", "ft_1_70", "core_19"]
+status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met once the docks open; left: the painted looks, every later ailment, mood"
+completeness: 30
+depends_on: ["ft_1_72", "ft_1_75", "ft_1_76", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
 
@@ -16,22 +16,39 @@ It makes the world and its lore, and characters the student can relate to; it is
 ## Rules
 
 1. **The character comes first.** An ailment starts from the character's own life, told in a line or two of its talk, and the musical skill is chosen to fit it. Any character may have one, never without such a reason. The character may later mention what was played for it.
-2. **An ailment** is a tune that has lost one musical property. The character asks; the broken tune sounds; the staff shows it with a gap and a symbol for the reason; the student plays what is missing; the whole tune sounds, and the character does what it could not do before. Each trains one skill: one whose exercise would cure another ailment as well is left out.
+2. **An ailment** is a tune that has lost one musical property. The character asks; the broken tune sounds; the staff shows it with a gap and a symbol for the reason; the student plays what is missing; the whole tune sounds, and the character does what it could not do before. Each need (rule 4) trains one skill of its own: a need whose exercise would answer another need as well is left out.
 3. **No guilt.** A wrong key costs nothing and the round waits. An ailment never worsens, and never comes from the student's mistakes or absence. One character is unwell at a time. Nothing frightening (no fever, no wounds) and no medical claim. Kiur is never ill (AX-4).
-4. **The ailments:**
+4. **One need, many names.** Under an ailment lies a musical need (the tune no longer fits the keys one can reach; it has no ending). What it is called, how it looks and why it came belong to the character and its body: a fisherman has a sore throat, a tree cannot, but it has a broken branch or damaged bark. Two characters may share a need and never the name by rote. The name, the picture and the words are the character's data; the need, its rounds and steps are shared code.
+
+   The trainers on the stand show none of this: there the same need is a plain exercise with a technical name and symbol (ft_1_72 rule 7).
+
+   | Need | One character's name for it | Another's |
+   |---|---|---|
+   | Out of reach: another key | sore throat (the fisherman) | broken branch (the oak spirit: the wind cannot sing in the part that is gone) |
+   | No ending: the home note | homesick (a traveller) | a bird that cannot find its nest |
+   | Lost colour: major and minor | a grey sky (the fisherman) | a faded sail, a dull leaf |
+   | Lost pulse | seasick | a creaking swing, a stumbling horse |
+
+   `AX-3 provisional:` every name but the sore throat, the broken branch and the damaged bark.
+
+   The needs, by the name a person would give them:
 
    | Ailment | Skill | The student plays | First step | Last step |
    |---|---|---|---|---|
-   | Sore throat ([ft_1_72](ft_1_72-the-singer.md)) | another key | the tune where the voice reaches it | one missing note | off the page, in time |
-   | Homesickness | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
-   | Grey day (melancholy) | major and minor | the same tune in the other colour (rule 9) | one changed note | major, then minor, in time |
+   | Sore throat, broken branch ([ft_1_72](ft_1_72-transposing.md)) | another key | the tune where all of it is within reach | one missing note | off the page, in time |
+   | Homesickness ([ft_1_75](ft_1_75-endings.md)) | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
+   | Grey day ([ft_1_76](ft_1_76-major-and-minor.md)) | major and minor | the same tune in the other colour (rule 9) | one changed note | major, then minor, in time |
    | Seasickness | a steady pulse | a tune in even sways | one note a sway | a 6/8 tune with both hands |
    | Cannot sleep | holding a slow pace | a tune that runs too fast, slowly | half pace | an even slowing at the end |
    | Tip of the tongue | writing by ear | notes that fell off the staff (Mend, [ft_1_68](ft_1_68-learn-side-quests.md)) | one of three | a whole bar |
    | Hiccups | joining notes | a chopped line, joined | two joined notes | joined and short as marked |
    | A round with one voice | keeping an own part | the second voice of a round | one held note | the round, one bar apart |
 
-5. **Who asks first:** the oak spirit has the sore throat, for it hums old songs and stands in an open scene. The fisherman takes singing over once the docks open; a traveller far from home has homesickness.
+5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman has the sore throat once the docks open; the traveller of [ft_1_37](ft_1_37-teacher-runs-the-cast.md), far from home, has homesickness.
+   How it is asked (built for the oak spirit): the character unwell today shows its picture as a thought over its head, and its next talk, once the student has met it, opens with what happened to it and three answers: help, something else, later. Help opens the rounds at the student's own step, with the character's picture and its count in place of the trainer's step (`AILMENT_RULES.rounds` counted rounds; one that does not count takes nothing away, and help broken off is kept). With the last one it is well, its picture whole again: the student is back with it, it says so, and thinks of that picture for the rest of the visit, its hours over or not. Its hours never change who is unwell today. A character is unwell only when the student has learned a tune and the need's switch is on, one a day at most, with one of its ailments, which stays the same until it is well once help has begun, and the next time is another where it has one; one helped in part comes first, and one made well is well for at least `AILMENT_RULES.wellDays` days.
+
+   A wanderer has no talk (ft_1_37): it says its ask over its head, and the board under it shows its ailment made well, Help, beside Not now; once helped it thanks and asks for its piece as before. One the teacher named a piece for asks for that piece only. The traveler also comes by itself (d298), only when it would be the one unwell today: on the share `chance` of days in `content/world/wanderers.json`, every day while it is helped in part, and for the whole day it was made well; then it is away for `AILMENT_RULES.wellDays` days. A visitor's turn comes before those who live here.
+
 6. **Mood** is a trait, not an ailment: it colours how a character stands, talks and plays all day and needs no healing. It is kept as places on dials, never as a yes or no of major and minor, so that a new mode or gesture is only data:
    - **energy**, calm to lively, and **colour**, bright to grey: merry, stormy, peaceful, wistful;
    - the levers come in the order children hear and play them: pace, register, touch, then major and minor, then an even or dotted rhythm, then loudness once it is judged;
@@ -41,33 +58,37 @@ It makes the world and its lore, and characters the student can relate to; it is
 7. **Later, seven notches of colour,** each mode one lowered note from the one before it (from C: Lydian F♯; major; Mixolydian B♭; Dorian E♭; minor A♭; Phrygian D♭; Locrian G♭), and a third dial, **gesture**, how the line moves: ambitious climbs, each phrase starting higher (lively, Lydian or major); yearning reaches up, leans and falls back (calm, Dorian or minor); relentless repeats one short figure without a rest (lively, Phrygian or minor); uneasy never settles (calm, Locrian). The pairings are a first guess from convention, each needing a board (core_19 rule 5). The chart's key marks only major and minor today, so real modes need that format widened first. Major and minor come first for the student and Locrian last.
 8. **Its place beside a voice** ([ft_1_70](ft_1_70-character-voices.md)): the concept says what is asked, the voice who plays, the mood how today.
 
-9. **A grey day depends on the day** (the maintainer's choice): on some days the character asks for company, the bright tune is played grey and the round ends in minor; on others it asks to be cheered up, and the grey tune is played bright. The character says which it wants, both ways are trained by the same steps, and neither is shown as the better one.
+9. **A grey day depends on the day** (the maintainer's choice): on some days the character asks for company, the bright tune is played grey and the round ends in minor; on others it asks to be cheered up, and the grey tune is played bright. The character says which it wants, both ways are trained by the same steps ([ft_1_76](ft_1_76-major-and-minor.md)), and neither is shown as the better one. Each wish is an ailment of its own to the character, with its own picture and words: the fisherman's boat alone on a grey sea, which gets another beside it, or the same boat under clouds, which part for the sun. The fisherman has it first (the maintainer's choice); the docks are closed, so until they open it is met only as the exercise on the stand.
 
-`AX-3 provisional:` the order of the levers, the pairings of moods, and grey day's count: a round counts when every changed note is right at the first key and nine in ten of the others.
-
-## Grey day, its steps
-
-Example, for a day of company (a day of cheering up asks the same steps from E♭ back to E): Au clair de la lune from middle C, where only E changes, to E♭. 1, one E♭ is missing, its flat printed; 2, every E♭; 3, the whole minor line; 4, no flat printed, the ear finds it; 5, the character plays bright or grey and the student plays the same back; 6, the sixth of the scale lowered too; 7, the raised seventh, as at the end of Greensleeves; 8, minor on white keys, from A; 9, both hands; 10, only the bright line stands and it is played grey; 11, in time, bright and then grey. Some tunes sound odd in minor and are refused.
+`AX-3 provisional:` `AILMENT_RULES` (3 rounds, 3 days), the traveler's `chance` (one day in four), the order of the levers and the pairings of moods.
 
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | The sore throat's screen (ft_1_72 slices 2 and 3) and the oak spirit's request (its slice 4) | medium |
-| 2 | Homesickness; the shape every ailment shares, taken from the two real cases | medium |
-| 3 | `mode` in core_19 with its board, then grey day | medium |
+| 1 | (built) Transposing as an exercise (ft_1_72 slice 2), then the oak spirit's broken branch (its slice 4), its name, picture and words as the character's data | medium |
+| 2 | (built) Homesickness: its rounds (ft_1_75), then the traveler who asks for them; the shape every ailment shares, taken from the two real cases | medium |
+| 3 | (built) Grey day: `mode` in core_19 with its board, its rounds (ft_1_76), then the fisherman who asks for them | medium |
 | 4 | Mood's energy: pace, register and touch in the characters' own playing, talk and stance | small |
 | 5 | Seasickness and sleeplessness on the pulse's judge (ft_1_64) | medium |
 | 6 | Mood's colour in the voice pack, then the other modes and gesture | large |
 | 7 | Hiccups, the round with one voice | medium |
 
-- Once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
-- TODO(painter): a pose each for unwell, better and the four moods.
+- Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
+- Built (slice 2): the need `home`; `unwell` of a wanderer in `content/world/wanderers.json` (its ailment and its two lines, one page each), `wanderersAiling` in `src/core/island/wanderer.ts`, the board in `src/game/adventure/AdventureScene.ts`; the rounds in `src/game/EndingScene.ts`.
+- Built (slice 3): the need `colour` with its `wish`; several `ailments` of one character, `ailmentToday`, and `ails` in a conversation, which of them it speaks of.
+- TODO(R2): once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
+- TODO(R2): ergonomics sweep: while the traveler is unwell it offers only Help or Not now, so its piece is out of reach that day; after Not now the next press asks for the piece. And a character helped in part comes first without end; after some days with no help another one asks, the count kept.
+- IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
+- TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the traveler's house and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
+- TODO(painter): a pose for each of the four moods.
 
 ## Acceptance criteria
 
-- **ft_1_73.AC1** A character with an ailment asks for help in its talk, and a round of it is played to its end from there (slice 1).
-- **ft_1_73.AC2** One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
-- **ft_1_73.AC3** A tune that stopped away from home is ended by the student on its home note (slice 2).
+- **ft_1_73.AC1** (built, `tests/e2e/ailments.spec.ts`) A character with an ailment asks for help in its talk, and a round of it is played to its end from there (slice 1).
+- **ft_1_73.AC2** (built, `src/core/ailment/ailment.test.ts`) One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
+- **ft_1_73.AC6** (built; two characters of one need come with the docks) The same need asked by two characters shows each one's own name, picture and words, and the same rounds; on the stand it shows none of them (slice 1).
+- **ft_1_73.AC3** (built, `tests/e2e/ailments.spec.ts`) A tune that stopped away from home is ended by the student on its home note (slice 2).
+- **ft_1_73.AC7** (built, `src/core/island/castToday.test.ts`, `tests/e2e/ailments.spec.ts`) The traveler comes by itself on some days, only to a student who can help it, and never when the teacher switched it off (slice 2).
 - **ft_1_73.AC4** A mood changes how a phrase is played and never raises its demand on any ladder (slice 4).
-- **ft_1_73.AC5** A grey day asks for minor on some days and major on others, the character names which, and either is trained by the same steps (slice 3).
+- **ft_1_73.AC5** (built, `src/core/ailment/ailment.test.ts`, `tests/e2e/ailments.spec.ts`) A grey day asks for minor on some days and major on others, the character names which, and either is trained by the same steps (slice 3).

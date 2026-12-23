@@ -11,6 +11,7 @@ import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
+import { mendProgressSchema, type MendProgress } from './mendProgress';
 import { slipProgressSchema, type SlipProgress } from './slipProgress';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
@@ -81,11 +82,13 @@ export interface LearnProgress {
   /** Where the piece stands in Learn's fourth stage, Performance (ft_1_67 rule 12). Absent before its first run; no version bump (d069.3). */
   performance?: PerformanceProgress;
   /** The side quests won, each by the day it was first won (ft_1_68): absent none; no version bump (d069.3). */
-  quests?: { firstSight?: DayString; touch?: DayString; ear?: DayString };
+  quests?: { firstSight?: DayString; touch?: DayString; ear?: DayString; mend?: DayString };
   /** Where the piece stands in the Touch side quest (ft_1_68 rule 3), with the touch chosen for it. Absent before its first run or choice; no version bump (d069.3). */
   touch?: TouchProgress;
   /** Where the piece stands in the Ear side quest (ft_1_68 rule 4). Absent before its first round; no version bump (d069.3). */
   ear?: SlipProgress;
+  /** Where the piece stands in the Mend side quest (ft_1_68 rule 6). Absent before its first round; no version bump (d069.3). */
+  mend?: MendProgress;
   /**
    * The piece's mistakes counted per stage at their spots (ft_1_67 rules 9 and 12, `src/core/learn/spots.ts`): written by the
    * stages' runs, read by the gates' pins and the grind screen. Absent: none; no version bump (d069.3).
@@ -168,9 +171,10 @@ export const learnProgressSchema = z.object({
   pulse: pulseProgressSchema.exactOptional(),
   tempo: tempoProgressSchema.exactOptional(),
   performance: performanceProgressSchema.exactOptional(),
-  quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional(), ear: z.string().min(1).exactOptional() }).exactOptional(),
+  quests: z.object({ firstSight: z.string().min(1).exactOptional(), touch: z.string().min(1).exactOptional(), ear: z.string().min(1).exactOptional(), mend: z.string().min(1).exactOptional() }).exactOptional(),
   touch: touchProgressSchema.exactOptional(),
   ear: slipProgressSchema.exactOptional(),
+  mend: mendProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
@@ -249,6 +253,12 @@ export const learnSettingsSchema = z.object({
    * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
    */
   conceptExchange: z.boolean().optional(),
+  /** The transposing trainer on the stand (ft_1_72 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  transpose: z.boolean().optional(),
+  /** The endings trainer on the stand (ft_1_75 rule 8), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  ending: z.boolean().optional(),
+  /** The major and minor trainer on the stand (ft_1_76 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  modes: z.boolean().optional(),
   /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
@@ -302,6 +312,21 @@ export function learnNoteLoop(settings: LearnSettings): boolean {
 /** Whether the book offers the tidy card for a long workset (ft_1_65 rule 8): unless the teacher switched it off. */
 export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
+}
+
+/** Whether the transposing trainer stands among the stand's pictures (ft_1_72 rule 7): on unless the teacher switched it off. */
+export function transposeOn(settings: { readonly transpose?: boolean | undefined }): boolean {
+  return settings.transpose !== false;
+}
+
+/** Whether the endings trainer stands among the stand's pictures (ft_1_75 rule 8): on unless the teacher switched it off. */
+export function endingOn(settings: { readonly ending?: boolean | undefined }): boolean {
+  return settings.ending !== false;
+}
+
+/** Whether the major and minor trainer stands among the stand's pictures (ft_1_76 rule 7): on unless the teacher switched it off. */
+export function modesOn(settings: { readonly modes?: boolean | undefined }): boolean {
+  return settings.modes !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
@@ -618,6 +643,7 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.quests ? { quests: progress.quests } : {}),
     ...(progress.touch ? { touch: progress.touch } : {}),
     ...(progress.ear ? { ear: progress.ear } : {}),
+    ...(progress.mend ? { mend: progress.mend } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
     ...(progress.spots ? { spots: progress.spots } : {}),
   };

@@ -75,12 +75,34 @@ export interface TouchNote {
   pressMs: number;
   releaseMs: number | null;
   beats: number;
+  /** The first wrong key after it (more than `slipMs` later), before the next right one; absent with none. */
+  wrongMs?: number;
 }
 
 /** A note's touch once known: its held share, gap and touch, or `paused` (a pause to read or a slip: not judged). */
 export type NoteTouch =
   | { kind: 'judged'; share: number; gapMs: number; touch: Touch; verdict: TouchVerdict }
   | { kind: 'paused' };
+
+/** A hold of `heldMs` (null: still down when the slot ended, an overlap) in a slot of `slotMs`, against the touch asked. */
+function judgeHold(asked: Touch, heldMs: number | null, slotMs: number, rules: TouchRules): NoteTouch {
+  const share = heldMs === null ? 1 : heldMs / slotMs;
+  const gapMs = heldMs === null ? 0 : slotMs - heldMs;
+  const touch = heldMs === null ? 'legato' : touchOf(share, gapMs, rules);
+  return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(asked, touch) };
+}
+
+/**
+ * A note's touch in its slot, or, when a wrong key came `wrongMs` after its press, in the time to that key if that makes it
+ * right: the student let go for the key they took for the next one, and the search for the right key says nothing about the
+ * hold. Never the other way round: a hold right in its own slot stays right. `pausedAt`: a slot this long is a pause to read.
+ */
+export function judgeTouch(asked: Touch, heldMs: number | null, slotMs: number, wrongMs: number | null, pausedAt: number, rules: TouchRules): NoteTouch {
+  const own: NoteTouch = slotMs > pausedAt ? { kind: 'paused' } : judgeHold(asked, heldMs, slotMs, rules);
+  if (wrongMs === null || (own.kind === 'judged' && own.verdict === 'right') || wrongMs > pausedAt) return own;
+  const toWrong = judgeHold(asked, heldMs, wrongMs, rules);
+  return toWrong.kind === 'judged' && toWrong.verdict === 'right' ? toWrong : own;
+}
 
 function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;
@@ -105,7 +127,7 @@ export function beatMs(notes: readonly TouchNote[], rules: TouchRules = TOUCH_RU
 /**
  * Each note's touch against `asked` (one touch for every note, or one per note in the same order), in order: null while it is not known yet (its key still down and its slot still open,
  * or the last note before the line's time per beat is known). A note's slot is the time to the next note's press; the last
- * note's is its written beats at the line's usual time per beat (`beatMs`).
+ * note's is its written beats at the line's usual time per beat (`beatMs`). A note before a wrong key: `judgeTouch`.
  */
 export function lineTouches(notes: readonly TouchNote[], asked: Touch | readonly Touch[], done: boolean, rules: TouchRules = TOUCH_RULES): (NoteTouch | null)[] {
   const usual = beatMs(notes, rules);
@@ -113,21 +135,16 @@ export function lineTouches(notes: readonly TouchNote[], asked: Touch | readonly
     const want = typeof asked === 'string' ? asked : asked[i]!;
     const next = notes[i + 1];
     const last = next === undefined;
-    if (last && (!done || usual === null)) return null;
+    if (last && !done) return null;
+    // every slot before it a slip: there is no time per beat to judge the last note by, and the line is over all the same
+    if (last && usual === null) return note.releaseMs === null ? null : { kind: 'paused' };
     const slot = next ? next.pressMs - note.pressMs : usual! * note.beats;
     if (next && slot <= rules.slipMs) return { kind: 'paused' };
-    if (next && usual !== null && slot / note.beats > rules.pauseFactor * usual) return { kind: 'paused' };
     // a key still down: an overlap once the next note is down, else not known yet
-    if (note.releaseMs === null) {
-      if (!next) return null;
-      const share = 1;
-      return { kind: 'judged', share, gapMs: 0, touch: 'legato', verdict: touchVerdict(want, 'legato') };
-    }
-    const held = note.releaseMs - note.pressMs;
-    const share = held / slot;
-    const gapMs = slot - held;
-    const touch = touchOf(share, gapMs, rules);
-    return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(want, touch) };
+    if (note.releaseMs === null && !next) return null;
+    const held = note.releaseMs === null ? null : note.releaseMs - note.pressMs;
+    const wrong = next && note.wrongMs !== undefined ? note.wrongMs - note.pressMs : null;
+    return judgeTouch(want, held, slot, wrong, next && usual !== null ? rules.pauseFactor * usual * note.beats : Infinity, rules);
   });
 }
 

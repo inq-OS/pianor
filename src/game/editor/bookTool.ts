@@ -8,7 +8,7 @@
 import { bookParts, type BookMovement, type BookPart } from '../../core/import/book';
 import { joinParts, proposeStarts, splitPart } from '../../core/import/songParts';
 import { layoutOf } from '../../core/import/book';
-import { handRanges, reclef, rekey } from '../../core/editor/photoFix';
+import { handRanges, withFixes } from '../../core/editor/photoFix';
 import { keyName } from '../../core/editor/key';
 import type { EditorHand, EditorPiece } from '../../core/editor/model';
 import type { PhotoLayout } from '../../core/editor/photoOverlay';
@@ -352,17 +352,9 @@ export class BookTool {
     let message = '';
     const parts = raw.map((p) => {
       if (!('piece' in p)) return p;
-      let piece: EditorPiece = p.piece;
       // the key fix is for the key the reading took for the first part; a part in a key of its own keeps it
-      if (this.fifths !== null && piece.fifths === readFifths) piece = rekey(piece, this.fifths, piece.mode);
-      for (const hand of ['RH', 'LH'] as const) {
-        const moves = this.clefMoves[hand];
-        for (let k = 0; k < Math.abs(moves); k++) {
-          const moved = reclef(piece, hand, moves > 0 ? 1 : -1);
-          if (moved) piece = moved;
-          else message = t('editor.photoTool.offKeys');
-        }
-      }
+      const { piece, offKeys } = withFixes(p.piece, { fifths: p.piece.fifths === readFifths ? this.fifths : null, clefs: this.clefMoves });
+      if (offKeys) message = t('editor.photoTool.offKeys');
       return { ...p, piece };
     });
     return { parts, message };

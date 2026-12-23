@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -386,6 +386,58 @@ test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time sign
   expectNoErrors(errors);
 });
 
+test('ft_1_64.AC12 a chunk confirmed in Notes goes on in Pulse on the same bars and, once even, back to Notes; the map lights Pulse while it is due', async ({ page }) => {
+  const errors = await toRoom(page);
+  // the first chunk is grown; its confirmation play is next
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    profiles.holdPiece('both-hands');
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await profiles.saveLearnProgress('both-hands', { ...profiles.learnProgressOf('both-hands'), step: 4, lastDay: day, medals: ['gold', 'gold', 'gold', 'gold'], stepBars: 1 });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  const lit = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { gatesShown: { layer: string; next: boolean }[] }).gatesShown.find((g) => g.next)?.layer);
+  const shot = async (name: string) => { if (process.env.SHOT_DIR) await page.waitForTimeout(700).then(() => page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` })); };
+  await expect.poll(() => sceneTexts(page, 'pieceMap')).toEqual(expect.arrayContaining(['Both Hands', 'Notes']));
+  await press(page, 'pieceMap', 'Notes');
+  await waitForScene(page, 'learnResume');
+  await clickButton(page, 'learnResume', 0);
+  await waitForScene(page, 'practice');
+  const notes = await pulseKeys(page);
+  expect([notes.layer, notes.first]).toEqual(['notes', 0]);
+  await shot('1-notes-chunk');
+  await playInTime(page, notes.keys, 500);
+  await shot('2-notes-confirmed');
+  await expect.poll(async () => (await pulseKeys(page)).layer, { timeout: 10_000 }).toBe('pulse');
+  // Pulse's own sign arrives on the sheet, so the same bars are no repeat for a mistake
+  const arriving = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { signArriving: boolean } | null }).playSession?.signArriving === true);
+  await expect.poll(arriving, { intervals: [30] }).toBe(true);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/3a-pulse-arrives.png` });
+  await expect.poll(arriving).toBe(false);
+  const pulse = await pulseKeys(page);
+  expect([pulse.first, pulse.keys.length]).toEqual([0, notes.keys.length]);
+  await shot('3-pulse-chunk');
+  // left here, the map lights Pulse; its gate goes on with the same step
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(lit).toBe('pulse');
+  await shot('4-map-pulse-lit');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  await playInTime(page, (await pulseKeys(page)).keys, 500);
+  await shot('5-pulse-counted');
+  await expect.poll(async () => (await pulseKeys(page)).layer, { timeout: 10_000 }).toBe('notes');
+  expect((await pulseKeys(page)).first).toBe(4);
+  await shot('6-notes-next-chunk');
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(lit).toBe('notes');
+  expectNoErrors(errors);
+});
+
 test('ft_1_64.AC9 after three uneven runs of a step the next run clicks from its first key', async ({ page }) => {
   const errors = await toRoom(page);
   await page.evaluate(() => {
@@ -461,7 +513,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   });
   await waitForScene(page, 'pieceMap');
   // beside Notes with its count, never a gate: the lit next gate is still Notes
-  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
+  await expect.poll(() => mapQuests(page)).toEqual({ quests: [{ layer: 'firstSight', beside: 'notes', won: false, count: '0/10' }, { layer: 'mend', beside: 'performance', won: false, count: expect.stringMatching(/^0\/\d+$/) }], gates: ['notes', 'pulse', 'tempo', 'performance'], next: 'notes', open: true, won: false });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);
@@ -494,7 +546,7 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   // Back returns to the map: the quest won, the gates as they were
   await clickToolbar(page, 'back');
   await waitForScene(page, 'pieceMap');
-  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }], next: 'notes', open: false, won: true });
+  await expect.poll(() => mapQuests(page)).toMatchObject({ quests: [{ layer: 'firstSight', won: true, count: '10/10' }, { layer: 'mend', won: false }], next: 'notes', open: false, won: true });
   if (QUEST_SHOTS) {
     // the map's words show once it has swung open
     await page.waitForTimeout(1_000);

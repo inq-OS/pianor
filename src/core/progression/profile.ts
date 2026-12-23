@@ -1,4 +1,7 @@
 import { sightLogSchema } from '../sight/log';
+import { endingProgressSchema } from '../ending/progress';
+import { modeProgressSchema } from '../mode/progress';
+import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
@@ -18,11 +21,14 @@ import { learnProgressSchema, learnSettingsSchema } from '../learn/progress';
 import { applyHelpFactors, computePassXp, helpFactor, levelForXp, type LevelInfo, type XpBreakdown } from './xp';
 import { legacyPieceXp } from './legacyPieceXp';
 import { firstReachesConsistency } from './consistency';
+import { answersToday, exchangeXp } from '../exchange/answer';
 import { familiarity, recordTrainerItem, runItemXp, trainerItemSeenSchema } from './trainerReward';
 import { riseLevel, type Ladder } from '../concepts';
+import { higherOf, placingSchema } from '../placing/found';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
+import { roundSchema } from './roundLog';
 import { storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 import type { TrainerSessionRecord } from '../trainer/session';
@@ -181,9 +187,11 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
-    made: z.object({ ladder: z.string().min(1), level: z.int().positive() }).optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
   })),
   xp: count,
+  /** From its start to its end, ms (core_24 rule 6); absent in older saves. */
+  ms: count.optional(),
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
 
@@ -270,6 +278,12 @@ export const profileSchema = z
      * version bump (d069): absent reads as an empty log.
      */
     sight: sightLogSchema.optional(),
+    /** Transposing (ft_1_72 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    transpose: transposeProgressSchema.optional(),
+    /** Endings (ft_1_75 rule 7): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    ending: endingProgressSchema.optional(),
+    /** Major and minor (ft_1_76 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    modes: modeProgressSchema.optional(),
     /**
      * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.
@@ -280,6 +294,8 @@ export const profileSchema = z
      * session with. Optional, no version bump (d069): absent reads as none.
      */
     trainerSessions: z.array(trainerSessionSchema).optional(),
+    /** The rounds of the quests and trainers that no other list keeps (core_24 rule 6). Optional, no version bump (d069): absent reads as none. */
+    rounds: z.array(roundSchema).optional(),
     /**
      * The trainer XP's buffer (ft_0_10.AC8): the part of an XP the trainers and lessons have paid that is not yet whole, 0 to
      * below 1; whole XP moves on to `trainerXp`. Optional, no version bump (d069): absent reads as 0.
@@ -287,6 +303,8 @@ export const profileSchema = z
     xpCarry: z.number().min(0).lt(1).optional(),
     /** The student's level on each concept ladder, by ladder id (core_22.AC14): raised by what was played, never lowered. */
     ladderLevels: z.record(z.string().min(1), z.int().min(0)).optional(),
+    /** The placing round (ft_1_74): the levels it found, apart from the earned ones, and when Kiur brings it. Optional, no version bump (d069). */
+    placing: placingSchema.optional(),
     /**
      * A young player's key-light wait as it grew (ft_1_61 rule 4, `LightWait`): the teacher's start, the wait now (`null` once
      * the light is off) and the last notes, `1` for one that beat the light. Optional, no version bump (d069): absent reads as
@@ -363,7 +381,7 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
   let totalXp = 0;
   const pieces: Record<string, PieceRecord> = {};
   for (const a of profile.attempts) {
-    totalXp += a.xp.total; // what the player was given then: the ft_0_10 XP before ft_1_13, 0 since (practice gives no player XP)
+    totalXp += a.xp.total; // what the player was given then: 0 for a pass saved without a measure of its play (ft_1_13.AC2)
     const previous = pieces[a.pieceId];
     const earned = a.pieceXp ?? legacyPieceXp(a, previous ?? { completions: 0, bestStars: 0 });
     const xp = (previous?.xp ?? 0) + earned;
@@ -425,13 +443,18 @@ export function payStreak(profile: ProfileData, xp: number, key: string, today: 
   return addTrainerXp(recorded, Math.max(0, xp) * familiarity(items[key], today) * Math.max(0, weight), config);
 }
 
+/** The student's levels on the concept ladders: those earned by playing, and above them those the placing round found (ft_1_74 rule 5). */
+export function heldLevels(profile: Pick<ProfileData, 'ladderLevels' | 'placing'>): Record<string, number> {
+  return higherOf(earnedLevels(profile), profile.placing?.found ?? {});
+}
+
 /**
- * The student's levels on the concept ladders as saved. A save from before the reading ladder had branches (core_22 rule
+ * The levels earned by playing, as saved. A save from before the reading ladder had branches (core_22 rule
  * 19) holds one level, `reading`, on a line of 54; `OLD_READING` gives each branch the level that holds every note that line
  * had reached by then (rounded up where a branch groups its black keys another way), so nothing learned is lost. The old number stays in the save, and a branch's own level counts once it
  * is higher.
  */
-export function heldLevels(profile: Pick<ProfileData, 'ladderLevels'>): Record<string, number> {
+export function earnedLevels(profile: Pick<ProfileData, 'ladderLevels'>): Record<string, number> {
   const levels: Record<string, number> = { ...profile.ladderLevels };
   const old = OLD_READING.levels[Math.min(levels[OLD_READING.id] ?? 0, OLD_READING.levels.length) - 1];
   delete levels[OLD_READING.id];
@@ -459,13 +482,18 @@ const OLD_READING = {
   ],
 } as const;
 
-/** The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when none rose. */
+/**
+ * The profile with its level on each ladder raised by the practice record (core_22.AC14, `riseLevel`); the same profile when
+ * none rose. A level the placing round found is earned, with all below it, once play passes it or the one above it by the
+ * same rule (ft_1_74 rule 5).
+ */
 export function withLadderLevels(profile: ProfileData, ladders: readonly Ladder[], record: PracticeRecord): ProfileData {
   let next = profile;
-  const held = heldLevels(profile);
+  const earned = earnedLevels(profile);
   for (const ladder of ladders) {
-    const from = held[ladder.id] ?? 0;
-    const level = riseLevel(ladder, record, from, ladders);
+    const from = earned[ladder.id] ?? 0, found = profile.placing?.found?.[ladder.id] ?? 0;
+    const confirmed = found > from ? [found - 1, found].map((start) => riseLevel(ladder, record, start, ladders)).filter((to, i) => to >= found + i) : [];
+    const level = Math.max(riseLevel(ladder, record, from, ladders), ...confirmed);
     if (level !== from) next = { ...next, ladderLevels: { ...next.ladderLevels, [ladder.id]: level } };
   }
   return next;
@@ -517,9 +545,9 @@ export interface XpAwarded {
   v: typeof EVENT_VERSION;
   pieceId: string;
   stars: Stars;
-  /** The XP this pass earned the piece (ft_1_13; the player gets none from practice). */
+  /** The XP this pass earned the piece (ft_1_13, whatever the player got). */
   xp: XpBreakdown;
-  /** The player's XP after the pass: unchanged by practice since ft_1_13. */
+  /** The player's XP after the pass: more only when the pass came with a measure of its play (ft_0_10.AC9). */
   totalXp: number;
   /** More stars than ever before on this piece (not the first time). */
   newBest: boolean;
@@ -629,10 +657,14 @@ function levelEvents(before: ProgressSummary, after: ProgressSummary): ProgressE
   return [{ type: 'LevelUp', v: EVENT_VERSION, from: before.level.level, to: after.level.level }];
 }
 
-/** Add a finished exchange (ft_1_21.AC28): its XP counts towards levels; earlier records are never changed. Level-ups are reported. */
-export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordData, config: ProgressionConfig): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; events: ProgressEvent[] } {
+/**
+ * Add a finished exchange (ft_1_21.AC28): its XP counts towards levels; earlier records are never changed. Its XP is priced
+ * here, where the day's earlier exchanges are known: a question answered twice that day pays less from then on. Level-ups are
+ * reported.
+ */
+export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordData, config: ProgressionConfig, dayOf: (iso: string) => DayString = (iso) => iso.slice(0, 10)): { profile: ProfileData; before: ProgressSummary; after: ProgressSummary; events: ProgressEvent[] } {
   const before = deriveProgress(profile, config);
-  const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), record] };
+  const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), { ...record, xp: exchangeXp(record, answersToday(profile.exchanges, dayOf(record.at), dayOf)) }] };
   const after = deriveProgress(next, config);
   return { profile: next, before, after, events: levelEvents(before, after) };
 }
