@@ -1,0 +1,248 @@
+import { ART_DETAIL } from '../../core/layout/frame';
+import type { Rect } from '../../core/layout/rect';
+import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../../core/layout/room';
+import type { Carrier } from '../../core/errands/errands';
+import type { SceneLook } from '../../core/sky/sceneLook';
+import { contextOf } from '../context';
+import { motionAllowed } from '../motion';
+import { hallwayFrames, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
+import { createBitmap } from '../ui/pixel/bitmap';
+import { flameAt, glowAt } from '../ui/pixel/flicker';
+import { PAINTED } from '../ui/pixel/keri/keriPictures';
+import { KIUR_ZZZ_FROM, plantStage } from '../ui/pixel/keri/roomLife';
+import type { RoomPicture } from '../ui/pixel/keri/roomPicture';
+import { stripArt } from '../ui/pixel/keri/stripArt';
+import { dustIn } from '../ui/pixel/motes';
+import type { Overlay } from '../ui/pixel/pack';
+import { lensPlace } from '../ui/pixel/paint/painter';
+import { phoneRinging, RING_DROP } from '../ui/pixel/phoneArt';
+import { PixelImage } from '../ui/pixel/PixelObjects';
+import { PixelScene } from '../ui/pixel/PixelScene';
+import { currentLook } from '../ui/pixel/sky/skyLooks';
+import { airOf } from '../ui/pixel/windField';
+import { daySky } from '../ui/pixel/windMotion';
+import { BREATH_OUT, ZZZ_BOX, breathAt, steamAt, zzzAt } from '../ui/pixel/wisps';
+import { CARRIER_BOB, carrierBox, hallwayPoses } from './errandsArt';
+import type { RoomShown } from './roomShown';
+import { shieldName } from './shieldName';
+
+/** The sun's beam from the left sea window down to the floor, in fine pixels of the room's picture: where dust shows (`sunBeam`). */
+const ROOM_BEAM = sunBeam();
+/** How long each look of a moving thing shows, in milliseconds. The metronome ticks at 60 beats per minute. */
+const TICK_MS = 500;
+/** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
+const RING_MS = 120;
+
+/** The room as laid on the screen, and what a scene with its objects as buttons needs of it. */
+export interface PaintedRoom {
+  /** The picture's place, in layout cells. */
+  readonly at: Rect;
+  /** Wakes a thing into its second look while the pointer is on it, or lets it rest (ft_1_20.AC15). */
+  readonly wake: (thing: RoomObject, over: boolean) => void;
+  /** The contour round the shield, hidden at rest (ft_1_20.AC14). */
+  readonly contour: PixelImage;
+  /** Kiur where he is now, and his waking under the pointer. */
+  readonly kiur: { readonly place: Overlay; readonly wake: (over: boolean) => void };
+  /** Where who waits in the doorway stands, in layout cells; null with nobody drawn there. */
+  readonly door: Rect | null;
+}
+
+/** The painted visitor `who` is, or null: Kiur and a wanderer have no hallway figure yet. */
+function paintedVisitor(who: Carrier | null): VisitorId | null {
+  return who?.kind === 'visitor' && (VISITOR_IDS as readonly string[]).includes(who.id) ? (who.id as VisitorId) : null;
+}
+
+/**
+ * A screen that shows the warden's living room: the room itself and the piece's map over it (ft_1_62.AC10). Both paint the
+ * same room from the same facts (`RoomShown`), and all that moves in it is read from the game's one clock, so nothing in it
+ * jumps or stops as one screen gives way to the other. It also lives on under an overlay that pauses the screen (d070).
+ */
+export abstract class RoomPictureScene extends PixelScene {
+  /** The sky's look in the windows, decided once a visit (ft_1_14 AC8). */
+  protected look: SceneLook | null = null;
+  /** How many of the scene's first objects are the ground and the room, for the tests. */
+  roomParts = 0;
+
+  override create(): void {
+    this.look = null;
+    const live = (time: number): void => {
+      if (this.sys.isPaused()) for (const animate of this.animators) animate(time);
+    };
+    this.game.events.on('step', live);
+    this.events.once('shutdown', () => this.game.events.off('step', live));
+    super.create();
+  }
+
+  /**
+   * Paints the living room as `shown`; null while its picture loads (the loading view stands in). `doorTaken`: the teacher
+   * stands in the doorway, or the intro runs, so who else waits there is not drawn.
+   */
+  protected paintRoom(shown: RoomShown, doorTaken = false): PaintedRoom | null {
+    // under the band the band itself is the strip kept free (ft_1_20)
+    const { picture: at, strip } = roomView({ w: this.px.width, h: this.px.height }, this.bandShown ? 0 : STRIP_ROWS);
+    const sky = contextOf(this).flags.sky;
+    const look = (this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind));
+    // the room is painted for the sky phase of the hour (ft_1_14.AC8): the same switches as the map of Keri
+    const picture = this.loaded(PAINTED.room, look.phase);
+    if (!picture) return null;
+    const palette = picture.palette;
+    const fine = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
+
+    // the room in the fire's light, which breathes; the flames; the sea's glints in the windows
+    // the light dissolves from one strength into the next: stepped, the whole room jumped (the jump looked glitchy)
+    // and it wanders up and down in no set rhythm (smoother, with randomness where it makes sense)
+    const seed = daySky(sky.now ?? Date.now(), look.wind).seed % 1000;
+    const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
+    this.blend(picture.looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
+    // the lighthouse window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
+    if (shown.windowOpen) {
+      const air = airOf(look.wind, 1, seed);
+      this.blend(this.laid(picture.windowOpen, at, palette).map((frame, i) => frame.setName(`window:${i}`)), (time) => air.gust(time, 0));
+    }
+    // the desk at work while a list from home lies on it (ft_Y_17 step 6), under the objects' second looks, in the fire's light
+    if (shown.errands.busy) this.blend(this.laid(picture.busy, at, palette).map((frame, i) => frame.setName(`busy:${i}`)), glow);
+    const wake = this.secondLooks(picture, at, glow, paintedVisitor(shown.errands.door) !== null);
+    // the flames jump from drawing to drawing in no set order (`flicker.ts`)
+    this.flames(this.laid(picture.flames, at, palette), seed);
+    const glint = this.laid(picture.shimmer, at, palette)[0]!;
+    // the sea's glint in the windows comes and goes softly in no set rhythm, as a light's strength wanders (`flicker.ts`)
+    this.blend([this.fineImage(0, 0, createBitmap(1, 1)), glint], (time) => glowAt(time * 0.6, 2, seed + 31));
+    // the contour round the shield, which has no second look, shown while the pointer is on it (ft_1_20.AC14)
+    const contour = this.laid(picture.hover, at, palette)[0]!.setVisible(false).setName('hover:shield');
+    // the rank shield of the level earned from XP (ft_1_09), over the piano beside the portrait
+    const progress = contextOf(this).profiles.progress;
+    const shields = this.laid(picture.shield, at, palette);
+    const worn = Math.min(shields.length, Math.max(1, Math.floor(progress.level.level))) - 1;
+    shields.forEach((shield, i) => shield.setVisible(i === worn));
+    // the note plant on the sill grows as the level's XP fills, in place of an XP bar
+    const plants = this.laid(picture.plant, at, palette);
+    const grown = plantStage(progress.level.progress);
+    plants.forEach((plant, i) => plant.setVisible(i === grown));
+    // the metronome ticks on the piano, the tea steams, Kiur breathes in its sleep on the bed
+    this.cycle(this.laid(picture.metronome, at, palette), TICK_MS);
+    // dust drifts in the window's light while the sun is up (`motes.ts`)
+    if (look.phase === 'day' || look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
+    // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it;
+    // at work the big mug stands on the sill over the desk
+    const mug = shown.errands.busy ? picture.steamBusy : picture.steam;
+    const steam = mug.frames[0]!, mouth = (steam.height - 1) * steam.width + Math.floor(steam.width / 2) - 1;
+    const steamTones = { light: steam.pixels[mouth]!, mid: steam.pixels[mouth - 3 * steam.width]! };
+    this.liveLayer({ x: mug.x, y: mug.y, w: steam.width, h: steam.height, draw: (time, out) => steamAt(time, { w: steam.width, h: steam.height }, steamTones, seed, (x, y, tone) => { out[y * steam.width + x] = tone; }) }, fine, palette);
+    const kiur = this.kiurLaid(picture, shown.windowOpen, at, seed);
+    // the strip under the picture, kept free for the verb buttons and the inventory to come
+    if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
+    const plan = roomPlan();
+    // under the band alone the player's name is written into the shield (ft_1_20.AC13)
+    if (!this.toolbarShown) {
+      const shield = { x: fine.x + plan.shield.x, y: fine.y + plan.shield.y, w: plan.shield.w, h: plan.shield.h };
+      for (const part of shieldName(contextOf(this).profiles.profile.name, shield, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
+    }
+    if (shown.call || shown.errands.ringing) this.ringingPhone(at, plan.phone);
+    const door = shown.errands.door && !doorTaken ? this.waiting(shown.errands.door, at, plan.objects.door, picture.hall, look) : null;
+    this.roomParts = this.root.length;
+    return { at, wake, contour, kiur, door };
+  }
+
+  /** An overlay of the picture as images, one per frame, at its place. */
+  private laid(overlay: Overlay, origin: Rect, palette: readonly number[]): PixelImage[] {
+    return overlay.frames.map((frame) => this.fineImage(origin.x * ART_DETAIL + overlay.x, origin.y * ART_DETAIL + overlay.y, frame, palette));
+  }
+
+  /**
+   * Each object's second look, laid on the room while the pointer is on it (ft_1_20.AC15; the piano lid is normally closed
+   * and opens on hover): its frames breathe with the fire as the room's do, and all are clear until the object wakes. The
+   * door stands open while a visitor waits in the hallway behind it (`doorOpen`, ft_Y_17.AC3).
+   */
+  private secondLooks(picture: RoomPicture, at: Rect, glow: (time: number) => number, doorOpen: boolean): (thing: RoomObject, over: boolean) => void {
+    const woken = new Set<RoomObject>();
+    const held = (thing: RoomObject): boolean => thing === 'door' && doorOpen;
+    const second = Object.fromEntries(ROOM_OBJECTS.map((thing) => {
+      const frames = this.laid(picture.awake[thing], at, picture.palette);
+      frames.forEach((frame, i) => frame.setAlpha(held(thing) ? 1 : 0).setName(`awake:${thing}:${i}`));
+      this.blend(frames, glow, () => (woken.has(thing) || held(thing) ? 1 : 0));
+      return [thing, frames];
+    })) as Record<RoomObject, PixelImage[]>;
+    // the fire's light sets each look's opacity while the room moves; with reduced motion the object's one look is shown as it is
+    return (thing, over) => {
+      if (over) woken.add(thing);
+      else woken.delete(thing);
+      second[thing].forEach((frame) => frame.setAlpha(over || held(thing) ? 1 : 0));
+    };
+  }
+
+  /**
+   * The fire's flames going round their loop (`flameAt`): the drawing it is at shows whole and the next one fades in
+   * over it, so the tongues lick up smoothly instead of jumping; with reduced motion the first stands.
+   */
+  private flames(images: readonly PixelImage[], seed: number): void {
+    const n = images.length;
+    const show = (time: number): void => {
+      const at = flameAt(time, n, seed), low = Math.floor(at) % n, next = (low + 1) % n, part = at - Math.floor(at);
+      // the later image lies over the earlier; where the loop wraps, the first lies under the last, so the last fades out
+      const over = next > low;
+      images.forEach((image, i) => {
+        const weight = i === low ? (over ? 1 : 1 - part) : i === next ? (over ? part : 1) : 0;
+        image.setVisible(weight > 0).setAlpha(weight);
+      });
+    };
+    images.forEach((image, i) => image.setVisible(i === 0));
+    if (motionAllowed() && images.length > 1) this.animators.push(show);
+  }
+
+  /**
+   * Kiur sleeps on the bed: he breathes in breaths of uneven length, and a letter of his sleep floats up with each breath
+   * out; while a character stands in a scene he is awake on the open window's sill instead (ft_1_66), one still frame
+   * (AX-3 provisional).
+   */
+  private kiurLaid(picture: RoomPicture, windowOpen: boolean, at: Rect, seed: number): PaintedRoom['kiur'] {
+    const palette = picture.palette, place = windowOpen ? picture.kiurSill : picture.kiur;
+    const asleep = this.laid(place, at, palette);
+    if (windowOpen) return { place, wake: () => undefined };
+    const breathe = (time: number): void => {
+      const inward = breathAt(time, seed).part < BREATH_OUT;
+      asleep.forEach((frame, i) => frame.setVisible(i === (inward ? 1 : 0)));
+    };
+    breathe(0);
+    if (motionAllowed()) this.animators.push(breathe);
+    const card = picture.zzz.frames[0]!, first = KIUR_ZZZ_FROM.y * card.width + KIUR_ZZZ_FROM.x;
+    const zzzTones = { light: card.pixels[first]!, mid: card.pixels[first + 1]! };
+    const letters = this.liveLayer({
+      x: picture.zzz.x + KIUR_ZZZ_FROM.x - ZZZ_BOX.from.x, y: picture.zzz.y + KIUR_ZZZ_FROM.y - ZZZ_BOX.from.y, w: ZZZ_BOX.w, h: ZZZ_BOX.h,
+      draw: (time, out) => zzzAt(time, zzzTones, seed, (x, y, tone) => { out[y * ZZZ_BOX.w + x] = tone; }),
+    }, { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL }, palette);
+    // Kiur woken while the pointer is on him: clear (alpha 0) at rest, as the objects' second looks are (ft_1_20.AC15)
+    const awake = this.laid(picture.kiurAwake, at, palette)[0]!.setAlpha(0).setName('awake:kiur');
+    return {
+      place,
+      wake: (over) => {
+        awake.setAlpha(over ? 1 : 0);
+        asleep.forEach((frame) => frame.setAlpha(over ? 0 : 1));
+        letters.setAlpha(over ? 0 : 1);
+      },
+    };
+  }
+
+  /** The telephone on the round table with its bells shaking (ft_1_34, ft_Y_17.AC18). */
+  private ringingPhone(at: Rect, place: Rect): void {
+    const looks = phoneRinging();
+    const x = (at.x + place.x) * ART_DETAIL + Math.floor((place.w * ART_DETAIL - looks[0].width) / 2);
+    const y = (at.y + place.y) * ART_DETAIL + RING_DROP;
+    this.cycle(looks.map((look, i) => this.fineImage(x, y, look).setName(`phone:ringing:${i}`)), RING_MS);
+  }
+
+  /** `who` waiting in the doorway (ft_Y_17.AC3): the painted visitor in the hallway, or a placeholder box on the door's foot until its look is painted (TODO(painter, R3) in ft_Y_17); its place, in layout cells. */
+  private waiting(who: Carrier, at: Rect, door: Rect, hall: Overlay, look: SceneLook): Rect {
+    const visitor = paintedVisitor(who);
+    if (!visitor) {
+      const figure = doorwayFigure(door), r = { ...figure, x: at.x + figure.x, y: at.y + figure.y };
+      this.root.add(new PixelImage(this, r.x, r.y, carrierBox(who, r.w, r.h)).setName('carrier'));
+      return r;
+    }
+    // the painted visitor in the hallway behind the open door, cut to the doorway, bobbing a little (`CARRIER_BOB`)
+    const spot = hallSpot(roomCamera()), feet = lensPlace(spot.x, spot.y);
+    const { poses, box } = hallwayPoses(hallwayFrames(visitor, look.phase)[0]!, feet, hall);
+    const images = poses.map((p, i) => this.fineImage(at.x * ART_DETAIL + p.x, at.y * ART_DETAIL + p.y, p.art).setName(i === 0 ? 'carrier' : 'carrier:bob'));
+    this.cycle(images, CARRIER_BOB.ms);
+    return { x: at.x + Math.floor(box.x / ART_DETAIL), y: at.y + Math.floor(box.y / ART_DETAIL), w: Math.ceil(box.w / ART_DETAIL), h: Math.ceil(box.h / ART_DETAIL) };
+  }
+}

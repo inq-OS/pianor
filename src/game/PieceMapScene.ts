@@ -1,8 +1,8 @@
 import { builtLayers, stageLayers, type Gate, type LayerId, type SideQuest } from '../core/learn/pieceMap';
 import { barMeter, barPips, pinPlace, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
-import { STRIP_ROWS, roomPlan, roomView } from '../core/layout/room';
 import type { SkyPhase } from '../core/sky/skyPhase';
-import { shieldName } from './room/shieldName';
+import { RoomPictureScene } from './room/RoomPictureScene';
+import { roomLeft } from './room/roomShown';
 import { angleOnTable, drawnBox, offTable, onTable, paperOnTable, tableOf, type Table } from '../core/layout/table';
 import { LINE_HEIGHT } from './ui/pixel/font';
 import { iconOnTable } from './ui/sharp/tableParts';
@@ -20,12 +20,8 @@ import { startScene } from './scenes';
 import type { Chart } from '../core/chart';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { createBitmap } from './ui/pixel/bitmap';
-import { plantStage } from './ui/pixel/keri/roomLife';
-import { PAINTED } from './ui/pixel/keri/keriPictures';
-import { currentLook } from './ui/pixel/sky/skyLooks';
 import { motionAllowed } from './motion';
 import { PixelImage } from './ui/pixel/PixelObjects';
-import { PixelScene } from './ui/pixel/PixelScene';
 import { totemFoot, type StagePrize } from './ui/pixel/paint/mapStages';
 import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 import type { LegendMark } from './ui/pixel/paint/mapDecor';
@@ -90,11 +86,11 @@ export function gateNumbers(gate: Pick<Gate, 'numbers'>): string[] {
  * The piece's map, pulled out over the room (ft_1_62 rule 6): the room's one map drawn up from the room's foot over its lower
  * middle, a torn paper (the adventure layer, `paint/mapPaper.ts`) with the piece's title, the prize row, the gates on their
  * path with their numbers, and the swap written on it in the application look (d338). A gate opens its layer for the piece,
- * and Back from it returns here (rule 7); Back here rolls the map up into the room. The room under it is its still picture
- * (TODO(R2) in ft_1_62: the map as a layer of the room, so the room lives on under it). With no piece in hand it opens the
+ * and Back from it returns here (rule 7); Back here rolls the map up into the room. The room lives on under it
+ * (`RoomPictureScene`), only its things are not pressed. With no piece in hand it opens the
  * piece book for one at once.
  */
-export class PieceMapScene extends PixelScene {
+export class PieceMapScene extends RoomPictureScene {
   protected override sharpText = true;
   protected override keyboardNavigation = true;
   private held: HeldPiece | null = null;
@@ -162,7 +158,9 @@ export class PieceMapScene extends PixelScene {
 
   protected draw(): void {
     this.sky();
-    if (!this.stillRoom()) return;
+    // the living room as the student left it, living on under the map (AC10)
+    if (!this.paintRoom(roomLeft(contextOf(this).profiles.profile.id))) return;
+    this.phase = this.look?.phase ?? 'day';
     const held = this.held;
     if (!this.read || !held) return;
     const context = contextOf(this);
@@ -316,35 +314,6 @@ export class PieceMapScene extends PixelScene {
     const top = Math.max(paperTop, Math.min(stage.y, y / ART_DETAIL));
     const left = Math.min(stage.x, x / ART_DETAIL);
     return { x: left, y: top, w: stage.x + stage.w - left, h: stage.y + stage.h - top };
-  }
-
-  /**
-   * The room as the student left it, under the map: its still picture at the hour, with the rank shield worn, the plant as
-   * grown and Kiur asleep on the bed. False while the picture loads (the loading view stands in).
-   */
-  private stillRoom(): boolean {
-    const screen = { w: this.px.width, h: this.px.height };
-    const { picture: at } = roomView(screen, this.bandShown ? 0 : STRIP_ROWS);
-    const sky = contextOf(this).flags.sky;
-    const look = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
-    const picture = this.loaded(PAINTED.room, look.phase);
-    if (!picture) return false;
-    const { palette } = picture;
-    const x = at.x * ART_DETAIL, y = at.y * ART_DETAIL;
-    // the fire's middle light, of the looks it breathes between
-    this.fineImage(x, y, picture.looks[Math.floor(picture.looks.length / 2)]!, palette).setName('room');
-    const progress = contextOf(this).profiles.progress;
-    const worn = Math.min(picture.shield.frames.length, Math.max(1, Math.floor(progress.level.level))) - 1;
-    const plant = Math.min(picture.plant.frames.length - 1, plantStage(progress.level.progress));
-    for (const [overlay, frame] of [[picture.shield, worn], [picture.plant, plant], [picture.kiur, 0], [picture.metronome, 0], [picture.flames, 0]] as const) {
-      const bitmap = overlay.frames[frame];
-      if (bitmap) this.fineImage(x + overlay.x, y + overlay.y, bitmap, palette);
-    }
-    // the player's name on the shield, as the room writes it under the band alone
-    const shield = roomPlan().shield;
-    if (!this.toolbarShown) for (const part of shieldName(contextOf(this).profiles.profile.name, { x: x + shield.x, y: y + shield.y, w: shield.w, h: shield.h }, this.px.width * ART_DETAIL)) this.fineImage(part.x, part.y, part.picture).setName(part.name);
-    this.phase = look.phase;
-    return true;
   }
 
   /**
