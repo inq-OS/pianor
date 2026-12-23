@@ -182,10 +182,11 @@ export class TeacherScene extends TeacherPage {
 
   /** The three pages at the head, the one open filled, and the lesson studio, for every player at once, at the right end (ft_1_43 rule 2). */
   private drawTabs(book: RegisterLayout): number {
-    const y = book.top + 6, height = REGISTER.row;
+    // two rows higher than a ruled line, for the letters that hang under it
+    const y = book.top + 6, height = REGISTER.row + 2;
     let x = book.left.x;
     for (const view of VIEWS) {
-      const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 16;
+      const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 14;
       this.button({ x: x + width / 2, y, width, height, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: width - 6, onClick: () => startScene(this, 'teacher', { player: this.player, view }) }).setActive(view === this.view);
       x += width + 5;
     }

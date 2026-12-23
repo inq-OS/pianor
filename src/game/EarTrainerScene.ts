@@ -28,7 +28,7 @@ import { PixelBar, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
 import { STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { C } from './ui/pixel/palette';
-import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, type MarkPart, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { StaffView } from './ui/staff/StaffView';
 import { openOverlay, startScene } from './scenes';
 import { SessionKeeper } from './trainerSessionKeeper';
@@ -116,6 +116,8 @@ export class EarTrainerScene extends PixelScene {
   private sounding = new Set<number>();
   /** The finished question raised the ear level: the level line is gold until the next question (AC5's one bigger moment). */
   private levelUp = false;
+  /** The rank and the skills the last question found raised, as marks (ft_1_79). */
+  private rose: readonly MarkPart[] = [];
   /** Until when the new level's card shows, on the scene clock (ms); 0 when it does not. */
   private levelUpUntil = 0;
   private levelUpCard: Phaser.GameObjects.Container | null = null;
@@ -389,6 +391,8 @@ export class EarTrainerScene extends PixelScene {
       const paid = this.label(0, STARS_Y + 3, `+${this.earned}`, C.gold);
       paid.setPosition(Math.round((width - starsWidth) / 2) - paid.displayWidth - 6, paid.y);
     }
+    // what the last found question raised (ft_1_79), right of the stars until the next question; over the trainer's own new level while that shows
+    if (this.rose.length > 0) this.markLine(((width + starsWidth) / 2 + width - 24) / 2, this.time.now < this.levelUpUntil ? LEVEL_Y - 2 : STARS_Y + 3, this.rose, C.gold);
     // a two-note question: one slot per note under the stars, filled as each is found, with no name (the answer comes after)
     this.shownSlots = this.notes.length > 1 && !(this.question.done && this.quiz !== 'off') ? this.notes.map((_, i) => i < this.question.index) : [];
     const slotsWidth = this.shownSlots.length * (SLOT_EMPTY.width + SLOT_GAP) - SLOT_GAP;
@@ -493,6 +497,7 @@ export class EarTrainerScene extends PixelScene {
     this.quiz = 'off';
     this.quizGiven = null;
     this.levelUp = false;
+    this.rose = [];
     this.levelUpUntil = 0;
     this.wrongOctave = null;
     this.earned = 0;
@@ -596,7 +601,9 @@ export class EarTrainerScene extends PixelScene {
       this.doneAtMs = keyClock();
       // the player's XP, by what the student has shown of this note or interval; fractions wait in the buffer and `earned` is
       // the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8). Paid before the answer's time is taken out of the tally
+      const { progress } = contextOf(this).profiles;
       this.earned = this.pay(earItem(this.notes), earAnswer(this.notes, result.question.misses));
+      this.rose = this.risen(progress) ?? [];
       this.asked.right(this.doneAtMs);
       // a drill's question leaves it when found with no wrong key, else it comes back a few questions later; an empty drill ends
       const drilled = this.drill !== null;

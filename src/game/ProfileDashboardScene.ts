@@ -262,7 +262,6 @@ export class ProfileDashboardScene extends PixelScene {
   private touched = false;
   /** The player's card is open over the room (ft_1_20.AC13): its buttons are then the only ones the keyboard reaches. */
   private cardOpen = false;
-  /** The skill chart read from the knowledge document when the card opened (ft_1_47); the estimate until it is read. */
   /** The skill whose detail the player's card shows (ft_1_79). */
   private cardSkill: Skill = 'reading';
   private cardButtons: PixelButton[] = [];
@@ -2856,6 +2855,9 @@ export class ProfileDashboardScene extends PixelScene {
     const chosen = this.cardSkill === skill;
     const middle = y + CARD_SKILL.row / 2;
     if (chosen) this.root.add(this.add.rectangle(x + 2, y, CARD_WIDTH - 4, CARD_SKILL.row, PALETTE[C.panelDark]).setOrigin(0, 0));
+    // the row lights up under the pointer and the arrow keys; its name is written on it, so no bubble
+    const lit = this.add.rectangle(x + 2, y, CARD_WIDTH - 4, CARD_SKILL.row, PALETTE[C.white], 0.15).setOrigin(0, 0).setVisible(false);
+    this.root.add(lit);
     const symbol = symbolBitmap(skill, xp > 0, 'card');
     this.root.add(new PixelImage(this, x + CARD_PAD, Math.round(middle - symbol.height / 2), symbol));
     const textY = y + 2;
@@ -2870,7 +2872,8 @@ export class ProfileDashboardScene extends PixelScene {
     toNext.x = right - toNext.width;
     const w = CARD_WIDTH - 4;
     return this.button({
-      x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row),
+      x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row), tooltip: '',
+      onHover: (over) => lit.active && lit.setVisible(over),
       onClick: () => {
         this.cardSkill = skill;
         this.redraw();
@@ -2916,10 +2919,14 @@ export class ProfileDashboardScene extends PixelScene {
       const shown = this.label(0, lineY, String(value), C.white, { sharp: true });
       shown.x = left + CARD_COUNT_WIDTH - shown.width;
     });
-    const scene = feederScene(KNOWLEDGE_RULES.skills.axes.find((axis) => axis.id === skill)?.opens);
+    const opens = KNOWLEDGE_RULES.skills.axes.find((axis) => axis.id === skill)?.opens;
+    // a trainer the teacher took off the stand is not opened from here either: the pieces then
+    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings).some((c) => c.id === opens);
+    const feeder = feederScene(onStand ? opens : 'piano');
+    const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
     const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));
     if (scene === null && due.length === 0) return [];
-    const label = t('card.train', { skill: t(`skill.${skill}`) });
+    const label = t(due.length > 0 ? 'card.asks' : 'card.train', { skill: t(`skill.${skill}`) });
     return [this.button({
       x: x + CARD_WIDTH - CARD_PAD - CARD_TRAIN.width / 2, y: top + CARD_DETAIL_HEIGHT - CARD_TRAIN.height / 2, ...CARD_TRAIN, label, sharp: true, icon: TOOL_ICONS.play, iconOnly: true, tooltip: label,
       onClick: () => (due.length > 0 ? startScene(this, 'kiurAsks', { cards: due }) : scene !== null && startScene(this, scene)),

@@ -58,6 +58,45 @@ test.describe('the six skills (ft_1_79)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_79.AC6 the rhythm row opens the steady beat, and the pieces once the teacher took it off the stand', async ({ page }) => {
+    const errors = await openRoom(page);
+    const trainRhythm = async () => {
+      await openCard(page);
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Rhythm'));
+      await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Train: Rhythm'));
+    };
+    await trainRhythm();
+    await waitForScene(page, 'steady');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { learnSettings: object; active: { settings: object } } };
+      profiles.active = { ...profiles.active, settings: { ...profiles.active.settings, learn: { ...profiles.learnSettings, steady: false } } };
+      window.__game.scene.stop('steady');
+      window.__game.scene.start('profile');
+    });
+    await waitForScene(page, 'profile');
+    await trainRhythm();
+    await waitForScene(page, 'menu');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC7 the ear trainer shows the skill a found note raised', async ({ page }) => {
+    const errors = await openRoom(page, { ear: 49.95 });
+    await page.evaluate(() => {
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('earTrainer');
+    });
+    await waitForScene(page, 'earTrainer');
+    const ear = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('earTrainer') as unknown as { notes: number[]; rose: unknown[] };
+      return { notes: scene.notes, rose: scene.rose.at(-1) ?? null };
+    });
+    await expect.poll(async () => (await ear()).notes.length).toBeGreaterThan(0);
+    await playWithVirtualPiano(page, (await ear()).notes);
+    await expect.poll(async () => (await ear()).rose).toBe('2');
+    await page.screenshot({ path: 'test-results/skills-risen-ear.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_79.AC7 a skill that rises in a trainer is shown there at once, with its symbol and level', async ({ page }) => {
     const errors = await openRoom(page, { reading: 149 });
     await page.evaluate(() => {

@@ -101,6 +101,7 @@ export const strings = {
   'card.toNext': '{xp} / {next} to rank {level}',
   'card.skillXp': '{xp} / {next}',
   'card.train': 'Train: {skill}',
+  'card.asks': 'Kiur asks: {skill}',
   'card.pieces': 'Pieces played',
   'card.passes': 'Times played through',
   'card.fiveStars': 'Pieces with five stars',

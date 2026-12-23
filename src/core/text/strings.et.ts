@@ -92,6 +92,7 @@ export const stringsEt: Record<StringKey, string> = {
   'card.toNext': '{xp} / {next} auastmeni {level}',
   'card.skillXp': '{xp} / {next}',
   'card.train': 'Harjuta: {skill}',
+  'card.asks': 'Kiur küsib: {skill}',
   'card.pieces': 'Mängitud lood',
   'card.passes': 'Läbimängimisi',
   'card.fiveStars': 'Viie tähega lood',

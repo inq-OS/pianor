@@ -24,13 +24,13 @@ One total hides what was trained. AX-2: six bars of their own give the student s
    | Rhythm | the steady beat, the rhythm trainer once built ([ft_1_78](ft_1_78-rhythm-trainer.md)), half of a piece played in Tempo mode, exchanges on note values |
    | Technique | scales, triads and the scale switcher, touch |
    | Ear | the ear trainer, and Learn's quests played from hearing (a wrong note found, notes put back) |
-   | Theory | chords, transposing, endings, major and minor, the test, lessons and Kiur's questions |
+   | Theory | chords and the changes between them, transposing, endings, major and minor, the test, lessons and Kiur's questions |
    | Pieces | pieces, the parts learned on the way, tugs, exchanges from the book |
 
    A lesson or a question on another skill's topic (note reading, rhythm, the ear, how the hands play) feeds that skill instead.
 3. **A level** takes 50 XP more than the one before (50, 100, 150, ...), from level 1 on, with no last one: the first come within a sitting or two, and pieces keep every skill open once its exercises are used up.
 4. **Never less.** XP and levels only grow (AX-2). XP earned before the skills were counted is shared out by what the save still tells (First sight's passages, then how often each kind of item was answered right) and written down with the next XP.
-5. **Where it shows.** The player's card has the rank and a row per skill; a pressed row shows the skill's concept ladders, a dot a level, what else the save counts of it, and a button to what trains it. A trainer shows a level reached at once, by the skill's symbol and number, a new rank before it. The session's summary shows the skill's bar; the results of a piece show a new rank and each skill that rose, by symbol and number.
+5. **Where it shows.** The player's card has the rank and a row per skill; a pressed row shows the skill's concept ladders, a dot a level, what else the save counts of it, and a button to what trains it: Kiur's questions when some are due, else its trainer (the pieces, when the teacher took that trainer off the stand). A trainer shows a level reached at once, by the skill's symbol and number, a new rank before it; lessons, Kiur's questions and the test show it on the card only. The session's summary shows the skill's bar; the results of a piece show a new rank and each skill that rose, by symbol and number.
 6. **A choice at a level** is a hook and nothing more: `SkillLevelUp` (`skill`, `from`, `to`) is one of progression's events, and each skill's level is read from `ProgressSummary.skills`. What is chosen, if anything, is designed with the island ([ft_1_38](ft_1_38-close-ups-on-keri.md)).
 
 `AX-3 provisional:` which exercise feeds which skill, the half of a Tempo play, and the 50 (`SKILL_LEVEL_STEP`).
@@ -48,5 +48,8 @@ One total hides what was trained. AX-2: six bars of their own give the student s
 ## TODO
 
 - TODO(R2): the ear trainer keeps a level of its own from its ear points (ft_1_10), beside the Ear skill's: show the skill there and let the points go, with no student ending on a lower number than before.
+- TODO(R2): a lesson, Kiur's questions and the test show a level reached at their end too (`risen`), where a stop is made anyway.
+- TODO(R2): on the card the right arrow goes from a skill's row to its train button (today it reaches Close).
+- TODO(painter, R2): Kiur's head on the train button when it opens his questions.
 - TODO(painter, R2): the six symbols, large enough to tell apart at a glance on the card and in a level reached (reading's is a note, as is rhythm's).
 - NEEDS-HUMAN: whether the first levels come at a good pace for a student who plays most days, once some weeks of play are kept.

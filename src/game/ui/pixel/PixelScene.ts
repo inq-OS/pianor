@@ -1704,9 +1704,10 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** What rose since `before`, a new rank before a skill (`risenMarks`); null when nothing did. */
+  /** What rose since `before`, all in one line: a new rank, then each skill (`risenMarks`); null when nothing did. */
   protected risen(before: ProgressSummary): readonly MarkPart[] | null {
-    return risenMarks(before, contextOf(this).profiles.progress)[0] ?? null;
+    const risen = risenMarks(before, contextOf(this).profiles.progress);
+    return risen.length === 0 ? null : risen.flatMap((marks, i) => (i === 0 ? marks : [' ', ...marks]));
   }
 
   /** The step's pot as drawn, for tests; null while a screen shows none. */

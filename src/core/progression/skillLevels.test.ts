@@ -17,8 +17,8 @@ const result = (chartId: string): PieceResult => ({
 
 describe('the six skills (ft_1_79)', () => {
   it('ft_1_79.AC1 every exercise, lesson, topic and ladder trains one skill', () => {
-    expect(['note:60', 'steady:x', 'shape:0_major_scale_RH', 'touch:portato_RH', 'ear:up7', 'slip:a:1', 'chord:C-major', 'modes:x', 'tune:values:3', 'tune:reading-c4:2', 'piece:a'].map(skillOfItem))
-      .toEqual(['reading', 'rhythm', 'technique', 'technique', 'ear', 'ear', 'theory', 'theory', 'rhythm', 'reading', 'repertoire']);
+    expect(['note:60', 'steady:x', 'shape:0_major_scale_RH', 'touch:portato_RH', 'ear:up7', 'slip:a:1', 'chord:C-major', 'pair:C>F', 'modes:x', 'tune:values:3', 'tune:reading-c4:2', 'piece:a', 'tug:fox:a'].map(skillOfItem))
+      .toEqual(['reading', 'rhythm', 'technique', 'technique', 'ear', 'ear', 'theory', 'theory', 'theory', 'rhythm', 'reading', 'repertoire', 'repertoire']);
     expect(['B1', 'C2', 'E2', 'O1', 'P3'].map(skillOfTopic)).toEqual(['reading', 'rhythm', 'theory', 'ear', 'technique']);
     expect(['reading-g2', 'values', 'intervals', 'ear', 'hands'].map(skillOfLadder)).toEqual(['reading', 'rhythm', 'reading', 'ear', 'technique']);
   });
@@ -68,6 +68,13 @@ describe('the six skills (ft_1_79)', () => {
     for (let i = 0; i < 50; i++) p = payExercise(p, 'chord:D-minor', RIGHT, 1, DAY, config).profile;
     expect(trainedXp(p)).toMatchObject({ reading: 76, theory: 35 });
     expect(p.trainerXp).toBe(111);
+  });
+
+  it('ft_1_79.AC3 a tug won or a piece played before the next exercise takes nothing from an older save\'s skills', () => {
+    const old: ProfileData = { ...profile(), trainerXp: 300, trainerItems: { 'note:60': { n: 5, day: DAY, today: 1 } } };
+    let p = recordAttempt(old, result('a'), config, new Date('1998-10-26T10:00:00Z')).profile;
+    for (let i = 0; i < 5; i++) p = addTugRecord(p, { characterId: 'puuvaim', pieceId: `p${i}`, won: true, potentialXp: 30, exchanges: 2, xp: 30 }, config, new Date('1998-10-26T10:00:00Z')).profile;
+    expect(deriveProgress(p, config).skills.reading).toEqual(deriveProgress(old, config).skills.reading);
   });
 
   it('ft_1_79.AC3 a save that kept no answers has its trainer XP in reading', () => {

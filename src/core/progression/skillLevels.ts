@@ -38,8 +38,8 @@ const BY_KIND: Readonly<Record<string, Skill>> = {
   steady: 'rhythm', rhythm: 'rhythm',
   shape: 'technique', switcher: 'technique', touch: 'technique',
   ear: 'ear', slip: 'ear', mend: 'ear',
-  chord: 'theory', lesson: 'theory', recall: 'theory', test: 'theory', transpose: 'theory', ending: 'theory', modes: 'theory',
-  piece: 'repertoire',
+  chord: 'theory', pair: 'theory', lesson: 'theory', recall: 'theory', test: 'theory', transpose: 'theory', ending: 'theory', modes: 'theory',
+  piece: 'repertoire', tug: 'repertoire',
 };
 
 /** The skill an item trains, by its key; one of Kiur's tunes (`tune:values:3`) its ladder's; a kind with none of its own is music played, so pieces. */
@@ -62,7 +62,8 @@ type Trained = Pick<ProfileData, 'trainerXp' | 'skillXp' | 'trainerItems' | 'sig
 
 /**
  * The trainers' XP by skill, summing to `trainerXp`. XP saved before it was kept by skill is shared out by what the save still
- * tells: First sight's passages know their XP, the rest goes by how often each kind of item was answered right.
+ * tells: First sight's passages know their XP, the rest goes by how often each kind of item was answered right. Pieces and tugs
+ * are left out: their XP is their own, and one played before the next exercise would change the shares.
  */
 export function trainedXp(profile: Trained): Record<Skill, number> {
   const by = { ...none(), ...profile.skillXp };
@@ -73,7 +74,7 @@ export function trainedXp(profile: Trained): Record<Skill, number> {
   by.reading += sight;
   left -= sight;
   const answers = none();
-  for (const [key, { n }] of Object.entries(profile.trainerItems ?? {})) if (!key.startsWith('piece:')) answers[skillOfItem(key)] += n;
+  for (const [key, { n }] of Object.entries(profile.trainerItems ?? {})) if (!/^(piece|tug):/.test(key)) answers[skillOfItem(key)] += n;
   const all = SKILL_AXES.reduce((sum, skill) => sum + answers[skill], 0);
   const shares = SKILL_AXES.map((skill) => (all === 0 ? 0 : Math.floor((left * answers[skill]) / all)));
   SKILL_AXES.forEach((skill, i) => (by[skill] += shares[i]!));
