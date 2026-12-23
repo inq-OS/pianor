@@ -10,7 +10,9 @@ const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dc
 const TIN = [0x161c48, 0x2a3c80, 0x4468b0, 0x78a4d4] as const;
 const TILE = [0x380a16, 0x741622, 0xb42c2a, 0xd8553a] as const;
 const BOARDS = [0x281c30, 0x4c3844, 0x785e56, 0xa6896c] as const;
-export const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS }, ['far', 'grass', 'bush', 'shingle', 'rose'], { sky: 3 });
+/** The well house's blue-green boards. */
+const HUT = [0x123e30, 0x26705e, 0x56a698, 0xa4d8d2] as const;
+export const SHARED = scenePalette({ lime: LIME, tan: TAN, crag: CRAG, tin: TIN, tile: TILE, boards: BOARDS, hut: HUT }, ['far', 'bush', 'shingle', 'rose'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */

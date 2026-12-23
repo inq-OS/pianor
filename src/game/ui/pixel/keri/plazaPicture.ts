@@ -57,6 +57,8 @@ const off = (line: readonly Flat[], x: number, z: number): number => {
   }
   return best;
 };
+/** The cove under the knoll: its middle and how wide it is. The knoll is drawn on the shore itself, so the sea comes in to its foot here. */
+const COVE: readonly [number, number, number] = [-79, -26.5, 9];
 /** How far inside the coast a place is, in metres (below 0 on the sea). */
 function inland(coast: readonly Flat[], x: number, z: number): number {
   let best = 1e9, inside = false;
@@ -65,7 +67,7 @@ function inland(coast: readonly Flat[], x: number, z: number): number {
     best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
     if (b > z !== d > z && x < a + ((z - b) / (d - b)) * dx) inside = !inside;
   }
-  return inside ? best : -best;
+  return Math.min(inside ? best : -best, Math.hypot(x - COVE[0], z - COVE[1]) - COVE[2] * (0.8 + 0.5 * noise2(Math.atan2(z - COVE[1], x - COVE[0]) * 1.6 + 9, 1, 444)));
 }
 
 /** The nineties' lean: what stands tall fans out from the picture's middle, more the higher it is. */
@@ -88,7 +90,7 @@ const HOUSES: readonly House[] = [
   { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards, look: 'boats' },
   { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards, look: 'plain' },
   // the warden's house, drawn where the road leads to it
-  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'warden' },
+  { at: [-102, 16], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'warden' },
 ];
 
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
@@ -180,7 +182,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   chimney(b, [10.9, LEVEL + 6.6, -6.2], 1.35, 910);
   stovepipe(b, [16.1, LEVEL + 5.9, -9.6], 915);
   chimney(b, CINEMA_STACK, 0.95, 920);
-  chimney(b, [-92, LEVEL + 7, 13.4], 1.3, 925);
+  chimney(b, [-92, LEVEL + 7, 11.4], 1.3, 925);
   bed(b);
   stage.lay(b.tris);
   // what the sun does not reach: the same shapes seen from the sun
@@ -229,7 +231,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   planted(brush, view, age);
   gull(put, seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14]))));
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
-  grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.grass, F.bush], { seed: 9, strength: 0.1 });
+  grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
   return pic;
@@ -368,12 +370,12 @@ function trodden(gx: number, gz: number, dark: boolean, edge: number): number {
  * every time. Told in fine pixels, `crest` and `foot` as lines across, `road` from its foot up to its crest.
  */
 type Way = readonly (readonly [number, number, number])[];
-const SWELLS: readonly { crest: readonly Flat[]; foot: readonly Flat[]; road?: Way }[] = [
-  // the warden's house's own hill
-  { crest: [[486, 124], [500, 119], [516, 115], [534, 114], [560, 116]], foot: [[486, 125], [500, 132], [520, 138], [560, 140]], road: [[511, 136, 4], [519, 131, 3.4], [523, 125, 2.6], [518, 120, 2], [522, 115, 1.6]] },
-  // the grassy knoll, which breaks off toward the sea on the left
-  { crest: [[440, 131], [449, 126], [456, 118], [466, 113], [482, 111], [494, 112], [503, 116], [511, 123], [518, 131]], foot: [[440, 132], [452, 139], [470, 145], [490, 147], [506, 142], [518, 132]] },
-  { crest: [[452, 151], [466, 143], [484, 137], [502, 134], [520, 136], [548, 144]], foot: [[452, 152], [470, 163], [500, 168], [548, 166]], road: [[490, 166, 7.4], [503, 160, 6.6], [517, 153, 5.6], [516, 146, 4.8], [505, 140, 4.2], [506, 134, 3.6]] },
+const SWELLS: readonly { crest: readonly Flat[]; foot: readonly Flat[]; road?: Way; arm?: readonly Flat[] }[] = [
+  // the warden's house's own hill, with the fork: one arm goes in by the lighthouse to the sauna, the stem on to the house
+  { crest: [[474, 122], [488, 118], [502, 116], [520, 115], [534, 114], [560, 116]], foot: [[474, 123], [486, 134], [510, 142], [560, 144]], road: [[501, 139, 5], [503, 133, 4.6], [507, 127, 3.8], [513, 121, 3], [513, 116, 2.4]], arm: [[504, 131], [510, 129.6], [519, 131], [536, 137]] },
+  // the grassy knoll, on the very edge of the sea: its turf ends over a drop of bare rock on the left
+  { crest: [[412, 117], [416, 113], [424, 110], [438, 108], [456, 109], [468, 111], [477, 116], [487, 127]], foot: [[412, 128], [424, 131], [444, 137], [464, 141], [478, 138], [487, 128]] },
+  { crest: [[446, 155], [464, 147], [484, 141], [502, 138], [520, 140], [548, 147]], foot: [[446, 156], [470, 166], [500, 170], [548, 168]], road: [[490, 168, 7.6], [503, 162, 6.8], [516, 155, 5.8], [513, 148, 5.2], [502, 143, 4.8], [500, 138, 4.4]] },
   { crest: [[462, 178], [474, 168], [488, 161], [502, 160], [518, 164], [540, 174]], foot: [[462, 179], [476, 194], [500, 202], [540, 200]], road: [[492, 206, 13], [506, 196, 12], [516, 187, 10.6], [512, 178, 9.4], [497, 170, 8.6], [489, 160, 7.6]] },
 ];
 const between = (line: readonly Flat[], x: number): number => {
@@ -391,39 +393,62 @@ function roadAt(way: Way, y: number): { x: number; half: number } | null {
   }
   return null;
 }
-function swell(put: (x: number, y: number, c: number) => void, { crest, foot, road }: (typeof SWELLS)[number], n: number): void {
+function swell(put: (x: number, y: number, c: number) => void, { crest, foot, road, arm }: (typeof SWELLS)[number], n: number): void {
   const from = crest[0]![0] + 1, to = crest[crest.length - 1]![0];
   for (let x = from; x < to; x++) {
     const top = Math.round(between(crest, x) + 1.4 * (noise2(x / 5, n, 431) - 0.5)), low = between(foot, x);
     for (let y = top; y < low; y++) {
       const v = (y - top) / Math.max(1, low - top), way = road && roadAt(road, y), across = way ? (x - way.x) / (way.half + 0.8 * (noise2(x / 3, y / 1.6, 438) - 0.5)) : 9;
-      if (Math.abs(across) < 1) { put(x, y, Math.abs(across) > 0.72 || noise2(x / 3.4, y / 1.3, 439) > 0.74 ? of(F.tan, 0.74) : of(F.lime, 0.84 + (v < 0.2 ? 0.1 : 0) - 0.12 * v)); continue; }
+      if (Math.abs(across) < 1 || (arm && off(arm, x, y) < 1.5)) { put(x, y, (Math.abs(across) > 0.72 && Math.abs(across) < 1) || noise2(x / 3.4, y / 1.3, 439) > 0.74 ? of(F.tan, 0.74) : of(F.lime, 0.84 + (v < 0.2 ? 0.1 : 0) - 0.12 * v)); continue; }
       // the bank beside the road lies in a little shade on the side away from the sun
-      const c = 0.92 - 0.95 * v ** 0.8 + 0.4 * (noise2(x / 6, (y - top) / 1.2, 432 + n) - 0.5) - (n === 1 ? 0.3 * smooth(464, 448, x) : 0) - (across > 1 && across < 1.6 ? 0.24 : 0);
+      const c = 0.92 - 0.95 * v ** 0.8 + 0.4 * (noise2(x / 6, (y - top) / 1.2, 432 + n) - 0.5) - (across > 1 && across < 1.6 ? 0.24 : 0);
       put(x, y, c > 0.72 ? of(F.far, 0.8) : c > 0.5 ? of(F.far, 0.5) : c > 0.3 ? of(F.far, 0.2) : c > 0.1 ? of(F.bush, 0.62) : of(F.bush, 0.44));
     }
   }
 }
 function hills(put: (x: number, y: number, c: number) => void): void {
-  SWELLS.forEach((q, n) => { swell(put, q, n); if (n === 1) knollThings(put); });
+  SWELLS.forEach((q, n) => { swell(put, q, n); if (n === 0) wellHouse(put, 485, 125); if (n === 1) { drop(put); knollThings(put); } });
 }
-/** What stands on the knoll: its leaning tree with the flat crown, and the fire place beside it with a thread of smoke before the sea. The knoll is drawn some ten metres nearer the shore than it lies, or the lighthouse would hide its fire. */
+/** The knoll's seaward end: turf hanging over a drop of bare rock in broken steps, boulders at its foot, a little surf. */
+function drop(put: (x: number, y: number, c: number) => void): void {
+  const lip: readonly Flat[] = [[409, 121], [413, 116], [418, 115], [426, 119], [434, 125], [442, 132]], foot: readonly Flat[] = [[409, 127], [416, 131], [426, 133], [434, 134], [442, 135]];
+  for (let x = 410; x < 442; x++) {
+    const top = Math.round(between(lip, x) + 2 * (noise2(x / 2.4, 1, 441) - 0.5)), low = Math.round(between(foot, x) + 1.6 * (noise2(x / 3, 2, 441) - 0.5));
+    for (let y = top; y <= low; y++) {
+      // upright slabs, each broken off at its own height, its left side to the sun, one long crack across them
+      const lean = x + 0.45 * (y - 113), at = lean / 6.2 + 0.5 * noise2(y / 5, 3, 442), id = Math.floor(at), side = at - id, own = hash2(id, 1, 443), ledge = top + 3 + 7 * hash2(id, 2, 443);
+      if (y === top) put(x, y, of(F.bush, 0.3));
+      else if (y >= ledge && y < ledge + 1.4) put(x, y, of(F.crag, 0.92));
+      else if (side > 0.86 || (y > low - 1.5 && own > 0.3)) put(x, y, of(F.crag, 0.18));
+      else put(x, y, of(F.crag, (side < 0.42 ? 0.68 : 0.42) + 0.14 * (own - 0.5) + (y > ledge ? 0 : -0.1)));
+    }
+  }
+  for (const [x, y, wide] of [[404, 128, 5], [398, 126, 3], [411, 131, 5], [420, 134, 4], [389, 128, 3], [429, 136, 4]] as const) for (let k = 0; k < wide; k++) for (let j = 0; j < 3; j++) if (j || (k && k < wide - 1)) put(x + k, y + j, of(F.crag, j === 0 ? 0.9 : j === 1 ? (k < wide / 2 ? 0.7 : 0.44) : 0.2));
+}
+const WELL_HOUSE = [
+  '......KK..........', '.....KtTKKKK......', '....KtTtTtTTKKKK..', '....KtTtTtTtTtTTK.', '...KtTtTtTtTtTtTK.', '..KtTtTtTtTtTtTTsK', '.KtTtTtTtTtTtTTKsK', '.KKKKKKKKKKKKKKssK',
+  '...hlhkkkkhlhhkss.', '...hlhkddkhlhhkss.', '...hlhkddkhlhhkss.', '...hlhkddkhlhhkss.', '.bbblhkddkhlhhkss.', 'bBBblhkddkhlhhkss.', 'bBBbkkkddkkkkkkkk.',
+] as const;
+/** The well house beside the fork: blue-green boards under a tin roof, a blue barrel at its corner. `x`, `foot`: its left end and its lowest row. */
+function wellHouse(put: (x: number, y: number, c: number) => void, x: number, foot: number): void {
+  const inks: Readonly<Record<string, number>> = { K: F.tin[0]!, t: of(F.crag, 0.86), T: of(F.crag, 0.6), l: of(F.hut, 0.9), h: of(F.hut, 0.62), s: of(F.hut, 0.34), S: of(F.hut, 0.18), k: F.hut[0]!, d: F.crag[1]!, b: of(F.tin, 0.3), B: of(F.tin, 0.75) };
+  WELL_HOUSE.forEach((row, j) => [...row].forEach((c, i) => { const ink = inks[c]; if (ink !== undefined) put(x + i, foot - WELL_HOUSE.length + 1 + j, ink); }));
+}
+/** What stands on the knoll: its leaning tree with the flat crown, and the fire place beside it with a thread of smoke before the sea. The knoll is drawn on the shore itself, some way nearer the sea than it lies, or the lighthouse would hide its fire. */
 function knollThings(put: (x: number, y: number, c: number) => void): void {
-  const CREST = SWELLS[1]!.crest;
-  // stones where it breaks off over the shore
-  for (let i = 0; i < 9; i++) { const x = 442 + Math.round(17 * hash2(i, 1, 433)), y = Math.round(between(CREST, x)) + 1 + Math.round(5 * hash2(i, 2, 433)), wide = 2 + Math.round(2 * hash2(i, 3, 433)); for (let k = 0; k < wide; k++) { put(x + k, y - 1, of(F.crag, 0.86)); put(x + k, y, of(F.crag, k ? 0.34 : 0.6)); } }
+  const FIRE = 466, TREE = 441, TOP = 113;
   // the fire place: trodden earth, a ring of stones, the embers, and the smoke that leans with the wind
-  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(496 + dx, 115 + dy, of(F.tan, 0.36));
-  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(496 + dx, 115 + dy, of(F.crag, 0.9)); put(497 + dx, 115 + dy, of(F.crag, 0.5)); }
-  for (const dx of [-1, 0, 1, 2]) put(496 + dx, 115, of(F.ember, dx === 1 ? 0.8 : 0.5));
+  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(FIRE + dx, TOP + dy, of(F.tan, 0.36));
+  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(FIRE + dx, TOP + dy, of(F.crag, 0.9)); put(FIRE + 1 + dx, TOP + dy, of(F.crag, 0.5)); }
+  for (const dx of [-1, 0, 1, 2]) put(FIRE + dx, TOP, of(F.ember, dx === 1 ? 0.8 : 0.5));
   for (let k = 0; k < 44; k++) {
-    const x = 497 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
+    const x = FIRE + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
     if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
-    for (let j = 0; j < wide; j++) put(Math.round(x) + j, 112 - k, of(F.cloud, k < 26 ? 1 : 0.66));
+    for (let j = 0; j < wide; j++) put(Math.round(x) + j, TOP - 3 - k, of(F.cloud, k < 26 ? 1 : 0.66));
   }
   // the leaning tree: a trunk with one bend, its crown flat tiers, lit on top and near black under
-  for (let k = 0; k < 17; k++) { const x = 469 + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, 118 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
-  for (const [n, [cx, cy, half, thick]] of ([[471, 95, 21, 7], [458, 100, 12, 5], [483, 100, 11, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
+  for (let k = 0; k < 17; k++) { const x = TREE + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, TOP + 1 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
+  for (const [n, [cx, cy, half, thick]] of ([[TREE + 2, TOP - 22, 21, 7], [TREE - 11, TOP - 17, 12, 5], [TREE + 14, TOP - 17, 11, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
     const body = Math.max(0, 1 - (dx / half) ** 2) ** 0.55, top = Math.round(cy - thick * 0.6 * body - 1.6 * noise2((cx + dx) / 3, n, 435)), under = Math.round(cy + thick * 0.45 * body + 1.4 * noise2((cx + dx) / 2, n, 436) - 0.5);
     for (let y = top; y <= under; y++) { const v = (y - top) / Math.max(1, under - top); put(cx + dx, y, of(F.bush, clamp01(0.74 - 0.8 * v + 0.4 * (noise2((cx + dx) / 2.6, y / 1.5, 437) - 0.5)))); }
   }
