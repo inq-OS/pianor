@@ -15,5 +15,6 @@
     { "need": "colour", "picture": "lone-boat", "wish": "minor" },
     { "need": "colour", "picture": "grey-sky", "wish": "major" }
   ],
+  "voice": "fisherman",
   "scenes": ["docks"]
 }

@@ -5,10 +5,11 @@
  * (unless the client was told not to).
  */
 import {
-  BENCH_RULES, benchDraw, madeSource, remake, remakeChoices, switchedContext,
+  BENCH_RULES, benchDraw, remake, remakeChoices, switchedContext,
   type BenchDraw, type BenchSwitches, type MadePair, type MadeQuestion, type MadeRequest, type Pins, type PoolContext, type PoolRequest, type RemakeChange, type RemakeChoices, type RemakeKind, type RemakeResult,
 } from '../../core/templates';
-import { generatorContext } from '../generatorContent';
+import { voicedSource } from '../../core/voices';
+import { generatorContext, SHIPPED_VOICES } from '../generatorContent';
 
 /** A job for the worker, and what it answers. */
 export type BenchJob =
@@ -43,7 +44,7 @@ export function runBenchJob(job: BenchJob, context: PoolContext): BenchResults[B
     case 'remake':
       return remake(job.pair, job.change, switchedContext(context, job.switches));
     case 'questions':
-      return madeSource(context)(job.request);
+      return voicedSource(context, SHIPPED_VOICES)(job.request);
   }
 }
 

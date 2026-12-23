@@ -28,6 +28,13 @@ describe('the page of learners taken through pieces (ft_1_71)', () => {
     expect(renderPieces(setup, [{ ...trial, gates: { ...trial.gates, perfect: gate(row()) } }])).toContain('No step holds learners by all three theories.');
   });
 
+  it('ft_1_71.AC12 names the habits, the music of their days, and who gave up as never', () => {
+    const text = renderPieces({ ...setup, habit: 'quitter,stepsADay=300', habits: { leavesAfter: 10, givesUpAfter: 3, stepsADay: 300 } }, [trial]);
+    expect(text).toContain('300 steps of music a day');
+    expect(text).toContain('with the habits quitter,stepsADay=300');
+    expect(text).toContain('never / never (75% not learned)');
+  });
+
   it('ft_1_71.AC9 says which stage the days are of and which numbers were set otherwise', () => {
     const text = renderPieces({ ...setup, set: ['spreadMsKnown=30'] }, [trial], 'pulse');
     expect(text).toContain('through Learn\'s Pulse stage');
