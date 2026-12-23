@@ -2,7 +2,7 @@
 // The Mend quest's wrong signature: four bars sound as written over a page in another key; a note played as it sounded mends its letter, the last one the signature.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, roundsKept, waitForScene } from './helpers';
 
 const SCENE = 'wrongSignature';
 const PIECE = process.env.MEND_PIECE ?? 'twinkle-twinkle';
@@ -139,6 +139,8 @@ test.describe('The wrong signature (ft_1_68)', () => {
     await shot(page, 'last-play');
     await playWithVirtualPiano(page, round.bars);
     await expect.poll(() => snap(page).then((s) => s.ended)).toMatchObject({ row: 1 });
+    // core_24.AC6: kept for the report on real play
+    expect(await roundsKept(page)).toEqual([{ kind: 'mend', step: 'sign', of: round.right.length, right: round.right.length, wrong: 0, counted: true, plays: 1 }]);
     expectNoErrors(errors);
   });
 });

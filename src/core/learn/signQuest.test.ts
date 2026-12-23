@@ -84,7 +84,7 @@ describe('a round of the wrong signature (ft_1_68 rule 6)', () => {
 
   it('ft_1_68.AC11 a letter is shown by a note next to one the page has right, before it when only a sign or two are wrong', () => {
     for (const step of ['flagged', 'key', 'sign'] as const) for (const r of rounds(inC, step)) {
-      const letters = r.wrong.map((w) => w.letter), stands = (i: number) => r.written.notes[i] !== undefined && !letters.includes(r.written.notes[i]!.spelling.step);
+      const letters = r.wrong.map((w) => w.letter), stands = (i: number) => i >= 0 && i < r.written.notes.length && !letters.includes(r.written.notes[i]!.spelling.step);
       for (const { note } of r.wrong) expect(stands(note - 1) || (step === 'key' && stands(note + 1))).toBe(true);
     }
   });
