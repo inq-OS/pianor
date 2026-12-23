@@ -9,10 +9,10 @@ import { DEG, DOOR, HOOPS, SUN, TOP, WINDOW } from './footSet.ts';
  * stone (`docs/art-direction.md` rules 12 and 23; the 1991 mansion's wall, mi2-bg-1-053, and the harbour town's, mi2-bg-2-027).
  */
 
-/** The heights of the courses' joints: two tall ones in the base, then lower ones, uneven. */
+/** The heights of the courses' joints: thin beds of limestone, uneven, a little thicker in the base. */
 const COURSES: readonly number[] = (() => {
-  const at = [-0.6, 0, 0.5, 1.02];
-  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) at.push(at[at.length - 1]! + (0.24 + 0.17 * hash2(i, 1, 611)) * (i < 9 ? 1.15 : 1));
+  const at = [-0.6, 0, 0.21, 0.4, 0.56, 0.71, 0.85, 1.02];
+  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) at.push(at[at.length - 1]! + 0.105 + 0.0095 * at[at.length - 1]! + 0.06 * hash2(i, 1, 611));
   return at;
 })();
 
@@ -30,7 +30,7 @@ function stoneAt(turn: number, height: number): Stone {
   let row = 0, low = 0, high = 1;
   if (neat) { row = Math.floor(y / 0.235) + 1000; low = (row - 1000) * 0.235; high = low + 0.235; }
   else { while (COURSES[row + 1]! < y) row++; low = COURSES[row]!; high = COURSES[row + 1]!; }
-  const wide = (neat ? 0.4 : row < 3 ? 0.98 : 0.5 + 0.24 * hash2(row, 2, 615)) / 8.2, shift = hash2(row, 3, 615) * 7;
+  const wide = (neat ? 0.4 : row < 7 ? 0.58 : 0.42 + 0.24 * hash2(row, 2, 615)) / 8.2, shift = hash2(row, 3, 615) * 7;
   const along = turn / wide + shift, k = Math.floor(along);
   // each joint stands off its place, so no two stones are of a width; it leans a little too
   const joint = (i: number): number => i + (neat ? 0.12 : 0.62) * (hash2(i, row, 616) - 0.5) + (neat ? 0 : 0.16) * (hash2(i, row, 617) - 0.5) * ((y - low) / (high - low));
@@ -108,17 +108,17 @@ function jointAt(s: Stone, { turn, y, wide, tall }: WallSpot, worn: number): num
   if (press > 0.4 && s.over < Math.max(0.012 + deep * 2.4, tall * 0.55)) return press > 0.5 ? 1 : 0.6;
   if (side > 0.47 && s.left < Math.max(0.01 + deep * 2, wide * 0.55)) return side > 0.6 ? 1 : 0.6;
   // a corner that broke away long ago
-  return !s.neat && hash2(s.id, s.row, 649) > 0.8 && s.over + s.left * 0.8 < 0.085 + 0.09 * (noise2(turn * 80, y * 12, 650) - 0.5) ? 1 : 0;
+  return !s.neat && hash2(s.id, s.row, 649) > 0.95 && s.over + s.left * 0.8 < 0.085 + 0.09 * (noise2(turn * 80, y * 12, 650) - 0.5) ? 1 : 0;
 }
 
 /** Tongues of damp from the rim and the hoops, and the foot that never dries. */
 const damp = (turn: number, y: number): number => 0.3 * smoothstep(0.42, 0.6, noise2(turn * 34, y * 0.35, 627) * noise2(turn * 90, y * 0.8, 628)) * smoothstep(1.5, 5, y) + 0.3 * smoothstep(0.55, 0.05, y + 0.4 * (noise2(turn * 20, y * 3, 628) - 0.5));
 
-/** What a stone was cut from: nearly all one warm grey limestone, a few of a colder or an older bed. No orange anywhere: it would read as rust. */
+/** What a stone was cut from: nearly all one warm grey limestone, a few of an older bed. No orange anywhere: it would read as rust. */
 function bedOf(s: Stone, turn: number, y: number): readonly number[] {
   const pick = hash2(s.id * 7 + 4, s.row, 625), stratum = noise2(turn * 5, y * 8 + 2 * noise2(turn * 3, y, 655), 651);
   if (s.neat) return F.crag;
-  return pick > 0.935 || stratum > 0.86 ? F.moor : pick > 0.875 ? F.slate : F.crag;
+  return pick > 0.95 || stratum > 0.86 ? F.moor : F.crag;
 }
 
 export function wallTone(spot: WallSpot): number {
@@ -133,7 +133,7 @@ export function wallTone(spot: WallSpot): number {
   const dark = cast || sun < 0.02 || (underHoop(y) && !s.neat);
   // broad planes of light: three flat strengths, no falling off; the wall turns away at its far edge
   const away = turn + 0.07 * (noise2(along / 2, up / 2, 659) - 0.5) - 164 * DEG;
-  let t = dark ? (sun < -0.4 ? 0.13 : sun < -0.12 ? 0.25 : 0.36) : sun < 0.28 ? 0.46 : sun < 0.55 ? 0.6 : 0.72;
+  let t = dark ? (sun < -0.4 ? 0.13 : sun < -0.12 ? 0.25 : 0.36) : sun < 0.28 ? 0.54 : sun < 0.55 ? 0.68 : 0.8;
   if (away > 0 && !dark) t = away > 0.075 ? 0.2 : 0.38;
   t += (s.neat ? 0.1 : 0.24 - 0.12 * worn) * (h(2) - 0.5) - damp(turn, y) + (1 - 0.75 * worn) * faceOf(s, turn, y, dark);
   if (onLedge(y) && !dark) t = Math.max(t, 0.82);
@@ -143,22 +143,18 @@ export function wallTone(spot: WallSpot): number {
   return dark || away > 0.075 ? of(F.dusky, dark ? t : t + 0.12) : of(bedOf(s, turn, y), t);
 }
 
-/** The rim's great slabs, no two of a width: which one lies at a turn, and how near its joint (0 to 1 across it). */
-function slabAt(turn: number): { k: number; over: number } {
-  const wide = 0.125, along = turn / wide, k0 = Math.floor(along), joint = (i: number): number => i + 0.6 * (hash2(i, 1, 640) - 0.5);
-  const k = along < joint(k0) ? k0 - 1 : along > joint(k0 + 1) ? k0 + 1 : k0;
-  return { k, over: (along - joint(k)) / (joint(k + 1) - joint(k)) };
-}
-/** The rim's underside: all in the shade, the ground's light on its outer edge. */
+/** The iron lip on the wall's top, in curved plates: its underside. */
+const LIP_PLATE = 0.17;
 export function underTone(turn: number, y: number): number {
-  const { k, over } = slabAt(turn + 0.012 * (noise2(y * 14, 1, 642) - 0.5));
-  if (over < 0.03 + 0.05 * hash2(k, 4, 641)) return of(F.dusky, 0.02);
-  return of(F.dusky, brushed(0.2 + 0.18 * (hash2(k, 2, 641) - 0.5) + 0.2 * smoothstep(15.7, 15.88, y) + (over > 0.86 ? 0.1 : 0), turn * 30, y * 26, 642));
+  const at = turn / LIP_PLATE, over = at - Math.floor(at);
+  if (over < 0.03) return of(F.iron, 0);
+  return of(F.iron, 0.08 + 0.12 * smoothstep(15.5, 15.72, y) + 0.06 * hash2(Math.floor(at), 1, 641));
 }
-/** Its lip, which the sun reaches, chipped along its edges. */
+/** Its face, which the sun reaches: a lap and two bolts where plates meet, a worn pale upper edge. */
 export function rimTone(turn: number, y: number): number {
-  const { k, over } = slabAt(turn), sun = sunOn(turn) + 0.4 * (noise2(turn * 24, y * 8, 645) - 0.5), chip = 0.16 * noise2(turn * 46, 2, 646);
-  if (over < 0.05 || (y < 15.92 + chip && hash2(k, 5, 646) > 0.4)) return of(F.dusky, 0.06);
-  const t = 0.24 * (hash2(k, 3, 643) - 0.5) + (y > 16.3 ? 0.12 : 0) - (y > 16.42 - chip * 0.7 && hash2(k, 6, 646) > 0.55 ? 0.4 : 0);
-  return sun < 0.1 ? of(F.dusky, brushed(0.46 + t, turn * 30, y * 16, 644)) : of(F.crag, brushed((sun < 0.5 ? 0.66 : 0.8) + t, turn * 30, y * 16, 644));
+  const at = turn / LIP_PLATE, over = at - Math.floor(at), sun = sunOn(turn) + 0.3 * (noise2(turn * 24, y * 8, 645) - 0.5);
+  if (over < 0.03) return of(F.iron, 0.04);
+  if (y > 15.94) return of(F.iron, sun > 0.1 ? 0.86 : 0.5);
+  if (over < 0.1 && y > 15.8 && y < 15.9) return of(F.iron, sun > 0.1 ? 0.8 : 0.42);
+  return of(F.iron, brushed((sun > 0.4 ? 0.5 : sun > 0.05 ? 0.4 : 0.22) + 0.1 * (hash2(Math.floor(at), 3, 643) - 0.5), turn * 30, y * 16, 644));
 }

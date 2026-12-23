@@ -7,7 +7,7 @@ import { add, dot, mul, rayOf, seen, Stage, type V3, type View } from '../paint/
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
-import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
+import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, IRON_FROM, jambWide, LINTEL, LIP, MADE, reach, SMALL, SUN } from './footSet.ts';
 import { rimTone, underTone, wallTone } from './footWall.ts';
 
 /**
@@ -34,8 +34,8 @@ const cloudsOf = (): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS.map(({
 function castOn(turn: number, y: number): boolean {
   const r = reach(y), p: V3 = [r * Math.cos(turn), y, r * Math.sin(turn)];
   if (y > 12) {
-    const t = (15.9 - y) / SUN[1];
-    if (Math.hypot(p[0] + SUN[0] * t, p[2] + SUN[2] * t) < 8.68 + 0.1 * noise2(turn * 30, 1, 671)) return true;
+    const t = (15.85 - y) / SUN[1];
+    if (Math.hypot(p[0] + SUN[0] * t, p[2] + SUN[2] * t) < LIP) return true;
   }
   if (Math.abs(turn - DOOR) > 0.35 || y > 3) return false;
   for (let t = 0.02; t < 0.9; t += 0.02) {
@@ -94,24 +94,35 @@ function toneAt(stage: Stage, i: number, x: number, y: number): number {
     case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
     case MADE.iron: return ironTower(part, u, v, sun);
+    case MADE.glass: return glassTone(u, v);
+    case MADE.lamp: return of(F.iron, sun > 0.3 ? 0.8 : sun > 0 ? 0.5 : 0.18);
     case MADE.door: return doorTone(u, v);
     case MADE.jamb: case MADE.lintel: case MADE.side: case MADE.sill: return surround(made, part, u, v, sun);
     case MADE.step: return stepTone(part, stage, i, n);
     default: return R.ink;
   }
 }
-/** The iron tower: red plates that overlap, a row of rivets along each lap, the gallery's ring beams and the ribs that carry it. */
+/** The iron tower: red plates that overlap, a row of rivets along each lap, the brackets and the ring they carry. Even paint, for blotches would read as rust. */
 function ironTower(part: number, u: number, v: number, sun: number): number {
-  const base = (sun > 0.25 ? 0.68 : sun > -0.1 ? 0.42 : 0.26), wear = brushed(base, u * 9, v * 8, 692, 6);
-  if (part >= 20) return of(F.paint, clamp01(wear + 0.24));
-  const ring = part === 5 ? (v > 27.98 ? 2 : v > 27.5 ? 1 : 0) : 0, low = [27.2, 27.5, 27.98][ring]!, high = [27.5, 27.98, 28.4][ring]!;
-  const plate = u / 0.36 + 0.5 * (ring % 2), at = Math.floor(plate), over = (plate - at) * 0.36, up = v - low;
-  if (part === 5 && (up < 0.03 || over < 0.02)) return of(F.paint, 0.02);
-  if (part === 5 && (up < 0.055 || over < 0.035)) return of(F.paint, clamp01(base + 0.3));
-  // the rivets stand along the laps
-  const along = (over / 0.06) % 1, seam = high - v;
-  if (part === 5 && ((seam > 0.05 && seam < 0.1 && along < 0.36) || (over > 0.06 && over < 0.085 && (up / 0.1) % 1 < 0.4))) return of(F.paint, clamp01(base + 0.36));
-  return of(F.paint, clamp01(wear + 0.2 * (hash2(at, ring, 696) - 0.5)));
+  const y = v - IRON_FROM, base = part === 9 ? 0.1 : sun > 0.3 ? 0.7 : sun > -0.1 ? 0.46 : 0.24, wear = brushed(base, u * 7, y * 1.4, 692, 7, 0.9);
+  if (part >= 40) return of(F.paint, part >= 60 ? 0.16 : 0.1);
+  if (part >= 20) return of(F.paint, sun > 0.1 ? 0.78 : 0.3);
+  if (part === 12) { // the dome: ribs from its foot to its cap
+    const rib = u / 0.42 - Math.floor(u / 0.42);
+    return of(F.paint, y < 9.36 ? 0.08 : rib < 0.09 && y < 10.2 ? 0.06 : clamp01(wear + (rib < 0.2 ? 0.14 : 0)));
+  }
+  if (part !== 5 && part !== 8) return of(F.paint, part === 6 ? clamp01(base + 0.12) : wear);
+  const high = part === 5 ? 1.3 : 0.93, wide = 0.62, ring = Math.floor((y - 0.25) / high), at = u / wide + 0.5 * (ring & 1), over = (at - Math.floor(at)) * wide, up = y - 0.25 - ring * high;
+  if (up < 0.05 || over < 0.035) return of(F.paint, clamp01(base - 0.3));
+  if (up < 0.1 || (up > 0.16 && up < 0.21 && (over / 0.13) % 1 < 0.42)) return of(F.paint, clamp01(base + 0.2));
+  return of(F.paint, clamp01(wear + 0.12 * (hash2(Math.floor(at), ring, 696) - 0.5)));
+}
+/** The lamp room's panes: the sky through them, the lens standing dark and bright inside. */
+function glassTone(u: number, v: number): number {
+  const y = v - IRON_FROM - 7.48, a = u - DOOR;
+  if (y < 0.12 || y > 1.7) return of(F.paint, 0.08);
+  if (Math.abs(a) < 0.42 && y > 0.3 && y < 1.5) return of(F.slate, (y * 7) % 1 < 0.3 ? 0.3 : a > 0.12 ? 0.95 : a > -0.2 ? 0.74 : 0.5); // the lens in its rings
+  return of(F.sky, clamp01(0.62 + 0.3 * (y / 1.8) + ((u * 5 + y * 1.4) % 1 < 0.22 ? 0.3 : 0)));
 }
 function surround(made: number, part: number, u: number, v: number, sun: number): number {
   if (made === MADE.sill) return of(F.crag, 0.92);

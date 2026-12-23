@@ -20,13 +20,15 @@ export const footView = (): View => viewFrom(EYE, AT, 492.75, 320, 630);
 /** The sun: high on the right, so the wall's left goes into the shade. */
 export const SUN = norm([-1, 0.78, -0.02]);
 
-export const MADE = { none: 0, wall: 1, rim: 2, under: 3, rail: 4, iron: 5, door: 6, jamb: 7, lintel: 8, side: 9, step: 10, sill: 11, pane: 12 } as const;
+export const MADE = { none: 0, wall: 1, rim: 2, under: 3, rail: 4, iron: 5, door: 6, jamb: 7, lintel: 8, side: 9, step: 10, sill: 11, glass: 12, lamp: 13 } as const;
 
 /** The turn the doors stand at, and the scale of what a person uses. */
 export const DOOR = 116 * DEG;
 export const SMALL = 0.42;
 /** The wall's top, and the iron hoops round it. */
 export const TOP = 15.7;
+/** How far out the iron lip on the wall's top reaches. */
+export const LIP = 8.34;
 export const HOOPS = [4.3, 7.45, 9.3, 10.75, 13.6] as const;
 /** The barred window over the doors: half its width in radians, its foot and its top. */
 export const WINDOW = { half: 0.031, from: 3.95, to: 4.64, frame: 0.046, low: 3.8, high: 4.78 } as const;
@@ -37,11 +39,23 @@ export function reach(y: number): number {
   return 7.95 + 0.4 * (0.5 * s + 0.5 * s ** 3) + 0.22 * clamp01((1.08 - y) / 0.13);
 }
 
-/** The tower's lean, and the iron part on top of the stone, which is drawn larger so that it shows over the rim. */
+/**
+ * The iron tower stands on the stone, metres of its own from its foot (`x`, `z` across, `y` up). From under the wall a true
+ * tower would hide behind the lip, so it is drawn as it looks from some way off: set back on the sight line over the lip and
+ * tipped toward the viewer, until its gallery, its lamp room and its dome all show.
+ */
+const LIFT = { far: 27, rise: 64.2 * DEG, tip: 33 * DEG, size: 0.8 } as const;
+export const IRON_FROM = 100;
+function lifted([x, y, z]: V3): V3 {
+  const f = norm([-EYE[0], 0, -EYE[2]]), side: V3 = [-f[2], 0, f[0]], along = x * side[0] + z * side[2], back = x * f[0] + z * f[2], up = y - IRON_FROM, c = Math.cos(LIFT.tip), s = Math.sin(LIFT.tip);
+  const foot = add(EYE, add(mul(f, LIFT.far * Math.cos(LIFT.rise)), [0, LIFT.far * Math.sin(LIFT.rise), 0]));
+  return add(foot, add(mul(side, LIFT.size * along - 0.4), add(mul(f, LIFT.size * (back * c - up * s)), [0, LIFT.size * (up * c + back * s), 0])));
+}
+/** The tower's lean. */
 export function bent(p: V3): V3 {
-  let [x, y, z] = p;
-  if (y > 16.42 && Math.hypot(x, z) < 5.5) { x *= 1.45; z *= 1.45; y = 16.42 + (y - 16.42) * 1.34; }
-  const up = Math.max(0, y), k = 0.4 * (up < 16 ? 1.5 * (up / 16) ** 1.6 : 1.5 + 0.13 * (up - 16) - 0.0105 * (up - 16) ** 2);
+  const [x, y, z] = p;
+  if (y > IRON_FROM - 5) return lifted(p);
+  const up = Math.max(0, y), k = 0.6 * (Math.min(up, 17) / 16) ** 1.6;
   return [x + Math.cos(30 * DEG) * k, y, z + Math.sin(30 * DEG) * k];
 }
 
@@ -117,21 +131,40 @@ function rail(b: Build, r: number, y: number, high: number, posts: number, part:
   for (const up of [high * 0.5, high]) b.pole(Array.from({ length: 97 }, (_, i) => at((i / 96) * Math.PI * 2, up)), () => thick, MADE.rail, part, 6, false);
 }
 
+/** The red iron tower: a round column, a gallery on brackets, the watch room, the lamp room with its own small rail, the dome; the fog bell hangs at its side. */
+function ironTower(b: Build): void {
+  const o = IRON_FROM, up = (rings: readonly (readonly [number, number])[]): (readonly [number, number])[] => rings.map(([r, y]) => [r, y + o] as const);
+  lathe(b, up([[1.9, 0], [1.5, 0.7], [1.34, 1.6], [1.3, 5.2]]), MADE.iron, 5);
+  lathe(b, up([[1.3, 5.2], [2.16, 5.22]]), MADE.iron, 9);
+  lathe(b, up([[2.16, 5.2], [2.2, 5.22], [2.2, 5.44], [2.1, 5.46]]), MADE.iron, 6);
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.35) * 30 * DEG, c = Math.cos(a), s = Math.sin(a), at = (r: number, y: number): V3 => [r * c, y + o, r * s];
+    b.pole([at(1.32, 3.95), at(1.42, 4.5), at(1.7, 4.95), at(2.1, 5.2)], () => 0.055, MADE.iron, 20 + i, 6);
+  }
+  rail(b, 2.12, o + 5.44, 0.95, 26, 7, 0.024);
+  lathe(b, up([[1.36, 5.44], [1.36, 7.3], [1.6, 7.34], [1.6, 7.46], [1.2, 7.48]]), MADE.iron, 8);
+  rail(b, 1.56, o + 7.46, 0.75, 18, 10, 0.02);
+  lathe(b, up([[1.14, 7.48], [1.14, 9.6]]), MADE.glass, 11);
+  for (let i = 0; i < 10; i++) { const a = (i + 0.2) * 36 * DEG, c = 1.16 * Math.cos(a), s = 1.16 * Math.sin(a); b.pole([[c, o + 7.48, s], [c, o + 9.3, s]], () => 0.035, MADE.iron, 40 + i, 6); }
+  lathe(b, up([[1.36, 9.24], [1.38, 9.36], [1.22, 9.62], [0.9, 9.98], [0.5, 10.22], [0.2, 10.3], [0.17, 10.56], [0.3, 10.6], [0.12, 10.78], [0.02, 10.9]]), MADE.iron, 12);
+  // the bell on its arm, toward the picture's left
+  const f = norm([-EYE[0], 0, -EYE[2]]), left: V3 = [-f[2], 0, f[0]], at = (out: number, y: number): V3 => add(mul(left, out), add(mul(f, -0.5), [0, o + y, 0]));
+  b.pole([at(1.2, 4.0), at(2.6, 4.0)], () => 0.05, MADE.iron, 60, 6);
+  b.pole([at(1.2, 4.6), at(2.3, 4.03)], () => 0.035, MADE.iron, 61, 6);
+  b.pole([at(2.3, 4), at(2.3, 3.72), at(2.3, 3.5), at(2.3, 3.1), at(2.3, 2.9)], (t) => [0.06, 0.2, 0.32, 0.38, 0.52][Math.round(t * 4)]!, MADE.lamp, 62, 12);
+}
+
 export function buildFoot(): Build {
   const b = new Build();
   b.bend = bent;
   // the face of the old wall is not true: its stones stand in and out
   const rough = (a: number, y: number): number => 0.07 * (noise2(a * 14, y * 2.6, 604) - 0.5) + 0.05 * (noise2(a * 40, y * 5, 605) - 0.5);
   lathe(b, Array.from({ length: 160 }, (_, i) => { const y = -0.3 + ((TOP + 0.3) * i) / 159; return [reach(Math.max(0, y)), y] as const; }), MADE.wall, 1, rough);
-  lathe(b, [[reach(TOP) - 0.02, 15.55], [8.25, 15.75], [8.62, 15.9]], MADE.under, 2);
-  lathe(b, [[8.4, 15.84], [8.72, 15.96], [8.72, 16.4], [8.6, 16.42]], MADE.rim, 3, (a) => 0.05 * (noise2(a * 30, 1, 606) - 0.5));
-  rail(b, 8.5, 16.4, 1.1, 50, 4, 0.05);
-  // the iron tower: its foot, its brackets and the gallery they carry
-  lathe(b, [[2.7, 16.43], [1.9, 18.2], [1.6, 20], [1.5, 26], [1.7, 27.2], [3.3, 28.4]], MADE.iron, 5);
-  lathe(b, [[3.3, 28.4], [3.42, 28.42], [3.42, 28.8]], MADE.iron, 6);
-  for (let i = 0; i < 12; i++) { const a = (i + 0.3) * 30 * DEG, c = Math.cos(a), s = Math.sin(a); b.pole([[1.62 * c, 26.2, 1.62 * s], [2.5 * c, 27.0, 2.5 * s], [3.25 * c, 28.36, 3.25 * s]], () => 0.09, MADE.iron, 20 + i, 6); }
-  rail(b, 3.36, 28.8, 1.1, 18, 7, 0.045);
-  lathe(b, [[2.0, 28.8], [2.0, 30], [1.75, 30], [1.75, 32.6], [2.5, 32.6], [2.3, 33], [1.7, 34.1], [0.7, 34.9], [0.3, 35.1]], MADE.iron, 8);
+  // the iron lip that throws the rain clear of the wall, and the rail on it
+  lathe(b, [[reach(TOP) - 0.04, 15.5], [LIP - 0.04, 15.72]], MADE.under, 2);
+  lathe(b, [[LIP - 0.04, 15.72], [LIP, 15.76], [LIP, 15.96], [LIP - 0.1, 15.98]], MADE.rim, 3);
+  rail(b, LIP - 0.16, 15.96, 0.8, 64, 4, 0.034);
+  ironTower(b);
   doorway(b);
   return b;
 }

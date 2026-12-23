@@ -4,7 +4,7 @@ import { scenePalette } from './keriPalette.ts';
 /** The colours of the picture at the lighthouse's foot (`footPicture.ts`): Keri's shared runs and its own, each dark to light. */
 
 /** The old limestone: violet where it sinks into itself, cream in the sun. */
-const CRAG = [0x120c18, 0x2c1e41, 0x503d60, 0x796273, 0xa18b80, 0xcab58f, 0xeee2b8] as const;
+const CRAG = [0x120c18, 0x2c1e41, 0x503f60, 0x7a6874, 0xa49587, 0xcfc09c, 0xf2e9c6] as const;
 /** The same stone out of the sun: its own colour gone dark, brown-violet to near black. */
 const DUSKY = [0x0c0716, 0x26163c, 0x442c56, 0x66486a, 0x8c6e7a, 0xb49c90] as const;
 /** Stones of a cold grey bed, and of one gone olive with age. */
@@ -13,7 +13,7 @@ const MOOR = [0x181420, 0x40363c, 0x706452, 0xa2946e, 0xd6ccaa] as const;
 /** Old iron, blue-black to a cold shine. */
 const IRON = [0x0a0814, 0x1a1a30, 0x2e3450, 0x4c5872, 0x788898, 0xb4c2c4] as const;
 /** The lighthouse's red-painted iron tower. */
-const PAINT = [0x200c18, 0x481820, 0x7c2c22, 0xb0502c, 0xd88850] as const;
+const PAINT = [0x1c0a16, 0x40141e, 0x6e2424, 0x9c3c2c, 0xc87048] as const;
 export const SHARED = scenePalette({ crag: CRAG, dusky: DUSKY, slate: SLATE, moor: MOOR, iron: IRON, paint: PAINT }, ['grass', 'bush'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
 
