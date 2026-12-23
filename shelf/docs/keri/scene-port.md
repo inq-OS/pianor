@@ -5,14 +5,23 @@ title: "Scene: the southern harbour: notes, what was noticed, improvement tips"
 
 These notes are the painter's. The reference photographs of Keri and the reference screenshots stay out of the repository ([docs/keri.md](../keri.md) section 6). On the map the southern pier is a stone quay with a square head, its beacon and two small boats (`southDock` in `mapPicture.ts`), so the map and the scene agree.
 
-## The new design (pencil stage)
+## The new design
 
-The pier, its statue and the view are designed anew; the passes below are lessons, not something to keep. Still shelved, nothing painted.
+The pier, its statue and the view are designed anew; the passes below are lessons, not something to keep. Still shelved: the main view is painted by day, nothing of it is in the game.
 
 - **Main view:** from the sea at a raised eye, the statue in the middle, the pier curling behind it, the village on the right.
 - **The statue** is carved from one massive boulder, and the pier runs right up to it and merges into it: the right part of the pier's end is the half-carved boulder. There are no stairs from the pier up to the statue: the way up is a rocky cliff, a locked area the player has to unlock. Her lower part stays an uncarved boulder, so the robe is short and slim and grows out of the raw stone. She is a worshipper of the seas, someone who understands the might and the calmness of the water: stout, but never a regular person dressed up. She is calm above and storm below: closed eyes, a plain wet robe with a ship's rope for a girdle, and the pan raised clear of her head like an offering. No carved waves round her: the robe goes straight over into the raw rock.
 
 Painted so far (by day): the statue alone, `src/game/ui/pixel/keri/pierStatue.ts` with its colours in `pierInks.ts`, in the pixels of the 640 x 360 picture. She is seen from about 25 degrees to the left of straight ahead, and both hands visibly hold the pan: it rests in her palms, the wrists bent back, the fingers slim and running outward and up along its side, the thumbs behind it and out of sight (a thumb on our side of the bowl reads as a hand put on the wrong arm). The hands are cut pixel by pixel after a posed model of a real hand. Her hair is the same rock as she is: the plaits lie flat on her chest and robe in low relief, with cut grooves, no line round them and no sky behind them, and the mass of the hair runs into neck and shoulders. Hair that hangs free reads as real hair in a stone colour. The near plait is broken off above the rope. Her arms are clothed to the elbow in wide wet sleeves that sag to her sides in one long curve, their few folds following it (folds fanned out from the shoulder read as a sea shell). Her face is gracious: a soft long oval, high thin brows, lashes bent down like a bowl, small lips with the corners lifted, the head bowed a little the way she looks.
+
+The scene round her by day: `paintPier` in `pierPicture.ts` (the paint), `pierShape.ts` (where everything stands, in metres, and the viewpoint), `pierStone.ts` (the masonry). The village is the plaza's own houses and lighthouse foot, built by `plazaBuild.ts` and painted by the plaza's painters, drawn larger on a hill that is higher than on the island. The sun stands at the upper left.
+
+- **One rock:** no line runs where the pier meets the boulder. The cliff's foot spreads out over the deck, and the pier's courses run a few steps into it and end as cracks. A dark upright patch on the cliff reads as a door, so its shade starts at a slanting ridge.
+- **Ground is darker than she is:** deck, stairs and platform lie a few tones under her robe, so that the eye goes to her.
+- **Moss and lichen** on the boulder are lone specks, the weed sits only at its foot; patches read as paint laid on.
+- Ours, not the island's: the pier's bend, its three arches, the platform, the wooden steps up to the plaza, the creels and the boat.
+- `TODO(painter)`: the other three hours with the live fire, moving water and clouds as layers, the entry in `tools/art/pictures.ts`, the two close-ups, and the walk boxes in `content/scenes/` once the scene format holds them.
+
 - **The round platform** round its foot lies almost at sea level; the stairs go down to it from the left of the pier's end. The statue keeps its height.
 - **Close-up 1:** from the low platform, a click on the statue's foot pans the view up along it. It only shows that the statue is a place of interest.
 - **Close-up 2:** the statue's side, one tall picture up to the head, where the player arrives once it is unlocked and can try to climb with all the needed items.

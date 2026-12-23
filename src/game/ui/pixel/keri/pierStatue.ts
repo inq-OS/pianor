@@ -289,30 +289,29 @@ function rope(b: Block): void {
 const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
   // what lies under them all, so that no gap shows the sea
   { at: [[228, 208], [272, 204], [352, 206], [377, 230], [381, 256], [382, 314], [240, 319], [240, 280], [228, 262]], tone: 0.4, run: [0.3, 1] },
-  // the cliff at the pier's end, cut from the same stone
-  { at: [[225, 206], [233, 199], [246, 201], [258, 196], [272, 202], [280, 212], [268, 214], [254, 210], [240, 213], [227, 212]], tone: 0.88, run: [1, 0.1] },
-  { at: [[226, 211], [240, 212], [243, 238], [239, 264], [227, 262], [224, 238]], tone: 0.66, run: [0.08, 1] },
-  { at: [[240, 212], [254, 209], [268, 213], [282, 213], [284, 250], [262, 256], [239, 264], [243, 238]], tone: 0.4, run: [0.1, 1] },
-  { at: [[226, 261], [240, 257], [254, 256], [252, 270], [242, 283], [230, 276]], tone: 0.8, run: [1, 0.5] },
+  // the cliff at the pier's end: its worn top, the broad face that catches the light and spreads out over the deck, and past a slanting ridge its shade
+  { at: [[227, 207], [233, 199], [246, 201], [258, 196], [272, 202], [284, 212], [268, 215], [254, 211], [240, 214], [228, 214]], tone: 0.84, run: [1, 0.1] },
+  { at: [[221, 209], [240, 212], [266, 213], [260, 232], [250, 246], [252, 258], [239, 266], [222, 263], [224, 254], [215, 247], [221, 236], [217, 226], [224, 219]], tone: 0.55, run: [0.08, 1] },
+  { at: [[264, 212], [284, 213], [288, 252], [270, 257], [252, 258], [250, 246], [259, 233]], tone: 0.42, run: [-0.3, 1] },
+  // the block the stairs were cut round: its top, and its front in the shade
+  { at: [[222, 260], [238, 254], [256, 254], [253, 264], [240, 269], [229, 267]], tone: 0.8, run: [1, 0.2] },
+  { at: [[229, 266], [240, 268], [254, 263], [246, 279], [240, 292], [234, 281]], tone: 0.4, run: [0.2, 1] },
   // the boulder's right shoulder, the shade side
   { at: [[338, 232], [352, 204], [366, 214], [377, 230], [381, 256], [366, 250], [352, 242]], tone: 0.5, run: [0.7, 0.8] },
   { at: [[352, 242], [366, 250], [381, 256], [383, 290], [379, 314], [346, 320], [357, 283]], tone: 0.24, run: [0.25, 1] },
   { at: [[330, 226], [344, 207], [354, 202], [367, 214], [354, 226], [338, 240]], tone: 0.82, run: [1, -0.4] },
-  { at: [[260, 214], [281, 212], [290, 238], [286, 256], [262, 254]], tone: 0.6, run: [0.4, 1] },
-  { at: [[284, 252], [292, 238], [308, 252], [322, 262], [311, 276], [298, 272]], tone: 0.68, run: [0.8, 0.6] },
-  { at: [[318, 262], [336, 240], [353, 241], [357, 283], [340, 262]], tone: 0.72, run: [0.5, 0.9] },
-  { at: [[310, 276], [319, 261], [340, 261], [357, 283], [346, 320], [340, 290]], tone: 0.5, run: [0.3, 1] },
-  { at: [[299, 284], [298, 270], [311, 274], [341, 289], [346, 320], [331, 320]], tone: 0.62, run: [0.9, 0.6] },
-  { at: [[282, 299], [300, 282], [332, 320], [280, 320]], tone: 0.36, run: [-0.5, 1] },
-  { at: [[252, 268], [262, 252], [274, 248], [284, 255], [281, 262], [264, 264], [243, 282]], tone: 0.9, run: [1, -0.5] },
-  { at: [[279, 260], [284, 253], [300, 271], [299, 284], [283, 300]], tone: 0.86, run: [0.3, 1] },
-  { at: [[242, 281], [263, 262], [281, 262], [284, 300], [262, 284]], tone: 0.56, run: [0.6, 0.9] },
-  { at: [[243, 280], [263, 284], [283, 299], [281, 320], [238, 320]], tone: 0.34, run: [0.2, 1] },
+  { at: [[262, 236], [290, 238], [300, 256], [262, 256]], tone: 0.56, run: [0.4, 1] },
+  // the front in few big planes: a pale shelf at her feet, a lit face to the left, one that turns away to the right, and the undercut foot
+  { at: [[318, 262], [336, 240], [353, 241], [357, 283], [340, 270]], tone: 0.7, run: [0.5, 0.9] },
+  { at: [[298, 268], [320, 260], [342, 268], [357, 283], [346, 320], [306, 320], [297, 292]], tone: 0.46, run: [0.35, 1] },
+  { at: [[242, 283], [262, 262], [284, 256], [300, 270], [297, 293], [274, 303], [256, 297]], tone: 0.64, run: [0.5, 1] },
+  { at: [[250, 270], [262, 252], [276, 248], [292, 246], [308, 253], [322, 262], [300, 271], [284, 262], [264, 265]], tone: 0.86, run: [1, -0.3] },
+  { at: [[238, 320], [242, 282], [256, 296], [274, 302], [297, 292], [310, 320]], tone: 0.32, run: [0.2, 1] },
 ];
 function boulder(b: Block): void {
   const worn = (x: number, y: number): Point => [x + 0.5 + 3.4 * (noise2(x / 9, y / 9, 81) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 82) - 0.5), y + 0.5 + 3.4 * (noise2(x / 9, y / 9, 83) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 84) - 0.5)];
   const part = ++b.parts;
-  for (let y = 190; y < 322; y++) for (let x = 218; x < 390; x++) {
+  for (let y = 190; y < 322; y++) for (let x = 208; x < 390; x++) {
     // it stands on a round floor: its foot curves up to the sides
     if (y > 321 - 13 * ((x - 300) / 80) ** 2) continue;
     const [px, py] = worn(x, y);
@@ -330,8 +329,8 @@ function boulder(b: Block): void {
     set(b, x, y, part, clamp01(Math.round(t * 9) / 9));
   }
   // long cracks through the slabs, and the mason's short strokes
-  for (const c of [[[268, 270], [272, 282], [266, 296], [271, 318]], [[318, 290], [322, 300], [317, 310]], [[362, 256], [366, 272], [361, 290], [365, 312]], [[248, 216], [251, 230], [247, 244]], [[342, 268], [345, 280], [343, 300]]] as Point[][]) cut(b, c, 0.1, 0.12);
-  for (let k = 0; k < 46; k++) { const x = 252 + 92 * hash2(k, 1, 89), y = 262 + 0.09 * Math.abs(x - 285) + 17 * hash2(k, 2, 89) ** 1.5; cut(b, [[x, y], [x - 1.5, y + 3 + 2 * hash2(k, 3, 89)]], 0.2); }
+  for (const c of [[[299, 271], [296, 282], [299, 293], [308, 306], [307, 319]], [[362, 256], [366, 272], [361, 290], [365, 312]], [[244, 214], [240, 226], [243, 238], [236, 249]], [[342, 268], [345, 280], [343, 300]]] as Point[][]) cut(b, c, 0.1, 0.12);
+  for (let k = 0; k < 11; k++) { const [mx, my, wide] = k < 6 ? [274, 272, 12] : [330, 276, 9], x = mx + wide * 2 * (hash2(k, 1, 89) - 0.5), y = my + 9 * (hash2(k, 2, 89) - 0.5); cut(b, [[x, y], [x - 1 - 2 * hash2(k, 4, 89), y + 3 + 5 * hash2(k, 3, 89)]], 0.3); }
 }
 
 /** She bows a little the way she looks: the higher a row of her head, the further to the right it lies. */
@@ -450,6 +449,16 @@ function carve(): { b: Block; stone: number } {
   return { b, stone };
 }
 
+/** The dark at the cliff's foot where it stands on the deck, open here and there. */
+const footed = (x: number, y: number, t: number): number => (x < 232 && y > 210 && y < 264 && noise2(x / 3, y / 5, 97) > 0.36 ? 0.22 : t);
+/** Weather on the stone: worn pits, lichen in lone specks, and dark weed low down where the sea comes up. */
+function weathered(x: number, y: number, tone: number): number {
+  const face = y > 80 && y < 112 && x > 288 && x < 318, t = noise2(x / 1.7, y / 1.7, 93) > 0.87 && !face ? tone - 0.12 : tone;
+  if (y > 304 && noise2(x / 5, y / 4, 96) > 0.66 + (320 - y) * 0.02) return of(F.bush, 0.14 + 0.3 * t);
+  if (y > 262 && t > 0.4 && noise2(x / 12 + 3, y / 9, 94) > 0.6 && hash2(x, y, 95) > 0.92) return of(F.far, 0.05 + 0.5 * t);
+  return of(F.crag, clamp01(t));
+}
+
 /** Paints her; what lies behind must be there already. */
 export function paintStatue(put: Put): void {
   const { b, stone } = carve();
@@ -457,16 +466,12 @@ export function paintStatue(put: Put): void {
     const i = idx(x, y), own = b.part[i]!;
     if (!own) continue;
     const beside = [x > X0 ? b.part[i - 1]! : 0, b.part[i + 1] ?? 0, b.part[i - W] ?? 0, b.part[i + W] ?? 0], run = b.iron[i] ? F.iron : F.crag;
-    if (beside.includes(0) && y < 318) { put(x, y, b.iron[i] ? R.iron[0]! : R.crag[0]!); continue; }
+    // no line where the pier runs into the rock: there stone goes over into stone
+    if (beside.includes(0) && y < 318 && !(own === stone && x < 274 && y < 264)) { put(x, y, b.iron[i] ? R.iron[0]! : R.crag[0]!); continue; }
     if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 6, y / 6, 98) > 0.45)) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, 0.1)); continue; }
-    let t = b.tone[i]!;
+    const t = b.tone[i]!;
     if (b.iron[i] === 2) { put(x, y, of(F.rust, clamp01(t * 0.9 + 0.12))); continue; }
-    if (!b.iron[i]) {
-      // weather: worn pits, and lichen where the rain sits, more of it the lower and rawer the stone
-      if (noise2(x / 1.7, y / 1.7, 93) > 0.87 && !(y > 80 && y < 112 && x > 288 && x < 318)) t -= 0.12;
-      const wet = y > 262 ? 0.74 : 9;
-      if (t > 0.3 && noise2(x / 12 + 3, y / 9, 94) > wet && noise2(x / 1.8, y / 1.4, 95) > 0.44) { put(x, y, of(F.far, 0.05 + 0.5 * t)); continue; }
-    }
+    if (!b.iron[i]) { put(x, y, weathered(x, y, own === stone && !beside[0] ? footed(x, y, t) : t)); continue; }
     put(x, y, of(run, clamp01(t)));
   }
 }
