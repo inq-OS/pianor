@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "call": "greensleeves",
+  "pace": 0.15,
+  "talk": 0.35,
+  "firm": 0.35,
+  "high": 0.45,
+  "wander": 0.2
+}

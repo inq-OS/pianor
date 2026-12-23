@@ -37,7 +37,7 @@ The maintainer's idea: every character present in a scene adds a voice of their 
 
 - **Shared:** the tune playing gives every voice its chord. The tunes have chords but no beat (the piano's notes fall at random gaps), so voices are free in time and only follow the chord; a tune with a beat would need a tempo in `content/music/tunes.json`.
 - **Turns:** a pure planner beside `planTune` gives each chord to one or two of those present, in turn, with at least one chord in each round left to the piano alone. Two voices never begin together, and more characters means longer waits, never more sound at once.
-- **Figures:** each character has a few short figures as steps from a chord note; long notes are moved onto the chord, so any voice fits any tune. Later their own tunes ([ft_1_70](ft_1_70-character-voices.md)) can give the figures.
+- **Figures:** each character has a few short figures as steps from a chord note; long notes are moved onto the chord, so any voice fits any tune. Figures made from a character's own tunes: [ft_1_82](ft_1_82-characters-hum.md).
 - **Coming and going:** a character's voice enters at the next chord after they arrive and finishes its figure when they leave.
 - **Silence:** the voices follow the music's own rule (AC3): silent at the student's first note, and during a tug, a teaching or a conversation.
 - **Instruments, each a small download fetched when the character is first met:** the border guard a tenor saxophone, the fisherman a harmonica, the oak spirit a folk harp (near a kannel), Kiur an ocarina, the teacher the piano itself. Sources: [tools-tried.md](../knowledge/tools-tried.md).
