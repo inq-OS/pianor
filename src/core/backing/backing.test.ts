@@ -6,7 +6,7 @@ import { chordChoices, chordInKey, degreeIn, inOtherMode, numeralOf, parseNumera
 import { addTurn, barsOf, fillSection, removeTurn, setChord, setTempo, toKey, trackFrom } from './edit';
 import { backingChart } from './feel';
 import { chordSpellings, fittingNotes } from './fittingNotes';
-import { placeAt, roundOf } from './round';
+import { placeAt, roundOf, shownNow } from './round';
 import { BACKING_LIMITS, FEELS, backingTrackSchema, barsText, loadProgressions, parseBars, playedBars, type BackingTrack } from './track';
 
 const progressions = loadProgressions(progressionsJson);
@@ -185,5 +185,26 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
   it('spells a chord in thirds, and a sixth as a sixth', () => {
     expect(chordSpellings(C, chord('i6'))).toEqual([{ step: 'C', alter: 0 }, { step: 'E', alter: -1 }, { step: 'G', alter: 0 }, { step: 'A', alter: 0 }]);
     expect(chordSpellings(C, chord('iiø7')).map((s) => s.step + s.alter)).toEqual(['D0', 'F0', 'A-1', 'C0']);
+  });
+
+  it('ft_1_81.AC5 the bar shown is the one that sounds, though a change waits; only a section just opened stays open before the band is there', () => {
+    const two = fillSection(addTurn(trackFrom(named('three-chords')), null, named('home-and-fifth'))!, 'B', named('round-of-four'));
+    const round = roundOf(two);
+    const at = (bar: number, waits: 'change' | 'jump' | null) => ({ round, ms: (bar + 0.5) * round.barMs, begun: true, waits });
+    const see = (track: BackingTrack, open: number, sounding: Parameters<typeof shownNow>[2]) => {
+      const { bar, chord, lit } = shownNow(track, open, sounding);
+      return [bar.section, bar.bar, numeralOf(chord), lit];
+    };
+    expect(see(two, 0, null)).toEqual(['A', 0, 'I', null]);
+    expect(see(two, 1, { ...at(0, null), begun: false })).toEqual(['B', 0, 'I', null]);
+    expect(see(two, 0, at(5, null))).toEqual(['B', 1, 'V', 0]);
+    // a faster tempo asked for at the end of A: B sounds next and is shown
+    expect(see(setTempo(two, 1), 0, at(5, 'change'))).toEqual(['B', 1, 'V', 0]);
+    // section B pressed while A sounds
+    expect(see(two, 1, at(1, 'jump'))).toEqual(['B', 0, 'I', null]);
+    // a bar with other chords from the next bar on: the bar stays, its old chord still sounds
+    expect(see(fillSection(two, 'A', named('turnaround')), 0, at(1, 'change'))).toEqual(['A', 1, 'IV', null]);
+    // the section that sounds was taken out
+    expect(see(removeTurn(two, 1)!, 0, at(6, 'change'))).toEqual(['A', 0, 'I', null]);
   });
 });

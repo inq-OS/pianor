@@ -4,7 +4,7 @@ import { chordChoices, chordInKey, numeralOf, type DegreeChord } from '../core/b
 import { addTurn, barsOf, beatsOf, fillSection, removeTurn, setChord, setFeel, setTempo, toKey, trackFrom } from '../core/backing/edit';
 import { canSwing } from '../core/backing/feel';
 import { fittingNotes } from '../core/backing/fittingNotes';
-import { placeAt, roundOf, type BackingTune, type Round } from '../core/backing/round';
+import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
 import { SURE_FROM, songBacking, type SongBacking } from '../core/backing/songBacking';
 import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
@@ -422,21 +422,9 @@ export class BackingScene extends PixelScene {
     this.follow(false);
   }
 
-  /**
-   * Shows the bar and the chord that sound now, or, in silence and while the clicks count in, the first of the open section.
-   * While a change waits for its bar line the round before still sounds: the open section stays open, and its bar is lit only
-   * where it is the one that sounds.
-   */
+  /** Shows the bar and the chord that sound now (`shownNow`), or, in silence and while the clicks count in, the first of the open section. */
   private follow(drawn: boolean): void {
-    const played = playedBars(this.track);
-    const where = this.player.where();
-    const place = where?.begun ? placeAt(where.round, where.ms) : null;
-    let now = played[this.firstBarOf(this.turn)]!, chord = 0, sounds = false;
-    if (where && place) {
-      const heard = playedBars(where.round.track)[place.bar]!;
-      const same = where.pending ? played.find((b) => b.turn === this.turn && heard.turn === b.turn && heard.section === b.section && heard.bar === b.bar && heard.chords.length === b.chords.length) : played[place.bar];
-      if (same) [now, chord, sounds] = [same, place.chord, true];
-    }
+    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, this.player.where());
     const turned = now.turn !== this.turn;
     const moved = now.bar !== this.bar;
     this.bar = now.bar;
@@ -445,11 +433,10 @@ export class BackingScene extends PixelScene {
       this.redraw();
       return;
     }
-    const lit = !sounds || turned ? null : `${now.bar}.${chord}`;
-    if (drawn || lit !== this.lit) this.drawNow(lit === null ? null : now, chord);
+    const lit = place === null || turned ? null : `${now.bar}.${place}`;
+    if (drawn || lit !== this.lit) this.drawNow(lit === null ? null : now, place ?? 0);
     this.lit = lit;
-    const shown = now.chords[chord]!.chord;
-    if (this.shownChord === null || numeralOf(shown) !== numeralOf(this.shownChord)) this.showNotes(shown);
+    if (this.shownChord === null || numeralOf(chord) !== numeralOf(this.shownChord)) this.showNotes(chord);
   }
 
   /** Lights the part of the bar whose chord sounds. */

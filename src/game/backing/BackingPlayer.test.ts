@@ -41,7 +41,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     player.start(round(3), 1000, 2);
     run(1800);
     expect(bass.ons.map((n) => n.midi)).toEqual([2, 0]);
-    expect(player.where()).toMatchObject({ ms: 2800, begun: true, pending: false });
+    expect(player.where()).toMatchObject({ ms: 2800, begun: true, waits: null });
   });
 
   it('ft_1_81.AC4 a change is heard from the next bar, on the beat, on the same bar of the form', () => {
@@ -130,10 +130,10 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(1300);
     player.change(second, 3);
     for (let i = 0; i < 13; i++) {
-      expect(player.where()).toMatchObject({ round: first, pending: true, ms: 300 + i * 50 });
+      expect(player.where()).toMatchObject({ round: first, waits: 'jump', ms: 300 + i * 50 });
       run(50);
     }
     run(60);
-    expect(player.where()).toMatchObject({ round: second, pending: false, ms: 3010 });
+    expect(player.where()).toMatchObject({ round: second, waits: null, ms: 3010 });
   });
 });

@@ -1,4 +1,4 @@
-import type { BackingPart, Round } from '../../core/backing/round';
+import type { BackingPart, Round, Sounding } from '../../core/backing/round';
 import type { PianoSound, SongClock } from '../../io/audio';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -31,7 +31,7 @@ export class BackingPlayer {
   /** The round that takes over, and the song time it does. */
   private coming: { round: Round; atMs: number; startAtMs: number; to: number | undefined } | null = null;
   /** The round that still sounds after its last notes were handed over, until its end. */
-  private last: { round: Round; startAtMs: number; untilMs: number } | null = null;
+  private last: { round: Round; startAtMs: number; untilMs: number; jumps: boolean } | null = null;
   /** The song time of the first note's bar. */
   private beginsMs = 0;
 
@@ -76,14 +76,14 @@ export class BackingPlayer {
 
   /**
    * What sounds now: the round, the time into it, whether its first bar has begun, and whether a change still waits for its
-   * bar line; null when nothing plays.
+   * bar line, one that goes on where it is or one that jumps to another bar; null when nothing plays.
    */
-  where(): { round: Round; ms: number; begun: boolean; pending: boolean } | null {
+  where(): Sounding | null {
     if (!this.round) return null;
     const now = this.clock.nowMs();
     const last = this.last && now < this.last.untilMs ? this.last : null;
     const { round, startAtMs } = last ?? { round: this.round, startAtMs: this.startAtMs };
-    return { round, ms: now - startAtMs, begun: now >= this.beginsMs, pending: last !== null || this.coming !== null };
+    return { round, ms: now - startAtMs, begun: now >= this.beginsMs, waits: last?.jumps || this.coming?.to !== undefined ? 'jump' : last || this.coming ? 'change' : null };
   }
 
   private tick(): void {
@@ -97,7 +97,7 @@ export class BackingPlayer {
       if (end > this.sentUntilMs) this.send(this.round!, this.sentUntilMs, end);
       this.sentUntilMs = Math.max(this.sentUntilMs, end);
       if (this.coming && this.sentUntilMs >= this.coming.atMs) {
-        this.last = { round: this.round!, startAtMs: this.startAtMs, untilMs: this.coming.atMs };
+        this.last = { round: this.round!, startAtMs: this.startAtMs, untilMs: this.coming.atMs, jumps: this.coming.to !== undefined };
         this.round = this.coming.round;
         this.startAtMs = this.coming.startAtMs;
         this.coming = null;

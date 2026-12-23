@@ -7,10 +7,10 @@ import { markedVelocity } from '../chart/articulations.ts';
 import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { playbackNotes } from '../chart/playback.ts';
 import { PPQ, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
-import { chordInKey, type BackingKey } from './degree.ts';
+import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
 import type { SongBacking } from './songBacking.ts';
-import { playedBars, type BackingInstrument, type BackingTrack } from './track.ts';
+import { playedBars, type PlayedBar, type BackingInstrument, type BackingTrack } from './track.ts';
 
 const TUNE_TRACK = 'tune';
 export type BackingPart = typeof CHORD_TRACK | typeof BASS_TRACK | typeof TUNE_TRACK;
@@ -84,4 +84,35 @@ export function placeAt(round: Round, ms: number): { bar: number; chord: number 
   let beat = ((into - bar * round.barMs) / round.barMs) * total;
   const chord = chords.findIndex((c) => (beat -= c.beats) < 0);
   return { bar, chord: chord < 0 ? chords.length - 1 : chord };
+}
+
+/** What the player says sounds now: `waits` for a change that comes at the next bar line, `jump` where it goes to another bar. */
+export interface Sounding {
+  readonly round: Round;
+  readonly ms: number;
+  readonly begun: boolean;
+  readonly waits: 'change' | 'jump' | null;
+}
+
+export interface ShownNow {
+  /** The bar of the track to show, the chord whose notes fit now, and the place of the one to light in the bar: none in silence. */
+  readonly bar: PlayedBar;
+  readonly chord: DegreeChord;
+  readonly lit: number | null;
+}
+
+/**
+ * What a screen of `track` with the form's turn `open` open shows while `sounding` is heard: the bar that sounds. A turn just
+ * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's first.
+ */
+export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null): ShownNow {
+  const played = playedBars(track);
+  const first = played.find((b) => b.turn === open)!;
+  const rest: ShownNow = { bar: first, chord: first.chords[0]!.chord, lit: null };
+  if (!sounding?.begun) return rest;
+  const at = placeAt(sounding.round, sounding.ms);
+  const heard = playedBars(sounding.round.track)[at.bar]!;
+  const bar = played.find((b) => b.turn === heard.turn && b.section === heard.section && b.bar === heard.bar);
+  if (!bar || (sounding.waits === 'jump' && bar.turn !== open)) return rest;
+  return { bar, chord: heard.chords[at.chord]!.chord, lit: bar.chords.length === heard.chords.length ? at.chord : null };
 }

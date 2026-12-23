@@ -54,10 +54,10 @@ test.describe('backing tracks (ft_1_81)', () => {
     // a section opened while the band plays stays open until the band is there, and from then on the screen follows it
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
     const turns = await page.evaluate(async () => {
-      const scene = window.__game.scene.getScene('backing') as unknown as Shown & { openTurn(turn: number): void; player: { where(): { pending: boolean } | null } };
+      const scene = window.__game.scene.getScene('backing') as unknown as Shown & { openTurn(turn: number): void; player: { where(): { waits: string | null } | null } };
       scene.openTurn(1);
       const seen: number[] = [];
-      for (let i = 0; i < 200 && (seen.length < 5 || scene.player.where()?.pending); i++) {
+      for (let i = 0; i < 200 && (seen.length < 5 || scene.player.where()?.waits); i++) {
         seen.push(scene.turn);
         await new Promise((done) => setTimeout(done, 40));
       }
