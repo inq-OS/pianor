@@ -169,7 +169,9 @@ interface CharacterDef {
   readonly phrases: Readonly<Partial<Record<1 | 2 | 3, readonly PieceId[]>>>;  // by tug level; ids of phrase pieces (difficulty 1 to 3, d138)
   readonly prizes?: readonly ItemId[];            // the prize ladder: a won tug at level N gives rung N (d132, ft_1_21.AC18)
   readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number }; // d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours
-  readonly scenes: readonly SceneId[];            // where it may be present
+  readonly scenes?: readonly SceneId[];           // the only scenes it may be present in; absent, any (d376)
+  readonly likes?: Likes;                         // the kinds of place that draw it, each with a weight (d376)
+  readonly places?: Readonly<Record<SceneId, PlaceId>>;  // where it stands in a scene; absent, the scene's last place
 }
 ```
 

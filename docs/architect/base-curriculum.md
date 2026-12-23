@@ -39,7 +39,7 @@ AX-0: each year ends in playing and reading more. AX-1: a year's test asks for m
 | Chromatic scale | up and down over several octaves | up and down | ft_1_29 |
 | Repertoire | one or two studies of different technique, at least three pieces of different character a year | at least two studies, two pieces, two ensemble pieces a year | piece book |
 | Analysis | form and harmony of a piece, simply | the same, deeper | ft_1_39 |
-| Playing by ear and making music | a rhythm tapped back, a short tune copied, an ending of one's own; every exam board read gives the ear about a tenth of its marks | the same, longer; a tune in another key | ear trainer (ft_1_10), Mend (ft_1_68), endings (ft_1_75), major and minor (ft_1_76), exchange (ft_1_21), piece maker (ft_1_02); a rhythm tapped back is missing (core_01) |
+| Playing by ear and making music | a rhythm tapped back, a short tune copied, an ending of one's own; every exam board read gives the ear about a tenth of its marks | the same, longer; a tune in another key | ear trainer (ft_1_10), Mend (ft_1_68), endings (ft_1_75), major and minor (ft_1_76), exchange (ft_1_21), piece maker (ft_1_02); a rhythm tapped back comes with the rhythm trainer (ft_1_78) |
 | Hearing and self-assessment | listen to one's own playing, say what to change | the same | results screen, symbols (d312) |
 | Performing | play two pieces for others to end the stage | solo outside the school; ensemble | TODO(R3): a showcase node (ft_1_21 tug) |
 | Chord symbols and accompaniment | | introduced | ft_1_29 |

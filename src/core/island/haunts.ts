@@ -8,11 +8,7 @@ import type { CharacterDef } from '../character/character';
 import type { SceneId } from '../contracts';
 import type { Random } from '../random';
 import type { SceneData, StandingPlace } from '../scene/scene';
-
-/** What a place is, as far as a character cares: by the water, out in nature, among the houses. */
-export const PLACE_KINDS = ['water', 'nature', 'village'] as const;
-export const placeKindSchema = z.enum(PLACE_KINDS);
-export type PlaceKind = z.infer<typeof placeKindSchema>;
+import { placeKindSchema, type PlaceKind } from '../world/placeKind';
 
 /** A scene as a place to be in (`content/world/keri.json`): the part of the island it belongs to (absent, one of its own) and what it is. */
 export interface Haunt { readonly id: SceneId; readonly area?: string | undefined; readonly kinds?: readonly PlaceKind[] | undefined }

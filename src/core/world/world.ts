@@ -5,7 +5,7 @@
  * (docs/testing.md section 4). The JSON import is done by the caller; this module only validates and measures.
  */
 import { z } from 'zod';
-import { placeKindSchema } from '../island/haunts.ts';
+import { placeKindSchema } from './placeKind.ts';
 
 const pointSchema = z.tuple([z.number(), z.number()]);
 const ringSchema = z.array(pointSchema).min(3);
