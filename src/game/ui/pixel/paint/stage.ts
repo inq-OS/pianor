@@ -1,5 +1,5 @@
 /**
- * A stage for a flat outdoor picture whose things stand in metres (the village plaza). It answers one question for each pixel:
+ * A stage for a flat outdoor picture whose things stand in metres (the docks hut). It answers one question for each pixel:
  * which thing is seen there, and where on that thing. It lays no light and no colour: the painter does that by hand, in
  * flat bands and strokes that follow the thing (art-direction rule 12), so a picture made over it is still pixel art and
  * never a lit 3D set.
@@ -13,6 +13,7 @@ export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+export const mix = (a: V3, b: V3, t: number): V3 => add(a, mul(sub(b, a), t));
 
 /** Where the viewer stands and looks. `cx`, `cy` is the picture's point straight ahead; `k` is pixels per metre at one metre. */
 export interface View {
@@ -113,9 +114,38 @@ export class Stage {
       }
     }
   }
+
+  /**
+   * Lays a mass told only by which points are `inside` it (a carved boulder): a walk along each pixel's look finds its
+   * first point, and the normal is the way out of the mass round there, so an edge comes out worn and not knife sharp.
+   */
+  carve(inside: (x: number, y: number, z: number) => boolean, box: { x: number; y: number; w: number; h: number }, near: number, off: number, made: number, part: number, step = 0.04, worn = 0.06): void {
+    const { eye } = this.view;
+    for (let y = Math.max(0, box.y); y < Math.min(this.h, box.y + box.h); y++) for (let x = Math.max(0, box.x); x < Math.min(this.w, box.x + box.w); x++) {
+      const i = y * this.w + x, d = rayOf(this.view, x, y), stop = Math.min(off, this.far[i]!);
+      const hit = (t: number): boolean => inside(eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t);
+      for (let t = near; t < stop; t += step) {
+        if (!hit(t)) continue;
+        let a = t - step, b = t;
+        for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; }
+        const p = add(eye, mul(d, b));
+        let n: V3 = [0, 0, 0];
+        for (const o of ROUND) if (!inside(p[0] + o[0] * worn, p[1] + o[1] * worn, p[2] + o[2] * worn)) n = add(n, o);
+        if (Math.hypot(...n) < 1e-3) n = mul(d, -1);
+        this.set(i, b, made, part, 0, 0, norm(n), p);
+        break;
+      }
+    }
+  }
 }
 
-/** Builds triangles for the shapes a house is made of. Every maker says what the thing is made of and gives it its own part. */
+/** Points spread evenly over a ball, on two shells. */
+const ROUND: readonly V3[] = Array.from({ length: 40 }, (_, i) => {
+  const y = 1 - (2 * (i + 0.5)) / 40, r = Math.sqrt(1 - y * y), a = i * 2.39996, s = i % 2 ? 1 : 0.55;
+  return [r * Math.cos(a) * s, y * s, r * Math.sin(a) * s] as V3;
+});
+
+/** Builds triangles for the shapes a hut is made of. Every maker says what the thing is made of and gives it its own part. */
 export class Build {
   readonly tris: Tri[] = [];
   private parts = 0;
@@ -134,9 +164,11 @@ export class Build {
   /** A round pole along `path`, `r(t)` thick; `u` runs along it in metres, `v` round it. */
   pole(path: readonly V3[], r: (t: number) => number, made: number, part = this.part(), sides = 10, cap = true): number {
     let along = 0;
+    // one way round for the whole pole, or a bent one is twisted thin where its way turns from upright to askew
+    const whole = norm(sub(path[path.length - 1]!, path[0]!)), about: V3 = Math.abs(whole[1]) > 0.75 ? [1, 0, 0] : [0, 1, 0];
     const rings: Corner[][] = path.map((p, i) => {
       const dir = norm(sub(path[Math.min(path.length - 1, i + 1)]!, path[Math.max(0, i - 1)]!));
-      const s = norm(cross(dir, Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), q = cross(dir, s);
+      const s = norm(cross(dir, about)), q = cross(dir, s);
       if (i > 0) along += Math.hypot(...sub(p, path[i - 1]!));
       const rr = r(i / Math.max(1, path.length - 1));
       return Array.from({ length: sides + 1 }, (_, k) => {

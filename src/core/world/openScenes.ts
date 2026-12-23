@@ -8,11 +8,19 @@ export interface ScenePlace {
   id: string;
   /** Closed to every player but a power user, until the maintainer opens it (unfinished, or not open yet). */
   closed?: boolean | undefined;
+  /** The scene this one is a part of: it closes with it, and its characters stand here. */
+  within?: string | undefined;
 }
 
-/** The scenes open to a player, in the world model's order: every one not closed; every scene for a power user (`fullAccess`). */
+/** The scenes open to a player, in the world model's order: every one that is not closed nor part of a closed one; every scene for a power user (`fullAccess`). */
 export function openScenes(scenes: readonly ScenePlace[], fullAccess = false): string[] {
-  return scenes.filter((scene) => fullAccess || scene.closed !== true).map((scene) => scene.id);
+  const shut = new Set(scenes.filter((scene) => scene.closed === true).map((scene) => scene.id));
+  return scenes.filter((scene) => fullAccess || !(shut.has(scene.id) || (scene.within !== undefined && shut.has(scene.within)))).map((scene) => scene.id);
+}
+
+/** The scene whose characters stand in scene `id`: its own, or the place it is a part of (the docks' for their hut). */
+export function castSceneOf(scenes: readonly ScenePlace[], id: string): string {
+  return scenes.find((scene) => scene.id === id)?.within ?? id;
 }
 
 /**
