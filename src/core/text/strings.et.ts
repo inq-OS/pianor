@@ -892,6 +892,7 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.pageNext': 'Järgmine lehekülg',
   'practice.versions': 'Selle loo variandid',
   'practice.versionBars': '{n} {n|takt|takti}',
+  'practice.versionNotes': '{n} {n|noot|nooti}',
   'key.space': 'tühik',
   'practice.hotkey': '{label} [{key}]',
   'practice.wholeShort': 'Kõik',

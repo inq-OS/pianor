@@ -69,7 +69,10 @@ test('ft_1_80.AC1 ft_1_80.AC4 ft_1_80.AC5 three versions are one card, and the b
   expect(choices.map((c) => c.active)).toEqual([true, false, false]);
   expect(choices[2]!.label).toContain('35 bars');
   await shot(page, '3-choice');
-  await press(page, choices[2]!);
+  // a piano key closes the choice, so the staff is never covered while notes are judged
+  await page.evaluate(() => { window.__virtualDevice!.press(60); window.__virtualDevice!.release(60); });
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { menu: unknown }).menu)).toBeNull();
+  await press(page, (await openVersions(page))[2]!);
   await expect.poll(() => playing(page)).toBe(VERSIONS[2]);
   await waitForScene(page, 'practice');
   await shot(page, '4-full-version');
@@ -87,19 +90,28 @@ test('ft_1_80.AC6 a workset and a pin hold the song, whichever version was put i
   await addVersions(page);
   await page.evaluate(async (ids) => {
     const { profiles } = window.__game.registry.get('context') as { profiles: { setInWorkset(n: number, id: string, inside: boolean): Promise<boolean>; setPiecePinned(id: string, on: boolean): Promise<boolean>; chooseVersion(id: string, versions: readonly string[]): Promise<boolean>; setWorksetOpened(n: number): Promise<boolean> } };
-    await profiles.setInWorkset(2, ids[0]!, true);
-    await profiles.setInWorkset(2, ids[1]!, true);
-    await profiles.setPiecePinned(ids[1]!, true);
-    await profiles.chooseVersion(ids[2]!, ids);
+    await profiles.setInWorkset(2, ids[0], true);
+    await profiles.setInWorkset(2, ids[1], true);
+    await profiles.setPiecePinned(ids[0], true);
+    await profiles.setPiecePinned(ids[1], true);
+    await profiles.chooseVersion(ids[2], ids);
     await profiles.setWorksetOpened(2);
   }, VERSIONS);
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
   await openRoomPiano(page);
   expect(await cards(page)).toEqual([VERSIONS[2]]);
+  // the score screen after another version does not offer to put the song in again
+  expect(await page.evaluate((id) => {
+    const results = window.__game.scene.getScene('results') as unknown as { chartId: string; heldAsSong(): boolean };
+    results.chartId = id;
+    return results.heldAsSong();
+  }, VERSIONS[2])).toBe(true);
+  // one press lets go of both pins
+  await press(page, await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinButtons: Map<string, Button> }).pinButtons.get(id)!.screenCenter(), VERSIONS[2]));
+  await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pinnedPieceIds: string[] } }).profiles.pinnedPieceIds.length)).toBe(0);
   // its button takes the song out of the workset whole
   await press(page, await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, Button> }).hideButtons.get(id)!.screenCenter(), VERSIONS[2]));
   await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { worksetIds(n: number): string[] } }).profiles.worksetIds(2).length)).toBe(0);
-  expect(await page.evaluate((id) => (window.__game.scene.getScene('menu') as unknown as { pinnedVersion(id: string): string }).pinnedVersion(id), VERSIONS[2])).toBe(VERSIONS[1]);
   expectNoErrors(errors);
 });

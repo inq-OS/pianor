@@ -1,7 +1,7 @@
 // Covers ft_1_02c.AC3, ft_1_12.AC13, ft_1_80.AC3.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, chosenVersions, withVersionChosen, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
+import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
 
 const hiding = (hidden: string[]): PiecesSettings => ({ hidden });
 const OFFERED = ['a', 'b', 'c'];
@@ -146,5 +146,9 @@ describe('the version a song opens at', () => {
 
   it('ft_1_80.AC3 a save from before versions reads as none chosen', () => {
     expect(chosenVersions(piecesSettingsSchema.parse({ hidden: [], pinned: ['a'] }))).toEqual([]);
+  });
+
+  it('ft_1_80.AC6 one press lets go of every pinned version of a song, and of nothing else', () => {
+    expect(pinnedPieces(withPinsReleased({ hidden: [], pinned: ['a-easy', 'b', 'a-full'] }, ['a-easy', 'a-mid', 'a-full']))).toEqual(['b']);
   });
 });

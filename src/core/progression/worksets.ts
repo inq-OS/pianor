@@ -142,6 +142,26 @@ export function tidyCandidates(from: TidyFrom): TidyCandidate[] {
   return out.sort((a, b) => b.days - a.days).slice(0, TIDY_RULES.rows);
 }
 
+/**
+ * What the tidy card reads when a workset holds songs (ft_1_80 rule 6): one id a song (its first version there), last played when
+ * any version was, put in when the latest was, kept when any version is, mastered only when all are.
+ */
+export function tidySongs(from: TidyFrom, versionsOf: (id: string) => readonly string[]): TidyFrom {
+  const ids = from.ids.filter((id, i) => !from.ids.slice(0, i).some((before) => versionsOf(id).includes(before)));
+  const latest = (times: (string | undefined)[]): string | undefined => times.filter((at) => at !== undefined).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  return {
+    ids,
+    lastPlayed: (id) => latest(versionsOf(id).map(from.lastPlayed)),
+    added: Object.fromEntries(ids.flatMap((id) => {
+      const at = latest(versionsOf(id).map((v) => from.added[v]));
+      return at === undefined ? [] : [[id, at]];
+    })),
+    mastered: new Set(ids.filter((id) => versionsOf(id).every((v) => from.mastered.has(v)))),
+    kept: new Set(ids.filter((id) => versionsOf(id).some((v) => from.kept.has(v)))),
+    now: from.now,
+  };
+}
+
 /** Whether the tidy card may show today (at most once a day, ft_1_65 rule 8): `today` is the player's day. */
 export function tidyDueToday(settings: PiecesSettings, today: string): boolean {
   return settings.tidyShownOn !== today;

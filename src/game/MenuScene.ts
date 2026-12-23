@@ -53,7 +53,7 @@ import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, type Workset } from '../core/progression/worksets';
+import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type Workset } from '../core/progression/worksets';
 import { tidyCardOn } from '../core/learn/progress';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
 import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
@@ -507,14 +507,16 @@ export class MenuScene extends PixelScene {
     const kept = new Set(assigned);
     const mastered = new Set<string>();
     const ids = profiles.worksetIds(n).filter((id) => pieces.find(id) !== undefined);
-    for (const id of ids) {
+    // a workset holds songs: a song rests when none of its versions is in use (ft_1_80 rule 6)
+    this.versions = songVersions(context);
+    for (const id of new Set(ids.flatMap((held) => this.versionsOf(held)))) {
       const piece = pieces.find(id)!;
       if (!learn) continue;
       const progress = profiles.learnProgressOf(id);
       if (progress.step > 0 && !pieceLearned(piece.chart, progress, profiles.learnSettings)) kept.add(id);
       if (pieceClef(piece.chart, progress, profiles.learnSettings, profiles.practiceFor(id)) === 'gold') mastered.add(id);
     }
-    const found = tidyCandidates({ ids, lastPlayed: (id) => profiles.recordFor(id)?.lastPlayedAt, added: profiles.worksetAdded, mastered, kept, now });
+    const found = tidyCandidates(tidySongs({ ids, lastPlayed: (id) => profiles.recordFor(id)?.lastPlayedAt, added: profiles.worksetAdded, mastered, kept, now }, (id) => this.versionsOf(id)));
     if (found.length === 0) return;
     this.tidy = { n, rows: found.map((c) => ({ ...c, title: pieceTitle(pieces.find(c.id)!.chart) })) };
     void profiles.setTidyShown(today);
@@ -535,10 +537,10 @@ export class MenuScene extends PixelScene {
     };
     this.tidyButtons = drawTidyCard({
       scene: this, root: this.root, width: this.px.width, height: this.px.height, n: tidy.n, rows: tidy.rows,
-      count: profiles.worksetIds(tidy.n).filter((id) => contextOf(this).pieces.find(id) !== undefined).length, limit: TIDY_RULES.overPieces,
+      count: new Set(profiles.worksetIds(tidy.n).filter((id) => contextOf(this).pieces.find(id) !== undefined).map((id) => this.versionsOf(id)[0])).size, limit: TIDY_RULES.overPieces,
       measure: (v) => this.textWidth(v),
-      out: (id) => after(profiles.setInWorkset(tidy.n, id, false), tidy.rows.filter((r) => r.id !== id)),
-      all: () => after(profiles.takeOutOfWorkset(tidy.n, tidy.rows.map((r) => r.id)), []),
+      out: (id) => after(profiles.takeOutOfWorkset(tidy.n, this.versionsOf(id)), tidy.rows.filter((r) => r.id !== id)),
+      all: () => after(profiles.takeOutOfWorkset(tidy.n, tidy.rows.flatMap((r) => this.versionsOf(r.id))), []),
       done: () => { this.tidy = null; this.redraw(); },
     }).map((b) => this.own(b));
   }
@@ -1340,12 +1342,12 @@ export class MenuScene extends PixelScene {
     }
     // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
     if (!this.maker && this.forKiur === null) {
-      const pinnedAs = this.pinnedVersion(piece.chart.id);
-      const pinned = pinnedAs !== undefined;
+      const { profiles } = contextOf(this);
+      const pinned = this.pinnedVersion(piece.chart.id) !== undefined;
       const pin = this.own(new PixelButton(this, this.root, {
         ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
         onClick: this.orGoOn(() => {
-          void contextOf(this).profiles.setPiecePinned(pinnedAs ?? piece.chart.id, !pinned).then(() => {
+          void (pinned ? profiles.releasePins(this.versionsOf(piece.chart.id)) : profiles.setPiecePinned(piece.chart.id, true)).then(() => {
             if (this.scene.isActive()) this.redraw();
           });
         }),

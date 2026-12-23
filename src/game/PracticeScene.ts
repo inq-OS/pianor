@@ -94,7 +94,7 @@ import { LAYER_NAME } from './pieceMap/pieceInHand';
 import { arrowShape, chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { VERSION_BUTTON, VERSION_ROW, versionButtonIcon, versionRow } from './ui/sharp/versionShapes';
+import { VERSION_BUTTON, VERSION_ROW_HEIGHT, versionRowWidth, versionButtonIcon, versionRow, versionsLookAlike, type VersionFacts } from './ui/sharp/versionShapes';
 import { songVersions } from './songVersions';
 import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
@@ -1175,7 +1175,7 @@ export class PracticeScene extends PixelScene {
       }
       if (this.learnedGoOn) this.learnedGoOn();
       else if (this.grindWaits) this.startGrindLap();
-      else if (this.bubbleIsOpen || this.settingIsOpen !== null) this.closeMenu();
+      else if (this.bubbleIsOpen || this.settingIsOpen !== null || this.versionsOpen) this.closeMenu();
     });
     // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
     this.input.keyboard?.on('keydown-ESC', () => (this.staffFocus ? this.setFocus(false) : this.rampOpen && this.rampShown ? this.toggleRamp() : this.picking ? this.cancelPicking() : this.leave()));
@@ -2641,7 +2641,7 @@ export class PracticeScene extends PixelScene {
     const label = t('practice.versions');
     const button: PixelButton = this.buttonOn(layer, {
       x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: label, iconOnly: true, icon: createBitmap(1, 1),
-      onClick: () => this.openMenu(button, versions.map((p) => this.versionChoice(p)), { cell: { w: VERSION_ROW.w + 8, h: VERSION_ROW.h + 6 }, columns: 1, open: 'below' }),
+      onClick: () => this.openVersions(button, versions),
     });
     const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null), new Map(), this.px.scale);
     layer.add(icon);
@@ -2650,11 +2650,26 @@ export class PracticeScene extends PixelScene {
     return button;
   }
 
-  private versionChoice({ chart, difficulty }: Piece): MenuItem {
-    const facts = { points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length };
+  /** Whether the choice of versions is open: a piano key closes it, as it closes the bubble. */
+  private versionsOpen = false;
+
+  protected override closeMenu(): void {
+    this.versionsOpen = false;
+    super.closeMenu();
+  }
+
+  private openVersions(button: PixelButton, versions: readonly Piece[]): void {
+    const facts = versions.map(({ chart, difficulty }): VersionFacts => ({ points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length }));
+    // two that would look the same are told apart by how many notes they have
+    const counted = versionsLookAlike(facts) ? facts.map((f, i) => ({ ...f, notes: versions[i]!.chart.notes.length })) : facts;
+    this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below' });
+    this.versionsOpen = true;
+  }
+
+  private versionChoice({ chart }: Piece, facts: VersionFacts): MenuItem {
     const active = chart.id === this.fullChart.id;
     const bars = t('practice.versionBars', { n: facts.bars });
-    const label = facts.points === null ? bars : `${t(`grade.${complexityOf(facts.points).grade}`)}, ${bars}`;
+    const label = [...(facts.points === null ? [] : [t(`grade.${complexityOf(facts.points).grade}`)]), bars, ...(facts.notes === undefined ? [] : [t('practice.versionNotes', { n: facts.notes })])].join(', ');
     return { label, tooltip: label, drawing: versionRow(facts, active), active, onPick: () => this.switchVersion(chart.id) };
   }
 

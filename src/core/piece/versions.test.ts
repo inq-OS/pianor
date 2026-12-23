@@ -39,6 +39,8 @@ describe('versions of a song', () => {
     expect(versionToOpen(ids, use())).toBe('easy');
     expect(versionToOpen(ids, use({ lastPlayed }))).toBe('mid');
     expect(versionToOpen(ids, use({ lastPlayed, chosen: ['other', 'full'] }))).toBe('full');
+    // one kept from before its version was turned off and on again gives way to the later one
+    expect(versionToOpen(ids, use({ chosen: ['easy', 'full'] }))).toBe('full');
     expect(versionToOpen(ids, use({ lastPlayed, chosen: ['full'], assigned: (id) => id === 'easy' }))).toBe('easy');
   });
 

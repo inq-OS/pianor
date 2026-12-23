@@ -101,6 +101,11 @@ export function withPiecePinned(settings: PiecesSettings, pieceId: string, pinne
   return next.length === 0 ? others : { ...others, pinned: next };
 }
 
+/** The settings with every piece of `ids` let go of at once: a song whose versions were pinned one by one (ft_1_80 rule 6). */
+export function withPinsReleased(settings: PiecesSettings, ids: readonly string[]): PiecesSettings {
+  return ids.reduce((s, id) => withPiecePinned(s, id, false), settings);
+}
+
 /** `items` with the ones whose id is in `pinned` first, in the order of `pinned`; the rest keep their order. Ids not in `items` are ignored. */
 export function pinnedFirst<T>(items: readonly T[], idOf: (item: T) => string, pinned: readonly string[]): T[] {
   const rank = (item: T): number => {

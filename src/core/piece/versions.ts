@@ -54,7 +54,7 @@ export function versionGroups(pieces: readonly VersionPiece[]): Map<string, read
 
 /** What decides which version a song opens at. */
 export interface VersionUse {
-  /** The version the player switched to last, of each song (`PiecesSettings.versions`). */
+  /** The versions the player switched to, the latest at the end (`PiecesSettings.versions`): the latest that is offered counts. */
   chosen: readonly string[];
   /** Whether the teacher gave the player this version and it is not finished. */
   assigned: (id: string) => boolean;
@@ -69,7 +69,7 @@ export interface VersionUse {
 export function versionToOpen(ids: readonly string[], use: VersionUse): string {
   const assigned = ids.filter(use.assigned);
   const from = assigned.length > 0 ? assigned : ids;
-  const chosen = from.find((id) => use.chosen.includes(id));
+  const chosen = [...use.chosen].reverse().find((id) => from.includes(id));
   if (chosen !== undefined) return chosen;
   const played = from.flatMap((id) => {
     const at = use.lastPlayed(id);
