@@ -1502,6 +1502,7 @@ export const strings = {
   'info.styles': 'Style: {styles}',
   'style.folk': 'Folk song',
   'style.classical': 'Classical',
+  'style.jazz': 'Jazz',
   'style.exercise': 'Exercise',
   'style.original': 'Pianor tune',
   'tag.c-position': 'C position',

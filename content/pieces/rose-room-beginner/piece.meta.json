@@ -1,0 +1,59 @@
+{
+  "id": "rose-room-beginner",
+  "title": "Rose Room",
+  "composer": "Art Hickman",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "standard",
+    "arrangement",
+    "beginner"
+  ],
+  "source": "Art Hickman (1886-1930), words by Harry Williams (1879-1922) not used; published 1917, checked against a later printing of the 1917 edition (Miller Music), public domain. The tune simplified onto the beats; the left hand is ours. Moved from A flat to F.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
