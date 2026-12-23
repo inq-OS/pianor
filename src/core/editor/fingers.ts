@@ -3,12 +3,14 @@
  * each hand's part (`bestFingering`), fitted around the fingers the author wrote, which are kept. The fingers AUTO wrote are
  * marked (`fingerAuto`) and fitted again each time, so an author's change is never overwritten; with a scope only AUTO's own
  * fingers of one hand's bar are fitted again, around everything else. Where the level teaches a hand position (`fingerings`
- * in content/curriculum/levels.json) its fingers are preferred. A note of a chord of more than five keys, or of a chord
+ * in content/curriculum/levels.json) its fingers are preferred, or the part's own five keys when it lies in another place. A note of a chord of more than five keys, or of a chord
  * whose written fingers clash, is left and counted. Pure.
  */
+import { diatonicIndex } from '../chart';
 import type { Finger } from '../fingering/costs';
+import { placedPreferences, type PlacedNote } from '../fingering/place';
 import { bestFingering } from '../fingering/search';
-import { handSlices, type HandNote } from '../fingering/slices';
+import { handSlices } from '../fingering/slices';
 import { LENGTH_TICKS, soundingMidi, tickOf, type EditorHand, type EditorNote, type EditorPiece } from './model';
 
 /** The part of a level this needs: the fingers of each hand's position, by note name (`C4`) for naturals. */
@@ -45,11 +47,12 @@ export function autoFingers(piece: EditorPiece, level: FingerTable, scope?: Fing
     const indices = notes.map((n, i) => (n.hand === hand ? i : -1)).filter((i) => i >= 0);
     if (indices.length === 0) continue;
     const table = level.fingerings[hand];
-    const handNotes: HandNote[] = indices.map((i) => {
+    const handNotes: PlacedNote[] = indices.map((i) => {
       const n = notes[i]!;
       const start = tickOf(piece, n.bar, n.start);
       return {
         midi: soundingMidi(n),
+        whiteKey: diatonicIndex(n),
         start,
         end: start + LENGTH_TICKS[n.length],
         finger: free(n) ? undefined : asFinger(n.finger),
@@ -57,7 +60,8 @@ export function autoFingers(piece: EditorPiece, level: FingerTable, scope?: Fing
         preferred: n.alter === 0 ? asFinger(table?.[`${n.step}${n.octave}`]) : undefined,
       };
     });
-    const { slices, places } = handSlices(handNotes);
+    const preferred = placedPreferences(hand, handNotes);
+    const { slices, places } = handSlices(handNotes.map((n, i) => ({ ...n, preferred: preferred[i] })));
     const best = bestFingering(hand, slices);
     indices.forEach((i, k) => {
       const n = notes[i]!;

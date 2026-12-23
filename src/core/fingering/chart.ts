@@ -2,8 +2,10 @@
  * Fingering on a compiled chart (ft_1_30): each play track with a hand is searched on its own, so the linter can compare a
  * written finger with the best one and the difficulty estimator can read the hand's cost per note. Pure.
  */
-import { noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
+import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../chart/index.ts';
 import type { Finger, FingerHand } from './costs.ts';
+import { PPQ } from '../chart/time.ts';
+import { fingerAt, placedPreferences, type PlacedNote } from './place.ts';
 import { bestFingering, type FingerSlice } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
@@ -17,18 +19,57 @@ export interface ChartHand {
 
 const asFinger = (n: number | undefined): Finger | undefined => (n !== undefined && n >= 1 && n <= 5 ? (n as Finger) : undefined);
 
-/** Every play track with a hand, as slices; the level's hand position (if given) is the preferred finger. */
-export function chartHands(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): ChartHand[] {
+/** After a note this long the hand has time to be lifted and set down in a new place (a half note). AX-3 provisional. */
+const LONG_NOTE = 2 * PPQ;
+
+/**
+ * Marks where the hand is set down anew: a written finger on a key not tied, at a phrase's first note or after a long note.
+ * Such a hop is a teacher's choice (Twinkle's 4 on G, then 4 on F), not a fault.
+ */
+function markSetDowns(chart: Chart, notes: PlacedNote[]): PlacedNote[] {
+  const starts = chart.phrases.map((p) => chart.bars[p.startBar]!.startTick);
+  const onsets = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
+  const opens = new Set(starts.map((tick) => onsets.find((o) => o >= tick)));
+  return notes.map((n) => {
+    const before = onsets[onsets.indexOf(n.start) - 1];
+    const time = before === undefined || opens.has(n.start) || n.start - before >= LONG_NOTE;
+    const held = notes.some((p) => p.tieNext === true && p.end === n.start);
+    return { ...n, setDown: n.finger !== undefined && time && !held };
+  });
+}
+
+/**
+ * How a student reads written numbers: from the last one, one finger to a white key. The finger so read is preferred over
+ * the level's position on every note without a number, so a piece with few numbers is fingered as its author meant.
+ */
+function readPreferences(hand: FingerHand, notes: readonly PlacedNote[], preferred: readonly (Finger | undefined)[]): (Finger | undefined)[] {
+  const read = [...preferred];
+  let thumb: number | null = null;
+  const order = notes.map((_, i) => i).sort((a, b) => notes[a]!.start - notes[b]!.start || notes[a]!.midi - notes[b]!.midi);
+  for (const i of order) {
+    const { finger, whiteKey } = notes[i]!;
+    if (finger !== undefined) thumb = whiteKey - (hand === 'RH' ? 1 : -1) * (finger - 1);
+    else if (thumb !== null) read[i] = fingerAt(hand, thumb, whiteKey) ?? preferred[i];
+  }
+  return read;
+}
+
+/** Every play track with a hand, as slices; the level's hand position (if given), or the part's own five keys, is the preferred finger, or with
+ * `read` the one a student reads from the last written number. */
+export function chartHands(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>, read = false): ChartHand[] {
   const out: ChartHand[] = [];
   for (const track of chart.tracks) {
     if (track.role !== 'play' || track.hand === null) continue;
     const hand = track.hand;
     const notes = chart.notes.map((n, i) => (n.track === track.id ? i : -1)).filter((i) => i >= 0);
     const table = level?.fingerings[hand];
-    const sliced = handSlices(notes.map((i) => {
+    const placed = markSetDowns(chart, notes.map((i) => {
       const n = chart.notes[i]!;
-      return { midi: n.midi, start: n.tick, end: n.tick + n.dur, finger: asFinger(n.finger), tieNext: n.tieNext, preferred: asFinger(table?.[noteName(n.spelling)]) };
+      return { midi: n.midi, whiteKey: diatonicIndex(n.spelling), start: n.tick, end: n.tick + n.dur, finger: asFinger(n.finger), tieNext: n.tieNext, preferred: asFinger(table?.[noteName(n.spelling)]) };
     }));
+    const own = placedPreferences(hand, placed);
+    const preferred = read ? readPreferences(hand, placed, own) : own;
+    const sliced = handSlices(placed.map((n, i) => ({ ...n, preferred: preferred[i] })));
     out.push({ track: track.id, hand, notes, sliced });
   }
   return out;
