@@ -82,6 +82,11 @@ export class PracticeController {
     return this.mode.getState();
   }
 
+  /** The student is back at the keys after a pause that is not theirs (`PlayMode.resumed`). */
+  resumed(): void {
+    this.mode.resumed?.();
+  }
+
   setHints(hints: Hints): void {
     this.mode.setHints?.(hints);
   }
