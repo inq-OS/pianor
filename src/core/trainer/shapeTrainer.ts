@@ -178,6 +178,6 @@ export class ShapeRound {
   }
 
   state(): ShapeRoundState {
-    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome, even: steadyPercent(steadinessOf(beatTimes(this.onsets))) };
+    return { lives: this.lives, xp: this.xp, right: this.right, outcome: this.outcome, even: steadyPercent(beatTimes(this.onsets)) };
   }
 }

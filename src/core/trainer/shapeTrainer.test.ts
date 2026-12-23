@@ -139,6 +139,9 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
       return round.state().even!;
     };
     expect([1500, 3000, 20_000].map((stop) => shown((i) => (i === 6 ? stop : 600)))).toEqual([90, 90, 90]);
+    // a longer hesitation never shows more
+    const hesitations = [600, 700, 800, 900, 950, 1000, 1200].map((ms) => shown((i) => (i === 6 ? ms : 600)));
+    expect(hesitations).toEqual([...hesitations].sort((a, b) => b - a));
     // uneven all through is less even than one stop
     expect(shown((i) => (i % 2 === 0 ? 300 : 900))).toBeLessThan(75);
   });

@@ -102,12 +102,17 @@ export function steadinessOf(times: readonly number[]): Steadiness {
 }
 
 /**
- * A steadiness as the whole percent the student sees: the spread's (`evenPercent`), less `stopShare` for each stop, so the
- * number ranks two plays as their pay does; null when too little was played to tell.
+ * How even some beat times are as the whole percent the student sees: the spread's (`evenPercent`), a stop left out for
+ * `stopShare` of it where that shows more, as the pay leaves it out (`steadinessOf`), so a longer stop never shows less. Null
+ * with too few times to tell; a triad's three are too few to tell a stop from an uneven beat.
  */
-export function steadyPercent({ spread, stops }: Steadiness): number | null {
-  const even = evenPercent(spread);
-  return even === null ? null : Math.round(even * SHAPE_REWARD.stopShare ** stops);
+export function steadyPercent(times: readonly number[]): number | null {
+  const sorted = [...times].sort((a, b) => a - b);
+  let best = evenPercent(spreadOf(sorted));
+  for (let stops = 1; best !== null && sorted.length - stops >= MIN_BEAT_TIMES; stops++) {
+    best = Math.max(best, Math.round(evenPercent(spreadOf(sorted.slice(0, -stops)))! * SHAPE_REWARD.stopShare ** stops));
+  }
+  return best;
 }
 
 /** The XP of a shape round before its item's familiarity: the chart's `score`, the share of its notes played right, how steady it was. */
