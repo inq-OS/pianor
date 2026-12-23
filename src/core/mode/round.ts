@@ -96,7 +96,8 @@ function askedOf(turned: Chart, changed: readonly number[], step: ModeStep, seed
   const { continuations } = tieLinks(turned, new Set(turned.tracks.map((t) => t.id)));
   const struck = (i: number) => !continuations.has(i);
   if (step.missing === 'the-changed') return changed.filter(struck);
-  if (step.missing === 'a-changed-note') return [new Random(`mode-gap#${seed}`).pick(changed.filter(struck))];
+  // the first of its bar: a sign holds to the bar line, so a later one would stand without it
+  if (step.missing === 'a-changed-note') return [new Random(`mode-gap#${seed}`).pick(changed.filter((i, k) => struck(i) && !changed.slice(0, k).some((j) => turned.notes[j]!.bar === turned.notes[i]!.bar && struck(j))))];
   const first = Math.min(...turned.notes.map((n) => n.tick));
   return turned.notes.flatMap((n, i) => (n.tick > first && struck(i) ? [i] : []));
 }

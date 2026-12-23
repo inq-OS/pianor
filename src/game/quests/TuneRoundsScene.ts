@@ -126,6 +126,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
   /** Which of those a wrong key was meant for; the first where not told. */
   protected meantFor?(event: WrongNoteJudged): number;
+  /** What the round tells of a missing note, over its empty place. */
+  protected told?(note: number): SharpIcon | null;
   /** What the staff leaves out: the missing notes, and what would tell them. */
   protected get unseen(): number[] {
     return this.missing;
@@ -342,7 +344,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = contextOf(this).profiles;
     // four bars to a line, so lines stand one over the other, bar under bar
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
-      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels,
+      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
       durationHelp: missing.length > 0 ? DEFAULT_DURATION_HELP : durationHelp,
     });
@@ -378,7 +380,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const next = now.includes(slot.note) && !listening;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
       image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
-      if (slot.note === marked && (next || this.miss)) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss.mark, MARK) : slipMark('ask', MARK), `roundMark:${this.miss?.mark.miss ?? 'ask'}`);
+      const told = this.told?.(slot.note), over = (icon: SharpIcon, name: string) => { image(x + (w - MARK) / 2, y - MARK - 1, icon, name); };
+      if (slot.note === marked && this.miss) over(missMark(this.miss.mark, MARK), `roundMark:${this.miss.mark.miss}`);
+      else if (told) over(told, 'sign');
+      else if (slot.note === marked && next) over(slipMark('ask', MARK), 'roundMark:ask');
     });
   }
 

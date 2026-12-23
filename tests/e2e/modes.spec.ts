@@ -54,7 +54,7 @@ test.describe('Major and minor (ft_1_76)', () => {
     const errors = await openModes(page);
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('asked');
     const round = await snap(page);
-    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['key:written', 'key:turned', 'sign', 'gap:0'] });
+    expect(round).toMatchObject({ step: 'note', phase: 'play', put: 0, marks: ['key:written', 'key:turned', 'gap:0', 'sign'] });
     expect(round.asked).toHaveLength(1);
     await shot(page, '1-start');
     const { midi, other } = round.asked[0]!;
@@ -63,7 +63,7 @@ test.describe('Major and minor (ft_1_76)', () => {
     await expect.poll(() => snap(page).then((s) => [s.missed.length, s.playing])).toEqual([0, null]);
     await playWithVirtualPiano(page, [other]);
     await expect.poll(() => snap(page).then((s) => [s.missed.length, s.put])).toEqual([1, 0]);
-    expect((await snap(page)).marks).toEqual(['key:written', 'key:turned', 'sign', 'gap:0:next', 'roundMark:sign']);
+    expect((await snap(page)).marks).toEqual(['key:written', 'key:turned', 'gap:0:next', 'roundMark:sign']);
     await shot(page, '2-sign');
     await playWithVirtualPiano(page, [midi]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('over');

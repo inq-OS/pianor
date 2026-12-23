@@ -1,12 +1,11 @@
 import type { Chart } from '../core/chart';
-import { gapSlots } from '../core/layout/gapSlots';
 import type { StepRow } from '../core/learn/rowQuest';
 import { colourName, MODE_OPEN, MODE_RULES, modeCounts, modeMiss, modePage, nextModeRound, type ChosenMode, type ModeStep, type ModeStepId } from '../core/mode';
 import { Random } from '../core/random';
 import type { RoundFor, TransposeTune } from '../core/transpose';
 import { MODE_ARGS } from '../core/variation';
 import { contextOf } from './context';
-import { STAFF_TOP } from './quests/FourBarsScene';
+import { MARK, STAFF_TOP } from './quests/FourBarsScene';
 import type { TrainerKind } from './quests/TuneRoundsScene';
 import { TwoLineRoundsScene, type LinesPage } from './quests/TwoLineRoundsScene';
 import type { SharpIcon } from './ui/sharp/shapes';
@@ -16,9 +15,8 @@ import { keyMark, signMark, type MissMark } from './ui/sharp/transposeShapes';
 const NAME = 11;
 const NAME_GAP = 2;
 const CLEF_TOP = 1.7;
-/** A changed note's sign in its empty place, in art pixels, and the share of the place it takes at most. */
-const SIGN = 14;
-const SIGN_SHARE = 0.9;
+/** The torn edge of the paper, which no name covers, in art pixels. */
+const PAPER_EDGE = 3;
 
 /**
  * Major and minor (ft_1_76): four bars of a tune the student knows in the one, over the same bars on the same home note in the
@@ -86,24 +84,24 @@ export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMo
     return { miss: 'direction', up: missed.up, far: missed.letters > 1 };
   }
 
-  /** Each line's key over its clef, and in the empty places of the changed notes their signs, where the step tells them. */
+  /** A changed note's sign, where the step tells it. */
+  protected override told(note: number): SharpIcon | null {
+    const { round, step } = this, index = round.asked[note]!;
+    return step.told === 'sign' && round.changed.includes(index) ? signMark(round.turned.notes[index]!.spelling.alter, MARK) : null;
+  }
+
+  /** Each line's key over its clef. */
   protected override drawUnder(_layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
-    const { layout } = this.session!, { scale } = this.px, { round, step, missing } = this;
+    const { layout } = this.session!, { scale } = this.px, { round, step } = this;
     if (!layout) return;
     const { noteNaming } = contextOf(this).profiles, left = Math.min(...layout.staffLines.map((l) => l.x1)) / scale;
     const name = (line: number, which: 'written' | 'turned') => {
       const system = layout.systems[line];
-      if (system) image(left, STAFF_TOP + (system.topLineY - CLEF_TOP * layout.staffSpace) / scale - NAME - NAME_GAP, keyMark(colourName(round, which, noteNaming), NAME), `key:${which}`);
+      if (system) image(left, Math.max(STAFF_TOP + PAPER_EDGE, STAFF_TOP + (system.topLineY - CLEF_TOP * layout.staffSpace) / scale - NAME - NAME_GAP), keyMark(colourName(round, which, noteNaming), NAME), `key:${which}`);
     };
     if (step.answer === 'turned') {
       name(0, 'written');
       name(1, 'turned');
     } else if (this.phase === 'over') name(0, 'turned');
-    if (step.told !== 'sign') return;
-    const changed = new Set(round.changed);
-    for (const slot of gapSlots(layout, missing.filter((i) => changed.has(round.asked[i]!)))) {
-      const size = Math.min(SIGN, (slot.w / scale) * SIGN_SHARE);
-      image((slot.x + slot.w / 2) / scale - size / 2, STAFF_TOP + (slot.y + slot.h / 2) / scale - size / 2, signMark(round.turned.notes[round.asked[slot.note]!]!.spelling.alter, size), 'sign');
-    }
   }
 }
