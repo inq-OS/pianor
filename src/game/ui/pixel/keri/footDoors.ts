@@ -98,14 +98,13 @@ export function doorTone(across: number, y: number): number {
   return iron(shade * (0.25 + own + (dent > 0.72 ? 0.12 : dent < 0.24 ? -0.09 : 0) + (sheen > 0.68 ? 0.1 : 0)) + 0.16 * stroke * shade, u, y);
 }
 
-/** A dressed stone of the surround: pale, its edges knocked off, its face hewn in planes. `side` tells a face the sun does not reach. */
+/** A dressed stone of the surround: pale, its face hewn in planes. `side` tells a face the sun does not reach. */
 export function dressedTone(part: number, u: number, v: number, edge: number, sun: number, side: boolean): number {
   const h = (k: number): number => hash2(part, k, 661), rag = 0.07 * (noise2(u * 14 + part, v * 9, 662) - 0.5);
   if (side) return of(F.dusky, brushed(0.22 + 0.12 * h(1), u * 9, v * 12, 663));
   const way = h(4) * Math.PI * 2, plane = (u - Math.sign(u) * 1.2) * 1.64 * Math.cos(way) + (v % 0.86 - 0.43) * Math.sin(way) + 3 * rag;
-  const crack = h(5) > 0.55 && Math.abs(u * 0.9 + 0.35 * v + 0.25 * noise2(v * 4, part, 664) - Math.round(u * 0.9 + 0.35 * v)) < 0.022;
-  if (crack || edge + rag < 0.008) return of(F.crag, 0.04);
-  let t = (sun > 0.5 ? 0.86 : 0.78) + 0.16 * (h(2) - 0.5) + (plane > 0.12 ? 0.1 : plane < -0.14 ? -0.2 : 0);
+  if (edge + rag < 0.008) return of(F.crag, 0.2);
+  let t = (sun > 0.5 ? 0.86 : 0.78) + 0.16 * (h(2) - 0.5) + (plane > 0.12 ? 0.07 : plane < -0.14 ? -0.1 : 0);
   if (edge + rag < 0.055) t += noise2(u * 5, v * 5, 665) > 0.45 ? 0.16 : -0.26;
   return of(noise2(u * 5 + part, v * 9, 666) > 0.8 ? F.slate : F.crag, brushed(t, u * 9, v * 12, 667));
 }

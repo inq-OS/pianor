@@ -12,21 +12,21 @@ import { rimTone, underTone, wallTone } from './footWall.ts';
 
 /**
  * At the lighthouse's iron doors (`docs/keri.md`, section 5): the student stands at the tower's foot, where its wall covers
- * the screen from side to side, and looks up it. One picture three screens tall; the game shows the lowest screen first.
+ * the screen from side to side, and looks up it. One picture more than three and a half screens tall; the game shows the lowest screen first.
  */
 
 export const footPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 export const footRuns = (): typeof F => F;
 
 /** The row at the viewer's eye height, where the sea would lie if the wall did not hide it. */
-export const FOOT_HORIZON = 877;
+export const FOOT_HORIZON = 1057;
 
 /** The clouds behind the tower, each its own (art-direction rule 13), their heads to the left: the wind's way. */
 const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
-  { at: [22, 74], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 32, turns: 1.4 } } },
-  { at: [452, 146], spec: { length: 120, girth: 26, belly: 0.7, neck: 0.8, taper: 1.5, bend: 6, wave: 1.2, phase: 0.9, rise: 8, head: { size: 19, turns: 1.3 } } },
-  { at: [404, 44], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
-  { at: [-30, 330], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
+  { at: [2, 140], spec: { length: 170, girth: 40, belly: 0.72, neck: 0.8, taper: 1.4, bend: 9, wave: 1.1, phase: 0.2, rise: 14, head: { size: 32, turns: 1.4 } } },
+  { at: [470, 216], spec: { length: 120, girth: 26, belly: 0.7, neck: 0.8, taper: 1.5, bend: 6, wave: 1.2, phase: 0.9, rise: 8, head: { size: 19, turns: 1.3 } } },
+  { at: [440, 78], spec: { length: 150, girth: 9, belly: 0.6, neck: 0.5, taper: 1.2, bend: 4, wave: 1, phase: 0.4 } },
+  { at: [-30, 500], spec: { length: 120, girth: 10, belly: 0.55, neck: 0.5, taper: 1.2, bend: 3, wave: 1, phase: 1.1 } },
 ];
 const cloudsOf = (): { x: number; y: number; bitmap: Bitmap }[] => CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
 
@@ -81,15 +81,15 @@ function castGround(p: V3): boolean {
 
 /** The gradient of the sky as one looks up into it: deep overhead, pale low down. */
 function sky(out: Uint8Array): void {
-  for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) out[y * FOOT_W + x] = of(F.sky, clamp01(0.04 + 0.78 * (y / 640) ** 1.15 + 0.03 * (noise2(x / 120, y / 7, 691) - 0.5)));
+  for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) out[y * FOOT_W + x] = of(F.sky, clamp01(0.04 + 0.78 * (y / 760) ** 1.15 + 0.03 * (noise2(x / 120, y / 7, 691) - 0.5)));
 }
 
 /** The tone of what the stage holds at a pixel. */
-function toneAt(stage: Stage, i: number, x: number, y: number): number {
+function toneAt(stage: Stage, i: number, x: number): number {
   const made = stage.made[i]!, part = stage.part[i]!, u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], sun = dot(n, SUN);
   const step = (j: number, k: number): number => (stage.made[j] === made ? Math.abs(stage.uv[j * 2 + k]! - stage.uv[i * 2 + k]!) : 0);
   switch (made) {
-    case MADE.wall: return wallTone({ turn: u, y: v, wide: Math.min(0.2, step(x > 320 ? i - 1 : i + 1, 0) * 8.2), tall: Math.min(0.2, step(i - FOOT_W, 1)), cast: castOn(u, v), x, row: y });
+    case MADE.wall: return wallTone({ turn: u, y: v, wide: Math.min(0.2, step(x > 320 ? i - 1 : i + 1, 0) * 8.2), tall: Math.min(0.2, step(i - FOOT_W, 1)), cast: castOn(u, v) });
     case MADE.under: return underTone(u, v);
     case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
@@ -157,9 +157,7 @@ function outline(stage: Stage, out: Uint8Array): void {
   }
 }
 
-/** Where the moss sits: turn, height, size. */
-const MOSS = [[1.46, 1.75, 1.3], [1.6, 0.52, 1.5], [1.38, 2.6, 1], [2.36, 1.02, 1.5], [2.52, 2.1, 1.1], [2.62, 0.5, 1.4], [2.44, 3.3, 0.8], [1.52, 3.7, 0.9], [1.42, 5.1, 0.8], [2.7, 4.6, 0.7], [1.75, 6.1, 0.5]] as const;
-/** Grass at the wall's foot and out of its joints: blades that lean together, rooted in a dark line. */
+/** Grass at the wall's foot: blades that lean together, rooted in a dark line. The wall itself is clean. */
 function tufts(out: Uint8Array, view: View): void {
   const put = (x: number, y: number, c: number): void => { if (x >= 0 && y >= 0 && x < FOOT_W && y < FOOT_H) out[y * FOOT_W + x] = c; };
   const blade = (x: number, y: number, tall: number, lean: number, tone: number, run: readonly number[]): void => {
@@ -171,24 +169,6 @@ function tufts(out: Uint8Array, view: View): void {
     const r = reach(0) + 0.04 + 0.28 * hash2(k, 3, 701) ** 2, [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)]);
     const shade = castOn(turn, 0.1) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1;
     blade(x, y + 1, (4 + 17 * hash2(k, 4, 701) ** 2) * (0.5 + thick), 7 * (hash2(k, 5, 701) - 0.62), shade ? 0.12 : 0.08 + 0.36 * hash2(k, 6, 701), shade ? F.bush : F.grass);
-  }
-  // moss swells out of the deepest cracks in a few uneven cushions, light on top and near black below
-  for (const [turn, y, size] of MOSS) {
-    const [x, row] = seen(view, [reach(y) * Math.cos(turn), y, reach(y) * Math.sin(turn)]), dark = castOn(turn, y) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.05;
-    for (let k = 0; k < 5 + 3 * size; k++) {
-      const h = (n: number): number => hash2(k, Math.floor(turn * 997) + n, 704), cx = x + (h(1) - 0.5) * 21 * size, r = (1.8 + 3.8 * h(2) * (1 - Math.abs(h(1) - 0.5) * 1.6)) * size ** 0.6, cy = row + 1.5 * (h(3) - 0.5);
-      for (let dy = Math.floor(-r); dy <= r * 1.1 + 3 * h(4); dy++) for (let dx = -Math.ceil(r * 1.3); dx <= r * 1.3; dx++) {
-        const far = Math.hypot(dx / 1.3, dy < 0 ? dy : dy * 0.7) / r + 0.5 * (hash2(Math.floor(cx) + dx, 5, 705) - 0.5);
-        if (far > 1) continue;
-        const t = 0.2 - 0.36 * (dy / r) + 0.3 * (hash2(Math.floor(cx) + dx, Math.floor(cy) + dy, 706) - 0.5) - (dark ? 0.2 : 0);
-        put(Math.round(cx + dx), Math.round(cy + dy), of(t > 0.56 && !dark ? F.grass : F.bush, clamp01(t > 0.56 && !dark ? t - 0.2 : t)));
-      }
-    }
-  }
-  // a few plants that found a crack
-  for (const [turn, y, size] of [[1.62, 2.9, 1], [2.42, 1.9, 1.1], [2.3, 5.6, 0.8], [1.83, 7.5, 0.7], [2.02, 9.35, 0.6], [1.55, 5.0, 0.8]] as const) {
-    const r = reach(y) + 0.03, [x, row] = seen(view, add([0, 0, 0], [r * Math.cos(turn) + 0.02 * y, y, r * Math.sin(turn)]));
-    for (let k = 0; k < 26; k++) { const a = hash2(k, Math.floor(turn * 100), 703) - 0.5; blade(x + 9 * a * size, row + 2 * hash2(k, 7, 703), (3 + 7 * hash2(k, 8, 703)) * size, 13 * a * size, 0.1 + 0.36 * hash2(k, 9, 703), k % 3 ? F.grass : F.bush); }
   }
 }
 
@@ -204,7 +184,7 @@ export function paintFoot(phase: SkyPhase): FootPicture {
     const i = y * FOOT_W + x;
     const d = rayOf(view, x, y), t = d[1] < 0 ? -view.eye[1] / d[1] : Infinity;
     if (t < stage.far[i]! - 0.01 && t < 1e3) { stage.made[i] = MADE.none; stage.part[i] = 999; stage.far[i] = t; out[i] = groundTone(add(view.eye, mul(d, t)), x, y, view); }
-    else if (stage.made[i]) out[i] = toneAt(stage, i, x, y);
+    else if (stage.made[i]) out[i] = toneAt(stage, i, x);
   }
   outline(stage, out);
   tufts(out, view);
