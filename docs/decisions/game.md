@@ -751,3 +751,11 @@ Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters
 Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player trading four bars each is the next step.
 
 Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a track of two sections is put together, played along with, and kept @smoke"
+
+## d378
+
+**A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it.** Features: ft_1_80, ft_1_12, ft_1_65.
+
+Each version stays a piece of its own with its own stars, XP, learning and records, so no kept progress changes and a harder version is a new thing to master; only the book and the switch know that they belong together. No level locks a version. Pieces of one title are taken as versions; the parts of a song (ft_1_36) never are.
+
+Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are versions of one song, easiest first"

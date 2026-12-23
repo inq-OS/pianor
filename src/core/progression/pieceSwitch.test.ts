@@ -1,7 +1,7 @@
-// Covers ft_1_02c.AC3, ft_1_12.AC13.
+// Covers ft_1_02c.AC3, ft_1_12.AC13, ft_1_80.AC3.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
+import { DEFAULT_PIECES_SETTINGS, canTurnOff, isPieceOn, piecesSettingsSchema, bookPieces, pinnedFirst, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, setPieceOn, songPartsOff, withSongPartsOff, type PiecesSettings } from './pieceSwitch';
 
 const hiding = (hidden: string[]): PiecesSettings => ({ hidden });
 const OFFERED = ['a', 'b', 'c'];
@@ -131,5 +131,24 @@ describe('pieces bumped to the top (ft_1_12.AC13)', () => {
   });
   it('ignores pinned ids that are not in the list', () => {
     expect(pinnedFirst(['a', 'b'], (x) => x, ['gone', 'b'])).toEqual(['b', 'a']);
+  });
+});
+
+describe('the version a song opens at', () => {
+  it('ft_1_80.AC3 one version is kept for each song, the one switched to last', () => {
+    const first = withVersionChosen({ hidden: ['z'] }, 'a-easy', ['a-easy', 'a-full']);
+    const other = withVersionChosen(first, 'b-full', ['b-easy', 'b-full']);
+    const next = withVersionChosen(other, 'a-full', ['a-easy', 'a-full']);
+    expect(chosenVersions(next)).toEqual(['b-full', 'a-full']);
+    expect(next.hidden).toEqual(['z']);
+    expect(piecesSettingsSchema.parse(next)).toEqual(next);
+  });
+
+  it('ft_1_80.AC3 a save from before versions reads as none chosen', () => {
+    expect(chosenVersions(piecesSettingsSchema.parse({ hidden: [], pinned: ['a'] }))).toEqual([]);
+  });
+
+  it('ft_1_80.AC6 one press lets go of every pinned version of a song, and of nothing else', () => {
+    expect(pinnedPieces(withPinsReleased({ hidden: [], pinned: ['a-easy', 'b', 'a-full'] }, ['a-easy', 'a-mid', 'a-full']))).toEqual(['b']);
   });
 });

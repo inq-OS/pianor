@@ -23,6 +23,7 @@ import type { SongReturn } from './songReturn';
 import { SPARKLE, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { WORKSETS, type Workset } from '../core/progression/worksets';
+import { songVersions } from './songVersions';
 import { RIBBON_SLIDE, worksetAddIcon } from './menu/worksetIcons';
 import { sharePercent } from '../core/text/sharePercent';
 import { ICONS } from './ui/pixel/iconArt';
@@ -136,7 +137,7 @@ export class ResultsScene extends OutcomeScene {
     const session = this.summary !== null || this.outcome !== null;
     // a book piece played from outside every workset: the screen offers to put it in (ft_1_65 rule 7)
     if (session && !this.autoShown && profiles.worksetsMade && contextOf(this).pieces.find(this.chartId) !== undefined
-      && !WORKSETS.some((n) => profiles.worksetIds(n).includes(this.chartId))) this.addTo = profiles.lastWorkset ?? 1;
+      && !this.heldAsSong()) this.addTo = profiles.lastWorkset ?? 1;
   }
 
   /**
@@ -243,6 +244,13 @@ export class ResultsScene extends OutcomeScene {
     this.detailsTabs(left);
     const piece = contextOf(this).pieces.find(this.chartId);
     if (this.tab === 'info' && piece) this.infoClose = this.own(drawPieceInfo({ scene: this, root: this.root, width, height, outsideCloses: false, close: () => this.back() }, piece));
+  }
+
+  /** Whether a workset holds the piece or another version of its song (ft_1_80 rule 6). */
+  private heldAsSong(): boolean {
+    const context = contextOf(this);
+    const versions = songVersions(context).get(this.chartId) ?? [this.chartId];
+    return WORKSETS.some((n) => context.profiles.worksetIds(n).some((id) => versions.includes(id)));
   }
 
   /**

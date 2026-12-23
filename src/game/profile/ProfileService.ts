@@ -53,7 +53,7 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -750,6 +750,21 @@ export class ProfileService {
   setPiecePinned(pieceId: string, pinned: boolean): Promise<boolean> {
     this.active = { ...this.active, settings: { ...this.active.settings, pieces: withPiecePinned(this.active.settings.pieces, pieceId, pinned) } };
     return this.persist();
+  }
+
+  /** Let go of every pinned piece of `ids` at once (a song's versions, ft_1_80 rule 6). */
+  releasePins(ids: readonly string[]): Promise<boolean> {
+    return this.changePieces(withPinsReleased(this.active.settings.pieces, ids));
+  }
+
+  /** The versions the active player switched to last, one for each song (ft_1_80). */
+  get chosenVersions(): readonly string[] {
+    return chosenVersions(this.active.settings.pieces);
+  }
+
+  /** Keep `pieceId` as the version its song (all its `versions`) opens at for the active player; false when the save failed (the change still holds for this session). */
+  chooseVersion(pieceId: string, versions: readonly string[]): Promise<boolean> {
+    return this.changePieces(withVersionChosen(this.active.settings.pieces, pieceId, versions));
   }
 
   /** The piece ids in the active player's workset `n`, in the order put in (ft_1_65). */
