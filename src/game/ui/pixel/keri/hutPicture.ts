@@ -4,7 +4,7 @@ import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mix, mul, norm, seen, rayOf, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { FIRE, paintFairy, paintPan } from './hutFairy.ts';
-import { BOAT, of, paintBoat, paintClouds, paintHalo, paintLighthouse, paintSauna, paintSea, paintShallows, paintShore, paintSkerries, paintSky, seaOf, SHARED, skerryStands, warmed, type Lens } from './hutScene.ts';
+import { BOAT, HORIZON, of, paintBoat, paintClouds, paintHalo, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, warmed, type Lens } from './hutScene.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 import type { SeaStand } from './kit/water.ts';
@@ -24,9 +24,9 @@ const DEG = Math.PI / 180;
 
 /** The floor's height, the eaves' height and how far the hut leans out over the water (sideways metres per metre up). */
 const FLOOR = 3.35, EAVES = 5.55, LEAN = 0.075;
-/** The viewer: on the water off the walk's bend, a standing eye. */
-const EYE: V3 = [-8.8, 2.2, 10.4], AT: V3 = [-0.3, 3, 0.1];
-export const hutView = (): View => viewFrom(EYE, AT, 494, 378, 197);
+/** The viewer: on the water off the walk's bend, low, so the rock stands high over the far shore. */
+const EYE: V3 = [-8.5, 1.78, 9.95], AT: V3 = [-0.3, 3.15, 0.1];
+export const hutView = (): View => viewFrom(EYE, AT, 488, 378, 203);
 /** Where the light comes from: the sun high at the right, a little behind the hut, so the stair is lit and the hollow is dark. */
 const SUN = norm([-0.62, 0.74, 0.10]);
 
@@ -261,7 +261,7 @@ function walk(b: Build): V3[] {
     }
   }
   // the beam the boards lie on: it closes the gap under the front edge with dark
-  b.pole(edge.filter((_, i) => i % 12 === 0).map((p) => add(p, [0, 0.8, 0])), () => 0.075, MADE.beam, undefined, 6);
+  b.pole(edge.filter((_, i) => i % 12 === 0).map((p) => add(p, [0, 0.81, 0])), () => 0.1, MADE.beam, undefined, 6);
   return feet;
 }
 
@@ -315,6 +315,7 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   if (lampLit(brush)) warm(out, stage, view);
+  paintMooring(put);
   gull(out, view);
   paintHalo(brush, FIRE);
   paintPan(put);
@@ -350,28 +351,24 @@ function warm(out: Uint8Array, stage: Stage, view: View): void {
 
 /** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat. */
 function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View, feet: readonly V3[], phase: SkyPhase): void {
-  const horizon = Math.round(seen(view, [500 * 0.63 + EYE[0], EYE[1], -500 * 0.77 + EYE[2]])[1]);
-  const lens: Lens = { horizon, eye: EYE[1], k: view.k, middle: view.cx };
+  const lens: Lens = { horizon: HORIZON, eye: EYE[1], k: view.k, middle: view.cx };
   const stands: SeaStand[] = feet.map((f) => { const [x, y, far] = seen(view, f); return { x, y, r: Math.max(1, (0.15 * view.k) / far), leg: true }; });
   // the rock's own foot at its two ends, and the boat
   stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 16, y: BOAT.y, r: 8, leg: false }, { x: BOAT.x + BOAT.long - 26, y: BOAT.y, r: 8, leg: false });
   stands.push(...skerryStands());
-  paintSky(put, HUT_W, horizon, phase);
+  paintSky(put, HUT_W, HORIZON, phase);
   paintClouds(put);
-  
   paintSea(brush, seaOf(lens, HUT_W, HUT_H, stands));
   paintShallows(put, HUT_W);
-  paintLighthouse(put, 90, 194, 112, -9, lampLit(brush));
-  paintShore(put, HUT_W);
-  paintSauna(put, lampLit(brush));
-  paintSkerries(put);
+  paintVillage(brush, HUT_W, lampLit(brush));
+  paintSkerries(brush);
   paintBoat(put);
 }
 
 /** The shade of the hut, the rock and the walk on the water: a few steps down the sea's run, its edge broken along the swell. */
 function shadeWater(out: Uint8Array, view: View, stage: Stage, shaded: (p: V3, n: V3) => boolean, night: boolean): void {
   const step = new Map(F.sea.map((c, k) => [c, F.sea[Math.max(0, k - (night ? 1 : 3))]!]));
-  for (let y = Math.floor(HUT_H * 0.68); y < HUT_H; y++) for (let x = 190; x < HUT_W; x++) {
+  for (let y = Math.floor(HUT_H * 0.68); y < HUT_H; y++) for (let x = 0; x < HUT_W; x++) {
     const i = y * HUT_W + x, made = stage.made[i]!;
     if ((made && stage.at[i * 3 + 1]! >= 0) || !step.has(out[i]!)) continue;
     const q = rayOf(view, x + 5 * (noise2(x / 9, y / 1.6, 131) - 0.5), y), t = -EYE[1] / q[1];

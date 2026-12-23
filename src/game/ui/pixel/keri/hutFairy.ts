@@ -1,5 +1,5 @@
 import { clamp01 } from '../paint/ease.ts';
-import { fbm, noise2 } from '../paint/noise.ts';
+import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { bowlFlameAt, FLAME_GRID, type FirePan } from './bowlFlame.ts';
 import { of, SHARED } from './hutScene.ts';
 
@@ -15,19 +15,21 @@ type Put = (x: number, y: number, colour: number) => void;
 /** A point of a limb: its column, its row and the limb's half width there, in fine pixels. */
 type Bone = readonly [number, number, number];
 
+/** How many rows the rock's shoulder lies lower in this view than where she was drawn. */
+const DOWN = 7;
 /** The pan's rim: its middle, its row and its half width. The hands it hangs from. */
-export const PAN = { x: 601, y: 168, half: 13 } as const;
-const HANDS = [[597, 112], [604, 106]] as const;
+export const PAN = { x: 601, y: 168 + DOWN, half: 13 } as const;
+const HANDS = [[597, 112 + DOWN], [604, 106 + DOWN]] as const;
 /** The heart of the fire: what lights the scene at dusk and night. */
 export const FIRE = { x: PAN.x, y: PAN.y - 11 } as const;
 
 /** The light by day: from the upper right, a little toward the viewer. */
 const DAY = [0.6, -0.62, 0.5] as const;
 
-interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; blades: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
+interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; w: number; h: number; x0: number; y0: number; parts: number }
 
-/** One limb along its bones, smooth from one to the next; `lift` makes a whole part lighter or darker, `flat` presses it (a feather, a fold). */
-function limb(c: Carving, bones: readonly Bone[], lift = 0, flat = 1): void {
+/** One limb along its bones, smooth from one to the next; `lift` makes a whole part lighter or darker. */
+function limb(c: Carving, bones: readonly Bone[], lift = 0): void {
   const part = ++c.parts, at = (t: number): [number, number, number] => {
     const n = bones.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, q = (k: number): Bone => bones[Math.max(0, Math.min(n, k))]!;
     const [a, b, d, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
@@ -40,24 +42,34 @@ function limb(c: Carving, bones: readonly Bone[], lift = 0, flat = 1): void {
     for (let py = Math.floor(y - r); py <= y + r + 1; py++) for (let px = Math.floor(x - r); px <= x + r + 1; px++) {
       const i = (py - c.y0) * c.w + px - c.x0, dx = (px + 0.5 - x) / r, dy = (py + 0.5 - y) / r, d = Math.hypot(dx, dy);
       if (px < c.x0 || py < c.y0 || px >= c.x0 + c.w || py >= c.y0 + c.h || d > 1 || d >= near[i]!) continue;
-      near[i] = d; c.part[i] = part; c.nx[i] = dx * flat; c.ny[i] = dy * flat;
+      near[i] = d; c.part[i] = part; c.nx[i] = dx; c.ny[i] = dy;
       c.tone[i] = lift;
     }
   }
 }
 
-/** A stone feather from its root to its tip: a flat blade with a groove down its middle, bent a little by the wind; a broken one has lost its tip. */
-function feather(c: Carving, [x0, y0]: readonly [number, number], [x1, y1]: readonly [number, number], wide: number, lift: number, broken = false): void {
-  const at = (t: number, r: number): Bone => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 3 * Math.sin(Math.PI * t), r];
-  c.blades.add(c.parts + 1);
-  limb(c, broken ? [at(0, wide * 0.6), at(0.3, wide * 0.95), at(0.55, wide), at(0.7, wide * 0.9)] : [at(0, wide * 0.6), at(0.35, wide * 0.95), at(0.72, wide), at(0.92, wide * 0.62), at(1.03, wide * 0.16)], lift);
+/**
+ * Her hair: long locks that stream back and up from under her head (`HEAD`) in the wind of her leap, each a few strands
+ * that run side by side and close to one worn point.
+ */
+function hair(c: Carving): void {
+  // one heavy mass that parts into three tails, the longest down behind her back, and a thin one torn loose on top
+  const locks: readonly (readonly Bone[])[] = [
+    [[570, 84, 3.4], [556, 78, 3.6], [540, 80, 3], [524, 73, 2], [512, 74, 1.1]],
+    [[563, 96, 5], [553, 106, 6], [543, 118, 6], [529, 126, 5.4], [517, 136, 3.8], [502, 138, 1.8]],
+    [[565, 92, 5], [551, 98, 6], [538, 109, 6], [523, 114, 5], [508, 124, 2.4]],
+    [[567, 87, 5], [551, 88, 6], [535, 96, 5.8], [517, 97, 4.6], [502, 105, 2.2]],
+    [[570, 83, 4.6], [554, 81, 5.6], [537, 86, 5.4], [522, 85, 4], [511, 90, 2]],
+  ];
+  for (const [n, bones] of locks.entries()) for (const s of [-1, 1, 0]) {
+    const last = bones[bones.length - 1]!, tail: Bone = [last[0] - 9 - 6 * hash2(n, s + 2, 218), last[1] - 5 + 1.6 * s, 0.6];
+    limb(c, [...bones.map(([x, y, r], i): Bone => [x + (i ? 1.5 * s : 0), y + s * r * 0.72, r * 0.62]), tail], [-0.06, -0.12, -0.06, 0.02, 0.06][n]! + 0.05 * s);
+  }
 }
 
 function carve(): Carving {
-  const w = 160, h = 160, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), blades: new Set(), w, h, x0: 478, y0: 52, parts: 0 };
-  // the far wing, then the far arm and the leg she leaps with
-  for (const [x, y, k] of [[521, 72, 0.42], [524, 61, 0.62], [531, 53, 0.82]] as const) feather(c, [556 - 20 * k, 106 - 44 * k], [x, y], 4.2, -0.24);
-  limb(c, [[557, 108, 3.4], [553, 86, 3.6], [545, 66, 2.8], [537, 54, 1]], -0.14);
+  const w = 160, h = 160, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), w, h, x0: 478, y0: 52, parts: 0 };
+  // the far arm and the leg she leaps with
   limb(c, [[563, 110, 3.6], [580, 106, 3.2], [593, 101, 2.3], [600, 102, 2.2]], -0.14);
   limb(c, [[600, 101, 2.6], [604, 103, 2.7], [604, 106, 1.8]], -0.1);
   limb(c, [[549, 139, 7], [562, 147, 6.6], [573, 155, 5]], -0.04);
@@ -75,19 +87,10 @@ function carve(): Carving {
   // her body, bent like a bow, the sash at her waist, her neck
   limb(c, [[551, 134, 6.4], [552, 126, 5.6], [557, 117, 7.6], [562, 111, 6.6]], 0.04);
   limb(c, [[545, 128, 2], [552, 131, 2], [559, 131, 1.6]], 0.12);
+  hair(c);
   limb(c, [[556, 108, 5], [560, 101, 5], [563, 96, 4.4]], -0.16);
   limb(c, [[562, 108, 4.4], [566, 101, 4], [568, 97, 3.6]], -0.04);
-  // her hair, three locks that stream up and back from under her head (`HEAD`)
-  limb(c, [[566, 94, 5], [556, 93, 3.8], [548, 97, 2.6], [541, 95, 0.8]], -0.14);
-  limb(c, [[566, 89, 5], [556, 86, 4], [547, 88, 2.8], [538, 83, 0.8]], -0.02);
-  limb(c, [[569, 84, 4.4], [561, 80, 3.4], [553, 81, 2.2], [545, 76, 0.7]], 0.08);
-  // the near wing: long broad feathers under its bone, the lowest first, then a row of short ones over their roots
-  const spread: readonly Bone[] = [[531, 131, 0.06], [519, 128, 0.17], [507, 121, 0.29], [498, 111, 0.41], [492, 100, 0.53], [489, 88, 0.65], [491, 77, 0.77], [498, 68, 0.88]];
-  const root = (k: number): [number, number] => [554 - 10 * k - 34 * k * k, 112 - 52 * k + 6 * k * k];
-  for (const [i, [x, y, k]] of spread.entries()) feather(c, root(k), [x, y], 4.6, [-0.08, 0.04][i % 2]!, i === 2 || i === 6);
-  for (const [x, y, k] of spread) { const [rx, ry] = root(k + 0.04); feather(c, [rx, ry], [rx + (x - rx) * 0.46, ry + (y - ry) * 0.46 + 1], 3.6, 0.1); }
-  limb(c, [[554, 113, 3.6], [546, 95, 3.8], [530, 77, 3], [512, 67, 2], [502, 65, 0.8]], 0.08);
-  // the near arm, over the wing's root
+  // the near arm
   limb(c, [[560, 112, 4], [577, 116, 3.4], [589, 111, 2.7], [595, 108, 2.4]], 0.08);
   limb(c, [[595, 107, 2.7], [599, 109, 2.8], [598, 112, 1.9]], 0.12);
   return c;
@@ -96,8 +99,6 @@ function carve(): Carving {
 /** The planes a carver leaves: four flat tones by how the stone is turned, a ragged border between them. */
 function plane(c: Carving, i: number, x: number, y: number): number {
   const across = Math.hypot(c.nx[i]!, c.ny[i]!) || 1, rough = 0.16 * (noise2(x / 3, y / 3, 211) - 0.5);
-  // a feather is a flat blade: a groove down its middle, one half to the light and one from it
-  if (c.blades.has(c.part[i]!)) return across < 0.16 ? 0.24 : (c.ny[i]! * DAY[1] + c.nx[i]! * DAY[0] > 0 ? 0.76 : 0.48) + c.tone[i]! * 0.8 + rough;
   // a limb has a face toward the viewer and one to each side, with a hard ridge between them
   const k = (across < 0.46 ? 0.2 : 0.86) / across, nx = c.nx[i]! * k, ny = c.ny[i]! * k, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
   const l = nx * DAY[0] + ny * DAY[1] + nz * DAY[2] + c.tone[i]! + rough;
@@ -106,17 +107,18 @@ function plane(c: Carving, i: number, x: number, y: number): number {
 
 /** How warm the fire makes a place on her at dusk and night, 0 to 3. */
 function heat(c: Carving, i: number, x: number, y: number): number {
-  const dx = FIRE.x - x, dy = FIRE.y - y, d = Math.hypot(dx, dy), nz = Math.sqrt(Math.max(0, 1 - c.nx[i]! ** 2 - c.ny[i]! ** 2));
+  const dx = FIRE.x - x, dy = FIRE.y - DOWN - y, d = Math.hypot(dx, dy), nz = Math.sqrt(Math.max(0, 1 - c.nx[i]! ** 2 - c.ny[i]! ** 2));
   const a = ((c.nx[i]! * dx + c.ny[i]! * dy) / d + 0.35 * nz) * clamp01(1.12 - d / 118);
   return a > 0.56 ? 3 : a > 0.36 ? 2 : a > 0.16 ? 1 : 0;
 }
 
-/** `rock` tells where the boulder is: there her robe has no line round it and its ridges run out ragged into the stone. */
-export function paintFairy(put: Put, burns: boolean, rock: (x: number, y: number) => boolean): void {
-  const c = carve();
+/** `isRock` tells where the boulder is: there her robe has no line round it and its ridges run out ragged into the stone. */
+export function paintFairy(paint: Put, burns: boolean, isRock: (x: number, y: number) => boolean): void {
+  const c = carve(), put: Put = (x, y, colour) => paint(x, y + DOWN, colour), rock = (x: number, y: number): boolean => isRock(x, y + DOWN);
   for (let y = c.y0; y < c.y0 + c.h; y++) for (let x = c.x0; x < c.x0 + c.w; x++) {
     const i = (y - c.y0) * c.w + x - c.x0, own = c.part[i]!;
-    if (!own) continue;
+    // a lone gap between two locks is a dark cut, never a speck of sky
+    if (!own) { if ([i - 1, i + 1, i - c.w, i + c.w].filter((j) => c.part[j]).length > 2) put(x, y, R.crag[1]!); continue; }
     const joined = y > 180 && rock(x, y);
     if (y > 188 && (!joined || y > 194 + 20 * noise2(x / 3.4, 2, 216))) continue;
     const beside = [i - 1, i + 1, i - c.w, i + c.w].map((j) => c.part[j] ?? 0);

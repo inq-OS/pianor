@@ -278,8 +278,8 @@ class BoatPainter {
     }
   }
 
-  paint(): void {
-    this.rowing(this.r);
+  paint(oars: number): void {
+    this.rowing(this.r, oars);
   }
 
   /**
@@ -287,10 +287,10 @@ class BoatPainter {
    * tyre for a fender; a net heaped in it and hanging over the side with its corks, a bucket, a fish crate with a tail
    * sticking out, two oars stood up crossed, and a short leaning mast with its brown sail brailed up to it.
    */
-  private rowing(r: BoatRuns): void {
+  private rowing(r: BoatRuns, oars: number): void {
     this.inside(r.wood, 7);
     // two oars stood up crossed against the stern, their blades' tips painted red
-    for (const [t, lean, tall] of [[0.1, -15, 66], [0.2, 9, 60]] as const) {
+    for (const [t, lean, tall] of [[0.1, (-15 * oars) / 66, oars], [0.2, (9 * oars) / 66, oars - 6]] as const) {
       const [ox, oy] = this.gunwale(t);
       const tx = ox + lean, ty = oy - tall;
       this.as(() => {
@@ -433,12 +433,13 @@ function shrink(src: Bitmap, k: number, ink: number): Bitmap {
 
 /**
  * The fisherman's rowing boat as an overlay whose (x, y) is from its berth's point (the stern at the water), drawn
- * `k` times the size it is painted at (the painter's hand is made for the near water, 26 pixels to the metre).
+ * `k` times the size it is painted at (the painter's hand is made for the near water, 26 pixels to the metre), its two
+ * stood-up oars showing `oars` pixels over the rail.
  */
-export function paintRowBoat(runs: BoatRuns, k = 1): Overlay {
+export function paintRowBoat(runs: BoatRuns, k = 1, oars = 66): Overlay {
   const p = new BoatPainter(runs);
   p.moor();
-  p.paint();
+  p.paint(oars);
   p.outline();
   p.reflect();
   return { x: Math.round(-p.stern * k), y: Math.round(-REACH * k), frames: [k === 1 ? p.bitmap : shrink(p.bitmap, k, runs.ink)] };
