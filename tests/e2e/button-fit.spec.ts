@@ -260,7 +260,7 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
     await show(page, 'profile');
     const kinds = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as { sharpText: boolean; showCard(o: boolean): void; showLeave(o: boolean): void; root: { list: { text?: string; sharpText?: boolean; pixelText?: boolean }[] }; buttons: { options: { sharp?: boolean; label: string } }[] };
-      const before = scene.root.list.filter((o) => o.sharpText === true).length;
+      const before = scene.root.list.filter((o) => o.sharpText === true).map((o) => (o as unknown as { name: string }).name);
       scene.showCard(true);
       const card = scene.root.list.filter((o) => o.sharpText === true).length;
       scene.showCard(false);
@@ -269,7 +269,8 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
       return { scene: scene.sharpText, before, card, leave };
     });
     expect(kinds.scene).toBe(false);
-    expect(kinds.before).toBe(0);
+    // the title on the map, a new student's suggested piece (core_26)
+    expect(kinds.before).toEqual(['pieceStripTitle']);
     expect(kinds.card).toBeGreaterThan(4);
     expect(kinds.leave).toHaveLength(2);
     expectNoErrors(errors);

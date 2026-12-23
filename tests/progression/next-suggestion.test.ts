@@ -1,4 +1,4 @@
-// Covers core_26.AC2, core_26.AC4, core_26.AC5, core_26.AC6: the suggestion over a real save, as the room and the map read it.
+// Covers core_26.AC2, core_26.AC4 to core_26.AC8: the suggestion over a real save, as the room and the map read it.
 import { describe, expect, it } from 'vitest';
 import progressionJson from '../../content/curriculum/progression.json';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
@@ -8,7 +8,9 @@ import { START_PULSE } from '../../src/core/learn/pulse';
 import { ProfileRepository, parseProgressionConfig } from '../../src/core/progression';
 import type { GameContext } from '../../src/game/context';
 import type { Piece } from '../../src/game/pieceList';
+import { readExercise } from '../../src/game/pieceMap/exercise';
 import { readHand } from '../../src/game/pieceMap/hand';
+import { EAR_LADDER, READING_LADDERS } from '../../src/game/profile/ladders';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
@@ -22,6 +24,9 @@ const piece = (id: string, difficulty: number, over: Partial<Piece> = {}): Piece
   chart: chartWith([0, 1, 2, 3].map((i) => ({ tick: 480 * i, dur: 480, midi: 60 })), { id, title: id }), status: 'approved', level: 1, unlockLevel: 1, source: 'test', difficulty, ...over,
 });
 const PIECES = [piece('phrase', 1, { tags: ['phrase'] }), piece('song-page', 2, { tags: ['song-part'] }), piece('mine', 3, { own: true }), piece('draft', 3, { status: 'draft' }), piece('easy', 4), piece('middle', 8), piece('hard', 12)];
+/** Middle C to G on the treble staff: several levels of reading above a new student. */
+const ACROSS: Piece = { ...piece('across', 14), chart: chartWith([0, 1, 2, 3, 4].map((i) => ({ tick: 480 * i, dur: 480, midi: [60, 62, 64, 65, 67][i]! })), { id: 'across', title: 'across' }) };
+PIECES.push(ACROSS);
 
 async function game(store = new MemoryStore()) {
   const repository = new ProfileRepository(store, config, { now: () => NOW });
@@ -123,6 +128,50 @@ describe('the piece suggested to play next', () => {
     expect(profiles.suggestions).toEqual([{ day: '1998-10-05', piece: 'easy', step: expect.any(Number) }]);
     await profiles.holdPiece('easy');
     expect((await game(store)).profiles.suggestions).toEqual([{ day: '1998-10-05', piece: 'easy', step: expect.any(Number), taken: true }]);
+  });
+
+  /** The exercise beside `id`, just taken in hand; its tune holds one note the student has not read yet. */
+  const beside = async (g: Awaited<ReturnType<typeof game>>, id = 'hard', now = NOW) => {
+    await g.profiles.holdPiece(id);
+    return readExercise(g.context, PIECES.find((p) => p.chart.id === id)!.chart, now);
+  };
+  const session = (trainer: 'note' | 'shape', at = NOW) => ({ trainer, at: at.toISOString(), ms: 60_000, items: 20, firstTry: 15, xp: 0, best: 5 });
+
+  it('core_26.AC7 beside a piece being worked on whose notes the student does not read yet stands the note trainer, never a teacher\'s plan\'s step beside it', async () => {
+    const g = await game();
+    expect(await beside(g, 'across')).toBe('note');
+    await teacherGives(g.profiles, [{ piece: 'easy', deadline: '1998-10-09' }]);
+    expect(await beside(g, 'across')).toBeNull();
+    g.profiles.curriculumOf = () => Promise.resolve(null);
+    expect(await beside(g, 'across')).toBeNull();
+  });
+
+  it('core_26.AC7 none for a student who reads the piece, nor once the trainer has nothing left to pay', async () => {
+    const g = await game();
+    Object.defineProperty(g.profiles, 'ladderLevels', { value: Object.fromEntries([...READING_LADDERS, EAR_LADDER].map((l) => [l.id, l.levels.length])) });
+    expect(await beside(g, 'across')).toBeNull();
+    const paid = await game();
+    paid.profiles.exercisePot = () => ({ paid: 90, full: 90 });
+    expect(await beside(paid, 'across')).toBeNull();
+  });
+
+  it('core_26.AC8 a session of it ends it for the day, kept with its record over a restart; another trainer\'s does not', async () => {
+    const g = await game();
+    await beside(g, 'across');
+    await g.profiles.addTrainerSession(session('shape'));
+    expect(await beside(g, 'across')).toBe('note');
+    await g.profiles.addTrainerSession(session('note'));
+    expect(await beside(g, 'across')).toBeNull();
+    const again = await game(g.store);
+    expect(again.profiles.exerciseSuggestions).toEqual([{ day: '1998-10-05', trainer: 'note', lag: expect.any(Number), taken: true }]);
+    expect(await beside(again, 'across', day(1))).toBe('note');
+  });
+
+  it('core_26.AC6 no exercise for a player whose teacher switched the suggestion off', async () => {
+    const g = await game();
+    await g.profiles.updateLearnSettings({ ...DEFAULT_LEARN_SETTINGS, suggest: false });
+    expect(await beside(g, 'across')).toBeNull();
+    expect(g.profiles.exerciseSuggestions).toEqual([]);
   });
 
   it('core_26.AC6 is off for a player whose teacher switched it off, and passes over a piece the teacher hid', async () => {

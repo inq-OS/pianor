@@ -56,7 +56,7 @@ import {
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
-import { withTaken, type Suggested } from '../../core/suggest';
+import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
 import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../core/progression/playerNames';
 import { stretch } from '../../core/difficulty';
@@ -68,6 +68,7 @@ import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './
 const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
+const NO_EXERCISES: readonly SuggestedExercise[] = [];
 /** The ladders a played piece's demand is weighed on (ft_0_10.AC12). */
 const PIECE_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 
@@ -407,9 +408,11 @@ export class ProfileService {
     return this.active.trainerSessions ?? [];
   }
 
-  /** Keep a finished trainer session and save. */
+  /** Keep a finished trainer session and save; the exercise suggested today is done with it (core_26 rule 10). */
   async addTrainerSession(record: TrainerSessionRecord): Promise<boolean> {
     this.active = addTrainerSession(this.active, record);
+    const exercises = withDone(this.exerciseSuggestions, record.trainer, dayString(new Date(record.at)));
+    if (exercises !== this.exerciseSuggestions) this.active = { ...this.active, suggestedExercises: [...exercises] };
     return this.persist();
   }
 
@@ -590,6 +593,18 @@ export class ProfileService {
   async keepSuggestions(log: readonly Suggested[]): Promise<boolean> {
     if (log === this.suggestions) return true;
     this.active = { ...this.active, suggested: [...log] };
+    return this.persist();
+  }
+
+  /** The exercises suggested to the active player beside a piece, by day (core_26 rule 10). */
+  get exerciseSuggestions(): readonly SuggestedExercise[] {
+    return this.active.suggestedExercises ?? NO_EXERCISES;
+  }
+
+  /** Keep the suggested exercises of the active player and save (core_26 rule 10); nothing is written when none is new. */
+  async keepExerciseSuggestions(log: readonly SuggestedExercise[]): Promise<boolean> {
+    if (log === this.exerciseSuggestions) return true;
+    this.active = { ...this.active, suggestedExercises: [...log] };
     return this.persist();
   }
 
