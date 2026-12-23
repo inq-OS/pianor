@@ -1,4 +1,4 @@
-// Covers ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
+// Covers ft_1_59.AC5, ft_1_02c.AC1, ft_1_02c.AC5, ft_1_02c.AC7, ft_1_02c.AC9, ft_1_65.AC4, core_06.AC4, ft_1_36.AC13, ft_1_02b.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { emptyPiece, placeNote, type EditorPiece } from '../../src/core/editor/model';
@@ -276,4 +276,18 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await expect.poll(() => isOwn(page)).toBe(true);
     expectNoErrors(errors);
   });
+});
+
+test('ft_1_59.AC5 a study of an old teaching book stands in the book with its sign after the tunes, and opens to be played', async ({ page }) => {
+  const errors = await openGame(page);
+  const titles = await allMenuTitles(page);
+  expect(titles.filter((title) => /^(Beyer|Czerny), Op\./.test(title))).toHaveLength(22);
+  expect(titles.indexOf('Beyer, Op. 101 No. 3')).toBeGreaterThan(titles.indexOf('Rowing Home'));
+
+  const index = await showMenuPageWith(page, 'Beyer, Op. 101 No. 3');
+  const signs = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { root: { getAll(key: string, value: string): unknown[] } }).root.getAll('name', 'studySign').length);
+  expect(await signs()).toBeGreaterThan(0);
+  await clickButton(page, 'menu', index);
+  await waitForScene(page, 'practice');
+  expectNoErrors(errors);
 });

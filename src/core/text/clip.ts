@@ -74,7 +74,8 @@ export function plateLabel(text: string, width: number, rows: number, measure: (
   const lines = wrapToWidth(text, width, measure);
   if (lines.length <= rows && lines.every((line) => measure(line) <= width)) return { text, scale: 1 };
   const scale = Math.max(minScale, Math.min(1, width / measure(text)));
-  const cut = clipToWidth(text, width / scale, measure);
+  // a hair more, so a label that is shrunk to just fit is never cut by the rounding
+  const cut = clipToWidth(text, width / scale + 1e-6, measure);
   // a label too short to cut (a lone ? on a small square) stays whole at the smallest scale: never nothing
   return { text: Array.from(cut).length > 1 ? cut : text, scale };
 }

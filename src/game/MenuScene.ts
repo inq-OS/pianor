@@ -6,7 +6,7 @@ import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -33,7 +33,7 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
+import { BUBBLE, DUMBBELL, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
@@ -669,7 +669,7 @@ export class MenuScene extends PixelScene {
     const entries = pieces.map((piece) => {
       const record = profiles.recordFor(piece.chart.id);
       const mark = this.curriculumMarks.get(piece.chart.id);
-      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
+      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, difficulty: piece.difficulty ?? null, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
     });
     // pieces the player bumped stand first, whatever the order (ft_1_12.AC13)
     return pinnedFirst(orderBook(entries, this.order), (e) => e.id, profiles.pinnedPieceIds).map((e) => e.piece);
@@ -1316,7 +1316,7 @@ export class MenuScene extends PixelScene {
 
   /**
    * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
-   * signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in its colour, and the
+   * signs: an own piece's pencil (which opens it in the piece maker), a study's dumbbell (ft_1_59.AC5), a character's speech bubble in its colour, and the
    * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
    * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
    * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
@@ -1343,6 +1343,7 @@ export class MenuScene extends PixelScene {
     const prizes = this.clefSigns(piece);
     const signs = [
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
+      ...(isStudy(piece) ? [DUMBBELL.width] : []),
       ...(teacher !== undefined ? [BUBBLE.width] : []),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
@@ -1388,6 +1389,7 @@ export class MenuScene extends PixelScene {
       this.editButtons.set(piece.chart.id, pencil);
       cursor += INFO_SIZE + SIGN_GAP;
     } else if (piece.own === true) sign(PENCIL, 'ownPencil');
+    if (isStudy(piece)) sign(DUMBBELL, 'studySign');
     if (teacher !== undefined) sign(recolor(BUBBLE, { [C.white]: CHARACTER_INK[teacher] ?? C.teal }), 'characterBubble');
     if (mark) this.daysSign(mark, days, daysWidth, { top, cursor, flip }, signImages);
     if (mark) cursor += daysWidth === 0 ? 0 : daysWidth + SIGN_GAP;

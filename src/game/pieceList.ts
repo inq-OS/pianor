@@ -22,6 +22,20 @@ export interface Piece {
   own?: boolean;
 }
 
+/** The style of a drill or a study out of an old teaching book (`content/pieces/styles.json`). */
+const EXERCISE = 'exercise';
+
+/** True for a study: the piece book marks it, so nobody takes it for a song (ft_1_59.AC5). */
+export const isStudy = (piece: Pick<Piece, 'styles'>): boolean => piece.styles?.includes(EXERCISE) === true;
+
+/**
+ * The pieces that hold a tune (ft_1_59.AC6): all but the studies whose only style is `exercise`. What needs a tune to end,
+ * transpose, colour or ask for (the tune trainers, the colour row, a visitor's wish) draws from these.
+ */
+export function tunePieces<P extends Pick<Piece, 'styles'>>(pieces: readonly P[]): P[] {
+  return pieces.filter((p) => !isStudy(p) || p.styles!.some((s) => s !== EXERCISE));
+}
+
 /** The screen size the drawability check lays a chart out for (it only asks whether the layout throws). */
 const REFERENCE_VIEWPORT = { width: 1280, height: 720 } as const;
 
@@ -44,7 +58,7 @@ export function drawable(chart: Chart): boolean {
 }
 
 /**
- * The pieces the game offers, easiest first. This is the approval gate: only approved pieces reach a student, and drafts
+ * The pieces the game offers, easiest first, at one place the tunes before the studies (ft_1_59.AC5), and a book's numbers as they count (No. 2 before No. 10). This is the approval gate: only approved pieces reach a student, and drafts
  * show only when `showDrafts` is on (the dev server). Charts the staff cannot draw are always left out, and a piece id
  * is offered once, the first one listed winning.
  */
@@ -53,7 +67,7 @@ export function offeredPieces(candidates: readonly Piece[], showDrafts: boolean)
   return candidates
     .filter((p) => (showDrafts || p.status === 'approved') && drawable(p.chart))
     .filter((p) => !seen.has(p.chart.id) && !!seen.add(p.chart.id))
-    .sort((a, b) => a.unlockLevel - b.unlockLevel || a.level - b.level || a.chart.title.localeCompare(b.chart.title));
+    .sort((a, b) => a.unlockLevel - b.unlockLevel || Number(isStudy(a)) - Number(isStudy(b)) || a.level - b.level || a.chart.title.localeCompare(b.chart.title, undefined, { numeric: true }));
 }
 
 /**

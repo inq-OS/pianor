@@ -1,4 +1,5 @@
-import { cabinetLayout, libraryDrawers, openDrawerLayout, type Box, type Drawer } from '../core/layout/libraryDrawers';
+import { pagerBoxes } from '../core/layout/cardGrid';
+import { CABINET, cabinetLayout, libraryDrawers, openDrawerLayout, type Box, type Drawer } from '../core/layout/libraryDrawers';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { pageOf } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
@@ -34,6 +35,8 @@ const UNDO_ROOM = 44;
 const STATE_INSET = 6;
 /** The room a drawer's letters leave free on its label, in cells: a cell each side inside the brass rim. */
 const DRAWER_LABEL_INSET = 4;
+/** A drawer's label may be smaller than other plates': a book's numbers (`Be 9-10`) stay whole. */
+const DRAWER_LABEL_SCALE = 0.62;
 /** An own piece's bin button on its card, in cells. */
 const BIN_WIDTH = 12;
 
@@ -160,7 +163,9 @@ export class PiecesScene extends PixelScene {
 
   /** The cabinet: a front for each drawer, labelled and pullable where it holds pieces, blank where it does not. */
   private drawCabinet(drawers: Drawer<Filed>[], width: number, height: number, top: number): void {
-    const { cabinet, fronts } = cabinetLayout(width, height, top);
+    // with more drawers than fronts the pager has the foot of the screen: the cabinet ends above it
+    const paged = drawers.length > CABINET.columns * CABINET.rows;
+    const { cabinet, fronts } = cabinetLayout(width, paged ? pagerBoxes(this.px.width, this.px.height).previous.y : height, top);
     const slice = pageOf(drawers.length, this.page, { singlePageMax: fronts.length, perPage: fronts.length });
     this.page = slice.page;
     this.painted(cabinet, 'cabinet', paintCabinet);
@@ -203,7 +208,7 @@ export class PiecesScene extends PixelScene {
   /** A drawer's label in the sharp text, shrunk onto its plate when the sharp letters are too wide for it (d338). */
   private sharpLabel(text: string, room: number, capTop: number, centre: number): SceneText {
     this.inkWriting = true;
-    const fit = plateLabel(text, room, 1, sharpMeasure);
+    const fit = plateLabel(text, room, 1, sharpMeasure, DRAWER_LABEL_SCALE);
     const label = this.label(0, capTop + ((1 - fit.scale) * CAP_HEIGHT) / 2, fit.text, C.white).setScale(fit.scale);
     label.x = Math.floor(centre - (label.width * fit.scale) / 2);
     this.inkWriting = false;
