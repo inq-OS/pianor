@@ -17,6 +17,8 @@ export const ANSWER_RULES = {
   slowMs: 600,
   /** The student's own pace is that of their quicker steps: this share of the steps is quicker. AX-3 provisional. */
   paceShare: 0.3,
+  /** Fewer timed steps than this tell no pace: two quick keys before a page is turned are no tempo the student keeps. AX-3 provisional. */
+  paceSteps: 4,
   /** A harder tune may go this much slower than the student's quickest before it counts against its keys. AX-3 provisional. */
   paceSlack: 1.2,
   /** The slowest pace that is still reading (ms a quarter note, 40 a minute): slower throughout is worked out note by note. AX-3 provisional. */
@@ -95,7 +97,7 @@ export function answersOfTune(chart: Chart, events: readonly JudgeEvent[], ladde
     return now && then && ticks > 0 && Number.isFinite(now.atMs - then.atMs) ? { ticks, ms: now.atMs - then.atMs } : null;
   });
   const paces = gaps.flatMap((g, k) => (g && !plays.get(k)!.wrong ? [g.ms / g.ticks] : [])).sort((a, b) => a - b);
-  const pace = paces[Math.floor(paces.length * ANSWER_RULES.paceShare)] ?? null;
+  const pace = paces.length < ANSWER_RULES.paceSteps ? null : paces[Math.floor(paces.length * ANSWER_RULES.paceShare)]!;
   const own = Math.min(ANSWER_RULES.slowestBeatMs / chart.ppq, pace ?? Infinity, (ownPace ?? Infinity) * ANSWER_RULES.paceSlack);
   // late by more than the time of `allowed` ticks: of the gap itself against the student's pace, of a quarter against this tune's (a stop)
   const lateBy = (gap: { ticks: number; ms: number }, msPerTick: number, allowed: number) => gap.ms - gap.ticks * msPerTick > Math.max(ANSWER_RULES.slowMs, (ANSWER_RULES.slowFactor - 1) * allowed * msPerTick);

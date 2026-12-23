@@ -10,9 +10,9 @@ const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', ha
 const chart: Chart = compilePiece({ abc: 'X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F|E F D E|C4|]\n', meta }).chart!;
 const tunes = [{ chart }];
 
-function play(wrong: boolean, notes = chart.notes.length): JudgeEvent[] {
+function play(wrong: boolean, notes = chart.notes.length, beatMs = 600): JudgeEvent[] {
   const mode = new WaitMode(chart);
-  return chart.notes.slice(0, notes).flatMap((n) => [...(wrong ? [n.midi + 6] : []), n.midi].flatMap((midi) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: (n.tick / chart.ppq) * 600, source: 'virtual' })));
+  return chart.notes.slice(0, notes).flatMap((n) => [...(wrong ? [n.midi + 6] : []), n.midi].flatMap((midi) => mode.handle({ kind: 'on', midi, velocity: 80, timeMs: (n.tick / chart.ppq) * beatMs, source: 'virtual' })));
 }
 const now = (run: PlacingRun<{ chart: Chart }>) => {
   const tune = run.tune();
@@ -50,6 +50,16 @@ describe('a round as it is played (ft_1_74.AC8)', () => {
     for (let n = 0; n < 10 && run.tune() !== null; n++) run.skip(now(run), [], 3000);
     expect(run.tune()).toBeNull();
     expect(run.result('2000-01-01').levels).toEqual({});
+  });
+  it('ft_1_74.AC8 two quick keys before a page is turned do not make every later tune slow', () => {
+    const steady = (quickFirst: boolean) => {
+      const run = new PlacingRun(ladders, {}, 's', () => tunes);
+      run.skip(now(run), quickFirst ? play(false, 2, 250) : [], 3000);
+      for (let n = 0; n < 10 && run.tune() !== null; n++) run.finish(now(run), play(false, undefined, 1000), 10_000);
+      return run.result('2000-01-01');
+    };
+    expect(steady(true).levels).toEqual(steady(false).levels);
+    expect(steady(true).levels['reading-c4']).toBeGreaterThan(0);
   });
   it('ft_1_74.AC8 a page turned unplayed shows no level as read', () => {
     const run = new PlacingRun(ladders, {}, 's', () => tunes);
