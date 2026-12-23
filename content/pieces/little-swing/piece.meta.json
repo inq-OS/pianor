@@ -1,0 +1,48 @@
+{
+  "id": "little-swing",
+  "title": "Little Swing",
+  "titles": {
+    "et": "Väike kiik"
+  },
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up and back",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Higher",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "bass-clef",
+    "left-hand-tune",
+    "eighths",
+    "three-beats",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a swing in the yard",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
