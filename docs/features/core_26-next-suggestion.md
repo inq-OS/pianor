@@ -34,7 +34,7 @@ AX-0: the next piece is one press from the keys. AX-1: the suggestion is a step 
 |---|---|---|
 | 1 | The choice, its record, the trial on simulated students | built |
 | 2 | The room's map, the piece map, the teacher's switch, the entries of core_24 | built |
-| 3 | Exercises X
+| 3 | Exercises beside pieces: the exercise of the ladder that lags | next |
 
 ## Acceptance criteria
 
