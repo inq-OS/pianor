@@ -1,10 +1,10 @@
 import { printedBar } from '../core/chart';
 import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import type { Helper } from '../core/plans/helper';
 import { dayString } from '../io/teacher/teacherDesk';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { CANCELLED, closeOverlay, settleOverlay, type OverlayOutcome } from './scenes';
 import { helperAskOf, type HelperDraft } from './teacher/helperForm';
 import { homeworkPreview, sendHomework } from './teacher/sendHomework';
@@ -142,7 +142,7 @@ export class HomeworkCardScene extends PixelScene {
     }
     const chart = pieces.find(draft.piece)?.chart;
     const hand = `, ${t(`homework.hand.${draft.hand}`)}`;
-    line(1, `${clipToWidth(chart ? pieceTitle(chart) : draft.piece, room - width(hand), width)}${hand}`, C.ink);
+    line(1, `${pieceNames(pieces).fit(draft.piece, room - width(hand), width)}${hand}`, C.ink);
     // the bar numbers printed on the staff (a pick-up is bar 0)
     if (ask && chart) line(2, t(cut ? 'homework.cut' : 'homework.bars', { from: printedBar(chart, ask.from - 1), to: printedBar(chart, ask.to - 1) }), C.ink);
     if (this.state === 'full' || this.state === 'failed' || this.state === 'same') {

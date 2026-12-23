@@ -1,9 +1,9 @@
-// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11.
+// Covers ft_1_80.AC1, ft_1_80.AC3, ft_1_80.AC4, ft_1_80.AC5, ft_1_80.AC6, ft_1_80.AC8, ft_1_80.AC9, ft_1_80.AC11, ft_1_80.AC12.
 // One song, one card (ft_1_80): three made-up versions of one song are one entry of the book, and the button beside the title
 // in practice switches between them.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { E2E_FIXED_TIME, expectNoErrors, makePowerUser, openDetails, openGame, openPiece, openRoomPiano, showMenuPageWith, waitForScene } from './helpers';
+import { E2E_FIXED_TIME, clickButton, expectNoErrors, makePowerUser, openDetails, openGame, openPiece, openRoomPiano, profileButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 type Button = { options: { label: string }; screenCenter(): { x: number; y: number } };
 type Files = { meta: { id: string; title: string; status: string }; chart: { id: string; title: string }; difficulty?: number }[];
@@ -220,5 +220,41 @@ test('ft_1_80.AC11 a student turns between the versions on the details screen an
   await page.evaluate(() => window.__game.scene.start('results', { chartId: 'hot-cross-buns', tab: 'stats' }));
   await waitForScene(page, 'results');
   expect((await details(page)).tabs).toEqual(['info', 'stats']);
+  expectNoErrors(errors);
+});
+
+test('ft_1_80.AC12 versions of one title are told apart in the drawers of all pieces and in the teacher\'s lists', async ({ page }) => {
+  const errors = await openGame(page);
+  await addVersions(page);
+  const told = ['8 bars', '4 bars', '35 bars'].map((bars) => new RegExp(`^Riv.* ${bars}$`));
+  await page.evaluate(() => {
+    window.__game.scene.start('pieces', {});
+  });
+  await waitForScene(page, 'pieces');
+  await page.evaluate(() => {
+    const pieces = window.__game.scene.getScene('pieces') as unknown as { drawerOf(title: string): { index: number }; open: number; redraw(): void };
+    pieces.open = pieces.drawerOf('River Song').index;
+    pieces.redraw();
+  });
+  await shot(page, '12-drawer');
+  expect((await sceneTexts(page, 'pieces')).filter((text) => text.startsWith('River Song,'))).toEqual(told.map((way) => expect.stringMatching(way)));
+
+  await page.evaluate(() => { window.__game.scene.stop('pieces'); window.__game.scene.start('profiles', {}); });
+  await waitForScene(page, 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'Teacher'));
+  await waitForScene(page, 'teacherGate');
+  await page.keyboard.type('pianor');
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'teacher');
+  await page.evaluate(async (ids) => {
+    const { profiles } = window.__game.registry.get('context') as { profiles: { profile: { id: string }; saveCurriculum(id: string, c: unknown): Promise<boolean> } };
+    await profiles.saveCurriculum(profiles.profile.id, { base: 50, calendar: [], pieces: ids.map((piece) => ({ piece, deadline: '1998-12-20', priority: 2 })) });
+    window.__game.scene.stop('teacher');
+    window.__game.scene.start('teacher', { player: profiles.profile.id, view: 'homework' });
+  }, VERSIONS);
+  await expect.poll(async () => (await sceneTexts(page, 'teacher')).filter((text) => text.startsWith('Riv')).length).toBe(3);
+  await shot(page, '13-teacher');
+  const names = (await sceneTexts(page, 'teacher')).filter((text) => text.startsWith('Riv'));
+  for (const way of told) expect(names.some((name) => way.test(name))).toBe(true);
   expectNoErrors(errors);
 });
