@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hutPalette, hutRuns } from './hutPicture.ts';
+import { hutPalette, hutRuns } from './hutScene.ts';
 import { SPIRAL } from './hutRunes.ts';
 import { paintHutUnder, UNDER_W } from './hutUnder.ts';
 import { SHARED } from './hutScene.ts';

@@ -3,9 +3,10 @@ import type { Bitmap } from '../bitmap.ts';
 import { INSIDE_H, INSIDE_W, paintHutInside } from './hutInside.ts';
 import { paintHutFloor } from './hutFloor.ts';
 import { layerSigns, LAYERS, runeDepth, runeStrokes, SPIRAL } from './hutRunes.ts';
-import { hutRuns } from './hutPicture.ts';
+import { hutStill } from './hutLayers.ts';
+import { hutRuns } from './hutScene.ts';
 
-const picture = paintHutInside('day');
+const inside = (shown?: ReadonlySet<number>): Bitmap => hutStill(paintHutInside('day', shown)), picture = inside();
 const none: ReadonlySet<number> = new Set(), all: ReadonlySet<number> = new Set(Array.from({ length: SPIRAL + 1 }, (_, i) => i));
 const changed = (a: Bitmap, b: Bitmap): number[] => [...a.pixels.keys()].filter((i) => a.pixels[i] !== b.pixels[i]);
 const count = (run: readonly number[], x0: number, x1: number, y0: number, y1: number): number => {
@@ -38,7 +39,7 @@ describe('the hut from inside', () => {
   });
 
   it('brings a sign out alone, changing nothing but its own place on the floor, in both views', () => {
-    const one = new Set([layerSigns(1)[3]!]), above = changed(paintHutFloor(), paintHutFloor(one)), door = changed(picture, paintHutInside('day', one));
+    const one = new Set([layerSigns(1)[3]!]), above = changed(paintHutFloor(), paintHutFloor(one)), door = changed(picture, inside(one));
     expect(above.length).toBeGreaterThan(40);
     expect(above.length).toBeLessThan(900);
     expect(door.length).toBeGreaterThan(10);

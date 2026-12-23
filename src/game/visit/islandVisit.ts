@@ -16,11 +16,13 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'crossroads' | 'plaza';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'crossroads' | 'plaza';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
   docks: { scene: 'docks', label: () => t('map.scene.docks') },
+  'docks-hut': { scene: 'docks-hut', label: () => t('map.scene.docks-hut') },
+  'docks-hut-inside': { scene: 'docks-hut-inside', label: () => t('map.scene.docks-hut-inside') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
 };
@@ -32,6 +34,11 @@ export interface VisitData {
   helped?: string;
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
+}
+
+/** The scene whose characters stand in scene `id`: its own, or the place it is a part of (the docks' for their hut). */
+export function castSceneOf(id: string): string {
+  return KERI.scenes?.find((s) => s.id === id)?.within ?? id;
 }
 
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */

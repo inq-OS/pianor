@@ -23,11 +23,10 @@ describe('a closed scene', () => {
 });
 
 describe('Keri as shipped', () => {
-  it('opens to players only the scenes the maintainer confirmed: the knoll, the crossroads and the plaza', async () => {
+  it('opens to players only the scenes the maintainer confirmed: the knoll, the docks with their hut, the crossroads and the plaza', async () => {
     const { loadWorld } = await import('./world');
     const keri = loadWorld((await import('../../../content/world/keri.json')).default);
-    expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'crossroads', 'plaza']);
-    expect(openScenes(keri.scenes ?? [], true)).toEqual(['knoll', 'docks', 'crossroads', 'plaza']);
+    expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'docks', 'docks-hut', 'docks-hut-inside', 'crossroads', 'plaza']);
   });
 });
 

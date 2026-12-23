@@ -1,12 +1,14 @@
+import { DOCKS_HUT_INSIDE_HORIZON } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import type { Bitmap } from '../bitmap.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
+import type { LiveRecorder } from '../paint/live.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { hutLayers, hutRecorder, type Cloud, type HutLayers } from './hutLayers.ts';
 import { foreground } from './hutProps.ts';
 import { bent, collar, collarTone, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
-import { growth, house, land, lighthouse, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
+import { cloudsOf, growth, house, land, lighthouse, of, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
@@ -20,7 +22,7 @@ import { lampLit } from './kit/lights.ts';
 export const INSIDE_W = 640, INSIDE_H = 360;
 /** The viewer stands in the door and looks over the runes' middle, a little down. */
 const EYE: V3 = [-1.96, FLOOR + 1.16, -0.42], DOWN = 14 * DEG, K = 278;
-const HORIZON = 104;
+const HORIZON = DOCKS_HUT_INSIDE_HORIZON;
 /** The straw hangs so low that it would cover the lighthouse. From inside the whole hat sits higher, and is pushed up on that side as one pushes up a hat to see (metres). */
 const lift = (x: number, z: number): number => 0.36 + 0.5 * clamp01(0.15 + (0.45 * x - 0.9 * z) / 3) ** 1.5;
 const insideView = (): View => {
@@ -79,31 +81,37 @@ const SHORE = shoreOf(HORIZON,
   [[446, 2], [480, -2], [520, -3], [556, 2], [600, 6], [644, 1], [700, 0]]);
 const LAND_FROM = 400;
 
-function outside(out: Uint8Array, phase: SkyPhase): void {
+const CLOUDS = (): Cloud[] => cloudsOf([
+  { at: [92, 46], spec: { length: 118, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.1, phase: 0.4, head: { size: 15, turns: 1.25 } } },
+  { at: [318, 70], spec: { length: 66, girth: 4, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
+]);
+
+/** The sea and the land the open rail looks out on; the sky stays bare. Tells what moves on the water, and the sea before the land was painted over it. */
+function outside(out: Uint8Array, phase: SkyPhase): { live: LiveRecorder; open: Uint8Array } {
   const brush = brushOn({ width: INSIDE_W, height: INSIDE_H, pixels: out }, SHARED, phase, 0.6), burns = lampLit(brush);
   const put = (x: number, y: number, c: number): void => brush.put(x, y, c), lens: Lens = { horizon: HORIZON, eye: EYE[1], k: K, middle: INSIDE_W / 2 };
-  paintSky(put, INSIDE_W, HORIZON, phase);
-  paintClouds(put, [
-    { at: [92, 46], spec: { length: 118, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.1, phase: 0.4, head: { size: 15, turns: 1.25 } } },
-    { at: [318, 70], spec: { length: 66, girth: 4, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  ]);
-  paintSea(brush, seaOf(lens, INSIDE_W, INSIDE_H, [], { ...SHORE, edge: (x) => (x < LAND_FROM ? HORIZON + 1 - 0.5 * (LAND_FROM - x) : SHORE.edge(x)) }, 90, 0.17));
+  const live = hutRecorder(INSIDE_W, INSIDE_H, out, HORIZON);
+  live.on = true;
+  paintSea({ ...brush, live }, seaOf(lens, INSIDE_W, INSIDE_H, [], { ...SHORE, edge: (x) => (x < LAND_FROM ? HORIZON + 1 - 0.5 * (LAND_FROM - x) : SHORE.edge(x)) }, 90, 0.17));
+  live.on = false;
+  const open = out.slice();
   house(put, SHORE, { x: 522, foot: 5, end: 8, long: 18, wall: 8, rise: 8, hip: false, roof: TIN, walls: F.shingle, lean: -0.05, chimney: 4 }, burns);
   house(put, SHORE, { x: 604, foot: 6, end: 8, long: 21, wall: 8, rise: 8, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.06, chimney: 0 }, burns);
   lighthouse(put, 566, Math.round(SHORE.belly(566)) + 3, 60, -3, burns);
   land(put, SHORE, LAND_FROM, INSIDE_W);
   growth(brush, SHORE, [[452, 0.5, 2], [494, 0.6, 4], [536, 0.45, 4], [604, 0.4, 5], [560, 0.75, 4], [626, 0.75, 6]]);
+  return { live, open };
 }
 
 /** Paints the hut's inside at an hour. `shown` are the signs the player has brought out (`hutRunes.ts`): at first none, only the rings. */
-export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<number> = new Set()): Bitmap {
+export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<number> = new Set()): HutLayers {
   const w = INSIDE_W, h = INSIDE_H, view = insideView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h), b = new Build();
   buildHut(b, lift);
   fittings(b);
   bent(b);
   stage.lay(b.tris, mesh);
   const shaded = shadeIn();
-  outside(out, phase);
+  const { live, open } = outside(out, phase);
   const floor = floorPainter(shown), onFloor = (x: number, y: number): V3 | undefined => {
     const d = rayOf(view, x, y);
     return d[1] > -0.01 ? undefined : add(EYE, mul(d, (FLOOR - EYE[1]) / d[1]));
@@ -132,10 +140,13 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
     if (y !== undefined) for (let k = 1; k <= tall; k++) { const i = (y - k) * w + x; if (own[i]) break; own[i] = 1; out[i] = of(ROCK, k === tall ? 0.78 : 0.28 + 0.34 * hash2(chunk, 6, 217)); }
   }
   edges(stage, own, out);
+  const covered = out.map((c, i) => (c === open[i] ? 0 : 1));
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });
   grain(out, w, [STRAW, ROCK, MOSS], { seed: 9, strength: 0.05 });
-  foreground((x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; });
-  return { width: w, height: h, pixels: out };
+  foreground((x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) { out[py * w + px] = c; covered[py * w + px] = 1; } });
+  const sky = new Uint8Array(w * h);
+  paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
+  return hutLayers({ w, h }, out, sky, CLOUDS(), live, covered, phase);
 }
 
 /** A dark line where timber or the floor's rim stands before what lies further off; it gives way toward the sun. */

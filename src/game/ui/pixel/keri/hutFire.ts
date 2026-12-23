@@ -1,6 +1,8 @@
+import { DOCKS_HUT_FINE } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import { bayer, noise2 } from '../paint/noise.ts';
-import { glowAt, lampsOf, lightAt, type Lamp, type LitPlaces } from './fireLight.ts';
+import { noise2 } from '../paint/noise.ts';
+import type { Mote } from '../motes.ts';
+import { lampsOf, lightAt, type Lamp, type LitPlaces } from './fireLight.ts';
 import { HANDS, PAN } from './hutFairy.ts';
 import { SHARED } from './hutScene.ts';
 import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type Breeze } from './windFire.ts';
@@ -14,11 +16,14 @@ import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type Breeze } fr
 
 const F = SHARED.fine, R = SHARED.run, E = F.ember;
 type Put = (x: number, y: number, colour: number) => void;
+/** Lays a colour on a pixel of the picture, by its index. */
+type Lay = (i: number, colour: number) => void;
+const W = DOCKS_HUT_FINE.w, H = DOCKS_HUT_FINE.h;
 
 /** The places of a picture that can take the fire's light: which pixel each is and how light it is in its own run (0 to 255). */
 export interface FirePlaces extends LitPlaces { at: Uint32Array; own: Uint8Array }
-/** The picture without its fire, what can take the fire's light, and the water it glitters on (its pixels and how light each is, 0 to 255). */
-export interface HutStill { width: number; height: number; pixels: Uint8Array; places: FirePlaces; water: { at: Uint32Array; own: Uint8Array } }
+/** What the fire lights: the places that take its light, and the water it glitters on (its pixels in the picture and how light each is, 0 to 255). */
+export interface HutFire { places: FirePlaces; water: { at: Uint32Array; own: Uint8Array } }
 
 /** One place before it is packed: from the middle of the pan's rim in pixels (right, down, toward the viewer), the way it faces, the light it swallows (0 to 1), its own tone (0 to 1). */
 export interface LitPlace { from: readonly [number, number, number]; faces: readonly [number, number, number]; dim: number; own: number }
@@ -30,11 +35,9 @@ const HOUR: Readonly<Record<SkyPhase, { burns: boolean; gain: number; floor: num
   dusk: { burns: true, gain: 0.9, floor: 0.05, glow: 0.5 },
   night: { burns: true, gain: 0.95, floor: 0.02, glow: 0.62 },
 };
-/** The glow's own colour: it lies over the picture as a see-through layer, so it is no place of the palette. */
-export const GLOW = [0xe8, 0x6a, 0x1c] as const;
 /** The wind the docks' fire usually burns in: from the right, never quite steady. */
 export const HUT_WIND = breeze(-0.95, 0.3, 5);
-const GRID = fireGrid(PAN.half), GLOW_REACH = 80;
+const GRID = fireGrid(PAN.half);
 /** Below this a place shows no light at all. */
 const LEAST = 0.08;
 
@@ -51,24 +54,24 @@ export function litPlaces(found: ReadonlyMap<number, LitPlace>): FirePlaces {
 }
 
 /** The fire's light on the places, in flat steps up the fire's own run, a place's own tone moving it a step. */
-function shine(out: Uint8Array, { places }: HutStill, lamps: readonly Lamp[], gain: number, floor: number): void {
+function shine(lay: Lay, { places }: HutFire, lamps: readonly Lamp[], gain: number, floor: number): void {
   for (let k = 0; k < places.at.length; k++) {
     const light = lightAt(places, k, lamps, PAN.half) * gain - floor, own = places.own[k]! / 255;
     if (light <= LEAST) continue;
     const step = Math.min(9, 1 + Math.floor(light * 9.5) + (own > 0.66 ? 1 : own < 0.4 ? -1 : 0));
-    if (step > 0) out[places.at[k]!] = E[step]!;
+    if (step > 0) lay(places.at[k]!, E[step]!);
   }
 }
 
 /** The fire glitters on the water under it: the swell's own bright strokes catch it, below where the flame stands. */
-function glitter(out: Uint8Array, { width, water }: HutStill, lamps: readonly Lamp[], t: number): void {
+function glitter(lay: Lay, { water }: HutFire, lamps: readonly Lamp[], t: number): void {
   for (let k = 0; k < water.at.length; k++) {
-    const i = water.at[k]!, x = i % width, y = (i - x) / width, own = water.own[k]!, row = noise2(x / 5 + t / 900, y * 0.9 - t / 520, 91);
+    const i = water.at[k]!, x = i % W, y = (i - x) / W, own = water.own[k]!, row = noise2(x / 5 + t / 900, y * 0.9 - t / 520, 91);
     if (row <= 0.6 || (own <= 80 && row <= 0.72)) continue;
     let sum = 0;
     for (const l of lamps) sum += l.power * Math.max(0, 1 - Math.abs(x - PAN.x - l.x * 1.4 + 5 * (noise2(y / 3, t / 400, 92) - 0.5)) / (13 + (y - PAN.y - 83) * 0.12));
     const light = sum * (0.35 + (0.65 * own) / 255);
-    if (light > 0.16) out[i] = E[light > 0.75 ? 7 : light > 0.45 ? 5 : light > 0.28 ? 4 : 2]!;
+    if (light > 0.16) lay(i, E[light > 0.75 ? 7 : light > 0.45 ? 5 : light > 0.28 ? 4 : 2]!);
   }
 }
 
@@ -107,12 +110,32 @@ function pan(put: Put, lamps: readonly Lamp[]): void {
   }
 }
 
-/** The picture with its fire as it burns at `t` ms, and the glow in the air round it: 0 to 1 for each pixel, to be laid over the picture in `GLOW`. */
-export function hutFireAt(still: HutStill, phase: SkyPhase, t: number, wind: Breeze = HUT_WIND): { pixels: Uint8Array; glow: Float32Array } {
-  const { width, height } = still, pixels = still.pixels.slice(), glow = new Float32Array(width * height), { burns, gain, floor, glow: air } = HOUR[phase];
-  const put: Put = (x, y, c) => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < width && py < height) pixels[py * width + px] = c; };
+/** A box of the picture, in fine pixels. */
+export interface FireBox { x: number; y: number; w: number; h: number }
+/** How far from the pan the flames and their sparks may reach: aside, and up. */
+const REACH = { aside: 60, up: 110 } as const;
+
+/** Whether the fire burns at the hour. */
+export const hutFireBurns = (phase: SkyPhase): boolean => HOUR[phase].burns;
+
+/** The box that holds the fire and all it lights, so that the game draws no more than that afresh. */
+export function hutFireBox({ places, water }: HutFire): FireBox {
+  let left = PAN.x - REACH.aside, right = PAN.x + REACH.aside, top = PAN.y - REACH.up, bottom = PAN.y + 12;
+  for (const at of [places.at, water.at]) for (const i of at) {
+    const x = i % W, y = (i - x) / W;
+    left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
+  }
+  left = Math.max(0, left); top = Math.max(0, top);
+  return { x: left, y: top, w: Math.min(W, right) - left, h: Math.min(H, bottom) - top };
+}
+
+/** Lays the pan, its chains and the fire as it burns at `t` ms into `out`, the picture's `box`: only what they cover or light, the rest of `out` is left. By day the pan hangs cold. Tells the lamps the fire is made of, for its glow. */
+export function layHutFire(out: Uint8Array, box: FireBox, fire: HutFire, phase: SkyPhase, t: number, wind: Breeze = HUT_WIND): readonly Lamp[] {
+  const { burns, gain, floor } = HOUR[phase];
+  const put: Put = (x, y, c) => { const px = Math.round(x) - box.x, py = Math.round(y) - box.y; if (px >= 0 && py >= 0 && px < box.w && py < box.h) out[py * box.w + px] = c; };
+  const lay: Lay = (i, c) => { const x = i % W; out[((i - x) / W - box.y) * box.w + x - box.x] = c; };
   const { tones, sparks } = burns ? windFireAt(t, GRID, FIREPAN_LOOK, wind, 3) : { tones: new Uint8Array(0), sparks: [] }, lamps = burns ? lampsOf(tones, GRID) : [];
-  if (burns) { shine(pixels, still, lamps, gain, floor); glitter(pixels, still, lamps, t); }
+  if (burns) { shine(lay, fire, lamps, gain, floor); glitter(lay, fire, lamps, t); }
   chain(put, HANDS[1], PAN.x + 2, true, lamps);
   tones.forEach((v, i) => { if (v) put(PAN.x - GRID.cx + (i % GRID.w), PAN.y - GRID.rim + Math.floor(i / GRID.w), R.ember[v - 1]!); });
   if (!burns) coals(put);
@@ -120,10 +143,12 @@ export function hutFireAt(still: HutStill, phase: SkyPhase, t: number, wind: Bre
   chain(put, HANDS[1], PAN.x + PAN.half - 2, false, lamps);
   pan(put, lamps);
   laySparks(sparks, GRID.rim, (x, y, tone) => put(PAN.x - GRID.cx + x, PAN.y - GRID.rim + y, R.ember[tone - 1]!));
-  // on bare sky only, in fine steps with an even dither between them
-  if (air) for (let y = PAN.y - GLOW_REACH; y < PAN.y + GLOW_REACH; y++) for (let x = PAN.x - GLOW_REACH; x < Math.min(width, PAN.x + GLOW_REACH); x++) {
-    if (SKY.has(pixels[y * width + x]!)) glow[y * width + x] = (air * Math.floor(glowAt(x - PAN.x, y - PAN.y, lamps, PAN.half) * 9 + bayer(x, y))) / 9;
-  }
-  return { pixels, glow };
+  return lamps;
 }
-const SKY = new Set([...F.sky, ...F.cloud]);
+
+/** The fire's glow in the air: a soft see-through light round each of its lamps, laid over the picture, so its colour is no place of the palette. */
+export function hutGlow(lamps: readonly Lamp[], phase: SkyPhase): Mote[] {
+  return lamps.map((l) => ({ x: PAN.x + l.x, y: PAN.y + l.y, glow: Math.min(FAINT, HOUR[phase].glow * 0.4 * l.power), colour: 0xe86a1c, size: 130 }));
+}
+/** The strongest such a light may be: above it a mote shows a bright heart (`PixelScene.motes`). */
+const FAINT = 0.25;

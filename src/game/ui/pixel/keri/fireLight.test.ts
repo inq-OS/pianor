@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glowAt, lampsOf, lightAt, type LitPlaces } from './fireLight.ts';
+import { lampsOf, lightAt, type LitPlaces } from './fireLight.ts';
 import { FIREPAN_LOOK, fireGrid, windFireAt } from './windFire.ts';
 
 const HALF = 13, grid = fireGrid(HALF);
@@ -30,11 +30,5 @@ describe("the fire's light", () => {
   it("leaves the pan's shadow straight under it, and lights the ground beside it", () => {
     expect(mean(place(0, 60, 0, 0, -1, 0), 0)).toBeLessThan(0.02);
     expect(mean(place(0, 90, 130, 0, -1, 0), 0)).toBeGreaterThan(0.05);
-  });
-
-  it('fades out in the air', () => {
-    const lamps = lampsOf(windFireAt(900, grid, FIREPAN_LOOK, () => -1, 3).tones, grid);
-    expect(glowAt(-6, -10, lamps, HALF)).toBeGreaterThan(glowAt(-30, -10, lamps, HALF));
-    expect(glowAt(-90, -10, lamps, HALF)).toBe(0);
   });
 });

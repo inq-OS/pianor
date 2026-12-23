@@ -7,7 +7,7 @@ import { add, Build, dot, mul, norm, seen, Stage, viewFrom, type V3, type View }
 import { inRock, rock, SUN, walk, type Hollow } from './hutPicture.ts';
 import { face, timber } from './hutRoom.ts';
 import { runeDepth } from './hutRunes.ts';
-import { growth, land, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, type Lens } from './hutScene.ts';
+import { cloudsOf, growth, land, of, paintSea, paintSky, seaOf, SHARED, shoreOf, type Lens } from './hutScene.ts';
 import { buildHut, DEG, FLOOR, MADE, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { drawStone, type Mark } from './stoneDrawing.ts';
@@ -146,10 +146,10 @@ function outside(out: Uint8Array, phase: SkyPhase): void {
   const brush = brushOn({ width: UNDER_W, height: UNDER_H, pixels: out }, SHARED, phase, 0.6);
   const put = (x: number, y: number, c: number): void => brush.put(x, y, c), lens: Lens = { horizon: HORIZON, eye: EYE[1], k: K, middle: UNDER_W / 2 };
   paintSky(put, UNDER_W, HORIZON, phase);
-  paintClouds(put, [
+  for (const c of cloudsOf([
     { at: [10, 164], spec: { length: 104, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 5, wave: 1.1, phase: 0.4, head: { size: 14, turns: 1.25 } } },
     { at: [566, 92], spec: { length: 70, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
-  ]);
+  ])) c.bitmap.pixels.forEach((tone, i) => { if (tone) put(c.x + (i % c.bitmap.width), c.y + Math.floor(i / c.bitmap.width), tone); });
   paintSea(brush, seaOf(lens, UNDER_W, UNDER_H, [], SHORE, 90, 0.17));
   land(put, SHORE, 0, UNDER_W);
   growth(brush, SHORE, [[24, 0.4, 7], [58, 0.7, 5], [96, 0.35, 6], [540, 0.4, 6], [600, 0.35, 9], [628, 0.7, 6]]);

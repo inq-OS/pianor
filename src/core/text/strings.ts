@@ -45,6 +45,8 @@ export const strings = {
   'map.scene.crossroads': 'Crossroads',
   'map.scene.plaza': 'Village plaza',
   'map.scene.docks': 'The jetty',
+  'map.scene.docks-hut': 'The thatched hut',
+  'map.scene.docks-hut-inside': 'Inside the hut',
   'map.scene.port': 'The harbor',
   'map.scene.terrace': 'The terrace',
   // a place on the map the player's level has not opened yet: its name bubble says when it opens

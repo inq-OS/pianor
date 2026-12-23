@@ -1,4 +1,6 @@
+import { DOCKS_HUT_HORIZON, DOCKS_HUT_MOON as MOON } from '../../../../core/layout/docksHut.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import type { Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
@@ -27,6 +29,9 @@ const BOARDS = [0x2a5a40, 0x48957a, 0x9ccec6] as const;
 /** The hut's straw, in every scene that shows it. */
 export const THATCH = [0x180c12, 0x3a2220, 0x623e28, 0x8c663a, 0xb5904e, 0xd8b974, 0xeedfaa] as const;
 export const SHARED = scenePalette({ wood: KIT_WOOD, thatch: THATCH, crag: CRAG, rust: RUST, boards: BOARDS }, ['far', 'bush', 'shingle'], { sky: 3 });
+/** The runs of every picture of the hut, for the art tools and the rules' test. */
+export const hutRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
+export const hutPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 const R = SHARED.run, F = SHARED.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */
@@ -35,8 +40,6 @@ export const of = (run: readonly number[], t: number): number => run[Math.max(0,
 type Put = (x: number, y: number, colour: number) => void;
 /** The wind's way in this view: to the left. */
 const WAY = -1;
-/** The moon stands on the side the light comes from. */
-const MOON = { x: 608, y: 40, r: 9 } as const;
 
 // ---- the sky
 
@@ -44,7 +47,7 @@ const MOON = { x: 608, y: 40, r: 9 } as const;
 const CLOUDS: readonly { at: readonly [number, number]; spec: CurlSpec }[] = [
   { at: [164, 132], spec: { length: 74, girth: 5, belly: 0.5, neck: 1, taper: 0.6, bend: 1, wave: 1, phase: 0.3 } },
   { at: [16, 12], spec: { length: 128, girth: 36, belly: 0.8, neck: 0.9, taper: 1.2, bend: 9, wave: 0.8, phase: 0.15, rise: 8, head: { size: 24, turns: 1.2 } } },
-  { at: [436, 14], spec: { length: 128, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 6, wave: 1.2, phase: 0.6, head: { size: 14, turns: 1.25 } } },
+  { at: [440, 14], spec: { length: 122, girth: 13, belly: 0.7, neck: 0.9, taper: 0.9, bend: 6, wave: 1.2, phase: 0.6, head: { size: 14, turns: 1.25 } } },
 ];
 
 /** The bare sky: level streaks, soft and wide, as if drawn with the side of a brush; at night the stars and the moon. */
@@ -64,11 +67,9 @@ export function paintSky(put: Put, w: number, horizon: number, phase: SkyPhase):
   }
 }
 
-export function paintClouds(put: Put, clouds: readonly { at: readonly [number, number]; spec: CurlSpec }[] = CLOUDS): void {
-  for (const { at, spec } of clouds) {
-    const b = tintedCloud(spec, true, R.cloud);
-    b.pixels.forEach((c, i) => { if (c) put(at[0] + (i % b.width), at[1] + Math.floor(i / b.width), c); });
-  }
+/** The clouds, each its own bitmap where it stands. */
+export function cloudsOf(clouds: readonly { at: readonly [number, number]; spec: CurlSpec }[] = CLOUDS): { x: number; y: number; bitmap: Bitmap }[] {
+  return clouds.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
 }
 
 // ---- the shore
@@ -87,7 +88,7 @@ const curve = (t: Line, x: number): number => {
   return t[t.length - 1]![1];
 };
 /** The horizon's row in the picture (`hutPicture.ts` looks from there); the shore's lines are told from it, down is positive. */
-export const HORIZON = 255;
+export const HORIZON = DOCKS_HUT_HORIZON;
 /**
  * Keri's north shore, seen low over the water: one long land that runs behind the boulder from side to side, pot
  * bellied under the lighthouse, its beach close along it in small bays and tongues of grass. In rows from the horizon:
@@ -371,7 +372,11 @@ function legShade(brush: KitBrush, { x, y, r }: SeaStand): void {
   }
 }
 
-/** The sea as the docks picture has it, but for its dark far band, since this is a cove with land all along it: the bright body, the bands that curl round what stands in it, dark reflections under the legs. */
+/**
+ * The sea as the docks picture has it, but for its dark far band, since this is a cove with land all along it: the bright
+ * body and the bands that curl round what stands in it. A brush with a `live` recorder paints the still water only and
+ * records the strokes and bands the game moves. The legs' dark reflections go over it (`legShades`).
+ */
 export function paintSea(brush: KitBrush, ground: SeaGround): void {
   const o = optionsOf(sea, undefined, { band: 12, way: WAY, mix: 0 });
   // a floor of one tone first, for the few pixels between the water's edge and the shingle
@@ -379,6 +384,8 @@ export function paintSea(brush: KitBrush, ground: SeaGround): void {
   // no whitecaps in the cove: a lone white dash reads as a fault
   sea.paint({ ...brush, run: { ...brush.run, foam: of(F.sea, 0.8) } }, ground, o, 0);
   rings.paint(brush, ground, o, 0);
+}
+export function legShades(brush: KitBrush, ground: SeaGround): void {
   for (const s of ground.stands) if (s.leg) legShade(brush, s);
 }
 

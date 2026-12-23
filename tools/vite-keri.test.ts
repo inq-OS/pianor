@@ -16,8 +16,11 @@ describe('the picture loaders table', () => {
 describe('a release build leaves out the closed scenes', () => {
   it('names the pictures of the closed scenes in a release and none otherwise', async () => {
     const { closedPictures } = await import('./keri-painters.ts');
-    expect(closedPictures(false)).toEqual([]);
-    expect(closedPictures(true).sort()).toEqual(['docks']);
+    const scenes = [{ id: 'knoll' }, { id: 'docks', closed: true }];
+    expect(closedPictures(false, scenes)).toEqual([]);
+    expect(closedPictures(true, scenes)).toEqual(['docks']);
+    // every scene of the island as shipped is open
+    expect(closedPictures(true)).toEqual([]);
   });
 });
 

@@ -65,10 +65,3 @@ export function lightAt(p: LitPlaces, i: number, lamps: readonly Lamp[], half: n
   }
   return Math.max(0, sum * 1.25 - p.dim[i]! / 255);
 }
-
-/** The light in the air round the fire at a place (pixels from the middle of the pan's rim): 0 none to 1 closest. */
-export function glowAt(x: number, y: number, lamps: readonly Lamp[], half: number): number {
-  let sum = 0;
-  for (const lamp of lamps) sum += lamp.power / (1 + ((x - lamp.x) ** 2 + (y - lamp.y) ** 2) / (half * half * 1.1));
-  return Math.max(0, Math.min(1, (sum - 0.1) / 0.9));
-}

@@ -12,6 +12,12 @@
       "scale": 0.4
     },
     {
+      "id": "on-the-shingle",
+      "x": 262,
+      "y": 300,
+      "facing": "right"
+    },
+    {
       "id": "pier",
       "x": 226,
       "y": 196,
@@ -31,5 +37,30 @@
       "scale": 0.26
     }
   ],
-  "exits": []
+  "exits": [
+    {
+      "id": "to-hut",
+      "area": {
+        "x": 272,
+        "y": 52,
+        "w": 132,
+        "h": 134
+      },
+      "to": "docks-hut",
+      "name": "map.scene.docks-hut",
+      "arrow": "up"
+    },
+    {
+      "id": "to-crossroads",
+      "area": {
+        "x": 450,
+        "y": 270,
+        "w": 190,
+        "h": 90
+      },
+      "to": "crossroads",
+      "name": "map.scene.crossroads",
+      "arrow": "down-right"
+    }
+  ]
 }

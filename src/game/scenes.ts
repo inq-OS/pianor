@@ -142,6 +142,8 @@ export interface SceneData {
   'knoll': VisitData | undefined;
   'crossroads': VisitData | undefined;
   'docks': VisitData | undefined;
+  'docks-hut': VisitData | undefined;
+  'docks-hut-inside': VisitData | undefined;
   'plaza': VisitData | undefined;
 }
 

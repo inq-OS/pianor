@@ -1,15 +1,17 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
+import type { LiveRecorder } from '../paint/live.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, seen, rayOf, Stage, sub, viewFrom, type V3, type View } from '../paint/stage.ts';
 import { paintFairy, PAN } from './hutFairy.ts';
-import { litPlaces, type HutStill, type LitPlace } from './hutFire.ts';
-import { BOAT, HORIZON, of, paintBoat, paintClouds, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
+import { litPlaces, type HutFire, type LitPlace } from './hutFire.ts';
+import { hutLayers, hutRecorder, type HutLayers } from './hutLayers.ts';
+import { BOAT, cloudsOf, HORIZON, legShades, of, paintBoat, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, lut, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
-import type { SeaStand } from './kit/water.ts';
+import type { SeaGround, SeaStand } from './kit/water.ts';
 
 /**
  * The docks hut from the sea (`docs/keri/scene-docks.md`, "The hut's own scenes"): the round thatched hut on its boulder,
@@ -32,9 +34,6 @@ const SIDEWAYS: V3 = norm([hutView().right[0], 0, hutView().right[2]]);
 export const SUN = norm([-0.62, 0.74, 0.10]);
 
 const R = SHARED.run, F = SHARED.fine;
-/** The picture's runs, for the art tools and the rules' test. */
-export const hutRuns = (): Readonly<Record<string, readonly number[]>> => SHARED.fine;
-export const hutPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 
 const turn = (a: number): number => ((a % 360) + 540) % 360 - 180;
 // ---- the boulder
@@ -229,8 +228,11 @@ const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
 const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
+/** The hut from the sea, in the parts the game moves, and what its fire lights (`hutFire.ts`). */
+export interface HutPicture extends HutLayers { fire: HutFire }
+
 /** Paints the hut and what lies round it at an hour, all but its fire, which `hutFire.ts` lays over it for each moment. The hour changes the colours; only the moon, the stars and the far lights are drawn for it. */
-export function paintHut(phase: SkyPhase = 'day'): HutStill {
+export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   const w = HUT_W, h = HUT_H, view = hutView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h);
   const b = new Build();
   buildHut(b);
@@ -250,8 +252,8 @@ export function paintHut(phase: SkyPhase = 'day'): HutStill {
 
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: out }, SHARED, phase, 0.6);
-  const ring = scenery(put, brush, view, feet, phase);
-  shadeWater(out, view, stage, shaded, brush.hour.night);
+  const { calm, open, live } = seaRound(out, view, feet, phase), ring = scenery(put, brush, view);
+  const still = shadeWater(out, open, calm, view, stage, shaded, brush.hour.night);
 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, made = stage.made[i]!;
@@ -270,6 +272,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutStill {
     lit.set(y * w + x, { from: [x - PAN.x, y - PAN.y, 0], faces: [nx * k, ny * k, Math.sqrt(Math.max(0, 1 - (nx * nx + ny * ny) * k * k))], dim: 0, own });
   }, (x, y) => { const i = y * w + x, k = ROCK.indexOf(out[i]!); return stage.made[i] !== MADE.rock ? undefined : k < 0 ? -1 : k / (ROCK.length - 1); });
   for (const i of over) stage.made[i] = 0;
+  const covered = still.map((s, i) => (s || out[i] !== open[i] ? 1 : 0)), glints = waterUnder(out, calm, covered, stage, over);
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
@@ -277,7 +280,10 @@ export function paintHut(phase: SkyPhase = 'day'): HutStill {
   near(lit, out, stage, view);
   paintMooring(put, ring);
   gull(out, view);
-  return { width: w, height: h, pixels: out, places: litPlaces(lit), water: waterUnder(out, stage, over) };
+  for (let i = 0; i < out.length; i++) if (!open[i] && out[i]) covered[i] = 1;
+  const sky = new Uint8Array(w * h);
+  paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
+  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit), water: glints } };
 }
 
 /** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */
@@ -307,43 +313,62 @@ function near(lit: Map<number, LitPlace>, out: Uint8Array, stage: Stage, view: V
   }
 }
 
-/** The open water near under the fire, for its glitter. */
-function waterUnder(out: Uint8Array, stage: Stage, over: ReadonlySet<number>): HutStill['water'] {
+/** The open water near under the fire, for its glitter: how light it is with its strokes standing still. */
+function waterUnder(out: Uint8Array, calm: Uint8Array, covered: Uint8Array, stage: Stage, over: ReadonlySet<number>): HutFire['water'] {
   const tone = new Map(F.sea.map((c, k) => [c, k / (F.sea.length - 1)])), found: [number, number][] = [];
   for (let y = HORIZON + 3; y < HUT_H; y++) for (let x = PAN.x - 46; x < HUT_W; x++) {
-    const i = y * HUT_W + x, t = tone.get(out[i]!);
+    const i = y * HUT_W + x, t = tone.get(covered[i] ? out[i]! : calm[i]!);
     if (t !== undefined && !(stage.made[i] && stage.at[i * 3 + 1]! >= 0) && !over.has(i)) found.push([i, t]);
   }
   return { at: Uint32Array.from(found, ([i]) => i), own: Uint8Array.from(found, ([, t]) => t * 255) };
 }
 
-/** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat; tells where the boat's mooring ring is. */
-function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View, feet: readonly V3[], phase: SkyPhase): { x: number; y: number } {
-  const lens: Lens = { horizon: HORIZON, eye: EYE[1], k: view.k, middle: view.cx };
+const LENS = (view: View): Lens => ({ horizon: HORIZON, eye: EYE[1], k: view.k, middle: view.cx });
+
+/**
+ * The sea round the rock, twice: into `out` without the strokes and bands the game moves (`live` has them), and `calm`
+ * with them standing still, for the water in the hut's shade, where nothing moves. `open` is the moving sea before
+ * anything was painted over it, the legs' reflections too.
+ */
+function seaRound(out: Uint8Array, view: View, feet: readonly V3[], phase: SkyPhase): { calm: Uint8Array; open: Uint8Array; live: LiveRecorder } {
   const stands: SeaStand[] = feet.map((f) => { const [x, y, far] = seen(view, f); return { x, y, r: Math.max(1, (0.15 * view.k) / far), leg: true }; });
   // the rock's own foot at its two ends, and the boat
   stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 2, y: BOAT.y, r: 14, leg: false });
   stands.push(...skerryStands());
-  paintSky(put, HUT_W, HORIZON, phase);
-  paintClouds(put);
-  paintSea(brush, seaOf(lens, HUT_W, HUT_H, stands));
+  const ground: SeaGround = seaOf(LENS(view), HUT_W, HUT_H, stands), calm = new Uint8Array(out.length), live = hutRecorder(HUT_W, HUT_H, out, HORIZON);
+  const on = (pixels: Uint8Array): ReturnType<typeof brushOn> => brushOn({ width: HUT_W, height: HUT_H, pixels }, SHARED, phase, 0.6);
+  paintSea(on(calm), ground);
+  legShades(on(calm), ground);
+  live.on = true;
+  paintSea({ ...on(out), live }, ground);
+  live.on = false;
+  const open = out.slice();
+  legShades(on(out), ground);
+  return { calm, open, live };
+}
+
+/** What lies on the sea and behind it: the shallows' stones, the shore and the lighthouse, the boat; tells where the boat's mooring ring is. */
+function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View): { x: number; y: number } {
   paintShallows(put, HUT_W);
   paintVillage(brush, HUT_W, lampLit(brush));
   paintSkerries(put);
-  return paintBoat(put, lens);
+  return paintBoat(put, LENS(view));
 }
 
-/** The shade of the hut, the rock and the walk on the water: a few steps down the sea's run, its edge broken along the swell. */
-function shadeWater(out: Uint8Array, view: View, stage: Stage, shaded: (p: V3, n: V3) => boolean, night: boolean): void {
+/** The shade of the hut, the rock and the walk on the water: a few steps down the sea's run, its edge broken along the swell. Tells where it lies: its water stands still. */
+function shadeWater(out: Uint8Array, open: Uint8Array, calm: Uint8Array, view: View, stage: Stage, shaded: (p: V3, n: V3) => boolean, night: boolean): Uint8Array {
+  const shade = new Uint8Array(out.length);
   const step = new Map(F.sea.map((c, k) => [c, F.sea[Math.max(0, k - (night ? 1 : 3))]!]));
   for (let y = Math.floor(HUT_H * 0.68); y < HUT_H; y++) for (let x = 0; x < HUT_W; x++) {
     const i = y * HUT_W + x, made = stage.made[i]!;
-    if ((made && stage.at[i * 3 + 1]! >= 0) || !step.has(out[i]!)) continue;
+    const water = out[i] === open[i] ? calm[i]! : out[i]!;
+    if ((made && stage.at[i * 3 + 1]! >= 0) || !step.has(water)) continue;
     const q = rayOf(view, x + 5 * (noise2(x / 9, y / 1.6, 131) - 0.5), y), t = -EYE[1] / q[1];
     const p = add(EYE, mul(q, t));
     // the roof's own shade falls far out on open water, where it would read as a thing under the sea: only what lies close by is painted
-    if (t > 0 && t < 30 && Math.hypot(p[0], p[2]) < 5.6 + 2 * noise2(x / 14, y / 1.8, 135) && shaded(p, [0, 1, 0])) out[i] = step.get(out[i]!)!;
+    if (t > 0 && t < 30 && Math.hypot(p[0], p[2]) < 5.6 + 2 * noise2(x / 14, y / 1.8, 135) && shaded(p, [0, 1, 0])) { out[i] = step.get(water)!; shade[i] = 1; }
   }
+  return shade;
 }
 
 /** The pale line where the water laps at the rock and the legs, broken. */
