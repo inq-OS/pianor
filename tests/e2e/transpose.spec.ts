@@ -28,6 +28,11 @@ const snap = (page: Page) => page.evaluate((key) => {
     marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark|movedBy)/.test(n)) ?? [],
   };
 }, SCENE);
+/** A step picked from the strip's Step menu. */
+const pickStep = (page: Page, n: number) => page.evaluate(({ key, at }) => {
+  const scene = window.__game.scene.getScene(key) as unknown as { stripActions(): { menu?: { items(): { onPick(): void }[] } }[] };
+  scene.stripActions()[0]!.menu!.items()[at - 1]!.onPick();
+}, { key: SCENE, at: n });
 const kept = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.transposeProgress);
 
 /** The room of a new player, and the transposing trainer from the stand's panel; `progress` kept before it opens. */
@@ -98,6 +103,9 @@ test.describe('Transposing (ft_1_72)', () => {
     await playWithVirtualPiano(page, round.asked.slice(0, half));
     await expect.poll(() => snap(page).then((s) => s.put)).toBe(half);
     await shot(page, '5-ear-half');
+    // the step already open, picked again by a stray click: the round begun stays
+    await pickStep(page, 5);
+    expect(await snap(page)).toMatchObject({ step: 'ear', phase: 'play', put: half, asked: round.asked });
     await playWithVirtualPiano(page, round.asked.slice(half));
     await expect.poll(() => snap(page).then((s) => s.ended?.row)).toBe(3);
     expect((await kept(page)).cleared).toContain('ear');

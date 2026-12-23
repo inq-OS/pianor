@@ -31,7 +31,7 @@ export interface TouchProgress {
   counted: number;
   /** The runs counted with each touch asked before (`written`: as marked), so trying another never loses them. */
   aside?: Partial<Record<TrainerTouch | 'written', number>>;
-  /** Whole runs in a row that did not count, toward the help (`touchHelpAfter`). */
+  /** Runs in a row that did not count, of the whole piece toward the help or of the chunk asked toward the next (`touchHelpAfter`). */
   missed: number;
   /** A run was played to its end, counted or not: the piece's card shows the quest's sign (rule 3). */
   played?: true;
@@ -149,14 +149,16 @@ const better = (a: Medal | undefined, b: Medal | undefined) => MEDAL_ORDER[Math.
 /**
  * The quest after a finished run (rule 3): a whole run that counts is one toward the win; after `touchHelpAfter` in a row that do
  * not, the chunks with a slip (`weak`, the bars with a note out or a wrong key; every chunk with none given) come one at a time,
- * each until it counts once, and then the whole piece again.
+ * each until it counts once or was tried `touchHelpAfter` times, so none holds the student, and then the whole piece again.
  */
 export function afterTouchRun(progress: TouchProgress, run: TouchRun, at: { chunks: readonly TouchChunk[]; weak: readonly number[] }): TouchProgress {
   const { chunks, ...kept } = progress;
   const rest = { ...kept, played: true as const };
   if (chunks) {
-    const left = run.counts ? chunks.slice(1) : chunks;
-    return left.length > 0 ? { ...rest, chunks: left } : rest;
+    const missed = run.counts ? 0 : progress.missed + 1;
+    if (!run.counts && missed < SIDE_QUEST_RULES.touchHelpAfter) return { ...rest, missed, chunks };
+    const left = chunks.slice(1);
+    return { ...rest, missed: 0, ...(left.length > 0 ? { chunks: left } : {}) };
   }
   if (run.counts) {
     const medal = better(progress.medal, run.medal ?? undefined);

@@ -282,7 +282,7 @@ export class EditorScene extends PixelScene {
   private repeatButton: PixelButton | null = null;
   /** The note a pre-note pick is armed for (core_09.AC35, d121): the next pitch picked, on the staff or a key, is its grace. */
   private graceFor: NoteRef | null = null;
-  /** The bar last copied with COPY, pasted at the end of the piece with PASTE. */
+  /** The bars last copied with COPY; `pasteSelection` says where PASTE puts them. */
   private barClip: Clip | null = null;
   /** The bars selected with Shift and a click, first to last. */
   private barSel: BarRange | null = null;

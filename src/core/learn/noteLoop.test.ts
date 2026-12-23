@@ -141,6 +141,22 @@ describe('afterLap', () => {
     expect(laps).toBe(NOTE_LOOP_RULES.most);
   });
 
+  it('ft_1_32.AC28 a loop that did not help is not played again for its note until the note came right once', () => {
+    let progress = looping;
+    for (let lap = 0; lap < NOTE_LOOP_RULES.most; lap++) progress = afterLap(progress, 'stopped', DAY);
+    expect(learnProgressSchema.parse(JSON.parse(JSON.stringify(progress)))).toEqual(progress);
+    for (let run = 0; run < 5; run++) {
+      progress = stopped(progress, 3 * Q);
+      expect(progress.loop).toBeUndefined();
+    }
+    // another note still gets its loop
+    expect(stopped(stopped(progress, 3 * Q, 5 * Q), 3 * Q, 5 * Q).loop?.tick).toBe(5 * Q);
+    const right = ended(progress, [], [3 * Q]);
+    expect(right.missed).toBeUndefined();
+    expect(stopped(stopped(right, 3 * Q), 3 * Q).loop?.tick).toBe(3 * Q);
+    expect(sitDown(plan, progress, '1998-11-23').missed).toBeUndefined();
+  });
+
   it('counts no lap with the note names shown, and hides them for the next', () => {
     const named = afterLap(afterLap(looping, 'perfect', DAY), 'hinted', DAY);
     expect(named).toMatchObject({ confirm: true, loop: { clean: 0, laps: 2 } });
