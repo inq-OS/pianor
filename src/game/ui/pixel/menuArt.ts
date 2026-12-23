@@ -1,4 +1,5 @@
 import { createBitmap, type Bitmap } from './bitmap';
+import { nameIcon } from './iconId';
 import { fbm, hash2, noise2 } from './paint/noise';
 import { C } from './palette';
 
@@ -133,5 +134,5 @@ export function hatPicture(): Bitmap {
   for (let x = 9; x <= 14; x++) put(x, 2, C.gold);
   for (let y = 3; y < 9; y++) put(14, y, y === 3 ? C.gold : C.goldDark);
   for (let y = 9; y < 13; y++) for (let x = 13; x <= 15; x++) put(x, y, x === 13 ? C.goldDark : y === 12 ? C.goldDark : C.gold);
-  return hat;
+  return nameIcon(hat, 'sign.hat');
 }

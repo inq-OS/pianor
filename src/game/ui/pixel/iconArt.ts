@@ -1,5 +1,5 @@
 import { blit, createBitmap, fromAscii, type Bitmap } from './bitmap';
-import { nameIcons } from './iconId';
+import { nameIcon, nameIcons } from './iconId';
 import { C } from './palette';
 import { HEART } from './sprites';
 
@@ -45,10 +45,10 @@ const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
 export const NOTE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kcccccccccn', 'kckkkkkkckn', 'kcccccccccn', 'kckkkkkcccn', 'kcccccccccn', 'kckkkkkkckn', 'kcccccccccn', '.nnnnnnnnn.'], LEGEND);
 
 /** A small pencil for an 11 pixel button: an own piece's edit button on its card (ft_1_12; own art). */
-export const PENCIL: Bitmap = fromAscii(['.....kk', '....kpk', '...kgk.', '..kgk..', '.kgk...', 'kck....', 'kk.....'], LEGEND);
+export const PENCIL: Bitmap = nameIcon(fromAscii(['.....kk', '....kpk', '...kgk.', '..kgk..', '.kgk...', 'kck....', 'kk.....'], LEGEND), 'sign.pencil');
 
 /** A dumbbell: the piece is a study from a teaching book, an exercise and no song (ft_1_59.AC5; own art). */
-export const DUMBBELL: Bitmap = fromAscii(['.kk.......kk.', 'kssk.....kssk', 'kssk.....kssk', 'ksskkkkkkkssk', 'ksskssssskssk', 'ksskkkkkkkssk', 'kssk.....kssk', 'kssk.....kssk', '.kk.......kk.'], LEGEND);
+export const DUMBBELL: Bitmap = nameIcon(fromAscii(['.kk.......kk.', 'kssk.....kssk', 'kssk.....kssk', 'ksskkkkkkkssk', 'ksskssssskssk', 'ksskkkkkkkssk', 'kssk.....kssk', 'kssk.....kssk', '.kk.......kk.'], LEGEND), 'sign.study');
 
 /** The New piece card's pencil, a size up from `PENCIL` (own art): eraser top right, the lead bottom left. */
 const BIG_PENCIL: Bitmap = fromAscii([
@@ -74,14 +74,14 @@ export const NEW_PIECE_HEIGHT = 4 * NEW_PIECE_GAP + 3;
 /**
  * The piece maker's New piece card: an empty five-line staff as wide as a piece card, with a
  * pencil at its right end writing on the second line from the bottom. Drawn for the card's width, since the list's
- * columns follow the window (own art).
+ * columns follow the window (own art). Named by its measures (`bookPicture`), so the sharp screens draw it sharp (d338).
  */
 export function newPieceArt(width: number): Bitmap {
   const art = createBitmap(width, NEW_PIECE_HEIGHT);
   for (let line = 0; line < 5; line++) art.pixels.fill(LEGEND.k, (1 + line * NEW_PIECE_GAP) * width, (2 + line * NEW_PIECE_GAP) * width);
   // the lead's point on the fourth line, the pencil leaning up and to the right off the staff's end
   blit(art, BIG_PENCIL, width - BIG_PENCIL.width, 1 + 3 * NEW_PIECE_GAP - (BIG_PENCIL.height - 1));
-  return art;
+  return nameIcon(art, `newPiece.${width}.${NEW_PIECE_GAP}`);
 }
 
 /**
@@ -89,7 +89,7 @@ export function newPieceArt(width: number): Bitmap {
  * own art, a standard symbol: the 1-bit pack could not be fetched to compare). White inside: the book tints it in the
  * character's colour.
  */
-export const BUBBLE: Bitmap = fromAscii(['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', '.kkwkkkkkk.', '..kwk......', '..kk.......'], LEGEND);
+export const BUBBLE: Bitmap = nameIcon(fromAscii(['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', '.kkwkkkkkk.', '..kwk......', '..kk.......'], LEGEND), 'sign.speech');
 
 export const ICONS: Readonly<Record<IconId, Bitmap>> = {
   // named `icon.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338)

@@ -26,7 +26,7 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
-import { PixelBar, PixelButton, PixelImage } from './ui/pixel/PixelObjects';
+import { PixelBar, PixelButton, PixelImage, SHARP_INK_BOX, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
 import { PixelScene } from './ui/pixel/PixelScene';
@@ -36,13 +36,13 @@ import { SharpImage } from './ui/sharp/SharpImage';
 import { VERSION_SIGN, versionSign } from './ui/sharp/versionShapes';
 import { oneEntryPieces, songVersions } from './songVersions';
 import { BUBBLE, DUMBBELL, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
-import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { ART_DETAIL } from '../core/layout/frame';
-import { BOOK_PALETTE, DRAFTS_SILK, WORKSET_SILK, paintBookmark, paintWorksetNumeral } from './ui/pixel/paint/book';
+import { BOOK_PALETTE, BOOKMARK_FORK, DRAFTS_SILK, WORKSET_SILK, paintBookmark } from './ui/pixel/paint/book';
 import { fullAccess } from './fullAccess';
 import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
@@ -56,7 +56,7 @@ import { pinnedFirst } from '../core/progression/pieceSwitch';
 import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type Workset } from '../core/progression/worksets';
 import { tidyCardOn } from '../core/learn/progress';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
-import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
+import { WORKSET_ICON } from './menu/worksetIcons';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 
 /** Piece maker (from the main menu): the Make list opens directly, with Back to the main menu. Saves no progress. */
@@ -161,10 +161,10 @@ const TAB = { shut: 16, open: 30, h: 19, gap: 3, out: 5 } as const;
 const TAB_TOP = 22;
 /**
  * The tools bookmark's drawer, in cells: it opens from the first ribbon in the column, over the page's margin, with the
- * order, all pieces and the songs as pictures `button` wide and `gap` apart, and `fork` of silk beyond the last. Its silk is
+ * order, all pieces and the songs as pictures `button` wide and `gap` apart, and `fork` of silk beyond the last, so the whole forked end lies past it. Its silk is
  * `TOOLS_SILK` of the book's palette. AX-3 provisional: opens on hover and on keyboard focus, shuts `shutMs` after both leave.
  */
-const TOOLS = { button: { w: 16, h: 15 }, gap: 1, fork: 10, shutMs: 260 } as const;
+const TOOLS = { button: { w: 16, h: 15 }, gap: 1, fork: BOOKMARK_FORK / ART_DETAIL + 1, shutMs: 260 } as const;
 const TOOLS_SILK = 4;
 /**
  * The book runs off the screen's foot: its pages end at the screen's last row, and the leaves under them, the cover and
@@ -185,16 +185,13 @@ const CHIP = { h: 11 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
 
-/** A bookmark's picture, at its ribbon's outer end where every ribbon shows it, open or shut; the ribbon itself is painted (`paintBookmark`). */
-function bookmarkPicture(mark: Bookmark, width: number, height: number): Bitmap {
-  return ribbonPicture(BOOKMARK_ICON[mark](), width, height);
-}
-
-/** A picture at a ribbon's outer end. */
-function ribbonPicture(icon: Bitmap, width: number, height: number): Bitmap {
-  const out = createBitmap(width, height);
-  blit(out, icon, 4 + Math.max(0, Math.floor((TAB.shut - 6 - icon.width) / 2)), Math.floor((height - icon.height) / 2));
-  return out;
+/**
+ * A ribbon's symbol, drawn sharp (d338) at the ribbon's outer end (`right`: the right page's) where every ribbon shows it, open
+ * or shut; the ribbon itself is painted (`paintBookmark`).
+ */
+function ribbonSymbol(icon: Bitmap, width: number, right = false): Pick<PixelButtonOptions, 'icon' | 'iconOnly' | 'iconAt' | 'picture' | 'sharp' | 'sharpIcon'> {
+  const middle = 4 + Math.max(TAB.shut - 6, icon.width) / 2;
+  return { icon, iconOnly: true, iconAt: right ? width - middle : middle, picture: createBitmap(width, TAB.h), sharp: true, sharpIcon: true };
 }
 
 /** The hat of a curriculum piece: in its usual colours, or in the colours of a finished piece's medal. */
@@ -229,7 +226,7 @@ const COMPOSER = { scale: 0.6, at: 21, ink: C.umberDark } as const;
 /** Stands before a song's name on the card of one of its parts. */
 const SONG_MARK = '♪';
 /** A closed ribbon of an empty workset is drawn this faint (ft_1_65 rule 1). */
-const EMPTY_WORKSET_ALPHA = 0.5;
+const EMPTY_WORKSET_ALPHA = { silk: 0.5, numeral: 0.75 } as const;
 
 /**
  * The piece picker: Kiur, the player's level and XP, and the pieces as cards in two columns, six to a page. A card shows
@@ -571,13 +568,12 @@ export class MenuScene extends PixelScene {
   private composerChip(composer: string, x: number, y: number): void {
     // the quill in the book's ink, as the small signs on the cards
     const art = recolor(TOOL_ICONS.composer, { [C.white]: C.umberDark });
-    const quill = new PixelImage(this, x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('composerChipQuill');
-    this.root.add(quill);
+    const quill = this.iconImage(x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('composerChipQuill');
     const name = composer.split(' ').at(-1) ?? composer;
     const width = this.textWidth(name) + TOOL_ICONS.close.width + 14;
     const chip = this.own(new PixelButton(this, this.root, {
       x: x + TOOL_ICONS.composer.width + 3 + width / 2, y: y + CHIP.h / 2, width, height: CHIP.h, label: name, tooltip: t('menu.composer.all'), keepCase: true,
-      icon: TOOL_ICONS.close, look: 'ink', inkBox: true, sharp: true, align: 'left',
+      icon: TOOL_ICONS.close, ...SHARP_INK_BOX, align: 'left',
       onClick: this.orGoOn(() => {
         this.composer = null;
         this.page = 0;
@@ -649,7 +645,7 @@ export class MenuScene extends PixelScene {
   /** A bookmark's empty page: its own picture at `x`, `top` + 10, then the sentence under it, at most `maxWidth` wide. */
   private emptyPage(x: number, top: number, maxWidth: number): void {
     const picture = this.workset === null ? BOOKMARK_ICON[this.bookmark]() : TOOL_ICONS.toWorkset;
-    this.root.add(new PixelImage(this, x, top + 10, picture).setName('emptyBookmark'));
+    this.iconImage(x, top + 10, picture).setName('emptyBookmark');
     this.inkWriting = true;
     const line = this.label(x, top + 16 + picture.height, t(this.forKiur === 'tug' ? 'menu.noneLearned' : this.workset !== null ? 'menu.worksetEmpty' : 'menu.noneHere'), C.umberDark, { maxWidth });
     this.inkWriting = false;
@@ -807,19 +803,17 @@ export class MenuScene extends PixelScene {
     };
     // the closed ribbon's own picture and press area: the drawer's handle, which stays where it was
     const handle = this.own(new PixelButton(this, this.root, {
-      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows, iconOnly: true,
+      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows,
       // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
-      picture: ribbonPicture(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut, TAB.h), onClick: press, onHover: hover('handle'),
+      ...ribbonSymbol(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut), onClick: press, onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it
     this.toolsObjects.push(silk, ...handle.objects.filter((o) => o !== silk));
     items.forEach((item, i) => {
       const x = first + i * (size.w + gap);
-      const picture = createBitmap(size.w, size.h);
-      blit(picture, item.icon!, Math.floor((size.w - item.icon!.width) / 2), Math.floor((size.h - item.icon!.height) / 2));
       const button: PixelButton = this.button({
-        x: x + size.w / 2, y: top + TAB.h / 2, width: size.w, height: size.h, label: item.label, tooltip: item.tooltip ?? item.label, iconOnly: true, picture,
+        x: x + size.w / 2, y: top + TAB.h / 2, width: size.w, height: size.h, label: item.label, tooltip: item.tooltip ?? item.label, iconOnly: true, picture: createBitmap(size.w, size.h), icon: item.icon!,
         onClick: item.menu ? () => this.openMenu(button, item.menu!.items(), { cell: item.menu!.cell, columns: item.menu!.columns, open: 'below' }) : item.onClick,
         onHover: hover(item.label),
       });
@@ -846,8 +840,7 @@ export class MenuScene extends PixelScene {
       const silk = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, paintBookmark(BOOKMARK_SILK[mark], w * ART_DETAIL, TAB.h * ART_DETAIL, open), BOOK_PALETTE).setName(`bookmark:${mark}`);
       // not one of the screen's `buttons`: those are the pieces and the pager, which the tests and the wheel walk
       const button = this.own(new PixelButton(this, this.root, {
-        x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label: t(`menu.group.${mark}`), tooltip: t(`menu.group.${mark}`), iconOnly: true,
-        picture: bookmarkPicture(mark, w, TAB.h),
+        x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label: t(`menu.group.${mark}`), tooltip: t(`menu.group.${mark}`), ...ribbonSymbol(BOOKMARK_ICON[mark](), w),
         onClick: this.orGoOn(() => {
           if (open) return;
           this.bookmark = mark;
@@ -877,14 +870,11 @@ export class MenuScene extends PixelScene {
       const x = width - (open ? 0 : TAB.out) - w;
       // level with the left page's bookmarks under its tools ribbon, clear of the settings in the top right corner
       const y = top + n * (TAB.h + TAB.gap);
-      const ribbon = createBitmap(w * ART_DETAIL, TAB.h * ART_DETAIL);
-      blit(ribbon, flipX(paintBookmark(WORKSET_SILK, w * ART_DETAIL, TAB.h * ART_DETAIL, open)), 0, 0);
-      const numeral = paintWorksetNumeral(n);
-      blit(ribbon, numeral, ribbon.width - 4 * ART_DETAIL - Math.floor(((TAB.shut - 6) * ART_DETAIL + numeral.width) / 2), Math.floor((ribbon.height - numeral.height) / 2));
+      const ribbon = flipX(paintBookmark(WORKSET_SILK, w * ART_DETAIL, TAB.h * ART_DETAIL, open));
       const silk = this.fineImage(x * ART_DETAIL, y * ART_DETAIL, ribbon, BOOK_PALETTE).setName(`workset:${n}`);
       const label = t('menu.workset', { n });
       const button = this.own(new PixelButton(this, this.root, {
-        x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label, tooltip: label, iconOnly: true, picture: createBitmap(w, TAB.h),
+        x: x + w / 2, y: y + TAB.h / 2, width: w, height: TAB.h, label, tooltip: label, ...ribbonSymbol(recolor(WORKSET_ICON[n], { [C.white]: C.umberDeep }), w, true),
         onClick: this.orGoOn(() => {
           if (open) return;
           this.workset = n;
@@ -897,8 +887,11 @@ export class MenuScene extends PixelScene {
       }));
       button.setActive(open);
       button.attach(silk);
-      // an empty workset's ribbon hangs faint: a child sees at a glance which ones hold pieces
-      if (!open && contextOf(this).profiles.worksetIds(n).length === 0) silk.setAlpha(EMPTY_WORKSET_ALPHA);
+      // an empty workset's ribbon hangs faint, its numeral a little less: a child sees at a glance which ones hold pieces
+      if (!open && contextOf(this).profiles.worksetIds(n).length === 0) {
+        button.setAlpha(EMPTY_WORKSET_ALPHA.numeral);
+        silk.setAlpha(EMPTY_WORKSET_ALPHA.silk);
+      }
       this.worksetButtons.set(n, button);
     }
   }
@@ -1036,7 +1029,7 @@ export class MenuScene extends PixelScene {
         const inset = cell.x < width / 2 ? shift : 0;
         // in the piece maker (no bookmarks to say where the player is) the card says its words beside a shorter staff
         const art = newPieceArt(this.maker ? MAKER_NEW_STAFF : cardWidth - inset - 2 * NEW_PIECE_INSET);
-        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: !this.maker, look: 'ink', onClick: () => startScene(this, 'editor', {}) }));
+        this.pieceButtons.push(this.button({ x: x + inset / 2, y: y + 1, width: cardWidth - inset, height: NEW_PIECE_HEIGHT + 4, label: t('menu.newPiece'), icon: art, iconOnly: !this.maker, look: 'ink', sharpInk: true, onClick: () => startScene(this, 'editor', {}) }));
         // the piece maker with no own piece yet says where they will be
         if (this.maker && pieces.length === 1) {
           this.label(cell.x + shift + NEW_PIECE_INSET, y + NEW_PIECE_HEIGHT / 2 + 8, t('menu.maker.none'), C.umberDark, { maxWidth: cardWidth - shift - 2 * NEW_PIECE_INSET });
@@ -1166,10 +1159,10 @@ export class MenuScene extends PixelScene {
       });
     });
     const approve = this.own(new PixelButton(this, this.root, {
-      ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.approve'), look: 'ink', inkBox: true, icon: TOOL_ICONS.tick, iconOnly: true, onClick: decide('approved'),
+      ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.approve'), ...SHARP_INK_BOX, icon: TOOL_ICONS.tick, iconOnly: true, onClick: decide('approved'),
     }));
     const notYet = this.own(new PixelButton(this, this.root, {
-      ...at(4), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.notYet'), look: 'ink', inkBox: true, icon: TOOL_ICONS.close, iconOnly: true, onClick: decide('notYet'),
+      ...at(4), width: INFO_SIZE, height: INFO_SIZE, label: t('menu.notYet'), ...SHARP_INK_BOX, icon: TOOL_ICONS.close, iconOnly: true, onClick: decide('notYet'),
     }));
     approve.setActive(pieceApprovals.decision(id) === 'approved');
     notYet.setActive(pieceApprovals.decision(id) === 'notYet');
@@ -1187,7 +1180,7 @@ export class MenuScene extends PixelScene {
     const open = this.workset;
     if (open !== null) {
       const out = this.own(new PixelButton(this, this.root, {
-        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
+        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), ...SHARP_INK_BOX, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
         onClick: this.orGoOn(() => {
           void profiles.takeOutOfWorkset(open, this.versionsOf(id)).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1201,7 +1194,7 @@ export class MenuScene extends PixelScene {
     const versions = this.versionsOf(id);
     const holds = (n: Workset): boolean => profiles.worksetIds(n).some((held) => versions.includes(held));
     const toggle = this.own(new PixelButton(this, this.root, {
-      ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.toWorkset'), look: 'ink', inkBox: true, icon: TOOL_ICONS.toWorkset, iconOnly: true,
+      ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.toWorkset'), ...SHARP_INK_BOX, icon: TOOL_ICONS.toWorkset, iconOnly: true,
       onClick: this.orGoOn(() => {
         this.setsOpenFor = shown ? null : id;
         this.redraw();
@@ -1211,7 +1204,7 @@ export class MenuScene extends PixelScene {
     this.hideButtons.set(id, toggle);
     if (!shown) return;
     // 1 2 3 from left to right on either page, on a slip of their own so they never read as the card's other buttons;
-    // the workset the piece is in is drawn solid, its numeral cut out
+    // the workset the piece is in is filled with ink, its numeral cream
     const xs = [...places].sort((a, b) => a.x - b.x);
     const slipLeft = Math.round(xs[0]!.x - INFO_SIZE / 2 - 3), slipTop = Math.round(xs[0]!.y - INFO_SIZE / 2 - 3);
     const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(Math.round(xs.at(-1)!.x + INFO_SIZE / 2 + 3) - slipLeft, INFO_SIZE + 6, 'bubble')).setName('worksetSlip');
@@ -1220,8 +1213,8 @@ export class MenuScene extends PixelScene {
     WORKSETS.forEach((n, i) => {
       const inside = holds(n);
       const choice = this.own(new PixelButton(this, this.root, {
-        ...xs[i]!, width: INFO_SIZE, height: INFO_SIZE, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), look: 'ink', inkBox: true,
-        icon: inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n], iconOnly: true,
+        ...xs[i]!, width: INFO_SIZE, height: INFO_SIZE, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), ...SHARP_INK_BOX,
+        icon: WORKSET_ICON[n], iconOnly: true, inkFilled: true,
         onClick: this.orGoOn(() => {
           void (inside ? profiles.takeOutOfWorkset(n, versions) : profiles.setInWorkset(n, id, true)).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1323,7 +1316,7 @@ export class MenuScene extends PixelScene {
    */
   private cardButtons(piece: Piece, at: (place: number) => { x: number; y: number }, mirrored: boolean): void {
     const small = (place: { x: number; y: number }, label: string, onClick: () => void): PixelButton =>
-      this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, look: 'ink', inkBox: true, onClick: this.orGoOn(onClick) }));
+      this.own(new PixelButton(this, this.root, { ...place, width: INFO_SIZE, height: INFO_SIZE, label, ...SHARP_INK_BOX, onClick: this.orGoOn(onClick) }));
     // places count outward from the stars; the left page is mirrored, so its three run the other way out to read the same
     const place = (n: number) => at(mirrored ? 2 - n : n);
     // at the outer end, a gap past the others: the worksets (ft_1_65 rules 4 and 5); open, its choices stand where P, S and i do
@@ -1345,7 +1338,7 @@ export class MenuScene extends PixelScene {
       const { profiles } = contextOf(this);
       const pinned = this.pinnedVersion(piece.chart.id) !== undefined;
       const pin = this.own(new PixelButton(this, this.root, {
-        ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
+        ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), ...SHARP_INK_BOX, icon: TOOL_ICONS.pin, iconOnly: true,
         onClick: this.orGoOn(() => {
           void (pinned ? profiles.releasePins(this.versionsOf(piece.chart.id)) : profiles.setPiecePinned(piece.chart.id, true)).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1405,7 +1398,7 @@ export class MenuScene extends PixelScene {
     // a cut title ends in an ellipsis; the whole title is in its tooltip
     const cut = fitted.lines.join(' ') !== whole;
     const button = this.button({
-      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', align: mirrored ? 'right' : 'left', labelWidth: room,
+      x: flip(left + buttonWidth / 2), y: top + line / 2, width: buttonWidth, height: line, label: whole, fitted, look: 'ink', sharpInk: true, align: mirrored ? 'right' : 'left', labelWidth: room,
       ...(cut ? { tooltip: whole } : {}),
       onClick: this.orGoOn(() => {
         if (this.maker) startScene(this, 'editor', { id: piece.chart.id });
@@ -1425,16 +1418,15 @@ export class MenuScene extends PixelScene {
       signImages.push(sheets);
       cursor += VERSION_SIGN.w + SIGN_GAP;
     }
-    const sign = (bitmap: Bitmap, name: string): PixelImage => {
-      const image = new PixelImage(this, flip(cursor, bitmap.width), top + Math.floor((line - bitmap.height) / 2), bitmap).setName(name);
-      this.root.add(image);
+    const sign = (bitmap: Bitmap, name: string): PixelImage | SharpImage => {
+      const image = this.iconImage(flip(cursor, bitmap.width), top + Math.floor((line - bitmap.height) / 2), bitmap).setName(name);
       signImages.push(image);
       cursor += bitmap.width + SIGN_GAP;
       return image;
     };
     if (piece.own === true && editable) {
       const pencil = this.own(new PixelButton(this, this.root, {
-        x: flip(cursor + INFO_SIZE / 2), y: top + line / 2, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.edit'), look: 'ink', icon: PENCIL, iconOnly: true,
+        x: flip(cursor + INFO_SIZE / 2), y: top + line / 2, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.edit'), look: 'ink', sharpInk: true, sharp: true, sharpIcon: true, icon: PENCIL, iconOnly: true,
         onClick: this.orGoOn(() => startScene(this, 'editor', { id: piece.chart.id })),
       }));
       this.editButtons.set(piece.chart.id, pencil);
@@ -1446,7 +1438,7 @@ export class MenuScene extends PixelScene {
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
     prizes.forEach((p) => {
       const image = sign(p.bitmap, p.name);
-      if (this.flight?.chartId === piece.chart.id && p.kind === flightKind(this.flight)) this.flightSign = image;
+      if (this.flight?.chartId === piece.chart.id && image instanceof PixelImage && p.kind === flightKind(this.flight)) this.flightSign = image;
     });
     const stars = this.difficultyStars(piece, { cursor, top, flip });
     this.cardButtons(piece, at, mirrored);
@@ -1474,8 +1466,8 @@ export class MenuScene extends PixelScene {
     this.root.add(image);
     const label = complexity === null ? t('menu.details') : t('info.difficulty', { grade: t(`grade.${complexity.grade}`) });
     const button = this.own(new PixelButton(this, this.root, {
-      // a box drawn by hand round the insignia, as round the card's other buttons, so it reads as something to press
-      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH + 4, height: CARD_HEIGHT / 2 + 2, label, tooltip: label, look: 'ink', inkBox: true, iconOnly: true, icon: createBitmap(1, 1),
+      // no box round the stars: under the pointer a red line is drawn under them, as under a title
+      x: flip(cursor + INSIGNIA_WIDTH / 2), y: top + CARD_HEIGHT / 4, width: INSIGNIA_WIDTH + 4, height: CARD_HEIGHT / 2 + 2, label, tooltip: label, look: 'ink', sharpInk: true, sharp: true, iconOnly: true, icon: createBitmap(1, 1),
       onClick: this.orGoOn(() => startScene(this, 'results', { chartId: piece.chart.id, tab: 'info' })),
     }));
     this.starsButtons.set(piece.chart.id, button);
