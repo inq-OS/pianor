@@ -1,6 +1,7 @@
 import type { Chart } from '../../core/chart';
 import { sliceChart } from '../../core/chart/section';
-import { afterMendRound, isMix, mendCounts, type MendStep } from '../../core/learn/mendProgress';
+import { slipLines } from '../../core/learn/accuracy';
+import { afterMendRound, isMix, isSign, mendCounts, type MendStep } from '../../core/learn/mendProgress';
 import { mendSteps } from '../../core/learn/mendQuest';
 import { afterMiss, type RowProgress } from '../../core/learn/rowQuest';
 import { SIDE_QUEST_RULES } from '../../core/learn/sideQuests';
@@ -12,11 +13,11 @@ import { FourBarsScene, LISTEN_AFTER_MS, MARK, type FourBarsRound, type QuestKin
 /** With no key for so long what is asked sounds again by itself, so the hands stay on the piano; this often, then it is quiet (ms, times). */
 const REMIND = { afterMs: 5000, times: 3 } as const;
 
-const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : 'mend');
+const sceneOf = (step: MendStep) => (isMix(step) ? 'mixedBars' : isSign(step) ? 'wrongSignature' : 'mend');
 
 /**
- * What the two scenes of the Mend quest share (ft_1_68 rule 6): the bars sound whole, the keys count once what is asked was heard,
- * what is asked sounds again after a wrong key or after none, and both keep one progress. Each step opens in the scene of its kind.
+ * What the three scenes of the Mend quest share (ft_1_68 rule 6): the bars sound whole, the keys count once what is asked was heard,
+ * what is asked sounds again after a wrong key or after none, and all keep one progress. Each step opens in the scene of its kind.
  */
 export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound<S> & { readonly gap: string }> extends FourBarsScene<MendStep, R, S> {
   protected readonly quest: QuestKind = { id: 'mend', pay: 'mend', listen: 'mend.listen', need: () => SIDE_QUEST_RULES.mendRow };
@@ -157,6 +158,13 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
 
   protected afterRound(progress: RowProgress<MendStep>, counted: boolean, asked: string): RowProgress<MendStep> {
     return afterMendRound(progress, this.round.step, counted, asked);
+  }
+
+  /** Whether a phrase longer than a bar, played with `wrong` wrong keys, ends the round: it may slip as a joined run in learning may. */
+  protected phraseEnds(wrong: number): boolean {
+    const { from, to } = this.playBars;
+    const moments = new Set(this.round.written.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => n.tick)).size;
+    return wrong <= slipLines(moments).silver;
   }
 
   /** The loop over the bars that are played again. */

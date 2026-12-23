@@ -2540,4 +2540,5 @@ export const stringsEt: Record<StringKey, string> = {
   'modes.listen': 'Kuula viisi',
   'modes.whole': 'Kuula mängitud rida',
   'mend.listen': 'Kuula uuesti: mängi puuduvad noodid',
+  'mend.signListen': 'Kuula uuesti: mängi noot, mida valed võtmemärgid muudavad',
 };
