@@ -1919,6 +1919,7 @@ test.describe('slim tool row with menus', () => {
     await closeBubble(page, 'editor');
     await clickButton(page, 'editor', await bubbleButton(page, 'Paste', 1));
     expect(await menuOpen()).toBe(true);
+    await expect.poll(() => editorButton(page, 'x2')).toBeGreaterThanOrEqual(0); // the open menu's buttons come with its first drawing
     await clickButton(page, 'editor', await editorButton(page, 'x2'));
     expect(await menuOpen()).toBe(false);
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter', '2:0:E:quarter']);

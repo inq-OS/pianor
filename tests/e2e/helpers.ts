@@ -549,6 +549,8 @@ export async function bookTool(page: Page, label: string): Promise<number> {
   }, { i: index });
   await page.mouse.move(handle.x, handle.y);
   await expect.poll(() => page.evaluate(({ i }) => (window.__game.scene.getScene('menu') as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index })).toBe(true);
+  // a press finds only what was drawn last: before the drawer's first frame it would go to the card beneath
+  await letGameRun(page, 2);
   return index;
 }
 
