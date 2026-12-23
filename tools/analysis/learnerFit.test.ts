@@ -2,11 +2,12 @@
 // again, and foretell its next weeks. All play here is made up (`synthetic`).
 import { describe, expect, it } from 'vitest';
 import numbersJson from '../../content/dev/learners.json';
+import { playsOn } from '../../src/core/autoplay/habits';
 import { Learner, LEARNER_THEORIES, loadLearnerNumbers, type LearnerNumbers, type LearnerTheory, type SkillKind } from '../../src/core/autoplay/learner';
 import { Random } from '../../src/core/random';
 import { emptyRecord, keepAnswers } from '../../src/core/trainer/practiceRecord';
 import { isPrivatePath, numbersFile } from './learnerFiles';
-import { barsOf, chancesOf, factsOf, fitLearner, fittedMemory, fitReport, fitTheories, unfitted, withFits, type DayOfThing, type LearnerFit, type TheoryFits, type Things } from './learnerFit';
+import { barsOf, chancesOf, factsOf, fitLearner, fittedMemory, fitReport, fitTheories, habitsOf, unfitted, withFits, type DayOfThing, type LearnerFit, type TheoryFits, type Things } from './learnerFit';
 
 const numbers = loadLearnerNumbers(numbersJson);
 const dayOf = (iso: string) => iso.slice(0, 10);
@@ -138,5 +139,16 @@ describe('the learner fitted to play (ft_1_71.AC10)', () => {
     const [days] = [...barsOf({ log: { bars: [bar(0, 1), bar(0, 3), bar(2, 4)] }, dayOf }).values()];
     expect(days!.map(({ of, right, practised }) => [of, right, practised])).toEqual([[4, 1, 2], [4, 4, 1]]);
     expect(days![1]!.day - days![0]!.day).toBe(2);
+  });
+
+  it('ft_1_71.AC12 the share of days played and the music of a day come back from the bars of one who skips days', () => {
+    const bars = Array.from({ length: 90 }, (_, day) => day).filter((day) => playsOn({ playShare: 0.4 }, 2, day)).flatMap((day) =>
+      Array.from({ length: 60 + 10 * (day % 3) }, (_, i) => ({ at: at(day), pieceId: 'p', bar: i % 8, notes: 5, firstTry: 5, timing: null, mode: 'wait' as const, tempoPercent: 100, section: null, misses: [] })));
+    const habits = habitsOf({ log: { bars }, dayOf })!;
+    expect(Math.abs(habits.playShare - 0.4)).toBeLessThan(0.1);
+    expect(Math.abs(habits.stepsADay - 350)).toBeLessThanOrEqual(50);
+    // a week of play says nothing of habits
+    expect(habitsOf({ log: { bars: bars.filter((bar) => bar.at < at(7)) }, dayOf })).toBeNull();
+    expect(habitsOf({ log: { bars: [] }, dayOf })).toBeNull();
   });
 });
