@@ -12,6 +12,10 @@ const chartOf = (body: string): Chart => {
 };
 
 describe('unrollRepeats', () => {
+  it('a played-through chart carries no written chords, which name written bars', () => {
+    expect(unrollRepeats({ ...chartOf('C4 |: D4 | E4 :| F4 |]'), chords: 'C | G | C | F' }).chart.chords).toBeUndefined();
+  });
+
   it('core_18.AC5 a played-through chart carries no meta pairs, which name written bars', () => {
     const chart = { ...chartOf('C4 |: D4 | E4 :| F4 |]'), pairs: [{ question: { startBar: 0, endBar: 0 }, answer: { startBar: 1, endBar: 1 } }] };
     expect(unrollRepeats(chart).chart.pairs).toBeUndefined();
