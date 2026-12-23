@@ -11,8 +11,8 @@ import { DOORWAY, doorTop } from './footSet.ts';
 const { foot: FOOT } = DOORWAY;
 /** A leaf's width in a person's metres: what turns `u` into a length. */
 const LEAF = 1.5;
-/** The straps of the left leaf and of the right: how high, where their round end lies, how far they have sunk there. No two alike. */
-const STRAPS = [[[1.36, 0.22, 0.16], [2.66, 0.42, -0.07], [3.84, 0.3, 0.15]], [[1.14, 0.5, -0.06], [2.72, 0.46, 0.13], [3.92, 0.2, -0.08]]] as const, STRAP = 0.17;
+/** The straps of the left leaf and of the right: how high and where their round end lies. All level, no two of a length. */
+const STRAPS = [[[1.26, 0.22], [2.66, 0.42], [3.84, 0.3]], [[1.26, 0.5], [2.66, 0.46], [3.84, 0.2]]] as const, STRAP = 0.17;
 /** The two rings: the right one is the larger, and hangs askew. */
 const RINGS = [{ u: 0.24, y: 2.2, r: 0.25, thick: 0.05, swing: 0 }, { u: 0.25, y: 2.08, r: 0.36, thick: 0.06, swing: 0.1 }] as const;
 /** The keyhole, far too big for any key one has seen, and its cover swung aside. */
@@ -21,16 +21,16 @@ const KEY = { u: 0.25, y: 1.38 } as const;
 /** How far inside a strap a place lies (below 0 outside), and how high in it. */
 function strapAt(a: number, y: number, leaf: number): { in: number; up: number } {
   let best = { in: -9, up: 0 };
-  for (const [at, end, sag] of STRAPS[leaf]!) {
-    const t = (1 - a) / (1 - end), up = y - at + sag * t, tip = a < end + 0.1 ? Math.sqrt(Math.max(0, 1 - ((end + 0.1 - a) / 0.12) ** 2)) : 1, half = STRAP * (0.86 + 0.2 * t) * tip, d = half - Math.abs(up);
+  for (const [at, end] of STRAPS[leaf]!) {
+    const up = y - at, tip = a < end + 0.1 ? Math.sqrt(Math.max(0, 1 - ((end + 0.1 - a) / 0.12) ** 2)) : 1, half = STRAP * tip, d = half - Math.abs(up);
     if (a < 1 && d > best.in) best = { in: d, up: up / Math.max(half, 0.01) };
   }
   return best;
 }
 /** The nearest rivet: how far from its middle, across and up. Few and fat: three to a strap, some gone from the frame. */
 function rivet(a: number, y: number, leaf: number): [number, number] | null {
-  for (const [at, end, sag] of STRAPS[leaf]!) for (let k = 0; k < 3; k++) {
-    const t = 0.1 + 0.36 * k, dx = (a - 1 + t * (1 - end)) * LEAF, dy = y - at + sag * t;
+  for (const [at, end] of STRAPS[leaf]!) for (let k = 0; k < 3; k++) {
+    const t = 0.1 + 0.36 * k, dx = (a - 1 + t * (1 - end)) * LEAF, dy = y - at;
     if (Math.hypot(dx, dy) < 0.1) return [dx, dy];
   }
   const row = Math.round((y - FOOT - 0.2) / 0.62), dy = y - FOOT - 0.2 - row * 0.62, dx = (a - 0.075) * LEAF;
@@ -78,15 +78,15 @@ export function doorTone(across: number, high: number): number {
   // the light: the doorway's hard shade over the top and the sunny side, a slanting stroke across, the rest in the middle dark
   const drag = 0.1 * (noise2(u * 7, y * 5, 654) - 0.5), over = top - y - 0.17 < 0.3 + 0.3 * u + drag || u > 0.72 + drag + 0.03 * y;
   const slant = u * 1.5 + 0.55 - 0.32 * (y - 2.4) + 1.6 * drag, band = over ? 0 : Math.abs(slant - 0.42) < 0.32 ? 2 : slant < -0.72 ? 0 : 1;
-  const pin = rivet(a, y, leaf);
+  const pin = rivet(a, high, leaf);
   if (pin) {
     // a flat dark dot; a few have a fleck of light
     const x = pin[0] * g, v = pin[1];
     if (Math.hypot(x, v) < 0.066) return of(F.iron, x + v > 0.034 && band && hash2(Math.round(y * 3), leaf, 658) > 0.35 ? 0.86 : 0.05);
   }
-  const strap = strapAt(a, y, leaf);
+  const strap = strapAt(a, high, leaf);
   if (strap.in > 0) return of(F.iron, strap.in < 0.03 && strap.up < 0 ? 0.02 : [0.26, 0.42, 0.56][band]!);
-  if (strapAt(a + 0.01 * g, y + 0.05, leaf).in > 0) return of(F.iron, 0.03);
+  if (strapAt(a + 0.01 * g, high + 0.05, leaf).in > 0) return of(F.iron, 0.03);
   const frame = Math.min((a - 0.016) * LEAF, (1 - a) * LEAF, y - FOOT, top - y), wide = 0.2 + 0.02 * leaf, lap = [3.24 + 0.05 * leaf, 1.96 - 0.06 * leaf];
   if (Math.abs(wide - frame) < 0.02) return of(F.iron, 0);
   if (frame > wide && lap.some((at) => Math.abs(y - at - 0.05 * (a - 0.5)) < 0.022)) return of(F.iron, 0);
