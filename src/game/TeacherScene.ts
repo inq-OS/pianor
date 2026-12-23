@@ -383,7 +383,7 @@ export class TeacherScene extends TeacherPage {
     const name = contextOf(this).profiles.profiles.find((p) => p.id === this.player)?.name ?? '';
     const clip = (v: string) => clipToWidth(v, page.w, (x) => this.textWidth(x));
     // the piece's name on a line of its own, then what to do with it: the name is never cut to make room for the buttons
-    this.label(page.x, top + 2, clip(t('teacher.give.piece', { title: pieceNames(contextOf(this).pieces).whole(given) })), C.ink, { maxWidth: page.w });
+    this.label(page.x, top + 2, t('teacher.give.piece', { title: pieceNames(contextOf(this).pieces).fit(given, page.w - this.textWidth(t('teacher.give.piece', { title: '' })), (v) => this.textWidth(v)) }), C.ink, { maxWidth: page.w });
     const y = top + REGISTER.row + 2;
     const on = this.curriculum.pieces.some((p) => p.piece === given);
     // already on the ringed player's curriculum: said, and its own line below opens it

@@ -61,6 +61,12 @@ export abstract class TeacherPage extends PixelScene {
     return lines.length;
   }
 
+  /** The room of a value beside `name` (`valueLine`), in unscaled letters at the smallest scale it is written at. */
+  protected valueRoom(page: { w: number }, name: string): number {
+    const room = page.w - this.textWidth(name) - 6;
+    return room / fitScale(Infinity, room);
+  }
+
   /**
    * A ruled line of `page`: `name` at its left and `value` at its right edge, the value as large as the room the name leaves
    * (smaller, then cut, where it is too long), never over the name.

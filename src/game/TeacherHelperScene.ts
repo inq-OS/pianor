@@ -8,7 +8,6 @@ import { REGISTER, registerRows } from '../core/layout/register';
 import type { StaffLayout } from '../core/layout/staff';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { EMPTY_PRACTICE_LOG } from '../core/progression/practiceLog';
-import { clipToWidth } from '../core/text/clip';
 import { t } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
@@ -168,10 +167,10 @@ export class TeacherHelperScene extends PixelScene {
     return handChoices((this.chartOf(piece)?.tracks ?? []).filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
   }
 
-  /** A piece's title with a helper's mark after it in `room`: a long title is cut, never the bars, the hand and the plays. */
-  private titled(title: string, mark: string, room: number): string {
+  /** A piece's title with a helper's mark after it in `room`: a long title is cut, never the bars, the hand and the plays, nor what tells it from another of its title. */
+  private titled(piece: string, mark: string, room: number, before = ''): string {
     const width = (value: string) => this.textWidth(value);
-    return `${clipToWidth(title, room - width(` ${mark}`), width)} ${mark}`;
+    return `${before}${this.names.fit(piece, room - width(`${before} ${mark}`), width)} ${mark}`;
   }
 
   private get names(): PieceNames {
@@ -187,7 +186,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const { names } = this;
     for (const h of this.open) {
-      this.label(book.left.x, first, this.titled(names.whole(h.piece), helperMark(h), book.right.x + book.right.w - book.left.x), C.umberDark);
+      this.label(book.left.x, first, this.titled(h.piece, helperMark(h), book.right.x + book.right.w - book.left.x), C.umberDark);
       first += REGISTER.row;
     }
     this.proposals.forEach((p, i) => {
@@ -197,7 +196,7 @@ export class TeacherHelperScene extends PixelScene {
       const mark = helperMark({ from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
       this.button({
         x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
-        label: this.titled(`${i + 1} ${names.whole(p.piece)}`, mark, book.left.w - 6), labelWidth: book.left.w - 6,
+        label: this.titled(p.piece, mark, book.left.w - 6, `${i + 1} `), labelWidth: book.left.w - 6,
         // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
         onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
       });
@@ -210,7 +209,7 @@ export class TeacherHelperScene extends PixelScene {
         if (!chart) return;
         this.button({
           x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
-          label: this.titled(names.whole(h.piece), helperMark(h), book.left.w - 6), labelWidth: book.left.w - 6,
+          label: this.titled(h.piece, helperMark(h), book.left.w - 6), labelWidth: book.left.w - 6,
           onClick: () => void this.again(h.id),
         });
       });

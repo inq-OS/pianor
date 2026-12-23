@@ -14,6 +14,7 @@ import { contextOf } from './context';
 import { pieceNames, type PieceNames } from './pieceNames';
 import { startScene } from './scenes';
 import {
+  LIST_TITLE,
   CARRIERS, PRIZES, SNIPPET_FIELDS, SNIPPET_STEPS, handChoices, newSnippetDraft, pickBar, snippetList, snippetOf, stepSnippet,
   type Hand, type SnippetDraft, type SnippetField,
 } from './teacher/snippetForm';
@@ -320,7 +321,7 @@ export class TeacherSnippetScene extends PixelScene {
     const ctx = contextOf(this);
     const player = this.start.player;
     const id = `l-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    const list = snippetList(draft, { id, player, title: this.names.whole(draft.piece) });
+    const list = snippetList(draft, { id, player, title: this.names.fit(draft.piece, LIST_TITLE, (text) => text.length) });
     if (list === null) return;
     this.sending = true;
     let open = false;

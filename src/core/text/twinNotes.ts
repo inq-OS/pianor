@@ -47,5 +47,5 @@ export function titleWithNote(title: string, note: string | undefined, room: num
   if (note === undefined) return clipToWidth(title, room, measure);
   const tail = `, ${note}`;
   if (measure(title + tail) <= room) return title + tail;
-  return `${clipToWidth(title, room - measure(` ${note}`), measure)} ${note}`;
+  return `${clipToWidth(title, room - measure(` ${note}`), measure)} ${note}`.trimStart();
 }

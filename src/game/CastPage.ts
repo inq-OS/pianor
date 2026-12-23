@@ -8,6 +8,7 @@ import { dayString } from '../io/teacher/teacherDesk';
 import { CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { contextOf } from './context';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { pieceNames } from './pieceNames';
 import { DAY_HOURS, JITTER_STEPS } from '../core/island/castHours';
 import { castChanged, changedMembers, castLines, castValues, paintCastHour, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece, type CastFormRules, type CastKind, type CastLine } from './teacher/castForm';
@@ -210,7 +211,8 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
 
   /** A piece's title as the page writes it: the catalogue's, else its id. */
   protected pieceName(piece: string): string {
-    return pieceNames(contextOf(this).pieces).whole(piece);
+    const chart = contextOf(this).pieces.find(piece)?.chart;
+    return chart ? pieceTitle(chart) : piece;
   }
 
   /** The cast along the head of the form, to go from one to the next; without it the form is headed by the chosen one's name. */
@@ -237,7 +239,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     const valueOf: Record<CastLine, string> = {
       on: t(values.on ? 'teacher.cast.yes' : 'teacher.cast.no'),
       when: t('teacher.cast.whenValue', { n: values.days.length, often: values.often, jitter: values.jitter }),
-      piece: values.piece !== undefined ? this.pieceName(values.piece) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
+      piece: values.piece !== undefined ? pieceNames(contextOf(this).pieces).fit(values.piece, this.valueRoom(left, t('teacher.cast.line.piece')), (v) => this.textWidth(v)) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
       needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
       send: t(values.sent ? 'teacher.cast.sent' : 'teacher.cast.notSent'),
