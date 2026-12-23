@@ -48,7 +48,7 @@ function struck(chart: Chart): (ChartNote & { end: number })[] {
 const LETTERS = 'CDEFGAB';
 const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 
-/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next, too long a one cut again after its longest notes. */
+/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes. */
 export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
   const beat = pulseTicks(chart.meterMap[0]!);
   const { fifths, mode } = chart.keyMap[0]!;
@@ -63,10 +63,10 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
     open.push(n);
     const next = notes[i + 1];
     const wait = next ? next.tick - n.tick : Infinity;
-    if (wait >= LINE_RULES.restBeats * beat && (open.length >= LINE_RULES.fewest || !next)) {
-      if (open.length >= LINE_RULES.fewest) lines.push(open);
-      open = [];
-    }
+    if (wait < LINE_RULES.restBeats * beat || (next && open.length < LINE_RULES.fewest)) return;
+    if (open.length >= LINE_RULES.fewest) lines.push(open);
+    else lines.at(-1)?.push(...open);
+    open = [];
   });
   // the home note nearest under the tune's middle, so a line's numbers stay small
   const middle = notes.reduce((sum, n) => sum + n.midi, 0) / notes.length;

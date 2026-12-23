@@ -361,7 +361,7 @@ const TRIES = 200;
 function* tries({ sayings: { lines }, manner, after }: FigureRequest, random: Random): Generator<Line> {
   for (const on of [1, 2]) {
     const next = after && after.line + on < FIGURE_RULES.verse ? lines.find((l) => l.tune === after.tune && l.line === after.line + on) : undefined;
-    for (let i = 0; next && i < TRIES / 8; i++) yield next;
+    for (let i = 0; next && i < TRIES / 16; i++) yield next;
   }
   const openings = lines.filter((l) => l.line === 0);
   const call = openings.filter((l) => l.tune === manner.call);

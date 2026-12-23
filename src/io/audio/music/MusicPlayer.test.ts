@@ -141,8 +141,9 @@ describe('the music player (ft_1_41)', () => {
     expect(player.voicesHushed).toBe(true);
   });
 
-  it('ft_1_41.AC7 after a talk the voices are back with the next phrase, not a whole slow chord later', async () => {
+  it.each(['talk', 'note of the student'])('ft_1_41.AC7 after a %s the voices are back with the next phrase, not a whole slow chord later', async (what) => {
     let talking = false;
+    const quiet = (on: boolean) => (what === 'talk' ? (talking = on) : player.setLevel(on ? 0 : 1));
     const asked: number[] = [];
     const { context, player, runTo } = setup((_voice, { seconds }) => {
       asked.push(context.currentTime);
@@ -154,10 +155,10 @@ describe('the music player (ft_1_41)', () => {
     await player.ready();
     await runTo(25);
     expect(asked.length).toBeGreaterThan(1);
-    talking = true;
+    quiet(true);
     await runTo(34);
     const before = asked.length;
-    talking = false;
+    quiet(false);
     await runTo(34 + 8);
     expect(asked.length).toBeGreaterThan(before);
   });

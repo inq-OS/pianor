@@ -75,7 +75,7 @@ describe('the characters humming in a scene (ft_1_82)', () => {
         return notes.slice(1).map((n, i) => n.at - Math.max(...notes.slice(Math.max(0, i - 12), i + 1).map((m) => m.at + m.length)));
       });
       expect(waits.filter((w) => w > 1).length / waits.length, one).toBeLessThan(0.01);
-      expect(Math.max(...waits), one).toBeLessThan(3);
+      expect(Math.max(...waits), one).toBeLessThan(1.2);
     }
   });
 

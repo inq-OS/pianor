@@ -76,7 +76,7 @@ describe('the voices of those present (ft_1_41)', () => {
         expect(seconds).toBe(phraseSeconds(tune));
         expect(turn!.notes[0]!.at).toBeGreaterThanOrEqual(at);
         expect(ends(turn!)).toBeLessThanOrEqual(at + seconds);
-        if (before) expect(turn!.notes[0]!.at - ends(before), `${tune.id} ${before.character}`).toBeLessThan(3);
+        if (before) expect(turn!.notes[0]!.at - ends(before), `${tune.id} ${before.character}`).toBeLessThan(1.2);
         before = turn;
       }
     }

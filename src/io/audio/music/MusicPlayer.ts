@@ -289,12 +289,11 @@ export class MusicPlayer implements MusicSound {
 
   /** The voices of those present over one chord, and how long it lasts; an instrument not heard before is fetched, and joins at a later chord. */
   private sing(tune: Tune, played: number, at: number): number {
-    // muted, nothing is fetched and no turn is used up
-    if (this.level === 0) return tune.chordSeconds;
     const present = this.present();
-    // somebody talks: the voices come back with the next phrase
-    if (!present) return phraseSeconds(tune);
-    const here = (this.options.voices ?? []).filter((v) => present.includes(v.character));
+    const here = (this.options.voices ?? []).filter((v) => present?.includes(v.character));
+    // somebody talks, or the student plays: nothing is fetched, no turn is used up, and the voices come back with the next phrase
+    if (!present || (this.level === 0 && here.length > 0)) return phraseSeconds(tune);
+    if (here.length === 0) return tune.chordSeconds;
     for (const { instrument } of here) void this.players.load(instrument);
     const { seconds, turn } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum });
     if (turn) this.players.play(turn);

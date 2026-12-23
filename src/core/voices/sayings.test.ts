@@ -17,6 +17,12 @@ describe('the lines of a tune (ft_1_82)', () => {
     expect(lines.map((l) => [l.line, l.notes.map((n) => n[0])])).toEqual([[0, [0, 2, 4, 5, 7]], [1, [7, 5, 4, 2, 0]]]);
   });
 
+  it('ft_1_82.AC9 the last few notes after a long one belong to the line before', () => {
+    const lines = linesOf('test', chartOf('C D E F | G4 | G F E D | C4 | E D C2 |]'));
+    expect(lines.map((l) => l.notes.length)).toEqual([5, 8]);
+    expect(lines.at(-1)!.notes.at(-1)![0]).toBe(0);
+  });
+
   it('ft_1_82.AC9 a tune without long notes loses none of its notes: it is cut into lines that can be played', () => {
     const lines = linesOf('test', chartOf('C D E F | G F E D | C D E F | G A G F | E D C D | E F E D | C4 |]'));
     expect(lines.flatMap((l) => l.notes)).toHaveLength(25);

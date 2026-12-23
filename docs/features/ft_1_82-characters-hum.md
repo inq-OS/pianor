@@ -42,7 +42,7 @@ Read blind as notes by reviewer agents, two to an item: passages of three phrase
 - Single figures, before they ran on, were read five times: 86 of 108 fine at first, 59 of 60 in the last. Every round gave rules to `wrong`. The fisherman is known better the more he plays his tunes as they are (`wander` 0.2).
 - The silence between two phrases is half a second, a second at most.
 - A third character was made for the first three rounds, to test a style far from the others: the border guard, from five jazz standards (ft_1_58). His figures were read as his 14 times in 24, the figures written by hand for him never.
-- Over the twelve tunes no chord was left without a figure; one takes a few milliseconds, at most 60 on the cloud machine.
+- Over the twelve tunes no chord was left without a figure; one takes a few milliseconds, seldom more than 30 on the cloud machine (not measured on the laptop).
 
 ## Slices
 
