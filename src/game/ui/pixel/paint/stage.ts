@@ -1,0 +1,169 @@
+/**
+ * A stage for a flat outdoor picture whose things stand in metres (the village plaza). It answers one question for each pixel:
+ * which thing is seen there, and where on that thing. It lays no light and no colour: the painter does that by hand, in
+ * flat bands and strokes that follow the thing (art-direction rule 12), so a picture made over it is still pixel art and
+ * never a lit 3D set.
+ */
+
+export type V3 = readonly [number, number, number];
+
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1));
+
+/** Where the viewer stands and looks. `cx`, `cy` is the picture's point straight ahead; `k` is pixels per metre at one metre. */
+export interface View {
+  eye: V3;
+  right: V3;
+  up: V3;
+  ahead: V3;
+  k: number;
+  cx: number;
+  cy: number;
+}
+
+export function viewFrom(eye: V3, at: V3, k: number, cx: number, cy: number): View {
+  const ahead = norm(sub(at, eye));
+  const right = norm(cross([0, 1, 0], ahead));
+  return { eye, ahead, right, up: cross(ahead, right), k, cx, cy };
+}
+
+/** A point on the picture: its column, its row and how far off it is. */
+export function seen(view: View, p: V3): V3 {
+  const d = sub(p, view.eye), far = dot(d, view.ahead);
+  return [view.cx + (dot(d, view.right) * view.k) / far, view.cy - (dot(d, view.up) * view.k) / far, far];
+}
+
+/** The direction in which pixel (x, y) looks. */
+export function rayOf(view: View, x: number, y: number): V3 {
+  const a = (x + 0.5 - view.cx) / view.k, b = (view.cy - y - 0.5) / view.k;
+  return add(view.ahead, add(mul(view.right, a), mul(view.up, b)));
+}
+
+/** A corner of a triangle: its place and the thing's own surface coordinates there. */
+export interface Corner {
+  p: V3;
+  u: number;
+  v: number;
+  n: V3;
+}
+
+export interface Tri {
+  a: Corner;
+  b: Corner;
+  c: Corner;
+  /** What it is made of, and which thing it belongs to. */
+  made: number;
+  part: number;
+}
+
+export class Stage {
+  readonly far: Float32Array;
+  readonly made: Uint8Array;
+  readonly part: Uint16Array;
+  /** Surface coordinates, the normal and the place in metres, three or two numbers a pixel. */
+  readonly uv: Float32Array;
+  readonly n: Float32Array;
+  readonly at: Float32Array;
+
+  constructor(readonly w: number, readonly h: number, readonly view: View) {
+    const s = w * h;
+    this.far = new Float32Array(s).fill(1e9);
+    this.made = new Uint8Array(s);
+    this.part = new Uint16Array(s);
+    this.uv = new Float32Array(s * 2);
+    this.n = new Float32Array(s * 3);
+    this.at = new Float32Array(s * 3);
+  }
+
+  set(i: number, far: number, made: number, part: number, u: number, v: number, n: V3, at: V3): void {
+    this.far[i] = far;
+    this.made[i] = made;
+    this.part[i] = part;
+    this.uv[i * 2] = u;
+    this.uv[i * 2 + 1] = v;
+    this.n.set(n, i * 3);
+    this.at.set(at, i * 3);
+  }
+
+  /** Lays triangles, nearest wins. `holes` says where a thing is open (the ragged lip of a thatch). */
+  lay(tris: readonly Tri[], holes: (made: number, u: number, v: number) => boolean = () => false): void {
+    const { w, h, view } = this;
+    for (const t of tris) {
+      const A = seen(view, t.a.p), B = seen(view, t.b.p), C = seen(view, t.c.p);
+      if (A[2] < 0.2 || B[2] < 0.2 || C[2] < 0.2) continue;
+      const area = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]);
+      if (Math.abs(area) < 1e-6) continue;
+      const x0 = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(A[0], B[0], C[0]) - 0.5));
+      const y0 = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(A[1], B[1], C[1]) - 0.5));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const X = x + 0.5 - A[0], Y = y + 0.5 - A[1];
+        const wb = (X * (C[1] - A[1]) - (C[0] - A[0]) * Y) / area, wc = ((B[0] - A[0]) * Y - X * (B[1] - A[1])) / area, wa = 1 - wb - wc;
+        if (wa < 0 || wb < 0 || wc < 0) continue;
+        const ia = wa / A[2], ib = wb / B[2], ic = wc / C[2], far = 1 / (ia + ib + ic), i = y * w + x;
+        if (far >= this.far[i]!) continue;
+        const ka = ia * far, kb = ib * far, kc = ic * far;
+        const u = t.a.u * ka + t.b.u * kb + t.c.u * kc, v = t.a.v * ka + t.b.v * kb + t.c.v * kc;
+        if (holes(t.made, u, v)) continue;
+        const three = (f: (c: Corner) => V3): V3 => add(add(mul(f(t.a), ka), mul(f(t.b), kb)), mul(f(t.c), kc));
+        this.set(i, far, t.made, t.part, u, v, norm(three((c) => c.n)), three((c) => c.p));
+      }
+    }
+  }
+}
+
+/** Builds triangles for the shapes a house is made of. Every maker says what the thing is made of and gives it its own part. */
+export class Build {
+  readonly tris: Tri[] = [];
+  private parts = 0;
+  /** Bends every point as it is laid (a house that leans as one block). */
+  bend: (p: V3) => V3 = (p) => p;
+
+  part(): number {
+    return ++this.parts;
+  }
+
+  quad(a: Corner, b: Corner, c: Corner, d: Corner, made: number, part: number): void {
+    const q = [a, b, c, d].map((k) => ({ ...k, p: this.bend(k.p) }));
+    this.tris.push({ a: q[0]!, b: q[1]!, c: q[2]!, made, part }, { a: q[0]!, b: q[2]!, c: q[3]!, made, part });
+  }
+
+  /** A round pole along `path`, `r(t)` thick; `u` runs along it in metres, `v` round it. */
+  pole(path: readonly V3[], r: (t: number) => number, made: number, part = this.part(), sides = 10, cap = true): number {
+    let along = 0;
+    const rings: Corner[][] = path.map((p, i) => {
+      const dir = norm(sub(path[Math.min(path.length - 1, i + 1)]!, path[Math.max(0, i - 1)]!));
+      const s = norm(cross(dir, Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), q = cross(dir, s);
+      if (i > 0) along += Math.hypot(...sub(p, path[i - 1]!));
+      const rr = r(i / Math.max(1, path.length - 1));
+      return Array.from({ length: sides + 1 }, (_, k) => {
+        const a = (k / sides) * Math.PI * 2, n = add(mul(s, Math.cos(a)), mul(q, Math.sin(a)));
+        return { p: add(p, mul(n, rr)), u: along, v: k / sides, n };
+      });
+    });
+    for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) this.quad(rings[i - 1]![k]!, rings[i - 1]![k + 1]!, rings[i]![k + 1]!, rings[i]![k]!, made, part);
+    if (cap) for (const e of [0, rings.length - 1]) {
+      const n = norm(sub(path[e]!, path[e ? e - 1 : 1]!)), mid: Corner = { p: path[e]!, u: -1, v: 0, n };
+      for (let k = 0; k < sides; k++) {
+        const a = { ...rings[e]![k]!, u: -1, n }, b = { ...rings[e]![k + 1]!, u: -1, n };
+        this.quad(mid, a, b, b, made, part);
+      }
+    }
+    return part;
+  }
+
+  /** A box round `c` with half sides `x`, `y`, `z`; `u` runs along `z` in metres, `v` across `x` from 0 to 1. */
+  box(c: V3, x: V3, y: V3, z: V3, made: number, part = this.part()): number {
+    const at = (i: number, j: number, k: number, n: V3): Corner => ({ p: add(c, add(add(mul(x, i), mul(y, j)), mul(z, k))), u: k * Math.hypot(...z), v: (i + 1) / 2, n });
+    for (const s of [-1, 1]) {
+      const X = norm(mul(x, s)), Y = norm(mul(y, s)), Z = norm(mul(z, s));
+      this.quad(at(s, -1, -1, X), at(s, 1, -1, X), at(s, 1, 1, X), at(s, -1, 1, X), made, part);
+      this.quad(at(-1, s, -1, Y), at(1, s, -1, Y), at(1, s, 1, Y), at(-1, s, 1, Y), made, part);
+      this.quad(at(-1, -1, s, Z), at(1, -1, s, Z), at(1, 1, s, Z), at(-1, 1, s, Z), made, part);
+    }
+    return part;
+  }
+}

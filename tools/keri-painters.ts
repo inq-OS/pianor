@@ -4,6 +4,7 @@ import { crossroadsPlan } from '../src/core/layout/crossroads.ts';
 import { docksPlan } from '../src/core/layout/docks.ts';
 import { lanternPlan } from '../src/core/layout/lantern.ts';
 import { knollPlan } from '../src/core/layout/knoll.ts';
+import { plazaPlan } from '../src/core/layout/plaza.ts';
 import { roomPlan } from '../src/core/layout/room.ts';
 import { type SkyPhase } from '../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../src/core/world/world.ts';
@@ -18,6 +19,8 @@ import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
 import { paintKnoll } from '../src/game/ui/pixel/keri/knollPicture.ts';
 import { packMap } from '../src/game/ui/pixel/keri/mapPack.ts';
 import { paintMap } from '../src/game/ui/pixel/keri/mapPicture.ts';
+import { packPlaza } from '../src/game/ui/pixel/keri/plazaPack.ts';
+import { paintPlaza } from '../src/game/ui/pixel/keri/plazaPicture.ts';
 import { roomArt } from '../src/game/ui/pixel/keri/roomLife.ts';
 import { packRoom } from '../src/game/ui/pixel/keri/roomPack.ts';
 import { paintRoom } from '../src/game/ui/pixel/keri/roomPicture.ts';
@@ -42,6 +45,7 @@ export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   knoll: ['src/game/ui/pixel/keri/knollPicture.ts', 'src/game/ui/pixel/keri/knollPack.ts', 'src/core/layout/knoll.ts'],
   docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
+  plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
   lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
 };
 
@@ -90,6 +94,11 @@ const PAINTERS = {
   crossroads: ({ world }: Sources) => {
     const plan = crossroadsPlan();
     return (phase: SkyPhase) => packCrossroads(paintCrossroads(world, plan, phase));
+  },
+  // the village plaza by the lighthouse, ft_1_19
+  plaza: ({ world }: Sources) => {
+    const plan = plazaPlan();
+    return (phase: SkyPhase) => packPlaza(paintPlaza(world, plan, phase));
   },
   // the lantern over Keri, the main menu's picture (ft_1_07)
   lantern: ({ world }: Sources) => {

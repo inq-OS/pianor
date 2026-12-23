@@ -44,6 +44,11 @@ export interface StaffLayoutOptions {
    */
   keepBarWidth?: boolean;
   /**
+   * With `barsPerLine`: the lines hold the same bars in different keys, so their notes stand one under the other: every line
+   * keeps the room of the widest signature and of the accidentals of the bars over and under it (ft_1_72, ft_1_76).
+   */
+  aligned?: boolean;
+  /**
    * Lines shown at once, a page: the staff is sized so one page fits the viewport, and the lines of later pages take the
    * same places on the screen. By default every line is shown (one page).
    */

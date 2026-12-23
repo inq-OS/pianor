@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "plaza",
+  "picture": "plaza",
+  "hotspots": [],
+  "places": [
+    {
+      "id": "by-the-bed",
+      "x": 290,
+      "y": 300,
+      "facing": "right",
+      "scale": 0.4
+    },
+    {
+      "id": "across-the-bed",
+      "x": 400,
+      "y": 296,
+      "facing": "left",
+      "scale": 0.4
+    },
+    {
+      "id": "before-the-shed",
+      "x": 346,
+      "y": 240,
+      "facing": "left",
+      "scale": 0.34
+    },
+    {
+      "id": "by-the-lane",
+      "x": 425,
+      "y": 268,
+      "facing": "left",
+      "scale": 0.36
+    }
+  ],
+  "exits": [
+    {
+      "id": "to-crossroads",
+      "area": {
+        "x": 478,
+        "y": 130,
+        "w": 50,
+        "h": 75
+      },
+      "to": "crossroads",
+      "name": "map.scene.crossroads",
+      "arrow": "up"
+    },
+    {
+      "id": "to-house",
+      "area": {
+        "x": 502,
+        "y": 70,
+        "w": 44,
+        "h": 46
+      },
+      "to": "room",
+      "name": "map.house",
+      "arrow": "up-right"
+    },
+    {
+      "id": "to-knoll",
+      "area": {
+        "x": 338,
+        "y": 88,
+        "w": 86,
+        "h": 42
+      },
+      "to": "knoll",
+      "name": "map.scene.knoll",
+      "arrow": "up"
+    }
+  ]
+}

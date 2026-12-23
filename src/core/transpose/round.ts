@@ -156,7 +156,7 @@ export function melodyIn(chart: Chart): ChartNote[] {
 }
 
 /** Two hands play, the melody on the upper staff, where the reach is drawn, and each hand one key at a time, so an empty place is one key. */
-function bothHands(chart: Chart): boolean {
+export function bothHands(chart: Chart): boolean {
   const played = chart.tracks.filter((t) => t.role === 'play' && chart.notes.some((n) => n.track === t.id));
   const single = new Set(chart.notes.map((n) => `${n.track}@${n.tick}`)).size === chart.notes.length;
   return single && played.length === 2 && played[0]!.id === melodyOf(chart);

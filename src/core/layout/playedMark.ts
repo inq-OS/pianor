@@ -44,7 +44,7 @@ const MAX_LEDGERS = 2;
 /**
  * Where `midi` goes next to the awaited notes (`awaited`, indexes into `chart.notes`): on the staff of the nearest one in pitch. Null when none of them is laid out.
  * `inGap`: the awaited note is missing on the staff (ft_1_68 rule 6), so the mark stands in its empty place, its accidental on
- * its left as on a written note and the two in the middle of it.
+ * its left as on a written note and the two in the middle of it; it is spelled as the page writes that key, where it does.
  */
 export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly number[], midi: number, inGap = false): PlayedMark | null {
   const glyphs = layout.notes.filter((g) => awaited.includes(g.index));
@@ -55,7 +55,9 @@ export function playedMark(layout: StaffLayout, chart: Chart, awaited: readonly 
   if (!nearest) return null;
   const staff = layout.systems[nearest.system]!.staves[nearest.staff]!;
   const fifths = keyAt(chart.keyMap, chart.notes[nearest.index]!.tick).fifths;
-  const spelling = midiToSpelling(midi, fifths < 0);
+  // where the page writes that key itself, by the same letter: an E flat for the E asked is no D sharp
+  const written = inGap ? chart.notes.filter((n) => n.midi === midi) : [], letter = chart.notes[nearest.index]!.spelling.step;
+  const spelling = (written.find((n) => n.spelling.step === letter) ?? written[0])?.spelling ?? midiToSpelling(midi, fifths < 0);
   const S = layout.staffSpace;
   const low = Math.min(-2 * MAX_LEDGERS, nearest.position - 2);
   const high = Math.max(8 + 2 * MAX_LEDGERS, nearest.position + 2);

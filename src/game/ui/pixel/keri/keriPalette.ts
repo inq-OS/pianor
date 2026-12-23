@@ -195,12 +195,12 @@ export function lit(hex: Hex, hour: Hour): Hex {
  * out takes no places, so the room goes to the runs it has, and to the hours that stretch them (a night that keeps its
  * light range needs more colours between its tones than the day does). `smooth.sky` is the sky's largest step of
  * lightness where a scene lays its sky without dither or grain (the sky and background should
- * be butter smooth): a run of `MAX_STEP` steps shows its bands then, a run of steps of 3 does not.
+ * be butter smooth): a run of `MAX_STEP` steps shows its bands then, a run of steps of 3 does not. `smooth.burning` names the own runs that are a light's own colours: no hour changes them and no colour is put between them.
  */
 export function scenePalette<Own extends string = never, Use extends Material = Material>(
   own: Readonly<Record<Own, readonly Hex[]>> = {} as Record<Own, readonly Hex[]>,
   use: readonly Use[] = MATERIAL_NAMES as Use[],
-  smooth: { sky?: number } = {},
+  smooth: { sky?: number; burning?: readonly NoInfer<Own>[] } = {},
 ): ScenePalette<Own, Use> {
   const ownNames = Object.keys(own) as Own[];
   const laid: ((phase: SkyPhase) => readonly Hex[])[] = [];
@@ -233,7 +233,7 @@ export function scenePalette<Own extends string = never, Use extends Material = 
   const mine = {} as Record<Own, { tones: number[]; all: number[] }>;
   for (const name of ownNames) {
     if (name in MATERIALS || name in shared || name === 'foam' || name === 'moon' || name === 'star') throw new Error(`scenePalette: "${name}" is a run of the shared palette; give the scene's own run another name`);
-    mine[name] = lay(land(own[name]), true);
+    mine[name] = smooth.burning?.includes(name) ? lay(() => own[name], false) : lay(land(own[name]), true);
   }
   if (next > PALETTE_ROOM) throw new Error(`scenePalette: ${next} colours, a picture holds ${PALETTE_ROOM}; name only the materials the scene paints with (\`use\`)`);
   const pick = <K extends string>(runs: Record<K, { tones: number[]; all: number[] }>, part: 'tones' | 'all'): Record<K, number[]> => Object.fromEntries(Object.entries<{ tones: number[]; all: number[] }>(runs).map(([name, run]) => [name, run[part]])) as Record<K, number[]>;

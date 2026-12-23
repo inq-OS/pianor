@@ -76,6 +76,7 @@ export interface SceneData {
   'mend': QuestSceneData;
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
+  'modes': AskData | undefined;
   'mixedBars': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
   'road': RoadSceneData | undefined;
@@ -140,6 +141,7 @@ export interface SceneData {
   'knoll': VisitData | undefined;
   'crossroads': VisitData | undefined;
   'docks': VisitData | undefined;
+  'plaza': VisitData | undefined;
 }
 
 export type SceneKey = keyof SceneData;

@@ -5,6 +5,7 @@ import { unpackDocks } from './docksPack';
 import { unpackKnoll } from './knollPack';
 import { unpackLantern } from './lanternPack';
 import { unpackMap } from './mapPack';
+import { unpackPlaza } from './plazaPack';
 import { unpackRoom } from './roomPack';
 
 /**
@@ -18,5 +19,6 @@ export const PAINTED = {
   knoll: loadedOnce(pictures.knoll, unpackKnoll),
   docks: loadedOnce(pictures.docks, unpackDocks),
   crossroads: loadedOnce(pictures.crossroads, unpackCrossroads),
+  plaza: loadedOnce(pictures.plaza, unpackPlaza),
   lantern: loadedOnce(pictures.lantern, unpackLantern),
 };

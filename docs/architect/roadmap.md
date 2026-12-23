@@ -28,7 +28,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Getting it to a player | 0 |
 | Tools and tests | 39 |
 | The world of Keri | 41 |
-| Characters and challenges | 54 |
+| Characters and challenges | 55 |
 | Home and family | 59 |
 | Pieces to play | 61 |
 | Theory and ear | 63 |
@@ -41,7 +41,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Sound and mood | 83 |
 | Progress and rewards | 95 |
 
-In no area: core_24, ft_1_74, ft_1_75.
+In no area: core_24, ft_1_74, ft_1_75, ft_1_76.
 <!-- /docs:areas -->
 
 The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).
@@ -62,7 +62,7 @@ Open work is a doc tag (d116). `npm run todo` counts and lists a release's work 
 | R4 | "Living characters" (d132): the phrase book, the knowledge layer, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
-| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks and the crossroads are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour, terrace and plaza are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
+| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
 
 ## R1 "First lessons": the MVP at the laptop (done)
 

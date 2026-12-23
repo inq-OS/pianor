@@ -3,6 +3,7 @@
  * linter with the AX-0 test (every branch reaches playing or leaving within 4 presses). Pure: the caller (the scene
  * 10x dev part) draws each step and hands the effects to the world state and the exchange.
  */
+import type { AilmentPicture } from '../ailment/ailment';
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
 import type { Choice, Condition, Conversation, ConversationNode, Effect, Speaker } from './conversation';
 
@@ -21,6 +22,8 @@ export interface TalkFacts {
   /** The character is unwell today (ft_1_73), or the student has just made it well; absent: not. */
   readonly unwell?: boolean;
   readonly helped?: boolean;
+  /** What with, by its picture. */
+  readonly ails?: AilmentPicture;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
   readonly teachable?: readonly PieceId[];
 }
@@ -55,6 +58,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('exchange' in c) return (f.exchange ?? false) === c.exchange;
   if ('unwell' in c) return (f.unwell ?? false) === c.unwell;
   if ('helped' in c) return (f.helped ?? false) === c.helped;
+  if ('ails' in c) return f.ails === c.ails;
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));
 }

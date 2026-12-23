@@ -37,9 +37,9 @@ const WHOLE_AFTER_MS = 900;
 const REMIND = { afterMs: 8000, times: 2 } as const;
 const STEP_CELL = { w: 16, h: 16 };
 
-/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to. */
+/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to; `wish`, the colour it asks a tune in, where its need leaves that open. */
 export interface AskData {
-  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
+  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number };
 }
 
 /** What a round is about: the piece, and its bars. */
@@ -58,7 +58,7 @@ export interface TrainerKind<Step> {
 }
 
 /**
- * Rounds on tunes the student knows, with notes missing that they play (transposing, ft_1_72; endings, ft_1_75), and the one shape
+ * Rounds on tunes the student knows, with notes missing that they play (transposing, ft_1_72; endings, ft_1_75; major and minor, ft_1_76), and the one shape
  * every ailment shares (ft_1_73 rule 2). What is asked sounds; each right key writes its note; at the end the tune sounds whole.
  * Opened from the stand it is a plain exercise with its steps on the strip; opened by a character it shows that character's ailment
  * and how far the help has come, and goes back to it. The rules are in `core/`; this scene draws and forwards.
@@ -126,6 +126,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
   /** Which of those a wrong key was meant for; the first where not told. */
   protected meantFor?(event: WrongNoteJudged): number;
+  /** What the round tells of a missing note, over its empty place. */
+  protected told?(note: number): SharpIcon | null;
   /** What the staff leaves out: the missing notes, and what would tell them. */
   protected get unseen(): number[] {
     return this.missing;
@@ -186,6 +188,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.beforeJudged?.(event);
     this.toJudge?.(event);
     this.afterJudged?.(event);
+  }
+
+  /** The colour the character who asks wants the tune in; undefined from the stand. */
+  protected get wish(): number | undefined {
+    return this.ask?.wish;
   }
 
   /** Back from Settings the character's help stands where it stood. */
@@ -294,7 +301,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const keep = async (): Promise<void> => {
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
-      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day)));
+      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day, ask.picture)));
     };
     this.keeping = this.keeping.then(keep);
   }
@@ -337,7 +344,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = contextOf(this).profiles;
     // four bars to a line, so lines stand one over the other, bar under bar
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
-      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels,
+      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
       durationHelp: missing.length > 0 ? DEFAULT_DURATION_HELP : durationHelp,
     });
@@ -373,7 +380,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const next = now.includes(slot.note) && !listening;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
       image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
-      if (slot.note === marked && (next || this.miss)) image(x + (w - MARK) / 2, y - MARK - 1, this.miss ? missMark(this.miss.mark, MARK) : slipMark('ask', MARK), `roundMark:${this.miss?.mark.miss ?? 'ask'}`);
+      const told = this.told?.(slot.note), over = (icon: SharpIcon, name: string) => { image(x + (w - MARK) / 2, y - MARK - 1, icon, name); };
+      if (slot.note === marked && this.miss) over(missMark(this.miss.mark, MARK), `roundMark:${this.miss.mark.miss}`);
+      else if (told) over(told, 'sign');
+      else if (slot.note === marked && next) over(slipMark('ask', MARK), 'roundMark:ask');
     });
   }
 
@@ -381,6 +391,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const listening = this.listenAlong?.isPlaying === true, over = this.phase === 'over', { steps: all } = this.kind;
     const now = all.indexOf(this.step) + 1;
     const pick = (step: Step) => {
+      // the step already open: a stray click keeps the round begun
+      if (step === this.step && !over) return;
       this.picked = step;
       this.next();
     };

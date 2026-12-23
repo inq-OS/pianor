@@ -53,6 +53,23 @@ function notes(pen: Pen, heads: readonly (readonly [number, number])[]): void {
   }
 }
 
+/** The sky down to the sea at `level` and the sea under it, a crest here and there. */
+function sea(pen: Pen, level: number, sky: number, water: number, crest: number): void {
+  for (let y = 0; y < PICTURE.h; y++) for (let x = 0; x < PICTURE.w; x++) pen(x, y, y < level ? sky : (x + 3 * y) % 11 < 3 && (y - level) % 3 === 0 ? crest : water);
+}
+
+/** A rowing boat with one who sits in it; `x`, `y` the left end of its rim. */
+function boat(pen: Pen, x: number, y: number): void {
+  for (let j = 0; j < 4; j++) for (let i = j; i < 13 - j; i++) pen(x + i, y + j, j === 0 ? C.brownLight : j === 3 ? C.umberDark : C.brown);
+  for (let j = 1; j <= 4; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, C.blueDark);
+  for (let j = 5; j <= 7; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, j === 7 ? C.blueLight : C.cream);
+}
+
+/** A low bank of cloud. */
+function cloud(pen: Pen, blobs: readonly (readonly [number, number, number])[]): void {
+  for (const [cx, cy, rx] of blobs) blob(pen, cx, cy, rx, 3, C.silverDark, C.silverDark);
+}
+
 /** The pale sky and the ground of the house's picture: a low rise of `top` at column x. */
 function rise(pen: Pen, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = 0; y < Math.round(top(x)); y++) pen(x, y, C.white);
@@ -82,6 +99,17 @@ const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     house(pen, 25, 13, 7, 4, false);
     notes(pen, [[1, 17], [7, 15], [13, 13]]);
   },
+  // one boat alone on a grey sea under a grey sky
+  'lone-boat': (pen) => {
+    sea(pen, 13, C.silver, C.silverDark, C.silver);
+    boat(pen, 11, 15);
+  },
+  // the same sea and boat under low clouds
+  'grey-sky': (pen) => {
+    sea(pen, 13, C.silver, C.silverDark, C.silver);
+    cloud(pen, [[6, 2, 7], [17, 3, 8], [29, 2, 7]]);
+    boat(pen, 11, 17);
+  },
 };
 
 /** The same made well. */
@@ -102,6 +130,18 @@ const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     rise(pen, () => 21);
     house(pen, 17, 22, 17, 9, true);
     notes(pen, [[0, 18], [6, 18], [12, 18]]);
+  },
+  // as grey, and a second boat beside it
+  'lone-boat': (pen) => {
+    sea(pen, 13, C.silver, C.silverDark, C.silver);
+    boat(pen, 3, 15);
+    boat(pen, 20, 16);
+  },
+  // the sky open, the sun on the water
+  'grey-sky': (pen) => {
+    sea(pen, 13, C.blueLight, C.blue, C.goldLight);
+    blob(pen, 28, 5, 4.4, 4.4, C.goldLight, C.gold);
+    boat(pen, 8, 17);
   },
 };
 

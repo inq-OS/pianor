@@ -47,7 +47,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads'],
+      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads', 'plaza'],
       unwell: { ailment: { need: 'home', picture: 'far-home' }, chance: 0.25, ask: 'wanderer.traveller.unwell', well: 'wanderer.traveller.well' },
     },
   ],
@@ -82,7 +82,7 @@ export function wanderersAlone(curriculum: Curriculum, day: DayString, others: r
   for (const { id, unwell } of rules.wanderers) {
     if (!unwell || sentToday(curriculum, id, day) !== undefined || namedPiece(curriculum, id, day) !== undefined) continue;
     const comes = helpedWith(world, id) > 0 || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
-    const self: Ailing = { id, ailment: unwell.ailment, visitor: true };
+    const self: Ailing = { id, ailments: [unwell.ailment], visitor: true };
     if (world.helped?.[id]?.wellOn === day || (comes && unwellToday([...others, self], world, day, can, player) === id)) out.add(id);
   }
   return out;
@@ -115,7 +115,7 @@ function namedPiece(curriculum: Curriculum, wanderer: string, day: DayString): P
  */
 export function wanderersAiling(curriculum: Curriculum, day: DayString, here: Iterable<string>, rules: Pick<WandererRules, 'wanderers'>): Ailing[] {
   const ids = new Set(here);
-  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailment: unwell.ailment, visitor: true }] : []));
+  return rules.wanderers.flatMap(({ id, unwell }) => (unwell && ids.has(id) && namedPiece(curriculum, id, day) === undefined ? [{ id, ailments: [unwell.ailment], visitor: true }] : []));
 }
 
 /**

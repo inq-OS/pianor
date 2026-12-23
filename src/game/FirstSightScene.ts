@@ -319,7 +319,7 @@ export class FirstSightScene extends PixelScene {
     if (!session || !transport || this.result) return;
     const { audio } = contextOf(this);
     const now = audio.clock.nowMs();
-    session.advance(now);
+    session.advance(audio.clock.keysUntilMs());
     if (!transport.started || this.result) return;
     if (!this.coverFixed) {
       this.coverFixed = true;

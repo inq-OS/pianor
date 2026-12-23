@@ -3,6 +3,7 @@
  * `content/conversations/<id>.json`. The schema checks the shape only; references (an unreachable node, a missing key, a
  * branch that does not reach playing or leaving within 4 presses) are the linter's.
  */
+import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
 import { z } from 'zod';
 import {
   idSchema, pieceIdSchema, stringKeySchema,
@@ -44,6 +45,8 @@ export type Condition =
   | { readonly unwell: boolean }
   /** The student comes back from making the character well (ft_1_73). */
   | { readonly helped: boolean }
+  /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
+  | { readonly ails: AilmentPicture }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 export type Effect =
@@ -76,6 +79,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ exchange: z.boolean() }),
     z.strictObject({ unwell: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
+    z.strictObject({ ails: ailmentPictureSchema }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
   ]),

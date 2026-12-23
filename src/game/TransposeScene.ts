@@ -1,14 +1,13 @@
 import type { Chart } from '../core/chart';
-import type { NoteEvent, NoteJudged, WrongNoteJudged } from '../core/judge';
+import type { NoteEvent, WrongNoteJudged } from '../core/judge';
 import { reachBands } from '../core/layout/reachBand';
-import { gapCharts, heldFrom } from '../core/learn/gaps';
 import type { StepRow } from '../core/learn/rowQuest';
 import { melodyOf } from '../core/phrases';
 import { meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_OPEN, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
 import { contextOf } from './context';
-import { PlaySession } from './practice/PlaySession';
 import { STAFF_TOP } from './quests/FourBarsScene';
-import { TuneRoundsScene, type TrainerKind } from './quests/TuneRoundsScene';
+import type { TrainerKind } from './quests/TuneRoundsScene';
+import { TwoLineRoundsScene, type LinesPage } from './quests/TwoLineRoundsScene';
 import { C, PALETTE } from './ui/pixel/palette';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { movedMark, type MissMark } from './ui/sharp/transposeShapes';
@@ -30,15 +29,10 @@ const A_STEP = 2;
  * there. A violet band over both lines shows the keys the tune may use now. The student plays the missing notes, from a start
  * that is given or that they find; at the end the moved line sounds whole. The rules are in `core/transpose/`.
  */
-export class TransposeScene extends TuneRoundsScene<TransposeStepId, TransposeStep, ChosenRound> {
+export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, TransposeStep, ChosenRound> {
   protected readonly kind: TrainerKind<TransposeStep> = { pay: 'transpose', steps: TRANSPOSE_OPEN, row: () => TRANSPOSE_RULES.row, asked: 'transpose.listen', whole: 'transpose.moved' };
-  private page!: ReturnType<typeof transposePage>;
-  /** Where each note of the page stands in the staff's own order, the missing ones first (`gapCharts`). */
-  private place: readonly number[] = [];
   /** The round with the longest signature it may come to: it sets the staff's size, so finding the start does not resize it. */
   private widest!: Chart;
-  /** The missing notes that are back, by their place among the asked. */
-  private returned = new Set<number>();
 
   constructor() {
     super('transpose');
@@ -60,21 +54,15 @@ export class TransposeScene extends TuneRoundsScene<TransposeStepId, TransposeSt
     this.returned = new Set();
     const { round } = this, places = [round, ...round.starts].map((s) => s.moved), signs = (c: Chart) => Math.abs(c.keyMap[0]!.fifths);
     this.widest = transposePage({ ...round, moved: places.reduce((a, b) => (signs(b) > signs(a) ? b : a)), starts: [] }).chart;
-    this.showStaff();
+    this.showStaff(this.widest);
   }
 
-  private showStaff(): void {
-    this.page = transposePage(this.round);
-    const { judged, shown, place } = gapCharts(this.page.chart, this.page.asked);
-    this.place = place;
-    this.session?.destroy();
-    this.session = new PlaySession(this, {
-      chart: judged, section: { whole: this.widest, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true,
-      hints: { noteNames: false, fingers: false },
-      keyboard: this.judgeKeys,
-      awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      callbacks: { onJudged: (event, state) => { this.session?.feedback(event, state); this.answered(event); }, onCompleted: () => this.finish() },
-    });
+  protected makePage(): LinesPage {
+    return transposePage(this.round);
+  }
+
+  protected get played(): Chart {
+    return this.round.moved;
   }
 
   /** A key that starts the tune where all of it is within reach makes that place the round's. */
@@ -82,24 +70,12 @@ export class TransposeScene extends TuneRoundsScene<TransposeStepId, TransposeSt
     const started = event.kind === 'on' && event.velocity > 0 ? startedAt(this.round, event.midi) : null;
     if (!started) return;
     this.round = started;
-    this.showStaff();
+    this.showStaff(this.widest);
     this.redraw();
   }
 
-  /** One key may stand for a note of each hand. */
-  protected override answered(event: NoteJudged): void {
-    if (event.verdict === 'correct') for (const i of this.askedNow) if (this.keyOf(i) === event.midi) this.returned.add(i);
-    super.answered(event);
-  }
-
   protected counts(): boolean {
-    const { asked } = this.round;
-    return transposeCounts(asked, new Set([...this.missed].map((i) => asked[i]!)));
-  }
-
-  /** The key of the missing note `i`. */
-  private keyOf(i: number): number {
-    return this.round.moved.notes[this.round.asked[i]!]!.midi;
+    return transposeCounts(this.round.asked, this.missedNotes);
   }
 
   protected chartOf(sounds: 'asked' | 'whole'): Chart {
@@ -110,28 +86,10 @@ export class TransposeScene extends TuneRoundsScene<TransposeStepId, TransposeSt
     return this.place[(sounds === 'asked' ? 0 : this.page.movedFrom) + index]!;
   }
 
-  protected get missing(): number[] {
-    return this.round.asked.map((_, i) => i).filter((i) => !this.returned.has(i));
-  }
-
-  protected override get askedNow(): number[] {
-    const { missing } = this, { moved, asked } = this.round, at = (i: number) => moved.notes[asked[i]!]!.tick;
-    return missing.filter((i) => at(i) === at(missing[0]!));
-  }
-
-  /** Of two hands' notes the one nearest the key. */
+  /** Of two hands' notes the one whose right keys lie nearest: while the start is open there are several. */
   protected override meantFor(event: WrongNoteJudged): number {
     const { asked } = this.round;
     return asked.indexOf(meantNote(this.round, this.askedNow.map((i) => asked[i]!), event.midi));
-  }
-
-  protected override get unseen(): number[] {
-    const { missing } = this;
-    return [...missing, ...heldFrom(this.page.chart, missing.map((i) => this.page.asked[i]!)).map((i) => this.place[i]!)];
-  }
-
-  protected get lastPlace(): number {
-    return this.round.asked.length - 1;
   }
 
   protected isRight(midi: number): boolean {

@@ -1,4 +1,5 @@
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
+import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
 import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
@@ -295,6 +296,17 @@ export class ProfileService {
   /** Keep where the active player stands in the endings trainer, and save; false when the save failed (it still holds for this session). */
   async saveEnding(progress: EndingProgress): Promise<boolean> {
     this.active = { ...this.active, ending: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in major and minor (ft_1_76 rule 6); the start for a new player. */
+  get modeProgress(): ModeProgress {
+    return this.active.modes ?? START_MODE;
+  }
+
+  /** Keep where the active player stands in major and minor, and save; false when the save failed (it still holds for this session). */
+  async saveModes(progress: ModeProgress): Promise<boolean> {
+    this.active = { ...this.active, modes: progress };
     return this.persist();
   }
 

@@ -16,11 +16,14 @@ export class GuardedKeyboard implements KeyboardInput {
   constructor(private readonly source: KeyboardInput, options: KeyBashOptions, private readonly onBash: () => void) {
     this.id = `guarded-${source.id}`;
     this.guard = new KeyBashGuard(options);
-    this.unsubscribe = source.onNote((event) => {
-      const out = this.guard.handle(event);
-      this.emit(out.pass);
-      if (out.bash) this.onBash();
-    });
+    this.unsubscribe = source.onNote((event) => this.hear(event));
+  }
+
+  /** A key of the player's: from the keyboard, or one the lap before heard and left to this one (`PracticeController.keysAfterEnd`). */
+  hear(event: NoteEvent): void {
+    const out = this.guard.handle(event);
+    this.emit(out.pass);
+    if (out.bash) this.onBash();
   }
 
   /** While the screen is paused: new keys are dropped. */

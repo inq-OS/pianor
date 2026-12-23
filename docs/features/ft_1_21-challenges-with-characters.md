@@ -92,7 +92,6 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
-- TODO(R2): the auto-player's phrase on the beat (`tests/e2e/tug.spec.ts`, ft_1_57.AC5) scores ♩3/5 or ♩4/5 now and then on a runner that draws 4 pictures a second; find whether its keys carry the moment meant or the moment drawn.
 - TODO(painter, R3): the ✓ and ✗ of the exchange tables drawn with one weight (they are the text font's).
 - TODO(R2): Kiur shows each later rule once, as its character first brings it (AC27); waits on ft_1_21 "the exchange's later rules, one at a time".
 - TODO(R2): slice 1.6, the tug goes (AC31): waits on the home trial (AC30) and the maintainer's word. Why the exchange replaces it ([concepts programme](../architect/program-concepts.md)): a playtest run of level 1 as a young non-reader showed that nothing shows which phrase is the student's (the heard phrase is echoed), a wrong key at a phrase's start puts every later key on the wrong note, the role swap makes the same playing win on one pass and lose on the next, and keys pressed out of turn give no sign.

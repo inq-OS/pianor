@@ -42,8 +42,8 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     type Here = { here: boolean; asking: boolean };
     const state = (k: string) => page.evaluate((s) => (window.__game.scene.getScene(s) as unknown as { helperHere: Here }).helperHere, k);
     let key = '';
-    for (const k of ['knoll', 'crossroads']) {
-      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+    for (const k of ['knoll', 'crossroads', 'plaza']) {
+      await page.evaluate((s) => { for (const o of ['knoll', 'crossroads', 'plaza']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
       await waitForScene(page, k);
       await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
       if ((await state(k)).here) { key = k; break; }

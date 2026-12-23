@@ -180,8 +180,8 @@ export class TugView {
   }
 
   /** Every frame: Tempo mode's judge follows the clock (a phrase is over once its last window has passed). */
-  update(nowMs: number): void {
-    this.controller?.advance(nowMs);
+  update(): void {
+    this.controller?.advance(this.devices.clock.keysUntilMs());
     const ms = motionAllowed() ? this.scene.time.now : 0;
     for (const move of this.movers) move(ms);
   }

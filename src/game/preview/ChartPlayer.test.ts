@@ -24,7 +24,7 @@ function rig() {
   const piano = new RecordingPiano();
   // the audio clock runs on while the main thread is held up: `stall` moves it ahead of the timers that wake the player
   let held = 0;
-  const clock: SongClock = { nowMs: () => timers.now + held, fromDomTime: (t) => t };
+  const clock: SongClock = { nowMs: () => timers.now + held, fromDomTime: (t) => t, keysUntilMs: () => timers.now };
   const player = new ChartPlayer(piano, clock, timers);
   const run = (ms: number) => timers.advance(ms);
   const stall = (ms: number) => { held += ms; };
