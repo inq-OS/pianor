@@ -1,7 +1,8 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import type { ExercisePay } from '../core/progression/exercisePay';
+import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
@@ -102,6 +103,8 @@ export class NoteTrainerScene extends PixelScene {
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
+  private lost: TrainerRound | null = null;
 
   constructor() {
     super('noteTrainer');
@@ -112,6 +115,7 @@ export class NoteTrainerScene extends PixelScene {
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
     this.events.once('shutdown', () => {
       this.stopListening();
+      this.endLost();
       this.evidence?.keep();
       void this.keepNotes();
       this.keeper.finish();
@@ -154,6 +158,8 @@ export class NoteTrainerScene extends PixelScene {
       for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
       this.topCentreTaken = heartRowWidth(total);
     }
+
+    this.drawPot(this.round.drill ? null : noteWorth(this.rangeFor(this.stepIndex)));
 
     // one line under the hearts: the round's result once it is over (AC11), else a new level (AC12): the rank shield with
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
@@ -216,11 +222,12 @@ export class NoteTrainerScene extends PixelScene {
     this.lastEarned = 0;
     this.overAtMs = null;
     this.stopListening();
+    this.endLost();
     this.evidence?.keep();
     this.keeper.session.nextItem();
-    // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
+    // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.streakPay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -253,6 +260,10 @@ export class NoteTrainerScene extends PixelScene {
     if (this.hasDrill()) items.push({ label: t('theory.drill'), value: String(drillDue(this.book!, new Date().toISOString(), dayOf)), icon: TOOL_ICONS.drill, tooltip: t('theory.drillTip'), active: this.drilling, onClick: () => this.startDrill() });
     if (this.round.over) items.push({ label: displayText(t('theory.again')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), main: true, onClick: () => this.again() });
     return items;
+  }
+
+  private notePay(): ExercisePay {
+    return this.exercisePay(() => this.notes.waited(performance.now()));
   }
 
   private hasDrill(): boolean {
@@ -294,7 +305,7 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
       const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
       this.drillStep = drillStepIndex(queue.queue);
-      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.notePay()));
     });
   }
 
@@ -355,6 +366,7 @@ export class NoteTrainerScene extends PixelScene {
     if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
     this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    this.lost = this.round.over ? this.round : null;
     if (this.round.over) this.evidence?.keep();
     this.redraw();
     return result.verdict;
@@ -365,6 +377,12 @@ export class NoteTrainerScene extends PixelScene {
     if (level === null || !this.scene.isActive()) return;
     this.levelUp = level;
     this.redraw();
+  }
+
+  /** The lost round is behind: its last note was missed for good. */
+  private endLost(): void {
+    if (this.lost) tellLost(this.lost);
+    this.lost = null;
   }
 
   private stopListening(): void {

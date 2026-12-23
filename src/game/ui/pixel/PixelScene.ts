@@ -17,11 +17,12 @@ import { pressableNow, type PressableScene } from './pressable';
 import { heldAgain, type PressPlace } from './heldPress';
 import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
-import type { RunPay, XpPay } from '../../../core/progression/trainerReward';
+import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
+import { MARK } from '../../../core/text/marks';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
@@ -194,6 +195,8 @@ const AUTO_BESIDE = 6;
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
 /** A book page's turned-up corner (the pager, ft_1_12 rule 1) takes a press this many cells on a side, its corner on the page's. */
 const FOLD = { size: 17 } as const;
+/** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
+const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
 /** A book page's number stands this many cells over the page's foot. */
 const FOLIO_FOOT = 3;
 
@@ -1684,16 +1687,27 @@ export abstract class PixelScene extends Phaser.Scene {
     return profiles.linePay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a streak trainer pays a right answer (`ProfileService.streakPay`), each save followed by the lost-save sign. */
-  protected streakPay(): XpPay {
+  /** How an exercise pays an answer (`ProfileService.exercisePay`), each save followed by the lost-save sign; `answerMs` tells how long it took. */
+  protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
-    return profiles.streakPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+    return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
   }
 
-  /** How a scale or triad round pays when it ends (`ProfileService.runPay`), each save followed by the lost-save sign. */
-  protected runPay(): RunPay {
-    const { profiles } = contextOf(this);
-    return profiles.runPay((saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  /** The step's pot as drawn, for tests; null while a screen shows none. */
+  protected potShown: ExercisePot | null = null;
+
+  /**
+   * What an exercise's step has paid of the XP it holds (ft_0_10.AC15), at the top left: the numbers, a tick once all of it
+   * is the student's, and under them a gold bar that fills and never empties. So they see why the pay gets less, and that another
+   * step still holds more. No worth (a drill, which draws from many steps): nothing drawn. TODO(painter) in ft_0_10.
+   */
+  protected drawPot(worth: ExerciseWorth | null, y: number = POT.y): void {
+    this.potShown = worth && contextOf(this).profiles.exercisePot(worth);
+    if (!this.potShown) return;
+    const { paid, full } = this.potShown;
+    const left = this.titleX(POT.x);
+    this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
   }
 
   /** The strip's rows on this screen (none without a strip). */

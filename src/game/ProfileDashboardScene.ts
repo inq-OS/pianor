@@ -112,6 +112,8 @@ import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
 import { remindedOn, roomVisit } from './room/kiurDay';
 import { charactersAvailable } from '../core/island/available';
+import { placeKey } from '../core/island/presenceRules';
+import type { CastToday } from '../core/island/castToday';
 import { castHere } from './visit/castHere';
 import { airOf } from './ui/pixel/windField';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
@@ -981,12 +983,15 @@ export class ProfileDashboardScene extends PixelScene {
       }
       this.endIntro(player);
     }
+    // who stands where now: the lighthouse window and Kiur both tell of it (ft_1_66, ft_1_25.AC5)
+    const cast = curriculum === null ? null : await this.castNow(player, curriculum, log ?? EMPTY_PRACTICE_LOG);
+    if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
     const rings = (c: Curriculum | null) => this.call(c)?.ringing === true;
     const changed = rings(curriculum) !== rings(this.curriculum);
     this.curriculum = curriculum;
-    if (curriculum !== null) void this.readAvailable(visit, player, curriculum, log ?? EMPTY_PRACTICE_LOG);
-    if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, late);
+    if (curriculum !== null) this.showAvailable(cast);
+    if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, cast, late);
     if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
     if (changed && rings(curriculum)) contextOf(this).soundEffects?.play('phoneRings');
@@ -999,15 +1004,20 @@ export class ProfileDashboardScene extends PixelScene {
    * Whether a character stands in a scene the student can walk to now (ft_1_66 rule 2): the lighthouse window opens and Kiur
    * moves to its sill, or the window shuts and he goes back to the bed. The room is drawn again when that changes.
    */
-  private async readAvailable(visit: number, player: string, curriculum: Curriculum, log: PracticeLog): Promise<void> {
-    if (!this.world) return;
-    const now = this.now();
-    const here = await castHere(this, { player, day: this.day, minute: now.getHours() * 60 + now.getMinutes(), world: this.world, curriculum, log }).catch(() => null);
-    if (visit !== this.worldVisit || !this.sys.isActive()) return;
-    const open = charactersAvailable(here?.cast ?? null);
+  private showAvailable(cast: CastToday | null): void {
+    if (!this.sys.isActive()) return;
+    const open = charactersAvailable(cast);
     if (open === this.windowOpen) return;
     this.windowOpen = open;
     if (!this.tug) this.redraw();
+  }
+
+  /** Who stands where on Keri now for the player; null when it cannot be read. */
+  private async castNow(player: string, curriculum: Curriculum, log: PracticeLog): Promise<CastToday | null> {
+    if (!this.world) return null;
+    const now = this.now();
+    const here = await castHere(this, { player, day: this.day, minute: now.getHours() * 60 + now.getMinutes(), world: this.world, curriculum, log }).catch(() => null);
+    return here?.cast ?? null;
   }
 
   /**
@@ -1016,7 +1026,7 @@ export class ProfileDashboardScene extends PixelScene {
    * reminder said as reminded today. When she comes later today (her test time, ft_1_26.AC9), the room waits for her; `late`
    * is that moment, when only her arrival is said (Kiur's heads-up that she landed, then her line).
    */
-  private speak(player: string, curriculum: Curriculum, log: PracticeLog, late = false): void {
+  private speak(player: string, curriculum: Curriculum, log: PracticeLog, cast: CastToday | null, late = false): void {
     const { pieces } = contextOf(this);
     const barsOf = (id: string) => pieces.find(id)?.chart.bars.length;
     const statuses = teacherStatuses(curriculum, log, barsOf, this.day, (iso) => dayString(new Date(iso)));
@@ -1029,7 +1039,7 @@ export class ProfileDashboardScene extends PixelScene {
       ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
-      helper: this.helperNote(player, curriculum),
+      helper: this.helperNote(player, curriculum), here: cast?.characters,
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
@@ -1098,7 +1108,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (!(l.line in strings)) return l.line;
     const assigned = 'assigned' in l && l.assigned !== undefined ? this.road?.roads.find((r) => r.plan.id === l.assigned!.plan) : undefined;
     const name = assigned && 'assigned' in l && l.assigned ? { name: nodeName(assigned.plan, l.assigned.node, contextOf(this).pieces, this.road?.ownLessons) } : {};
-    return t(l.line as TextKey, { ...l.params, ...name, ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
+    return t(l.line as TextKey, { ...l.params, ...name, ...('scene' in l && l.scene !== undefined ? { place: t(placeKey(l.scene) as TextKey) } : {}), ...(l.piece === undefined ? {} : { piece: chart ? pieceTitle(chart) : l.piece }) });
   }
 
   /** `checkup`: the lines end with the teacher's first line, which read to the end opens her check-up. */

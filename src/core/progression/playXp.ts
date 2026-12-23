@@ -112,7 +112,7 @@ export function followedPercent(chart: Chart, onsets: readonly PlayedOnset[], se
 }
 
 /** The chart as if written at `ratio` of its tempo (every tempo of its map). */
-function retimed(chart: Chart, ratio: number): Chart {
+export function retimed(chart: Chart, ratio: number): Chart {
   return ratio === 1 ? chart : { ...chart, tempoMap: chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * ratio })) };
 }
 

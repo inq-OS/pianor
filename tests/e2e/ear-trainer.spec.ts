@@ -14,7 +14,7 @@ const ear = (page: Page) => page.evaluate(() => {
   return { notes: scene.notes, questionNumber: scene.questionNumber, misses: scene.question.misses, done: scene.question.done, stars: [scene.shownStars.lit, scene.shownStars.total], slots: scene.shownSlots, step: scene.step, levelUpCard: scene.levelUpCard !== null };
 });
 /** Every text on the screen with no question found: the ear level, and the note length and the step beside their pictures (ft_1_10.AC13). */
-const ONLY_TEXTS = ['1', '1 s', '1'];
+const ONLY_TEXTS = ['1', '0/30 XP', '1 s', '1'];
 /** A session of one note with a third above it, the quiz on and the first note given (ft_1_10.AC15, AC17, AC20). */
 const QUIZ_SESSION = { notes: [{ midi: 60, intervals: [4] }], grow: { on: false, after: 5 }, rootGiven: true, quiz: true, showInterval: false };
 const STEP = 'Step: one note or two, and which keys';

@@ -30,10 +30,11 @@ test.describe('scales and chords trainer (ft_1_29)', () => {
     const before = await totalXp(page);
     await playWithVirtualPiano(page, scale);
     await expect.poll(() => state(page)).toMatchObject({ outcome: 'won', lives: 3 });
-    // the round pays once, when it ends: 3 x the chart's difficulty score (3.33) is 10 XP at an even tempo, less for an uneven one (AC9)
+    // the scale holds 3 x its chart's difficulty score (3.33), 10 XP; the first clean round pays four tenths of it at an even
+    // tempo, down to one for an uneven one (AC9, ft_0_10.AC11)
     const paid = (await state(page)).xp;
-    expect(paid).toBeGreaterThanOrEqual(3);
-    expect(paid).toBeLessThanOrEqual(10);
+    expect(paid).toBeGreaterThanOrEqual(1);
+    expect(paid).toBeLessThanOrEqual(4);
     await expect.poll(() => totalXp(page)).toBe(before + paid);
     await expect.poll(() => sceneTexts(page, SCENE)).toContain(`15/15  +${paid} XP`);
     expectNoErrors(errors);

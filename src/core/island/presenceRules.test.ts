@@ -7,7 +7,7 @@ import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import type { PresenceInput } from './presence';
 import {
-  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpKey, headsUps, longestWait, meetCharacter, parsePresenceRules, presence, recordTug, teacherBoat, turnsUp,
+  DEFAULT_PRESENCE_RULES, TEACHER_ID, daysBetween, eligible, headsUpLine, headsUps, longestWait, meetCharacter, parsePresenceRules, presence, recordTug, teacherBoat, turnsUp,
 } from './presenceRules';
 import type { WorldState } from './worldState';
 
@@ -149,7 +149,7 @@ describe("Kiur's heads-ups (ft_1_25.AC5)", () => {
     const always = { ...rules, maxDaysAway: 0 };
     const p = presence(input({ characters: [puuvaim, { ...twoScenes, meet: { ...twoScenes.meet, practiceMinutes: 1000 } }] }), always);
     expect(p.headsUps).toEqual([{ character: 'puuvaim', line: 'kiur.headsUp.puuvaim.knoll' }]);
-    expect(headsUpKey('wanderer', 'docks')).toBe('kiur.headsUp.wanderer.docks');
+    expect(headsUpLine('fisherman', 'docks')).toEqual({ line: 'kiur.headsUp.fisherman', scene: 'docks' });
   });
 
   it("ft_1_25.AC5 puts the teacher's boat first: coming, then landed on the day", () => {

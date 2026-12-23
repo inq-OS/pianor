@@ -36,7 +36,7 @@ Each slice puts something in the game that can be heard, and the analysers come 
 |---|---|---|
 | 1 | Two characters who sound different: two sets of tunes, the packs, the mixed draw, the measure of who is who, the oak spirit asking in its voice | built |
 | 2 | Home notes other than C and A: a phrase on D, F or G with the white keys (Dorian, Lydian, Mixolydian), so the first levels, where only C major fits the hand, can tell the characters apart, and a mood can move along the colours (ft_1_73) | next, large |
-| 3 | The second character asks: the fisherman's voice is ready; where he is met and what he asks is the maintainer's word | small |
+| 3 | The second character asks: the fisherman's voice is ready; he is met round the island (d376); what he asks is the maintainer's word | small |
 | 4 | Motif moves and signatures: how a voice brings a figure back, and its own endings in place | medium |
 | 5 | Quotes with their piece's name, and the copy guard while drawing | medium |
 | 6 | "How do you play?" and "What was that?" in each character's talk | small |

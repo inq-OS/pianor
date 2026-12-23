@@ -40,6 +40,7 @@ import type { ScriptView } from '../../core/scene/scriptRunner';
 import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
+import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
@@ -907,19 +908,18 @@ export class AdventureScene extends PixelScene {
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
-   * AX-3 provisional: a character stands on the scene's last place (the knoll's is in the tree, Puuvaim's), see the TODO
-   * in ft_1_22. One who stands behind a way (the hut seen from the docks) is only looked at.
+   * Each stands on its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
+   * is only looked at.
    */
   private characters(origin: { x: number; y: number }, area: Rect, only: ReadonlySet<string> | null): void {
-    const last = this.sceneData.places[this.sceneData.places.length - 1];
-    if (!last) return;
     for (const own of CHARACTERS.values()) {
-      if (only !== null && !only.has(own.id)) continue;
+      const spot = characterPlace(own, this.sceneData);
+      if (!spot || (only !== null && !only.has(own.id))) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
       const whole = ACTORS.get(def.actor);
-      if (!def.scenes.includes(this.castScene) || !whole || !CONVERSATIONS.has(def.conversation)) continue;
-      const { actor, place, cast } = actorAt(whole, last), at = placeActor(actor, place);
+      if (!mayStandIn(def, this.castScene) || !whole || !CONVERSATIONS.has(def.conversation)) continue;
+      const { actor, place, cast } = actorAt(whole, spot), at = placeActor(actor, place);
       const phase = this.look?.phase ?? 'day';
       const byState = new Map((['idle', 'talk'] as const).map((state) => {
         const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, state), phase, cast) ?? [boxOf(actor)];
@@ -1043,7 +1043,7 @@ export class AdventureScene extends PixelScene {
   private unwellNow(): { readonly id: CharacterId; readonly ailment: Ailment } | null {
     if (!this.world) return null;
     const stands = new Set(Object.keys(this.today?.picked ?? {}));
-    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && c.scenes.includes(this.castScene)));
+    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.castScene)));
     const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
@@ -1207,7 +1207,7 @@ export class AdventureScene extends PixelScene {
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
   private wanderers(origin: { x: number; y: number }, at: Rect): void {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
-    const place = this.sceneData.places.find((p) => (p.scale ?? 1) === 1) ?? this.sceneData.places[0];
+    const place = wandererPlace(this.sceneData);
     if (!place) return;
     for (const [id, ask] of Object.entries(this.today?.wanderers ?? {})) {
       const def = WANDERER_RULES.wanderers.find((w) => w.id === id);
@@ -1331,7 +1331,7 @@ export class AdventureScene extends PixelScene {
    */
   private helperFigure(origin: { x: number; y: number }, at: Rect): void {
     const today = this.today?.helper;
-    const place = this.sceneData.places.find((p) => (p.scale ?? 1) === 1) ?? this.sceneData.places[0];
+    const place = wandererPlace(this.sceneData);
     if (!today || today.scene !== this.sceneData.id || !place) return;
     // a note left behind, not a character: it lies beside the scene's first place, smaller and nearer to it where the place is far off
     const near = place.scale ?? 1, scale = near < 1 ? 1 : 2;

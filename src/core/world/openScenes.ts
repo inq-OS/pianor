@@ -18,6 +18,9 @@ export function openScenes(scenes: readonly ScenePlace[], fullAccess = false): s
   return scenes.filter((scene) => fullAccess || !(shut.has(scene.id) || (scene.within !== undefined && shut.has(scene.within)))).map((scene) => scene.id);
 }
 
+/** The places a character is drawn to: every scene but the parts of another (the docks' hut), where the place's own characters are met. */
+export const wholePlaces = <S extends ScenePlace>(scenes: readonly S[]): S[] => scenes.filter((scene) => scene.within === undefined);
+
 /** The scene whose characters stand in scene `id`: its own, or the place it is a part of (the docks' for their hut). */
 export function castSceneOf(scenes: readonly ScenePlace[], id: string): string {
   return scenes.find((scene) => scene.id === id)?.within ?? id;
