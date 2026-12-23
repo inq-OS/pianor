@@ -1,5 +1,5 @@
 import {
-  byHand, CHEEK, CHILD_FACE_LOW, fade, hairShapes, headShapes, ik, INK, lerp, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
+  browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, hairShapes, headShapes, ik, INK, lerp, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -310,7 +310,7 @@ function face(r: Rig, put: Put): void {
   const eyeY = row(c[1] - hr * 0.02 - (k.child ? hr * CHILD_FACE_LOW : 0));
   for (const d of [-2, 2]) {
     put(cx + d, eyeY, pose.eyes === 'shut' ? k.ramps.skin[1] : INK);
-    if (pose.brows === 'up' && k.headwear !== 'brimhat' && k.headwear !== 'cap') put(cx + d, eyeY - 2, k.ramps.hair[0]);
+    if (pose.brows === 'up' && browsShow(k)) put(cx + d, eyeY - 2, k.ramps.hair[0]);
     if (k.child && !k.ghost) put(cx + d, eyeY + 2, CHEEK);
   }
   // the nose's shaded side and the shadow under it, or it melts into the face

@@ -698,6 +698,9 @@ export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
   return { r: { ...r, g: LIFE_GRID }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
 }
 
+/** Whether a raised brow is seen: a hat pulled down to the brow covers it. */
+export const browsShow = (k: Look): boolean => k.headwear === 'none' || k.headwear === 'papercap';
+
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
 export function profile(r: Rig, put: Put, tip: P): void {
   const { k, pose, g, hr, hw, head, ox, oy } = r;
@@ -705,9 +708,8 @@ export function profile(r: Rig, put: Put, tip: P): void {
   const fy = (y: number) => Math.floor((oy - y) / g);
   const eyeX = fx(head[0] + hw * 0.36);
   const eyeY = fy(head[1] + hr * 0.02 - (k.child ? hr * CHILD_FACE_LOW : 0));
-  const covered = k.headwear === 'brimhat' || k.headwear === 'cap';
   put(eyeX, eyeY, pose.eyes === 'shut' ? k.ramps.skin[0] : INK);
-  if (pose.brows === 'up' && !covered) put(eyeX, eyeY - 2, k.ramps.hair[0]);
+  if (pose.brows === 'up' && browsShow(k)) put(eyeX, eyeY - 2, k.ramps.hair[0]);
   if (k.child && !k.ghost) put(eyeX - 1, eyeY + 2, CHEEK);
   const mx = fx(tip[0] - 1.8);
   const my = fy(tip[1] - 2.8);

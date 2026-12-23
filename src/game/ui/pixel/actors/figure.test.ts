@@ -192,6 +192,18 @@ describe('the template character', () => {
   });
 });
 
+it('never draws a raised brow on a hat', () => {
+  const hat = { ...SAMPLE_PEOPLE[3]!.features, hair: 'bald', headwear: 'beanie', held: 'none' }, look = lookFromFeatures(hat);
+  for (const facing of [undefined, 'toward'] as const) {
+    const up = figureFrames(hat, 'talk', { scale: 2, ...(facing && { facing }) })[3]!, b = box(up);
+    const cap = Math.round(b.minY + (b.maxY - b.minY) * 0.08);
+    for (let y = b.minY; y < cap; y++) for (let x = 0; x < up.w; x++) {
+      const i = (y * up.w + x) * 4;
+      if (opaque(up, x, y)) expect(look.ramps.accent).toContain((up.rgba[i]! << 16) | (up.rgba[i + 1]! << 8) | up.rgba[i + 2]!);
+    }
+  }
+});
+
 describe('the build of a person, as the 1991 game\'s people have it', () => {
   /** How wide the figure is at `part` of its height from the top. */
   const wide = (f: FigureFrame, part: number): number => {
