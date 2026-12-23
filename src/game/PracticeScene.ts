@@ -40,17 +40,20 @@ import { passNumbers, type PassNumbers } from '../core/text/rundown';
 import { barsMark, beatTempo, countMark, lapMark, MARK, metronomeMarkText, performanceMark, sectionLogChips, tempoMark } from '../core/text/marks';
 import { snippetLap } from '../core/errands/errands';
 import { goalReached, snippetAfterLap, snippetChart, snippetGoalMark, snippetPractice, snippetResting, type Snippet, type SnippetBars, type SnippetProgress } from '../core/errands/snippet';
-import { helperPlay, helperTicks } from '../core/plans/helper';
+import { HELPER_RULES, helperPlay, helperTicks } from '../core/plans/helper';
 import { LOCK } from './ui/pixel/sprites';
 import { MODE_LABEL, modeTooltip } from './practice/modeText';
 import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layout/statsPane';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
+import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
 import type { BarPlay } from '../core/progression/practiceLog';
 import { NowPlayingWriter, playFor } from './teacher/nowPlayingWriter';
+import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
+import { handChoices } from './teacher/snippetForm';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
 import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
@@ -404,6 +407,8 @@ export interface PracticeData {
   listen?: boolean;
   /** The teacher plays (ft_1_26.AC13): the scene starts with the hat lit and the judge off. Kept for the restarts of this visit until the student's turn. */
   teacherPlays?: boolean;
+  /** Back from the teacher's gate with her homework card to open over the bars (ft_1_55.AC17); used once. */
+  homework?: true;
   /** The piece was played to the student first in this visit, or that was ended by a key (ft_1_32 rule 25): the restarts after it go on with the learning. */
   heardNow?: true;
   /**
@@ -1278,6 +1283,10 @@ export class PracticeScene extends PixelScene {
     if (this.listening) this.startListening();
     else this.introAfterCreate();
     if (this.startData.teacherPlays) this.takeTeacherPlays();
+    if (this.startData.homework) {
+      delete this.startData.homework;
+      this.openHomework();
+    }
     this.resumeAfterCreate();
   }
 
@@ -2251,6 +2260,41 @@ export class PracticeScene extends PixelScene {
   }
 
   /**
+   * The bars being practised as the teacher's homework (ft_1_55.AC17), with the hand practised alone; null while no section
+   * plays, on a draft preview or a visitor's bars, and for a piece the shelf does not hold.
+   */
+  private homeworkDraft(): HelperDraft | null {
+    const { section, snippet, helper } = this.startData;
+    const chart = contextOf(this).pieces.find(this.fullChart.id)?.chart;
+    if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
+    const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
+    const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
+    return draftFromPractice(chart.id, chart.bars.length, section, hand, hands);
+  }
+
+  /**
+   * The teacher's homework card over the piece, which waits as at Kiur's door (`fromDoor`): past her password, once in her
+   * 30 minutes. Change opens her Helper page with the card's numbers, and Back there comes back to these bars.
+   */
+  private openHomework(): void {
+    const draft = this.homeworkDraft();
+    const player = contextOf(this).profiles.profile.id;
+    if (draft === null || this.leaving || this.listening || this.atDoor) return;
+    const here = { ...this.startData, ...this.carry() };
+    if (!teacherMay(this, { onward: { key: 'practice', data: { ...here, homework: true } }, back: { key: 'practice', data: here } })) {
+      this.stopMetronome();
+      return;
+    }
+    this.atDoor = true;
+    this.guarded.setMuted(true);
+    this.stopMetronome();
+    void openOverlay(this, 'homeworkCard', { player, draft }).then((choice) => {
+      if (choice === 'change') startScene(this, 'teacherHelper', { player, draft, back: { key: 'practice', data: here } });
+      else this.fromDoor('back');
+    });
+  }
+
+  /**
    * The circle of fifths over the piece (ft_1_28 rule 1), the key where the student is marked (a piece may change it, core_09.AC57): the piece pauses as at Kiur's door and goes
    * on the same way when the circle closes (Wait mode where the cursor was, Tempo mode from the start of the pass). Not while
    * the game plays the piece or a pass is ending.
@@ -2719,7 +2763,7 @@ export class PracticeScene extends PixelScene {
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
       this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : null,
-      null,
+      this.homeworkDraft() ? { label: t('homework'), icon: TOOL_ICONS.homework, tooltip: t('homework.tip'), disabled: this.listening, onClick: () => this.openHomework() } : null,
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       null, null, null,

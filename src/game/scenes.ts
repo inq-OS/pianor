@@ -49,6 +49,7 @@ import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
+import type { HomeworkCardData } from './HomeworkCardScene';
 import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
@@ -133,6 +134,7 @@ export interface SceneData {
   'kiurDoor': undefined;
   'learnResume': undefined;
   'gateChoice': GateChoiceData;
+  'homeworkCard': HomeworkCardData;
   'trainerSummary': TrainerSummaryData;
   'earSession': EarSessionData;
   'earStats': undefined;
@@ -220,6 +222,8 @@ export interface SceneResult {
   'learnResume': 'continue' | 'over';
   /** A gate with counted mistakes pressed (ft_1_67 rule 10): play its stage again, or grind the mistakes. */
   'gateChoice': 'play' | 'grind';
+  /** The teacher's homework card over the practised bars (ft_1_55.AC17): it was sent, or its numbers are to be changed on her Helper page. */
+  'homeworkCard': 'sent' | 'change';
   /** The end-of-session summary of a trainer (ft_0_10 reward signals): read, and the trainer is left. */
   'trainerSummary': 'closed';
   /** The ear trainer's custom session box (ft_1_10.AC15): start the session it saved, go back to the steps, or cancel (nothing changed). */

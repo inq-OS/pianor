@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { missedPieces, helperProposals } from '../../core/plans/helper';
 import type { PracticeLog } from '../../core/progression/practiceLog';
-import { draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper } from './helperForm';
+import { draftFromPractice, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper } from './helperForm';
 
 const draft = newHelperDraft('twinkle', 12, ['both', 'left', 'right']);
 
@@ -37,5 +37,25 @@ describe('the teacher writes a helper (ft_1_55.AC8)', () => {
     expect(got.map((m) => m.piece)).toEqual(['twinkle']);
     expect(got[0]!.bars).toEqual([{ bar: 5, left: 0, right: 4, other: 0 }, { bar: 6, left: 0, right: 2, other: 0 }]);
     expect(helperProposals(got)).toEqual([{ piece: 'twinkle', from: 5, to: 6, hand: 'right' }]);
+  });
+});
+
+describe('homework from the bars being practised (ft_1_55.AC17)', () => {
+  const hands = ['both', 'left', 'right'] as const;
+  const ask = (first: number, last: number, hand?: 'left' | 'right', barCount = 12) => helperAskOf(draftFromPractice('twinkle', barCount, { first, last }, hand, hands));
+
+  it('the marked bars and the hand practised are the ask, with the usual plays and days', () => {
+    expect(ask(4, 6, 'left')).toEqual({ piece: 'twinkle', from: 5, to: 7, hand: 'left', plays: 3, days: 7 });
+    expect(ask(4, 6)).toEqual({ piece: 'twinkle', from: 5, to: 7, plays: 3, days: 7 });
+  });
+  it('one bar takes the bar after it, the last bar the one before', () => {
+    expect(ask(4, 4)).toMatchObject({ from: 5, to: 6 });
+    expect(ask(11, 11)).toMatchObject({ from: 11, to: 12 });
+  });
+  it('more bars than a helper asks for: the first ones', () => {
+    expect(ask(2, 11)).toMatchObject({ from: 3, to: 6 });
+  });
+  it('a piece of one bar gives no homework', () => {
+    expect(ask(0, 0, undefined, 1)).toBeNull();
   });
 });
