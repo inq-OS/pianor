@@ -6,7 +6,7 @@ The outside review measured why this is needed: made pairs at the exact demand o
 
 **Built** (`src/core/voices/`, `tools/voices/`): the first two sets, their packs of counts, lifts, degree moves and colours, the mixed draw, and measures M3 and M4 by `npm run voices:measure`. What it taught:
 
-- Counts alone barely tell two characters apart. The **moves from degree to degree** do most of the work, and they made the phrases better tunes too, since a leap no tune makes is seldom drawn.
+- Counts alone barely tell two characters apart. The **moves from degree to degree** do most of the work; choosing the likeliest moves also makes a phrase step more and leap less than its tunes do.
 - A voice drags the load of a level along (folk tunes are plainer than the books), so the pairs are held to the usual load of plain ones.
 - A voice's share of repeated rhythms in neighbouring bars is lower than the books', so motif shares are left to the motif moves (A4).
 - With five notes from C to G in quarters, little is left to tell characters apart but the home note, so other home notes come before finer analysis.
