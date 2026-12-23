@@ -10,6 +10,7 @@ import type { BarSpan } from '../../core/phrases';
 import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
+import { stepAnswer, stepWorth, type ExercisePay } from '../../core/progression/exercisePay';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
 import { contextOf } from '../context';
 import { tunePieces } from '../pieceList';
@@ -86,10 +87,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected put = 0;
   protected missed = new Set<number>();
   private miss: { readonly mark: MissMark; readonly note: number } | null = null;
-  /** The right keys of the round, for its pay. */
-  private line: { notes: number[]; ms: number[]; misses: number } = { notes: [], ms: [], misses: 0 };
+  /** The wrong keys of the round, for its pay and the round log. */
+  private wrongKeys = 0;
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
+  private pay!: ExercisePay;
   private ended: { row: number; xp: number; rose: readonly MarkPart[] } | null = null;
   /** For the round log (core_24 rule 6): when the round began, its missing notes, those that had a wrong key by their place in the round, and how often what is asked sounded. */
   private startedMs = 0;
@@ -176,6 +178,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
+    this.pay = this.exercisePay();
     this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
@@ -265,7 +268,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.put = 0;
     this.missed = new Set();
     this.miss = null;
-    this.line = { notes: [], ms: [], misses: 0 };
+    this.wrongKeys = 0;
     this.ended = null;
     this.startedMs = performance.now();
     this.heardTimes = 0;
@@ -292,17 +295,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
   protected answered(event: NoteJudged): void {
-    const { line } = this;
     if (event.verdict === 'correct') {
       this.put += 1;
       this.miss = null;
-      line.notes.push(event.midi);
-      line.ms.push(event.timeMs);
     } else {
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
       this.slipped.add(this.placeInRound(note));
-      line.misses += 1;
+      this.wrongKeys += 1;
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
@@ -326,13 +326,16 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** Every note is there: the round is counted, kept and paid, and the whole tune sounds. */
   protected finish(): void {
-    const { round, step, line, progress } = this, counted = this.counts();
+    const { round, step, progress } = this, counted = this.counts();
     const next = afterStepRound(progress, step.id, counted, roundKey(round), this.kind.row());
     // a step picked by hand is played until its row is whole, then the next one not cleared comes
     if (counted && next.row === 0) this.picked = null;
     void this.keep(next);
-    const { progress: before } = contextOf(this).profiles;
-    const xp = this.linePay()(`${this.kind.pay}:${roundKey(round)}`, line);
+    const { profiles } = contextOf(this), before = profiles.progress;
+    // the step is what pays, and its record tells on which days it was known (ft_0_10.AC17)
+    const item = this.stepItem;
+    const xp = this.pay(item, stepAnswer(counted, this.wrongKeys));
+    void profiles.keepAnswers([{ item, firstTry: counted }], false);
     this.ended = { row: counted ? rowToward(progress, step.id) + 1 : 0, xp, rose: this.risen(before) ?? [] };
     this.logRound({ counted, xp: this.ended.xp });
     this.keepHelp(counted);
@@ -341,6 +344,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.session?.stop();
     this.redraw();
     this.time.delayedCall(WHOLE_AFTER_MS, () => { if (this.phase === 'over' && this.round === round) this.playLine('whole'); });
+  }
+
+  /** What the round's step is paid and recorded by: `steady:halves`. */
+  private get stepItem(): string {
+    return `${this.kind.pay}:${this.step.id}`;
   }
 
   /** What the round asked, beside its piece and step: its first bar; a trainer that moves the tune says how far. */
@@ -369,7 +377,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Keep the round for real play to be held against the trainer's numbers (core_24 rule 6). */
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
-      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.line.misses,
+      kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.wrongKeys,
       ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }
@@ -442,6 +450,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The step and the row toward clearing it, or for a character what ails it and the rounds that helped; after a round its XP. */
   private drawCount(): void {
     const { width } = this.px, { ask } = this, { steps, row: need } = this.kind;
+    // a character's ailment shows its own picture and count, not the exercise's pot
+    this.drawPot(ask ? null : stepWorth(this.stepItem));
     const sign = this.stepSign ? ['  ', this.stepSign] : [];
     const step = ask
       ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
