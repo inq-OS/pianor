@@ -2,6 +2,7 @@ import type { PianoSound } from '../audio';
 import type { PianoSoundKind } from '../../core/sound/pianoSound';
 import { lightBuffer } from './lightSample';
 import { SAMPLE_MIDIS, playbackRate, sampleName, velocityToGain } from './mapping';
+import { promptStart } from './promptStart';
 import { MS_PER_SECOND } from '../../core/chart';
 
 export interface SamplerOptions {
@@ -18,6 +19,12 @@ export interface SamplerOptions {
   sound?: PianoSoundKind;
   /** Fetch nothing until `load()` is called (ft_0_07.AC4: no samples while the EZ-220 plays the game's notes). */
   deferLoad?: boolean;
+}
+
+/** A recording ready to play, and where in it the sound begins, in seconds (`promptStart.ts`). */
+interface Sample {
+  buffer: AudioBuffer;
+  startS: number;
 }
 
 interface Voice {
@@ -46,7 +53,7 @@ export class SamplerPiano implements PianoSound {
   private loading: Promise<void> | null = null;
   private readonly loaded$: () => void;
 
-  private buffers = new Map<number, AudioBuffer>();
+  private samples = new Map<number, Sample>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
   private readonly encoded = new Map<number, ArrayBuffer>();
   private kind: PianoSoundKind;
@@ -91,7 +98,8 @@ export class SamplerPiano implements PianoSound {
     }
 
     const source = this.context.createBufferSource();
-    source.buffer = this.buffers.get(sampleMidi)!;
+    const sample = this.samples.get(sampleMidi)!;
+    source.buffer = sample.buffer;
     source.playbackRate.value = playbackRate(midi, sampleMidi);
     const gain = this.context.createGain();
     gain.gain.setValueAtTime(velocityToGain(velocity), when);
@@ -104,7 +112,7 @@ export class SamplerPiano implements PianoSound {
       this.voices = this.voices.filter((v) => v !== voice);
     };
     this.voices.push(voice);
-    source.start(when);
+    source.start(when, sample.startS);
   }
 
   noteOff(midi: number, atMs?: number): void {
@@ -145,23 +153,25 @@ export class SamplerPiano implements PianoSound {
     const switching = ++this.switching;
     if (!this.loading) return; // not loaded yet: they load as this sound
     await this.loading;
-    const next = new Map<number, AudioBuffer>();
+    const next = new Map<number, Sample>();
     await Promise.all([...this.encoded].map(async ([midi, bytes]) => {
       try {
         next.set(midi, await this.unpack(bytes));
       } catch {
         // a file that unpacked once and not now: keep what it had
-        const old = this.buffers.get(midi);
+        const old = this.samples.get(midi);
         if (old) next.set(midi, old);
       }
     }));
-    if (switching === this.switching) this.buffers = next;
+    if (switching === this.switching) this.samples = next;
   }
 
   /** A kept file unpacked as the current sound. The browser takes the bytes it unpacks, so it gets a copy. */
-  private async unpack(bytes: ArrayBuffer): Promise<AudioBuffer> {
+  private async unpack(bytes: ArrayBuffer): Promise<Sample> {
     const decoded = await this.context.decodeAudioData(bytes.slice(0));
-    return this.kind === 'light' ? lightBuffer(this.context, decoded) : decoded;
+    const buffer = this.kind === 'light' ? lightBuffer(this.context, decoded) : decoded;
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+    return { buffer, startS: promptStart(channels, buffer.sampleRate) };
   }
 
   setVolume(volume: number): void {
@@ -187,7 +197,7 @@ export class SamplerPiano implements PianoSound {
   /** The nearest loaded sample, so a missing file only means a slightly bigger pitch shift. */
   private pickSample(midi: number): number | null {
     let best: number | null = null;
-    for (const m of this.buffers.keys()) {
+    for (const m of this.samples.keys()) {
       if (best === null || Math.abs(midi - m) < Math.abs(midi - best) || (Math.abs(midi - m) === Math.abs(midi - best) && m < best)) best = m;
     }
     return best;
@@ -202,7 +212,7 @@ export class SamplerPiano implements PianoSound {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const bytes = await response.arrayBuffer();
           this.encoded.set(midi, bytes.slice(0));
-          this.buffers.set(midi, await this.unpack(bytes));
+          this.samples.set(midi, await this.unpack(bytes));
         } catch {
           this.failed++;
         }

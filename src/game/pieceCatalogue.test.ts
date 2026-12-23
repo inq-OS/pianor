@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PieceMeta } from '../core/chart';
+import { difficultyOf } from '../core/difficulty';
 import { layoutStaff } from '../core/layout/staff';
 import { bundledPieceSources } from './content';
 import { PieceCatalogue, type PieceCatalogueSources, type PieceFile } from './pieceCatalogue';
@@ -72,6 +73,13 @@ describe('PieceCatalogue', () => {
     expect(second).not.toBe(first); // a caller may sort or filter its copy
     expect(pieces.find(first[0]!.chart.id)?.chart).toBe(first[0]!.chart);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('core_08.AC41 an own piece has the points of its notes, on the scale of every other piece; one with no note yet has none', () => {
+    const empty: Piece = { ...own('empty'), chart: { ...tune('empty'), notes: [] } };
+    const pieces = catalogue({ ownPieces: () => [own('mine'), empty] });
+    expect(pieces.find('mine')?.difficulty).toBe(difficultyOf(tune('mine')).points);
+    expect(pieces.find('empty')?.difficulty).toBeUndefined();
   });
 
   it('a change to the own pieces builds the list again, laying out only the new piece', () => {

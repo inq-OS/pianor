@@ -11,7 +11,7 @@ depends_on: ["ft_1_27", "ft_1_21", "core_03"]
 
 An intro and walkthrough introduces the gameplay and features, and every new profile sees it. Kiur introduces the game with overlays (the object of interest shown, the rest of the screen darkened), arrows and text on how every stage of the game is played. The final part is the teacher visiting and going through the stages of learning, practicing and tugging a very simple piece (a 4-bar Twinkle Twinkle). Index: [FEATURES.md](FEATURES.md).
 
-AX-0: the intro ends with the student having read and played a piece three times and played it back from memory; it shows where everything is so the next visit is spent playing, not searching. AX-2.1: every line says what a thing does, none praises.
+AX-0: the intro ends with the student having read and played a piece three times and played it line by line in turns from the notes; it shows where everything is so the next visit is spent playing, not searching. AX-2.1: every line says what a thing does, none praises.
 
 ## Rules
 
