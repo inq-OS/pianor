@@ -6,7 +6,7 @@
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound } from '../../audio';
-import { planVoices, startVoices, type Hum, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
+import { phraseSeconds, planVoices, startVoices, type Hum, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
 import { ScenePlayers } from './ScenePlayers';
 import { hallOf } from './hall';
@@ -20,6 +20,8 @@ const LEVEL_S = 0.4;
 const FIRST_WAIT_S = 3;
 /** Seconds a tune's last notes ring on in the hall before it counts as over. */
 const RING_S = 8;
+/** Seconds in which one hum gives way to the next, at most. */
+const HUM_SWELL_S = 3;
 /** How far ahead of the audio clock notes are placed, and how often the plan is topped up (live play). */
 const AHEAD_S = 2;
 const TOP_UP_MS = 500;
@@ -54,11 +56,9 @@ class TuneVoice {
     this.tone.connect(hall).connect(wet).connect(this.fader);
   }
 
-  /** Places the tune's chords that start before `until`, and tells of each: its number and when it starts. */
-  schedule(until: number, chordBegins: (played: number, at: number) => void): void {
-    const { chord: at, played: before } = this.state;
-    for (const event of planTune(this.tune, this.state, until, this.rng)) this.play(event);
-    for (let played = before; played < this.state.played; played++) chordBegins(played, at + (played - before) * this.tune.chordSeconds);
+  /** Places the tune's chords that start before `until`; `begins` hears of each and answers how long it lasts. */
+  schedule(until: number, begins: (played: number, at: number) => number): void {
+    for (const event of planTune(this.tune, this.state, until, this.rng, begins)) this.play(event);
     this.end = this.state.chord;
   }
 
@@ -89,22 +89,24 @@ class TuneVoice {
       this.start(source, at, fade + 7, pan);
       return;
     }
-    // the hum: a sine on the bass, a second a breath off it so the two beat slowly, and a soft octave; a slow swell in and out
+    // the hum: a sine on the bass, a second a breath off it so the two beat slowly, and a soft octave. It rises as the one
+    // before falls, so the bass never thins out where the chord changes
     const hz = 440 * 2 ** ((event.midi - 69) / 12);
+    const swell = Math.min(HUM_SWELL_S, event.length / 3);
     for (const [mult, level, detune] of [[1, 0.05, 0], [1, 0.03, 0.4], [2, 0.015, -0.3]] as const) {
       const osc = this.context.createOscillator();
       osc.frequency.value = hz * mult + detune;
       const gain = this.context.createGain();
       const top = level * this.tune.hum;
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(top, at + 5);
-      gain.gain.setValueAtTime(top, at + event.length - 3);
-      gain.gain.linearRampToValueAtTime(0, at + event.length + 3);
+      gain.gain.linearRampToValueAtTime(top, at + swell);
+      gain.gain.setValueAtTime(top, at + event.length);
+      gain.gain.linearRampToValueAtTime(0, at + event.length + swell);
       const low = this.context.createBiquadFilter();
       low.type = 'lowpass';
       low.frequency.value = 300;
       osc.connect(gain).connect(low).connect(this.fader);
-      this.start(osc, at, at + event.length + 3.2, low);
+      this.start(osc, at, at + event.length + swell + 0.2, low);
     }
   }
 
@@ -285,14 +287,17 @@ export class MusicPlayer implements MusicSound {
     voice.schedule(now + AHEAD_S, (played, at) => this.sing(voice.tune, played, at));
   }
 
-  /** The voices of those present over one chord; an instrument not heard before is fetched, and joins at a later chord. */
-  private sing(tune: Tune, played: number, at: number): void {
-    // muted, nothing is fetched and no turn is used up
-    const present = this.level > 0 ? this.present() : null;
-    if (!present) return;
-    const here = (this.options.voices ?? []).filter((v) => present.includes(v.character));
+  /** The voices of those present over one chord, and how long it lasts; an instrument not heard before is fetched, and joins at a later chord. */
+  private sing(tune: Tune, played: number, at: number): number {
+    const present = this.present();
+    const here = (this.options.voices ?? []).filter((v) => present?.includes(v.character));
+    // somebody talks, or the student plays: nothing is fetched, no turn is used up, and the voices come back with the next phrase
+    if (!present || (this.level === 0 && here.length > 0)) return phraseSeconds(tune);
+    if (here.length === 0) return tune.chordSeconds;
     for (const { instrument } of here) void this.players.load(instrument);
-    for (const turn of planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum })) this.players.play(turn);
+    const { seconds, turn } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum });
+    if (turn) this.players.play(turn);
+    return seconds;
   }
 
   private follow(): void {

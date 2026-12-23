@@ -37,7 +37,8 @@ describe('the characters\' humming (ft_1_82)', () => {
           const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard }, new Random(`${id} ${tune.id} ${i}`));
           expect(figure, `${id} over ${tune.id} ${i}`).not.toBeNull();
           heard.push(figure!.said);
-          return figure!.notes.length;
+          // the notes of the tune, without what strings pick under it
+          return figure!.said.split(' ').length;
         }));
         expect(new Set(heard).size / heard.length, id).toBeGreaterThan(0.5);
         return sizes.reduce((a, b) => a + b, 0) / sizes.length;
