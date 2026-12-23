@@ -3,8 +3,8 @@ id: "ft_1_76"
 title: "Major and minor: a known tune in the other colour"
 scope: "A trainer of major and minor: four bars of a tune the student knows stand over the same bars on the same home note turned from major to minor, or from minor to major, with notes missing there, first one changed note with its sign given, at last a whole line for both hands; each right key writes its note; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "in progress: steps 1 to 9 played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; the fisherman asks for it on grey days once the docks open (ft_1_73); left: off the page and in time, the painted picture; verified on the virtual device only"
-completeness: 80
+status: "built: all eleven steps played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; the fisherman asks for it on grey days once the docks open (ft_1_73); left: the painted picture; verified on the virtual device only, nobody has listened"
+completeness: 95
 depends_on: ["core_19", "ft_1_72"]
 ---
 # ft_1_76: Major and minor
@@ -17,7 +17,7 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 
 1. **Both ways, neither the better one.** A tune is turned from major to minor or from minor to major, always on its own home note. On the stand each round draws its way; a character names the one it wants that day (ft_1_73 rule 9). The way is kept as the colour asked for, a number of core_19's `MODE_COLOURS`, so the other modes can come.
 2. **A round** is four bars of a tune the student knows, as the piece has them and turned. The one stands above and sounds first; the other stands under it with empty places, which the student fills at their own pace; at the end it sounds whole. The lines stand note under note. Each line's key stands over its clef as a chord is named, `C` and `Cm`, in the player's letters.
-3. **The steps** (`MODE_STEPS`), one new thing each: 1 `note`, one changed note is missing, its sign printed over the empty place; 2 `thirds`, every changed note; 3 `line`, all but the first note; 4 `ear`, no sign is printed; 5 `same`, one line alone stands and sounds, in either colour, and the student plays its thirds back by ear; 6 `sixth`, the sixth changes too, and from here the line has its own signature; 7 `seventh`, the seventh that leads home stays high in minor, with its sign; 8 `white`, the minor stands on A; 9 `hands`, both hands; 10 `page`, one line stands and is played in the other colour; 11 `clock`, in time. In steps 1 to 5 the third alone changes and both lines keep the major's signature, of one sharp or flat at most, the changed notes with their signs beside them; later signatures have four at most.
+3. **The steps** (`MODE_STEPS`), one new thing each: 1 `note`, one changed note is missing, its sign printed over the empty place; 2 `thirds`, every changed note; 3 `line`, all but the first note; 4 `ear`, no sign is printed; 5 `same`, one line alone stands and sounds, in either colour, and the student plays its thirds back by ear; 6 `sixth`, the sixth changes too, and from here the line has its own signature; 7 `seventh`, the seventh that leads home stays high in minor, with its sign; 8 `white`, the minor stands on A; 9 `hands`, both hands; 10 `page`, one line stands, both keys over its clef (`C → Cm`), and is played in the other colour; 11 `clock`, in time, after a bar counted in by the first key. In steps 1 to 5 the third alone changes and both lines keep the major's signature, of one sharp or flat at most, the changed notes with their signs beside them; later signatures have four at most.
 4. **Which tunes:** drawn as transposing draws them (ft_1_72 rule 4): learned ones first, never the piece in hand, never the same bars twice running. A tune that does not turn well is refused (core_19 rule 6).
 5. **A wrong key** costs nothing and the round waits. It shows as the faint red head a wrong key always has; over the empty place stands the note's own sign when its letter was right, else one arrow toward the right key, short for a step and long for more.
 6. **What counts:** every changed note right at the first key, and nine in ten of the others; three counted rounds in a row clear a step, a round not counted starts the row again and takes no step away.
@@ -32,7 +32,7 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 | 1 | (built) The steps, the rounds, the misses, the count and the choice of a tune in the core | small |
 | 2 | (built) The screen from the stand, steps 1 to 9; the frame of two lines it shares with transposing | medium |
 | 3 | (built) A character has a grey day and asks for it (ft_1_73 slice 3) | medium |
-| 4 | Steps 10 and 11, off the page and in time, with transposing's | medium |
+| 4 | (built) Steps 10 and 11, off the page and in time, with transposing's (ft_1_72 rule 3) | medium |
 
 - Of the approved pieces 7 serve steps 1 to 5, 3 steps 6 and 7, 9 step 8 and 4 step 9.
 - TODO(R2): more tunes with a sixth and a seventh in singing range, so steps 6 and 7 do not go round the same three.
@@ -48,3 +48,4 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 - **ft_1_76.AC4** A round counts by rule 6 (slice 1).
 - **ft_1_76.AC5** Every open step gives rounds in both colours from the shipped pieces, by transposing's choice of a tune, each readable and playable to its end (slice 1).
 - **ft_1_76.AC6** From the menu a student opens the trainer on the stand, plays the missing notes, hears the changed line whole and sees the round counted; a teacher can switch it off (slice 2).
+- **ft_1_76.AC7** Off the page and in time a tune is played in the other colour from the one line, which then gets the other under it (slice 4).

@@ -603,6 +603,25 @@ export async function playWithVirtualPiano(page: Page, midis: number[]): Promise
   }, midis);
 }
 
+/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. */
+export async function playOnTheClock(page: Page, key: string, notes: readonly { readonly midi: number; readonly tick: number }[]): Promise<void> {
+  await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
+    const left = [...due].sort((a, b) => a.tick - b.tick);
+    const step = () => {
+      const { session } = window.__game.scene.getScene(scene) as unknown as { session: { transport: { timeOfTick(tick: number): number | null } | null } | null };
+      const now = window.__game.registry.get('context').audio.clock.nowMs();
+      while (left.length > 0 && (session?.transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
+        const { midi } = left.shift()!;
+        window.__virtualDevice!.press(midi, 80);
+        window.__virtualDevice!.release(midi);
+      }
+      if (left.length === 0) done();
+      else setTimeout(step, 5);
+    };
+    step();
+  }), { scene: key, due: notes });
+}
+
 /** Little Steps: C D E F | G F | F E D C | C */
 export const LITTLE_STEPS = [60, 62, 64, 65, 67, 65, 65, 64, 62, 60, 60];
 

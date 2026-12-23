@@ -73,10 +73,10 @@ function isSignMiss(moved: Chart, awaited: ChartNote, played: number): boolean {
 
 /**
  * `AX-3 provisional`, tunables of the System config page: the share of the asked notes that must be right at the first key for a
- * round to count, the counted rounds in a row that clear a step, and from how many tunes that serve the step one is drawn before
- * easier ones the student has not learned come in.
+ * round to count, the counted rounds in a row that clear a step, from how many tunes that serve the step one is drawn before
+ * easier ones the student has not learned come in, and the pace of a round in time as a share of the tune's own.
  */
-export const TRANSPOSE_RULES = { firstTry: 0.9, row: 3, tunes: 3 };
+export const TRANSPOSE_RULES = { firstTry: 0.9, row: 3, tunes: 3, pace: 0.6 };
 
 /** Whether a round counts: of the notes asked, enough were right at the first key. The notes that stood on the line do not count, right or wrong. */
 export function transposeCounts(asked: readonly number[], missed: ReadonlySet<number>, rules: { readonly firstTry: number } = TRANSPOSE_RULES): boolean {

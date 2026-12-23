@@ -215,6 +215,7 @@ export const TUNABLES: readonly Tunable[] = [
     firstTry: { feature: 'ft_1_72', note: 'Transposing: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
     row: { feature: 'ft_1_72', note: 'Transposing: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     tunes: { feature: 'ft_1_72', note: 'Transposing: a tune is drawn from this many that serve the step; fewer learned ones, and tunes of the level come in', unit: 'count', min: 1, max: 10, step: 1 },
+    pace: { feature: 'ft_1_72', note: 'Transposing, and major and minor: the pace of the last step, played in time, as a share of the tune\'s own', unit: 'share', min: 0.3, max: 1, step: 0.05 },
   }, { context: ['SIDE_QUEST_RULES'] }),
   ...fieldsOf('learn', 'ENDING_RULES', 'ending', ENDING_RULES, {
     row: { feature: 'ft_1_75', note: 'Endings: rounds with every missing note right at the first key, in a row, that clear a step', unit: 'count', min: 1, max: 10, step: 1 },

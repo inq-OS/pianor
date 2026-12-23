@@ -128,6 +128,18 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected meantFor?(event: WrongNoteJudged): number;
   /** What the round tells of a missing note, over its empty place. */
   protected told?(note: number): SharpIcon | null;
+  /** Whether the notes asked are missing on the staff, each an empty place; else they stand there to be read. */
+  protected get emptyPlaces(): boolean {
+    return true;
+  }
+  /** What sounds is played at so many percent of the tune's own pace. */
+  protected get percent(): number {
+    return 100;
+  }
+  /** The round runs on the clock: nothing else sounds, and a wrong key shows no sign before the end. */
+  protected get inTime(): boolean {
+    return false;
+  }
   /** What the staff leaves out: the missing notes, and what would tell them. */
   protected get unseen(): number[] {
     return this.missing;
@@ -266,13 +278,25 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const before = this.counts(), note = this.meantFor?.(event) ?? this.missing[0]!, mark = this.missOf(event.midi, note);
       this.missed.add(note);
       line.misses += 1;
-      this.miss = mark && { mark, note };
-      // the round will not count: leaving it now does not save the row
-      if (before && !this.counts()) void this.keep(afterStepMiss(this.progress));
+      this.miss = this.inTime ? null : mark && { mark, note };
+      this.keepMiss(before);
     }
+    if (this.inTime) return;
     this.stopSound(event.midi);
     this.reminded = 0;
     this.remind();
+  }
+
+  /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */
+  protected keepMiss(before: boolean): void {
+    if (before && !this.counts()) void this.keep(afterStepMiss(this.progress));
+  }
+
+  /** Nothing sounds or will sound by itself while the round runs on the clock, but the key `keep`. */
+  protected hush(keep: number): void {
+    this.hearAgain?.remove();
+    this.miss = null;
+    this.stopSound(keep);
   }
 
   /** Every note is there: the round is counted, kept and paid, and the whole tune sounds. */
@@ -318,7 +342,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.sounds = which;
     this.hearAgain?.remove();
     this.listenAlong ??= new ListenAlong(piano, clock);
-    this.listenAlong.start(this.chartOf(which), 100, () => { this.heard = true; this.stopSound(); this.remind(); });
+    this.listenAlong.start(this.chartOf(which), this.percent, () => { this.heard = true; this.stopSound(); this.remind(); });
     this.redraw();
   }
 
@@ -346,11 +370,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
       staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
-      durationHelp: missing.length > 0 ? DEFAULT_DURATION_HELP : durationHelp,
+      durationHelp: missing.length > 0 && this.emptyPlaces ? DEFAULT_DURATION_HELP : durationHelp,
     });
     const view = session.staffView;
     view?.setHidden(this.unseen);
-    view?.setCursor(null);
+    view?.setCursor(this.emptyPlaces || this.listening ? null : this.askedNow);
     this.listenAlong?.relight();
     this.drawMarks(this.overStaff().setName('roundMarks'));
   }
@@ -367,19 +391,27 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     if (this.ended && this.ended.xp > 0) this.markLine(x + row.width + 24, COUNT_Y, [displayText(t('sight.xp', { xp: this.ended.xp }))], C.white);
   }
 
+  /** What is asked sounds, or is about to. */
+  private get listening(): boolean {
+    return !this.heard || this.listenAlong?.isPlaying === true;
+  }
+
   /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick, counted or not. */
   private drawMarks(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px, { missing } = this;
     if (!layout) return;
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
     this.drawUnder?.(layer, image);
-    const listening = !this.heard || this.listenAlong?.isPlaying === true;
+    const { listening } = this;
     if (this.phase === 'over') for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
     const now = this.askedNow, marked = this.miss?.note ?? now[0];
-    gapSlots(layout, missing).forEach((slot, i) => {
+    // on the clock the staff's own playhead shows where the tune is
+    if (!this.inTime) gapSlots(layout, missing).forEach((slot, i) => {
       const next = now.includes(slot.note) && !listening;
-      const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;
-      image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
+      // a note that stands is read: its mark is clear of it
+      const top = this.emptyPlaces ? slot.y : Math.min(slot.y, ...layout.notes.filter((n) => n.index === slot.note).flatMap((n) => [n.y - layout.staffSpace, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]));
+      const x = slot.x / scale, y = STAFF_TOP + top / scale, w = slot.w / scale, h = slot.h / scale;
+      if (this.emptyPlaces) image(x, y, gapSlot(w, h, { next, lit: false }), `gap:${this.put + i}${next ? ':next' : ''}`);
       const told = this.told?.(slot.note), over = (icon: SharpIcon, name: string) => { image(x + (w - MARK) / 2, y - MARK - 1, icon, name); };
       if (slot.note === marked && this.miss) over(missMark(this.miss.mark, MARK), `roundMark:${this.miss.mark.miss}`);
       else if (told) over(told, 'sign');
@@ -401,7 +433,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       menu: { items: () => all.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: all.length },
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];
