@@ -9,6 +9,7 @@ import { defaultLaneLook, LANE_LIMITS, type LaneLook } from '../layout/beatLane'
 import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
+import { lapSettingsSchema } from '../transport/lapStreak';
 import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
@@ -271,6 +272,11 @@ export const learnSettingsSchema = z.object({
   modes: z.boolean().optional(),
   /** The steady-beat trainer on the stand (ft_1_77 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   steady: z.boolean().optional(),
+  /**
+   * The laps in a row of a section (core_03 rule 11): the count and the slower tempo offered, each switched off for the player by
+   * the teacher, and their numbers over the System config values. Absent: both on, as configured. An optional field, no version bump (d069.3).
+   */
+  laps: lapSettingsSchema.optional(),
   /**
    * Learn's Performance stage (ft_1_67 rule 5): the lowest medal a run must reach by the accuracy lines to count, as the student
    * chose on the settings bar; and the teacher's choice for the player, which holds over the student's. Absent: silver.
