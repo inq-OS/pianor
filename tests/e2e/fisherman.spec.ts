@@ -1,7 +1,8 @@
 // Covers ft_1_22.AC1 and AC10 for the second character, the Prangli fisherman: he stands in the docks' hut, is "???"
 // until asked who he is, and tells where his first tune comes from before teaching it; and ft_1_25.AC7, AC8: a student
-// meets him in an open scene, and he moves on.
+// meets him in an open scene, and he moves on; and what he says to a student he meets again (ft_1_22.AC15, ft_1_25.AC10).
 import { type Page } from '@playwright/test';
+import { strings, type StringKey } from '../../src/core/text/strings';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
@@ -171,6 +172,26 @@ test.describe('the Prangli fisherman at the docks', () => {
     if (process.env.SHOT_DIR) {
       await letGameRun(page, 5, 100);
       await page.screenshot({ path: `${process.env.SHOT_DIR}/waits.png` });
+    }
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC15 met again, he may tell where the traveler stands today', async ({ page }) => {
+    const errors = await openHut(page, '&wind=1&now=1998-06-08T12:00:00', () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, met = { firstDay: '1998-06-07', lastDay: '1998-06-07', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
+      // the traveler comes to ask for a piece the student has learned
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-05-01', learnedAt: '1998-05-01T10:00:00.000Z' });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day: '1998-06-08' }] } });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: met } });
+    }));
+    await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, HUT);
+    await expect.poll(() => sceneButton(page, HUT, 'Fisherman')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, HUT, await sceneButton(page, HUT, 'Fisherman'));
+    const scene = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { today: { wanderers: Record<string, { scene: string }> } }).today.wanderers['traveller']!.scene, HUT);
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', line: 'talk.fisherman.sees.traveller', words: { place: strings[`map.scene.${scene}.at` as StringKey] } });
+    if (process.env.SHOT_DIR) {
+      await letGameRun(page, 5, 100);
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/sees.png` });
     }
     expectNoErrors(errors);
   });

@@ -58,6 +58,14 @@ describe('a talk with a student met before (ft_1_22.AC14)', () => {
     for (const seed of seeds) expect(opening(recalls, seed)).toEqual(opening(recalls, seed));
   });
 
+  it('ft_1_22.AC15 of who stands elsewhere it says a line written for that one, and nothing of one it has no line for', () => {
+    const knows: Conversation = { ...c, sees: { oak: ['l.oak'] } }, words = { place: 'at the docks' };
+    const lines = (of: string) => new Set(seeds.map((seed) => startTalk(knows, { ...facts, recalls: [{ kind: 'storm' }, { kind: 'sees', of, words }], recallSeed: seed })!).map((s) => `${s.line} ${s.words?.place ?? ''}`));
+    expect(lines('oak')).toEqual(new Set(['l.storm ', 'l.oak at the docks']));
+    expect(lines('stranger')).toEqual(new Set(['l.storm ']));
+    expect(lintConversation(knows, { hasKey: (k) => k !== 'l.oak' })).toEqual([{ message: 'missing string key l.oak' }]);
+  });
+
   it('ft_1_22.AC14 a talk that opens on something else tells the memory when it first comes to such a node, and says so', () => {
     const ill: Conversation = { ...conv({ ill: say('l.ill', { when: { unwell: true }, choices: [{ text: 'c.other', next: 'menu' }], next: 'menu' }), ...nodes }), recalls: c.recalls! };
     const first = startTalk(ill, { ...facts, unwell: true, recalls: [{ kind: 'answers' }] })!;

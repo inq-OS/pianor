@@ -106,6 +106,8 @@ export interface ToolbarItem {
   width?: number;
   /** Lit, like a tab that is chosen. */
   active?: boolean;
+  /** A press of it is offered now (the slower tempo after missed laps): framed as the main action is, and not lit, for nothing is switched on. */
+  offered?: boolean;
   /** A band slot on a purple ground: the item a click on the staff writes with (`setArmed`). */
   armed?: boolean;
   /** Always the picture only, 22 wide, with the label as its name (a hint switch); otherwise only when the bar is full. */
@@ -2591,7 +2593,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const menu = item.menu;
     const button: PixelButton = this.button({
       ...at, label, labelWidth: room, look, ...(item.icon ? { icon: item.fineIcon && look === 'bandCell' ? signOnly(item.icon, STRIP_SIGN, STRIP_SIGN) : item.icon, iconOnly: !valued, ...(item.fineIcon ? { fineIcon: true } : {}) } : {}), ...(tooltip ? { tooltip } : {}),
-      ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}),
+      ...(item.disabled ? { disabled: true } : {}), ...(item.keepCase ? { keepCase: true } : {}), ...(item.main ? { main: true } : {}), ...(item.offered ? { offered: true } : {}),
       // a band item's menu opens above it, toward the staff, where the pointer goes next
       onClick: menu ? () => this.openMenu(button, menu.items(), { cell: menu.cell, columns: menu.columns, open: 'above' }) : item.onClick,
     });

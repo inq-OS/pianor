@@ -10,8 +10,8 @@
  * the thumb reaches, a cost for every thumb passing (the paper counts moves over three notes), a span cost capped at a leap,
  * one finger to a white key, and wider relaxed spans for 2-3 and 3-4 (a minor third, an augmented second).
  *
- * AX-3 provisional: the point values are the paper's where kept; the extras are first guesses, to be fitted
- * (TODO(R3) in ft_1_30).
+ * AX-3 provisional: the point values are the paper's where kept; four of them are tuned on the numbers printed in the old
+ * teaching books of `content/corpus` (`tools/analysis/finger-bench-cli.ts`, ft_1_30 rule 7), the other extras are guesses.
  */
 import { isBlackKey } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
@@ -78,7 +78,7 @@ export const SAME_FINGER = 10;
 /** Another finger on the same key struck again: a pianist's trick to move the hand, confusing for a beginner (not in the paper). */
 export const REPEAT_CHANGE = 4;
 /** The same finger on two keys when a chord is on either side: the hand moves as a block, so it costs less (not in the paper). */
-export const SAME_FINGER_CHORD = 2;
+export const SAME_FINGER_CHORD = 4;
 /**
  * Points per white key that two fingers lie apart from their natural place, one finger to a white key (a black key counts
  * as half a white key): 3 then 1 on C and G in the left hand, or 2 then 4 on a step, leave the hand off its five keys.
@@ -109,7 +109,7 @@ export function pairCost(hand: FingerHand, fingerA: Finger, pitchA: number, fing
   }
   let points = 0;
   if (d < s.minComf) points += 2 * (s.minComf - d);
-  if (d < s.minRel) points += (thumb ? 2 : 1) * (s.minRel - d);
+  if (d < s.minRel) points += (thumb ? 0.5 : 1) * (s.minRel - d);
   if (d < s.minPrac) points += IMPRACTICAL * (s.minPrac - d);
   let wide = 0;
   if (d > s.maxComf) wide += 2 * (d - s.maxComf);
@@ -161,13 +161,13 @@ function moveRules(hand: FingerHand, fA: Finger, pA: number, fB: Finger, pB: num
   const blackA = isBlackKey(pA);
   const blackB = isBlackKey(pB);
   let points = 0;
-  if (fA === 3 && fB === 4) points += 1;
+  if (fA === 3 && fB === 4) points += 0.5;
   points += positionCost(hand, fA, pA, fB, pB);
   if ((fA === 3 && fB === 4 && !blackA && blackB) || (fA === 4 && fB === 3 && blackA && !blackB)) points += 1;
   return points + blackKeyRules(fA, blackA, fB, blackB) + thumbPassRule(hand, fA, pA, fB, pB);
 }
 
-/** Extra points for the 4th finger in a chord that the 5th does not play too: the least free finger holding a key alone (not in the paper). */
+/** Extra points for the 4th finger in a chord of three or more keys that the 5th does not play too, so a triad is 1 3 5 (not in the paper). */
 export const CHORD_FOUR = 1;
 
 /**
@@ -175,7 +175,7 @@ export const CHORD_FOUR = 1;
  * keys, the thumb on a black key (rule 10's own point and `THUMB_BLACK`) and `CHORD_FOUR`.
  */
 export function sliceCost(hand: FingerHand, placed: Placed): number {
-  let points = placed.fingers.length > 1 && placed.fingers.includes(4) && !placed.fingers.includes(5) ? CHORD_FOUR : 0;
+  let points = placed.fingers.length > 2 && placed.fingers.includes(4) && !placed.fingers.includes(5) ? CHORD_FOUR : 0;
   for (let i = 0; i < placed.fingers.length; i++) {
     const f = placed.fingers[i]!;
     const p = placed.pitches[i]!;

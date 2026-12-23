@@ -121,6 +121,13 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
 });
 
 describe('what a character says of the moment (ft_1_22.AC14)', () => {
+  it('ft_1_22.AC15 it may say who stands elsewhere now, after anything it remembers', () => {
+    const elsewhere = [{ id: 'fisherman', place: 'at the docks' }, { id: 'traveller', place: 'on the plaza' }];
+    expect(recallsOf({ ...base, elsewhere })).toEqual([{ kind: 'plain' }, { kind: 'sees', of: 'fisherman', words: { place: 'at the docks' } }, { kind: 'sees', of: 'traveller', words: { place: 'on the plaza' } }]);
+    expect(kinds({ elsewhere, exchanges: [at('2000-01-10', 'won')] })[0]).toBe('answers');
+    expect(recallsOf({ ...base, met: undefined, elsewhere })).toEqual([]);
+  });
+
   it('ft_1_25.AC10 it may say how many pieces it still waits for, after anything it remembers', () => {
     expect(recallsOf({ ...base, tunesLeft: 2 })).toEqual([{ kind: 'waits', words: { left: 2 } }, { kind: 'plain' }]);
     expect(kinds({ tunesLeft: 2, exchanges: [at('2000-01-10', 'won')] })[0]).toBe('answers');
