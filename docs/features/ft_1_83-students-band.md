@@ -37,6 +37,20 @@ Everything here is a proposal, `AX-3 provisional:`.
 
 8. **Playing in a band pays like the playing it is:** a part is judged as a piece; choosing and listening pay nothing, as with a backing track (d379).
 
+## How the band changes (being thought through with the maintainer)
+
+Decided (d380): the band is never finished. It changes as the student and the characters grow, and it leans toward the characters and instruments the student is drawn to. How is open; the ways weighed:
+
+| Way | What happens | Good | Weak |
+|---|---|---|---|
+| A. It drifts | the musicians the student played with lately step forward (the tune, a solo, a fuller part), the others play quieter | no menu; the sound is an honest picture of the last weeks | nobody decided it; it rewards doing only what is easy already |
+| B. The student chooses | friends are many, seats are few (three, later more), and each tune is set with who plays which job | a guitar trio is a choice; thinking about parts is music | a favourite line-up is never changed |
+| C. Styles | musicians of one kind bring a style (sea songs, old folk, swing, ballads), and two kinds mixed make a new way to play a tune | the band gets a character of its own | each style needs its own arrangements |
+
+- **Proposed:** B as the rule, with A inside it: friends stay, seats change, and a musician's part grows with its level, which is the student's own level on what that character teaches ([ft_1_52](ft_1_52-concept-character.md)). C comes with the tunes, later.
+- **What keeps a leaning player whole:** the leaning is in who plays and on what, never in what is learned. Each of the four jobs asks for another skill (the tune: reading a line; the second voice: intervals and the ear; the chords: the left hand and harmony; the bass: the bass clef and the pulse), and a full band needs all four, whoever plays them.
+- No class is picked at the start (ft_1_22.AC8): what the student has played is what they are.
+
 ## Slices
 
 | Slice | What | Effort |
