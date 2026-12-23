@@ -18,9 +18,9 @@ describe('the worshipper of the seas', () => {
     expect([...laid].filter(([k, c]) => iron.has(c) && Number(k.split(',')[1]) > 60)).toEqual([]);
   });
 
-  it('holds the pan with both hands, no speck of sky between them and the bowl', () => {
+  it('shows no speck of sky between hands and bowl, nor anywhere inside her', () => {
     const has = (x: number, y: number): boolean => laid.has(`${x},${y}`);
-    for (let y = 26; y < 52; y++) for (let x = 250; x < 360; x++) expect(has(x, y) || !(has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1)), `sky at ${x},${y}`).toBe(true);
+    for (let y = 26; y < 262; y++) for (let x = 250; x < 360; x++) expect(has(x, y) || !(has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && has(x, y + 1)), `sky at ${x},${y}`).toBe(true);
   });
 
   it('has hair of the same rock: no sky between plaits, throat and shoulders', () => {

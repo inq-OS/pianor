@@ -203,8 +203,7 @@ const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![
 
 /** Her bodice: cloth that hangs wet from her shoulders and is gathered at the rope; above it her throat. Rows, then the left and the right edge. */
 const BODY_L: readonly Point[] = [[112, 292], [117, 286], [122, 281], [130, 280], [140, 281], [150, 284], [160, 286], [168, 286]], BODY_R: readonly Point[] = [[112, 317], [117, 322], [122, 326], [130, 330], [138, 332.5], [145, 331], [152, 327.5], [160, 327], [168, 328.5]];
-function bodice(b: Block, skin: number): void {
-  const part = ++b.parts;
+function bodice(b: Block, skin: number, part: number): void {
   for (let y = 112; y < 168; y++) for (let x = 276; x < 334; x++) {
     const l = EDGE(BODY_L, y), r = EDGE(BODY_R, y), u = (x + 0.5 - l) / (r - l);
     if (u < 0 || u > 1) continue;
@@ -216,6 +215,43 @@ function bodice(b: Block, skin: number): void {
     if (breast < 1) t += 0.26 * (1 - breast) - 0.3 * clamp01((y - 141) / 9);
     else if (y > 146) t -= 0.26 * clamp01(1 - (y - 150) / 9);
     set(b, x, y, part, ridge < -0.8 && hash2(Math.floor(lane / 6.28), 3, 63) > 0.2 ? 0.2 : plane(t));
+  }
+}
+
+/**
+ * A wide sleeve, down to the elbow, so that shoulder and upper arm are one hanging shape of wet cloth. Its hem lies round the arm and its
+ * mouth stands a little open; from the elbow the cloth sags in one long curve to her side, and its few folds follow that curve (folds that
+ * fan out from the shoulder read as a sea shell). Corners: along the hem from the inside out, down the hanging edge, back over the shoulder.
+ */
+interface Sleeve { edge: readonly Point[]; hem: number; mouth: Bone; folds: readonly (readonly Point[])[]; light: number }
+const SLEEVES: readonly Sleeve[] = [
+  {
+    edge: [[-26.4, 93], [-30, 95.6], [-36, 97.6], [-43, 98], [-49, 96.4], [-50.6, 100], [-49.4, 107], [-45, 117], [-38.4, 127.6], [-31, 137], [-25.4, 147], [-21, 160], [-14, 150], [-12, 116], [-17, 113], [-22.4, 107], [-25.6, 100]], hem: 5, mouth: [-37.8, 95, 11.8],
+    folds: [[[-46, 103], [-42.4, 112], [-35.6, 122.4], [-28, 132.6], [-23.6, 143], [-21.6, 152]], [[-39, 102.6], [-35.6, 110], [-29.6, 118.4], [-24.4, 127], [-22, 135]], [[-31.4, 101], [-28.6, 107], [-23.4, 113.4]]], light: 0.76,
+  },
+  {
+    edge: [[25, 93], [28.6, 95.4], [34, 97.2], [40, 97.4], [45, 96], [46.6, 99.6], [45.4, 106], [41.4, 116], [35.6, 126.4], [30, 136], [25.6, 146], [22, 158], [15, 150], [12, 116], [16.4, 113], [21, 107], [24, 100]], hem: 5, mouth: [35, 94.8, 10.4],
+    folds: [[[42, 103], [38.6, 112], [32.6, 122], [27, 132], [23.6, 142]], [[35.4, 102], [32.4, 110], [27, 118], [23, 127]], [[29.4, 101], [27, 107], [22.6, 113]]], light: 0.52,
+  },
+];
+function sleeve(b: Block, { edge, hem, mouth: [mx, my, wide], folds, light }: Sleeve, part: number): void {
+  const at = edge.map(([out, y]): Point => [PAN.x + out, y]), run = folds.map((f) => { const line: Point[] = []; for (let t = 0; t <= 1.001; t += 0.05) { const [out, y] = along(f, Math.min(1, t)) as [number, number]; line.push([PAN.x + out, y]); } return line; });
+  for (let y = 90; y < 162; y++) for (let x = 250; x < 356; x++) {
+    const px = x + 0.5, py = y + 0.5;
+    if (!inside(at, px, py)) {
+      // the open mouth, dark behind the arm
+      if (Math.hypot((px - PAN.x - mx) / wide, (py - my) / 2.8) < 1 && !b.part[idx(x, y)]) set(b, x, y, part, 0.16);
+      continue;
+    }
+    const lip = Math.min(...at.slice(0, hem - 1).map((q, k) => off(px, py, q, at[k + 1]!)));
+    let t = light - 0.2 * clamp01((y - 118) / 26) + 0.12 * (fbm(x / 6, y / 9, 2, 67) - 0.5), groove = false;
+    for (const line of run) {
+      let near = 9, side = 0;
+      for (let k = 1; k < line.length; k++) { const p = line[k - 1]!, q = line[k]!, d = off(px, py, p, q); if (d < near) { near = d; side = (px - p[0]) * (q[1] - p[1]) - (py - p[1]) * (q[0] - p[0]); } }
+      if (near < 0.62) groove = true; else if (near < 3 && side < 0) t += 0.13; else if (near < 2.8 && side > 0) t -= 0.2;
+    }
+    if (lip < 1.8) t = light + 0.16; else if (lip < 2.8) t = light - 0.3;
+    set(b, x, y, part, groove && lip > 2.8 ? 0.18 : plane(t * 1.5 - 0.42));
   }
 }
 
@@ -387,15 +423,19 @@ function carve(): { b: Block; stone: number } {
   pan(b);
   robe(b);
   hand(b, NEAR_HAND, 261, 31, arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 102, 8.8], [-38, 90, 8.1], [-34, 77, 6.8], [-28, 67, 5.4], [-22.8, 59, 4.8]], 0.06));
-  cut(b, [[262, 103], [267, 107], [273, 106]], 0.36); cut(b, [[338, 106], [343, 108], [348, 106]], 0.22);
   mane(b);
   const throat = limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34);
-  b.low.add(throat); bodice(b, throat);
+  b.low.add(throat);
+  const cloth = ++b.parts;
+  for (const one of SLEEVES) sleeve(b, one, cloth);
+  bodice(b, throat, cloth);
   rope(b);
   // both plaits lie on her: the near one broke off above the rope, the far one runs on down over rope and robe
   plait(b, [[287, 104, 4.6], [288, 113, 4.9], [290, 126, 5], [291, 136, 4.9], [291.6, 145, 4.7]], 0.02, true);
   plait(b, [[319, 104, 4.4], [321, 114, 4.7], [322.6, 128, 4.9], [321.6, 144, 4.8], [321.6, 160, 4.7], [324, 176, 4.3], [326, 190, 3.2], [326.6, 196, 1.8]], -0.08);
   head(b); wreath(b);
+  // no pinholes: a lone pixel of sky between two parts is a cut in the stone
+  for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
   const base: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: b.parts, low: new Set() };
   boulder(base);
   b.parts = base.parts;
