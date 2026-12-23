@@ -31,7 +31,7 @@ import { STILL_AIR, airOf, type Air } from '../ui/pixel/windField';
 import { Flock, gullLooks } from '../ui/pixel/flock';
 import { sprayAt } from '../ui/pixel/motes';
 import { GULL_FLIGHT, SCHOOL_SWIM, surfPoints } from './sceneAir';
-import { actorFrames } from './actorSheets';
+import { actorAt, actorFrames } from './actorSheets';
 import { lineText, SceneScript } from './sceneScript';
 import { lineSpot, TALK } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
@@ -911,18 +911,18 @@ export class AdventureScene extends PixelScene {
    * in ft_1_22. One who stands behind a way (the hut seen from the docks) is only looked at.
    */
   private characters(origin: { x: number; y: number }, only: ReadonlySet<string> | null): void {
-    const place = this.sceneData.places[this.sceneData.places.length - 1];
-    if (!place) return;
+    const last = this.sceneData.places[this.sceneData.places.length - 1];
+    if (!last) return;
     for (const own of CHARACTERS.values()) {
       if (only !== null && !only.has(own.id)) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
-      const actor = ACTORS.get(def.actor);
-      if (!def.scenes.includes(this.castScene) || !actor || !CONVERSATIONS.has(def.conversation)) continue;
-      const at = placeActor(actor, place);
+      const whole = ACTORS.get(def.actor);
+      if (!def.scenes.includes(this.castScene) || !whole || !CONVERSATIONS.has(def.conversation)) continue;
+      const { actor, place, cast } = actorAt(whole, last), at = placeActor(actor, place);
       const phase = this.look?.phase ?? 'day';
       const byState = new Map((['idle', 'talk'] as const).map((state) => {
-        const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, state), phase) ?? [boxOf(actor)];
+        const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, state), phase, cast) ?? [boxOf(actor)];
         const images = frames.map((frame) => this.fineImage(origin.x + at.x, origin.y + at.y, frame).setName(`actor:${actor.id}`).setScale(at.scale / ART_DETAIL).setFlipX(at.mirrored).setVisible(false));
         return [state, images] as const;
       }));
