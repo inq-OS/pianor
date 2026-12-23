@@ -35,7 +35,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d020](notation.md#d020) | Pieces in `content/pieces/<id>/` reach the game through `virtual:pieces`, compiled and linted by `tools/vite-pieces.ts` | ft_0_11, ft_0_04 |
 | [d021](saves.md#d021) | Progression is an event-sourced attempt log with XP numbers in `content/curriculum/progression.json`; trainer XP is kept beside it | ft_0_10, ft_0_15, ft_0_17 |
 | [d022](notation.md#d022) | `layoutStaff` draws a grand staff for two played tracks, with one time axis and the cursor on the outer side | ft_0_15 |
-| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and only a human approves one, in the preview tool at `/?demo=preview` | ft_0_11, ft_0_12, ft_Y_04 |
+| [d025](notation.md#d025) | Pieces arrive as ABC plus a draft meta file, from a person, a generator or an importer, pass the real linter, and are approved as d262 says, in the preview tool at `/?demo=preview` or in a pull request that names the review | ft_0_11, ft_0_12, ft_Y_04 |
 | [d026](workflow.md#d026) | Code is MIT, original pieces are CC0 or CC-BY and dependencies are permissive; the gitignored `private/` folder may hold anything, and nothing committed imports it | all |
 | [d029](game.md#d029) | The staff shows one line of the piece at a time, so the notes stay big | ft_0_16 |
 | [d032](play.md#d032) | The staff shows one line at a time by default, with per-player settings in the save | ft_0_16 |
@@ -58,7 +58,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d068](stack.md#d068) | Pianor is never hosted: it runs locally, every third-party part is FOSS-licensed, laptops are the target | ft_0_14 |
 | [d069](saves.md#d069) | One shared save-format bump per round: the first pull request to land owns the version | core_04 |
 | [d070](stack.md#d070) | Scene flow: screens are modules, start switches, overlays push and return a typed result, input goes through intents | ft_Y_13 |
-| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored as own-piece record 2 and piece file 2 | core_09 |
+| [d073](notation.md#d073) | Editor pieces carry a key and a per-note alter, stored in the own-piece record and the piece file | core_09 |
 | [d077](stack.md#d077) | The pure piece compiler and linter live in src/core/piece; tools/piece keeps the CLIs and file access | ft_0_03, ft_0_04, core_08, ft_1_02b |
 | [d078](notation.md#d078) | The piece maker writes notes in order on shadow notes, on a staff that never resizes; a new piece opens on its staff, multi-choice tools open a drop-down, and entry items stay few, each cycling | ft_1_02a, ft_1_02d |
 | [d080](saves.md#d080) | Saves live in IndexedDB behind KeyValueStore, copied once from localStorage |  |

@@ -17,7 +17,8 @@ export async function lintLocalLinks(repo: Repo): Promise<Issue[]> {
   const issues: Issue[] = [];
   for (const [path, text] of repo.docs) {
     const file = new VFile({ path: `${repo.root}/${path}`, cwd: repo.root, value: text });
-    await processor.process(file);
+    // parsed and checked, never written back as Markdown
+    await processor.run(processor.parse(file), file);
     for (const message of file.messages) {
       issues.push({ severity: 'error', file: path, ...(message.line ? { line: message.line } : {}), message: message.reason });
     }
