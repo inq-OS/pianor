@@ -382,7 +382,7 @@ function headShapes(r: Rig): P {
 }
 
 function hairShapes(r: Rig, tip: P): void {
-  const { k, shY, hr, hw, head, add } = r;
+  const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
   const faceFree: Clip = (x, y) => y > head[1] + hr * 0.42 - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
@@ -401,8 +401,11 @@ function hairShapes(r: Rig, tip: P): void {
     for (const [dx, dy, r] of [[-0.9, 0.5, 0.42], [-0.4, 0.95, 0.42], [0.25, 0.95, 0.4], [-1.0, -0.1, 0.38], [0.6, 0.65, 0.34]] as const)
       add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
   }
-  if (k.hair === 'bald')
+  if (k.hair === 'bald') {
+    // the fringe hangs down the nape to the collar, as it does seen from behind
+    add({ kind: 'poly', z: 5.5, mat: 'hair', gloss: true, pts: [[head[0] - hw * 1.12, head[1]], [head[0] - hw * 0.3, head[1] - hr * 0.2], [neckTop[0] - 0.6, shY + 0.6], [neckTop[0] - 3, shY - 1.2], [head[0] - hw * 1.08, shY + 0.8]] });
     add({ kind: 'ell', z: 6.8, mat: 'hair', c: [head[0] - hw * 0.4, head[1] - hr * 0.02], rx: hw * 0.78, ry: hr * 0.48, clip: (x, y) => x < head[0] - hw * 0.12 && y < head[1] + hr * 0.3 });
+  }
   if (k.beard === 'full')
   {
     add({ kind: 'ell', z: 6.6, mat: 'hair', gloss: true, c: [head[0] + hw * 0.12, head[1] - hr * 0.78], rx: hw * 0.72, ry: hr * 0.52, clip: (x, y) => y < head[1] - hr * 0.42 && x > head[0] - hw * 0.5 && x < head[0] + hw * 0.78 });

@@ -68,6 +68,37 @@ describe('a person seen from the front and from behind', () => {
   });
 });
 
+describe('a bald head with a fringe of hair', () => {
+  it('has its hair down to the collar behind, so no bare neck looks like a face', () => {
+    const look = lookFromFeatures(FISHERMAN);
+    const skin = new Set<number>(look.ramps.skin), coat = new Set<number>(look.ramps.top);
+    for (const scale of [1, 2])
+      for (const f of figureFrames(FISHERMAN, 'walk', { facing: 'away', scale })) {
+        const b = box({ ...f, h: Math.round(f.h * 0.3) }), middle = f.anchor.x;
+        for (let x = middle - 2 * FIGURE_GRID; x <= middle + 2 * FIGURE_GRID; x++)
+          for (let y = b.minY; y < f.anchor.y; y++) {
+            const i = (y * f.w + x) * 4, c = (f.rgba[i]! << 16) | (f.rgba[i + 1]! << 8) | f.rgba[i + 2]!;
+            if (f.rgba[i + 3] && coat.has(c)) break;
+            expect(f.rgba[i + 3]! > 0 && skin.has(c), `size ${scale}, ${x},${y}`).toBe(false);
+          }
+      }
+  });
+});
+
+describe('a bald head from the side', () => {
+  it('has the same hair down the nape: its lowest lock lies on the collar', () => {
+    const bare = { ...FISHERMAN, beard: 'none', held: 'none' }, look = lookFromFeatures(bare);
+    const hair = new Set<number>(look.ramps.hair), coat = new Set<number>(look.ramps.top);
+    for (const scale of [1, 2])
+      for (const f of figureFrames(bare, 'walk', { scale })) {
+        const at = (x: number, y: number): number => { const i = (y * f.w + x) * 4; return f.rgba[i + 3] ? (f.rgba[i]! << 16) | (f.rgba[i + 1]! << 8) | f.rgba[i + 2]! : -1; };
+        let touches = 0;
+        for (let x = 0; x < f.w; x++) for (let y = 0; y < f.anchor.y; y++) if (hair.has(at(x, y)) && coat.has(at(x, y + 1))) touches++;
+        expect(touches, `size ${scale}`).toBeGreaterThanOrEqual(FIGURE_GRID);
+      }
+  });
+});
+
 describe('a seated person', () => {
   it('sits on a log with the feet on the ground, lower than standing', () => {
     for (const { name, features } of PEOPLE) {
