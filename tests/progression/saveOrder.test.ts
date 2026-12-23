@@ -11,12 +11,13 @@ const config = parseProgressionConfig(progressionJson);
 /** A seeded source of chance. */
 const chance = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
-/** A store whose calls take a while, each its own: what was asked together overlaps. `refuse` throws for a write that shall fail. */
-function slowStore(next: () => number, inner: KeyValueStore = new MemoryStore(), refuse: () => boolean = () => false): KeyValueStore {
+/** A store whose calls take a while, each its own: what was asked together overlaps. `refuse` throws for a write that shall fail, `unread` for a read. */
+function slowStore(next: () => number, inner: KeyValueStore, refuse: () => boolean, unread: () => boolean): KeyValueStore {
   const wait = async () => { for (let n = Math.floor(next() * 12); n > 0; n--) await Promise.resolve(); };
   const slow = async <T>(work: () => Promise<T>): Promise<T> => { await wait(); const value = await work(); await wait(); return value; };
   const write = (work: () => Promise<void>) => slow(() => (refuse() ? Promise.reject(new Error('full')) : work()));
-  return { get: (k) => slow(() => inner.get(k)), keys: (p) => slow(() => inner.keys(p)), set: (k, v) => write(() => inner.set(k, v)), remove: (k) => write(() => inner.remove(k)) };
+  const read = <T>(work: () => Promise<T>) => slow(() => (unread() ? Promise.reject(new Error('unread')) : work()));
+  return { get: (k) => read(() => inner.get(k)), keys: (p) => read(() => inner.keys(p)), set: (k, v) => write(() => inner.set(k, v)), remove: (k) => write(() => inner.remove(k)) };
 }
 
 /** The browser's locks between windows: one holder a name. */
@@ -32,7 +33,7 @@ function browserLocks(): LockRequester {
 }
 
 /** Two players, Ann (open) and Ben, in a service over a store whose calls take a while. */
-async function setup(seed = 1, { locked = true, refuse = () => false }: { locked?: boolean; refuse?: () => boolean } = {}) {
+async function setup(seed = 1, { locked = true, refuse = () => false, unread = () => false }: { locked?: boolean; refuse?: () => boolean; unread?: () => boolean } = {}) {
   const inner = new MemoryStore();
   let n = 0;
   const calm = new ProfileRepository(inner, config, { idFactory: () => `id-${++n}` });
@@ -40,7 +41,7 @@ async function setup(seed = 1, { locked = true, refuse = () => false }: { locked
   await maker.createPlayer('Ben');
   await maker.createPlayer('Ann');
   const locks = browserLocks();
-  const open = (store: KeyValueStore = slowStore(chance(seed), inner, refuse)) =>
+  const open = (store: KeyValueStore = slowStore(chance(seed), inner, refuse, unread)) =>
     ProfileService.create({ repository: new ProfileRepository(store, config, { idFactory: () => `id-${++n}` }), config, catalogue: () => [], ...(locked ? { lock: webPlayerLock(locks) } : {}) });
   const service = await open();
   const [ann, ben] = ['Ann', 'Ben'].map((name) => service.profiles.find((p) => p.name === name)!.id) as [string, string];
@@ -218,6 +219,32 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
     expect([await service.switchTo(ann), await service.switchTo(ben), service.profile.id]).toEqual(['ok', 'ok', ben]);
   });
 
+  it('core_11.AC9 a read that fails anywhere while a player is opened leaves the window with a player no other window can take', async () => {
+    for (let nth = 1; nth < 40; nth++) {
+      let left = Infinity;
+      const { service, ben, onDisk, open } = await setup(1, { unread: () => --left === 0 });
+      const other = await open();
+      await other.createPlayer('Cat');
+      left = nth;
+      await service.switchTo(ben).catch(() => undefined);
+      left = Infinity;
+      const opened = await other.switchTo(ben);
+      expect(opened, `read ${nth}`).toBe(service.profile.id === ben ? 'busy' : 'ok');
+      await other.addEarPoints(5);
+      expect(await service.addEarPoints(1), `read ${nth}`).toBe(true);
+      expect((await onDisk(ben))?.earPoints, `read ${nth}`).toBe(opened === 'ok' ? 5 : 1);
+    }
+  });
+
+  it('core_11.AC9 a player open in another window is not deleted', async () => {
+    const { service, ann, onDisk, open } = await setup();
+    const other = await open();
+    await other.createPlayer('Cat');
+    expect(await other.deletePlayer(ann)).toBe(false);
+    expect(await service.addEarPoints(1)).toBe(true);
+    expect((await onDisk(ann))?.earPoints).toBe(1);
+  });
+
   it('core_11.AC9 two windows, one leaving a player while the other changes them: both changes that count as saved are on the disk', async () => {
     for (let seed = 1; seed < 200; seed++) {
       const { service, ann, ben, onDisk, open } = await setup(seed);
@@ -237,12 +264,14 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
   it('core_11.AC9 random orders of two windows with the lock: every answer that says saved is on the disk', async () => {
     for (let seed = 1; seed <= 150; seed++) {
       const next = chance(seed * 104729);
-      const { service, ann, ben, onDisk, open } = await setup(seed);
+      let failing = false;
+      const { service, ann, ben, onDisk, open } = await setup(seed, { unread: () => failing && next() < 0.03 });
       const windows = [service, await open()];
       const ids = [ann, ben];
       const least = new Map(ids.map((id) => [id, { points: 0, bars: 0, items: [] as string[] }]));
       const running: Promise<unknown>[] = [];
       const steps: string[] = [];
+      failing = seed % 2 === 0;
       for (let step = 0; step < 18; step++) {
         const w = Math.floor(next() * 2);
         const window = windows[w]!;
@@ -252,13 +281,14 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
         steps.push(`${w}:${kind}${other}`);
         if (kind === 0) running.push(window.addEarPoints(1).then((ok) => { if (ok) least.get(id)!.points++; }));
         else if (kind === 1) running.push(window.recordBarPlays([bar()]).then((ok) => { if (ok) least.get(id)!.bars++; }));
-        else if (kind === 2) running.push(window.switchTo(other));
+        else if (kind === 2) running.push(window.switchTo(other).catch(() => undefined));
         else if (kind === 3) running.push(window.setKeyLightsOf(other, next() < 0.5));
-        else if (kind === 4) running.push(window.renamePlayer(other, `N${step}`));
+        else if (kind === 4) running.push(window.renamePlayer(other, `N${step}`).catch(() => undefined));
         else running.push(window.addDrillItems([`note:${40 + step}`], other).then((ok) => { if (ok) least.get(other)!.items.push(`note:${40 + step}`); }));
         await pass(Math.floor(next() * 120));
       }
       await Promise.all(running);
+      failing = false;
       const why = `seed ${seed}: ${steps.join(' ')}`;
       const fresh = await open();
       for (const id of ids) {

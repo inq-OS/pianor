@@ -1209,7 +1209,8 @@ export class ProfileService {
   /**
    * Delete a player's save (ft_1_07, admin). The last player cannot be deleted: returns false. When the active player is
    * deleted, the first remaining player this window can open becomes active, one with no password (`locked`, d316) before any
-   * that has one; when every other player is open in another window (d159) the delete is refused, returns false, and changes nothing.
+   * that has one; when every other player is open in another window (d159) the delete is refused, returns false, and changes nothing;
+   * so is that of a player open in another window, whose next save would bring them back.
    */
   async deletePlayer(id: string, locked: (id: string) => Promise<boolean> = () => Promise.resolve(false)): Promise<boolean> {
     if (this.summaries.length < 2) return false;
@@ -1238,7 +1239,7 @@ export class ProfileService {
   /** The keeper has put `profile` in memory: what the screens show follows. */
   private async adopt(profile: ProfileData): Promise<void> {
     this.derived = deriveProgress(profile, this.options.config);
-    this.summaries = await this.options.repository.listProfiles();
+    this.summaries = await this.options.repository.listProfiles().catch(() => this.summaries); // unreadable just now: the list of before
     this.keyboardListeners.forEach((listener) => listener());
     this.activeListeners.forEach((listener) => listener(profile.id));
   }

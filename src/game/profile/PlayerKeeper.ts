@@ -117,7 +117,7 @@ export class PlayerKeeper {
         if (this.standInNow || (await this.hold()) === 'busy') return 'busy';
         this.current = { ...this.current, name };
         await this.writeCurrent();
-        await this.options.onOpened(this.current);
+        await this.tellOpened();
         return 'ok';
       }
       const done = await this.whileFree(id, async () => {
@@ -172,12 +172,13 @@ export class PlayerKeeper {
     });
   }
 
-  /** Deletes a player's save; when they are open, the first of `others` this window can open is opened first. False, with nothing changed, when it can have none. */
+  /** Deletes a player's save; when they are open, the first of `others` this window can open is opened first. False, with nothing deleted, when it can have none, or another window has the player: its next save would bring them back. */
   delete(id: string, others: () => Promise<readonly string[]>): Promise<boolean> {
     return this.inTurn(async () => {
       if (id === this.current.id && !(await this.openFirst(await others()))) return false;
-      await this.options.repository.deleteProfile(id);
-      await this.options.onOpened(this.current);
+      const done = await this.whileFree(id, () => this.options.repository.deleteProfile(id).then(() => true));
+      if (done === null) return false;
+      await this.tellOpened();
       return true;
     });
   }
@@ -305,6 +306,8 @@ export class PlayerKeeper {
   private async hold(): Promise<Hold> {
     const { id } = this.current;
     if (this.held === id) return 'mine';
+    // read before the claim too: a player whose save is gone or cannot be read is not kept from the other windows
+    if ((await this.load(id).catch(() => null)) === null) return 'busy';
     if (this.options.lock && !(await this.options.lock.claim(id))) return 'busy';
     const saved = await this.load(id).catch(() => null);
     if (saved === null) return 'busy';
@@ -312,7 +315,7 @@ export class PlayerKeeper {
     this.knowledgeCache = null;
     if (JSON.stringify(saved) === JSON.stringify(this.opened)) return 'mine';
     this.replace(saved);
-    await this.options.onOpened(saved);
+    await this.tellOpened();
     return 'newer';
   }
 
@@ -344,12 +347,21 @@ export class PlayerKeeper {
     await this.options.repository.setActiveId(profile.id).catch((error: unknown) => console.error('the open player was not noted', error));
     const same = profile.id === this.current.id;
     let mine = !this.standInNow && this.held === this.current.id;
-    if (same && mine && !over && this.current !== this.stored) return this.options.onOpened(this.current);
+    if (same && mine && !over && this.current !== this.stored) return this.tellOpened();
     // again while changes come in as it is written: nothing is waited for between the last look and the change of player
     while (mine && !same && this.current !== this.stored) mine = await this.attempt();
     this.held = profile.id;
     this.replace(profile);
-    await this.options.onOpened(profile);
+    await this.tellOpened();
+  }
+
+  /** Its failure never undoes the opening: the lock and the player in memory go together. */
+  private async tellOpened(): Promise<void> {
+    try {
+      await this.options.onOpened(this.current);
+    } catch (error) {
+      console.error('the screens were not told who is open', error);
+    }
   }
 
   private replace(profile: ProfileData): void {
