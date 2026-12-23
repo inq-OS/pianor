@@ -8,10 +8,10 @@ V:RH clef=treble
 V:LH clef=bass
 % Bar 2 (printed bar 60): Chopin's seven eighths in the time of four are written as an eighth triplet and a sixteenth, a sixteenth, a dotted sixteenth and a thirty-second, as the game times only whole ticks.
 V:RH
-A4 !trill!B3/2 =A/2 B3/2 c/2 | A z c'2- (3c' b a _f/2 d/2 B3/4 a/4 | !>!E4 {/c}B3/2 =A/2 B3/2 e/2 | A2 z2 B2 (3d c B |
-A4 !trill!B A d e | f4 !>!a4 & z6 !>!A2 | g2 f2 e2 {fede}f d | A4 !>!B4- |
-B4 !trill!_c B e f | g2 f2 e2 f2 | d3 =G/4 A/4 B/4 A/4 f3 e | !>!e4 d2 z a |]
+!1!A4 !trill!B3/2 =A/2 B3/2 c/2 | !1!A z !5!c'2- (3c' b a _f/2 !3!d/2 !1!B3/4 !5!a/4 | !>!!1!E4 {/c}!2!B3/2 =A/2 B3/2 e/2 | A2 z2 B2 (3d c B |
+!1!A4 !trill!B A !2!d e | f4 !>!!5!a4 & z6 !>!!1!A2 | !5!g2 f2 e2 {fede}f d | !1!A4 !>!B4- |
+B4 !trill!_c !1!B !3!e f | g2 f2 e2 f2 | d3 !1!=G/4 A/4 B/4 A/4 !5!f3 e | !>!e4 !3!d2 z !5!a |]
 V:LH
-(3A,, E, A, (3C A, E, (3A,, E, =G, (3D G, E, | (3A,, E, A, (3C A, E, (3D, A, D (3_F D A, | (3E,, E, A, (3C A, E, (3E,, E, =G, (3D G, E, | (3A,, E, A, (3C A, E, (3G,, G, B, (3D B, G, |
-(3A,, A, C (3E C A, (3E, A, C (3G C A, | (3D, A, D (3F D A, (3D, A, F (3zFA, | (3z E A, (3z D A, (3z C A, (3z A, F, & !>!G2 !>!F2 !>!E2 !>!D2 | (3A,, E, A, (3C A, E, (3G,, G, B, (3D B, G, |
-(3B,, F, B, (3=D B, F, (3B,, B, D (3A D B, | (3E, G B, (3F, F =A, (3G, E B, (3_A, G C | (3D, A, D (3F D A, (3D, A, C (3G C A, | (3D, A, C (3G C A, (3D, A, D (3F D A, |]
+(3!5!A,, !3!E, !2!A, (3!1!C A, !3!E, (3A,, !2!E, !1!=G, (3!3!D G, E, | (3!5!A,, !3!E, !2!A, (3!1!C A, !3!E, (3!5!D, !3!A, !2!D (3!1!_F D !3!A, | (3!5!E,, !1!E, A, (3C A, E, (3E,, !2!E, !1!=G, (3!3!D G, E, | (3!5!A,, !3!E, !2!A, (3!1!C A, !3!E, (3!5!G,, !1!G, !3!B, (3!2!D B, !1!G, |
+(3!5!A,, A, C (3!3!E C A, (3!5!E, A, !1!C (3!3!G C A, | (3!5!D, !3!A, !2!D (3!1!F D !3!A, (3!5!D, !3!A, F (3zF!3!A, | (3z !2!E !5!A, (3z !2!D !4!A, (3z !2!C !3!A, (3z !2!A, !4!F, & !>!!1!G2 !>!!1!F2 !>!!1!E2 !>!!1!D2 | (3!5!A,, !3!E, A, (3!1!C A, !3!E, (3!5!G,, !1!G, !3!B, (3!2!D B, G, |
+(3!5!B,, !3!F, !2!B, (3!1!=D !2!B, !3!F, (3!5!B,, B, D (3!3!A D B, | (3!5!E, !1!G !3!B, (3!5!F, !1!F !3!=A, (3!5!G, !1!E !2!B, (3!5!_A, !1!G !3!C | (3!5!D, !3!A, !2!D (3!1!F D !3!A, (3!5!D, !2!A, !1!C (3!3!G C A, | (3!5!D, A, C (3G C A, (3D, !3!A, !2!D (3!1!F D !3!A, |]

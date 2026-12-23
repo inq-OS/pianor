@@ -41,6 +41,7 @@
     "song-part"
   ],
   "source": "Frédéric Chopin, Fantaisie-Impromptu in C-sharp minor, Op. 66 (1834, published 1855), public domain; imported note for note from the Mutopia Project edition (public domain, after the Scholtz edition), read by tools/import/lilypond, checked against its MIDI file, and corrected where the Scholtz print (IMSLP 86687) differs; bars 13 to 24",
+  "contentVersion": 2,
   "license": "public-domain",
   "generator": {
     "kind": "import",

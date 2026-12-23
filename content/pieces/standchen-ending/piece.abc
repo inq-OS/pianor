@@ -8,12 +8,12 @@ V:RH clef=treble
 V:LH clef=bass
 % Franz Schubert, Ständchen (Schwanengesang D 957 No. 4), arranged for beginners: the voice in the right hand, the bass in the left.
 V:RH
-A6 |
-^F6 |
-B4 d3/2 B/2 |
+!2!A6 |
+!1!^F6 |
+!3!B4 d3/2 B/2 |
 A3 A A A |]
 V:LH
-A,6 |
+!1!A,6 |
 D,6 |
 D,6 |
 D,6 |]

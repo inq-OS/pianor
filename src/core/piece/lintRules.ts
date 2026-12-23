@@ -237,8 +237,8 @@ function tracksLeavingPosition({ level, playTracks, playNotes }: LintContext): S
   return leaves;
 }
 
-/** A part wider than this many semitones has no hand position to teach: the hand travels all the time (two octaves; AX-3 provisional). */
-const TRAVELS = 24;
+/** A part wider than this many semitones has no hand position to teach: the hand travels all the time (an octave and a half; AX-3 provisional). */
+const TRAVELS = 18;
 
 /** The tracks that range over more than `TRAVELS`. */
 function travellingTracks(playNotes: LintContext['playNotes']): Set<string> {
@@ -271,7 +271,7 @@ function costlyWritten(context: LintContext, leaves: ReadonlySet<string>): Costl
  * Fingerings against the level's hand position: a position note must take the position's finger (an error). One exception
  * (ft_1_30): in a part that leaves the position, a different finger that the fingering search takes there too, such as the
  * thumb turning under on F, or that is not costly for the hand, or only for the move from a chord to a run after it, is a warning for a person to review;
- * so is any finger in a part that ranges over more than two octaves (`TRAVELS`).
+ * so is any finger in a part that ranges over more than an octave and a half (`TRAVELS`).
  */
 function checkFingerings(context: LintContext): void {
   const { chart, level, playTracks, playNotes, error, warn } = context;
@@ -290,7 +290,7 @@ function checkFingerings(context: LintContext): void {
       unchecked.add(name(n));
     } else if (expected !== n.finger) {
       const message = `finger ${n.finger} on ${name(n)}; in the ${hand === 'RH' ? 'right' : 'left'}-hand position of level ${level.level} this note uses finger ${expected}`;
-      if (travels.has(n.track)) warn('fingering', `${message}, but the hand travels over more than two octaves here`, at(e));
+      if (travels.has(n.track)) warn('fingering', `${message}, but the hand travels over more than an octave and a half here`, at(e));
       else if (leaves.has(n.track) && (!costly.has(e.index) || searchedFingerAt(chart, e.index, level) === n.finger)) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
       else error('fingering', message, at(e));
     }
