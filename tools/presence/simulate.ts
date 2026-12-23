@@ -9,6 +9,7 @@ import { DEFAULT_EVALUATION_RULES, curriculumStatuses } from '../../src/core/cur
 import type { PlayResult } from '../../src/core/curriculum/play';
 import { DEFAULT_KIUR_RULES, kiurAdvice, kiurSays } from '../../src/core/island/kiur';
 import { daysBetween, meetCharacter, presence, recordTug, type PresenceRules } from '../../src/core/island/presenceRules';
+import type { Haunt } from '../../src/core/island/haunts';
 import type { WorldState } from '../../src/core/island/worldState';
 import { checkupVerdict, checkupsDue, passedPieces, recordCheckup } from '../../src/core/island/teacher';
 import { Random } from '../../src/core/random';
@@ -16,6 +17,8 @@ import { Random } from '../../src/core/random';
 export interface SimulationOptions {
   readonly characters: readonly CharacterDef[];
   readonly rules: PresenceRules;
+  /** The scenes open to the student; absent, each character's own. */
+  readonly openScenes?: readonly Haunt[];
   readonly start: string;
   readonly days: number;
   readonly seed: string | number;
@@ -87,7 +90,7 @@ export function simulate(options: SimulationOptions): SimulatedDay[] {
     }
     total += today;
     if (today > 0) for (const id of Object.keys(clean)) clean[id]! += random.int(options.cleanPlays[0], options.cleanPlays[1]);
-    const p = presence({ day, practiceMinutes: total, practiceMinutesToday: today, characters: options.characters, world, curriculum, statuses: [], cleanPlaysSinceLostTug: { ...clean } }, options.rules);
+    const p = presence({ day, practiceMinutes: total, practiceMinutesToday: today, characters: options.characters, openScenes: options.openScenes, world, curriculum, statuses: [], cleanPlaysSinceLostTug: { ...clean } }, options.rules);
     const where: Record<string, string> = {};
     for (const def of options.characters) {
       const w = p.characters[def.id]!.where;
@@ -119,6 +122,10 @@ export function formatSimulation(days: readonly SimulatedDay[]): string {
     const checkup = d.checkup === undefined ? '' : `  check-up ${d.checkup.piece}: ${d.checkup.score} of ${d.checkup.expected}, ${d.checkup.result}`;
     return `${d.day}  ${String(d.minutesToday).padStart(3)} min (total ${String(d.minutesTotal).padStart(4)})  ${where}${boat}${kiur}${checkup}`;
   });
-  for (const id of ids) lines.push(`${id}: in a scene on ${days.filter((d) => d.where[id] !== 'away').length} of ${days.length} days`);
+  for (const id of ids) {
+    const met = days.map((d) => d.where[id]!).filter((where) => where !== 'away');
+    const each = [...new Set(met)].sort().map((scene) => `${scene} ${met.filter((where) => where === scene).length}`);
+    lines.push(`${id}: in a scene on ${met.length} of ${days.length} days${each.length === 0 ? '' : ` (${each.join(', ')})`}`);
+  }
   return `${lines.join('\n')}\n`;
 }

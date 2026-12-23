@@ -6,8 +6,9 @@ import { z } from 'zod';
 import { ailmentsSchema, type Ailment } from '../ailment/ailment';
 import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
-  type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type SceneId, type StringKey, type StyleTag,
+  type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { likesSchema, type Likes } from '../island/haunts';
 
 export type CharacterKind = 'spirit' | 'visitor' | 'ghost' | 'teacher';
 
@@ -44,8 +45,12 @@ export interface CharacterDef {
   readonly ailments?: readonly Ailment[];
   /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
   readonly voice?: string;
-  /** Where it may be present. */
-  readonly scenes: readonly SceneId[];
+  /** The only scenes it may be present in; absent, any scene of Keri (d376). */
+  readonly scenes?: readonly SceneId[];
+  /** The kinds of place that draw it, each with how much more than one not named (d376). */
+  readonly likes?: Likes;
+  /** Where it stands in a scene, by the scene's place id; absent the scene's last place (`characterPlace`). */
+  readonly places?: Readonly<Record<SceneId, PlaceId>>;
 }
 
 const characterNameSchema = z.discriminatedUnion('kind', [
@@ -72,7 +77,9 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0) }),
   ailments: z.exactOptional(ailmentsSchema),
   voice: z.exactOptional(idSchema),
-  scenes: z.array(idSchema),
+  scenes: z.exactOptional(z.array(idSchema)),
+  likes: z.exactOptional(likesSchema),
+  places: z.exactOptional(z.record(idSchema, idSchema)),
 });
 
 /** The prize a won tug at `level` gives (ft_1_21.AC18): that rung of the character's ladder, none past its top or without one. */

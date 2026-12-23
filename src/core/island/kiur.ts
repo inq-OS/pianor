@@ -147,6 +147,8 @@ export interface KiurLine {
   readonly piece?: PieceId;
   readonly params: Readonly<Record<string, number>>;
   readonly offerPiano?: PieceId;
+  /** The scene a heads-up tells of: the screen fills `{place}` with where it is (`placeKey`). */
+  readonly scene?: string;
   /** The assigned node a reminder names (core_16 rule 6): the screen fills `{name}` with its name on the road. */
   readonly assigned?: { readonly plan: string; readonly node: string };
 }
