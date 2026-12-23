@@ -44,7 +44,7 @@ export function mode(change: Extract<Change, { kind: 'mode' }>, phrase: KnownPhr
   if (!darker && [...lines].some(([track, line]) => !tune.has(track.split('#')[0]!) && line.some((n, i) => i > 0 && degree(line[i - 1]!.spelling) === SEVENTH && line[i - 1]!.spelling.alter === from[line[i - 1]!.spelling.step] && degree(n.spelling) === THIRD))) {
     return refuse('nothing-to-change', 'the bass goes home to the third: the phrase is major already');
   }
-  const raised = darker ? raisedIn([...lines.values()], degree) : new Set<ChartNote>();
+  const raised = darker ? raisedIn([...lines.values()], new Set(notes), degree) : new Set<ChartNote>();
   if (!raised) return refuse('nothing-to-change', 'the line would leap from its low sixth to its high seventh');
   const turned = (s: Spelling): Spelling => ({ ...s, alter: from[s.step] === to[s.step] ? s.alter : to[s.step] });
   const moves = new Map(notes.flatMap((n) => { const spelling = raised.has(n) ? n.spelling : turned(n.spelling); return spelling.alter === n.spelling.alter ? [] : [[n, spelling] as const]; }));
@@ -52,17 +52,42 @@ export function mode(change: Extract<Change, { kind: 'mode' }>, phrase: KnownPhr
   if (clash) return refuse('nothing-to-change', `bar ${clash.at.bar + 1}: ${clash.why}`);
   const lost = darker ? undefined : [...lines].filter(([track]) => tune.has(track.split('#')[0]!)).flatMap(([, line]) => line.filter((n, i) => moves.has(n) && degree(n.spelling) === SEVENTH && n.dur >= NOTE_TICKS.half && line[i + 1] !== undefined && degree(line[i + 1]!.spelling) !== 0))[0];
   if (lost) return refuse('nothing-to-change', `bar ${lost.bar + 1}: a long high seventh that does not lead home`);
+  const signs = signsIn(chart, notes), strange = signs.find((p) => degree(p.spelling) !== THIRD && !p.on.some((n) => moves.has(n)) && turned(p.spelling).alter !== p.spelling.alter);
+  if (strange) return refuse('nothing-to-change', 'a grace note or ornament on a note that stays has a sixth or seventh, high or low as no line tells');
   const made = rebuilt(chart, moves, { move: ({ spelling }) => turned(spelling), fingers: ![...moves].some(([n, s]) => (n.finger === 1 || n.finger === 5) && isBlackKey(spellingToMidi(s))) });
-  return inKeyOf(phrase, { hand, ...made }, fifths, change.arg === MODE_COLOURS.minor ? 'minor' : 'major');
+  const third = (p: PitchOf): PitchOf => { const spelling = degree(p.spelling) === THIRD ? turned(p.spelling) : p.spelling; return { spelling, midi: spellingToMidi(spelling) }; };
+  const here = (at: { readonly tick: number }) => at.tick >= start && at.tick < end;
+  const graces = made.chart.graces?.map((g) => (here(g) ? { ...g, pitch: third(g.pitch) } : g));
+  const ornaments = made.chart.ornaments?.map((o) => (here(o) ? { ...o, ...(o.upper ? { upper: third(o.upper) } : {}), ...(o.lower ? { lower: third(o.lower) } : {}) } : o));
+  const whole = { ...made.chart, ...(graces ? { graces } : {}), ...(ornaments ? { ornaments } : {}) };
+  return inKeyOf(phrase, { hand, ...made, chart: whole }, fifths, change.arg === MODE_COLOURS.minor ? 'minor' : 'major');
 }
 
-/** The phrase's voices, each in time order and with the bar after it, for its last note is read by what follows. */
+/** A pitch of a grace note or an ornament. */
+interface PitchOf { spelling: Spelling; midi: number }
+
+/** The pitches of the phrase's graces and ornaments, each with the notes it stands on. */
+function signsIn(chart: Chart, notes: readonly ChartNote[]): { readonly spelling: Spelling; readonly on: readonly ChartNote[] }[] {
+  const on = (at: { readonly track: string; readonly tick: number }) => notes.filter((n) => n.track === at.track && n.tick === at.tick);
+  return [
+    ...(chart.graces ?? []).map((g) => ({ spelling: g.pitch.spelling, on: on(g) })),
+    ...(chart.ornaments ?? []).flatMap((o) => [o.upper, o.lower].flatMap((p) => (p ? [{ spelling: p.spelling, on: on(o) }] : []))),
+  ].filter((p) => p.on.length > 0);
+}
+
+/** The phrase's voices, each in time order and with the bar after it, for its last note is read by what follows; a voice in chords is as many lines as its widest chord has notes, counted from the top. */
 function linesOf(chart: Chart, notes: readonly ChartNote[]): Map<string, ChartNote[]> {
   const first = Math.min(...notes.map((n) => n.bar)), last = Math.max(...notes.map((n) => n.bar));
-  const lines = new Map<string, ChartNote[]>();
-  for (const n of chart.notes) if (n.bar >= first && n.bar <= last + 1) lines.set(`${n.track}#${n.voice}`, [...(lines.get(`${n.track}#${n.voice}`) ?? []), n]);
-  for (const line of lines.values()) line.sort((a, b) => a.tick - b.tick);
-  return lines;
+  const voices = new Map<string, Map<number, ChartNote[]>>();
+  for (const n of chart.notes) {
+    if (n.bar < first || n.bar > last + 1) continue;
+    const id = `${n.track}#${n.voice}`, voice = voices.get(id) ?? new Map<number, ChartNote[]>();
+    voices.set(id, voice.set(n.tick, [...(voice.get(n.tick) ?? []), n]));
+  }
+  return new Map([...voices].flatMap(([id, voice]) => {
+    const chords = [...voice].sort(([a], [b]) => a - b).map(([, chord]) => chord.sort((a, b) => b.midi - a.midi));
+    return Array.from({ length: Math.max(...chords.map((c) => c.length)) }, (_, k) => [`${id}#${k}`, chords.map((c) => c[Math.min(k, c.length - 1)]!)] as const);
+  }));
 }
 
 /** The home note never sounds, or once in passing: a quarter or shorter, neither the first note nor among the last. */
@@ -85,7 +110,7 @@ function restsOnThird(notes: readonly ChartNote[], degree: (s: Spelling) => numb
  * the line walks down through it to the sixth; a sixth stays high where it climbs into a high seventh. Null where a line would then
  * step from a low sixth to a high seventh.
  */
-function raisedIn(lines: readonly (readonly ChartNote[])[], degree: (s: Spelling) => number): Set<ChartNote> | null {
+function raisedIn(lines: readonly (readonly ChartNote[])[], phrase: ReadonlySet<ChartNote>, degree: (s: Spelling) => number): Set<ChartNote> | null {
   const raised = new Set<ChartNote>();
   for (const line of lines) {
     // a key struck again is one note of the line
@@ -98,10 +123,16 @@ function raisedIn(lines: readonly (readonly ChartNote[])[], degree: (s: Spelling
       if (at(i) === SEVENTH && !(at(i + 1) === SIXTH && down(i + 1) && (!high.has(i + 1) || (at(i - 1) === 0 && down(i))))) high.add(i);
       if (at(i) === SIXTH && at(i + 1) === SEVENTH && move(i + 1) > 0 && move(i + 1) <= 2 && high.has(i + 1) && !(at(i - 1) === SEVENTH && down(i) && at(i - 2) === 0 && down(i - 1))) high.add(i);
     }
-    if (runs.some((_, i) => i > 0 && Math.abs(move(i)) <= 2 && ((at(i - 1) === SIXTH && at(i) === SEVENTH) || (at(i - 1) === SEVENTH && at(i) === SIXTH)) && high.has(i - 1) !== high.has(i))) return null;
     for (const i of high) for (const n of runs[i]!) raised.add(n);
   }
-  return raised;
+  const between = (d: number) => d === SIXTH || d === SEVENTH;
+  const gap = lines.some((line) => line.some((n, i) => {
+    const before = line[i - 1];
+    if (!before || !phrase.has(n) || !phrase.has(before) || Math.abs(n.midi - before.midi) > 2) return false;
+    const [a, b] = [degree(before.spelling), degree(n.spelling)];
+    return a !== b && between(a) && between(b) && raised.has(before) !== raised.has(n);
+  }));
+  return gap ? null : raised;
 }
 
 /** The first two notes that sound together and would not: one letter high and low at once, a high sixth on the low third, or a semitone (or a major seventh) the phrase did not have. */

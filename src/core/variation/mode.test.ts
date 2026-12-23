@@ -90,6 +90,22 @@ describe('mode (core_19 rule 3)', () => {
     expect(refusal(phraseOf('A c ^G2 | A4 |]', 'Am'), major)).toBeNull();
   });
 
+  it('core_19.AC18 a grace note and an ornament turn with the tune, and one whose sixth or seventh no line tells is refused', () => {
+    const chart = turn(phraseOf('C E !trill!D2 | {E}D2 C2 |]'), minor);
+    expect(chart.ornaments!.map((o) => o.upper!.spelling.alter)).toEqual([-1]);
+    expect(chart.graces!.map((g) => [g.pitch.spelling.step, g.pitch.spelling.alter, g.pitch.midi])).toEqual([['E', -1, 63]]);
+    expect(refusal(phraseOf('C E !trill!G2 | C4 |]'), minor)).toBe('nothing-to-change');
+  });
+
+  it('core_19.AC18 each part of a voice in thirds is a line of its own', () => {
+    expect(names(turn(phraseOf('c2 [GB] [FA] | [EG]4 | C4 |]'), minor))).toBe('C G Bb F Ab Eb G C');
+    expect(names(turn(phraseOf('[EG]2 [FA] [GB] | [Ec]4 |]'), minor))).toBe('Eb G F A G B Eb C');
+  });
+
+  it('core_19.AC18 what comes after the phrase never refuses it', () => {
+    expect(refusal(phraseOf('C E D C | C4 | c B A B | c4 |]', 'C', { from: 0, to: 1 }), minor)).toBeNull();
+  });
+
   it('core_19.AC18 is kept as a recipe', () => {
     const recipe = (arg: number) => parseRecipe({ schemaVersion: 1, piece: 'p', bars: { from: 0, to: 1 }, change: { kind: 'mode', arg }, seed: 's' }).ok;
     expect([recipe(0), recipe(3), recipe(2)]).toEqual([true, true, false]);
