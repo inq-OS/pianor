@@ -260,7 +260,9 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
     if (!made) continue;
     const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!];
     if (p[1] < 0) continue;
-    const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!, under = made === MADE.plank && Math.hypot(p[0], p[2]) < 2.75 + 0.2 * (noise2(p[0] * 2, p[2] * 2, 23) - 0.5), dark = under || shaded(p, n);
+    // the rock just under the boards lies in their shade
+    const below = made === MADE.rock && p[1] > 0.5 && p[1] < 0.86;
+    const u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!, part = stage.part[i]!, under = made === MADE.plank && Math.hypot(p[0], p[2]) < 2.75 + 0.2 * (noise2(p[0] * 2, p[2] * 2, 23) - 0.5), dark = under || below || shaded(p, n);
     out[i] = made === MADE.rock ? rock(p, n, dark) : made === MADE.thatch || made === MADE.under ? thatch(made, u, v, n, dark) : (fitting(made, u, v, n, dark) ?? wood(made, u, v, n, p, dark, part));
   }
   outline(stage, out);
@@ -424,7 +426,7 @@ function seamTone(c: number, { p, dark, deg, s }: Spot): number {
 /** What has settled on the rock: rust along the seams' undersides, lichen in small dabs where rain sits. */
 function stain(c: number, { p, n, dark, deg, r, up, out, flat, cut, s }: Spot): number | undefined {
   const rag = 0.2 * (hash2(Math.floor(deg * 1.6), Math.floor(p[1] * 26), 73) - 0.5), under = s.seam < 0.12 && s.over < -0.1 ? 0.22 : 0;
-  if (!dark && !flat && !cut && under > 0 && !(up > -0.5 && out < 0.2) && p[1] < 2.9 && fbm(deg / 14 + 3, p[1] * 2.6, 2, 65) + under > 0.72 + 0.3 * rag) return of(RUST_RUN, clamp01(c * 1.05));
+  if (!dark && !flat && !cut && under > 0 && !(up > -0.5 && out < 0.2) && p[1] > 1.3 && p[1] < 2.9 && fbm(deg / 14 + 3, p[1] * 2.6, 2, 65) + under > 0.72 + 0.3 * rag) return of(RUST_RUN, clamp01(c * 1.05));
   if (p[1] > 0.7 && !(cut && flat) && fbm(deg / 2.6 + 9, p[1] * 4.5 + r, 3, 66) + 0.1 * n[1] + (s.seam < 0.16 ? 0.07 : -0.08) > (cut ? 0.8 : 0.765)) return of(dark ? F.bush : MOSS, dark ? 0.35 : 0.2 + c * 0.75);
   return undefined;
 }

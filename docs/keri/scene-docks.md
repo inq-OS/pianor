@@ -92,6 +92,8 @@ The hut has two scenes of its own, an outside and an inside, both open: the dock
 - **From below, as painted** (`hutUnder.ts`): the viewer stands low at the walk's end with the back to the open sea and looks up at the plate; the stalk stands in a near dark hollow, and the plate is lit by what the water throws up. The stone is drawn flat, never shaded round: a few tones well apart that tooth into each other along the strokes, big faces each turned its own way, ink thick and thin where they meet with a pale lip beside it, a chipped outline, the hollow nearly black (`mi2-bg-1-058`, `mi2-bg-0-018`). The rings and signs are the floor's own, seen from the other side; the innermost ring is lost in the stalk. The crust covers all of them. The game shows the covered picture and lets the clean one through where the player has scraped, so any shape can be scraped free. The plate swells down toward the stalk in this view, so that the signs face the viewer. AX-3 provisional: which signs are out here follows the floor.
 - **From the shore** (the docks picture itself): the same hut, boulder, fairy, walk and boat as in these scenes. A change to one of them is made in both.
 
+TODO(painter, R3): small things the art review found in the approved pictures: from the shore the fairy's face has no brow, nose or chin at her small size, and the fire in her pan is a thin crescent; the moored boat's planks there read as a basket's weave (the hut's own scene has long strakes); inside at night no warm light of her fire falls on the posts nearest to it.
+
 ## Improvement tips (not built; the maintainer picks)
 
 - The leading marks of "Liitsiht", once the maintainer says what they look like.

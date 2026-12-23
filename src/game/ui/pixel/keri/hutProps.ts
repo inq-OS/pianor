@@ -33,7 +33,7 @@ function barrel(put: Put, cx: number, top: number, wide: number): void {
     const hoop = Math.abs(foot - top - 22) < 3.4, stave = Math.abs(((Math.asin(v) * 5.2 + 40) % 1) - 0.5) > 0.44;
     if (hoop) return of(F.crag, v > 0.8 ? 0.34 : v > 0.2 ? 0.22 : 0.1);
     if (stave) return R.ink;
-    return v > 0.93 ? cold(0.1) : of(WOODS, v > 0.45 ? 0.2 : v > -0.1 ? 0.13 : 0.07);
+    return v > 0.93 ? of(WOODS, 0.32) : of(WOODS, v > 0.45 ? 0.2 : v > -0.1 ? 0.13 : 0.07);
   });
 }
 

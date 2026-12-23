@@ -175,7 +175,7 @@ class Air {
       const dx = x - (w.x[k0]! + w.x[k1]!) / 2, dy = y - (w.y[k0]! + w.y[k1]!) / 2, r2 = (dx * dx + dy * dy) / (w.core * w.core);
       if (r2 > 10) continue;
       // turns as one piece in its heart and dies off outside it
-      const a = ((w.turn[k0]! + w.turn[k1]!) / 2) * Math.exp(-r2 * 0.5);
+      const a = ((w.turn[k0]! + w.turn[k1]) / 2) * Math.exp(-r2 * 0.5);
       wx -= dy * a; wy += dx * a;
     }
     // a whirl may bend the gas on its way, never run off with it: without this a big one tears the fire to rags

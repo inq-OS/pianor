@@ -611,12 +611,12 @@ class DocksPainter {
     for (let k = 0; k <= n; k++) this.put(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, c);
   }
 
-  /** The big boulder with the round hut on its top and the stone fairy, the same as in the hut's own scenes (`hutShore.ts`); laid once, for every look. */
+  /** The big boulder with the round hut on its top and the stone fairy, the same as in the hut's own scenes (`hutShore.ts`); laid once, for every look, and drawn alike at every hour (art-direction rule 10). */
   private rockAndTower(): void {
     if (!this.hut) {
       const laid = (this.hut = new Map<HutPart, [number, number, number][]>());
       paintHutShore((part, x, y, c) => { const all = laid.get(part) ?? []; all.push([x, y, c]); laid.set(part, all); }, this.w, this.h,
-        { stone: [R.ink, ...F.stone], straw: F.thatch, wood: [R.ink, ...F.wood], moss: F.bush }, docksPalette('day'), this.hour.side);
+        { stone: [R.ink, ...F.stone], straw: F.thatch, wood: [R.ink, ...F.wood], moss: F.bush }, docksPalette('day'), LIGHT.day.side);
     }
     for (const part of ['rock', 'hut', 'fairy'] as const) this.as(() => this.hut!.get(part)?.forEach(([x, y, c]) => this.put(x, y, c)));
   }
