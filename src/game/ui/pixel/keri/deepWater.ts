@@ -56,7 +56,7 @@ export type Shaft = readonly [number, number, number];
 /** Lifts what stands in a shaft a tone or two of its own run; each shaft widens and dies away toward the row `foot`. `dark` says where none reaches. */
 export function shafts(out: Uint8Array, all: readonly Shaft[], foot: number, dark: (x: number, y: number) => boolean = () => false): void {
   const place = new Map<number, readonly [readonly number[], number]>();
-  for (const run of [F.deep, F.reef, F.teal, F.weed, F.pearl, F.violet, F.carved]) run.forEach((c, k) => place.set(c, [run, k]));
+  for (const run of [F.deep, F.reef, F.teal, F.weed, F.pearl, F.violet]) run.forEach((c, k) => place.set(c, [run, k]));
   for (let y = 0; y < foot; y++) for (let x = 0; x < DEEP_W; x++) {
     let lift = 0;
     for (const [at, wide, strong] of all) { const c = at - 0.34 * y, w = wide * (0.7 + y / 210), d = Math.abs(x - c) / w; if (d < 1) lift = Math.max(lift, strong * (d < 0.6 ? 1 : 0.5) * (1 - y / foot)); }

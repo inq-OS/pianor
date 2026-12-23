@@ -74,3 +74,27 @@ function slabTone(s: Slab, { go, v, off, left, wide, len, cracks, far, u }: Plac
   t = clamp01(Math.round(t * 15) / 15);
   return of(run, far ? (1 - 0.5 * far) * t + 0.03 * far : t);
 }
+
+/**
+ * A stair hewn out of the rock it stands on: every step is a ledge of that rock, trodden hollow, no two of a height or a width.
+ * `steps`: the left and the right end of each front edge, from the top down. `cheek`: the raw rock left standing here and there
+ * along the open side, `wide` thick. `light` is the top step's, `step` how it changes with each one down.
+ */
+export interface Hewn { steps: readonly (readonly [number, number, number, number])[]; cheek: readonly (readonly Point[])[]; wide: number; light: number; step: number; far: number }
+export function hewnStair(put: Put, s: Hewn, seed: number): void {
+  const h = (k: number, n: number): number => hash2(k, n, seed) - 0.5, tall = (k: number): number => Math.max(3.4, 4 + 0.62 * k + 2.6 * h(k, 1)), five = [0, 0.25, 0.5, 0.75, 1];
+  // a front edge bellies out where feet have not worn it, and dips where they have
+  const front = (k: number, t: number, down: number): Point => {
+    const [lx, ly, rx, ry] = s.steps[k] ?? s.steps[0]!, lift = s.steps[k] ? 0 : -16;
+    return [lx + (rx - lx) * t + 3 * h(k, 2), ly + (ry - ly) * t + lift + down + (1.6 + 3.6 * (h(k, 3) + 0.5)) * Math.sin(Math.PI * Math.min(1, t * (1 + 0.3 * h(k, 4)))) + 2.6 * h(k, 5 + Math.round(t * 4))];
+  };
+  s.steps.forEach((_, k) => {
+    const light = s.light + s.step * k;
+    paintSlab(put, { lit: five.map((t) => front(k - 1, t, tall(k - 1) - 2)), low: five.map((t) => front(k, t, 2)), top: light + 0.06 + 0.12 * h(k, 9), shade: light - 0.04, plane: 0.8, far: s.far, teal: 0.34, cracks: k % 4 === 1 ? 1 : 0 }, seed + 10 + k);
+    paintSlab(put, { lit: five.map((t) => front(k, t, 0)), low: five.map((t) => front(k, t, tall(k) + 1)), top: 0.38 * light, shade: 0.18 * light, plane: 0.4, far: s.far, teal: 0.1, cracks: 0 }, seed + 60 + k);
+  });
+  s.cheek.forEach((lit, n) => {
+    const low = lit.map(([x, y], k): Point => [x + s.wide * Math.sin(Math.PI * (0.12 + (0.76 * k) / (lit.length - 1))) * (0.9 + 0.5 * hash2(k, n, seed + 5)), y - 3 + 5 * hash2(k, n + 9, seed + 5)]);
+    paintSlab(put, { lit, low, top: s.light * 0.92, shade: s.light * 0.36, plane: 0.42, far: s.far, teal: 0.2, cracks: 2 }, seed + 40 + n);
+  });
+}

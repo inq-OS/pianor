@@ -5,8 +5,8 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fringe, kelp, star, tube } from './deepGrowth.ts';
 import { brushed, F, INKS, of } from './deepInks.ts';
-import { DEEP_H, DEEP_W, paintSlab, type Point, type Put, type Slab } from './deepRock.ts';
-import { anchor, crab, fill, fish, helmeted, line } from './deepThings.ts';
+import { DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Point, type Put, type Slab } from './deepRock.ts';
+import { anchor, crab, fill, fish, helmeted } from './deepThings.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
@@ -51,28 +51,11 @@ function mouth(put: Put): void {
   });
 }
 
-/** The stair that comes down from the platform: the left and the right end of each tread's front edge, from the top down. */
-const STAIR: readonly (readonly [number, number, number, number])[] = [
-  [166, -6, 184, -7], [165, 6, 185, 3], [163, 19, 186, 15], [161, 33, 188, 28], [160, 48, 190, 42], [159, 64, 193, 57], [160, 81, 198, 72], [163, 98, 205, 88], [168, 116, 214, 104], [176, 135, 224, 121], [187, 154, 236, 138], [201, 172, 249, 154],
-];
-function stair(put: Put, out: Uint8Array): void {
-  for (let k = 0; k < STAIR.length; k++) {
-    // each tread has settled its own way
-    const edge = (n: number): readonly [number, number, number, number] => { const [a, b, c, d] = STAIR[n]!, h = (q: number): number => hash2(n, q, 960) - 0.5; return [a + 5 * h(1), b + 5 * h(2), c + 5 * h(3), d + 5 * h(4)]; };
-    const [lx, ly, rx, ry] = edge(k), [px, py, qx, qy] = k ? edge(k - 1) : [lx, ly - 12, rx, ry - 12], high = 4.5 + k * 0.85, light = 0.27 + 0.03 * k, chip = hash2(k, 1, 961), sag = 1 + 2 * hash2(k, 4, 961), mx = lx + (rx - lx) * (0.35 + 0.3 * chip), my = ly + ((ry - ly) * (mx - lx)) / (rx - lx) + sag;
-    const front = [[lx, ly], [mx, my], [rx, ry], [rx + 0.5, ry + high], [mx, my + high - 1], [lx + 0.5, ly + high]] as Point[];
-    fill(put, [[px, py + high - 1], [qx, qy + high - 1], [rx, ry], [mx, my], [lx, ly]], (x, y) => { const u = (x - lx) / (rx - lx); return of(noise2(x / 9, y / 2, 962) > 0.62 ? F.teal : F.reef, brushed(light + 0.24 - 0.2 * Math.abs(u - 0.5) + 0.05 * (chip - 0.5), x / 14, y / 2.2, 963, 11, 1.2)); });
-    // a broken corner here and there
-    fill(put, front, (x, y) => { const v = (y - ly - ((ry - ly) * (x - lx)) / (rx - lx)) / high; return of(F.reef,  v < 0.2 ? light + 0.3 : v > 0.8 && noise2(x / 8, k, 959) > 0.28 ? 0.03 : clamp01(light - 0.14 + 0.14 * (noise2(x / 7, y / 1.6, 964) - 0.5))); });
-    line(put, [[lx - 0.5, ly], [lx, ly + high]], 0);
-    // worn and broken: a corner gone, a bite out of the edge, sand and growth in the angle
-    if (chip > 0.42 && k < 11) { const at = chip > 0.7 ? rx - 7 : lx, wide = 5 + 5 * hash2(k, 2, 961), y0 = ly + ((ry - ly) * (at - lx)) / (rx - lx); fill(put, [[at - 1, y0 - 3], [at + wide * 0.6, y0 - 1.5], [at + wide, y0 + 1], [at + wide * 0.5, y0 + high * 0.8], [at, y0 + high]], (x, y) => of(F.reef, 0.1 + 0.16 * noise2(x / 3, y / 3, 966))); }
-    if (k % 3 === 1) fringe(put, lx + 8 + 14 * chip, my + 3, 7, 6 + k * 0.7, 967 + k, 0.2);
-  }
-  shade(out, 226, 184, 30, 5, 0.5);
-  // its open side falls away to the bed
-  fill(put, [[164, 104], [168, 122], [176, 142], [187, 162], [201, 178], [201, 188], [184, 190], [166, 176], [158, 140]], (x, y) => of(F.reef, brushed(0.16 + 0.1 * smoothstep(120, 180, y), x / 5, y / 14, 965, 13, 1.6)));
-}
+/** The stair that comes down from the platform, hewn into the boulder's flank; its last ledges widen out over the sand. */
+const STAIR: Hewn = {
+  steps: [[166, -8, 206, -15], [156, 15, 208, 4], [164, 24, 210, 13], [149, 48, 208, 37], [160, 58, 212, 47], [152, 87, 214, 72], [166, 95, 220, 83], [154, 124, 226, 104], [172, 136, 238, 117], [176, 162, 250, 138], [196, 174, 262, 152]],
+  cheek: [[[149, -12], [152, 10], [145, 30], [152, 44]], [[142, 66], [147, 90], [156, 112], [160, 124]], [[158, 134], [166, 152], [180, 172], [194, 190]]], wide: 16, light: 0.5, step: 0.02, far: 0.12,
+};
 
 /** The rocks near the viewer, from the back forward: they frame the pool on both sides. */
 const LEFT_BACK: readonly Slab[] = [
@@ -108,7 +91,7 @@ const RIGHT_FRONT: readonly Slab[] = [
 ];
 
 /** The fish that pass in the dark, one of them the wrong way: where, how long, how light. */
-const SCHOOL = [[104, 14, 16], [128, 20, 14], [152, 27, 15], [92, 30, 12], [118, 36, 17], [146, 45, 13], [98, 49, 14], [127, 57, 15], [157, 62, 13], [150, 9, 12]] as const;
+const SCHOOL = [[104, 14, 16], [128, 20, 14], [134, 28, 15], [92, 30, 12], [118, 36, 17], [132, 46, 13], [98, 49, 14], [120, 57, 15], [136, 64, 13], [136, 9, 12]] as const;
 
 export interface DeepPicture { bitmap: Bitmap; palette: readonly number[] }
 
@@ -123,9 +106,11 @@ export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   paintSlab(put, FAR_ROCK, 19);
   cups(put, 112, 44, 14, 8, 6, 39, 6, 0.55); fingers(put, 134, 48, 18, 5, 40, 0.1, 0.55);
   mouth(put);
+  shade(out, 226, 184, 34, 6, 0.5);
+  hewnStair(put, STAIR, 200);
   slabs(BOULDER, 20);
   slabs(BROW, 30);
-  stair(put, out);
+  fringe(put, 176, 60, 8, 9, 201, 0.25); fringe(put, 212, 128, 9, 11, 202, 0.15);
   const far = out.slice();
   // growth on the boulder, dim with distance
   fringe(put, 262, 8, 17, 14, 41, 0.3); fringe(put, 372, 10, 20, 17, 42, 0.36);
