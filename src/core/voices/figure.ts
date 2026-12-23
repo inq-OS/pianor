@@ -1,6 +1,6 @@
 /**
  * What a character plays into a place's music (ft_1_82): one phrase over the chord sounding now, made of three things
- * kept apart. Its style is its tunes' own lines (`sayings.ts`) and how they move (the voice pack); its nature is a few dials
+ * kept apart. Its style is its tunes' own lines (`sayings.ts`) and how they move (`movesIn`); its nature is a few dials
  * (`manner.ts`); the moment, alone or in company, turns those dials a little. A figure is a line of its tunes laid over the
  * chord, a part of one developed, or a line's rhythm with new notes, so whatever it plays is kin to its call. It says which
  * notes, never when it is its turn nor how they sound. Pure: one seed gives one figure.
@@ -24,7 +24,7 @@ export interface SceneChord {
 
 export interface FigureRequest {
   readonly sayings: Sayings;
-  /** How often each degree goes to each other in its tunes (the voice pack's). */
+  /** How often each degree goes to each other in its tunes (`movesIn`). */
   readonly moves: readonly (readonly number[])[];
   readonly manner: Manner;
   readonly moment: Moment;
@@ -106,6 +106,8 @@ export const FIGURE_RULES = {
   hole: 0.9,
   /** A leap over this many half steps is answered by a move back. */
   leap: 7,
+  /** A leap over this many splits the tune into two registers: one in a phrase at most. */
+  split: 9,
   /** Two pitches make up this much of a phrase of six notes or more at most. */
   rock: 0.7,
   /** The next phrase begins within this many half steps of where the last one ended. */
@@ -152,7 +154,7 @@ function rests(midi: number, chord: SceneChord): boolean {
 
 /**
  * What makes notes no remark but a mistake or a stammer, each from the readers' boards: fewer than three pitches, one struck
- * four times, a turn that goes round and round, or rocks on two pitches, a wide leap left hanging, a hole in the middle, a clash that stays, a note off the chord left by a leap.
+ * four times, a turn that goes round and round, or rocks on two pitches, a wide leap left hanging, leaps between two registers, a hole in the middle, a clash that stays, a note off the chord left by a leap.
  */
 function wrong({ notes, beat }: Sung, midis: readonly number[], { chord, rings }: Pick<FigureRequest, 'chord' | 'rings'>, inScale: ReadonlySet<number>): boolean {
   // the bass note of strings is struck with the first, so that one is the chord's
@@ -160,6 +162,7 @@ function wrong({ notes, beat }: Sung, midis: readonly number[], { chord, rings }
   if (new Set(midis).size < 3 || new Set(midis.map(pitchClass)).size < 3 || !rests(midis.at(-1)!, chord) || !clear(midis.at(-1)!, chord)) return true;
   const struck = [...new Set(midis)].map((m) => midis.filter((x) => x === m).length).sort((a, b) => b - a);
   if (midis.length >= 6 && struck[0]! + struck[1]! > FIGURE_RULES.rock * midis.length) return true;
+  if (midis.filter((m, i) => i > 0 && Math.abs(m - midis[i - 1]!) > FIGURE_RULES.split).length > 1) return true;
   return midis.some((m, i) => {
     // to and fro between two keys, or round and round three, without an end
     if (i >= 4 && [0, 1, 2].every((k) => midis[i - k] === midis[i - k - 2])) return true;
