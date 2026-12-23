@@ -1,5 +1,5 @@
 import {
-  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, hairShapes, headShapes, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
+  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -68,11 +68,9 @@ function coatBack(r: Rig, { hip, hem, flare }: { readonly hip: number; readonly 
   const { k, hipY, waistY, coat, add } = r;
   const be = k.belly ?? 0;
   add({ kind: 'poly', z: 4.55, mat: 'top', pts: both([[hip + be * 2.4, waistY], [hip + flare, hem + 1], [hip + flare - 2, hem]]) });
-  // seated, the slit is sat on and the belt goes all round: a short one with two buttons over a slit reads as a face
-  const sits = r.pose.seat !== undefined;
-  if (!sits) add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
-  add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * (sits ? 1.3 : 0.6)), waistY - 1], b: [X(hip * (sits ? 1.3 : 0.6)), waistY - 1], r1: 1, r2: 1 });
-  if (!sits) for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
+  add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
+  add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * 0.6), waistY - 1], b: [X(hip * 0.6), waistY - 1], r1: 1, r2: 1 });
+  for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
   if (coat) for (const f of [-0.6, 0.6]) add({ kind: 'cap', z: 4.56, mat: 'top', band: 1, a: [X(hip * f), hipY], b: [X(hip * f * 1.5), hem + 1.5], r1: 0.4, r2: 0.6 });
 }
 
@@ -86,7 +84,8 @@ function body(r: Rig, away: boolean): void {
   if (k.top === 'vest') {
     add({ kind: 'poly', z: 4.2, mat: 'top', pts: both([[w * 0.62, shY - 0.4], [w * 0.8, shY - 4], [hip * 0.98, waistY], [hip, hipY]]) });
     if (!away) add({ kind: 'poly', z: 4.25, mat: 'accent', pts: [[X(-3), shY + 1], [X(3), shY + 1], [X(0), shY - 9]] });
-    add({ kind: 'cap', z: 4.3, mat: 'trim', band: away ? 1 : 3, a: [X(0), shY - (away ? 14 : 9)], b: [X(0), hipY + 3], r1: 0.6, r2: 0.6 });
+    // its buttons' edge in front; the back is one plain piece
+    if (!away) add({ kind: 'cap', z: 4.3, mat: 'trim', band: 3, a: [X(0), shY - 9], b: [X(0), hipY + 3], r1: 0.6, r2: 0.6 });
   }
   if (!skirt) add({ kind: 'poly', z: 4.1, mat: 'bottom', pts: both([[hip, hipY + 2.5], [hip * 1.04, hipY - 3.4], [1.2, hipY - 4.2]]) });
   else {
@@ -339,58 +338,6 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   held(r, arms(r, pose, away), away);
   const { rgba, put } = paint(r);
   if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
-  if (k.ghost) fade(r, rgba);
-  return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
-}
-
-/** How high over the edge the hip's middle is of a person who sits on it, at size 1. */
-const BRINK_HIP = 4.5;
-/** How much lower the frame's top is than a standing person's: what is said stands over it, so the rod ends just over the cap. */
-const LOW = 9;
-/** The float of a rod held out from the edge: how high over the edge the water it lies on is in the picture. */
-const FLOAT = 21;
-
-/**
- * One frame of a person who sits on the edge of a floor, seen from behind over that floor, looking along the edge: the back,
- * the head turned to the side, no legs (they hang on the far side), one hand on the edge and a rod held out over the water.
- */
-export function castBrink(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
-  const size = B0.leg / (k.child ? 20 : 36);
-  const rod = k.held === 'rod';
-  const r = rigOf(B0, k, { ...pose, lean: 0, seat: BRINK_HIP * size, room: { less: LOW * size } }, g);
-  const { B, b, hipY, shY, sh, hp, coat, topMat, add } = r;
-  body(r, true);
-  // what he sits on spreads: the seat of the trousers or the coat, broader than the hip
-  add({ kind: 'ell', z: 4.7, mat: coat || k.top === 'jacket' ? 'top' : 'bottom', c: [AXIS, hipY - 1.4 * size], rx: hp * 1.12 + 3 * size, ry: 3.1 * size });
-  const tip = headShapes(r);
-  hairShapes(r, tip);
-  wearShapes(r);
-  const mat: Mat = topMat === 'accent' ? 'accent' : 'top';
-  const arm = (s: Side, at: P, bend: number, z: number, shift: number): P => {
-    const S: P = [AXIS + s * (sh * 0.92 - 1.4), shY - 4.8];
-    const { e, w } = ik(S, at, B.upperArm, B.foreArm, bend);
-    add({ kind: 'cap', z, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9 });
-    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84 });
-    if (coat || k.top === 'jacket' || k.top === 'sweater')
-      add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
-    const hand: P = lerp(e, w, 1.2);
-    add({ kind: 'ell', z: z + 0.2, mat: 'skin', shift, c: hand, rx: B.hand, ry: B.hand });
-    if (g < LIFE_GRID) fingers(r, e, hand, z + 0.3);
-    return hand;
-  };
-  arm(-1, [AXIS - sh - 1.4 * size, hipY + 0.4 * size], -1, 9, 0);
-  const h = arm(1, rod ? [AXIS + sh + 5.5 * size, hipY + 10 * size] : [AXIS + sh + 2 * size, hipY + 0.4 * size], 1, 2.8, 0);
-  if (rod) {
-    // it points away over the water, so it stands steep in the picture
-    const end: P = [h[0] + 11 * size, r.oy - 4];
-    add({ kind: 'cap', z: 2.9, mat: 'held', gloss: true, a: [h[0] - 3 * size, h[1] - 5 * size], b: h, r1: 1.2, r2: 1.2 });
-    add({ kind: 'cap', z: 2.9, mat: 'held', gloss: true, a: h, b: end, r1: 1.2, r2: 1 });
-    add({ kind: 'cap', z: 2.6, mat: 'pale', band: 3, flat: true, a: end, b: [end[0], FLOAT * size], r1: 0.7, r2: 0.7 });
-    add({ kind: 'ell', z: 2.7, mat: 'trim', c: [end[0], FLOAT * size], rx: 1.6, ry: 1.8 });
-  }
-  const { rgba, put } = paint(r);
-  const byhand = byHand(r, put);
-  profile(byhand.r, byhand.put);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }

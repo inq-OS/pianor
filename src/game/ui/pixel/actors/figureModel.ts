@@ -103,6 +103,8 @@ export interface Pose {
   headFwd?: number;
   headDy?: number;
   near?: Hand;
+  /** Seated with a rod: where the far hand holds it, from the near hand. */
+  grip?: P;
   far?: Hand;
   /** the ankles, relative to the hip's middle */
   nearFoot?: P;
@@ -120,6 +122,8 @@ export interface Pose {
   clasp?: boolean;
   /** sitting: how high the hip's middle is above the feet's row (y = 0), instead of the legs' length */
   seat?: number;
+  /** sitting: the row a skirt falls no lower than, the floor of one who sits on it */
+  hem?: number;
   /** what the seated hands do with a rod or a stick: how far below y = 0 the float hangs (the water under a ledge) */
   line?: number;
   /** more room in the frame, in fine pixels: to the right (what is held out) and below the anchor (legs over a ledge); less of it over the head */
@@ -270,9 +274,11 @@ function legShapes(r: Rig): void {
   // --- legs (IK, knees forward), with boots or shoes
   // seated, the thighs lie before the belly and the coat's hem
   const lap = pose.seat === undefined ? 0 : 3.7;
+  // boot tops are as broad on a slim person as on another, so slim legs in boots stand no closer
+  const stance = k.feet === 'boots' ? Math.max(1.05, b) : b;
   const legs = [
-    { key: 'far', hipAt: [-2.3 * b, hipY] as P, foot: pose.farFoot ?? ([-5.2 * b, 0] as P), toe: pose.farToe ?? 0, z: 1 + lap, shift: -1 },
-    { key: 'near', hipAt: [2.4 * b, hipY] as P, foot: pose.nearFoot ?? ([5.8 * b, 0] as P), toe: pose.nearToe ?? 0, z: 3 + lap, shift: 0 },
+    { key: 'far', hipAt: [-2.3 * b, hipY] as P, foot: pose.farFoot ?? ([-5.2 * stance, 0] as P), toe: pose.farToe ?? 0, z: 1 + lap, shift: -1 },
+    { key: 'near', hipAt: [2.4 * b, hipY] as P, foot: pose.nearFoot ?? ([5.8 * stance, 0] as P), toe: pose.nearToe ?? 0, z: 3 + lap, shift: 0 },
   ];
   for (const l of legs) {
     const ankle: P = [l.foot[0], B.foot + 0.5 + l.foot[1]];
@@ -296,7 +302,7 @@ function legShapes(r: Rig): void {
 
 }
 
-function bodyShapes(r: Rig): void {
+export function bodyShapes(r: Rig): void {
   const { B, k, b, hipY, shY, sh, hp, waistY, skirt, T, topMat, add } = r;
   // --- torso, leaning
   const torso: P[] = [
@@ -319,7 +325,7 @@ function bodyShapes(r: Rig): void {
   } else if (r.pose.seat !== undefined) {
     // seated, the skirt lies over the thighs and falls from the knees
     const knee = Math.max(r.pose.nearFoot?.[0] ?? 0, hp + 6);
-    const fall = hipY - B.leg * (k.bottom === 'skirt' ? 0.2 : 0.34);
+    const fall = Math.max(r.pose.hem ?? -Infinity, hipY - B.leg * (k.bottom === 'skirt' ? 0.2 : 0.34));
     add({ kind: 'poly', z: 6.9, mat: 'bottom', pts: [T(-hp * 1.05, hipY + 3), T(hp, hipY + 3), [knee + 1, hipY + 4.4], [knee + 3.6, hipY + 1], [knee + 2.6, fall], [knee - 9, fall - 0.6], [knee - 8, hipY - 4.4], [-hp - 2, hipY - 4.4]] });
     for (const f of [-2, 1]) add({ kind: 'cap', z: 6.95, mat: 'bottom', band: 1, a: [knee + f - 1, hipY - 1], b: [knee + f - 1.6, fall + 1], r1: 0.4, r2: 0.6 });
   } else {
@@ -330,7 +336,7 @@ function bodyShapes(r: Rig): void {
   }
 }
 
-function topShapes(r: Rig): void {
+export function topShapes(r: Rig): void {
   const { B, k, hipY, shY, sh, hp, waistY, skirt, T, coat, add } = r;
   if (k.top === 'shirt' || k.top === 'vest' || k.top === 'jacket' || k.top === 'sweater' || k.top === 'striped') {
     // belt
@@ -416,6 +422,8 @@ export function hairShapes(r: Rig, tip: P): void {
   if (k.beard === 'full')
   {
     add({ kind: 'ell', z: 6.6, mat: 'hair', gloss: true, c: [head[0] + hw * 0.12, head[1] - hr * 0.78], rx: hw * 0.72, ry: hr * 0.52, clip: (x, y) => y < head[1] - hr * 0.42 && x > head[0] - hw * 0.5 && x < head[0] + hw * 0.78 });
+    // the whiskers run up to the hair, so no neck shows between them
+    add({ kind: 'ell', z: 6.55, mat: 'hair', gloss: true, c: [head[0] - hw * 0.46, head[1] - hr * 0.56], rx: hw * 0.46, ry: hr * 0.46 });
     add({ kind: 'cap', z: 6.6, mat: 'hair', gloss: true, a: [head[0] + hw * 0.15, head[1] - hr * 0.9], b: [head[0] + hw * 0.25, head[1] - hr * 1.45], r1: hw * 0.5, r2: 1.0 });
   }
   if (k.beard === 'full' || k.beard === 'moustache')
@@ -468,7 +476,10 @@ export function fingers(r: Rig, from: P, hand: P, z: number): void {
   }
 }
 
-function armShapes(r: Rig): P {
+/** A rod goes through the near fist: before the sleeve and the far hand, behind the near hand and its fingers. */
+export const ROD_Z = 9.15;
+
+export function armShapes(r: Rig): P {
   const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sxN, sxB, g, add } = r;
   // --- arms
   const ua = B.upperArm;
@@ -495,9 +506,13 @@ function armShapes(r: Rig): P {
     near = ik(shN, [sh + 5, hipY + 3], ua, fa, -1);
   } else if (k.held === 'rod' && !pose.near?.at) {
     // the rod gripped before the belly, its butt down by the hip; seated, in both hands over the knees
-    if (pose.seat !== undefined) far = ik(shF, [sh - 3, hipY + 6], ua, fa, -1);
-    if (pose.seat !== undefined) farHandZ = 9.5;
     near = ik(shN, [sh + 6, hipY + 6], ua, fa, -1);
+    // the far hand grips the rod before the near one, with its arm behind the near arm
+    if (pose.seat !== undefined) {
+      const grip = pose.grip ?? [5, 2.5];
+      far = ik(shF, [sh + 6 + grip[0], hipY + 6 + grip[1]], ua, fa, -1);
+      farHandZ = 8.7;
+    }
   } else if (k.held === 'fish' && !pose.near?.at) {
     // a stick held out over the fire, the other hand on the knee
     near = ik(shN, [sh + 6, hipY + 9 + (pose.sway ?? 0)], ua, fa, -1);
@@ -525,7 +540,7 @@ function armShapes(r: Rig): P {
   return handN;
 }
 
-function heldShapes(r: Rig, handN: P): void {
+export function heldShapes(r: Rig, handN: P): void {
   const { k, hipY, shY, sh, hp, T, playing, mouth, sxN, sxB, sxU, sxBell, add } = r;
   // --- the held thing
   if (k.held === 'folder') {
@@ -558,8 +573,8 @@ function heldShapes(r: Rig, handN: P): void {
     const seated = r.pose.seat !== undefined;
     const butt: P = seated ? [handN[0] - 9, handN[1] - 4] : [handN[0] - 2.5, handN[1] - 9];
     const tip: P = [r.w * r.g - r.ox - 3, seated ? handN[1] + 21 : r.oy - 5];
-    add({ kind: 'cap', z: 9.4, mat: 'held', a: butt, b: handN, r1: 1.2, r2: 1.0 });
-    add({ kind: 'cap', z: 9.4, mat: 'held', gloss: true, a: handN, b: tip, r1: 1.3, r2: 1.05 });
+    add({ kind: 'cap', z: ROD_Z, mat: 'held', a: butt, b: handN, r1: 1.2, r2: 1.0 });
+    add({ kind: 'cap', z: ROD_Z, mat: 'held', gloss: true, a: handN, b: tip, r1: 1.3, r2: 1.05 });
     const float: P = [tip[0], r.pose.line === undefined ? tip[1] - 16 : 1 - r.pose.line];
     if (seated) {
       // the line falls in a slack bow

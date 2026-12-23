@@ -3,7 +3,8 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
 import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
-import { castBrink, castFacing, facingWalk, type Facing } from './figureFacing';
+import { castBrink } from './brink';
+import { castFacing, facingWalk, type Facing } from './figureFacing';
 import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 

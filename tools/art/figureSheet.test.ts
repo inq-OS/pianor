@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_PEOPLE } from '../../src/game/ui/pixel/actors/features';
 import { figureFrames } from '../../src/game/ui/pixel/actors/figure';
-import { figureSheet, GENERATED } from './figureSheet';
+import { figureSheet, GENERATED, partsSheet, POSES, posesSheet } from './figureSheet';
 import { pngBytes } from './png';
 
 /** The template character's sheet (`npm run art:render -- figures`): what the maintainer judges the template by. */
@@ -19,5 +19,15 @@ describe('the template character\'s sheet', () => {
     const one = (hour: 'day' | 'night') => figureFrames(SAMPLE_PEOPLE[0]!.features, 'idle', { hour })[0]!.rgba;
     expect(one('night')).not.toEqual(one('day'));
     expect(pngBytes(day).length).toBeGreaterThan(1000);
+  });
+
+  it('shows a person near in every pose, and cut into the parts', () => {
+    const one = [SAMPLE_PEOPLE[0]!], poses = posesSheet('day', one), parts = partsSheet('day', one);
+    for (const seat of ['log', 'ledge', 'brink']) expect(POSES.map((p) => p.options.seat)).toContain(seat);
+    expect(poses.height).toBeGreaterThan(POSES.length * 100);
+    // the parts overlap a little, so together they are taller than the person
+    const [whole] = figureFrames(one[0]!.features, 'idle', { scale: 2 });
+    expect(parts.height).toBeGreaterThan(whole!.anchor.y * 0.95);
+    expect(parts.width).toBeLessThan(whole!.w);
   });
 });
