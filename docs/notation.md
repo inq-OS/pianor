@@ -40,7 +40,7 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - An accidental applies to its note until the end of the bar, and to every later note at that staff position in the same bar. A key signature applies to every bar until it changes.
 - An accidental tied over a bar line holds for the tied note alone: the next note at that position in the new bar is written with its own again (`printedAccidentals`, core_09.AC11).
 - An accidental is drawn to the left of its notehead, and the bar gives its note the room the accidental needs, so the spacing grows by the accidental's width and nothing collides (`staff.ts`, `accidentalRoomAt`).
-- Chords (a simplified stacking, after Gould, section 0): the highest accidental of a chord sits in the column nearest the heads, then the lowest in the next, then the others alternately inwards, one column each, each taking the nearest column in which it overlaps none of the accidentals already there (`accidentalColumns` in `staff.ts`). A column is 1.2 staff spaces wide. Accidentals of a chord keep to the left of its leftmost head.
+- Chords (a simplified stacking, after Gould, section 0): the highest accidental of a chord sits in the column nearest the heads, then the lowest in the next, then the others alternately inwards, one column each, each taking the nearest column in which it overlaps none of the accidentals already there (`accidentalColumns` in `accidentals.ts`). A column is 1.2 staff spaces wide. Accidentals of a chord keep to the left of its leftmost head.
 - Sharps, flats, naturals, double sharps (a small x) and double flats (two flats) are drawn. Source of the rule: `core_09.AC5` and `core_09.AC83` (`docs/features/core_09-notation-growth.md`).
 
 ## 5. Key signatures
