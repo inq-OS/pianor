@@ -5,7 +5,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument, worldDocument } from '../save/documents';
 import { setCast } from './cast';
 import {
-  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererPiece, wandererVerdict, wanderersToday,
+  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererPiece, wandererVerdict, wanderersAiling, wanderersToday,
 } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -55,6 +55,16 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererPiece(drawn, id, '1998-11-18', ['c', 'a', 'b'])).toBe(piece);
     expect(wandererPiece(drawn, id, '1998-11-18', [])).toBeUndefined();
     expect(wandererPiece(drawn, id, '1998-11-17', ['a'])).toBeUndefined();
+  });
+
+  it('ft_1_73.AC3 may be homesick where it stands, but asks for the piece the teacher named and nothing else', () => {
+    const id = 'traveller', day = '1998-11-18';
+    const ill = [{ id, ailment: { need: 'home', picture: 'far-home' } }];
+    const sent = sendWanderer(plain, id, day);
+    expect(wanderersAiling(sent, day, [id], rules)).toEqual(ill);
+    expect(wanderersAiling(sent, day, [], rules)).toEqual([]);
+    expect(wanderersAiling(sendWanderer(plain, id, day, 'twinkle'), day, [id], rules)).toEqual([]);
+    expect(wanderersAiling(setCast(sent, id, { piece: 'lullaby' }), day, [id], rules)).toEqual([]);
   });
 
   it('ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything', () => {
