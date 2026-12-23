@@ -3,7 +3,7 @@ import { KERI_HOURS, lit } from '../keri/keriPalette';
 import type { RgbaArt } from '../PixelObjects';
 import { lookFromFeatures } from './features';
 import { FIGURE_GRID } from './figure';
-import type { Look, Ramp } from './figureModel';
+import type { Look } from './figureModel';
 
 /**
  * The tiny walker for the map: a handful of blocks on MI2's grid, as the first game's map has its hero (about two pixels
@@ -53,7 +53,7 @@ export function walkerFrames(k: Look, view: WalkerView): WalkerFrame[] {
     rows.forEach((row, y) => [...row].forEach((letter, x) => {
       if (letter === '.') return;
       const [material, tone] = COLOUR[letter]!;
-      const colour = (k.ramps[material] as Ramp)[tone]!;
+      const colour = k.ramps[material][tone]!;
       rgba.set([(colour >> 16) & 255, (colour >> 8) & 255, colour & 255, 255], ((HIGH - rows.length + y) * WIDE + x) * 4);
     }));
     return { w: WIDE, h: HIGH, rgba };
