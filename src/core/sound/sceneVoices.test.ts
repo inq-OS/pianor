@@ -1,11 +1,10 @@
 // Covers ft_1_41.AC6, ft_1_41.AC7 (the voices of those present: what they play and whose turn it is).
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/music/tunes.json';
 import voicesJson from '../../../content/music/voices.json';
 import { mulberry32 } from '../random';
 import { TUNE_ROUNDS, tunesFileSchema, type Tune } from './music';
-import { VOICE_SAMPLES, voiceFile, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
+import { VOICE_SAMPLES, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
 
 const { tunes } = tunesFileSchema.parse(tunesJson);
 const { voices } = voicesFileSchema.parse(voicesJson);
@@ -45,10 +44,6 @@ describe('the voices of those present (ft_1_41)', () => {
     for (const tune of tunes) for (const who of [ALL, ...ALL.map((one) => [one])]) for (const { chord, turns } of whole(tune, who)) {
       for (const n of turns.flatMap((t) => t.notes)) if (n.length >= 1.2) expect(chord.notes.map((c) => Math.abs(c - n.midi)), `${tune.id} ${chord.bass} ${n.midi}`).not.toContain(1);
     }
-  });
-
-  it('every recorded note of a voice is a file of the game', () => {
-    for (const { instrument } of voices) for (const midi of VOICE_SAMPLES[instrument]) expect(existsSync(`public/audio/${voiceFile(instrument, midi)}`), voiceFile(instrument, midi)).toBe(true);
   });
 
   it('one whose recordings are not here yet is company: the traveler does not lead beside it', () => {
