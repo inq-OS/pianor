@@ -50,6 +50,9 @@ export function createPowerUsers(store: KeyValueStore, passwords: PasswordState)
     refresh,
     fullAccess: (profileId) => known.get(profileId) ?? false,
     asStudent: (profileId) => students.has(profileId),
-    setAsStudent: (profileId, on) => void (on ? students.add(profileId) : students.delete(profileId)),
+    setAsStudent: (profileId, on) => {
+      if (on) students.add(profileId);
+      else students.delete(profileId);
+    },
   };
 }
