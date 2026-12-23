@@ -19,7 +19,8 @@ export function fingerAt(hand: FingerHand, thumb: number, whiteKey: number): Fin
 
 /**
  * The finger each note is preferred on. The level's position (`preferred`) stands when it names every note, when it names
- * none (no table), and when the part is wider than five white keys. Else the five-key place that costs the hand least.
+ * none (no table), and when the part is wider than five white keys. Else the five-key place that costs the hand least, and of two that cost
+ * the same the one that keeps more of the level's fingers.
  */
 export function placedPreferences(hand: FingerHand, notes: readonly PlacedNote[]): (Finger | undefined)[] {
   const level = notes.map((n) => n.preferred);
@@ -29,11 +30,12 @@ export function placedPreferences(hand: FingerHand, notes: readonly PlacedNote[]
   const reach = FINGERS.length - 1;
   if (high - low > reach) return level;
   const [from, to] = hand === 'RH' ? [high - reach, low] : [high, low + reach];
-  let best: { fingers: (Finger | undefined)[]; cost: number } | null = null;
+  let best: { fingers: (Finger | undefined)[]; cost: number; kept: number } | null = null;
   for (let thumb = from; thumb <= to; thumb++) {
     const fingers = notes.map((n) => fingerAt(hand, thumb, n.whiteKey));
     const { cost } = bestFingering(hand, handSlices(notes.map((n, i) => ({ ...n, preferred: fingers[i] }))).slices);
-    if (best === null || cost < best.cost) best = { fingers, cost };
+    const kept = fingers.filter((f, i) => f === level[i]).length;
+    if (best === null || cost < best.cost || (cost === best.cost && kept > best.kept)) best = { fingers, cost, kept };
   }
   return best?.fingers ?? level;
 }

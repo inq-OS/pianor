@@ -29,6 +29,10 @@ describe('a part that lies in five keys of its own (ft_1_30.AC11)', () => {
     expect(fingersOf(chartFromAbc('V:LH\nA,4 | F,4 | G,4 | A,4 | ^G,4 | A,4 |]', { key: 'Am', hands: ['LH'] }))).toEqual([1, 3, 2, 1, 2, 1]);
   });
 
+  it('of two places that cost the hand the same, the one nearer the level\u2019s position wins (ft_1_30.AC4)', () => {
+    expect(fingersOf(chartFromAbc('E ^D E D |]'))).toEqual([3, 2, 3, 2]);
+  });
+
   it('a tune the level\u2019s position names whole keeps that position', () => {
     expect(fingersOf(chartFromAbc('D E F G | F E D2 |]'))).toEqual([2, 3, 4, 5, 4, 3, 2]);
   });
@@ -78,6 +82,17 @@ describe('a hand set down anew (ft_1_30.AC14)', () => {
     expect(fingersOf(chart)).toEqual([1, 1, 4, 4, 5, 5, 4, 4, 4, 3, 3, 2, 2, 1]);
     // up at the first A (thumb over D), down at the first F
     expect(handShifts(chart, level).map((s) => [s.note, s.direction])).toEqual([[4, 'up'], [7, 'down']]);
+  });
+
+  it('a number on one key of a chord places the hand for the chord\u2019s other keys', () => {
+    expect(fingersOf(chartFromAbc('!1!E4 | [CE!5!G]4 |]'))).toEqual([1, 1, 3, 5]);
+    expect(fingersOf(chartFromAbc('V:LH\n!1!E,4 | [!5!C,E,G,]4 |]', { hands: ['LH'] }))).toEqual([1, 5, 3, 1]);
+  });
+
+  it('a phrase that starts on a tied note gets its number on the first note struck', () => {
+    const chart = chartFromAbc('C D E F- | F E D C |]');
+    const phrases = [{ name: 'a', startBar: 0, endBar: 0 }, { name: 'b', startBar: 1, endBar: 1 }];
+    expect(marksOf({ ...chart, phrases })).toEqual([1, null, null, null, null, 3, null, null]);
   });
 
   it('a shape moved down one step keeps its fingers on the notes without a number', () => {

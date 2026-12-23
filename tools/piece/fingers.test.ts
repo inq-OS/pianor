@@ -23,7 +23,7 @@ describe('piece:fingers (ft_1_30.AC13)', () => {
     const { chart, result } = written('D E F G | A B c d | _B2 A2 |]');
     const again = compile(result.abc).chart!;
     expect(result.added).toBeGreaterThan(1);
-    expect({ ...again, notes: again.notes.map((n) => { const { finger, ...rest } = n; void finger; return rest; }) }).toEqual(chart);
+    expect({ ...again, notes: again.notes.map((n) => Object.fromEntries(Object.entries(n).filter(([key]) => key !== 'finger'))) }).toEqual(chart);
   });
 
   it('shows every finger, the written ones between marks', () => {

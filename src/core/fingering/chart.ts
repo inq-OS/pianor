@@ -45,11 +45,14 @@ function markSetDowns(chart: Chart, notes: PlacedNote[]): PlacedNote[] {
 function readPreferences(hand: FingerHand, notes: readonly PlacedNote[], preferred: readonly (Finger | undefined)[]): (Finger | undefined)[] {
   const read = [...preferred];
   let thumb: number | null = null;
-  const order = notes.map((_, i) => i).sort((a, b) => notes[a]!.start - notes[b]!.start || notes[a]!.midi - notes[b]!.midi);
-  for (const i of order) {
-    const { finger, whiteKey } = notes[i]!;
-    if (finger !== undefined) thumb = whiteKey - (hand === 'RH' ? 1 : -1) * (finger - 1);
-    else if (thumb !== null) read[i] = fingerAt(hand, thumb, whiteKey) ?? preferred[i];
+  const onsets = new Map<number, number[]>();
+  notes.forEach((n, i) => onsets.set(n.start, [...(onsets.get(n.start) ?? []), i]));
+  for (const [, together] of [...onsets].sort(([a], [b]) => a - b)) {
+    // a number anywhere in a chord places the hand for the whole chord
+    const numbered = together.find((i) => notes[i]!.finger !== undefined);
+    if (numbered !== undefined) thumb = notes[numbered]!.whiteKey - (hand === 'RH' ? 1 : -1) * (notes[numbered]!.finger! - 1);
+    if (thumb === null) continue;
+    for (const i of together) read[i] = fingerAt(hand, thumb, notes[i]!.whiteKey) ?? preferred[i];
   }
   return read;
 }

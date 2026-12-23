@@ -31,7 +31,7 @@ export function planFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingeri
     const { slices } = h.sliced;
     const best = bestFingering(h.hand, slices);
     const notes = slicedNotes(h);
-    const opens = new Set(phraseStarts.map((tick) => slices.findIndex((s) => s.start >= tick)));
+    const opens = new Set(phraseStarts.map((tick) => slices.findIndex((s) => s.start >= tick && !s.tied?.every(Boolean))));
     let thumb: number | null = null;
     best.fingers.forEach((fingers, s) => {
       if (fingers === null) {
