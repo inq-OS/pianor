@@ -1,16 +1,10 @@
 // Covers ft_1_41.AC6 (how a voice's instrument is played).
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FakeContext, FakeNode, FakeParam } from '../../../../tests/helpers/fakeAudio';
+import { FakeContext, FakeNode } from '../../../../tests/helpers/fakeAudio';
 import { mulberry32 } from '../../../core/random';
 import { VOICE_SAMPLES, voiceFile, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { ScenePlayers } from './ScenePlayers';
-
-class VoiceContext extends FakeContext {
-  readonly sampleRate = 100;
-  createBiquadFilter() { return Object.assign(new FakeNode(), { type: 'lowpass', frequency: new FakeParam(), Q: new FakeParam() }); }
-  createConvolver() { return Object.assign(new FakeNode(), { buffer: null }); }
-}
 
 describe('the players of the voices (ft_1_41)', () => {
   it('every recorded note of an instrument is a file of the game', () => {
@@ -20,7 +14,7 @@ describe('the players of the voices (ft_1_41)', () => {
   });
 
   it('ft_1_41.AC6 the guitar slides up into a note from the half steps written, and plucks the others in place', async () => {
-    const context = new VoiceContext();
+    const context = new FakeContext();
     const players = new ScenePlayers(context as unknown as BaseAudioContext, new FakeNode() as unknown as AudioNode, () => Promise.resolve(new ArrayBuffer(8)), mulberry32(1));
     await players.load('guitar');
     const note = { length: 1, level: 0.4, slur: false };

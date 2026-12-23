@@ -22,7 +22,7 @@ import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { C } from './ui/pixel/palette';
-import { barBoxes, BAR_MARK_PALETTE, inkDot, inkRing, RING_PAD } from './ui/pixel/paint/register';
+import { barBoxes, BAR_MARK_PALETTE, inkDot } from './ui/pixel/paint/register';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
@@ -422,7 +422,7 @@ export class TeacherScene extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = player.id === this.player;
-      if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.h - 2);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),

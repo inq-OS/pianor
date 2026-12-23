@@ -10,13 +10,15 @@ import { HEART } from './sprites';
  */
 const LEGEND = { k: C.ink, w: C.white, s: C.dim, g: C.gold, y: C.goldLight, p: C.pink, c: C.cream, n: C.brown, r: C.red } as const;
 
-export type IconId = 'autoplay' | 'asStudent' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear';
+export type IconId = 'autoplay' | 'asStudent' | 'cast' | 'dice' | 'stop' | 'maker' | 'freePlay' | 'newPlayer' | 'credits' | 'admin' | 'settings' | 'quit' | 'back' | 'map' | 'ear';
 
 const ROWS: Readonly<Record<Exclude<IconId, 'credits'>, readonly string[]>> = {
   // a hand pressing a key: the game plays for a power user (ft_1_57; own art)
   autoplay: ['....kk.kk.kk..', '...kwwkwwkwwk.', '.kkkwwkwwkwwk.', 'kwwkwwkwwkwwk.', 'kwwkwwwwwwwwk.', 'kwwwwwwwwwwwk.', '.kwwwwwwwwwk..', '..kwwwwwwwk...', 'kkkkkkkkkkkkkk', 'kwwkwwkwwkwwwk', 'kwwkwwkwwkwwwk', 'kkkkkkkkkkkkkk'],
   // a student in a red cap: a power user looks at Keri as a student sees it (ft_Y_20; own art)
   asStudent: ['....kkkkk....', '...krrrrrk...', '..krrrrrrrk..', '.krrrrrrrrrk.', '.kkkkkkkkkkk.', '.krrrrrrrrrk.', '.kkkkkkkkkkk.', '..kckccckck..', '..kckccckck..', '..kccccccck..', '...kccccck...', '....kkkkk....'],
+  // a person and a plus: a power user brings characters into a scene or sends them away (ft_Y_20; own art)
+  cast: ['..kkk........', '.kwwwk..kkk..', '.kwwwk..kgk..', '.kwwwkkkkgkkk', '..kkk.kgggggk', '.kwwwkkkkgkkk', 'kwwwwwk.kgk..', 'kwwwwwk.kkk..', 'kwwwwwk......', 'kwwwwwk......', 'kkkkkkk......'],
   // a die showing five: the auto-player's dice draws a player inside the grade (ft_1_57; own art)
   dice: ['.kkkkkkkkk.', 'kwwwwwwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwkwwwwk', 'kwwwkkkwwwk', 'kwwwwkwwwwk', 'kwkkwwwkkwk', 'kwkkwwwkkwk', 'kwwwwwwwwwk', '.kkkkkkkkk.'],
   // a red square: stop the auto-player (ft_1_57; own art)

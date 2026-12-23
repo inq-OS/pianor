@@ -1,7 +1,7 @@
 /**
  * What a character hums (ft_1_82 rule 2): the sung lines of its voice's tunes (ft_1_70), cut out of the tunebook and kept
  * from the home note, so a line can be laid over any chord of a place's music. One file per voice,
- * `content/voices/<id>/sayings.json`, built with its pack by `npm run voices:build`. Pure.
+ * `content/voices/<id>/sayings.json`, built by `npm run voices:build`. Pure.
  */
 import { z } from 'zod';
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -48,7 +48,7 @@ function struck(chart: Chart): (ChartNote & { end: number })[] {
 const LETTERS = 'CDEFGAB';
 const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 
-/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next, too long a one left at its last longer note. */
+/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes. */
 export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
   const beat = pulseTicks(chart.meterMap[0]!);
   const { fifths, mode } = chart.keyMap[0]!;
@@ -63,22 +63,25 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
     open.push(n);
     const next = notes[i + 1];
     const wait = next ? next.tick - n.tick : Infinity;
-    if (wait >= LINE_RULES.restBeats * beat && (open.length >= LINE_RULES.fewest || !next)) {
-      if (open.length >= LINE_RULES.fewest) lines.push(open);
-      open = [];
-    }
+    if (wait < LINE_RULES.restBeats * beat || (next && open.length < LINE_RULES.fewest)) return;
+    if (open.length >= LINE_RULES.fewest) lines.push(open);
+    else lines.at(-1)?.push(...open);
+    open = [];
   });
   // the home note nearest under the tune's middle, so a line's numbers stay small
   const middle = notes.reduce((sum, n) => sum + n.midi, 0) / notes.length;
   let home = Math.round((middle - homePc) / 12) * 12 + homePc;
   if (home > middle) home -= 12;
   const homeSteps = LETTERS.length * Math.floor((home - SEMITONES[letter]! + 1) / 12) + letter;
-  return lines.map((line, at) => {
-    let kept = line;
-    if (line.length > LINE_RULES.most) {
-      const lengths = line.slice(0, LINE_RULES.most).map((n, i) => (i + 1 >= LINE_RULES.fewest ? n.end - n.tick : 0));
-      kept = line.slice(0, lengths.lastIndexOf(Math.max(...lengths)) + 1);
-    }
+  const cut = (line: typeof notes): (typeof notes)[] => {
+    if (line.length <= LINE_RULES.most) return [line];
+    // both parts are lines: neither has fewer notes than one needs
+    const last = Math.min(LINE_RULES.most, line.length - LINE_RULES.fewest);
+    const lengths = line.slice(0, last).map((n, i) => (i + 1 >= LINE_RULES.fewest ? n.end - n.tick : 0));
+    const end = lengths.lastIndexOf(Math.max(...lengths)) + 1;
+    return [line.slice(0, end), ...cut(line.slice(end))];
+  };
+  return lines.flatMap(cut).map((kept, at) => {
     const from = kept[0]!.tick;
     return {
       tune,
@@ -91,6 +94,14 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
       ]),
     };
   });
+}
+
+/** How often each degree of the scale goes to each other in the lines (0 the home note). */
+export function movesIn({ lines }: Sayings): number[][] {
+  const moves = Array.from({ length: 7 }, () => Array.from({ length: 7 }, () => 0));
+  const degree = ({ step }: LineNote) => ((step % 7) + 7) % 7;
+  for (const { notes } of lines) notes.slice(1).forEach((n, i) => { moves[degree(notes[i]!)]![degree(n)]!++; });
+  return moves;
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;

@@ -26,7 +26,7 @@ export interface SceneData {
 /** @public */
 export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
 /** @public */
-export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number }
+export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** Whoever is here sits, on a log of the picture (`x`, `y` is the ground under the hip). */ readonly seat?: 'log' }
 /** The ground of a scene as its picture shows it: the lines one walks on, how large one is at a height of the picture, and where the ways out leave it. */
 export interface Ground {
   /** Each a line of points (x, y) for the feet; one whose end touches another line meets it. */
@@ -65,6 +65,7 @@ const standingPlaceSchema = z.strictObject({
   y: z.number().int().min(0),
   facing: facingSchema,
   scale: z.exactOptional(z.number().positive()),
+  seat: z.exactOptional(z.literal('log')),
 });
 
 const groundSchema = z.strictObject({

@@ -19,6 +19,8 @@ export interface SamplerOptions {
   maxVoices?: number;
   /** Where the piano is connected. Defaults to the context destination. */
   output?: AudioNode;
+  /** How dull a note is at a velocity, as the frequency a lowpass leaves it, in Hz: a string plucked softly has fewer overtones. None when not given. */
+  toneHz?: (velocity: number) => number;
   /** Release time constant in seconds: how fast the damper silences a released note. */
   releaseSeconds?: number;
   /** The full recordings, or the light ones (short and mono, `lightSample.ts`). Full when not given; `keyboard` is full too. */
@@ -45,6 +47,8 @@ interface Voice {
 }
 
 const QUICK_RELEASE_S = 0.03;
+/** A lowpass with no peak of its own. */
+const TONE_Q = 0.4;
 
 /**
  * A sampled grand piano: 21 recordings pitch-shifted to every key (at most 1.5 semitones), velocity as gain,
@@ -115,11 +119,19 @@ export class SamplerPiano implements PianoSound {
     const gain = this.context.createGain();
     gain.gain.setValueAtTime(velocityToGain(velocity), when);
     source.connect(gain);
-    gain.connect(this.master);
+    const tone = this.options.toneHz && this.context.createBiquadFilter();
+    if (tone) {
+      tone.type = 'lowpass';
+      tone.Q.value = TONE_Q;
+      tone.frequency.value = this.options.toneHz!(velocity);
+      gain.connect(tone);
+      tone.connect(this.master);
+    } else gain.connect(this.master);
     const voice: Voice = { midi, source, gain, released: false, startsAt: when, endsAt: Infinity };
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
+      tone?.disconnect();
       this.voices = this.voices.filter((v) => v !== voice);
     };
     this.voices.push(voice);

@@ -5,17 +5,34 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
-import { makeFigure, sceneScale } from '../../src/core/voices';
+import { makeFigure, movesIn, sceneScale } from '../../src/core/voices';
 import { buildSayings } from '../../tools/voices/build';
-import { loadHumming, loadVoices, voiceIds, voiceTunes } from '../../tools/voices/files';
+import { loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, '../..', path), 'utf8'));
 const tunes = tunesFileSchema.parse(read('content/music/tunes.json')).tunes;
-const packs = loadVoices();
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
+/** Why a tune may not be in a public repository: free only when the US and the EU both let it go, every writer counted (d365). A writer whose death is not known passes only where the tune is so old that it must be over 70 years ago. */
+function notFree(source: string, year: number): string[] {
+  const published = /published (?:about )?(\d{4})/.exec(source);
+  const deaths = [...source.matchAll(/\(died (\d{4})\)/g)].map((m) => Number(m[1]));
+  return [
+    ...(published && year - Number(published[1]) > 95 ? [] : ['US: not published over 95 years ago, or no year named']),
+    ...(source.includes('(death not known)') && !(published && year - Number(published[1]) > 200) ? ['EU: a writer who may not be dead over 70 years'] : []),
+    ...(deaths.length > 0 && deaths.every((d) => year - d > 70) ? [] : ['EU: a writer not dead over 70 years, or none named']),
+  ];
+}
+
 describe('the characters\' humming (ft_1_82)', () => {
+  it('ft_1_82.AC10 every ballad of the traveler is free in the US and in the EU, its writers and its year named', () => {
+    expect(notFree('A. Composer (died 1937), arranged by B. Player (died 1960); published 1909', 2026)).toHaveLength(1);
+    expect(notFree('traditional; published 1950', 2026)).toHaveLength(2);
+    expect(notFree('A. Composer (death not known), collected by B. Player (died 1937); published 1909', 2026)).toHaveLength(1);
+    for (const { id, source } of voiceTunes('traveller')) expect(notFree(source, new Date().getFullYear()), id).toEqual([]);
+  });
+
   it('ft_1_82.AC1 every voice\'s lines are what its tunes give (npm run voices:build), its call among them', () => {
     for (const id of voiceIds()) {
       expect(read(`content/voices/${id}/sayings.json`), id).toEqual(buildSayings(id, voiceTunes(id)));
@@ -30,14 +47,15 @@ describe('the characters\' humming (ft_1_82)', () => {
 
   it('ft_1_82.AC2 every character finds figures over every chord, most of them different; alone it says more (ft_1_82.AC5)', () => {
     for (const id of voiceIds()) {
-      const humming = { ...loadHumming(id), moves: packs.get(id)!.moves, range, rings: id === 'oak-spirit', seconds: 7 };
+      const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: id !== 'fisherman', seconds: 7 };
       const notes = [true, false].map((alone) => {
         const heard: string[] = [];
         const sizes = tunes.flatMap((tune) => tune.chords.map((chord, i) => {
           const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard }, new Random(`${id} ${tune.id} ${i}`));
           expect(figure, `${id} over ${tune.id} ${i}`).not.toBeNull();
           heard.push(figure!.said);
-          return figure!.notes.length;
+          // the notes of the tune, without what strings pick under it
+          return figure!.said.split(' ').length;
         }));
         expect(new Set(heard).size / heard.length, id).toBeGreaterThan(0.5);
         return sizes.reduce((a, b) => a + b, 0) / sizes.length;

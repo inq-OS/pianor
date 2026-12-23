@@ -48,8 +48,8 @@ export interface CastToday {
   readonly characters: Readonly<Record<CharacterId, string>>;
   /** Each character picked for today in an open scene, inside its hours or not (`inHours`). */
   readonly picked: Readonly<Record<CharacterId, string>>;
-  /** Each wanderer sent for today or come by itself: its scene and the piece it asks for. */
-  readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece: PieceId }>>;
+  /** Each wanderer sent for today or come by itself: its scene and the piece it asks for (none for one a power user brought, ft_Y_20.AC9). */
+  readonly wanderers: Readonly<Record<string, { readonly scene: string; readonly piece?: PieceId }>>;
   /** The teacher's helper standing in a scene of Keri today (ft_1_55, d354): never in the room. */
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
 }
