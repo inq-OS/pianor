@@ -123,7 +123,7 @@ const details = (page: Page) => page.evaluate(() => {
 });
 const pressTab = async (page: Page, tab: string) => press(page, await page.evaluate((t) => (window.__game.scene.getScene('results') as unknown as Results).tabButtons.get(t)!.screenCenter(), tab));
 /** Presses the versions card's button of this name (the `nth` of them) with the real mouse. */
-const pressOn = async (page: Page, label: string, nth = 0) => press(page, await page.evaluate(([l, n]) => (window.__game.scene.getScene('results') as unknown as Results).versionButtons.filter((b) => b.options.label === l)[n as number]!.screenCenter(), [label, nth] as const));
+const pressOn = async (page: Page, label: string, nth = 0) => press(page, await page.evaluate(([l, n]) => (window.__game.scene.getScene('results') as unknown as Results).versionButtons.filter((b) => b.options.label === l)[n]!.screenCenter(), [label, nth] as const));
 
 test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates it again, each shown before it is done', async ({ page }) => {
   await page.clock.setFixedTime(E2E_FIXED_TIME).catch(() => undefined);
