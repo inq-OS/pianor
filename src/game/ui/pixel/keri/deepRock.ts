@@ -78,11 +78,12 @@ function slabTone(s: Slab, { go, v, off, left, wide, len, cracks, far, u }: Plac
 /**
  * A stair hewn out of the rock it stands on: every step is a ledge of that rock, trodden hollow, no two of a height or a width.
  * `steps`: the left and the right end of each front edge, from the top down. `cheek`: the raw rock left standing here and there
- * along the open side, `wide` thick. `light` is the top step's, `step` how it changes with each one down.
+ * along the open side, `wide` thick. `light` is the top step's, `step` how it changes with each one down;
+ * `rise` is how high a step stands, else they grow toward the viewer.
  */
-export interface Hewn { steps: readonly (readonly [number, number, number, number])[]; cheek: readonly (readonly Point[])[]; wide: number; light: number; step: number; far: number }
+export interface Hewn { steps: readonly (readonly [number, number, number, number])[]; cheek: readonly (readonly Point[])[]; wide: number; light: number; step: number; far: number; rise?: number }
 export function hewnStair(put: Put, s: Hewn, seed: number): void {
-  const h = (k: number, n: number): number => hash2(k, n, seed) - 0.5, tall = (k: number): number => Math.max(3.4, 4 + 0.62 * k + 2.6 * h(k, 1)), five = [0, 0.25, 0.5, 0.75, 1];
+  const h = (k: number, n: number): number => hash2(k, n, seed) - 0.5, tall = (k: number): number => Math.max(3.4, (s.rise ?? 4 + 0.62 * k) + 2.6 * h(k, 1)), five = [0, 0.25, 0.5, 0.75, 1];
   // a front edge bellies out where feet have not worn it, and dips where they have
   const front = (k: number, t: number, down: number): Point => {
     const [lx, ly, rx, ry] = s.steps[k] ?? s.steps[0]!, lift = s.steps[k] ? 0 : -16;

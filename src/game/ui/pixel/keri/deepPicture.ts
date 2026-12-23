@@ -5,7 +5,7 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { cup, cups, fan, fingers, fringe, kelp, star, tube } from './deepGrowth.ts';
 import { brushed, F, INKS, of } from './deepInks.ts';
-import { DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Point, type Put, type Slab } from './deepRock.ts';
+import { along, DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Point, type Put, type Slab } from './deepRock.ts';
 import { anchor, crab, fill, fish, helmeted } from './deepThings.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
@@ -51,11 +51,38 @@ function mouth(put: Put): void {
   });
 }
 
-/** The stair that comes down from the platform, hewn into the boulder's flank; its last ledges widen out over the sand. */
+/**
+ * The pier's stair (`DIVE` in `pierShape.ts` once that picture is in), carried on under the water: 1.6 m wide by now, each step
+ * 0.62 m long and 0.279 m down, going 61 degrees out of the picture toward the viewer and to the right, as it does up there.
+ */
+const FLIGHT = { half: 0.8, tread: 0.62, fall: 0.279, turn: 61 * (Math.PI / 180), foot: [226, 172] as Point, steps: 15 } as const;
+/** The steps' front edges from the top down, the lowest one's middle at the `foot`; farther up is farther off, so a metre is shorter there. */
+function flight(): (readonly [number, number, number, number])[] {
+  const all: (readonly [number, number, number, number])[] = [], c = Math.cos(FLIGHT.turn), d = Math.sin(FLIGHT.turn), flat = 0.42;
+  let [x, y] = FLIGHT.foot;
+  for (let k = 0; k < FLIGHT.steps; k++) {
+    const metre = 30 - 0.45 * k, wide = metre * FLIGHT.half * (k === 0 ? 1.12 : 1 + 0.12 * (hash2(k, 1, 207) - 0.5));
+    const chip = 8 * (hash2(k, 2, 207) - 0.4); // no two steps end at the same line
+    all.unshift([x - wide * d - chip, y + (wide + chip) * c * flat, x + wide * d, y - wide * c * flat]);
+    x -= metre * FLIGHT.tread * c; y -= metre * (FLIGHT.tread * d * flat + FLIGHT.fall * 0.9);
+  }
+  return all;
+}
 const STAIR: Hewn = {
-  steps: [[166, -8, 206, -15], [156, 15, 208, 4], [164, 24, 210, 13], [149, 48, 208, 37], [160, 58, 212, 47], [152, 87, 214, 72], [166, 95, 220, 83], [154, 124, 226, 104], [172, 136, 238, 117], [176, 162, 250, 138], [196, 174, 262, 152]],
-  cheek: [[[149, -12], [152, 10], [145, 30], [152, 44]], [[142, 66], [147, 90], [156, 112], [160, 124]], [[158, 134], [166, 152], [180, 172], [194, 190]]], wide: 16, light: 0.5, step: 0.02, far: 0.12,
+  steps: flight(), rise: 7.4, wide: 13, light: 0.54, step: 0.008, far: 0.12,
+  cheek: [],
 };
+/** The rough rock left standing along its open side, in pieces, no two alike: which steps each goes past, how far it stands out, how light. */
+const CHEEK: readonly Slab[] = ([[0, 2.7, 9, 0.44], [3.9, 6.4, 13, 0.52], [7.7, 9.6, 8, 0.46], [10.7, 13.4, 14, 0.56]] as const).map(([from, to, out, top], n) => {
+  const beside = (t: number, off: number, down: number): Point => { const [x, y] = along(STAIR.steps.map(([lx, ly]): Point => [lx, ly]), (from + (to - from) * t) / (STAIR.steps.length - 1)); return [x - off, y + down]; }, five = [0, 0.25, 0.5, 0.75, 1];
+  return { lit: five.map((t, k) => beside(t, out * (0.3 + 0.7 * Math.sin(Math.PI * (0.1 + 0.75 * t))) + 7 * (hash2(k, n, 208) - 0.5), 1)), low: five.map((t, k) => beside(t, 1 - 13 * hash2(k, n, 209) * Math.sin(Math.PI * t), 4)), top, shade: 0.2, plane: 0.52, far: 0.12, teal: 0.3, cracks: 1 };
+});
+/** The boulder's flank that the stair is cut into, behind it, on its right, and under its open side down to the bed. */
+const FLANK: readonly Slab[] = [
+  { lit: [[84, -14], [106, 26], [132, 70], [160, 116], [196, 176]], low: [[62, -14], [74, 40], [92, 90], [118, 140], [164, 186]], top: 0.26, shade: 0.12, plane: 0.4, far: 0.3, teal: 0.2, cracks: 3 },
+  { lit: [[96, -14], [124, 26], [150, 70], [178, 116], [204, 150]], low: [[206, -14], [214, 30], [214, 76], [222, 120], [240, 156]], top: 0.36, shade: 0.12, plane: 0.3, far: 0.3, teal: 0.24, cracks: 4 },
+  { lit: [[128, -14], [144, 14], [162, 46], [184, 84], [208, 124]], low: [[176, -14], [186, 16], [196, 46], [208, 82], [222, 122]], top: 0.5, shade: 0.2, plane: 0.36, far: 0.26, teal: 0.3, cracks: 2 },
+];
 
 /** The rocks near the viewer, from the back forward: they frame the pool on both sides. */
 const LEFT_BACK: readonly Slab[] = [
@@ -91,7 +118,7 @@ const RIGHT_FRONT: readonly Slab[] = [
 ];
 
 /** The fish that pass in the dark, one of them the wrong way: where, how long, how light. */
-const SCHOOL = [[104, 14, 16], [128, 20, 14], [134, 28, 15], [92, 30, 12], [118, 36, 17], [132, 46, 13], [98, 49, 14], [120, 57, 15], [136, 64, 13], [136, 9, 12]] as const;
+const SCHOOL = [[42, 8, 14], [62, 12, 13], [16, 13, 12], [50, 20, 15], [30, 22, 13], [70, 25, 12], [14, 29, 14], [44, 33, 12]] as const;
 
 export interface DeepPicture { bitmap: Bitmap; palette: readonly number[] }
 
@@ -107,8 +134,10 @@ export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   cups(put, 112, 44, 14, 8, 6, 39, 6, 0.55); fingers(put, 134, 48, 18, 5, 40, 0.1, 0.55);
   mouth(put);
   shade(out, 226, 184, 34, 6, 0.5);
-  hewnStair(put, STAIR, 200);
+  slabs(FLANK, 205);
   slabs(BOULDER, 20);
+  hewnStair(put, STAIR, 200);
+  slabs(CHEEK, 212);
   slabs(BROW, 30);
   fringe(put, 176, 60, 8, 9, 201, 0.25); fringe(put, 212, 128, 9, 11, 202, 0.15);
   const far = out.slice();
@@ -117,7 +146,7 @@ export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {
   cups(put, 262, 112, 11, 17, 7, 43, 6.4, 0.34); cups(put, 384, 62, 9, 16, 6, 44, 6, 0.42); cups(put, 336, 5, 20, 5, 6, 45, 6, 0.34);
   star(put, 436, 150, 12, 46, 0.2); star(put, 422, 138, 9, 47, 0.3); paintSlab(put, { lit: [[424, 172], [434, 156], [452, 152], [466, 160], [474, 172]], low: [[430, 180], [440, 184], [452, 185], [464, 182], [473, 178]], top: 0.5, shade: 0.16, plane: 0.36, far: 0.1, cracks: 1 }, 29); cups(put, 452, 162, 13, 6, 5, 48, 6.4, 0.25); fingers(put, 410, 112, 20, 5, 49, 0.1, 0.35);
   fingers(put, 184, 160, 20, 6, 50, -0.2, 0.2); star(put, 192, 176, 9, 51, 0.1);
-  for (const [x, y, long] of SCHOOL) fish(put, x, y, long, x === 98 ? -1 : 1, 0.6 + 0.2 * hash2(x, y, 971));
+  for (const [x, y, long] of SCHOOL) fish(put, x, y, long, x === 30 ? -1 : 1, 0.6 + 0.2 * hash2(x, y, 971));
   shafts(out, SHAFTS, 236, inMouth);
   // on the bed
   shade(out, 226, 214, 20, 4, 0.5); crab(put, 224, 207);
