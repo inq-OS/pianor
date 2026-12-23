@@ -17,7 +17,7 @@ Check: `src/core/judge/wait.test.ts` "a wrong key does not advance, carries a re
 
 **Input is `KeyboardInput` events merged by `CompositeKeyboard`, with a virtual EZ-220 for tests.** Features: ft_0_06.
 
-`src/io/keyboard.ts` is the only io file `src/game` may import; `createKeyboardInputs` (`src/io/createInputs.ts`) is the composition root, and a missing MIDI device is a status, not an error. `WebMidiKeyboard` follows hot-plug and sends synthetic note-offs for keys held when the device vanishes. `VirtualEz220` speaks raw channel-1 bytes in MIDI 36 to 96; `composePerformance` makes a seeded virtual performance. The computer keyboard maps by `KeyboardEvent.code` (Z row = C4, Q row an octave up, arrows shift octaves). Key lights are `nullKeyLights` until hardware is verified; `?demo=keys` is the dev page.
+`src/io/keyboard.ts` is the only io file `src/game` may import; `createKeyboardInputs` (`src/io/createInputs.ts`) is the composition root, and a missing MIDI device is a status, not an error. `WebMidiKeyboard` follows hot-plug and sends synthetic note-offs for keys held when the device vanishes. `VirtualEz220` speaks raw channel-1 bytes in MIDI 36 to 96; `composePerformance` makes a seeded virtual performance. The computer keyboard maps by `KeyboardEvent.code` (Z row = C4, Q row an octave up, arrows shift octaves). Key lights are `MidiKeyLights`, by the connected keyboard's profile (d337); `?demo=keys` is the dev page.
 
 Check: `src/io/createInputs.test.ts` "is playable at once with the on-screen and computer keyboards, before MIDI is ready"; `src/io/createInputs.test.ts` "without Web MIDI (as in Node) reports"; `src/io/midi/WebMidiKeyboard.test.ts` "hot-plug: goes disconnected, releases held keys, and reconnects"; `src/io/mock/VirtualEz220.test.ts` "sends note-on on channel 1 and releases as velocity 0 by default"; `src/io/mock/QwertyKeyboard.test.ts` "shifts octaves with the arrow keys, releasing held keys first, within the keyboard"
 
@@ -25,7 +25,7 @@ Check: `src/io/createInputs.test.ts` "is playable at once with the on-screen and
 
 **The practice slice is a menu, a Practice scene and results, with scenes that only draw and forward.** Features: ft_0_09.
 
-`PracticeController` (no Phaser) connects a `KeyboardInput` to `WaitMode` and is tested in `tests/practice/`; `src/main.ts` is the composition root and starts before MIDI permission is answered. The on-screen keyboard hides while a real piano is connected (`?keys=1` keeps it). Hints are two buttons (note names, fingers) toggled by mouse or touch only, counted per correct note. Stars depend on accuracy only (`core/scoring/stars.ts`): 3 from 95%, 2 from 75%, otherwise 1; finishing earns at least one. `window.__game` exists in dev builds only. A wrong note shows on the staff as the key that was played, with no sentence (ft_1_12.AC7).
+`PracticeController` (no Phaser) connects a `KeyboardInput` to `WaitMode` and is tested in `tests/practice/`; `src/main.ts` is the composition root and starts before MIDI permission is answered. The on-screen keyboard is hidden at first (d099; `?keys=1` shows it). Hints are two switches (note names, fingers; keys A and F), counted per correct note. Saved stars depend on accuracy only (`core/scoring/stars.ts`; the grade shown is five stars, d189): 3 from 95%, 2 from 75%, otherwise 1; finishing earns at least one. `window.__game` exists in dev builds only. A wrong note shows on the staff as the key that was played, with no sentence (ft_1_12.AC7).
 
 Check: `src/core/scoring/stars.test.ts` "gives three stars for 95% and up, two for 75% and up, otherwise one"; `src/core/scoring/stars.test.ts` "always gives at least one star, even for zero accuracy"; `tests/practice/practice-controller.test.ts` "plays a whole piece from a keyboard: every note judged, progress updated, completed once"
 
@@ -57,7 +57,7 @@ Check: `src/core/judge/tempo.test.ts` "presses before the first window are ignor
 
 **A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen.** Features: core_02, core_03.
 
-`sliceChart(chart, first, last)` cuts bars to tick 0 (id `piece#bars-2-3`) so staff, modes and transport work unchanged; a section never pays (no XP, results or stars) and loops with a lap counter; `barAtPoint` picks bars from the whole-piece staff. Tempo percent runs 30 to 150 in steps of 10 and restarts the scene. The click is off in Wait, on in Tempo; hotkeys in `src/game/practice/hotkeys.ts`: Shift+R section, Shift+M click, Shift+= and Shift+- click speed in 5 BPM steps from 30 to 200 (Wait only), because R and M are piano keys. The tools strip is 18 art pixels under the top bar.
+`sliceChart(chart, first, last)` cuts bars to tick 0 (id `piece#bars-2-3`) so staff, modes and transport work unchanged; a section never pays (no XP, results or stars) and loops with a lap counter; `barAtPoint` picks bars from the whole-piece staff. Tempo percent runs 30 to 150 in steps of 10 and restarts the scene. The click is off in Wait, on in Tempo; hotkeys in `src/game/practice/hotkeys.ts`: Shift+R section, Shift+M click, Shift+= and Shift+- click speed in 5 BPM steps from 30 to 500 (Wait only), because R and M are piano keys. The tools are in the strip along the foot and the bubble (d282).
 
 Check: `src/core/chart/section.test.ts` "makes bars 2 to 3 a chart of two bars starting at tick 0, with its notes moved and renumbered"; `src/core/transport/practiceSpeed.test.ts` "the tempo percent is 30 to 150 in steps of ten, and a value outside is pulled back in"; `tests/practice/hotkeys.test.ts` "takes a piano key of the computer keyboard only with Shift"; `src/game/practice/clickSpeed.test.ts` "keeps the click between CLICK_MIN and CLICK_MAX"
 
@@ -105,7 +105,7 @@ Check: `src/core/learn/plan.test.ts` "grows bar by bar inside chunks of four, co
 
 **A beat lane shows the beat: a row of dots along the staff where a wave runs at the tempo, nudging each beat and note dot it passes; in a learning run each key's dot is coloured against the student's own pace; a click at that pace is a setting, off by default.** Features: core_13, ft_1_32.
 
-The lane runs between the two staves or above the staff, as the player sets it (`learn.beatLane`, between by default, or off; its dots are core_13 rule 2); a circle beside the staff does not fit the reading. In Tempo mode the wave runs with the piece's clock; in Wait mode it runs on from the latest right key at the click's tempo. Learning has no given tempo (ft_1_32 rule 8), so there the wave runs at the run's own pace (the baseline before three keys) and each key's dot turns green within 20% of the gap that pace asks, orange beyond, red beyond 50%, so the student sees a deviation as it happens. The learning click is off unless turned on (`learn.paceClick`). Both are optional fields with no save bump, each a picture on the settings' learning page.
+The lane runs between the two staves or above the staff, as the player sets it: one lane between the staves by default, up to three tuned on their own page (`learn.beatLanes`), or none; its dots are core_13 rule 2; a circle beside the staff does not fit the reading. In Tempo mode the wave runs with the piece's clock; in Wait mode it runs on from the latest right key at the click's tempo. Learning has no given tempo (ft_1_32 rule 8), so there the wave runs at the run's own pace (the baseline before three keys) and each key's dot turns green within 20% of the gap that pace asks, orange beyond, red beyond 50%, so the student sees a deviation as it happens. The learning click is off unless turned on (`learn.paceClick`). Both are optional fields with no save bump, each a picture on the settings' learning page.
 
 Check: `src/core/layout/beatLane.test.ts` "core_13.AC5 colours a key green in step, orange a little off and red far off"; `tests/e2e/beat-lane.spec.ts` "core_13.AC2 turned off in the settings, the lane is not drawn"
 
@@ -115,7 +115,7 @@ Check: `src/core/layout/beatLane.test.ts` "core_13.AC5 colours a key green in st
 
 `ts-fsrs` (MIT) keeps each card's stability and difficulty at a 90 percent recall target; a review of a topic pushes back the reviews of the topics it encompasses by weight, never brings them forward. Studies of spaced practice on the piano are mixed, so pieces are not put on a card clock.
 
-Check: untestable: core_15.AC1 and core_15.AC3 test the schedule and the credit when slice 1 is built.
+Check: `src/core/recall/fsrs.test.ts` "core_15.AC1 a first review follows ts-fsrs for each rating, from fixed dates"; `src/core/recall/credit.test.ts` "core_15.AC3 never brings a due day forward nor lowers a stability, whatever the time, weight or share"
 
 ## d334
 

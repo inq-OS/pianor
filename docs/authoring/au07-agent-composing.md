@@ -6,7 +6,7 @@ summary: "Composing with an agent: the prompt and the lint-fix loop"
 
 Part of [piece authoring](AUTHORING.md).
 
-Use this for a piece with more character than a generator makes. The agent works from the level table and the linter, never hears the piece, and never approves it: a person reviews it in the preview tool (`docs/authoring/au09-preview-tool.md`).
+Use this for a piece with more character than a generator makes. The agent works from the level table and the linter, never hears the piece, and never approves its own: the `piece-reviewer` agent reads it after the checks (d262), and a person may hear it in the preview tool (`docs/authoring/au09-preview-tool.md`).
 
 Prompt (fill in the brackets):
 

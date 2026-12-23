@@ -1,7 +1,7 @@
 # Pianor: Architecture and Plan
 
 
-Findings, proposals and the static analysis guide live in `docs/architecture/`: [static-analysis.md](architecture/static-analysis.md), [maintenance.md](architecture/maintenance.md), [magic-numbers.md](architecture/magic-numbers.md), [docs-review.md](architecture/docs-review.md), [architecture-review.md](architecture/architecture-review.md), [dev-friction.md](architecture/dev-friction.md). New to web development: [web-for-c-developers.md](web-for-c-developers.md).
+The structure's open work and ideas: [maintenance.md](architecture/maintenance.md). The static analysis guide: [static-analysis.md](architecture/static-analysis.md); build size and hot paths: [performance.md](architecture/performance.md); every saved format's version: [schemas.md](architecture/schemas.md). New to web development: [web-for-c-developers.md](web-for-c-developers.md).
 
 ## 1. Project summary
 
@@ -56,15 +56,13 @@ src/
     upgrade.ts, median.ts The schemaVersion loop every saved format shares (charts, profiles); the median
     text/                String keys, wrong-note feedback wording, the Free play rundown lines, the sharp text's measures
   io/                    hardware and browser APIs behind small interfaces
-    midi/                Raw Web MIDI in, hot-plug, key-light output (a null one until ft_0_01 verifies it)
+    midi/                Raw Web MIDI in, hot-plug, key-light output (`MidiKeyLights`, by keyboard profile)
     audio/               Web Audio: sampled piano, metronome, the song clock
-    storage/             localStorage and in-memory stores
+    storage/             IndexedDB (the default), localStorage (the fallback, d080) and in-memory stores
     home/                Errands from home over HTTP (ft_Y_17): the game's calls to its own server, the parent page's to the home port
     files/               Download and pick text files (piece files of the editor)
     mock/                Virtual EZ-220 (fake MIDIAccess), on-screen and QWERTY keyboards, scripted/virtual player (no-hardware dev and tests)
-  game/                  Phaser scenes (draw only): Boot, Menu, Pieces, Practice, Results, Rundown, Settings,
-                         Editor, Preview, Credits, the player's room (ProfileDashboard), KeriMap, Knoll,
-                         the trainers, the admin pages, and the dev-only StaffDemo and ArtDemo; scenes.ts lists
+  game/                  Phaser scenes (draw only); a scene of content/scenes/ is AdventureScene (adventure/); scenes.ts lists
                          every scene key with the data its init takes, and startScene checks both (Esc goes through back())
     ui/pixel/            The pixel-art kit: palette, font, sprites, PixelScene (base of every scene; topBar for the play screens), PixelObjects
                          SharpText: the application layer's words in the shipped clear font on the pixel font's rows (d338); a screen opts in with `sharpText`, one label or button of another with `sharp: true` in its options (`label`, `button`; `sharp: false` keeps a pixel one on a sharp screen), the measures (`textWidth`, `fitLabel`, `textLines`) taking the same choice
@@ -109,16 +107,15 @@ Roadmap: the phases (section 4) map onto the features in `docs/features/FEATURES
 
 - Timestamp MIDI events with the `MIDIMessageEvent` timestamp and map them onto the audio clock; judge in song time, not frame time.
 - **MVP judges pitch first** (is it the right key?) and rhythm gently. Timing windows start wide; tighten them as the student levels up. Tempo mode judges the onset and how long the key is held (core_01 slice f, d093); Wait mode judges onsets only.
-- **MVP is Wait mode only:** the cursor stays on the current note until the right key is pressed, and a gentle metronome plus tempo bonus adds rhythm later. **Tempo mode** (cursor advances with the beat, timing counts) arrives after the student is comfortable reading.
-- Measure end-to-end latency in the spike before choosing window sizes.
+- **Wait mode** keeps the cursor on the current note until the right key is pressed; in **Tempo mode** the cursor advances with the beat and timing counts (core_01).
 
 ### Notation display
 
 - **MVP: own staff renderer in Phaser, drawn from the chart.** Reasons: full control over pixel-art style, big readable notes for a young student, per-note highlight, hit and miss animations, and a "current note" cursor.
-- Restrict the subset to what a beginner needs: treble clef first, then bass clef and grand staff; key of C; whole, half, quarter and (later) eighth notes and rests; bar lines; time signature. Ties, accidentals and key signatures come in later phases.
-- Beginner aids, each toggleable and each "costing" something in game terms so they fade out: note-name label under the note, finger numbers, a highlighted target key on an on-screen keyboard, and (after the Phase 0 spike) lighting the key on the EZ-220.
+- What the staff draws and what each level allows: [notation.md](notation.md) and `content/curriculum/levels.json`.
+- Beginner aids, each toggleable and each "costing" something in game terms so they fade out: note-name label under the note, finger numbers, a highlighted target key on an on-screen keyboard, and lighting the key on the EZ-220.
 - Feedback must say why a note was wrong ("right letter, wrong octave", "neighbour key"), since the skill being trained is mapping a staff position to a key.
-- Import: the chart format stays the single source of truth for the game, and ABC plus the meta file stays the source of truth for authoring. A MusicXML importer first and a MIDI importer later (a small own parser or a library, decided then) emit ABC and a draft meta file, so they use the same compiler, linter and approval gate (`docs/features/ft_Y_04-piece-import.md`), instead of rendering MusicXML directly.
+- Import: the chart format stays the single source of truth for the game, and ABC plus the meta file stays the source of truth for authoring. The importers (MusicXML and Guitar Pro files; MIDI is planned) emit ABC and a draft meta file, so they use the same compiler, linter and approval gate (`docs/features/ft_Y_04-piece-import.md`), instead of rendering MusicXML directly.
 - Range: the EZ-220 has 61 keys, so charts stay within that range; beginner pieces sit around middle C in five-finger positions.
 
 ### Piece authoring and generation
@@ -128,7 +125,7 @@ Pieces must be fully custom, so authoring is a first-class pipeline, not an afte
 - **Source of truth:** ABC notation (`piece.abc`) plus a sidecar `piece.meta.json` (level, phrases, tags, status, provenance), compiled to the chart JSON the game loads.
 - **Linter** enforces the level definition: bar lengths, range, allowed note values, maximum leaps, fingering sanity, required source/license. It also outputs a difficulty score.
 - **Three ways to create pieces:** by hand, deterministic seeded generators (patterns, scales, drills, phrases), and an AI-agent loop (compose ABC, lint, fix, build). All output starts as `draft`.
-- **Human approval gate:** only a parent or teacher can set `approved`, after previewing the piece (staff plus audio plus play-along).
+- **Approval gate:** a piece reaches the student only once approved, by a reviewer agent's reading after the checks or by a person in the preview tool (d262).
 
 ### Content and licensing
 
@@ -136,18 +133,14 @@ Use public-domain pieces and original or CC-licensed arrangements, with a licenc
 
 ## 4. Plan
 
-The phased roadmap and every feature, with its scope and status, are in `docs/features/FEATURES.md` (Phase 0 is ft_0_01, Phase 1 the MVP, ft_0_00 to ft_0_17).
+The phased roadmap and every feature, with its scope and effort, are in `docs/features/FEATURES.md` (Phase 0 is ft_0_01, Phase 1 the MVP, ft_0_00 to ft_0_17); `npm run features -- --list` prints where each stands.
 
 ## 5. Risks and open questions
 
-- Key-light behavior and USB-MIDI quirks on the EZ-220 (verify in the spike).
 - Browser latency and audio-clock sync; Safari/Firefox not supported.
-- Staff renderer scope: it is now the biggest MVP task; keep the supported notation subset small and grow it with a beginner's lessons.
 - Which beginner method book or pieces should the curriculum follow? Matching the curriculum (and its order of introducing notes) makes the game reinforce lessons; check that using those pieces is legally fine, otherwise write original or public-domain equivalents.
 - Target device (laptop vs Android tablet) and screen size, which sets staff and note sizes for a young student.
-- Project license: MIT (`LICENSE`); GPL code may live only in the gitignored `private/` folder (`docs/decisions/workflow.md#d026`).
-- Content sourcing: solved in principle by custom generation, but quality and musicality of generated pieces needs human review; the approval gate and linter exist for that.
-- ABC covers the beginner subset well. Settled in ft_0_03: the project has its own strict ABC parser (`src/core/piece/abc.ts`) that handles fingerings and two-hand voices and refuses what it does not support.
+- Content sourcing: solved in principle by custom generation, but the musicality of generated pieces needs a review; the approval gate and the linter exist for that.
 
 ## Sources
 
