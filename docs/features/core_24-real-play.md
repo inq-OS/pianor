@@ -43,7 +43,7 @@ little nor too much), so nothing waits on a tool then.
    sounded again, how often its bars were played until right, the character who asked for it, and the auto-player's mark. A round left with
    something answered is kept as `left`; one only looked at is none. Fox ear, Mend, transposing, endings, major and minor have it
    from their two base scenes (`FourBarsScene`, `TuneRoundsScene`), so a quest built on either has it with nothing to add; the
-   Touch quest keeps a record a run, and a missed note's loop one when it ends (`of` its laps, `right` the clean ones in a row at
+   Touch quest keeps a record a run, and a missed note's loop one when it ends (`asked` its tick, and the hand when one plays alone; `of` its laps, `right` the clean ones in a row at
    its end). A new activity on neither writes its own (`ProfileService.logRound`). The newest 300 of a kind are kept (some 60 KB);
    they are not in the practice log, which is many times the profile's size and is written with every bar.
    A First sight passage and an exchange keep the time they took (`ms`) in their own records.
