@@ -2,7 +2,7 @@ import { endingOn, modesOn, steadyOn, transposeOn, type LearnSettings } from '..
 import type { StringKey } from '../../core/text/strings';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { eyeOverStaff } from '../ui/pixel/sightArt';
-import { chordBoard, colourDots, evenBeats, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
+import { chordBoard, colourDots, evenBeats, guitar, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
 
 /**
  * What the stand in the room opens (ft_1_08.AC11; all non-piano trainers and minigames are reached
@@ -13,7 +13,7 @@ import { chordBoard, colourDots, evenBeats, lessonKeys, listeningEar, noteInSigh
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'backing' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -43,6 +43,8 @@ const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'modes', scene: 'modes', name: 'room.modes', picture: twoColours },
   // a steady beat (ft_1_77 rule 7): notes at even distances, each over its dot
   { id: 'steady', scene: 'steady', name: 'room.steady', picture: evenBeats },
+  // backing tracks (ft_1_81 rule 10): a guitar
+  { id: 'backing', scene: 'backing', name: 'room.backing', picture: guitar },
   // the lesson book (ft_1_39): a page with two keys side by side and a bracket over them, a half step
   { id: 'lessons', scene: 'lessonBook', name: 'room.lessons', picture: lessonKeys },
 ];

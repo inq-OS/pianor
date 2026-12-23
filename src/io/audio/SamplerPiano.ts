@@ -9,6 +9,12 @@ export interface SamplerOptions {
   /** Folder with the sample MP3s, ending in a slash, e.g. "/audio/salamander/". */
   baseUrl: string;
   fetchFn?: typeof fetch;
+  /**
+   * The recorded MIDI notes and their files' names without `.mp3`, one for each take of a note; the grand piano's by default.
+   * Another instrument plays the same way (ft_1_81); a note struck again takes its next take, so a strum repeated does not
+   * sound like one sound copied.
+   */
+  recordings?: { readonly midis: readonly number[]; names(midi: number): readonly string[] };
   /** Simultaneous voices; the oldest is released when more are needed. */
   maxVoices?: number;
   /** Where the piano is connected. Defaults to the context destination. */
@@ -53,9 +59,11 @@ export class SamplerPiano implements PianoSound {
   private loading: Promise<void> | null = null;
   private readonly loaded$: () => void;
 
-  private samples = new Map<number, Sample>();
+  private samples = new Map<number, Sample[]>();
+  /** How many times each recorded note has been struck, to go round its takes. */
+  private readonly struck = new Map<number, number>();
   /** Each sample's file as fetched, kept (about 1.4 MB in all) so the other sound can be unpacked without fetching again. */
-  private readonly encoded = new Map<number, ArrayBuffer>();
+  private readonly encoded = new Map<number, ArrayBuffer[]>();
   private kind: PianoSoundKind;
   /** The latest switch: an older one that finishes after it does not replace its samples. */
   private switching = 0;
@@ -98,7 +106,10 @@ export class SamplerPiano implements PianoSound {
     }
 
     const source = this.context.createBufferSource();
-    const sample = this.samples.get(sampleMidi)!;
+    const takes = this.samples.get(sampleMidi)!;
+    const turn = this.struck.get(sampleMidi) ?? 0;
+    this.struck.set(sampleMidi, turn + 1);
+    const sample = takes[turn % takes.length]!;
     source.buffer = sample.buffer;
     source.playbackRate.value = playbackRate(midi, sampleMidi);
     const gain = this.context.createGain();
@@ -153,10 +164,10 @@ export class SamplerPiano implements PianoSound {
     const switching = ++this.switching;
     if (!this.loading) return; // not loaded yet: they load as this sound
     await this.loading;
-    const next = new Map<number, Sample>();
+    const next = new Map<number, Sample[]>();
     await Promise.all([...this.encoded].map(async ([midi, bytes]) => {
       try {
-        next.set(midi, await this.unpack(bytes));
+        next.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
       } catch {
         // a file that unpacked once and not now: keep what it had
         const old = this.samples.get(midi);
@@ -205,14 +216,17 @@ export class SamplerPiano implements PianoSound {
 
   private async fetchAll(): Promise<void> {
     const fetchFn = this.options.fetchFn ?? ((input: RequestInfo | URL) => fetch(input));
+    const { midis, names } = this.options.recordings ?? { midis: SAMPLE_MIDIS, names: (midi: number) => [sampleName(midi)] };
     await Promise.all(
-      SAMPLE_MIDIS.map(async (midi) => {
+      midis.map(async (midi) => {
         try {
-          const response = await fetchFn(`${this.options.baseUrl}${sampleName(midi)}.mp3`);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const bytes = await response.arrayBuffer();
-          this.encoded.set(midi, bytes.slice(0));
-          this.samples.set(midi, await this.unpack(bytes));
+          const bytes = await Promise.all(names(midi).map(async (name) => {
+            const response = await fetchFn(`${this.options.baseUrl}${name}.mp3`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.arrayBuffer();
+          }));
+          this.encoded.set(midi, bytes.map((take) => take.slice(0)));
+          this.samples.set(midi, await Promise.all(bytes.map((take) => this.unpack(take))));
         } catch {
           this.failed++;
         }

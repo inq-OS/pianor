@@ -1,3 +1,4 @@
+import { EMPTY_BOOK, type BackingBook } from '../../core/backing/book';
 import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
@@ -323,6 +324,17 @@ export class ProfileService {
   /** Keep where the active player stands in the steady-beat trainer, and save; false when the save failed (it still holds for this session). */
   async saveSteady(progress: SteadyProgress): Promise<boolean> {
     this.active = { ...this.active, steady: progress };
+    return this.persist();
+  }
+
+  /** The active player's backing tracks (ft_1_81 rule 9); empty for a new player. */
+  get backings(): BackingBook {
+    return this.active.backings ?? EMPTY_BOOK;
+  }
+
+  /** Keep the active player's backing tracks, and save; false when the save failed (they still hold for this session). */
+  async saveBackings(book: BackingBook): Promise<boolean> {
+    this.active = { ...this.active, backings: book };
     return this.persist();
   }
 

@@ -6,7 +6,7 @@ export interface PlayerTimers {
   clearInterval(handle: unknown): void;
 }
 
-const realTimers: PlayerTimers = {
+export const realTimers: PlayerTimers = {
   setInterval: (run, ms) => setInterval(run, ms),
   clearInterval: (handle) => clearInterval(handle as ReturnType<typeof setInterval>),
 };

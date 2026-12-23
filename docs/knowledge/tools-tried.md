@@ -118,3 +118,12 @@ Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that
 | ngraph.path, easystarjs | find the shortest way through a graph or a grid | looked at | Keri's paths make a graph of under 100 points, which 20 lines of our own do; easystarjs wants a grid | a place needs a grid or thousands of points |
 | BehaviorTree.js, behavior3js | behaviour trees for game characters | looked at | need a state simulated while nobody watches; who is where here is worked out from the day and the practice | characters get goals of their own |
 | Adventure Game Studio, Visionaire, Godot with Escoria or Popochiu, Unity with PowerQuest, SCUMM-8, ScummVM | adventure game engines | looked at | described only, never judged; the game runs on Phaser | not foreseen |
+
+## Recorded instruments
+
+| Sounds | What it is | Verdict | Why | Look again when |
+|---|---|---|---|---|
+| [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar), [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) (Karoryfer) | an archtop guitar and a plucked double bass, CC0, many takes and loudnesses | in use | the backing tracks' band (ft_1_81), one loudness and two takes of every third note: 1.7 MB | a part needs loud and soft strokes |
+| FluidR3 through midi-js-soundfonts | every General MIDI instrument note by note, CC BY 3.0 | tried | plays, but its guitar is plainly a synthesizer's beside the sampled piano | an instrument nobody else has free is needed |
+| Black and Green Guitars, Emilyguitar (Karoryfer) | steel-string and nylon guitars, free of rights | looked at | the archtop suits the swing pump | a folk accompaniment wants a softer guitar |
+| [VCSL](https://github.com/sgossner/VCSL) | orchestral and folk instruments, CC0 | looked at | no guitar | a character's own instrument is needed |
