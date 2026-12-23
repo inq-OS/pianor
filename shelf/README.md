@@ -1,6 +1,6 @@
 # Shelf: scenes kept out of the game
 
-Pier/harbour (`port`) and terrace. Their art, layout, content, scene notes and tests are kept here until the places are properly designed and drawn. Nothing under `shelf/` is imported by the game, the build, the art tools or any test: `tsconfig.json`, `vite.config.ts` (tests), eslint and knip all skip it, so it costs nothing at runtime and in the bundle.
+Pier/harbour (`port`), terrace and the docks hut's rune views. Their art, layout, content, scene notes and tests are kept here until the places are properly designed and drawn. Nothing under `shelf/` is imported by the game, the build, the art tools or any test: `tsconfig.json`, `vite.config.ts` (tests), eslint and knip all skip it, so it costs nothing at runtime and in the bundle.
 
 The tree mirrors the repository: `shelf/<path>` is the file's own path. To bring a scene back, move its files to the same path without `shelf/` and wire it up again (the places below). The shelved code was last built against the main of the day it was shelved, except the statue, which is older.
 
@@ -9,6 +9,7 @@ The tree mirrors the repository: `shelf/<path>` is the file's own path. To bring
 - **Harbour**: `src/core/layout/port*`, `src/game/ui/pixel/keri/port{Picture,Pack,Boats,Wonders}*`, `content/scenes/port.json`, `docs/keri/scene-port.md`; the teacher's galleon (`content/actors/galleon.json`, `content/scripts/teacher-arrives.json`, their tests and e2e); the harbour and terrace e2e tests are excerpted in `tests/e2e/room-terrace-port.spec-excerpt.ts`. The raised-eye view and a separate low landing scene (the dive to the reef, the rowing boat, the fire pan) are the plan for its return; a sketch is on branch `claude/project-thread-w6nays`.
 - **Terrace** (pass 5, the last one the maintainer did not reject): `src/core/layout/terrace*`, `terracePicture`/`terracePack`, `content/scenes/terrace.json`, `docs/keri/scene-terrace.md`. Passes 6 (calm, props removed) and 7 (view back at the house from the walk's head) were rejected; ask the maintainer for the vision before painting again. Branch `claude/project-thread-t2s6mb` holds them.
 - **Pier-end statue**: `src/game/ui/pixel/keri/kit/statue.ts` (stage 3 try 2, front view; the three-quarter repaint was not started), sketches in project files `statue/`.
+- **The docks hut's rune views** (`src/game/ui/pixel/keri/hutUnder.ts` with its test, from under the overhang; `hutFloor.ts`, the floor from above): approved, waiting for the rune puzzle. They stand on the hut's modules in the game (`hutPicture.ts`, `hutRoom.ts`, `hutScene.ts`, `hutRunes.ts`, `stoneDrawing.ts`); what each shows is in `docs/keri/scene-docks.md`. To bring one back: its file to its own path, an entry in `tools/art/pictures.ts` and `tools/keri-painters.ts`, a scene file.
 - **World entries**: `content/world/scenes-shelved.json` holds the `port` and `terrace` scene entries (places and notes) of `content/world/keri.json`; the map's terrace landmark stays in the world, it is the deck the map draws.
 
 ## Wiring to put back

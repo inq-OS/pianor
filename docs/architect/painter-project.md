@@ -62,7 +62,7 @@ The next work is to overhaul all existing screens to the agreed MI2-like style. 
 
 | Group | Scenes | Today | What a repaint must settle |
 |---|---|---|---|
-| Painted places | `profile` (the warden's room), `keriMap`, `knoll`, `docks`, `crossroads`, `plaza` | done in the manner, on the painter's kit (d124) | nothing; they are the models |
+| Painted places | `profile` (the warden's room), `keriMap`, `knoll`, `docks`, `docks-hut`, `docks-hut-inside`, `crossroads`, `plaza` | done in the manner, on the painter's kit (d124) | nothing; they are the models |
 | Places still to paint | `kiurDoor` | flat pixel art on the game's palette | which become scenes on Keri (the room's screensaver shows the painted scenes, ft_1_17) |
 | Screens with a staff | `practice`, `noteTrainer`, `earTrainer`, `analyze`, `results`, `editor`, `preview` | a plain staff, toolbars, panels | how much picture a staff screen may carry at all (rule 4 above) |
 | Lists and forms | `boot`, `profiles`, `name`, `menu`, `pieces`, `parts`, `settings`, `credits` | panels and buttons on a plain ground | one painted ground behind them, or each its own place (the menu as a place on Keri?) |

@@ -606,7 +606,7 @@ class MapPainter {
     const standing = [
       ...world.buildings.map((b) => ({ y: b.y, draw: () => this.building(c, b) })),
       ...(world.landmarks ?? []).filter((m) => m.kind === 'mast' || m.kind === 'memorial').map((m) => ({ y: m.y, draw: () => (m.kind === 'mast' ? this.mast(c, m) : this.memorial(c, m)) })),
-      ...(world.scenes ?? []).map((s) => ({ y: s.y, draw: () => (this.SCENE_MARKS[s.id] ?? this.SCENE_MARKS.knoll!)(c, s) })),
+      ...(world.scenes ?? []).filter((s) => s.within === undefined).map((s) => ({ y: s.y, draw: () => (this.SCENE_MARKS[s.id] ?? this.SCENE_MARKS.knoll!)(c, s) })),
       { y: world.places.lighthouse.y, draw: () => this.lighthouse(c) },
     ];
     // from the north to the south: what stands nearer the viewer covers what stands behind it

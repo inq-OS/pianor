@@ -37,7 +37,7 @@ Some keys of a tune are out of reach, and the student moves the tune to where al
 | 4 | (built) The oak spirit asks for it on the knoll with its broken branch (ft_1_73) | medium |
 | 5 | (built) Steps 10 and 11: off the page, then on the clock | medium |
 
-- Of the 34 approved pieces that hold a tune for it, steps 1 to 4 find a round in 11, step 5 in 10, step 6 in 19, step 7 in 31, step 9 in 18, and step 8 in all.
+- Of the approved pieces steps 1 to 3 find a round in 24, step 4 in 22, step 5 in 21, step 6 in 32, step 7 in 45, step 8 in 48 and step 9 in 24; eight of them are studies with a tune (ft_1_59 rule 5).
 - TODO(painter, R2): the plain first shapes painted: the picture on the stand (`movedNote` in `ui/pixel/standArt.ts`), how far the tune went and the marks of a miss (`ui/sharp/transposeShapes.ts`).
 - IDEA: from the ergonomics review: with both hands, two bars at a time, so the staves stand larger on a small screen.
 - IDEA: the border guard's saxophone sounds in another key than it reads, the same need for a grown-up reason; after he is built.

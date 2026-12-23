@@ -6,6 +6,7 @@ import { lanternPlan } from '../src/core/layout/lantern.ts';
 import { knollPlan } from '../src/core/layout/knoll.ts';
 import { plazaPlan } from '../src/core/layout/plaza.ts';
 import { roomPlan } from '../src/core/layout/room.ts';
+import type { ScenePlace } from '../src/core/world/openScenes.ts';
 import { type SkyPhase } from '../src/core/sky/skyPhase.ts';
 import { loadWorld, type World } from '../src/core/world/world.ts';
 import { privatePortrait } from '../src/game/room/privatePortrait.ts';
@@ -13,6 +14,9 @@ import { packCrossroads } from '../src/game/ui/pixel/keri/crossroadsPack.ts';
 import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
 import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
+import { paintHutInside } from '../src/game/ui/pixel/keri/hutInside.ts';
+import { packHut, packHutOutside } from '../src/game/ui/pixel/keri/hutPack.ts';
+import { paintHut } from '../src/game/ui/pixel/keri/hutPicture.ts';
 import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
 import { paintLantern } from '../src/game/ui/pixel/keri/lanternPicture.ts';
 import { packKnoll } from '../src/game/ui/pixel/keri/knollPack.ts';
@@ -44,6 +48,8 @@ export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   map: ['src/game/ui/pixel/keri/mapPicture.ts', 'src/game/ui/pixel/keri/mapPack.ts', 'src/core/layout/keriMap.ts'],
   knoll: ['src/game/ui/pixel/keri/knollPicture.ts', 'src/game/ui/pixel/keri/knollPack.ts', 'src/core/layout/knoll.ts'],
   docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
+  'docks-hut': ['src/game/ui/pixel/keri/hutPicture.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
+  'docks-hut-inside': ['src/game/ui/pixel/keri/hutInside.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
   plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
   lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
@@ -90,6 +96,9 @@ const PAINTERS = {
     const plan = docksPlan();
     return (phase: SkyPhase) => packDocks(paintDocks(world, plan, phase));
   },
+  // the docks' hut, from the sea and from inside with no sign out on its floor yet, ft_1_19
+  'docks-hut': () => (phase: SkyPhase) => packHutOutside(paintHut(phase)),
+  'docks-hut-inside': () => (phase: SkyPhase) => packHut(paintHutInside(phase)),
   // the crossroads, the path's fork by the green hut (d113)
   crossroads: ({ world }: Sources) => {
     const plan = crossroadsPlan();
@@ -125,8 +134,8 @@ export function shippedWorld(): World {
  * `tools/release/pack.sh`): not painted and not shipped, which is about 4.5 MB of the game's files. Every build for development
  * and the tests keeps them. A scene that opens loses its `closed` mark and is in the next release.
  */
-export function closedPictures(release = process.env.VITE_PIANOR_RELEASE === '1'): string[] {
+export function closedPictures(release = process.env.VITE_PIANOR_RELEASE === '1', scenes: readonly ScenePlace[] = shippedWorld().scenes ?? []): string[] {
   if (!release) return [];
-  const closed = new Set((shippedWorld().scenes ?? []).filter((scene) => scene.closed).map((scene) => scene.id));
+  const closed = new Set(scenes.filter((scene) => scene.closed).map((scene) => scene.id));
   return KERI_PICTURES.filter((name) => closed.has(name));
 }

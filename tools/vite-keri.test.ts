@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { jsLiteral, keep, pruneCache, readKept, sourceKey } from './vite-keri.ts';
+import { jsLiteral, keep, pictureHour, pruneCache, readKept, sourceKey } from './vite-keri.ts';
 
 describe('the picture loaders table', () => {
   it('writes a name as a JavaScript string that cannot end a script tag or a line', () => {
@@ -13,11 +13,22 @@ describe('the picture loaders table', () => {
   });
 });
 
+describe('a picture at an hour is a module of its own', () => {
+  it('finds every picture at its hour, one with a hyphen in its name too, and nothing else', async () => {
+    const { KERI_PICTURES } = await import('./keri-painters.ts');
+    for (const name of KERI_PICTURES) expect(pictureHour(`\0virtual:keri-pictures/${name}-night`)).toEqual({ name, phase: 'night' });
+    for (const other of ['room', 'room-noon', 'nowhere-day', '-day', '']) expect(pictureHour(`\0virtual:keri-pictures/${other}`)).toBeNull();
+  });
+});
+
 describe('a release build leaves out the closed scenes', () => {
   it('names the pictures of the closed scenes in a release and none otherwise', async () => {
     const { closedPictures } = await import('./keri-painters.ts');
-    expect(closedPictures(false)).toEqual([]);
-    expect(closedPictures(true).sort()).toEqual(['docks']);
+    const scenes = [{ id: 'knoll' }, { id: 'docks', closed: true }];
+    expect(closedPictures(false, scenes)).toEqual([]);
+    expect(closedPictures(true, scenes)).toEqual(['docks']);
+    // every scene of the island as shipped is open
+    expect(closedPictures(true)).toEqual([]);
   });
 });
 
@@ -100,9 +111,10 @@ describe('each picture at each hour is kept as soon as it is painted', () => {
         utimesSync(folder, new Date(2000, 0, 1 + i), new Date(2000, 0, 1 + i));
       }
       mkdirSync(join(dir, `map-${hex(9)}`));
+      mkdirSync(join(dir, `docks-hut-${hex(9)}`));
       writeFileSync(join(dir, `knoll-${hex(1)}.json`), '{}');
       pruneCache(dir);
-      expect(readdirSync(dir).sort()).toEqual([`map-${hex(9)}`, `room-${hex(2)}`, `room-${hex(3)}`, `room-${hex(4)}`]);
+      expect(readdirSync(dir).sort()).toEqual([`docks-hut-${hex(9)}`, `map-${hex(9)}`, `room-${hex(2)}`, `room-${hex(3)}`, `room-${hex(4)}`]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

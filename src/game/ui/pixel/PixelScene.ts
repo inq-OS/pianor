@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -131,6 +131,8 @@ export interface ToolbarItem {
   shortcut?: string;
   /** The screen's main action (Play again, Done): it stands at the right end of the strip, in the same place on every screen (ft_1_20, d282). */
   main?: boolean;
+  /** Stands in the strip with a little room on both sides, so it is not pressed for its neighbour (the teacher's hat, ft_1_26.AC13). */
+  apart?: boolean;
   /** A worn option (note names, fingers): picked in the bubble it switches and leaves the bubble open, and while on it stands lit beside More. */
   worn?: boolean;
   /** A bubble option's preview (d286): drawn while the pointer rests on it, taken away when it leaves or the bubble closes. */
@@ -1853,6 +1855,11 @@ export abstract class PixelScene extends Phaser.Scene {
     this.toolbarButtons = { ...this.toolbarButtons, back, settings };
   }
 
+  /** Whether the strip may draw nine narrower cells (`PIN_DENSE`) in place of eight. */
+  protected get stripMayNarrow(): boolean {
+    return false;
+  }
+
   /**
    * The strip along the foot (ft_1_20, d282), `top` rows below the main area's top: the pinned actions left to right, More
    * (when the screen has a bubble) after them, the worn options that are on as small lit pictures after More, and the main
@@ -1879,7 +1886,14 @@ export abstract class PixelScene extends Phaser.Scene {
     const plan = (withMore: boolean) => {
       const list = withMore ? [...actions.filter((a) => !a.main), moreItem, ...actions.filter((a) => a.main)] : actions;
       const main = list.findIndex((a) => a.main);
-      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), width, ...(main >= 0 ? { main } : {}) }) };
+      const apart = list.findIndex((a) => a.apart);
+      const at = { width, ...(main >= 0 ? { main } : {}), ...(apart >= 0 ? { apart } : {}) };
+      // one action more than the strip's cells: a screen that asks for it gets narrower ones, so none is pushed into the bubble
+      if (this.stripMayNarrow && list.length === PIN_DENSE.columns) {
+        const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
+        return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
+      }
+      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), ...at }) };
     };
     let { list, flow } = plan(bubble);
     if (!bubble && flow.toBubble.length > 0) {

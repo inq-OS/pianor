@@ -7,7 +7,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Area | Features | What holds it back |
 |---|---|---|
 | Getting it to a player | ft_0_14, [release.md](../release.md) | the Windows zip never run on a real PC, so 0.1b is not released |
-| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_Y_23, ft_Y_24 | 64 approved pieces, but only 12 at levels 1 to 4; the character songs (R3) not written; about 400 numbers of the old teaching books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
+| Pieces to play | ft_0_02, core_05 to core_09, core_18, core_19, core_21, core_22, ft_Y_04, ft_1_36, ft_1_58, ft_1_59, ft_1_65, ft_Y_23, ft_Y_24 | 92 approved pieces, 22 of them studies of the old teaching books, but only 13 at levels 1 to 4; the character songs (R3) not written; about 400 more numbers of those books sit in the corpus as drafts, not in the game ([ft_1_59](../features/ft_1_59-books-in-the-game.md)); no made phrase yet checked by a student's play |
 | Home and family | ft_1_07, ft_1_16, ft_Y_17 to ft_Y_20, ft_Y_26 | roles, turn and mark and the Windows photo import of the teacher's phone; errands from home not tried on a real phone or behind the Windows firewall; the bare piano |
 | Characters and challenges | ft_1_21 to ft_1_23, ft_1_37, ft_1_50, ft_1_52, ft_1_55, ft_1_70, ft_1_73 | the exchange that replaces the tug ([program-concepts.md](program-concepts.md)) is built with one visitor, and the oak spirit's concept exchange (ft_1_52): both wait on a home trial; then the later rules, the phrase book and the other characters |
 | The teacher and the curriculum | core_12, core_14 to core_17, ft_1_26, ft_1_27, ft_1_34, ft_1_43 to ft_1_47, ft_1_74 | statistics, calendar and requests; the teacher's figure; the curriculum programme ([program-curriculum.md](program-curriculum.md)) is built plain: the rest of the studio document, the lessons desk's other blocks and the look are open |
@@ -40,7 +40,7 @@ Open work is a doc tag (d116). `npm run todo` counts and lists a release's work 
 | R4 | "Living characters" (d132): the rest of the phrase book, question and answer, the birth month (ft_1_22, ft_1_23) |
 | R5 | the cold start (the pictures' weight), the world (open, d112) |
 | Later | the trainers' two-player split (ft_1_29), the rhythm clock, earned trophies, seasonal looks (ft_Y_14, now with the motion kit's weather seam), EZ-220 command keys |
-| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
+| Keri (maintainer-driven, R2) | ft_1_18 and ft_1_19: the room, the map (a caricature of Keri, d125), the knoll, the docks with their hut, the crossroads and the village plaza are painted on one painter's kit (d124) and one motion kit; the garden is paused (d176); the harbour and terrace are shelved (`shelf/README.md`); a scene opens only once the maintainer confirms it (d113) |
 
 ## R1 "First lessons": the MVP at the laptop (done)
 

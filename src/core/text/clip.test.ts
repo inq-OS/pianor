@@ -62,10 +62,28 @@ describe('fitToWidth', () => {
   });
 });
 
+describe('a book number on a card (ft_1_12.AC14)', () => {
+  const measure = (text: string) => text.length;
+  it('keeps an opus and a number with their figures when the title breaks', () => {
+    expect(titleLines('Beyer, Op. 101 No. 5', 9, measure, { height: 20, cap: 7, line: 9 }, [0.6]).lines).toEqual(['Beyer,', 'Op. 101 No. 5']);
+  });
+  it('breaks inside them only where the lines would not fit', () => {
+    expect(titleLines('Beyer, Op. 101 No. 5', 7, measure, { height: 20, cap: 7, line: 9 }, [0.6]).lines).toEqual(['Beyer, Op.', '101 No. 5']);
+  });
+});
+
 describe('plateLabel (d338: a sharp label on a button plate)', () => {
   it('keeps a label that fits as it is, wrapped on as many rows as the plate has', () => {
     expect(plateLabel('AB CD', measure('AB CD'), 1, measure, 0.75)).toEqual({ text: 'AB CD', scale: 1 });
     expect(plateLabel('AB CD', measure('AB'), 2, measure, 0.75)).toEqual({ text: 'AB CD', scale: 1 });
+  });
+
+  it('never cuts a label it shrank to just fit, whatever the widths round to', () => {
+    for (let width = 30; width < 60; width++) for (const text of ['Be 1-3', 'Be 9-10', 'Li-Lo']) {
+      const wide = (t: string) => t.length * 9.6;
+      const fit = plateLabel(text, width, 1, wide, 0.4);
+      expect([fit.text, wide(text) * fit.scale <= width + 0.001], `${text} on ${width}`).toEqual([text, true]);
+    }
   });
 
   it('shrinks onto one line a label that would wrap past the plate\'s rows, never spilling out of it', () => {
