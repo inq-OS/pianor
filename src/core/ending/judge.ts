@@ -1,18 +1,19 @@
 /** What a key played for a missing note of a stopped tune is (ft_1_75 rules 4 and 5). Pure. */
-import { diatonicIndex, spellingToMidi, type Spelling } from '../chart/pitch.ts';
+import { keyAlters } from '../chart/key.ts';
+import { diatonicIndex, isBlackKey, midiToSpelling, spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { keyNote } from '../variation/index.ts';
 import { beforeEnd, fifthsAt, openPlaces, type EndingRound } from './round.ts';
 
-/** A right key, as the note it writes; or a wrong one: outside the tune's key, or the way and the letters to the nearest right place. */
+/** A right key, as the note it writes; or a wrong one: outside the tune's key, with the sign the key has there (its sharp or flat for a white key, a natural for a black one), or the way and the letters to the nearest right place. */
 export type EndingAnswer =
   | { readonly right: true; readonly spelling: Spelling }
-  | { readonly right: false; readonly miss: 'outside' }
+  | { readonly right: false; readonly miss: 'outside'; readonly alter: number }
   | { readonly right: false; readonly miss: 'away'; readonly up: boolean; readonly letters: number };
 
 /** The answer `played` is after the `placed` notes. Of two right places equally near a wrong key, the arrow points to the one nearer the note before. */
 export function endingAnswer(round: EndingRound, placed: readonly Spelling[], played: number): EndingAnswer {
   const spelling = keySpelling(fifthsAt(round.written), played);
-  if (!spelling) return { right: false, miss: 'outside' };
+  if (!spelling) return { right: false, miss: 'outside', alter: isBlackKey(played) ? 0 : keyAlters(fifthsAt(round.written))[midiToSpelling(played).step] };
   const own = diatonicIndex(spelling), places = openPlaces(round, placed);
   if (places.includes(own)) return { right: true, spelling };
   const before = diatonicIndex(placed.at(-1) ?? beforeEnd(round).spelling);

@@ -674,6 +674,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.note.conceptExchange': 'Tammehaldjas mõtleb kaks küsimust ise, mängija tasemel. Väljas: vaid fraasiraamat.',
   'teacher.learnHelp.line.transpose': 'Transponeerimine',
   'teacher.learnHelp.note.transpose': 'Tuttav viis mängitakse teises helistikus. Väljas: harjutuste seas ei ole.',
+  'teacher.learnHelp.line.ending': 'Lõpud',
+  'teacher.learnHelp.note.ending': 'Tuttav viis jääb pooleli, mängija leiab lõpu. Väljas: harjutuste seas ei ole.',
   'teacher.learnHelp.line.counts': 'Esitus: loeb alates',
   'teacher.learnHelp.counts.student': 'Õpilane',
   'teacher.learnHelp.note.counts': 'Madalaim medal, millega esitus loeb. Õpilane: õpilane valib ise.',
@@ -2516,5 +2518,8 @@ export const stringsEt: Record<StringKey, string> = {
   'transpose.stepTip': 'Aste',
   'transpose.listen': 'Kuula viisi nii, nagu see on kirjas',
   'transpose.moved': 'Kuula nihutatud viisi uuesti',
+  'room.ending': 'Lõpud: vii viis koju',
+  'ending.listen': 'Kuula viisi kuni kohani, kus see pooleli jääb',
+  'ending.whole': 'Kuula viisi oma lõpuga',
   'mend.listen': 'Kuula uuesti: mängi puuduvad noodid',
 };

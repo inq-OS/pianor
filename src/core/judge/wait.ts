@@ -2,9 +2,10 @@ import type { Chart } from '../chart';
 import { heardMs, nearerGapMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
+import { DOUBLE_PRESS_MS, SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments } from './steps';
 import {
-  EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
+  JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
 } from './types';
 import { playStateOf } from './playState';
 
@@ -21,13 +22,6 @@ export interface WaitModeOptions {
 
 export const DEFAULT_TOGETHER_WINDOW_MS = 300;
 
-/**
- * A press of a key sooner than this after its last press is the same press sent twice (a bounce, a light second touch) and
- * is ignored (ft_0_08, Rules). A repeat of a key the open step already has, pressed this long after it or later, is kept for
- * the next step when that step has the same key: one hand plays a repeated note before the other hand's key of the step
- * came in. AX-3 provisional, held against play as `press.double` (core_24).
- */
-export const DOUBLE_PRESS_MS = 80;
 /** A key sent twice comes back this soon or sooner (a contact's bounce): never a note, however fast the music repeats it. */
 export const BOUNCE_MS = 25;
 /** A repeat of a key the music writes again sooner than `DOUBLE_PRESS_MS` allows counts once it comes this share of the written gap after the last press. */
@@ -139,7 +133,7 @@ export class WaitMode implements PlayMode {
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
   /** When each key was last pressed, for a key sent twice. */
-  private readonly lastOn = new Map<number, number>();
+  private readonly twice = new SentTwice();
   /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
   private ornamentOpen = NO_ORNAMENT;
   /** A repeat kept for the next step (`DOUBLE_PRESS_MS`), judged there once the open step is played. */
@@ -176,9 +170,7 @@ export class WaitMode implements PlayMode {
     this.held.add(event.midi);
     if (this.steps.length === 0) return this.tracker.completeIfEmpty(event.timeMs);
     // the same key again within a moment is one press sent twice: never a second note, never a wrong one
-    const before = this.lastOn.get(event.midi);
-    this.lastOn.set(event.midi, event.timeMs);
-    if (before !== undefined && event.timeMs - before < doublePressMs(this.repeatGapMs(event.midi)) && !EXACT_SOURCES.has(event.source)) return [];
+    if (this.twice.again(event, doublePressMs(this.repeatGapMs(event.midi)))) return [];
     return this.press(event);
   }
 

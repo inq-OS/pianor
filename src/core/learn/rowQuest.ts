@@ -52,6 +52,32 @@ export function afterRound<S extends string>(progress: RowProgress<S>, step: S, 
   return { cleared, row: clears ? 0 : row, rounds: progress.rounds + 1, last: asked };
 }
 
+/**
+ * A trainer whose steps can be opened in any order (ft_1_72 rule 6, ft_1_75 rule 7): the row and the step it is toward, which is
+ * not always the first not cleared.
+ */
+export interface StepRow<S extends string> extends RowProgress<S> {
+  rowOf?: S;
+}
+
+/** The saved form of such a trainer whose steps are `steps`. */
+export const stepRowSchema = <const S extends readonly [string, ...string[]]>(steps: S) => rowProgressSchema(steps).extend({ rowOf: z.enum(steps).exactOptional() });
+
+/** The counted rounds in a row toward `step`: none when the row was made on another one. */
+export function rowToward<S extends string>(progress: StepRow<S>, step: S): number {
+  return progress.rowOf === step ? progress.row : 0;
+}
+
+/** After a round of `step` played to its end; `need` counted in a row clear the step. */
+export function afterStepRound<S extends string>(progress: StepRow<S>, step: S, counted: boolean, asked: string, need: number): StepRow<S> {
+  return { ...afterRound({ ...progress, row: rowToward(progress, step) }, step, counted, asked, need), rowOf: step };
+}
+
+/** The round being played will not count: the row starts again at once, so leaving the round does not save it. */
+export function afterStepMiss<S extends string>(progress: StepRow<S>): StepRow<S> {
+  return { ...progress, ...afterMiss(progress) };
+}
+
 /** Whether a bar played to its end with `wrongKeys` wrong keys this time through ends the round; else it is played again. */
 export function barEnds(wrongKeys: number): boolean {
   return wrongKeys === 0;

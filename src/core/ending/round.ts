@@ -111,6 +111,11 @@ export function openPlaces(round: EndingRound, placed: readonly Spelling[]): num
   return places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0));
 }
 
+/** Those places as the notes a key there writes. */
+export function openSpellings(round: EndingRound, placed: readonly Spelling[]): Spelling[] {
+  return openPlaces(round, placed).map((i) => keyNote(fifthsAt(round.written), i));
+}
+
 /** The note the tune stopped on. */
 export function beforeEnd(round: EndingRound): ChartNote {
   return melodyIn(round.written).at(-round.missing.length - 1)!;
@@ -132,4 +137,10 @@ export function endedTune(round: EndingRound, placed: readonly Spelling[]): Char
   const notes = round.written.notes.map((n, i) => { const s = at.get(i); return s && spellingToMidi(s) !== n.midi ? moveNote(n, s) : n; });
   const { range } = round.written, midis = notes.map((n) => n.midi);
   return { ...round.written, notes, range: { ...range, low: Math.min(range.low, ...midis), high: Math.max(range.high, ...midis) } };
+}
+
+/** What sounds while the end is missing: the tune up to its last note there, the student's own among them. */
+export function tuneSoFar(round: EndingRound, placed: readonly Spelling[]): Chart {
+  const left = new Set(round.missing.slice(placed.length)), ended = endedTune(round, placed);
+  return { ...ended, notes: ended.notes.filter((_, i) => !left.has(i)) };
 }

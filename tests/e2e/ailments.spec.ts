@@ -105,8 +105,8 @@ test.describe('A character who is unwell (ft_1_73)', () => {
       // Settings opened now leads back to the same count
       expect(await afterSettings(page, 'transpose')).toMatchObject({ ask: { helped: done } });
       if (done === 3) await shot(page, 'oak-5-well');
-      await page.waitForTimeout(4100);
-      await playWithVirtualPiano(page, [60]);
+      // the strip's button does not wait for the mended tune to end
+      await clickButton(page, 'transpose', await sceneButton(page, 'transpose', 'Next round (or any key)'));
     }
     // back by itself: the spirit says that it is well, and thinks of the branch no more
     await waitForScene(page, 'knoll');

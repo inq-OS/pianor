@@ -4,7 +4,8 @@
  * day, as a lap of a loop is a session of its own. Only keys of a MIDI keyboard count: the auto-player's, the screen's and the
  * microphone's leave no raw message. `AX-3 provisional:` every `meant`, `NEAR_KEYS` and `NEAR_MS`.
  */
-import { BOUNCE_MS, DOUBLE_PRESS_MS } from '../../src/core/judge/wait';
+import { DOUBLE_PRESS_MS } from '../../src/core/judge/sentTwice';
+import { BOUNCE_MS } from '../../src/core/judge/wait';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { median } from '../../src/core/median';
 import { ROW_KIND, type LogRow, type LogSession } from '../../src/core/timing/midiLog';

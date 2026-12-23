@@ -5,7 +5,8 @@ import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent, NoteJudged } from './types';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
-import { DOUBLE_PRESS_MS, WaitMode } from './wait';
+import { DOUBLE_PRESS_MS } from './sentTwice';
+import { WaitMode } from './wait';
 
 // RH: B4 B4 G4(8th) G4(8th) F4; LH: C3 half, E3 quarter under the first eighth
 const chart = chartWith([
