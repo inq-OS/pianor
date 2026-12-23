@@ -178,7 +178,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
         if (column.key !== 'name') { write(column.x, y, value, C.ink, column.w); continue; }
         const w = Math.min(wide(value), column.w - DOT_ROOM);
         const button = this.button({
-          x: column.x + w / 2, y: y + TABLE.row / 2 - 2, width: w + 4, height: TABLE.row, look: 'ink', inkBox: true, label: value, ownLabel: true,
+          x: column.x + w / 2, y: y + TABLE.row / 2 - 2, width: w + 4, height: TABLE.row - 1, look: 'ink', inkBox: true, label: value, ownLabel: true,
           onClick: () => { this.chosen = member.id; this.table = false; this.redraw(); },
         });
         button.attach(write(column.x, y, value, C.ink, w));

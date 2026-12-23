@@ -191,7 +191,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     let x = right.x + 4;
     const on = helpOn(draft, line);
     const choice = (label: string, chosenNow: boolean, onClick: () => void) => {
-      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row + 1, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
+      this.button({ x: x + CHOICE_W / 2, y: y + 3, width: CHOICE_W, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: CHOICE_W - 4, onClick }).setActive(chosenNow);
       x += CHOICE_W + CHOICE_GAP;
     };
     choice(t('teacher.keys.yes'), on, () => this.change(setLearnHelp(draft, line, true)));
@@ -240,7 +240,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.valueLine(left, y, line.name, C.umberDark, line.value, line.own ? C.ink : C.buffDeep);
     let x = right.x;
     const box = (label: string, tooltip: string, onClick: () => void, disabled: boolean) => {
-      this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, tooltip, onClick, disabled });
+      this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, tooltip, onClick, disabled });
       x += STEP.w + STEP.gap;
     };
     box('-', t('teacher.learnHelp.down'), () => this.change(line.step(-1)), !line.can(-1));

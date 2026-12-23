@@ -4,6 +4,8 @@ import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { t } from '../core/text/strings';
+import { RING_PAD, inkRing } from './ui/sharp/inkShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import type { SceneText } from './ui/pixel/SharpText';
 
 /** Where a word beside the bar's Back starts, in cells (the bar's items are made before its Back). */
@@ -22,6 +24,11 @@ export abstract class TeacherPage extends PixelScene {
     return this.label(x, top + centredOffset(scale), value, color).setScale(scale);
   }
 
+  /** The teacher's red ring round the chosen name, which lies in the box at (`x`, `y`), `w` by `h`. */
+  protected ringed(x: number, y: number, w: number, h: number): void {
+    this.root.add(new SharpImage(this, x - RING_PAD, y - RING_PAD, inkRing(w, h), new Map(), this.root.scaleX));
+  }
+
   /**
    * A settings line's choices from `x` to the page's right edge: each word in a box, the chosen one filled, so a choice reads
    * as a button and the one in force at a glance. A line that does not apply is greyed and shows none chosen.
@@ -30,7 +37,7 @@ export abstract class TeacherPage extends PixelScene {
     const { widths, gap } = boxRow(choices.map((c) => this.textWidth(c.label)), page.x + page.w - x);
     choices.forEach(({ label, chosen, onClick }, i) => {
       const w = widths[i]!;
-      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
+      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
       x += w + gap;
     });
   }

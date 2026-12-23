@@ -92,7 +92,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
     scene.walkers.stand('other', scene.sceneData.places.find((p) => p.id === 'spot-2')!);
     scene.coming.set('fisherman', 'plaza');
-    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: {} };
+    scene.today = { picked: { fisherman: 'crossroads' }, characters: { fisherman: 'crossroads' }, wanderers: {} };
     scene.redraw();
   });
   const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).stanceOf('fisherman'));
@@ -102,7 +102,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   // the traveler, drawn after him, stands just behind him
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
-    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
+    scene.today = { picked: { fisherman: 'crossroads' }, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
     scene.redraw();
     const at = scene.walkers.walkers.get('traveller')!;
     at.place = { id: 'behind', x: 390, y: 190, facing: 'left', scale: 0.4 };

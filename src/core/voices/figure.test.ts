@@ -66,13 +66,13 @@ describe('a figure over the chord (ft_1_82)', () => {
     // two tunes that share a line, and a line that is the beginning of another
     const shared = [[0, 0], [4, 2], [7, 4]] as const;
     const twins = parseSayings({ schemaVersion: 1, id: 'twins', lines: [line('one', 0, shared, [1, 1, 2]), line('two', 0, shared, [1, 1, 2]), line('two', 1, [...shared, [4, 2], [0, 0]], [1, 1, 2, 1, 2])] });
-    const all = figures({ sayings: twins, manner: { ...manner, call: 'one' } });
+    const all = figures({ seconds: 5, sayings: twins, manner: { ...manner, call: 'one' } });
     const words = new Map<string, Set<string>>();
     for (const { said, notes } of all) {
       const heardAs = `${notes.map((n) => n.midi - notes[0]!.midi).join()} ${notes.length}`;
       words.set(heardAs, (words.get(heardAs) ?? new Set()).add(said));
     }
-    expect(new Set(all.map((f) => `${f.tune} ${f.way}`)).size).toBeGreaterThan(3);
+    expect(new Set(all.map((f) => `${f.tune} ${f.way}`)).size).toBeGreaterThan(2);
     expect(words.get('0,4,7 3')?.size).toBe(1);
   });
 
@@ -106,6 +106,32 @@ describe('a figure over the chord (ft_1_82)', () => {
         const free = Math.min(request.seconds, ...notes.filter((m) => m.at > n.at && Math.abs(m.midi - n.midi) <= 1).map((m) => m.at)) - n.at;
         expect(n.length, said).toBeGreaterThanOrEqual(Math.min(free, FIGURE_RULES.ring) - 1e-9);
       }
+    }
+  });
+
+  it('ft_1_82.AC9 it fills the time it has, but for a breath', () => {
+    for (const rings of [false, true]) for (const seconds of [6, 8]) {
+      const left = figures({ rings, seconds, range: { low: 53, high: 84 } }).map(({ notes }) => seconds - Math.max(...notes.map((n) => n.at + n.length)));
+      expect(Math.min(...left)).toBeGreaterThanOrEqual(-1e-9);
+      expect(left.filter((s) => s > FIGURE_RULES.breath).length / left.length).toBeLessThan(0.05);
+    }
+  });
+
+  it('ft_1_82.AC9 the tune goes on with its next line, near where the last one ended, and another tune begins at its beginning', () => {
+    const own = { ...manner, wander: 0 };
+    const on = figures({ manner: own, after: { tune: 'walk', line: 0, midi: 64 } });
+    expect(on.filter((f) => f.tune === 'walk' && f.line === 1).length / on.length).toBeGreaterThan(0.9);
+    const first = (midi: number) => mean(figures({ manner: own, after: { tune: 'walk', line: 0, midi } }).map((f) => f.notes[0]!.midi));
+    expect(first(80)).toBeGreaterThan(first(62) + 2);
+    for (const f of figures({ manner: own, after: { tune: 'walk', line: 1, midi: 64 } })) expect(f.line).toBe(0);
+  });
+
+  it('ft_1_82.AC6 strings pick the chord under the tune wherever it waits, so they never stop', () => {
+    for (const { notes, said } of figures({ rings: true, range: { low: 48, high: 84 }, seconds: 8 })) {
+      const starts = notes.map((n) => n.at);
+      expect(starts, said).toEqual([...starts].sort((a, b) => a - b));
+      expect(Math.max(...starts.slice(1).map((at, i) => at - starts[i]!)), said).toBeLessThan(1.6);
+      expect(8 - starts.at(-1)!, said).toBeLessThan(1.6);
     }
   });
 

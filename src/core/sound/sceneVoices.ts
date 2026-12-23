@@ -1,6 +1,6 @@
 /**
- * The voices of those present (ft_1_41): each character standing in a scene now and then plays a short figure of its own
- * over the quiet music, so the music tells who is there. The figures are data (`content/music/voices.json`), written as
+ * The voices of those present (ft_1_41): the characters standing in a scene play the tune over the quiet music, phrase
+ * after phrase and one at a time, so the music tells who is there. The figures are data (`content/music/voices.json`), written as
  * steps from a note of the chord sounding, so any voice fits any tune; here are their schema and whose turn it is. A
  * character with tunes of its own makes its figures up from them instead (`Hum`, ft_1_82). Pure.
  */
@@ -52,12 +52,16 @@ export const voicesFileSchema = z.object({
   voices: z.array(voiceSchema),
 }).refine((file) => new Set(file.voices.map((v) => v.character)).size === file.voices.length, { message: 'one voice for each character' });
 
-/** Seconds into a chord its voice enters: at least, and the most added at random. `AX-3 provisional:` like every number here. */
-const ENTERS = { least: 2, range: 1.5 } as const;
-/** Seconds between the last note one voice begins and the first of the next. */
-const APART_S = 2;
-/** Seconds before the chord's end by which a second voice has let go. */
-const CLEAR_S = 0.5;
+/** About how long a phrase is, in seconds: a chord somebody plays over lasts one. `AX-3 provisional:` like every number here. */
+const PHRASE_S = 7;
+/** Seconds into a chord its voice enters: at least, and the most added at random. */
+const ENTERS = { least: 0.1, range: 0.3 } as const;
+/** Seconds of breath before the next chord. */
+const BREATH_S = 0.25;
+/** How many phrases one plays in a row before another takes over. */
+const TURN = 2;
+/** How much quicker and slower a written figure is played to fill its phrase. */
+const FILL = { least: 0.7, most: 1.4 } as const;
 /** A note held this long rests on the chord, whatever step it was written on. */
 const LONG_S = 1.2;
 
@@ -75,28 +79,36 @@ export interface VoiceTurn {
   readonly notes: readonly VoiceNote[];
 }
 
-/** Who played last, how many written figures each has played, and what each that makes up its own has said. */
+/** Where in its tunes a character is: the line it played last, of which tune, and the note that ended it. */
+export interface TunePlace {
+  readonly tune: string;
+  readonly line: number;
+  readonly midi: number;
+}
+
+/** Who played last and how many phrases in a row, how many written figures each has played, and what each that makes up its own has said and where in its tunes it is. */
 export interface VoiceState {
   last: string | null;
+  row: number;
   readonly played: Map<string, number>;
   readonly said: Map<string, string[]>;
+  readonly places: Map<string, TunePlace>;
 }
-export const startVoices = (): VoiceState => ({ last: null, played: new Map(), said: new Map() });
+export const startVoices = (): VoiceState => ({ last: null, row: 0, played: new Map(), said: new Map(), places: new Map() });
 
-/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds there are, and what it said before. */
+/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before and where in its tunes it is. */
 export interface HumRequest {
   readonly chord: Tune['chords'][number];
   readonly chords: Tune['chords'];
   readonly alone: boolean;
   readonly seconds: number;
   readonly heard: readonly string[];
+  readonly after: TunePlace | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string } | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string }) | null;
 /** How many made-up figures back are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
-/** The most seconds a made-up figure lasts, alone and in company. */
-const HUM_S = { alone: 8, company: 6 } as const;
 
 /** The key nearest to `near` whose pitch class is in `of`; the lower one on a tie. */
 function nearest(near: number, of: ReadonlySet<number>): number {
@@ -137,7 +149,9 @@ function restOn(key: number, plain: ReadonlySet<number>, chord: Tune['chords'][n
   return nearest(key, plain);
 }
 
-function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tune: Tune, chord: Tune['chords'][number], start: number): VoiceNote[] {
+/** A written figure over `chord`, played a little slower or quicker so that it fills `seconds`. */
+function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tune: Tune, chord: Tune['chords'][number], start: number, seconds: number): VoiceNote[] {
+  const pace = Math.max(FILL.least, Math.min(FILL.most, seconds / Math.max(...figure.map((n) => n.at + n.length))));
   const root = pitchClass(chord.bass);
   // the chord's plain notes: its root, third and fifth, of those the tune gives it
   const own = chord.notes.map(pitchClass);
@@ -147,40 +161,44 @@ function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tu
   const home = nearest(voice.home, voice.rooted && plain.has(root) ? new Set([root]) : plain);
   return figure.map((n) => {
     const stepped = walk(home, n.step, voice.steps === 'chord' ? plain : scale);
-    return { at: start + n.at, length: n.length, midi: n.length >= LONG_S ? restOn(stepped, plain, chord) : stepped, level: n.level, slur: n.slur ?? false, slide: n.slide ?? 0 };
+    return { at: start + n.at * pace, length: Math.min(n.length * pace, seconds - n.at * pace), midi: n.length * pace >= LONG_S ? restOn(stepped, plain, chord) : stepped, level: n.level, slur: n.slur ?? false, slide: n.slide ?? 0 };
   });
 }
 
+/** How long each chord of `tune` lasts while somebody plays over it: one phrase, so the harmony moves under every one. */
+export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.chordSeconds / Math.max(1, Math.round(tune.chordSeconds / PHRASE_S));
+
 /**
- * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s). They take turns, one to a
- * chord; every second chord, where it is long enough, has room for another once the first has said its figure. The first chord of each round is the
- * piano's alone, so more characters give more colours, never more sound at once. `state` moves on.
- * One whose recordings are not here yet (`ready`) keeps silent, and is company all the same. One with tunes makes its
- * figures up (`hum`).
+ * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s), and how long that chord
+ * lasts. One plays at a time, a phrase to a chord and the next right after it, so the tune runs on; in company another takes
+ * over after `TURN` phrases. So more characters give more colours, never more sound at once. The tune's first chord is the
+ * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
+ * One with tunes makes its figures up (`hum`).
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined } = {}): VoiceTurn[] {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
-  const place = played % tune.chords.length;
-  if (here.length === 0 || place === 0) return [];
-  const chord = tune.chords[place]!;
-  const turns: VoiceTurn[] = [];
-  let start = at + ENTERS.least + rng() * ENTERS.range;
-  for (const most = here.length > 1 && place % 2 === 0 ? 2 : 1; turns.length < most;) {
-    const voice = here[(here.findIndex((v) => v.character === state.last) + 1) % here.length]!;
-    const alone = company.length === 1;
-    const ends = at + tune.chordSeconds - CLEAR_S;
-    const said = state.said.get(voice.character) ?? [];
-    const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: Math.min(HUM_S[alone ? 'alone' : 'company'], ends - start), heard: said }, rng);
-    const count = state.played.get(voice.character) ?? 0;
-    const figures = alone ? voice.alone ?? voice.figures : voice.figures;
-    const notes = own ? own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) : figureOver(voice, figures[count % figures.length]!, tune, chord, start);
-    if (Math.max(...notes.map((n) => n.at + n.length)) > ends) break;
-    turns.push({ character: voice.character, instrument: voice.instrument, notes });
-    state.last = voice.character;
-    if (own) state.said.set(voice.character, [...said.slice(1 - SAID_KEPT), own.said]);
-    else state.played.set(voice.character, count + 1);
-    start = notes.at(-1)!.at + APART_S;
+  if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
+  const seconds = phraseSeconds(tune);
+  if (here.length === 0 || played === 0) return { seconds, turn: null };
+  const chord = tune.chords[played % tune.chords.length]!;
+  const last = here.findIndex((v) => v.character === state.last);
+  const voice = here[last >= 0 && state.row < TURN ? last : (last + 1) % here.length]!;
+  const { character, instrument } = voice;
+  const start = at + ENTERS.least + rng() * ENTERS.range;
+  const room = at + seconds - BREATH_S - start;
+  const alone = company.length === 1;
+  const said = state.said.get(character) ?? [];
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character) }, rng);
+  state.row = character === state.last ? state.row + 1 : 1;
+  state.last = character;
+  if (own) {
+    state.said.set(character, [...said.slice(1 - SAID_KEPT), own.said]);
+    state.places.set(character, { tune: own.tune, line: own.line, midi: own.midi });
+    return { seconds, turn: { character, instrument, notes: own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) } };
   }
-  return turns;
+  const count = state.played.get(character) ?? 0;
+  state.played.set(character, count + 1);
+  const figures = alone ? voice.alone ?? voice.figures : voice.figures;
+  return { seconds, turn: { character, instrument, notes: figureOver(voice, figures[count % figures.length]!, tune, chord, start, room) } };
 }

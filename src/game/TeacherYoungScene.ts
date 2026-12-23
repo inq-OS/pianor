@@ -134,7 +134,7 @@ export class TeacherYoungScene extends TeacherPage {
       this.label(left.x, y, clipToWidth(t(`teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line !== 'young' && !young ? C.dim : line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
-        this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
+        this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
         x += STEP.w + STEP.gap;
       };
       if (line === 'young') this.choiceBoxes(right, x, y, [
