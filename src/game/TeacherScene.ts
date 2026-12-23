@@ -182,7 +182,8 @@ export class TeacherScene extends TeacherPage {
 
   /** The three pages at the head, the one open filled, and the lesson studio, for every player at once, at the right end (ft_1_43 rule 2). */
   private drawTabs(book: RegisterLayout): number {
-    const y = book.top + 6, height = REGISTER.row;
+    // high enough for a letter below the line ("Settings")
+    const y = book.top + 6, height = REGISTER.row + 2;
     let x = book.left.x;
     for (const view of VIEWS) {
       const label = t(`teacher.view.${view}`), width = this.textWidth(label) + 14;
