@@ -748,7 +748,7 @@ Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters
 
 **A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP.** Features: ft_1_81, ft_1_58.
 
-Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player trading four bars each is the next step.
+Chords are kept as degrees of the key, so one track serves every key. The band is a sampled guitar and double bass by default, and one switch gives the chords to the piano; swing can be switched on for any way of playing. Chords the game read from the notes say when they are a guess, and one a person set or wrote always stands before one the game read. The game and the player can trade four bars each over the band.
 
 Check: `tests/e2e/backing.spec.ts` "ft_1_81.AC9 ft_1_81.AC8 from the stand: a track of two sections is put together, played along with, and kept @smoke"
 

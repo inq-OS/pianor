@@ -2675,6 +2675,7 @@ export const stringsEt: Record<StringKey, string> = {
   'backing.sound.piano': 'Klaver',
   'backing.sound': 'Akordid mängib: {sound}',
   'backing.tune': 'Viis mängib kaasa',
+  'backing.trade': 'Neli takti kordamööda: mäng mängib, sina vastad',
   'backing.own': 'Saade {n}',
   'backing.tracks': 'Minu saated',
   'backing.newTrack': 'Uus saade',

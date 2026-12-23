@@ -190,7 +190,7 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
   it('ft_1_81.AC5 the bar shown is the one that sounds, though a change waits; only a section just opened stays open before the band is there', () => {
     const two = fillSection(addTurn(trackFrom(named('three-chords')), null, named('home-and-fifth'))!, 'B', named('round-of-four'));
     const round = roundOf(two);
-    const at = (bar: number, waits: 'change' | 'jump' | null) => ({ round, ms: (bar + 0.5) * round.barMs, begun: true, waits });
+    const at = (bar: number, waits: 'change' | 'jump' | null) => ({ round, ms: (bar + 0.5) * round.barMs, bar: bar + 0.5, begun: true, waits });
     const see = (track: BackingTrack, open: number, sounding: Parameters<typeof shownNow>[2]) => {
       const { bar, chord, lit } = shownNow(track, open, sounding);
       return [bar.section, bar.bar, numeralOf(chord), lit];

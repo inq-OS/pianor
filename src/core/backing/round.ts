@@ -28,6 +28,15 @@ export interface RoundNote {
   readonly endMs: number;
 }
 
+/** A note of the voice over the band, in ms from the start of the bar it begins in. */
+export type LeadNote = Omit<RoundNote, 'part'>;
+
+/** A voice that plays something new each time round (the game when it trades bars): asked once for every bar, in order. */
+export interface Lead {
+  /** `bar` counts from the start of the play, `place` is that bar in the round. */
+  notesAt(bar: number, place: number, round: Round): readonly LeadNote[];
+}
+
 export interface Round {
   /** The track it is a round of. */
   readonly track: BackingTrack;
@@ -36,6 +45,7 @@ export interface Round {
   readonly sound: BackingInstrument;
   readonly barMs: number;
   readonly bars: number;
+  readonly lead?: Lead;
 }
 
 /** A song's tune and the key it is written in. */
@@ -52,10 +62,13 @@ function shiftTo(from: BackingKey, to: BackingKey): number {
   return up > 6 ? up - 12 : up;
 }
 
-/** The track's round, with a song's tune over it when one is given. */
-export function roundOf(track: BackingTrack, tune: BackingTune | null = null): Round {
+/** How far a song's tune moves to lie over `track`. */
+export const tuneShift = (tune: BackingTune, track: BackingKey): number => shiftTo(tune.key, track);
+
+/** The track's round, with a song's tune over it when one is given, or a voice that goes its own way. */
+export function roundOf(track: BackingTrack, tune: BackingTune | null = null, lead?: Lead): Round {
   const backing = backingChart(track);
-  const shift = tune ? shiftTo(tune.key, track) : 0;
+  const shift = tune ? tuneShift(tune, track) : 0;
   const perBar = ticksPerBar(track.meter, PPQ);
   const chart: Chart = !tune ? backing : {
     ...backing,
@@ -71,7 +84,7 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null): R
     const light = part === 'chords' && track.feel === 'pompe' && written.tick % pulseTicks(track.meter) !== 0;
     return { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], written.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, backing.bars.length * barMs) };
   });
-  return { track, notes, sound: track.sound, barMs, bars: backing.bars.length };
+  return { track, notes, sound: track.sound, barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
@@ -90,6 +103,8 @@ export function placeAt(round: Round, ms: number): { bar: number; chord: number 
 export interface Sounding {
   readonly round: Round;
   readonly ms: number;
+  /** The moment in bars from the start of the play, whatever the form and the tempo did since. */
+  readonly bar: number;
   readonly begun: boolean;
   readonly waits: 'change' | 'jump' | null;
 }
