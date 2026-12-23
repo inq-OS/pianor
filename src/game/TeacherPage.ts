@@ -61,6 +61,12 @@ export abstract class TeacherPage extends PixelScene {
     return lines.length;
   }
 
+  /** The room of a value beside `name` (`valueLine`), in unscaled letters at the smallest scale it is written at. */
+  protected valueRoom(page: { w: number }, name: string): number {
+    const room = page.w - this.textWidth(name) - 6;
+    return room / fitScale(Infinity, room);
+  }
+
   /**
    * A ruled line of `page`: `name` at its left and `value` at its right edge, the value as large as the room the name leaves
    * (smaller, then cut, where it is too long), never over the name.
@@ -68,7 +74,8 @@ export abstract class TeacherPage extends PixelScene {
   protected valueLine(page: { x: number; w: number }, top: number, name: string, nameColor: number, value: string, valueColor: number): void {
     const room = page.w - this.textWidth(name) - 6;
     const scale = fitScale(this.textWidth(value), room);
-    const shown = clipToWidth(value, room / scale, (v) => this.textWidth(v));
+    // a hair more, so a value shrunk to just fit is never cut by the rounding
+    const shown = clipToWidth(value, room / scale + 1e-6, (v) => this.textWidth(v));
     const wide = this.textWidth(shown) * scale;
     this.scaled(page.x + page.w - wide, top, shown, valueColor, scale);
     this.label(page.x, top, name, nameColor, { maxWidth: page.w - wide - 6 });
