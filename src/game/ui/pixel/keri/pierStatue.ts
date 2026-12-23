@@ -4,8 +4,8 @@ import { F, of, R } from './pierInks.ts';
 
 /**
  * The worshipper of the seas at the end of the pier (`shelf/docs/keri/scene-port.md`): a woman carved out of one huge
- * boulder, calm above and storm below. Her eyes are closed and she lifts the firepan clear of her head; round her knees
- * the stone breaks in waves, and under them it is the raw boulder still. Drawn as a carver works, part by part, each
+ * boulder, still raw below her knees: her robe grows out of the rock. Her eyes are closed and she lifts the firepan clear
+ * of her head on her palms, like an offering. Drawn as a carver works, part by part, each
  * round thing in a few flat planes (art-direction rule 12), in the pixels of the pier's picture. The light comes from the upper left.
  */
 
@@ -69,12 +69,19 @@ function cut(b: Block, line: readonly Point[], tone: number, broken = 0): void {
   }
 }
 
+/**
+ * She is seen from about 15 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) has moved to
+ * the right, her far side is narrower, and her far hand reaches round behind the pan.
+ */
+const turned = (x: number): number => Math.round(x <= 304 ? x + 3 : 307 + (x - 304) * 0.78);
+/** The pan's middle column: her arms and her hands are counted from it, so she always stands right under it. */
+const PAN = { x: 305 } as const;
 /** The firepan: hammered iron seen a little from below, a thick rolled rim with rivets, the bowl in plates, charred wood over its edge. */
 function pan(b: Block): void {
-  const part = ++b.parts, cx = 308, rim = 20;
+  const part = ++b.parts, cx = PAN.x, rim = 20;
   // what is left of the last fire: a few charred ends
-  for (const [x0, y0, x1, y1, r] of [[292, 18, 284, 11, 3.2], [306, 18, 299, 8, 3.6], [312, 18, 325, 10, 3.4]] as const) limb(b, [[x0, y0, r], [x1, y1, r * 0.8]], -0.75);
-  for (let y = 13; y <= 51; y++) for (let x = 250; x <= 366; x++) {
+  for (const [x0, y0, x1, y1, r] of [[290, 18, 282, 11, 3.2], [304, 18, 297, 8, 3.6], [310, 18, 323, 10, 3.4]] as const) limb(b, [[x0, y0, r], [x1, y1, r * 0.8]], -0.75);
+  for (let y = 13; y <= 51; y++) for (let x = 248; x <= 364; x++) {
     const u = (x + 0.5 - cx) / 56, lip = rim + 3.2 * Math.sqrt(Math.max(0, 1 - u * u)) - 2.4 + 0.5 * (noise2(x / 9, 2, 51) - 0.5);
     if (Math.abs(u) > 1) continue;
     const back = rim - 3.4 * Math.sqrt(1 - u * u) - 1, bowl = lip + 4 + 26 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) / 0.955, 2.3)), 0.72);
@@ -88,20 +95,33 @@ function pan(b: Block): void {
     }
     if (y > bowl || Math.abs(u) > 0.955) continue;
     const v = (y - lip) / Math.max(1, bowl - lip), turn = Math.asin(Math.max(-1, Math.min(1, u / (0.98 - 0.35 * v * v)))), plate = Math.floor((turn + Math.PI / 2) / 0.42 + 0.3), seam = Math.abs(((turn + Math.PI / 2) / 0.42 + 0.3) % 1 - 0.02) < 0.05;
-    const dent = noise2(x / 5, y / 4, 53), l = 0.66 - 0.42 * Math.sin(turn + 0.75) - 0.34 * v + 0.1 * (hash2(plate, 3, 54) - 0.5) + 0.26 * (dent - 0.5);
+    const dent = noise2(x / 5, y / 4, 53), l = 0.72 - 0.4 * Math.sin(turn + 0.75) - 0.32 * v + 0.1 * (hash2(plate, 3, 54) - 0.5) + 0.26 * (dent - 0.5);
     const glow = v > 0.86 ? 0.1 : 0;
     set(b, x, y, part, seam ? 0.06 : clamp01((l > 0.62 ? 0.72 : l > 0.42 ? 0.5 : l > 0.24 ? 0.34 : 0.18) + glow), 1);
   }
-  // rust weeps from the rivets
-  for (let k = 0; k < 13; k++) { const x = 262 + k * 7.6 + 3 * hash2(k, 1, 55), long = 4 + 13 * hash2(k, 2, 55); if (hash2(k, 5, 55) > 0.72) for (let y = 25; y < 25 + long; y++) { const i = idx(Math.round(x + 0.6 * noise2(y / 4, k, 56)), y); if (i >= 0 && b.part[i] === part && b.iron[i]) b.iron[i] = 2; } }
+  // rust weeps from a few rivets and dries out as broken stains
+  for (const [x, long, wide] of [[281, 13, 2], [300, 8, 1], [327, 15, 2], [318, 5, 1]] as const) for (let y = 26; y < 26 + long; y++) for (let k = 0; k < wide; k++) { const i = idx(x + k + Math.round(1.4 * (noise2(y / 5, x, 56) - 0.5)), y); if (i >= 0 && b.part[i] === part && b.iron[i] && hash2(x + k, y, 57) > 0.25 + (0.6 * (y - 26)) / long) b.iron[i] = 2; }
 }
 
-/** A hand under the pan: the palm, four fingers spread out and up along the bowl, the thumb the other way. */
-function hand(b: Block, x: number, y: number, way: 1 | -1, arm: number): void {
-  const p = (dx: number, dy: number, r: number): Bone => [x + way * dx, y + dy, r];
-  limb(b, [p(-4, 1, 2.2), p(-9, 0.5, 2), p(-12, -2.5, 1.5)], 0);
-  limb(b, [p(-2, 4, 5), p(2, 1, 5.4), p(5, -0.5, 4.2)], way < 0 ? 0.05 : -0.1, arm);
-  for (const [a, c, d] of [[-3, -7, 0.08], [-1, -5, -0.02], [1.2, -2.6, 0.05], [3, 0.4, -0.12]] as const) limb(b, [p(5, a, 1.9), p(11, c + 0.8, 1.9), p(17 - Math.abs(c + 4) * 0.5, c - 0.4, 1.4)], d);
+/**
+ * A hand that carries the pan: the bowl's weight rests in the palm, the fingers spread up over its side and the thumb is
+ * set against it further in, so her grip is seen on the dark iron. Places are counted outward from the pan's middle.
+ */
+function hand(b: Block, way: 1 | -1, arm: number): void {
+  const near = way < 0, p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, near ? r : r * 0.94], shade = near ? 0.06 : -0.1;
+  if (near) {
+    limb(b, [p(29, 48, 3), p(24.5, 43.5, 2.7), p(22, 38, 2)], shade - 0.04);
+    for (const [k, line] of [[p(37, 45, 2.7), p(42.6, 39, 2.6), p(47, 32.5, 1.9)], [p(36, 44, 2.8), p(40.4, 35.5, 2.7), p(42.8, 28.6, 2)], [p(33.6, 43, 2.8), p(36, 34, 2.8), p(37, 27, 2.1)], [p(30.8, 43, 2.8), p(30.9, 35, 2.7), p(30.4, 28.6, 2.1)]].entries()) limb(b, line, shade + (k % 2 ? 0.05 : -0.05));
+    limb(b, [p(33, 54, 5), p(33, 50, 5.7), p(33.8, 45.5, 6.4)], shade, arm);
+    return;
+  }
+  limb(b, [p(37, 45, 2.7), p(41.6, 37.5, 2.6), p(43.6, 31, 1.9)], shade);
+  limb(b, [p(33, 54, 4.9), p(34, 50, 5.4), p(36, 46, 5.4)], shade, arm);
+  limb(b, [p(33, 48, 3.1), p(31, 41, 2.9), p(30.6, 34.5, 2.1)], shade + 0.08);
+}
+/** The far hand's last finger: it passes behind the bowl, close along its side. */
+function behind(b: Block): void {
+  limb(b, [[PAN.x + 38, 46, 2.4], [PAN.x + 44.6, 40.5, 2.5], [PAN.x + 49.6, 33.5, 2.4], [PAN.x + 51, 29, 2]], -0.16);
 }
 
 /** A plait: fat strands laid over one another left and right, each a leaf of stone with two grooves. */
@@ -123,15 +143,15 @@ const EDGE = (line: readonly Point[], y: number): number => { if (y <= line[0]![
 
 /** Her bodice: cloth that hangs wet from her shoulders and is gathered at the rope; above it her throat. Rows, then the left and the right edge. */
 const BODY_L: readonly Point[] = [[112, 292], [117, 286], [122, 281], [130, 279.5], [140, 280], [150, 283], [160, 285], [168, 285]], BODY_R: readonly Point[] = [[112, 318], [117, 324], [122, 329], [130, 330.5], [140, 330], [150, 328], [160, 328], [168, 329]];
-function bodice(b: Block): void {
-  const part = ++b.parts, skin = ++b.parts;
+function bodice(b: Block, skin: number): void {
+  const part = ++b.parts;
   for (let y = 112; y < 168; y++) for (let x = 276; x < 334; x++) {
     const l = EDGE(BODY_L, y), r = EDGE(BODY_R, y), u = (x + 0.5 - l) / (r - l);
     if (u < 0 || u > 1) continue;
-    const deep = 141 - 0.036 * (x - 303) ** 2 - 0.5 * Math.abs(x - 303);
-    if (y < deep) { const turned = (0.42 - u) * 1.3; set(b, x, y, skin, plane(0.44 + turned * 0.7 - (y < 119 ? 0.6 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); continue; }
+    const deep = 141 - 0.036 * (x - 307) ** 2 - 0.5 * Math.abs(x - 307);
+    if (y < deep) { if (b.part[idx(x, y)] === skin && y < 117) continue; const turned = (0.42 - u) * 1.3; set(b, x, y, skin, plane(0.44 + turned * 0.7 - (y < 119 ? 0.6 : 0) + 0.12 * (noise2(x / 6, y / 4, 61) - 0.5))); continue; }
     // the folds run from each shoulder in to the rope; under her breast they fall into shade
-    const side = u < 0.5 ? -1 : 1, down = (y - 116) / 52, to = 0.5 + side * (0.05 + 0.3 * (Math.abs(u - 0.5) * 2)), lane = (u - to * down * 0.35) * 31 + 1.2 * noise2(y / 14, side + 3, 62), ridge = Math.sin(lane), breast = Math.hypot((u - (side < 0 ? 0.3 : 0.7)) / 0.25, (y - 139) / 13);
+    const side = u < 0.57 ? -1 : 1, down = (y - 116) / 52, to = 0.57 + side * (0.05 + 0.3 * (Math.abs(u - 0.57) * 2)), lane = (u - to * down * 0.35) * 31 + 1.2 * noise2(y / 14, side + 3, 62), ridge = Math.sin(lane), breast = Math.hypot((u - (side < 0 ? 0.36 : 0.8)) / 0.25, (y - 139) / 13);
     let t = 0.46 + (0.44 - u) * 0.95 + 0.2 * ridge;
     if (breast < 1) t += 0.26 * (1 - breast) - 0.3 * clamp01((y - 141) / 9);
     else if (y > 146) t -= 0.26 * clamp01(1 - (y - 150) / 9);
@@ -139,7 +159,7 @@ function bodice(b: Block): void {
   }
 }
 
-/** Her robe: narrow at the rope, long folds that spread a little and stand in the waves. */
+/** Her robe: narrow at the rope, long folds that spread a little and go over into the raw rock. */
 const ROBE_L: readonly Point[] = [[164, 286], [180, 285], [200, 282], [220, 278], [250, 272]], ROBE_R: readonly Point[] = [[164, 328], [180, 332], [200, 337], [220, 342], [250, 349]];
 function robe(b: Block): void {
   const part = ++b.parts;
@@ -164,53 +184,9 @@ function rope(b: Block): void {
     }
   };
   lay([[283, 163, 3], [292, 167.5, 3.2], [306, 169, 3.3], [320, 167.5, 3.2], [330, 163, 3]], 0);
-  lay([[309, 171, 2], [311, 182, 2], [309, 194, 1.9], [312, 203, 1.9]], 1); lay([[314, 171, 2], [318, 180, 2], [317, 190, 1.8]], 2);
-  for (const [x, y] of [[312, 206], [317, 193]] as const) limb(b, [[x, y - 1, 2.4], [x + 0.5, y + 4, 1.6]], 0.05);
-  limb(b, [[309, 167, 4], [315, 169, 4.2]], 0.1);
-}
-
-/**
- * A wave cut in stone, rolled up at its crest as the clouds over Keri are (`curlCloud.ts`), so that it reads as water and never
- * as a paw: `back` is its outer line from the foot over the crest to the top of the roll, `belly` the inner one to the
- * roll's side, `roll` the roll's middle and radius. Flow lines run up it and wind into the roll.
- */
-interface Wave { back: readonly Point[]; belly: readonly Point[]; roll: Bone; froth: number; lift: number; seed: number }
-const WAVES: readonly Wave[] = [
-  { back: [[362, 262], [364, 240], [361, 219], [350, 201], [334, 192]], belly: [[322, 262], [338, 247], [346, 231], [346, 216], [340, 206]], roll: [331, 204.5, 12.5], froth: 13, lift: -0.14, seed: 1 },
-  { back: [[297, 262], [293, 240], [287, 221], [276, 205], [262, 196.5]], belly: [[254, 262], [268, 248], [275, 234], [275, 220], [269, 210]], roll: [259.5, 208, 11.5], froth: 9, lift: 0.02, seed: 2 },
-  { back: [[376, 296], [374, 276], [369, 257], [360, 241], [345, 231.5]], belly: [[338, 296], [350, 282], [356, 268], [356, 256], [351, 247]], roll: [341.5, 243.5, 12], froth: 8, lift: -0.1, seed: 4 },
-  { back: [[338, 290], [331, 263], [322, 240], [308, 222], [289, 213]], belly: [[276, 290], [294, 270], [303, 253], [303, 239], [296, 229]], roll: [285, 228, 15], froth: 15, lift: 0.06, seed: 3 },
-];
-function wave(b: Block, w: Wave): void {
-  const part = ++b.parts, [cx, cy, cr] = w.roll, at = (t: number, m: number): Point => { const [ax, ay] = along(w.back, t) as [number, number], [bx, by] = along(w.belly, t) as [number, number]; return [ax + (bx - ax) * m, ay + (by - ay) * m]; };
-  const put = (x: number, y: number, tone: number): void => { const i = idx(x, y); if (i >= 0 && b.part[i] !== part) set(b, x, y, part, clamp01(tone)); };
-  // the hollow under the roll, where the sheet turns away from the light
-  const foot = at(0.3, 1), hollow: Point[] = [[cx - cr * 0.3, cy + cr * 0.7], [cx + cr * 0.9, cy], ...[0.85, 0.7, 0.55, 0.4].map((t) => at(t, 1)), foot, [cx + cr * 0.75, cy + cr * 1.9], [cx + cr * 0.35, cy + cr * 1.35]];
-  for (let t = 0; t <= 1; t += 0.0016) for (let m = 0; m <= 1; m += 0.01) {
-    const [x, y] = at(t, m), top = clamp01((t - 0.3) / 0.4), swell = Math.sin(m * 15 + w.seed);
-    // its back lies in the light near the crest; toward the hollow it turns dark
-    put(Math.floor(x), Math.floor(y), plane(0.3 + 0.36 * top * (1 - m) + 0.2 * swell + 0.12 * (1 - m) - 0.62 * clamp01((m - 0.66) / 0.34) * (0.45 + 0.55 * top) + w.lift));
-  }
-  // the roll: one round thing, lit from above
-  for (let y = Math.floor(cy - cr); y <= cy + cr; y++) for (let x = Math.floor(cx - cr); x <= cx + cr; x++) {
-    const dx = (x + 0.5 - cx) / cr, dy = (y + 0.5 - cy) / cr, d = Math.hypot(dx, dy);
-    if (d <= 1) set(b, x, y, part, plane(0.36 + 0.5 * (dx * LIGHT[0] + dy * LIGHT[1]) + 0.16 * (1 - d) + w.lift));
-  }
-  for (let y = Math.floor(cy); y < cy + cr * 2.4; y++) for (let x = Math.floor(cx - cr); x < cx + cr * 1.6; x++) if (inside(hollow, x + 0.5, y + 0.5)) put(x, y, 0.2 + 0.1 * noise2(x / 3, y / 5, 74));
-  // the flow lines, up the sheet and over the crest; two of them wind on into the roll
-  for (const m of [0.14, 0.29, 0.45, 0.6, 0.75]) cut(b, [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => at(t, m + 0.02 * Math.sin(t * 9 + w.seed))), m > 0.6 ? 0.1 : 0.22, 0.05);
-  for (let t = 0; t <= 1; t += 0.002) {
-    const a = -Math.PI * 0.42 - t * 2 * Math.PI * 1.35, far = cr * (0.84 - 0.74 * t), i = idx(Math.floor(cx + far * Math.cos(a)), Math.floor(cy + far * Math.sin(a)));
-    if (i >= 0 && b.part[i] === part) b.tone[i] = 0.16;
-    const lit = idx(Math.floor(cx + (far - 1.4) * Math.cos(a)), Math.floor(cy + (far - 1.4) * Math.sin(a)));
-    if (Math.sin(a) > 0.1 && lit >= 0 && b.part[lit] === part && b.tone[lit]! > 0.2) b.tone[lit] = clamp01(b.tone[lit]! + 0.06);
-  }
-  // froth along the crest, a row of small round drops as an old carver cuts foam: biggest at the lip
-  for (let k = 0; k < w.froth; k++) {
-    const u = k / w.froth, a = -Math.PI * (0.62 + 0.62 * (1 - u * 1.9)), on = u < 0.53, [bx, by] = along(w.back, 1 - (u - 0.53) * 0.95) as [number, number];
-    const x = on ? cx + (cr + 0.4) * Math.cos(a) : bx, y = on ? cy + (cr + 0.4) * Math.sin(a) : by, q = 2.7 - 1.3 * u + 0.5 * hash2(k, w.seed, 73);
-    for (let py = Math.floor(y - q); py <= y + q; py++) for (let px = Math.floor(x - q); px <= x + q; px++) { const dx = (px + 0.5 - x) / q, dy = (py + 0.5 - y) / q; if (Math.hypot(dx, dy) <= 1) set(b, px, py, part, dx + dy > 0.95 ? 0.3 : plane(0.72 + 0.3 * (dx * LIGHT[0] + dy * LIGHT[1]) + w.lift)); }
-  }
+  lay([[312, 171, 2], [314, 182, 2], [312, 194, 1.9], [315, 203, 1.9]], 1); lay([[317, 171, 2], [321, 180, 2], [320, 190, 1.8]], 2);
+  for (const [x, y] of [[315, 206], [320, 193]] as const) limb(b, [[x, y - 1, 2.4], [x + 0.5, y + 4, 1.6]], 0.05);
+  limb(b, [[312, 167, 4], [318, 169, 4]], 0.1);
 }
 
 /** The raw boulder, slab by slab: its corners, how light it lies, and which way the brush ran on it. */
@@ -225,6 +201,9 @@ const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
   // the boulder's right shoulder, the shade side
   { at: [[338, 232], [352, 204], [366, 214], [377, 230], [381, 256], [366, 250], [352, 242]], tone: 0.5, run: [0.7, 0.8] },
   { at: [[352, 242], [366, 250], [381, 256], [383, 290], [379, 314], [346, 320], [357, 283]], tone: 0.24, run: [0.25, 1] },
+  { at: [[330, 226], [344, 207], [354, 202], [367, 214], [354, 226], [338, 240]], tone: 0.82, run: [1, -0.4] },
+  { at: [[260, 214], [281, 212], [290, 238], [286, 256], [262, 254]], tone: 0.6, run: [0.4, 1] },
+  { at: [[284, 252], [292, 238], [308, 252], [322, 262], [311, 276], [298, 272]], tone: 0.68, run: [0.8, 0.6] },
   { at: [[318, 262], [336, 240], [353, 241], [357, 283], [340, 262]], tone: 0.72, run: [0.5, 0.9] },
   { at: [[310, 276], [319, 261], [340, 261], [357, 283], [346, 320], [340, 290]], tone: 0.5, run: [0.3, 1] },
   { at: [[299, 284], [298, 270], [311, 274], [341, 289], [346, 320], [331, 320]], tone: 0.62, run: [0.9, 0.6] },
@@ -254,7 +233,7 @@ function boulder(b: Block): void {
     if (s && edge < 0.9 && meet > 0.56) t = 0.1; else if (s && level && edge < 1.7 && meet < 0.5) t += tone > 0.45 ? 0.22 : 0.16;
     set(b, x, y, part, clamp01(Math.round(t * 9) / 9));
   }
-  // long cracks through the slabs, and the mason's short strokes under the waves
+  // long cracks through the slabs, and the mason's short strokes
   for (const c of [[[268, 270], [272, 282], [266, 296], [271, 318]], [[318, 290], [322, 300], [317, 310]], [[362, 256], [366, 272], [361, 290], [365, 312]], [[248, 216], [251, 230], [247, 244]], [[342, 268], [345, 280], [343, 300]]] as Point[][]) cut(b, c, 0.1, 0.12);
   for (let k = 0; k < 46; k++) { const x = 252 + 92 * hash2(k, 1, 89), y = 262 + 0.09 * Math.abs(x - 285) + 17 * hash2(k, 2, 89) ** 1.5; cut(b, [[x, y], [x - 1.5, y + 3 + 2 * hash2(k, 3, 89)]], 0.2); }
 }
@@ -263,21 +242,21 @@ function boulder(b: Block): void {
 function head(b: Block): void {
   const hair = ++b.parts, face = ++b.parts;
   for (let y = 68; y < 104; y++) for (let x = 282; x < 327; x++) {
-    const u = (x + 0.5 - 304) / (19 - 0.004 * Math.max(0, y - 92) ** 2), v = (y + 0.5 - 91) / 22.5;
+    const u = (x + 0.5 - 303) / (19.5 - 0.004 * Math.max(0, y - 92) ** 2), v = (y + 0.5 - 91) / 22.5;
     if (u * u + v * v > 1) continue;
     const strand = Math.sin((Math.atan2(x - 304, 118 - y) * 34) + 0.8 * noise2(y / 6, 1, 91));
     set(b, x, y, hair, strand < -0.72 ? 0.2 : plane(0.3 - u * 0.62 - v * 0.3 + 0.18 * strand - (Math.abs(u) > 0.5 && y > 88 ? 0.16 : 0)));
   }
-  for (let y = 77; y < 113; y++) for (let x = 288; x < 319; x++) {
-    const v = (y + 0.5 - 92) / (y < 92 ? 16 : 19), wide = 13.4 * (y < 94 ? 1 : 1 - 0.36 * ((y - 94) / 17) ** 1.7), u = (x + 0.5 - 303) / wide;
+  for (let y = 77; y < 113; y++) for (let x = 288; x < 320; x++) {
+    const v = (y + 0.5 - 92) / (y < 92 ? 16 : 19), wide = 13.4 * (y < 94 ? 1 : 1 - 0.36 * ((y - 94) / 17) ** 1.7), u = (x + 0.5 - 303.6) / wide;
     if (Math.abs(u) ** 2.5 + Math.abs(v) ** 2.6 > 1) continue;
     // her brow, her cheeks and her jaw as planes; the side away from the light is one dark plane
     let t = 0.88 - 0.1 * Math.max(0, u) - 0.1 * clamp01((v - 0.35) * 2);
-    if (u > 0.4 + 0.1 * Math.sin(v * 5)) t = 0.62; if (u > 0.7 + 0.05 * Math.sin(v * 6)) t = 0.44; if (u < -0.8) t = 0.74;
+    if (u > 0.58 + 0.1 * Math.sin(v * 5)) t = 0.62; if (u > 0.82 + 0.05 * Math.sin(v * 6)) t = 0.44; if (u < -0.62 + 0.08 * Math.sin(v * 4)) t = 0.76;
     if (v < -0.66) t -= 0.26; if (v > 0.8) t -= 0.18;
     set(b, x, y, face, t);
   }
-  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(x + k, y); if (b.part[i] === face) b.tone[i] = tone; } };
+  const dab = (tone: number, ...at: readonly (readonly [number, number, number?])[]): void => { for (const [x, y, n = 1] of at) for (let k = 0; k < n; k++) { const i = idx(turned(x + k), y); if (b.part[i] === face) b.tone[i] = tone; } };
   // under the brows
   dab(0.68, [292, 86, 8], [291, 87, 3], [299, 87, 2]); dab(0.5, [306, 86, 8], [305, 87, 3], [313, 87, 2]);
   dab(0.34, [291, 85, 2], [293, 84, 2], [295, 83, 3], [298, 84, 2], [300, 85]); dab(0.24, [306, 85], [307, 84, 2], [309, 83, 3], [312, 84, 2], [314, 85, 2]);
@@ -303,34 +282,40 @@ function wreath(b: Block): void {
   const spots: readonly (readonly [number, number, number, number])[] = [[283, 81, 1, -0.04], [325, 82, 1, -0.3], [288, 76, 0, 0.02], [321, 76, 2, -0.26], [294, 80, 2, 0.05], [315, 79, 0, -0.14], [300, 77, 1, 0.04], [308, 80, 2, -0.06]];
   // leaves between the flowers
   for (const [x, y, k, dark] of spots) { const part = ++b.parts; for (const s of [-1, 1]) for (let t = 0; t < 6; t++) for (let v = -1; v <= 1; v++) if (Math.abs(v) < 2.2 - Math.abs(t - 2.5) * 0.6) set(b, x + s * (2 + t), y + 2 + Math.round((k - 1) * t * 0.4) + v, part, v < 0 ? 0.56 + dark : 0.32 + dark * 0.5); }
-  for (const [x, y, k, dark] of spots) { const part = ++b.parts; FLOWERS[k]!.forEach((row, j) => [...row].forEach((ch, i) => { const t = { h: 0.9, m: 0.66, k: 0.4, o: 0.16 }[ch]; if (t) set(b, x - 3 + i, y - 3 + j, part, clamp01(t + dark)); })); }
+  for (const [x0, y, k, dark] of spots) { const part = ++b.parts, x = Math.abs(x0 - 304) < 13 ? x0 + 2 : x0; FLOWERS[k]!.forEach((row, j) => [...row].forEach((ch, i) => { const t = { h: 0.9, m: 0.66, k: 0.4, o: 0.16 }[ch]; if (t) set(b, x - 3 + i, y - 3 + j, part, clamp01(t + dark)); })); }
 }
+
+/** The row at which the boulder begins under her robe: lowest in front of her, high at both sides. */
+const ROCK_RIM: readonly Point[] = [[268, 212], [278, 222], [290, 239], [304, 252], [318, 246], [330, 231], [342, 212], [352, 204]];
+const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 
 function carve(): { b: Block; stone: number } {
   const b: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: 0 };
+  behind(b);
   pan(b);
   // the plait that broke: it ends over the boulder's side
   plait(b, [[290, 104, 5.6], [281, 118, 6], [276.5, 134, 6], [276, 148, 5.8], [278, 161, 5.4], [279, 173, 4.8]], 9, -0.02);
   robe(b);
   // the arms: from the shoulder out to the elbow and up to the pan; the robe's edge lies over them
-  const left = limb(b, [[285, 125, 7.6], [274, 114, 9.2], [263, 101, 8.8], [263, 90, 8.6], [267, 76, 7.4], [272, 62, 5.6], [275, 50, 4.8]], 0.06), right = limb(b, [[326, 126, 7.6], [336, 115, 9], [344, 102, 8.6], [345, 90, 8.4], [344, 76, 7.4], [344, 62, 5.6], [343, 50, 4.8]], -0.16);
-  cut(b, [[257, 103], [262, 107], [268, 106]], 0.36); cut(b, [[338, 106], [343, 108], [349, 106]], 0.22);
-  hand(b, 273, 46, -1, left); hand(b, 345, 46, 1, right);
-  bodice(b);
-  limb(b, [[304, 104, 7.4], [304, 113, 7.4], [304, 118, 8.4]], -0.34);
+  const arm = (way: 1 | -1, lift: number): number => limb(b, ([[20.5, 126, 7.6], [30.5, 114.5, 9.1], [38.6, 101.5, 8.7], [39, 89.5, 8.4], [36.6, 76, 7.4], [34.2, 62, 5.7], [33, 52, 4.9]] as const).map(([out, y, r]): Bone => [PAN.x + way * out, y, r * (way < 0 ? 1.03 : 0.95)]), lift);
+  const left = arm(-1, 0.06), right = arm(1, -0.16);
+  cut(b, [[260, 103], [265, 107], [271, 106]], 0.36); cut(b, [[340, 106], [345, 108], [351, 106]], 0.22);
+  hand(b, -1, left); hand(b, 1, right);
+  bodice(b, limb(b, [[305, 103, 7.2], [305.5, 111, 7.2], [306, 116, 7.6]], -0.34));
   head(b); wreath(b);
   rope(b);
-  plait(b, [[318, 103, 5.4], [325, 114, 6], [325, 130, 6.4], [321, 146, 6.2], [323, 162, 6], [329, 178, 5], [332, 188, 3.4]], 13, -0.06);
+  plait(b, [[317, 103, 5.2], [325, 114, 5.9], [327, 130, 6.3], [325, 146, 6.2], [327, 162, 6], [332, 178, 5], [335, 188, 3.4]], 13, -0.06);
   const base: Block = { part: new Uint8Array(W * H), tone: new Float32Array(W * H), iron: new Uint8Array(W * H), parts: b.parts };
-  wave(b, WAVES[0]!); wave(b, WAVES[1]!);
   boulder(base);
-  // the boulder lies over the feet of the two waves behind, under the two before it
-  for (let i = 0; i < b.part.length; i++) { const y = Math.floor(i / W), x = (i % W) + X0, rim = 243 + 9 * (noise2(x / 9, 4, 92) - 0.5) + (x > 330 ? -4 : 0) + (x < 262 ? 10 : 0); if (base.part[i] && (!b.part[i] || y > rim)) { b.part[i] = base.part[i]!; b.tone[i] = base.tone[i]!; b.iron[i] = 0; } }
   b.parts = base.parts;
+  // where the carving stops: her folds flatten, stroke by stroke, and are the raw boulder
+  for (let i = 0; i < b.part.length; i++) {
+    const y = Math.floor(i / W), x = (i % W) + X0;
+    if (!base.part[i]) continue;
+    const turned = b.part[i] ? clamp01((y - EDGE_OF_ROCK(x)) / 20 + 0.5 + 1.1 * (noise2(x / 3.2, y / 13, 92) - 0.5)) : 1;
+    if (turned >= 0.72) { b.part[i] = base.part[i]!; b.tone[i] = base.tone[i]!; b.iron[i] = 0; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (base.tone[i]! - b.tone[i]!) * turned;
+  }
   const stone = base.parts;
-  wave(b, WAVES[2]!); wave(b, WAVES[3]!);
-  // the waves were cut only so far down: under a ragged line it is the raw boulder again
-  for (let i = 0; i < b.part.length; i++) { const y = Math.floor(i / W), x = (i % W) + X0; if (base.part[i] && y > 262 + 0.0035 * (x - 306) ** 2 + 13 * (noise2(x / 6, 3, 96) - 0.5) + 9 * (noise2(x / 2, y / 9, 97) - 0.5)) { b.part[i] = base.part[i]!; b.tone[i] = base.tone[i]!; } }
   return { b, stone };
 }
 
@@ -342,9 +327,9 @@ export function paintStatue(put: Put): void {
     if (!own) continue;
     const beside = [x > X0 ? b.part[i - 1]! : 0, b.part[i + 1] ?? 0, b.part[i - W] ?? 0, b.part[i + W] ?? 0], run = b.iron[i] ? F.iron : F.crag;
     if (beside.includes(0) && y < 318) { put(x, y, b.iron[i] ? R.iron[0]! : R.crag[0]!); continue; }
-    if (beside.some((p) => p > own && p !== stone) && own !== stone || (own === stone && y < 262 && beside.some((p) => p > own))) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, 0.1)); continue; }
+    if (beside.some((p) => p > own && p !== stone) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 6, y / 6, 98) > 0.45)) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, 0.1)); continue; }
     let t = b.tone[i]!;
-    if (b.iron[i] === 2) { put(x, y, of(F.rust, clamp01(t * 0.9))); continue; }
+    if (b.iron[i] === 2) { put(x, y, of(F.rust, clamp01(t * 0.9 + 0.12))); continue; }
     if (!b.iron[i]) {
       // weather: worn pits, and lichen where the rain sits, more of it the lower and rawer the stone
       if (noise2(x / 1.7, y / 1.7, 93) > 0.87 && !(y > 80 && y < 112 && x > 288 && x < 318)) t -= 0.12;
