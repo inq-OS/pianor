@@ -48,9 +48,10 @@ function plate(put: Put, x: number, y: number, [cx, cy, half, over, under]: (typ
   }
 }
 
-export function paintShoreTree(put: Put, x: number, y: number): void {
+/** `land` says where its shade can fall. */
+export function paintShoreTree(put: Put, x: number, y: number, land: (x: number, y: number) => boolean): void {
   // the foot's shade on the turf
-  for (let dx = -14; dx < 34; dx++) for (let dy = 0; dy < 4; dy++) if (Math.hypot((dx - 9) / 23, (dy - 1) / 2.4) + 0.4 * (noise2(dx / 3, dy, 455) - 0.5) < 0.9) put(x + dx, y + dy, of(F.bush, 0.24));
+  for (let dx = -14; dx < 34; dx++) for (let dy = 0; dy < 4; dy++) if (Math.hypot((dx - 9) / 23, (dy - 1) / 2.4) + 0.4 * (noise2(dx / 3, dy, 455) - 0.5) < 0.9 && land(x + dx, y + dy)) put(x + dx, y + dy, of(F.bush, 0.24));
   plate(put, x, y, PLATES[0], 0);
   plate(put, x, y, PLATES[1], 1);
   LIMBS.forEach((q, n) => limb(put, x, y, q, n));

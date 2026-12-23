@@ -10,8 +10,7 @@ import { sea, type SeaGround } from './kit/water.ts';
 import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
 import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
-import { paintBoatNook } from './boatNook.ts';
-import { anchor, creels, flying, gull, net, oars, rack, ring, rock, sailing, shallows, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
+import { anchor, bunting, creels, flying, gull, net, oars, rack, ring, rock, sailing, shallows, sign, skerry, standing, well, wheel, type Put } from './plazaProps.ts';
 import { paintShoreTree } from './shoreTree.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
@@ -171,7 +170,7 @@ const BED = 2.6, KERB = 0.5, FOOT: V3 = [MID[0], LEVEL, MID[1]];
 const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
 
 /** The markers round the rim: square stone posts with a cap and a ball on top, after the 1991 game's harbour town; two stand at each way in. There are eight, like the notes of a scale, each clear of the houses and the picture's edge, for a game to be played on them. Told by their turn round the plaza. */
-const MARKERS: readonly number[] = [79, 113, 139, 166, 196, 224, 293, 327].map((a) => a * DEG);
+const MARKERS: readonly number[] = [79, 113, 139, 166, 196, 224, 283, 313].map((a) => a * DEG);
 /** One of them, `n` its number: each leans its own little way. */
 function marker(b: Build, a: number, n: number): void {
   const [x, z] = rim(a, 1.03), h = (k: number): number => hash2(n, k, 301), turn = 0.5 + 0.5 * h(1), tall = 1.12 + 0.1 * h(2), lean: V3 = [0.12 * (h(3) - 0.5), 0, 0.12 * (h(4) - 0.5)];
@@ -186,7 +185,8 @@ function marker(b: Build, a: number, n: number): void {
 interface Round { x: number; y: number; z: number; r: number }
 /** The low roses in the bed: a ring of small bushes along its kerb, the middle left free for the tree. */
 const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a = (i + 0.5 * hash2(i, 1, 391)) * ((Math.PI * 2) / 20), r = BED * (0.67 + 0.05 * hash2(i, 2, 391)), high = 0.25 + 0.11 * hash2(i, 3, 391); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + high * 0.7, z: MID[1] + r * Math.sin(a), r: high }; });
-const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [-34, -14, 1.8], [-38, -34, 2], [-19, -44, 1.7], [-22, -46.5, 1.3], [-8, -52, 1.6], [-44, -25, 1.5], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
+/** None may look over a roof's edge, or it seems to grow on the roof. */
+const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-2, -31.5, 1.9], [-15.5, -12.5, 1.3], [-30, -44, 1.3], [-32, -46, 1], [-56, -10, 1.7], [6.8, -50.6, 1.2]] as const).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
 
 // ---- the paint
 
@@ -247,16 +247,19 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   boulders(open, ground);
   flowers(open, ground, stage);
   growth(put, ground, hidden, shaded);
+  sign(open, 485, 147);
   for (const q of [...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
     const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
     bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
+    // grass before its foot, so it stands in the meadow
+    for (let dx = Math.round(-1.6 * r); dx < 1.6 * r; dx++) for (let k = Math.round(2.6 * hash2(dx, Math.round(q.x), 373)); k >= 0; k--) clear.put(Math.round(x) + dx, Math.round(y + r * 0.7 - 1.8 * Math.abs(dx / (1.6 * r)) ** 2 + 1.4 * noise2(dx / 3, q.z, 374)) - k, k > 1 ? of(F.far, 0.2) : of(F.bush, 0.5));
   }
   outline(stage, pic);
   planted(brush, view, age);
   gear(put);
   const perch = seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14])));
   gull(put, perch[0], perch[1]);
-  paintBoatNook(put, 54, 352, (x, y, full) => bloom(brush, x, y, full));
+  bunting(put);
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
@@ -481,9 +484,9 @@ function knoll(put: (x: number, y: number, c: number) => void, place: (x: number
     const x = 341 + Math.round(32 * hash2(i, 1, 446)), y = Math.round(between(RISE, Math.max(344, x))) + Math.round(3 * hash2(i, 2, 446)) - 1, wide = 1 + Math.round(3 * hash2(i, 3, 446) ** 2);
     for (let k = 0; k < wide; k++) { put(x + k, y, of(F.shingle, 0.9)); put(x + k, y + 1, of(F.shingle, k < wide / 2 ? 0.5 : 0.2)); }
   }
-  firePlace(put, 434, 121);
+  firePlace(put, 403, 121);
   // it lies over toward the sea
-  paintShoreTree((px, py, c) => put(788 - px, py, c), 394, 123);
+  paintShoreTree((px, py, c) => put(758 - px, py, c), 379, 123, (px, py) => py > between(RISE, 758 - px) + 1);
 }
 /** The fire place: trodden earth with a ragged edge, a ring of stones, the embers, and a thread of smoke that leans with the wind. */
 function firePlace(put: (x: number, y: number, c: number) => void, x: number, y: number): void {
@@ -492,7 +495,7 @@ function firePlace(put: (x: number, y: number, c: number) => void, x: number, y:
   for (const dx of [-1, 0, 1, 2]) put(x + dx, y, of(F.ember, dx === 1 ? 0.8 : 0.5));
   for (let k = 0; k < 44; k++) {
     if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
-    const at = Math.round(x + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16);
+    const at = Math.round(x + 1 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.24);
     for (let j = 0; j < (k > 26 ? 2 : 1); j++) put(at + j, y - 3 - k, of(F.cloud, k < 26 ? 1 : 0.66));
   }
 }

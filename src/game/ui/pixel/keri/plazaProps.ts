@@ -20,6 +20,15 @@ export function well(put: Put, x: number, foot: number): void {
   lay(put, x, foot - WELL.length + 1, WELL, { K: F.tile[0]!, t: of(F.tile, 0.8), T: of(F.tile, 0.6), s: of(F.tile, 0.3), p: of(F.boards, 0.9), P: of(F.boards, 0.3), r: of(F.lime, 0.9), w: of(F.boards, 0.8), v: of(F.boards, 0.3), h: of(F.crag, 0.3), b: of(F.boards, 0.2), B: of(F.boards, 0.7), L: of(F.lime, 0.94), G: of(F.crag, 0.66), S: of(F.crag, 0.4), O: F.crag[0]!, k: of(F.crag, 0.3) });
 }
 
+const SIGN = [
+  '.........pP.........', '.........pP.........', '..KKKKKKKKKKKKK.....', '.KWWWWWWWWWWWWWK....', 'KWWWnWnnWWnWnWWK....', '.KwwwwwwwwwwwwwK....', '..KKKKKKKKKKKKK.....', '.....KKKKKKKKKKKK...', '.....KRRRRRRRRRRRK..', '.....KRRnnRnRnnRRRK.', '.....KrrrrrrrrrrrK..', '.....KKKKKKKKKKKK...',
+  '.........pP.........', '.........pP.........', '.........pP.........', '.........pP.........', '.........pP.........', '.......g.pP.g.......', '......gg.pPgg.g.....', '.......ggpPg.gg.....',
+] as const;
+/** The road sign at the fork: a post with two boards cut to arrows, one to the knoll and one up the road. The marks on them are only strokes, no words. `x`, `y` is the post's foot. */
+export function sign(put: Put, x: number, y: number): void {
+  lay(put, x - 9, y - SIGN.length + 1, SIGN, { K: of(F.boards, 0), p: of(F.boards, 1), P: of(F.boards, 0.3), W: of(F.lime, 1), w: of(F.lime, 0.7), n: of(F.boards, 0.2), R: of(F.tan, 0.8), r: of(F.tan, 0.56), g: of(F.bush, 0.5) });
+}
+
 const GULL = ['.......WWW....', '......WWWKWY..', '......WWWWWYY.', 'S....WWWWW....', 'SSSSSSWWWW....', '.DSSSSSWWW....', '...DSSWWW.....', '.....Y.Y......', '.....Y.Y......'] as const;
 /** A gull that sits and looks to the left, its feet at `x`, `y`. */
 export function gull(put: Put, x: number, y: number): void {
@@ -130,4 +139,35 @@ export function shallows(x: number, y: number, out: number): number | undefined 
   if (deep >= 1) return undefined;
   if (weed > 0.7 && out > 2) return of(F.sea, 0.52 + 0.16 * stroke);
   return of(F.sea, 0.98 - 0.34 * deep + 0.2 * stroke);
+}
+
+/** The rope of the carnival flags, close to the viewer: in from the left edge, sagging, up to the end of the cinema's ridge. */
+const ROPE = [[-4, 299], [42, 315], [92, 324], [150, 330], [212, 338], [262, 340], [294, 329]] as const;
+/** The flags: where along the picture each hangs, half its width, its length, and its cloth. */
+const FLAGS = [[17, 17, 35, 'tile'], [55, 17, 34, 'lime'], [93, 16, 32, 'tin'], [130, 16, 29, 'tan'], [166, 15, 27, 'hut'], [200, 14, 22, 'tile'], [232, 13, 19, 'lime'], [262, 12, 18, 'tin']] as const;
+const ropeAt = (x: number): number => {
+  const i = Math.max(1, ROPE.findIndex((q) => q[0] >= x)), [a, p] = ROPE[i - 1]!, [b, q] = ROPE[i]!, t = clamp01((x - a) / (b - a)), before = ROPE[Math.max(0, i - 2)]![1], after = ROPE[Math.min(ROPE.length - 1, i + 1)]![1];
+  return 0.5 * (2 * p + (q - before) * t + (2 * before - 5 * p + 4 * q - after) * t * t + (3 * p - before - 3 * q + after) * t * t * t);
+};
+/** A string of carnival flags: worn three-cornered cloths, each blown a little its own way, the sun coming through them from behind. */
+export function bunting(put: Put): void {
+  FLAGS.forEach(([cx, half, long, cloth], n) => {
+    const run = F[cloth]!, blow = 5 * (noise2(n * 1.7, 1, 491) - 0.3);
+    for (let k = 0; k <= long; k++) {
+      const v = k / long, w = half * (1 - v) ** 0.94, mid = cx + blow * v * v + 1.2 * Math.sin(v * 5 + n);
+      for (let x = Math.floor(mid - w); x <= Math.ceil(mid + w); x++) {
+        const u = (x - mid) / half, y = Math.round(ropeAt(cx + u * half * (1 - v)) + k + 0.8 * Math.sin(u * 4 + n)), rim = w - Math.abs(x - mid);
+        // two soft folds run from the rope to the tip, the hem is double and so darker, the cloth has a worn thread here and there
+        const fold = Math.sin((u / Math.max(0.24, 1 - v)) * 4.4 + n * 1.3), light = 0.72 + (fold > 0.45 ? 0.16 : fold < -0.5 ? -0.2 : 0) + 0.1 * (noise2(x / 5, y / 1.3, 492) - 0.5) - (k < 4 ? 0.2 : 0);
+        // two rows each, so the bent cloth has no holes; the next row lies over the second
+        for (const j of [0, 1]) if (k + j <= long) put(x, y + j, rim < 0.8 || k + j === long ? run[0]! : rim < 3 ? run[Math.round((run.length - 1) * clamp01(light - 0.24))]! : run[Math.round((run.length - 1) * clamp01(light))]!);
+      }
+    }
+  });
+  for (let x = 0; x <= 293; x++) {
+    const y = Math.round(ropeAt(x));
+    put(x, y - 1, of(F.tan, (x + y) % 4 === 0 ? 0.5 : 0.96)); put(x, y, of(F.tan, (x + y) % 4 === 1 ? 0.24 : 0.6)); put(x, y + 1, of(F.tan, 0));
+  }
+  // the knot round the ridge's end
+  for (const [i, j, t] of [[-2, -2, 0.9], [-1, -3, 1], [0, -3, 0.8], [1, -2, 0.6], [-2, -1, 0.6], [1, -1, 0.3], [-1, 1, 0.4], [0, 1, 0.3], [-3, 2, 0.8], [-3, 3, 0.6], [-4, 4, 0.6], [-1, 3, 0.5], [-1, 4, 0.5]] as const) put(294 + i, 329 + j, of(F.tan, t));
 }
