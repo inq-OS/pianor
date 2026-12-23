@@ -17,7 +17,7 @@ import { shareRows } from '../core/layout/shareRows';
 import { BOOK_PAGE, bookPages } from '../core/layout/bookPages';
 import type { Rect } from '../core/layout/rect';
 import { SYMBOL_HEIGHT, SYMBOL_WIDTH, ambienceSymbol, effectsSymbol, musicSymbol, barNumbersSymbol, barsSymbol, beatLaneSymbol, chordLabelsSymbol, durationSymbol, fingersSymbol, keyLightsAfterSymbol, keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, namingSymbol, paceClickSymbol, scoreSymbol, staffGapSymbol, followSymbol } from './ui/pixel/settingArt';
-import { freshData, startScene } from './scenes';
+import { goTo, startScene, type ReturnTo } from './scenes';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { ICONS } from './ui/pixel/iconArt';
 import { LEARN_HANDS, type LearnHands } from '../core/learn/plan';
@@ -82,7 +82,7 @@ interface Choice<T> {
 export type SettingsPage = 0 | 1 | 2;
 
 export interface SettingsData {
-  returnTo?: { key: string; data?: object };
+  returnTo?: ReturnTo;
   /** The page to open at: 0 how the staff looks (the default), 1 how a piece is learned, 2 the sound. */
   page?: SettingsPage;
 }
@@ -98,7 +98,7 @@ export class SettingsScene extends PixelScene {
   private settingHeight = SETTING_HEIGHT;
   /** Space between staves was tapped: the hint line says it only changes two-staff pieces. */
   private gapTapped = false;
-  private returnTo: { key: string; data?: object } = { key: 'menu' };
+  private returnTo: ReturnTo = { key: 'menu' };
   /**
    * The page of settings shown: 0 how the staff looks, 1 how a piece is learned (ft_1_32), 2 the sound, a player's own
    * preference (ft_1_40). AX-3 provisional: more pages, since the first one's rows are full with the band; a toolbar item (a
@@ -137,7 +137,7 @@ export class SettingsScene extends PixelScene {
   }
 
   protected override back(): void {
-    this.scene.start(this.returnTo.key, freshData(this.returnTo.data));
+    goTo(this, this.returnTo);
   }
 
   /**
@@ -265,7 +265,7 @@ export class SettingsScene extends PixelScene {
     this.button({
       x: x + SETTING_WIDTH / 2, y, width: SETTING_WIDTH, height: this.settingHeight, look: 'ink', inkBox: true,
       label: t('settings.beatLanesTune'), icon: beatLaneSymbol(place), iconOnly: true,
-      onClick: () => this.scene.start('beat-lanes', freshData({ returnTo: { returnTo: this.returnTo, page: 1 } })),
+      onClick: () => startScene(this, 'beat-lanes', { returnTo: { returnTo: this.returnTo, page: 1 } }),
     });
     const nameX = x + SETTING_WIDTH + NAME_GAP;
     const end = page.x + page.w;

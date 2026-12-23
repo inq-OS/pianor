@@ -60,6 +60,7 @@ import { fitLettering, keptLettering, letteredPicture, letteringKey, type Letter
 import type { Ink, LetteringSet } from '../lettering/lettering';
 import { LetteringText } from '../lettering/LetteringText';
 import type { StaffLayout } from '../../../core/layout/staffTypes';
+import { startScene } from '../../scenes';
 
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
@@ -1058,7 +1059,6 @@ export abstract class PixelScene extends Phaser.Scene {
     // the wheel over an item of the strip with choices steps through them (ft_1_20.AC16)
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.inventoryWheel(p, dy));
     // the bubble (ft_1_20, d282): a right click, a long press on a touch screen, the context-menu key or Shift + F10
-    this.input.mouse?.disableContextMenu();
     this.moreVisitCounted = false;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.bubblePointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
@@ -1415,7 +1415,7 @@ export abstract class PixelScene extends Phaser.Scene {
   /** What the Settings button does, on the toolbar or in the band. */
   private openSettingsScreen(): void {
     this.beforeSettings();
-    this.scene.start('settings', { returnTo: { key: this.scene.key, data: this.settingsReturnData() } });
+    startScene(this, 'settings', { returnTo: { key: this.scene.key, data: this.settingsReturnData() } });
   }
 
   /** The player's name, rank and XP as texts, measured but not yet placed, or null on a screen without a player. */

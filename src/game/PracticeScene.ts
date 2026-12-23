@@ -69,7 +69,7 @@ import { TRAINER_TOUCHES, type TrainerTouch } from '../core/trainer/touchTrainer
 import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
-import { openOverlay, startScene, type OverlayOutcome } from './scenes';
+import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
 import { goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
@@ -858,7 +858,7 @@ export class PracticeScene extends PixelScene {
     const data: PracticeData = { ...this.startData, ...this.carry(), lap: 0 };
     if (hand) data.hand = hand;
     else delete data.hand;
-    this.scene.restart(data);
+    restartScene(this, data);
   }
 
   /** The hand choices, lit on the one that plays now. */
@@ -1272,7 +1272,7 @@ export class PracticeScene extends PixelScene {
         this.leaving = true;
         // the learning starts over on this screen; if that fails, back to the pieces rather than a screen that waits on nothing
         void this.watchSave(`learn:${learn.piece.id}`, learn.startOver())
-          .then(() => this.scene.restart({ ...this.startData, ...this.carry() }))
+          .then(() => restartScene(this, { ...this.startData, ...this.carry() }))
           .catch((error: unknown) => {
             console.error('starting the learning over failed', error);
             this.backToLearnBook();
@@ -1378,7 +1378,7 @@ export class PracticeScene extends PixelScene {
     if (this.leaving) return;
     this.listenAlong?.stop();
     this.stopMetronome();
-    this.scene.restart({ ...this.startData, ...this.carry(), listen: on });
+    restartScene(this, { ...this.startData, ...this.carry(), listen: on });
   }
 
   /** The piece played by the game is over: the piece starts again from bar 1 for the student. */
@@ -1815,7 +1815,7 @@ export class PracticeScene extends PixelScene {
       this.learnAgain = null;
       const key = this.playSession.wrongKey;
       const learnWrong = stopped && key ? { learnWrong: { key, firstBar: stopped.firstBar, lastBar: stopped.lastBar, ...(stopped.loop ? { loop: stopped.loop.tick } : {}) } } : {};
-      this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...learnWrong });
+      restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...learnWrong });
     };
     this.loopTimer = this.time.delayedCall(LEARN_STOP_MS, () => {
       this.loopTimer = null;
@@ -1869,8 +1869,8 @@ export class PracticeScene extends PixelScene {
           const next = this.layerAfter(learn);
           const names = { pulseNamesOff: learn instanceof PulseSession && learn.hidesNamesNext ? true as const : undefined };
           // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
-          if (next) this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, layer: next === 'pulse' ? next : undefined });
-          else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
+          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, layer: next === 'pulse' ? next : undefined });
+          else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -1933,7 +1933,7 @@ export class PracticeScene extends PixelScene {
     if (this.clefFlight) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
     else if (teacher) startScene(this, teacher.scene, {});
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
-    else this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true });
+    else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true });
   }
 
   /** With the following clock a pass counts at the pace really played (core_01.AC14), else at the tempo chosen. */
@@ -1996,7 +1996,7 @@ export class PracticeScene extends PixelScene {
         void this.barsSaved.then(() => { if (this.scene.isActive()) startScene(this, 'profile', { intro: next }); });
         return;
       }
-      this.scene.restart({
+      restartScene(this, {
         ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(asked ? { helper: { ...asked, clean: made } } : {}),
@@ -2012,7 +2012,7 @@ export class PracticeScene extends PixelScene {
     }
     // the clock ran to the end with no note played right: no pass, nothing saved or scored, the piece starts again
     if (!playedToTheEnd(result)) {
-      this.scene.restart({ ...this.startData, ...this.carry(), emptyPass: true });
+      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true });
       return;
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
@@ -2040,7 +2040,7 @@ export class PracticeScene extends PixelScene {
           void this.barsSaved.then(() => { if (this.scene.isActive()) this.heardBack(checkup); });
           return;
         }
-        this.scene.restart({ ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore });
+        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore });
       });
     });
   }
@@ -2164,7 +2164,7 @@ export class PracticeScene extends PixelScene {
     this.wasAway = true;
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
-      this.scene.restart({ ...this.startData, ...this.carry() });
+      restartScene(this, { ...this.startData, ...this.carry() });
       return;
     }
     const plan = metronomeAtCreate('wait', this.clickOn, this.chart, this.percent, this.clickOffset);
@@ -2630,7 +2630,7 @@ export class PracticeScene extends PixelScene {
     if (this.leaving || touch === learn.every) return;
     this.leaving = true;
     void this.watchSave(`learn:${learn.piece.id}`, learn.ask(touch)).then(() => {
-      if (this.scene.isActive()) this.scene.restart({ ...this.startData, ...this.carry(), listen: false });
+      if (this.scene.isActive()) restartScene(this, { ...this.startData, ...this.carry(), listen: false });
     });
   }
 
@@ -3007,7 +3007,7 @@ export class PracticeScene extends PixelScene {
       void allSettled([saved, this.barsSaved]).then(() => {
         if (!this.scene.isActive() || this.loopTimer !== null) return;
         const uneven = learn.unevenBars.length > 0 ? { pulseUneven: learn.unevenBars } : {};
-        this.scene.restart({ ...this.startData, ...this.carry(), learnNext: true, ...uneven });
+        restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...uneven });
       });
     });
   }
@@ -3231,7 +3231,7 @@ export class PracticeScene extends PixelScene {
     if (!(this.learn instanceof GrindSession) || state === this.learn.state || this.leaving) return;
     this.leaving = true;
     this.stopMetronome();
-    this.scene.restart({ ...this.startData, ...this.carry(), grind: state, listen: false });
+    restartScene(this, { ...this.startData, ...this.carry(), grind: state, listen: false });
   }
 
   /** The strip's setup of the grind's lap (ft_1_67 rule 11): the loop's ends (core_03), and for a Tempo mistake the tempo it starts at. */
@@ -3423,7 +3423,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {
-      this.scene.restart({ ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0 });
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0 });
     });
   }
 
@@ -3467,7 +3467,7 @@ export class PracticeScene extends PixelScene {
     // kept at once: a second press before the restart happens (a double click) steps on from this one
     this.percent = clampTempoPercent(percent);
     // a new tempo percent starts the click speed afresh
-    this.scene.restart({ ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0 });
+    restartScene(this, { ...this.startData, percent: this.percent, ...this.carry(), clickOffset: 0 });
   }
 
   /** Shift+= / Shift+-: the click 5 beats a minute faster or slower. Wait mode only; in Tempo mode the click is the pulse of the music. */
@@ -3656,7 +3656,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    this.scene.restart({ ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first: bar, last, from: true }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
   }
 
   /** Whether a press is on the strip's window (ft_0_16 rule 12), where a drag scrolls the sheet; not on a button or a menu. */
@@ -3698,7 +3698,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     this.stopMetronome();
-    this.scene.restart({ ...this.startData, section: { first, last }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
+    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry() });
   }
 
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */
@@ -3715,7 +3715,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     const log = this.startData.sectionLog;
     const chips = log && log.laps > 0 ? sectionLogChips({ laps: log.laps, clean: log.clean, from: log.fromBpm, to: this.bpmNow }, this.beatQuarters) : undefined;
-    this.scene.restart({ ...this.startData, section: undefined, lap: 0, sectionLog: undefined, sectionChips: chips, ...this.carry() });
+    restartScene(this, { ...this.startData, section: undefined, lap: 0, sectionLog: undefined, sectionChips: chips, ...this.carry() });
   }
 
   /**
@@ -3732,7 +3732,7 @@ export class PracticeScene extends PixelScene {
     }
     this.stopMetronome();
     // Kuula starts over from its first note, play from its first bar
-    this.scene.restart({ ...this.startData, ...this.carry(), reset: true, listen: this.listening });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, listen: this.listening });
   }
 
   /**
@@ -3745,7 +3745,7 @@ export class PracticeScene extends PixelScene {
     this.leaving = true; // the same batch may finish the piece: that pass is not scored
     this.stopMetronome();
     this.loopTimer?.remove();
-    this.scene.restart({ ...this.startData, ...this.carry(), reset: true, waitForStart: true });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true });
   }
 
   /** The Tempo-mode switch "start over after 2 missed bars", saved for the player (core_01.AC11); no restart needed. */

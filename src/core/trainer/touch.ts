@@ -113,7 +113,9 @@ export function lineTouches(notes: readonly TouchNote[], asked: Touch | readonly
     const want = typeof asked === 'string' ? asked : asked[i]!;
     const next = notes[i + 1];
     const last = next === undefined;
-    if (last && (!done || usual === null)) return null;
+    if (last && !done) return null;
+    // every slot before it a slip: there is no time per beat to judge the last note by, and the line is over all the same
+    if (last && usual === null) return note.releaseMs === null ? null : { kind: 'paused' };
     const slot = next ? next.pressMs - note.pressMs : usual! * note.beats;
     if (next && slot <= rules.slipMs) return { kind: 'paused' };
     if (next && usual !== null && slot / note.beats > rules.pauseFactor * usual) return { kind: 'paused' };

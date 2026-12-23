@@ -382,9 +382,29 @@ export function confirmedPoints(halfStars: number): number {
   return 2 * halfStars;
 }
 
-/** The points the game shows for a piece (d157): those of the half stars a person confirmed, else the estimator's proposal. */
-export function shownPoints(confirmed: number | undefined, proposed: Difficulty): number {
-  return confirmed === undefined ? proposed.points : confirmedPoints(confirmed);
+/** Added to a score before its logarithm, so the easiest pieces are not pulled far apart: a grade is a step that grows with the score (core_08 rule 25). AX-3 provisional. */
+const SCORE_FROM = 5;
+export const logScore = (score: number): number => Math.log(score + SCORE_FROM);
+export const fromLogScore = (value: number): number => Math.max(0, Math.exp(value) - SCORE_FROM);
+
+/** What the sources outside the notes (exam boards, plays) say of one piece, on our own score's scale (core_08 rule 26). */
+export interface OutsidePlace {
+  /** The score they would give it. */
+  score: number;
+  /** Their say against our own score's, 0 to 1. */
+  weight: number;
+}
+
+/** Our score of a piece and the outside's, each by its say; a piece nobody else rated keeps ours, so all stand on one scale. */
+export function joinedScore(own: number, outside: OutsidePlace | undefined): number {
+  if (!outside) return own;
+  return fromLogScore((1 - outside.weight) * logScore(own) + outside.weight * logScore(outside.score));
+}
+
+/** The points the game shows for a piece (d157): those of the half stars a person confirmed, else of its score joined with what others say of it. */
+export function shownPoints(confirmed: number | undefined, proposed: Difficulty, outside?: OutsidePlace): number {
+  if (confirmed !== undefined) return confirmedPoints(confirmed);
+  return outside ? pointsOf(joinedScore(proposed.score, outside)) : proposed.points;
 }
 
 /**
