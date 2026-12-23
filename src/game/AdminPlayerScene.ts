@@ -2,7 +2,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { askFor, playerActions, type PlayerRow, type UserAction } from '../core/admin/adminUsers';
 import { contextOf } from './context';
 import { C } from './ui/pixel/palette';
-import { startScene } from './scenes';
+import { restartScene, startScene } from './scenes';
 import { AdminAskScene } from './AdminAskScene';
 import type { NameData } from './NameScene';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -129,7 +129,7 @@ export class AdminPlayerScene extends AdminAskScene {
       if (action === 'export') {
         const text = await profiles.exportPlayer(row.id);
         files.download(`pianor-${row.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.json`, text, 'application/json');
-        this.scene.restart({ id: row.id, status: t('admin.exported') });
+        restartScene(this, { id: row.id, status: t('admin.exported') });
       } else if (action === 'delete') {
         const ok = await profiles.deletePlayer(row.id, (id) => profileLocks.hasActivePassword(id));
         // a deleted player's mark must not stay for a later player of the same id
@@ -137,17 +137,17 @@ export class AdminPlayerScene extends AdminAskScene {
         // and their password goes with them (d316)
         if (ok) await profileLocks.reset(row.id).catch(() => undefined);
         if (ok) startScene(this, 'adminPlayers', { status: t('admin.deleted') });
-        else this.scene.restart({ id: row.id, status: t('admin.keepOne') });
+        else restartScene(this, { id: row.id, status: t('admin.keepOne') });
       } else if (action === 'powerUser') {
         const on = !row.powerUser;
         await powerUsers.setMarked(row.id, on);
-        this.scene.restart({ id: row.id, status: t(on ? 'admin.powerOn' : 'admin.powerOff') });
+        restartScene(this, { id: row.id, status: t(on ? 'admin.powerOn' : 'admin.powerOff') });
       } else if (action === 'resetPassword') {
         await profileLocks.reset(row.id);
-        this.scene.restart({ id: row.id, status: t('admin.passwordCleared') });
+        restartScene(this, { id: row.id, status: t('admin.passwordCleared') });
       }
     } catch {
-      this.scene.restart({ id: row.id, status: t('admin.failed') });
+      restartScene(this, { id: row.id, status: t('admin.failed') });
     }
   }
 }

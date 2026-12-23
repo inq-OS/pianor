@@ -16,7 +16,7 @@ export interface Piece {
   styles?: readonly string[];
   /** Free technique and provenance words from the meta file. */
   tags?: readonly string[];
-  /** How hard, in points 0 to 100 (d157): confirmed in the meta file or proposed by the estimator (core_08); absent for pieces that were not linted (the editor's, the dev samples). */
+  /** How hard, in points 0 to 100 (d157): confirmed in the meta file, else the score of its notes joined with outside grades (core_08 rule 26); absent for the dev samples and a piece with no note. */
   difficulty?: number;
   /** Written in the game's editor on this device. */
   own?: boolean;

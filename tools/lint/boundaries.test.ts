@@ -65,3 +65,13 @@ describe('the lint boundary of src/core', () => {
     expect(await rules('src/core/variation/boundaryProbe.ts', probe('../templates'))).not.toContain('no-restricted-imports');
   }, 60_000);
 });
+
+describe('the lint rule for changing screens', () => {
+  it('a screen is started and started over only through scenes.ts, never by a call of its own', async () => {
+    for (const call of ["scene.scene.start('settings')", 'scene.scene.restart({})']) {
+      const code = `export const move = (scene: { scene: { start(k: string): void; restart(d: object): void } }) => ${call};\n`;
+      expect(await rules('src/game/screenProbe.ts', code), call).toEqual(['no-restricted-syntax']);
+      expect(await rules('tests/e2e/screenProbe.ts', code), call).toEqual([]);
+    }
+  }, 60_000);
+});

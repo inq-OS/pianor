@@ -9,7 +9,7 @@ import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
-import { startScene } from './scenes';
+import { restartScene, startScene } from './scenes';
 import { LOCK } from './ui/pixel/sprites';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -70,7 +70,7 @@ export class AdminScene extends AdminAskScene {
     if (microphone) {
       const off = microphone.onState((state) => {
         const status = MICROPHONE_NOTES[state];
-        if (status && this.scene.isActive()) this.scene.restart({ status: t(status) });
+        if (status && this.scene.isActive()) restartScene(this, { status: t(status) });
       });
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     }
@@ -120,9 +120,9 @@ export class AdminScene extends AdminAskScene {
           void admin.setPianoSound(to)
             .then(() => {
               contextOf(this).adminSettings = { ...contextOf(this).adminSettings, pianoSound: to };
-              this.scene.restart({ status: t(PIANO_NOTES[to]) });
+              restartScene(this, { status: t(PIANO_NOTES[to]) });
             })
-            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+            .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       },
       // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
@@ -137,9 +137,9 @@ export class AdminScene extends AdminAskScene {
               contextOf(this).adminSettings = { ...contextOf(this).adminSettings, keyboard: to };
               // the microphone may have answered first: its answer stays the page's word
               const heard = to === 'acoustic' ? MICROPHONE_NOTES[contextOf(this).microphone?.state() ?? 'off'] : null;
-              this.scene.restart({ status: t(heard ?? KEYBOARD_LABELS[to]) });
+              restartScene(this, { status: t(heard ?? KEYBOARD_LABELS[to]) });
             })
-            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+            .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       },
     ];
@@ -154,9 +154,9 @@ export class AdminScene extends AdminAskScene {
             .then(() => {
               contextOf(this).adminSettings = { ...contextOf(this).adminSettings, lateLightShare: to };
               contextOf(this).profiles.setLateLightShare(to);
-              this.scene.restart({ status: t('adminPages.lateLightNote') });
+              restartScene(this, { status: t('adminPages.lateLightNote') });
             })
-            .catch(() => this.scene.restart({ status: t('admin.failed') }));
+            .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       });
     }
@@ -172,8 +172,8 @@ export class AdminScene extends AdminAskScene {
       dev.push({
         label: t(this.drafts ? 'adminPages.drafts' : 'adminPages.draftsOff'), icon: TOOL_ICONS.write,
         onClick: () => void admin.setDrafts(!this.drafts)
-          .then(() => this.scene.restart({ status: t('adminPages.draftsNote') }))
-          .catch(() => this.scene.restart({ status: t('admin.failed') })),
+          .then(() => restartScene(this, { status: t('adminPages.draftsNote') }))
+          .catch(() => restartScene(this, { status: t('admin.failed') })),
       });
     }
     this.flow(dev, area(heading(top, 'admin.devPages')), ROW_HEIGHT, GAP);

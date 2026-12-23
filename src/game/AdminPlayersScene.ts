@@ -2,7 +2,7 @@ import { t } from '../core/text/strings';
 import { MAX_PLAYERS } from '../core/progression/playerNames';
 import { askFor } from '../core/admin/adminUsers';
 import { contextOf } from './context';
-import { startScene } from './scenes';
+import { restartScene, startScene } from './scenes';
 import { LOCK, STAR_FULL } from './ui/pixel/sprites';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { AdminAskScene } from './AdminAskScene';
@@ -101,7 +101,7 @@ export class AdminPlayersScene extends AdminAskScene {
       }
       const result = await profiles.importPlayer(text, 'new');
       if (result.ok) startScene(this, 'profile');
-      else this.scene.restart({ status: result.full ? t('admin.full', { n: MAX_PLAYERS }) : t('admin.importFailed') });
-    }).catch(() => this.scene.restart({ status: t('admin.failed') }));
+      else restartScene(this, { status: result.full ? t('admin.full', { n: MAX_PLAYERS }) : t('admin.importFailed') });
+    }).catch(() => restartScene(this, { status: t('admin.failed') }));
   }
 }

@@ -77,8 +77,8 @@ describe('staffFor', () => {
 });
 
 describe('spellKey', () => {
-  const cMajor = { fifths: 0 };
-  const fMajor = { fifths: -1 };
+  const cMajor = { fifths: 0, mode: 'major' as const };
+  const fMajor = { fifths: -1, mode: 'major' as const };
 
   it('in C major, MIDI 61 is C sharp (sharps for black keys)', () => {
     expect(spellKey(cMajor, 61)).toEqual({ step: 'C', octave: 4, alter: 1 });
@@ -90,6 +90,16 @@ describe('spellKey', () => {
 
   it('in F major, MIDI 61 is D flat', () => {
     expect(spellKey(fMajor, 61)).toEqual({ step: 'D', octave: 4, alter: -1 });
+  });
+
+  it('writes the raised seventh of a minor key with flats by its own letter: C sharp in D minor, F sharp in G minor', () => {
+    expect(spellKey({ fifths: -1, mode: 'minor' }, 61)).toEqual({ step: 'C', octave: 4, alter: 1 });
+    expect(spellKey({ fifths: -2, mode: 'minor' }, 66)).toEqual({ step: 'F', octave: 4, alter: 1 });
+    // the key's other black keys stay flats, and a white leading note (B in C minor) is itself
+    expect(spellKey({ fifths: -1, mode: 'minor' }, 70)).toEqual({ step: 'B', octave: 4, alter: -1 });
+    expect(spellKey({ fifths: -2, mode: 'minor' }, 63)).toEqual({ step: 'E', octave: 4, alter: -1 });
+    expect(spellKey({ fifths: -3, mode: 'minor' }, 71)).toEqual({ step: 'B', octave: 4, alter: 0 });
+    expect(spellKey({ fifths: -3, mode: 'minor' }, 61)).toEqual({ step: 'D', octave: 4, alter: -1 });
   });
 
   it('in C major, MIDI 70 is A sharp', () => {

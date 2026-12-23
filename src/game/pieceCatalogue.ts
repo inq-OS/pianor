@@ -1,4 +1,5 @@
 import { parseChart, type Chart, type PieceMeta } from '../core/chart';
+import { difficultyOf } from '../core/difficulty';
 import { GENERATOR_KINDS } from '../core/generate/generators';
 import { offeredPieces, type Piece } from './pieceList';
 
@@ -25,6 +26,17 @@ export interface PieceCatalogueSources {
   approved?: () => ReadonlySet<string>;
   /** A whole song as a piece, by its chart id (`song:<id>`, ft_1_36): found, never listed. */
   songPiece?: (chartId: string) => Piece | undefined;
+}
+
+/** Scores already worked out: a chart is never changed in place. */
+const ownPoints = new WeakMap<Chart, number>();
+
+/** An own piece with the points of its notes (core_08 rule 26), so its stars stand on the scale of every other piece; one without a note has none. */
+function scored(piece: Piece): Piece {
+  if (piece.difficulty !== undefined || piece.chart.notes.length === 0) return piece;
+  const points = ownPoints.get(piece.chart) ?? difficultyOf(piece.chart).points;
+  ownPoints.set(piece.chart, points);
+  return { ...piece, difficulty: points };
 }
 
 const samePieces = (a: readonly Piece[], b: readonly Piece[]): boolean =>
@@ -115,7 +127,7 @@ export class PieceCatalogue {
     const samples: Piece[] = showDrafts
       ? this.devSamples().map((chart) => ({ chart, status: 'draft' as const, level: chart.level, unlockLevel: chart.level, source: 'dev sample' }))
       : [];
-    const list = offeredPieces([...compiled, ...samples, ...own], showDrafts);
+    const list = offeredPieces([...compiled, ...samples, ...own.map(scored)], showDrafts);
     this.offered = { own, list, byId: new Map(list.map((p) => [p.chart.id, p])), candidates: compiled.filter((p) => p.status === 'draft') };
     return this.offered;
   }

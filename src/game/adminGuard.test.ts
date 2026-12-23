@@ -16,6 +16,7 @@ async function page() {
   const start = vi.fn();
   const scene = {
     registry: { get: () => ({ teacher: { lock } }) },
+    sys: { getStatus: () => 5 },
     time: { delayedCall: (ms: number, then: () => void) => setTimeout(then, ms) },
     events: { once: () => undefined, off: () => undefined },
     scene: { start: (key: string) => { start(key); } },

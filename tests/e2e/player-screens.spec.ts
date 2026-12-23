@@ -624,6 +624,27 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('a choice whose save ends after the student left the screen does not bring that screen back over the one shown', async ({ page }) => {
+    const errors = await openGame(page);
+    await openProfiles(page);
+    await openAdminPage(page);
+    // the save waits until it is let go, as a slow disk or home server makes it wait
+    await page.evaluate(() => {
+      const { admin } = window.__game.registry.get('context') as { admin: { setPianoSound(to: string): Promise<void> } };
+      const save = admin.setPianoSound.bind(admin);
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      admin.setPianoSound = (to) => free.then(() => save(to));
+    });
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await page.keyboard.press('Escape');
+    const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
+    await expect.poll(shown).toEqual(['profiles']);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toEqual(['profiles']);
+    expectNoErrors(errors);
+  });
+
   test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);

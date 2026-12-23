@@ -25,6 +25,8 @@ const sourceSchema = z.object({
   /** Where it was read; required for every grader but the game's own steps. */
   url: z.url().optional(),
   page: z.int().min(1).optional(),
+  /** The grade is of the whole work the piece is a part of: it sets the band, and the stars leave it out (core_08 rule 26). */
+  whole: z.literal(true).optional(),
   /** What the grade rests on: a list in a syllabus, what the piece holds. */
   why: z.string().min(1),
 });

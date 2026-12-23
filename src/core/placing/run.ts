@@ -92,6 +92,8 @@ export class PlacingRun<T extends { readonly chart: Chart }> {
   skip(tune: { ask: PlacingAsk; tune: T }, events: readonly JudgeEvent[], ms: number): void {
     const before = this.now;
     this.take(tune, events, ms, [{ kind: 'step', asked: [{ ...tune.ask, weight: 1 }], outcome: 'slow' }]);
+    // a few quick keys before the page is turned are no pace the student keeps: every later tune would count as slow
+    this.now = { ...this.now, pace: before.pace };
     this.turned = before;
   }
 
