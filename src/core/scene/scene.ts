@@ -24,7 +24,7 @@ export interface SceneData {
 /** @public */
 export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
 /** @public */
-export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number }
+export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** who is here sits: on a log, on a ledge seen from the side, or on a brink seen over the floor behind it */ readonly seat?: Seat }
 /** @public */
 export interface Exit {
   readonly id: string;
@@ -35,6 +35,10 @@ export interface Exit {
   /** Which way its arrow points (ft_1_24.AC9): the way the path leaves the picture. */
   readonly arrow: ExitWay;
 }
+
+/** What a person on a place may sit on; the place's point is then the seat, a log's the ground before it. */
+export const SEATS = ['log', 'ledge', 'brink'] as const;
+export type Seat = (typeof SEATS)[number];
 
 /** The eight ways an exit's arrow can point, the slanting ones named up or down first. */
 export const EXIT_WAYS = ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'] as const;
@@ -54,6 +58,7 @@ const standingPlaceSchema = z.strictObject({
   y: z.number().int().min(0),
   facing: facingSchema,
   scale: z.exactOptional(z.number().positive()),
+  seat: z.exactOptional(z.enum(SEATS)),
 });
 
 /** `to` is a scene id or one of the two places every scene can lead to; both are kebab ids. */

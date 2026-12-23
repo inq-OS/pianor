@@ -1,11 +1,13 @@
+import type { Seat } from '../../../../core/scene/scene';
 import type { Body, Look, Pose } from './figureModel';
 
 /**
  * What a person sits on. `log`: a low seat with the feet on the ground before it (the logs round the knoll's fire); the
  * anchor is the ground under the hip, as for a standing person. `ledge`: the edge of a floor with the legs hanging over
- * (the hut's opening toward the lighthouse); the anchor is on the ledge, and the legs reach below it.
+ * (the hut's opening toward the lighthouse); the anchor is on the ledge, and the legs reach below it. `brink`: the same
+ * ledge seen over the floor behind it, so from behind with the legs out of sight (`castBrink`).
  */
-export type Seat = 'log' | 'ledge';
+export type { Seat };
 
 /** How far a jacket's hem and the seat of the trousers lie under the hip's middle, in fine pixels at size 1. */
 const UNDER = 4.5;

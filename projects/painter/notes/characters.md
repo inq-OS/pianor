@@ -24,6 +24,12 @@ ft_1_24 (d142, d144). Code: `src/game/ui/pixel/actors/`. Sheet: `npm run art:ren
 4. `states.ts`: idle 3 fps, talk 6, listen 2, play 4 (only with a sax; anyone else idles), walk 8.
 5. `figure.ts`: `figureFrames(features, state, { scale, hour })` doubles the cast to fine pixels and lights it by the hour; `templateActorNumbers` gives the `ActorDef` numbers. The frame is 72 x 104 fine pixels at size 1 and grows with the size.
 
+## Proportions (measured on the 1991 game's people, shares of the height)
+
+- About 4.4 heads tall, hair included. The chin lies on the collar: no neck shows.
+- From the side: the shoulders fall from the neck, about a fifth of the height wide under the chin and at most 0.31 at the elbow. One arm shows, hanging over the middle of the body with the hand at the thigh; of the far arm only the hand peeps out in front. Ours had a broad yoke with an arm at each end, which made the shoulders too wide.
+- From the front: 0.35 wide under the collar, 0.42 at the elbows; the arms hang close, hands beside the hips.
+
 ## A new layer or option
 
 Add the option to `FEATURE_SET`, draw it in the layer's builder in `figureModel.ts` (a few shapes, never a bitmap), look at the sheet at every hour, and let `figure.test.ts` check that it draws and changes the picture. A named character's own thing (the teacher's folder and metronome) is an option like any other.
@@ -45,6 +51,7 @@ One person, one `Look`: every view takes the same features, ramps, grid and hour
 
 - **Near the viewer** (a size over 1, so far only the fisherman in the hut; `nearFigure.ts`): the five-tone shading of life size, sampled finer, reads as a model of cylinders. The 1991 game's near people (screen 2-026) have no line round them; a coat is two tones and a shirt one, skin and trousers three or four, and the shade is drawn as folds with hard edges: tongues down a coat, slanting across a bent elbow. So ours: one light tone, folds in the next one down, a third only under a belt, an arm or a beard. Folds are counted from the limb's own joint, so they go with him and do not crawl. What is set by hand (eye, mouth, fish) keeps its life-size blocks. Tried and dropped: a broken ink line, which the 1991 game does not give people.
 - **Away and toward** (`figureFacing.ts`, `figureFrames(..., { facing })`): built symmetric about one column of blocks. From the 1991 people: arms held off the sides, a wide stance with the feet turned out, big boots, the coat open on its lining in front and plain with a half belt behind. A step reads by the near boot lying lower and lighter and the far one higher and in shade; the body drops one block at each contact, in step with the side walk's six frames. A rod is carried on the shoulder.
+- **On the brink** (`{ seat: 'brink' }`, `castBrink`): a ledge seen over the floor behind it, as inside the docks' hut. The back from behind, the head from the side, no legs (they hang on the far side). The coat's half belt goes all round here: with its two buttons over the slit it read as a face. The rod ends just over the cap, since what he says stands over the frame's top.
 - **Seated** (`seats.ts`, `{ seat: 'log' | 'ledge' }`): seen from the side in idle, talk and listen. On a log the anchor is the ground, on a ledge the ledge itself, with the legs over it; `water` says how far below it the fishing line's float lies. `held: fish` is a herring on a stick, for the knoll's fire; it is drawn from the side only, from the front and behind the hands are empty.
 - **The map walker** (`mapWalker.ts`): a speck of 2 x 4 blocks (4 x 8 fine pixels), the size of the hero on the first game's island map, so nobody covers a house or a path: one row each for hat, face, coat and legs, two steps, three views; a child is a row shorter, a brimmed hat reaches a block out each side. Taller figures on the map were turned down.
 - The walk's step grows and shrinks with the place's size, so a far figure does not stride.

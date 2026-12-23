@@ -55,13 +55,13 @@ export interface Body {
   footLen: number;
   headW: number;
 }
-/** Body A, the picked one: about five heads, as the 1991 game's people. */
-export const BODY_A: Body = { head: 18, neck: 2.5, torso: 26, leg: 36, foot: 3.5, shoulder: 21, hip: 16, upperArm: 14, foreArm: 13, hand: 3.2, thigh: 4.2, arm: 3.2, footLen: 11, headW: 0.82 };
+/** Body A, the picked one: about four and a half heads, the head low between falling shoulders, as the 1991 game's people. */
+export const BODY_A: Body = { head: 19, neck: 1, torso: 26, leg: 36, foot: 3.5, shoulder: 19, hip: 16, upperArm: 14, foreArm: 13, hand: 3.2, thigh: 4.2, arm: 3.8, footLen: 11, headW: 0.86 };
 /**
  * The student's body, pick A for the student (d154): about three heads and two thirds of body A's
  * height, as a young student beside a grown-up; the head as big as a grown-up's and rounder, almost no neck, short limbs.
  */
-export const BODY_CHILD: Body = { head: 18, neck: 0.5, torso: 16, leg: 20, foot: 3, shoulder: 14, hip: 12, upperArm: 9, foreArm: 8.5, hand: 2.7, thigh: 3.3, arm: 2.6, footLen: 8.5, headW: 0.98 };
+export const BODY_CHILD: Body = { head: 19, neck: 0.5, torso: 16, leg: 20, foot: 3, shoulder: 14, hip: 12, upperArm: 9, foreArm: 8.5, hand: 2.7, thigh: 3.3, arm: 2.6, footLen: 8.5, headW: 0.98 };
 
 export interface Look {
   name: string;
@@ -122,8 +122,8 @@ export interface Pose {
   seat?: number;
   /** what the seated hands do with a rod or a stick: how far below y = 0 the float hangs (the water under a ledge) */
   line?: number;
-  /** more room in the frame, in fine pixels: to the right (what is held out) and below the anchor (legs over a ledge) */
-  room?: { readonly right?: number; readonly below?: number };
+  /** more room in the frame, in fine pixels: to the right (what is held out) and below the anchor (legs over a ledge); less of it over the head */
+  room?: { readonly right?: number; readonly below?: number; readonly less?: number };
 }
 
 /** A fishing line keeps its colour whoever holds the rod. */
@@ -217,7 +217,9 @@ export function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   const size = B0.head / BODY_A.head;
   const below = Math.ceil((pose.room?.below ?? 0) / g) * g;
   const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : 0)) / g) * g;
-  const H = Math.ceil((96 * size + 8) / g) * g + below;
+  // seated, the frame is as much lower as the person is
+  const sunk = (pose.seat === undefined ? 0 : B.foot + B.leg - pose.seat) + (pose.room?.less ?? 0);
+  const H = Math.ceil((96 * size + 8 - sunk) / g) * g + below;
   const ox = Math.round(26 * size + 8);
   const oy = H - 3 - below;
   const w = Math.round(W / g);
@@ -292,9 +294,10 @@ function bodyShapes(r: Rig): void {
   const { B, k, b, hipY, shY, sh, hp, waistY, skirt, T, topMat, add } = r;
   // --- torso, leaning
   const torso: P[] = [
-    T(-sh * 0.42, shY + 0.7), T(-sh * 0.92, shY - 2.0), T(-sh * 0.9, shY - 6), T(-hp * 0.98, waistY), T(-hp * 1.04, hipY - 1),
-    T(hp * 1.04, hipY - 1), T(hp * 1.0 + (b - 1) * 5, waistY - 1), T(sh * 0.84 + (b - 1) * 2, shY - 6.5), T(sh * 0.96, shY - 2.2),
-    T(sh * 0.5, shY + 1),
+    // the shoulders fall from the neck, as the 1991 game's people's do: full breadth only at the armpit
+    T(-sh * 0.34, shY + 1), T(-sh * 0.72, shY - 2.4), T(-sh * 0.94, shY - 8), T(-hp * 0.98, waistY), T(-hp * 1.04, hipY - 1),
+    T(hp * 1.04, hipY - 1), T(hp * 1.0 + (b - 1) * 5, waistY - 1), T(sh * 0.82 + (b - 1) * 2, shY - 9), T(sh * 0.62, shY - 3),
+    T(sh * 0.4, shY + 1),
   ];
   add({ kind: 'poly', z: 4, mat: topMat, pts: torso });
   if (k.top === 'vest') {
@@ -358,7 +361,7 @@ export const CHILD_FACE_LOW = 0.2;
 /** A child's snub nose: short, one block past the face so the head shows which way it looks. */
 const CHILD_NOSE = { len: 1.1, drop: 1.9, tip: 1.3 };
 
-function headShapes(r: Rig): P {
+export function headShapes(r: Rig): P {
   const { k, b, shY, neckTop, hr, hw, head, add } = r;
   // --- neck, head, face shapes
   add({ kind: 'cap', z: 5, mat: 'skin', a: [neckTop[0] - 0.6, shY - 1], b: [neckTop[0] - 0.2, neckTop[1] + 1.5], r1: 2.0 * Math.min(b, 1.2), r2: 1.8 });
@@ -383,7 +386,7 @@ function headShapes(r: Rig): P {
   return tip;
 }
 
-function hairShapes(r: Rig, tip: P): void {
+export function hairShapes(r: Rig, tip: P): void {
   const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
@@ -417,12 +420,12 @@ function hairShapes(r: Rig, tip: P): void {
     add({ kind: 'cap', z: 6.7, mat: 'hair', gloss: true, a: [tip[0] - 3.5, tip[1] - 1.6], b: [tip[0] - 0.3, tip[1] - 1.8], r1: 1.1, r2: 0.9 });
 }
 
-function wearShapes(r: Rig): void {
+export function wearShapes(r: Rig): void {
   const { k, b, shY, sh, neckTop, hr, hw, head, T, add } = r;
   if (k.headwear === 'cap') {
     add({ kind: 'ell', z: 7, mat: 'top', c: [head[0] - hw * 0.05, head[1] + hr * 0.66], rx: hw * 1.12, ry: hr * 0.44 });
     add({ kind: 'cap', z: 7.1, mat: 'trim', a: [head[0] - hw * 1.02, head[1] + hr * 0.38], b: [head[0] + hw * 0.92, head[1] + hr * 0.38], r1: 1.1, r2: 1.1 });
-    add({ kind: 'poly', z: 7.2, mat: 'feet', gloss: true, pts: [[head[0] + hw * 0.4, head[1] + hr * 0.44], [head[0] + hw * 1.5, head[1] + hr * 0.22], [head[0] + hw * 1.45, head[1] + hr * 0.08], [head[0] + hw * 0.4, head[1] + hr * 0.24]] });
+    add({ kind: 'poly', z: 7.2, mat: 'feet', gloss: true, pts: [[head[0] + hw * 0.4, head[1] + hr * 0.44], [head[0] + hw * 1.5, head[1] + hr * 0.26], [head[0] + hw * 1.46, head[1] + hr * 0.04], [head[0] + hw * 0.4, head[1] + hr * 0.2]] });
   }
   if (k.headwear === 'beanie') {
     add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.12, head[1] + hr * 0.5], rx: hw * 1.1, ry: hr * 0.62, clip: (_x, y) => y > head[1] + hr * 0.18 });
@@ -458,12 +461,13 @@ function armShapes(r: Rig): P {
   // --- arms
   const ua = B.upperArm;
   const fa = B.foreArm;
-  const shN: P = T(sh - 2.6, shY - 2);
-  const shF: P = T(-sh + 2.8, shY - 2);
+  // seen from the side the near arm hangs over the middle of the body, and the far one is behind it but for its hand
+  const shN: P = T(-sh * 0.22, shY - 4.6);
+  const shF: P = T(sh * 0.1, shY - 4.6);
   const place = (S: P, hd: Hand | undefined, rest: P, restBend: number) =>
     hd?.at ? ik(S, [S[0] + hd.at[0], S[1] + hd.at[1]], ua, fa, hd.bend ?? -1) : ik(S, [S[0] + rest[0], S[1] + rest[1]], ua, fa, restBend);
-  let far = place(shF, pose.far, [-0.6, -(ua + fa) * 0.93], -1);
-  let near = place(shN, pose.near, [4.4, -(ua + fa) * 0.9], -1);
+  let far = place(shF, pose.far, [7.5, -(ua + fa) * 0.88], -1);
+  let near = place(shN, pose.near, [2.4, -(ua + fa) * 0.93], -1);
   if (pose.clasp) {
     const c = T(hp * 0.75 + 1.5, hipY + 2.5);
     near = ik(shN, [c[0] + 0.5, c[1]], ua, fa, -1);
@@ -663,7 +667,8 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       if (i < 0) continue;
       const s = shapes[i]!;
       const v = val[py * w + px]!;
-      const over = (j: number): boolean => j >= 0 && j !== i && shapes[j]!.z > s.z;
+      // a coat's own parts are one cloth and throw no shade on each other; an arm before it does
+      const over = (j: number): boolean => j >= 0 && j !== i && shapes[j]!.z > s.z + (shapes[j]!.mat === s.mat ? 1 : 0);
       const band = g < LIFE_GRID && !s.flat && s.band === undefined && !isSmall(s)
         ? nearTone(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, v, over(at(px, py - 1)) || over(at(px - 1, py)))
         : bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
@@ -694,7 +699,7 @@ export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
 }
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
-function face(r: Rig, put: Put, tip: P): void {
+export function profile(r: Rig, put: Put, tip: P): void {
   const { k, pose, g, hr, hw, head, ox, oy } = r;
   const fx = (x: number) => Math.floor((x + ox) / g);
   const fy = (y: number) => Math.floor((oy - y) / g);
@@ -758,7 +763,7 @@ export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   heldShapes(r, handN);
   const { rgba, put } = paint(r);
   const hand = byHand(r, put);
-  face(hand.r, hand.put, tip);
+  profile(hand.r, hand.put, tip);
   if (k.held === 'fish') fishOnStick(hand.r, hand.put, handN);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };

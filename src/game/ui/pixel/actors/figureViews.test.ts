@@ -99,6 +99,29 @@ describe('a bald head from the side', () => {
   });
 });
 
+describe('a person on the brink of a floor, seen over it', () => {
+  it('sits with the back to the viewer, no legs in sight, and the head turned to the side', () => {
+    const look = lookFromFeatures({ ...FISHERMAN, held: 'none' });
+    const [f] = figureFrames(look, 'idle', { seat: 'brink' }), b = box(f!), stands = box(figureFrames(look, 'idle')[0]!);
+    const has = (ramp: readonly number[]): boolean => { for (let i = 0; i < f!.rgba.length; i += 4) if (f!.rgba[i + 3] && ramp.includes((f!.rgba[i]! << 16) | (f!.rgba[i + 1]! << 8) | f!.rgba[i + 2]!)) return true; return false; };
+    expect(has(look.ramps.feet)).toBe(false);
+    expect(b.maxY - f!.anchor.y).toBeLessThanOrEqual(FIGURE_GRID);
+    expect((b.maxY - b.minY) / (stands.maxY - stands.minY)).toBeLessThan(0.7);
+    // the nose reaches out past the face on one side only
+    const face = box({ ...f!, h: Math.round(b.minY + (b.maxY - b.minY) * 0.4) });
+    expect(face.maxX - f!.anchor.x).toBeGreaterThan(f!.anchor.x - face.minX);
+  });
+
+  it('holds a rod out over the water, its line and float beside him, whole in the frame at any size', () => {
+    for (const scale of [1, 1.85]) for (const f of figureFrames(FISHERMAN, 'talk', { seat: 'brink', scale })) {
+      const b = box(f), bare = box(figureFrames({ ...FISHERMAN, held: 'none' }, 'talk', { seat: 'brink', scale })[0]!);
+      expect(b.minY).toBeGreaterThan(0);
+      expect(b.minY).toBeLessThan(bare.minY);
+      expect(f.w - 1 - b.maxX).toBeGreaterThanOrEqual(FIGURE_GRID);
+    }
+  });
+});
+
 describe('a seated person', () => {
   it('sits on a log with the feet on the ground, lower than standing', () => {
     for (const { name, features } of PEOPLE) {

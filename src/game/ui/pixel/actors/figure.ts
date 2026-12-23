@@ -3,7 +3,7 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
 import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
-import { castFacing, facingWalk, type Facing } from './figureFacing';
+import { castBrink, castFacing, facingWalk, type Facing } from './figureFacing';
 import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 
@@ -31,7 +31,7 @@ export interface FigureOptions {
   readonly body?: Body;
   /** Seen from the front (coming nearer) or from behind (going into the distance); without it, from the side, facing right. */
   readonly facing?: Facing;
-  /** Seated, seen from the side: on a log, or on a ledge with the legs over it (the anchor is then the ledge). */
+  /** Seated: on a log or a ledge seen from the side, or on a brink seen from behind (the anchor is then the ledge). */
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;
@@ -58,9 +58,9 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   let poses = TEMPLATE_STATES[state].frames(look, reach);
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
   if (options.facing !== undefined && state === 'walk') poses = facingWalk();
-  else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
+  else if (options.facing === undefined && options.seat !== undefined && options.seat !== 'brink') poses = seated(poses, options.seat, look, body, options.water);
   return poses.map((pose) => {
-    const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
+    const coarse = options.facing !== undefined ? castFacing(body, look, options.facing, pose, grid) : options.seat === 'brink' ? castBrink(body, look, pose, grid) : castFigure(body, look, pose, grid);
     const frame = doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });
@@ -99,14 +99,14 @@ function atHour(frame: FigureFrame, hour: SkyPhase): FigureFrame {
   return { ...frame, rgba };
 }
 
-/** The `ActorDef` numbers of the template at a size: one frame's size, the feet, and each state's frames and rate. */
-export function templateActorNumbers(person: Look | Readonly<Record<string, string>>, scale = 1): {
+/** The `ActorDef` numbers of the template at a size, standing or seated: one frame's size, the feet, and each state's frames and rate. */
+export function templateActorNumbers(person: Look | Readonly<Record<string, string>>, { scale = 1, seat }: Pick<FigureOptions, 'scale' | 'seat'> = {}): {
   size: { w: number; h: number };
   anchor: { x: number; y: number };
   states: Record<ActorState, { frames: number; fps: number; loop: boolean }>;
 } {
   const look = asLook(person);
-  const idle = figureFrames(look, 'idle', { scale })[0]!;
+  const idle = figureFrames(look, 'idle', { scale, ...(seat && { seat }) })[0]!;
   const states = {} as Record<ActorState, { frames: number; fps: number; loop: boolean }>;
   for (const state of Object.keys(TEMPLATE_STATES) as ActorState[]) {
     const s = TEMPLATE_STATES[state];

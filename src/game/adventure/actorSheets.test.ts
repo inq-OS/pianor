@@ -6,6 +6,7 @@ import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorAt, actorFrames } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
+import { SEATS } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -54,8 +55,21 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
   it('leaves an actor on a place of life size or farther off, and one with no template, to be scaled by its place', () => {
     const villager = templates.find((a) => a.id === 'villager')!, kiur = actors.find((a) => a.id === 'kiur')!;
     const far = { id: 'far', x: 1, y: 1, facing: 'left', scale: 0.4 } as const, near = { ...far, scale: 2 };
-    expect(actorAt(villager, far)).toEqual({ actor: villager, place: far, cast: 1 });
-    expect(actorAt(kiur, near)).toEqual({ actor: kiur, place: near, cast: 1 });
+    expect(actorAt(villager, far)).toEqual({ actor: villager, place: far, cast: {} });
+    expect(actorAt(kiur, near)).toEqual({ actor: kiur, place: near, cast: {} });
+  });
+
+  it('seats a template on a place with a seat, near or far, the seat itself on the place', () => {
+    const villager = templates.find((a) => a.id === 'villager')!;
+    for (const scale of [0.4, 1, 1.8]) for (const seat of SEATS) {
+      const sits = actorAt(villager, { id: 'here', x: 300, y: 200, facing: 'left', scale, seat }), frame = actorFrames(sits.actor, 'talk', 'day', sits.cast)![0]!;
+      expect([frame.width, frame.height]).toEqual([sits.actor.size.w, sits.actor.size.h]);
+      expect(actorFrames(sits.actor, 'talk', 'day', { scale: sits.cast.scale! })).not.toBe(actorFrames(sits.actor, 'talk', 'day', sits.cast));
+      const at = placeActor(sits.actor, sits.place);
+      expect(at.scale).toBe(Math.min(1, scale));
+      expect(at.y + sits.actor.anchor.y * at.scale).toBeCloseTo(200);
+      expect(sits.actor.anchor.y).toBeLessThan(villager.anchor.y * Math.max(1, scale));
+    }
   });
 
   it('draws a sheet actor from its sheet and an actor with no art as nothing (its box)', () => {

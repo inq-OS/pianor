@@ -31,10 +31,11 @@
     },
     {
       "id": "in-the-hut",
-      "x": 358,
+      "x": 391,
       "y": 124,
-      "facing": "left",
-      "scale": 0.31
+      "facing": "right",
+      "scale": 0.31,
+      "seat": "ledge"
     }
   ],
   "exits": [

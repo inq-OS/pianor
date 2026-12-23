@@ -100,9 +100,9 @@ TODO(painter, R3): small things the art review found in the approved pictures: f
 - Kiur or a gull standing on the bollard.
 - The other two viewpoints (B from the shore to the east, C back to the house) as more scenes or a second look.
 
-The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He stands in the hut on the boulder (the place `in-the-hut`, the scene's last, where a character stands; the maintainer asked for it), holds his fishing rod (`rod` in `figureModel.ts`: tip high before him, a line and a red float), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
+The fisherman lives at the docks (`content/characters/fisherman.json`, `scenes: ["docks"]`); the pier is not his home any more. He sits on the ledge of the hut on the boulder, in the opening of its railing, and fishes over the water (`seat` on his place): from the shore from the side, his legs over the edge (`in-the-hut`, the scene's last place, where a character is); inside the hut from behind over the floor, his face to the side (`by-the-opening`). He holds his fishing rod (`rod` in `figureModel.ts`), and visits the knoll's fire now and then to grill fish. His five prizes are drawn (`prizeArt.ts`).
 
-TODO(R3): what the software layer still owes the fisherman at the docks (he stands in the hut with his rod, and talks and tugs when asked):
+TODO(R3): what the software layer still owes the fisherman at the docks (he sits in the hut with his rod, and talks and tugs when asked):
 - the knoll visit: a rare day (and part of the day) when presence puts him at the knoll instead of the docks, standing at `before-the-fire-left` or `-right`; the chance, the days and the hours are the teacher's presence rules (ft_1_25), the default is the builder's AX-3 provisional pick; both scenes never hold him at once;
 - Kiur's heads-up for the knoll visit (`kiur.headsUp.fisherman.knoll`, en and et) and his talk there (the conversation is per character, not per scene; a line that says he is grilling fish);
 - the grilling itself as a state or held thing at the fire: until the painter draws it he stands with the rod at the fire (TODO(painter, R3): a fish on a stick held over the firepan, and his rod leaned against the rock while he grills);

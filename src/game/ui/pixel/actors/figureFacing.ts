@@ -1,5 +1,5 @@
 import {
-  byHand, CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
+  byHand, CHEEK, CHILD_FACE_LOW, fade, hairShapes, headShapes, ik, INK, lerp, LIPS, MOUTH, paint, profile, rigOf, wearShapes,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -60,13 +60,28 @@ function legs(r: Rig, pose: FacingPose, away: boolean): void {
   }
 }
 
+const X = (x: number): number => AXIS + x;
+/** The points of the right half, and the same mirrored about the axis. */
+const both = (pts: P[]): P[] => [...pts.map(([x, y]): P => [X(x), y]), ...pts.slice().reverse().map(([x, y]): P => [X(-x), y])];
+
+/** A coat or jacket from behind, its back in one piece: the skirt with its slit, a half belt with a button at each end. */
+function coatBack(r: Rig, { hip, hem, flare }: { readonly hip: number; readonly hem: number; readonly flare: number }): void {
+  const { k, hipY, waistY, coat, add } = r;
+  const be = k.belly ?? 0;
+  add({ kind: 'poly', z: 4.55, mat: 'top', pts: both([[hip + be * 2.4, waistY], [hip + flare, hem + 1], [hip + flare - 2, hem]]) });
+  // seated, the slit is sat on and the belt goes all round: a short one with two buttons over a slit reads as a face
+  const sits = r.pose.seat !== undefined;
+  if (!sits) add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
+  add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * (sits ? 1.3 : 0.6)), waistY - 1], b: [X(hip * (sits ? 1.3 : 0.6)), waistY - 1], r1: 1, r2: 1 });
+  if (!sits) for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
+  if (coat) for (const f of [-0.6, 0.6]) add({ kind: 'cap', z: 4.56, mat: 'top', band: 1, a: [X(hip * f), hipY], b: [X(hip * f * 1.5), hem + 1.5], r1: 0.4, r2: 0.6 });
+}
+
 function body(r: Rig, away: boolean): void {
   const { B, k, hipY, shY, sh, hp, waistY, skirt, coat, topMat, add } = r;
-  const X = (x: number): number => AXIS + x;
-  const both = (pts: P[]): P[] => [...pts.map(([x, y]): P => [X(x), y]), ...pts.slice().reverse().map(([x, y]): P => [X(-x), y])];
   const w = sh * 1.02;
   const hip = hp * 1.12;
-  add({ kind: 'poly', z: 4, mat: topMat, pts: both([[w * 0.4, shY + 1], [w * 0.86, shY - 0.6], [w * 0.98, shY - 3.4], [w * 0.9, shY - 8], [hip * 0.98, waistY], [hip, hipY - 1]]) });
+  add({ kind: 'poly', z: 4, mat: topMat, pts: both([[w * 0.36, shY + 1.2], [w * 0.72, shY - 1.8], [w * 0.94, shY - 5.6], [w * 0.94, shY - 9], [hip * 0.98, waistY], [hip, hipY - 1]]) });
   const be = k.belly ?? 0;
   if (be > 0) add({ kind: 'ell', z: 4.05, mat: topMat, c: [X(0), waistY - 2], rx: hip * 1.02 + be * 2.6, ry: 7 + be * 3 });
   if (k.top === 'vest') {
@@ -90,12 +105,7 @@ function body(r: Rig, away: boolean): void {
     const hem = k.top === 'longcoat' ? B.foot + B.leg * 0.25 : coat ? B.foot + B.leg * 0.48 : hipY - 4.5;
     const flare = coat ? 4.5 : 1.8 + be;
     if (away) {
-      // the back in one piece: the skirt with its slit, a half belt with a button at each end
-      add({ kind: 'poly', z: 4.55, mat: 'top', pts: both([[hip + be * 2.4, waistY], [hip + flare, hem + 1], [hip + flare - 2, hem]]) });
-      add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
-      add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * 0.6), waistY - 1], b: [X(hip * 0.6), waistY - 1], r1: 1, r2: 1 });
-      for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
-      if (coat) for (const f of [-0.6, 0.6]) add({ kind: 'cap', z: 4.56, mat: 'top', band: 1, a: [X(hip * f), hipY], b: [X(hip * f * 1.5), hem + 1.5], r1: 0.4, r2: 0.6 });
+      coatBack(r, { hip, hem, flare });
     } else {
       // open in front: two fronts over what is worn under it, their lit edges, buttons down one side
       add({ kind: 'poly', z: 4.35, mat: 'accent', pts: [[X(-2.6), shY + 0.8], [X(2.6), shY + 0.8], [X(3.6 + be), waistY], [X(3 + be), hipY + 2.6], [X(-3 - be), hipY + 2.6], [X(-3.6 - be), waistY]] });
@@ -151,10 +161,10 @@ function head(r: Rig, away: boolean): void {
       // the fringe hangs down to the collar, as broad as the head and cut ragged: a bare neck under it reads as a face with a
       // visor, and hair that narrows as a beard
       add({ kind: 'ell', z: 6.8, mat: 'hair', band: 3, c: [c[0], c[1] - hr * 0.05], rx: w * 1.08, ry: hr * 0.45 });
-      add({ kind: 'poly', z: 6.85, mat: 'hair', band: 2, pts: [[c[0] - w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.1, c[1] - hr * 0.7], [c[0] + w * 0.84, shY + 0.8], [c[0] + w * 0.5, shY - 1.6], [c[0] + w * 0.16, shY + 0.8], [c[0] - w * 0.2, shY - 1.8], [c[0] - w * 0.56, shY + 0.6], [c[0] - w * 0.86, shY - 0.8], [c[0] - w * 1.1, c[1] - hr * 0.7]] });
+      add({ kind: 'poly', z: 6.85, mat: 'hair', band: 2, pts: [[c[0] - w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.1, c[1] - hr * 0.7], [c[0] + w * 0.84, shY - 0.8], [c[0] + w * 0.5, shY - 3.2], [c[0] + w * 0.16, shY - 0.8], [c[0] - w * 0.2, shY - 3.4], [c[0] - w * 0.56, shY - 1], [c[0] - w * 0.86, shY - 2.4], [c[0] - w * 1.1, c[1] - hr * 0.7]] });
       // the shade between the locks, narrow and each from its own height: nothing under the hat may look like a pair of eyes
-      for (const [f, top, wide] of [[-0.98, 0, 0.9], [-0.46, 0.6, 0.8], [0.1, 0.3, 0.7], [0.54, 0.72, 0.8]] as const) add({ kind: 'cap', z: 6.9, mat: 'hair', band: 1, flat: true, a: [c[0] + w * f, c[1] - hr * top], b: [c[0] + w * f, shY - 0.4], r1: wide, r2: wide });
-      add({ kind: 'cap', z: 5.2, mat: r.topMat, band: 1, a: [c[0] - 2.4, shY - 1.6], b: [c[0] + 2.4, shY - 1.6], r1: 1.8, r2: 1.8 });
+      for (const [f, top, wide] of [[-0.98, 0, 0.9], [-0.46, 0.6, 0.8], [0.1, 0.3, 0.7], [0.54, 0.72, 0.8]] as const) add({ kind: 'cap', z: 6.9, mat: 'hair', band: 1, flat: true, a: [c[0] + w * f, c[1] - hr * top], b: [c[0] + w * f, shY - 1.8], r1: wide, r2: wide });
+      add({ kind: 'cap', z: 5.2, mat: r.topMat, band: 1, a: [c[0] - 2.4, shY - 2.4], b: [c[0] + 2.4, shY - 2.4], r1: 1.8, r2: 1.8 });
     }
     else for (const s of SIDES) add({ kind: 'ell', z: 5.95, mat: 'hair', c: [c[0] + s * w * 0.98, c[1] + hr * 0.08], rx: 2.2, ry: hr * 0.42 });
   }
@@ -220,14 +230,14 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
     // an arm swings against its leg
     const leg = (s > 0 ? pose.right : pose.left)?.swing ?? 0;
     const near = -leg * front;
-    const S: P = [AXIS + s * (sh * 0.98 - 1.4), shY - 3];
+    const S: P = [AXIS + s * (sh * 0.92 - 1.4), shY - 4.8];
     // before the body the hand hangs lower and nearer the middle, behind it higher and further out
-    let at: P = [S[0] + s * (2.2 - near * 1.8) * b * size, S[1] - reach * (0.88 + near * 0.05)];
+    let at: P = [S[0] + s * (2.2 - near * 1.8) * b * size, S[1] - reach * (0.95 + near * 0.04)];
     let over = near > -0.3;
     let bend: number = s;
     if (s > 0 && holdsUp(k)) {
       // the rod lies on the shoulder, the hand up at the collar and the elbow down; what is shown is held before the chest
-      at = k.held === 'rod' ? [S[0] + 4.4 * size, S[1] + 0.6] : [S[0] + 1, S[1] - 9 * size];
+      at = k.held === 'rod' ? [S[0] + 4.8 * size, S[1] + 1.6] : [S[0] + 1, S[1] - 9 * size];
       if (k.held === 'rod') bend = -1;
       over = !away;
     } else if (s > 0 && pose.near?.at) at = [S[0] + 3 + (away ? 2 : 0), S[1] + pose.near.at[1]];
@@ -329,6 +339,57 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   held(r, arms(r, pose, away), away);
   const { rgba, put } = paint(r);
   if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
+  if (k.ghost) fade(r, rgba);
+  return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
+}
+
+/** How high over the edge the hip's middle is of a person who sits on it, at size 1. */
+const BRINK_HIP = 4.5;
+/** How much lower the frame's top is than a standing person's: what is said stands over it, so the rod ends just over the cap. */
+const LOW = 9;
+/** The float of a rod held out from the edge: how high over the edge the water it lies on is in the picture. */
+const FLOAT = 21;
+
+/**
+ * One frame of a person who sits on the edge of a floor, seen from behind over that floor, looking along the edge: the back,
+ * the head turned to the side, no legs (they hang on the far side), one hand on the edge and a rod held out over the water.
+ */
+export function castBrink(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
+  const size = B0.leg / (k.child ? 20 : 36);
+  const rod = k.held === 'rod';
+  const r = rigOf(B0, k, { ...pose, lean: 0, seat: BRINK_HIP * size, room: { less: LOW * size } }, g);
+  const { B, b, hipY, shY, sh, hp, coat, topMat, add } = r;
+  body(r, true);
+  // what he sits on spreads: the seat of the trousers or the coat, broader than the hip
+  add({ kind: 'ell', z: 4.7, mat: coat || k.top === 'jacket' ? 'top' : 'bottom', c: [AXIS, hipY - 1.4 * size], rx: hp * 1.12 + 3 * size, ry: 3.1 * size });
+  const tip = headShapes(r);
+  hairShapes(r, tip);
+  wearShapes(r);
+  const mat: Mat = topMat === 'accent' ? 'accent' : 'top';
+  const arm = (s: Side, at: P, bend: number, z: number, shift: number): P => {
+    const S: P = [AXIS + s * (sh * 0.92 - 1.4), shY - 4.8];
+    const { e, w } = ik(S, at, B.upperArm, B.foreArm, bend);
+    add({ kind: 'cap', z, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9 });
+    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84 });
+    if (coat || k.top === 'jacket' || k.top === 'sweater')
+      add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
+    const hand: P = lerp(e, w, 1.2);
+    add({ kind: 'ell', z: z + 0.2, mat: 'skin', shift, c: hand, rx: B.hand, ry: B.hand });
+    return hand;
+  };
+  arm(-1, [AXIS - sh - 1.4 * size, hipY + 0.4 * size], -1, 9, 0);
+  const h = arm(1, rod ? [AXIS + sh + 5.5 * size, hipY + 10 * size] : [AXIS + sh + 2 * size, hipY + 0.4 * size], 1, 2.8, 0);
+  if (rod) {
+    // it points away over the water, so it stands steep in the picture
+    const end: P = [h[0] + 11 * size, r.oy - 4];
+    add({ kind: 'cap', z: 2.9, mat: 'held', gloss: true, a: [h[0] - 3 * size, h[1] - 5 * size], b: h, r1: 1.2, r2: 1.2 });
+    add({ kind: 'cap', z: 2.9, mat: 'held', gloss: true, a: h, b: end, r1: 1.2, r2: 1 });
+    add({ kind: 'cap', z: 2.6, mat: 'pale', band: 3, flat: true, a: end, b: [end[0], FLOAT * size], r1: 0.7, r2: 0.7 });
+    add({ kind: 'ell', z: 2.7, mat: 'trim', c: [end[0], FLOAT * size], rx: 1.6, ry: 1.8 });
+  }
+  const { rgba, put } = paint(r);
+  const byhand = byHand(r, put);
+  profile(byhand.r, byhand.put, tip);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }
