@@ -113,11 +113,11 @@ describe('conflicts settled item by item', () => {
     expect(merge([row('greeting', 1), row('farewell', 1), one], [row('greeting', 1), row('farewell', 1)], [row('greeting', 1), row('farewell', 1), one, three])).toEqual([row('greeting', 1), row('farewell', 1), three]);
   });
 
-  it('leaves every line under its own heading and item, or a conflict, for sections, items and lines below them edited at random (property)', () => {
+  it('leaves every line under its own heading and item, or a conflict, for sections, items and lines below them edited at random (property)', async () => {
     type Item = { line: string; below: string[] };
     type Section = { heading: string; items: Item[] };
     const draw = fc.array(fc.nat(1 << 20), { minLength: 40, maxLength: 40 });
-    fc.assert(
+    await fc.assert(
       fc.property(draw, (numbers) => {
         let at = 0;
         const next = (n: number): number => (numbers[at++ % numbers.length] as number) % n;
@@ -191,11 +191,11 @@ describe('conflicts settled item by item', () => {
     );
   });
 
-  it('gives a side back whole when the other changed nothing, and never loses or doubles an item both kept (property)', () => {
+  it('gives a side back whole when the other changed nothing, and never loses or doubles an item both kept (property)', async () => {
     const pool = Array.from({ length: 8 }, (_, i) => `- item ${'abcdefgh'[i] as string}${i} word${i} thing${i}`);
     const list = fc.subarray(pool);
     const run: CleanMerge = () => null;
-    fc.assert(
+    await fc.assert(
       fc.property(list, list, list, (base, ours, theirs) => {
         expect(mergeItems(base, ours, base, run)).toEqual(ours);
         expect(mergeItems(base, base, theirs, run)).toEqual(theirs);
