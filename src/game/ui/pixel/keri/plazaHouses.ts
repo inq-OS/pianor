@@ -8,11 +8,12 @@ import { F, of } from './plazaInks.ts';
  * here and there and never a drawn grid (`projects/painter/artists-notes/wood.md`).
  */
 
-/** `plain` is a house still to be painted. `boats` is the old boat shed, `shed` the red shed. */
-export type Look = 'plain' | 'boats' | 'shed';
+/** `plain` is a house still to be painted. `boats` is the old boat shed, `shed` the red shed, `tin` the lighthouse's side building. */
+export type Look = 'plain' | 'boats' | 'shed' | 'tin' | 'cinema' | 'warden';
 
 interface Wall { side: number; along: number; high: number; wide: number; wall: number; dark: boolean }
-interface Roof { along: number; up: number; dark: boolean }
+/** `sheet` is how wide its sheets of tin are. */
+interface Roof { along: number; up: number; dark: boolean; sheet?: number | undefined }
 
 /** The board at a place: which one, and how near its edge (metres). No two as wide. */
 function board(along: number, seed: number, mean: number): { id: number; edge: number; left: boolean } {
@@ -50,7 +51,7 @@ function pane(x: number, y: number, w: number, h: number, frame: number, shade: 
   return slant > 0.1 && slant < 0.5 ? of(F.tin, 0.56) : of(F.tin, y > 0 ? 0.26 : 0.14);
 }
 
-export const wallTone = (look: Look, at: Wall): number => (look === 'boats' ? boatsWall(at) : shedWall(at));
+export const wallTone = (look: Look, at: Wall): number => (look === 'boats' ? boatsWall(at) : look === 'shed' ? shedWall(at) : look === 'warden' ? wardenWall(at) : limeWall(at));
 
 function boatsWall({ side, along, high, wide, wall, dark }: Wall): number {
   const mid = along - wide / 2;
@@ -86,22 +87,66 @@ function shedWall({ side, along, high, wide, wall, dark }: Wall): number {
   return of(F.tan, (dark ? 0.52 : 0.84) + own - (edge < 0.05 && left ? 0.13 : 0));
 }
 
-export function roofTone(look: Look, { along, up, dark }: Roof): number {
-  if (look === 'boats') {
-    if (up < 0) return of(F.boards, 0.08);
-    // long boards down the slope in two lengths, the upper lapping over the lower; some sprung, some patched, moss under the lap
-    const lap = 0.46 + 0.05 * (hash2(Math.floor(along / 1.3), 3, 461) - 0.5), row = up > lap ? 1 : 0, { id, edge, left } = board(along + 0.04 * Math.sin(up * 7), 20 + row, 0.46), h = (k: number): number => hash2(id, row * 9 + k, 462);
-    const light = dark ? 0.32 : 0.7;
-    if (row === 0 && up > lap - 0.035) return of(F.boards, light - 0.4);
-    if (edge < 0.05 && left) return of(F.boards, light - (h(1) > 0.4 ? 0.36 : 0.16));
-    // a board gone, a darker one nailed in its place
-    const patch = h(2) > 0.94 ? -0.26 : h(2) < 0.05 ? 0.16 : 0;
-    // moss creeps down from the lap and up from the eave in ragged tongues, each keeping to its board
-    const damp = 0.62 * noise2(along * 0.55, 1 + row, 463) + 0.5 * noise2(along * 2.4, up * 9, 465), low = row ? up - lap : Math.min(up, lap - up);
-    if (low < 0.16 * (damp - 0.5) / 0.5 && damp > 0.62) return of(F.bush, dark ? 0.3 : damp > 0.8 ? 0.62 : 0.46);
-    const streak = noise2(id * 2.7, up * 3.4, 464);
-    return of(F.boards, clamp01(light + patch + 0.15 * (h(3) - 0.5) + (streak > 0.7 ? 0.12 : streak < 0.26 ? -0.1 : 0) + (up > 0.95 ? 0.16 : 0)));
+/** The side building: lime plaster fallen off in patches from its rough stones, its windows boarded over. */
+function limeWall({ side, along, high, wide, wall, dark }: Wall): number {
+  const light = dark ? 0.36 : 0.86, mids = side < 2 ? [wide * 0.23, wide * 0.76] : [wide * 0.5];
+  for (const m of mids) {
+    const x = along - m, y = high - wall * 0.52;
+    // three crooked planks nailed over a dark window
+    for (const [k, at] of [0.52, 0, -0.5].entries()) { const d = y - at - x * (0.09 - 0.08 * k); if (Math.abs(d) < 0.15 && Math.abs(x) < 1.02 + 0.12 * k) return of(F.boards, d < -0.09 ? 0.12 : (dark ? 0.62 : 0.94) - 0.08 * k); }
+    if (Math.abs(x) < 0.82 && Math.abs(y) < 0.88) return Math.abs(x) > 0.68 || Math.abs(y) > 0.76 ? of(F.boards, dark ? 0.34 : 0.6) : of(F.tin, 0.04);
   }
+  if (high > wall * 0.9) return of(F.lime, light - 0.14);
+  const bare = noise2(along * 0.7, high * 0.8, 481) + 0.3 * clamp01(1 - high / 1.4) + 0.24 * (noise2(along * 3, high * 3, 482) - 0.5);
+  if (bare > 0.8) {
+    const row = Math.floor(high / 0.38), at = along / 0.7 + 0.5 * (row & 1), id = Math.floor(at);
+    return of(F.crag, (dark ? 0.34 : 0.62) + 0.16 * (hash2(id, row, 483) - 0.5) - (high / 0.38 - row < 0.16 || at - id < 0.1 ? 0.14 : 0));
+  }
+  return of(F.lime, light + (bare > 0.75 ? 0.08 : 0) + (noise2(along * 1.2, high * 0.5, 484) > 0.68 ? -0.05 : 0));
+}
+
+/** The warden's house, far off: pale walls, a window in its gable and one under it. */
+function wardenWall({ side, along, high, wide, dark }: Wall): number {
+  const x = along - wide / 2;
+  if (side >= 2) for (const [dx, y] of [[0, 5], [-2, 1.9], [2, 1.9]] as const) if (Math.abs(x - dx) < 0.62 && Math.abs(high - y) < 0.72) return of(F.tin, 0.12);
+  return of(F.lime, high < 0.5 ? 0.3 : dark ? 0.46 : 0.9);
+}
+
+/** Old blue tin: sheets with standing seams, laps where one row lies on the next, rust that spreads from the laps and the eave, a few sheets newer or gone and boarded over. */
+function tinRoof({ along, up, dark, sheet: wide = 0.8 }: Roof): number {
+  const light = dark ? 0.34 : 0.68;
+  if (up < 0) return of(F.tin, 0.1);
+  const sheet = Math.floor(along / wide), at = along / wide - sheet, rows = up * 3 + 0.16 * (hash2(sheet, 1, 491) - 0.5), row = Math.floor(rows), lap = rows - row, h = (k: number): number => hash2(sheet * 3 + k, row, 492);
+  if (h(1) > 0.965 && lap > 0.1 && lap < 0.92) { const plank = Math.floor(lap * 5); return of(F.boards, lap * 5 - plank < 0.2 ? 0.1 : (dark ? 0.4 : 0.72) + 0.16 * (hash2(plank, sheet, 493) - 0.5)); }
+  // rust runs down from a lap or a seam in ragged tongues, dark at its root
+  const down = 1 - lap, rust = 0.7 * noise2(along * 0.5, row * 3 + 1, 494) + 0.5 * noise2(along * 6, up * 4, 495) - 1.1 * down;
+  if (rust > 0.52) return of(F.tan, (dark ? 0.2 : 0.3) + (rust < 0.62 ? 0.16 : 0));
+  if (at < 0.09) return of(F.tin, light - 0.34);
+  if (at > 0.87) return of(F.tin, light + 0.2);
+  if (lap < 0.045) return of(F.tin, light - 0.26);
+  const newer = h(2) > 0.9 ? 0.16 : h(2) < 0.1 ? -0.14 : 0, wash = noise2(along * 1.3, up * 2.2, 496);
+  return of(F.tin, clamp01(light + newer + 0.08 * (h(3) - 0.5) + (wash > 0.7 ? 0.08 : wash < 0.26 ? -0.07 : 0)));
+}
+
+/** The boat shed's roof of old boards, mossy. */
+function boatsRoof({ along, up, dark }: Roof): number {
+  if (up < 0) return of(F.boards, 0.08);
+  // long boards down the slope in two lengths, the upper lapping over the lower; some sprung, some patched, moss under the lap
+  const lap = 0.46 + 0.05 * (hash2(Math.floor(along / 1.3), 3, 461) - 0.5), row = up > lap ? 1 : 0, { id, edge, left } = board(along + 0.04 * Math.sin(up * 7), 20 + row, 0.46), h = (k: number): number => hash2(id, row * 9 + k, 462);
+  const light = dark ? 0.32 : 0.7;
+  if (row === 0 && up > lap - 0.035) return of(F.boards, light - 0.4);
+  if (edge < 0.05 && left) return of(F.boards, light - (h(1) > 0.4 ? 0.36 : 0.16));
+  // a board gone, a darker one nailed in its place
+  const patch = h(2) > 0.94 ? -0.26 : h(2) < 0.05 ? 0.16 : 0;
+  // moss creeps down from the lap and up from the eave in ragged tongues, each keeping to its board
+  const damp = 0.62 * noise2(along * 0.55, 1 + row, 463) + 0.5 * noise2(along * 2.4, up * 9, 465), low = row ? up - lap : Math.min(up, lap - up);
+  if (low < 0.16 * (damp - 0.5) / 0.5 && damp > 0.62) return of(F.bush, dark ? 0.3 : damp > 0.8 ? 0.62 : 0.46);
+  const streak = noise2(id * 2.7, up * 3.4, 464);
+  return of(F.boards, clamp01(light + patch + 0.15 * (h(3) - 0.5) + (streak > 0.7 ? 0.12 : streak < 0.26 ? -0.1 : 0) + (up > 0.95 ? 0.16 : 0)));
+}
+
+/** The red shed's painted tin, and the cinema's. */
+function redRoof({ along, up, dark }: Roof): number {
   if (up < 0) return of(F.tile, 0.1);
   if (up > 0.955) return of(F.tile, dark ? 0.5 : 0.94);
   // red tin in sheets with standing seams: each seam a dark line with the light on its sunny side, the sheets near one another in tone
@@ -114,3 +159,8 @@ export function roofTone(look: Look, { along, up, dark }: Roof): number {
   return of(F.tile, clamp01(light + own + (wash > 0.7 ? 0.07 : wash < 0.24 ? -0.05 : 0) - (up < 0.06 ? 0.12 : 0)));
 }
 
+export function roofTone(look: Look, roof: Roof): number {
+  if (look === 'tin') return tinRoof(roof);
+  if (look === 'warden') return of(F.tin, roof.up < 0 ? 0.1 : (roof.dark ? 0.4 : 0.8) - (roof.along % 2.6 < 0.4 ? 0.12 : 0));
+  return look === 'boats' ? boatsRoof(roof) : redRoof(roof);
+}

@@ -9,6 +9,7 @@ import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
 import { boardLeaf, roofTone, wallTone, type Look } from './plazaHouses.ts';
 import { F, of, R, SHARED } from './plazaInks.ts';
+import { brickTone, DRUM, drumReach, drumTone, rimTone } from './plazaTower.ts';
 import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
 /**
@@ -37,8 +38,8 @@ export const plazaView = (): View => viewFrom(EYE, AT, 320 / Math.tan(30 * DEG),
 const SUN = norm([-0.55, 0.98, -0.7]);
 /** The plaza's level over the sea, its middle and its half widths. */
 const LEVEL = 2.2, MID: Flat = [12, -22.5], WIDE = 12.5, DEEP = 8.6;
-/** The road in from the warden's house, and the path to the pier round the boat shed. */
-const ROAD: readonly Flat[] = [[1.5, -18.5], [-2.5, -13.6], [-8.6, -9.2], [-20, -4.2], [-38, 0.5], [-56, 4], [-76, 8]];
+/** The road in from the warden's house, its near end (the hills' painter winds the rest of it, `hills`), and the path to the pier round the boat shed. */
+const ROAD: readonly Flat[] = [[1.5, -18.5], [-2.5, -13.6], [-8.6, -9.2], [-17, -6]];
 const PIER: readonly Flat[] = [[14.5, -30.5], [11.2, -35], [10.6, -41], [14, -46.5], [22, -49.5], [30, -51], [36.8, -54]];
 
 /** How far out a place of the plaza lies: 0 in its middle, 1 on its rim, which is an egg and no circle. */
@@ -76,18 +77,18 @@ const fan = (p: V3): V3 => {
 
 // ---- the blocks
 
-const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7, leaf: 8 } as const;
+const MADE = { none: 0, wall: 1, roof: 2, tower: 3, iron: 4, kerbTop: 5, kerbSide: 6, soil: 7, leaf: 8, rim: 9, brick: 10 } as const;
 
 interface House { at: Flat; long: number; short: number; turn: number; wall: number; roof: number; flare: number; lean: Flat; eaves: number; hip: boolean; walls: readonly number[]; tiles: readonly number[]; look: Look }
 const HOUSES: readonly House[] = [
   // the lighthouse's side building, the cinema, the red shed, the old boat shed
-  { at: [12.3, -6.7], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin, look: 'plain' },
-  { at: [31.4, -11.8], long: 12.4, short: 7.8, turn: -76, wall: 4.3, roof: 4.1, flare: 0.23, lean: [0.9, -0.55], eaves: 1, hip: true, walls: F.tan, tiles: F.tile, look: 'plain' },
+  { at: [12.3, -6.7], long: 15.8, short: 6.8, turn: -14, wall: 4.3, roof: 3.7, flare: 0.19, lean: [0.55, -0.9], eaves: 0.9, hip: true, walls: F.lime, tiles: F.tin, look: 'tin' },
+  { at: [31.4, -11.8], long: 12.4, short: 7.8, turn: -76, wall: 4.3, roof: 4.1, flare: 0.23, lean: [0.9, -0.55], eaves: 1, hip: true, walls: F.tan, tiles: F.tile, look: 'cinema' },
   { at: [-8, -21.7], long: 14, short: 6, turn: 71, wall: 3.4, roof: 3.2, flare: 0.15, lean: [-0.7, 0.2], eaves: 0.75, hip: false, walls: F.tan, tiles: F.tile, look: 'shed' },
   { at: [5.6, -36.7], long: 10, short: 5.4, turn: 80, wall: 3.5, roof: 3.6, flare: 0.22, lean: [1, 0.45], eaves: 0.8, hip: false, walls: F.boards, tiles: F.boards, look: 'boats' },
   { at: [55.7, -34.3], long: 4, short: 3.5, turn: 0, wall: 2.6, roof: 1.3, flare: 0.1, lean: [0.2, 0], eaves: 0.4, hip: false, walls: F.boards, tiles: F.boards, look: 'plain' },
   // the warden's house, drawn where the road leads to it
-  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'plain' },
+  { at: [-102, 18], long: 28.2, short: 8.8, turn: -25, wall: 3.6, roof: 4, flare: 0.05, lean: [0, 0], eaves: 0.6, hip: false, walls: F.lime, tiles: F.tin, look: 'warden' },
 ];
 
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
@@ -134,13 +135,28 @@ function lathe(b: Build, foot: V3, rings: readonly Flat[], made: (i: number) => 
     b.quad(c(k, r0, y0), c(k + 1, r0, y0), c(k + 1, r1, y1), c(k, r1, y1), made(i), part);
   }
 }
-const TALL = 1.2;
 function tower(b: Build): void {
-  const body = Array.from({ length: 13 }, (_, i): Flat => { const y = (15.7 * i) / 12; return [TALL * (6.9 - 1.2 * (y / 15.7) ** 0.8 + 0.21 * Math.sin((Math.PI * y) / 15.7)), TALL * y]; });
-  lathe(b, [0, LEVEL, 0], body, () => MADE.tower, 900, 64);
-  lathe(b, [0, LEVEL, 0], [[5.7 * TALL, 15.6 * TALL], [6.35 * TALL, 15.9 * TALL], [6.35 * TALL, 16.5 * TALL], [0, 16.5 * TALL]], () => MADE.tower, 901, 64);
-  for (const y of [1.5, 5.8]) lathe(b, [0, LEVEL, 0], [[TALL * (6.95 - 0.09 * y), TALL * y], [TALL * (6.95 - 0.09 * y), TALL * (y + 0.22)]], () => MADE.iron, 902 + y, 64);
+  lathe(b, [0, LEVEL, 0], Array.from({ length: 25 }, (_, i): Flat => [drumReach((DRUM * i) / 24), (DRUM * i) / 24]), () => MADE.tower, 900, 96);
+  const top = drumReach(DRUM);
+  lathe(b, [0, LEVEL, 0], [[top, DRUM - 0.2], [top + 0.75, DRUM + 0.25], [top + 0.85, DRUM + 1], [0, DRUM + 1]], () => MADE.rim, 901, 96);
+  // the gallery's rail, mostly over the picture's edge
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, at = (y: number, j = i): V3 => [(top + 0.5) * Math.cos((j / 40) * Math.PI * 2), LEVEL + y, (top + 0.5) * Math.sin((j / 40) * Math.PI * 2)]; if (a >= 0) b.pole([at(DRUM + 1), at(DRUM + 2.2)], () => 0.05, MADE.iron, 903, 5, false); b.pole([at(DRUM + 1.6), at(DRUM + 1.6, i + 1)], () => 0.05, MADE.iron, 903, 5, false); }
 }
+/** A crooked chimney of brick, each few courses set a little off the last, a slab and a pot on top. */
+function chimney(b: Build, at: V3, s: number, part: number): void {
+  let y = 0;
+  for (let i = 0; i < 4; i++) { const o = 0.09 * s * (i + 1) * (i % 2 ? 0.8 : 1.1), high = 0.36 * s; b.box(add(at, [o, y + high / 2, o * 0.4]), [0.42 * s, 0, 0.1], [0, high / 2, 0], [-0.1, 0, 0.36 * s], MADE.brick, part); y += high; }
+  b.box(add(at, [0.36 * s, y + 0.07 * s, 0.14 * s]), [0.54 * s, 0, 0.1], [0, 0.08 * s, 0], [-0.1, 0, 0.48 * s], MADE.rim, part + 1);
+  b.pole([add(at, [0.36 * s, y + 0.1 * s, 0.14 * s]), add(at, [0.4 * s, y + 0.62 * s, 0.14 * s])], (t) => (0.24 - 0.05 * t) * s, MADE.brick, part + 2, 10);
+}
+/** A stove's pipe with a knee in it and a tin hat. */
+function stovepipe(b: Build, at: V3, part: number): void {
+  const p = (x: number, y: number, z: number): V3 => add(at, [x, y, z]);
+  b.pole([p(0, -0.4, 0), p(0.08, 1.1, 0.05), p(0.42, 1.5, 0.12), p(0.4, 2.2, 0.12)], () => 0.17, MADE.iron, part, 8);
+  lathe(b, p(0.4, 2.35, 0.12), [[0.42, 0], [0.04, 0.32]], () => MADE.iron, part + 1, 10);
+}
+/** The cinema's own chimney, the nearest thing to the viewer. */
+const CINEMA_STACK: V3 = [30.9, LEVEL + 7, -15];
 const BED = 2.6, KERB = 0.5, FOOT: V3 = [MID[0], LEVEL, MID[1]];
 const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
 
@@ -149,7 +165,7 @@ interface Round { x: number; y: number; z: number; r: number }
 const HOURS: readonly Round[] = Array.from({ length: 12 }, (_, i) => { const [x, z] = rim((i * Math.PI) / 6 + 0.26, 1.01), r = 0.5 + 0.14 * hash2(i, 1, 301); return { x, y: LEVEL + r * 0.6, z, r }; });
 /** The low roses in the bed: a ring of small bushes along its kerb, the middle left free for the tree. */
 const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a = (i + 0.5 * hash2(i, 1, 391)) * ((Math.PI * 2) / 20), r = BED * (0.67 + 0.05 * hash2(i, 2, 391)), high = 0.25 + 0.11 * hash2(i, 3, 391); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + high * 0.7, z: MID[1] + r * Math.sin(a), r: high }; });
-const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [0.5, -29.3, 1.1], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [14.6, -43.5, 1.4], [-34, -7, 2.2], [-46, -4, 1.8], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
+const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [0.5, -29.3, 1.1], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [14.6, -43.5, 1.4], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
 
 // ---- the paint
 
@@ -161,6 +177,10 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   b.bend = fan;
   HOUSES.forEach((q, k) => house(b, q, k + 1));
   tower(b);
+  chimney(b, [10.9, LEVEL + 6.6, -6.2], 1.35, 910);
+  stovepipe(b, [16.1, LEVEL + 5.9, -9.6], 915);
+  chimney(b, CINEMA_STACK, 0.95, 920);
+  chimney(b, [-92, LEVEL + 7, 13.4], 1.3, 925);
   bed(b);
   stage.lay(b.tris);
   // what the sun does not reach: the same shapes seen from the sun
@@ -192,7 +212,13 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
     else if (g && g.inland > 0) pic[i] = land(g, x, y, shaded);
   }
   const hidden = (x: number, y: number, far: number): boolean => stage.far[Math.round(y) * w + Math.round(x)]! < far;
-  knoll((x, y, c) => { if (!hidden(Math.max(0, Math.min(w - 1, x)), y, 90)) put(x, y, c); });
+  hills((x, y, c) => {
+    const i = y * w + x;
+    if (x < 0 || x >= w || stage.far[i]! < 90) return;
+    // what the hill hides is gone: no line is drawn round it afterwards
+    if (y > 113 && stage.made[i]) { stage.made[i] = 0; stage.part[i] = 0; stage.far[i] = 1e9; }
+    pic[i] = c;
+  });
   growth(put, ground, hidden, shaded);
   for (const q of [...HOURS, ...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
     const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
@@ -201,6 +227,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age:
   }
   outline(stage, pic);
   planted(brush, view, age);
+  gull(put, seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14]))));
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
   grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.grass, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
@@ -245,17 +272,22 @@ function block(stage: Stage, i: number, shaded: (p: V3) => boolean): number {
   const face = dot(n, SUN), dark = face <= 0.02 || shaded(add(p, mul(n, 0.12)));
   if (made === MADE.kerbSide || made === MADE.kerbTop) return kerb(made, u, v, dark, n);
   if (made === MADE.soil) return of(F.tan, dark ? 0.06 : 0.16);
-  if (made === MADE.tower) {
-    // broad upright planes, light to dark round the wall
-    const c = dark ? 0.34 - 0.1 * clamp01(-face) : 0.5 + 0.42 * clamp01(face);
-    return of(F.crag, Math.round((c + 0.03 * (noise2(u * 9, v / 3, 311) - 0.5)) * 9) / 9);
-  }
-  if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.24);
+  if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02);
+  if (made === MADE.rim) return rimTone(part === 901 ? u : 0.1, part === 901 && n[1] < -0.2 ? -0.2 : 0, face, dark);
+  if (made === MADE.brick) return brickTone(u, p[1], dark);
+  if (made === MADE.iron) return of(F.crag, dark ? 0.1 : 0.34);
   const h = HOUSES[Math.floor(part / 10) - 1]!, side = part % 10;
   if (made === MADE.leaf) return boardLeaf(u, v, shaded(add(p, mul(sub(EYE, p), 0.004))));
-  if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: u * h.long, up: v, dark }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark });
+  if (h.look !== 'plain') return made === MADE.roof ? roofTone(h.look, { along: roofAlong(h, side - 4, u, v), up: v, dark, sheet: side < 6 ? 1.3 : 0.85 }) : wallTone(h.look, { side, along: u * (side < 2 ? h.long : h.short), high: v * h.wall, wide: side < 2 ? h.long : h.short, wall: h.wall, dark });
   if (made === MADE.roof) return of(h.tiles, v < 0 ? 0.08 : dark ? 0.26 : h.tiles === F.boards ? 0.62 : 0.66);
   return of(h.walls, dark ? (v > 0.86 ? 0.12 : 0.26) : v > 0.9 ? 0.5 : 0.84);
+}
+
+/** How far along a roof a place is, in metres from the slope's middle line on a hipped roof (its sheets run straight up, the hips cut them) and from its end on a gabled one. */
+function roofAlong(h: House, s: number, u: number, v: number): number {
+  if (!h.hip) return u * h.long;
+  const L = h.long / 2, W = h.short / 2, ridge = Math.max(0.12, 1 - (1.05 * W) / L);
+  return 40 + (u * 2 - 1) * (s < 2 ? L * ((1 + h.eaves / L) * (1 - Math.max(0, v)) + ridge * v) : W * (1 + h.eaves / W) * (1 - Math.max(0, v)));
 }
 
 /** The bed's kerb: a ring of cut stones, no two as long, each its own near tone; pale on top, a dark joint between them, moss at its foot. */
@@ -331,38 +363,67 @@ function trodden(gx: number, gz: number, dark: boolean, edge: number): number {
 }
 
 /**
- * The grassy knoll, far off between the red shed and the lighthouse: a rise that breaks off toward the sea on the left,
- * its leaning tree with the flat crown, the fire place beside it with a thread of smoke before the sea. It is drawn about
- * ten metres nearer the shore than it lies, or the lighthouse would hide its fire.
+ * The land between the plaza and the warden's house, far to near: rolling swells, each a pale back over the shade of the
+ * one behind it, and the road that winds up each, goes over its top out of sight and comes up again on the next, narrower
+ * every time. Told in fine pixels, `crest` and `foot` as lines across, `road` from its foot up to its crest.
  */
-const CREST: readonly Flat[] = [[440, 131], [449, 126], [456, 118], [466, 113], [482, 111], [498, 112], [509, 115], [517, 121], [527, 131]];
-const SKIRT: readonly Flat[] = [[440, 132], [452, 139], [470, 145], [490, 147], [510, 142], [527, 132]];
+type Way = readonly (readonly [number, number, number])[];
+const SWELLS: readonly { crest: readonly Flat[]; foot: readonly Flat[]; road?: Way }[] = [
+  // the warden's house's own hill
+  { crest: [[486, 124], [500, 119], [516, 115], [534, 114], [560, 116]], foot: [[486, 125], [500, 132], [520, 138], [560, 140]], road: [[511, 136, 4], [519, 131, 3.4], [523, 125, 2.6], [518, 120, 2], [522, 115, 1.6]] },
+  // the grassy knoll, which breaks off toward the sea on the left
+  { crest: [[440, 131], [449, 126], [456, 118], [466, 113], [482, 111], [494, 112], [503, 116], [511, 123], [518, 131]], foot: [[440, 132], [452, 139], [470, 145], [490, 147], [506, 142], [518, 132]] },
+  { crest: [[452, 151], [466, 143], [484, 137], [502, 134], [520, 136], [548, 144]], foot: [[452, 152], [470, 163], [500, 168], [548, 166]], road: [[490, 166, 7.4], [503, 160, 6.6], [517, 153, 5.6], [516, 146, 4.8], [505, 140, 4.2], [506, 134, 3.6]] },
+  { crest: [[462, 178], [474, 168], [488, 161], [502, 160], [518, 164], [540, 174]], foot: [[462, 179], [476, 194], [500, 202], [540, 200]], road: [[492, 206, 13], [506, 196, 12], [516, 187, 10.6], [512, 178, 9.4], [497, 170, 8.6], [489, 160, 7.6]] },
+];
 const between = (line: readonly Flat[], x: number): number => {
   const i = Math.max(1, line.findIndex((q) => q[0] >= x)), [a, p] = line[i - 1]!, [b, q] = line[i]!, t = clamp01((x - a) / (b - a));
   return p + (q - p) * t * t * (3 - 2 * t) * 0.5 + (q - p) * t * 0.5;
 };
-function knoll(put: (x: number, y: number, c: number) => void): void {
-  for (let x = 441; x < 527; x++) {
-    const top = Math.round(between(CREST, x) + 1.4 * (noise2(x / 5, 1, 431) - 0.5)), foot = between(SKIRT, x);
-    for (let y = top; y < foot; y++) {
-      const v = (y - top) / Math.max(1, foot - top), c = 0.92 - 0.95 * v ** 0.8 + 0.4 * (noise2(x / 6, (y - top) / 1.2, 432) - 0.5) - 0.3 * smooth(464, 448, x);
+/** The road's middle and half width at a row of its swell, bending softly through its points; null above and below it. */
+function roadAt(way: Way, y: number): { x: number; half: number } | null {
+  for (let i = 1; i < way.length; i++) {
+    const [a, p, r] = way[i - 1]!, [b, q, s] = way[i]!;
+    if (y > p || y < q) continue;
+    const t = (p - y) / Math.max(1, p - q), before = way[Math.max(0, i - 2)]![0], after = way[Math.min(way.length - 1, i + 1)]![0];
+    const x = 0.5 * (2 * a + (b - before) * t + (2 * before - 5 * a + 4 * b - after) * t * t + (3 * a - before - 3 * b + after) * t * t * t);
+    return { x, half: (r + (s - r) * t) / 2 };
+  }
+  return null;
+}
+function swell(put: (x: number, y: number, c: number) => void, { crest, foot, road }: (typeof SWELLS)[number], n: number): void {
+  const from = crest[0]![0] + 1, to = crest[crest.length - 1]![0];
+  for (let x = from; x < to; x++) {
+    const top = Math.round(between(crest, x) + 1.4 * (noise2(x / 5, n, 431) - 0.5)), low = between(foot, x);
+    for (let y = top; y < low; y++) {
+      const v = (y - top) / Math.max(1, low - top), way = road && roadAt(road, y), across = way ? (x - way.x) / (way.half + 0.8 * (noise2(x / 3, y / 1.6, 438) - 0.5)) : 9;
+      if (Math.abs(across) < 1) { put(x, y, Math.abs(across) > 0.72 || noise2(x / 3.4, y / 1.3, 439) > 0.74 ? of(F.tan, 0.74) : of(F.lime, 0.84 + (v < 0.2 ? 0.1 : 0) - 0.12 * v)); continue; }
+      // the bank beside the road lies in a little shade on the side away from the sun
+      const c = 0.92 - 0.95 * v ** 0.8 + 0.4 * (noise2(x / 6, (y - top) / 1.2, 432 + n) - 0.5) - (n === 1 ? 0.3 * smooth(464, 448, x) : 0) - (across > 1 && across < 1.6 ? 0.24 : 0);
       put(x, y, c > 0.72 ? of(F.far, 0.8) : c > 0.5 ? of(F.far, 0.5) : c > 0.3 ? of(F.far, 0.2) : c > 0.1 ? of(F.bush, 0.62) : of(F.bush, 0.44));
     }
   }
+}
+function hills(put: (x: number, y: number, c: number) => void): void {
+  SWELLS.forEach((q, n) => { swell(put, q, n); if (n === 1) knollThings(put); });
+}
+/** What stands on the knoll: its leaning tree with the flat crown, and the fire place beside it with a thread of smoke before the sea. The knoll is drawn some ten metres nearer the shore than it lies, or the lighthouse would hide its fire. */
+function knollThings(put: (x: number, y: number, c: number) => void): void {
+  const CREST = SWELLS[1]!.crest;
   // stones where it breaks off over the shore
   for (let i = 0; i < 9; i++) { const x = 442 + Math.round(17 * hash2(i, 1, 433)), y = Math.round(between(CREST, x)) + 1 + Math.round(5 * hash2(i, 2, 433)), wide = 2 + Math.round(2 * hash2(i, 3, 433)); for (let k = 0; k < wide; k++) { put(x + k, y - 1, of(F.crag, 0.86)); put(x + k, y, of(F.crag, k ? 0.34 : 0.6)); } }
   // the fire place: trodden earth, a ring of stones, the embers, and the smoke that leans with the wind
-  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(502 + dx, 115 + dy, of(F.tan, 0.36));
-  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(502 + dx, 115 + dy, of(F.crag, 0.9)); put(503 + dx, 115 + dy, of(F.crag, 0.5)); }
-  for (const dx of [-1, 0, 1, 2]) put(502 + dx, 115, of(F.ember, dx === 1 ? 0.8 : 0.5));
+  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(496 + dx, 115 + dy, of(F.tan, 0.36));
+  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(496 + dx, 115 + dy, of(F.crag, 0.9)); put(497 + dx, 115 + dy, of(F.crag, 0.5)); }
+  for (const dx of [-1, 0, 1, 2]) put(496 + dx, 115, of(F.ember, dx === 1 ? 0.8 : 0.5));
   for (let k = 0; k < 44; k++) {
-    const x = 503 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
+    const x = 497 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
     if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
     for (let j = 0; j < wide; j++) put(Math.round(x) + j, 112 - k, of(F.cloud, k < 26 ? 1 : 0.66));
   }
   // the leaning tree: a trunk with one bend, its crown flat tiers, lit on top and near black under
-  for (let k = 0; k < 17; k++) { const x = 471 + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, 118 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
-  for (const [n, [cx, cy, half, thick]] of ([[474, 95, 22, 7], [460, 100, 13, 5], [488, 100, 13, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
+  for (let k = 0; k < 17; k++) { const x = 469 + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, 118 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
+  for (const [n, [cx, cy, half, thick]] of ([[471, 95, 21, 7], [458, 100, 12, 5], [483, 100, 11, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
     const body = Math.max(0, 1 - (dx / half) ** 2) ** 0.55, top = Math.round(cy - thick * 0.6 * body - 1.6 * noise2((cx + dx) / 3, n, 435)), under = Math.round(cy + thick * 0.45 * body + 1.4 * noise2((cx + dx) / 2, n, 436) - 0.5);
     for (let y = top; y <= under; y++) { const v = (y - top) / Math.max(1, under - top); put(cx + dx, y, of(F.bush, clamp01(0.74 - 0.8 * v + 0.4 * (noise2((cx + dx) / 2.6, y / 1.5, 437) - 0.5)))); }
   }
@@ -423,13 +484,20 @@ function bloom(brush: KitBrush, x: number, y: number, full: boolean): void {
   rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') brush.put(x + i - 2, y + j - 2, c === 'l' ? light! : c === 'p' ? pink! : deep!); }));
 }
 
+const GULL = ['.......WWW....', '......WWWKWY..', '......WWWWWYY.', 'S....WWWWW....', 'SSSSSSWWWW....', '.DSSSSSWWW....', '...DSSWWW.....', '.....Y.Y......', '.....Y.Y......'] as const;
+/** The gull that sits on the cinema's chimney and looks over the plaza's edge. */
+function gull(put: (x: number, y: number, c: number) => void, [cx, cy]: V3): void {
+  const inks: Readonly<Record<string, number>> = { W: of(F.lime, 1), S: of(F.crag, 0.66), D: of(F.crag, 0.36), K: R.ink, Y: of(F.tan, 0.9) };
+  GULL.forEach((row, j) => [...row].forEach((c, i) => { const ink = inks[c]; if (ink !== undefined) put(Math.round(cx) + 7 - i, Math.round(cy) - 9 + j, ink); }));
+}
+
 /** A dark line round each block in the darkest tone of its own colour, open here and there toward the sun. */
 function outline(stage: Stage, pic: Uint8Array): void {
   const { w, h } = stage;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, made = stage.made[i]!;
-    if (!made || (made >= MADE.kerbTop && made !== MADE.leaf)) continue;
-    const run = made === MADE.tower || made === MADE.iron ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
+    if (!made || (made >= MADE.kerbTop && made < MADE.leaf)) continue;
+    const run = made === MADE.tower || made === MADE.iron || made === MADE.rim || made === MADE.brick ? F.crag : made === MADE.roof ? HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.tiles : HOUSES[Math.floor(stage.part[i]! / 10) - 1]!.walls;
     for (const j of [i - 1, i + 1, i - w, i + w]) if (stage.part[j] !== stage.part[i] && stage.far[j]! >= stage.far[i]! - 0.02 && !(j === i - w && hash2(x >> 2, y >> 2, 95) < 0.4)) { pic[i] = run[0]!; break; }
   }
 }
