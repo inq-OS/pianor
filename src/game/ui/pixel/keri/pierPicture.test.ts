@@ -4,7 +4,8 @@ import { loadWorld } from '../../../../core/world/world.ts';
 import { seen, type V3 } from '../paint/stage.ts';
 import { F, SHARED } from './pierInks.ts';
 import { paintPier, PIER_H, PIER_W } from './pierPicture.ts';
-import { deckAt, END, FREE, HORIZON, LOW, onPier, pierView, STATUE, treadAt, underPier } from './pierShape.ts';
+import { deckAt, END, FREE, HORIZON, LOW, onPier, pierView, plazaAt, STATUE, treadAt, underPier } from './pierShape.ts';
+import { MARKERS, rim } from './plazaGround.ts';
 
 const picture = paintPier(loadWorld(keri));
 const at = (x: number, y: number): number => picture.pixels[y * PIER_W + x]!;
@@ -41,13 +42,17 @@ describe('the pier from the sea', () => {
     expect(inky.length).toBeLessThan(8);
   });
 
-  it('has the village small on the far hill: the lighthouse whole under the sky, blue and red roofs beside it, the sea behind', () => {
-    expect(share(F.tile, [506, 12, 519, 40])).toBeGreaterThan(0.3);
-    expect(share(F.sky, [490, 0, 530, 7])).toBeGreaterThan(0.9);
-    expect(share(F.crag, [496, 44, 524, 66])).toBeGreaterThan(0.9);
-    expect(share(F.tin, [505, 71, 535, 78])).toBeGreaterThan(0.5);
-    expect(share(F.tile, [450, 72, 484, 84])).toBeGreaterThan(0.2);
-    expect(share(F.sea, [580, HORIZON + 2, 600, 86])).toBeGreaterThan(0.7);
+  it('has the village as it stands on the plaza: the round with its bed between the red shed behind the boat shed, the side building under the lighthouse, and the cinema', () => {
+    expect(share(F.crag, [480, 4, 540, 40])).toBeGreaterThan(0.6);
+    expect(share(F.tile, [385, 62, 445, 72])).toBeGreaterThan(0.7);
+    expect(share(F.boards, [410, 86, 450, 100])).toBeGreaterThan(0.6);
+    expect(share(F.tin, [510, 54, 560, 62])).toBeGreaterThan(0.5);
+    expect(share([...F.lime, ...F.tan], [512, 96, 545, 112])).toBeGreaterThan(0.6);
+  });
+  it('lets every ball post of the plaza that no house hides stand whole on the ground', () => {
+    const feet = MARKERS.map((a) => { const at = rim(a, 1.03); return seen(pierView(), [at[0], plazaAt(at), at[1]]); }).filter(([x]) => x > 465);
+    expect(feet.length).toBeGreaterThanOrEqual(5);
+    for (const [x, y] of feet) expect(share([...F.lime, ...F.crag], [Math.round(x) - 2, Math.round(y) - 10, Math.round(x) + 2, Math.round(y) - 1])).toBeGreaterThan(0.8);
   });
 
   it('shows water through an arch, darker than the open sea beside it', () => {
