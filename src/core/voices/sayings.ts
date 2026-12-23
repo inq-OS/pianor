@@ -1,0 +1,100 @@
+/**
+ * What a character hums (ft_1_82 rule 2): the sung lines of its voice's tunes (ft_1_70), cut out of the tunebook and kept
+ * from the home note, so a line can be laid over any chord of a place's music. One file per voice,
+ * `content/voices/<id>/sayings.json`, built with its pack by `npm run voices:build`. Pure.
+ */
+import { z } from 'zod';
+import type { Chart, ChartNote } from '../chart/schema.ts';
+import { swungTick } from '../chart/swing.ts';
+import { pulseTicks } from '../chart/time.ts';
+
+export const SAYINGS_SCHEMA_VERSION = 1;
+
+/** One note of a line: half steps and steps of the scale from the tune's home note, its start and length in beats. In the file it is these four in a row. */
+const lineNote = z.tuple([z.int(), z.int(), z.number().min(0), z.number().positive()]).transform(([half, step, at, len]) => ({ half, step, at, len }));
+
+const sayingsSchema = z
+  .object({
+    schemaVersion: z.literal(SAYINGS_SCHEMA_VERSION),
+    id: z.string().min(1),
+    /** Each line with the tune it is of, and which of its lines, the first 0. */
+    lines: z.array(z.object({ tune: z.string().min(1), line: z.int().min(0), notes: z.array(lineNote).min(3) }).strict()).min(1),
+  })
+  .strict();
+
+export type SayingsFile = z.input<typeof sayingsSchema>;
+export type Sayings = z.output<typeof sayingsSchema>;
+export type Line = Sayings['lines'][number];
+export type LineNote = Line['notes'][number];
+
+/** `AX-3 provisional:` a line has this many notes, and a note this many beats long, or a rest, ends one. */
+export const LINE_RULES = { fewest: 4, most: 12, restBeats: 2 } as const;
+
+/** A tune's top notes with ties joined: when each is struck, and for how long it sounds. */
+function struck(chart: Chart): (ChartNote & { end: number })[] {
+  const out: (ChartNote & { end: number; ties: boolean })[] = [];
+  const tune = chart.notes[0]?.track;
+  const melody = chart.notes.filter((x) => x.voice === 1 && x.track === tune).sort((a, b) => a.tick - b.tick || b.midi - a.midi);
+  for (const n of melody.filter((x, i) => melody[i - 1]?.tick !== x.tick)) {
+    const held = out.find((o) => o.ties && o.midi === n.midi && o.end === n.tick);
+    if (held) {
+      held.end = n.tick + n.dur;
+      held.ties = n.tieNext === true;
+    } else out.push({ ...n, end: n.tick + n.dur, ties: n.tieNext === true });
+  }
+  return out;
+}
+
+const LETTERS = 'CDEFGAB';
+const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+
+/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next, too long a one left at its last longer note. */
+export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
+  const beat = pulseTicks(chart.meterMap[0]!);
+  const { fifths, mode } = chart.keyMap[0]!;
+  const letter = (((fifths * 4 + (mode === 'minor' ? 5 : 0)) % 7) + 7) % 7;
+  const signed = fifths * 7 + (mode === 'minor' ? 9 : 0);
+  const homePc = ((signed % 12) + 12) % 12;
+  const notes = struck(chart);
+  const heard = (tick: number) => (chart.swing ? swungTick(tick) : tick);
+  const lines: (typeof notes)[] = [];
+  let open: typeof notes = [];
+  notes.forEach((n, i) => {
+    open.push(n);
+    const next = notes[i + 1];
+    const wait = next ? next.tick - n.tick : Infinity;
+    if (wait >= LINE_RULES.restBeats * beat && (open.length >= LINE_RULES.fewest || !next)) {
+      if (open.length >= LINE_RULES.fewest) lines.push(open);
+      open = [];
+    }
+  });
+  // the home note nearest under the tune's middle, so a line's numbers stay small
+  const middle = notes.reduce((sum, n) => sum + n.midi, 0) / notes.length;
+  let home = Math.round((middle - homePc) / 12) * 12 + homePc;
+  if (home > middle) home -= 12;
+  const homeSteps = LETTERS.length * Math.floor((home - SEMITONES[letter]! + 1) / 12) + letter;
+  return lines.map((line, at) => {
+    let kept = line;
+    if (line.length > LINE_RULES.most) {
+      const lengths = line.slice(0, LINE_RULES.most).map((n, i) => (i + 1 >= LINE_RULES.fewest ? n.end - n.tick : 0));
+      kept = line.slice(0, lengths.lastIndexOf(Math.max(...lengths)) + 1);
+    }
+    const from = kept[0]!.tick;
+    return {
+      tune,
+      line: at,
+      notes: kept.map((n) => [
+        n.midi - home,
+        (n.spelling.octave + 1) * 7 + LETTERS.indexOf(n.spelling.step) - homeSteps,
+        round((heard(n.tick) - heard(from)) / beat),
+        round((heard(n.end) - heard(n.tick)) / beat),
+      ]),
+    };
+  });
+}
+
+const round = (x: number) => Math.round(x * 1000) / 1000;
+
+export function parseSayings(json: unknown): Sayings {
+  return sayingsSchema.parse(json);
+}

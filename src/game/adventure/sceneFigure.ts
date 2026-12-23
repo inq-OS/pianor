@@ -1,0 +1,63 @@
+import { ART_DETAIL } from '../../core/layout/frame';
+import type { Rect } from '../../core/layout/rect';
+import type { ActorDef, ActorState } from '../../core/scene/actor';
+import { actorFrame, actorStateOf, placeActor } from '../../core/scene/actorRuntime';
+import type { Stance } from '../../core/scene/sceneWalkers';
+import type { SkyPhase } from '../../core/sky/skyPhase';
+import { motionAllowed } from '../motion';
+import type { Bitmap } from '../ui/pixel/bitmap';
+import type { PixelImage, RgbaArt } from '../ui/pixel/PixelObjects';
+import { actorPose, castSize } from './actorSheets';
+
+/** What a figure needs of its scene. */
+export interface FigureStage {
+  /** Where the figures stand, back to front by their feet. */
+  readonly layer: Phaser.GameObjects.Container;
+  /** The picture's box on the screen (art pixels): a figure is cut at its edges. */
+  readonly area: Rect;
+  readonly hour: SkyPhase;
+  readonly image: (art: Bitmap | RgbaArt) => PixelImage;
+  /** What stands for an actor with no art yet. */
+  readonly box: (actor: ActorDef) => Bitmap;
+}
+
+/** One person in a scene (ft_1_24.AC3, AC10): shown in a state where its stance says, its frames made as they are first seen. */
+export class SceneFigure {
+  private readonly images = new Map<string, PixelImage>();
+  private shown: PixelImage | null = null;
+
+  constructor(private readonly stage: FigureStage, readonly actor: ActorDef) {}
+
+  /** Its box on the screen as it stands at `stance` (art pixels). */
+  box(stance: Stance): Rect {
+    const at = placeActor(this.actor, { ...stance, id: this.actor.id }), { area } = this.stage;
+    return { x: area.x + at.x / ART_DETAIL, y: area.y + at.y / ART_DETAIL, w: (this.actor.size.w * at.scale) / ART_DETAIL, h: (this.actor.size.h * at.scale) / ART_DETAIL };
+  }
+
+  /** Shows it at `stance` in `state` at `time`; nowhere without a stance. */
+  show(stance: Stance | null, state: ActorState, time: number): void {
+    this.shown?.setVisible(false);
+    this.shown = null;
+    if (!stance) return;
+    const { actor, stage: { area, hour, layer } } = this;
+    const frame = motionAllowed() ? actorFrame(actor, state, time) : 0, cast = castSize(actor, stance.scale);
+    const seen = state === 'walk' ? stance.seen : 'side', of = actorStateOf(actor, state), key = [of, frame, cast, seen].join();
+    const pose = actorPose(actor, of, hour, frame, cast, seen) ?? { art: this.stage.box(actor), anchor: actor.anchor };
+    let image = this.images.get(key);
+    if (!image) {
+      image = this.stage.image(pose.art).setName(`actor:${actor.id}`);
+      layer.add(image);
+      this.images.set(key, image);
+    }
+    const { width: w, height: h } = pose.art, scale = stance.scale / cast;
+    const at = placeActor({ ...actor, size: { w, h }, anchor: pose.anchor }, { id: actor.id, x: stance.x, y: stance.y, facing: seen === 'side' ? stance.facing : 'right', scale });
+    image.setPosition(area.x + at.x / ART_DETAIL, area.y + at.y / ART_DETAIL).setScale(at.scale / ART_DETAIL).setFlipX(at.mirrored).setDepth(at.depth).setVisible(true);
+    // cut at the picture's edges, on whole pixels of its own
+    const left = Math.max(0, Math.ceil(-at.x / scale)), top = Math.max(0, Math.ceil(-at.y / scale));
+    const right = Math.min(w, Math.floor((area.w * ART_DETAIL - at.x) / scale)), bottom = Math.min(h, Math.floor((area.h * ART_DETAIL - at.y) / scale));
+    if (left > 0 || top > 0 || right < w || bottom < h) image.setCrop(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+    else if (image.isCropped) image.setCrop();
+    layer.sort('depth');
+    this.shown = image;
+  }
+}

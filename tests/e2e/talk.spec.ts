@@ -73,6 +73,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
     await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
+    await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askWho' });

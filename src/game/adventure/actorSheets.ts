@@ -1,9 +1,9 @@
 import type { ActorDef, ActorState } from '../../core/scene/actor';
-import type { StandingPlace } from '../../core/scene/scene';
+import type { Seen } from '../../core/scene/sceneWalkers';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { RgbaArt } from '../ui/pixel/PixelObjects';
-import { figureFrames, templateActorNumbers } from '../ui/pixel/actors/figure';
+import { figureFrames } from '../ui/pixel/actors/figure';
 import { KIUR_MOODS } from '../ui/pixel/kiur/kiurFrames';
 import { puuvaimFrames } from '../ui/pixel/keri/puuvaim';
 
@@ -31,36 +31,56 @@ export function sheetFrames(sheet: string | undefined, state: ActorState): reado
   return SHEETS[sheet]?.[state] ?? null;
 }
 
-/**
- * An actor as it stands on `place`: a template character on a place larger than life size is cast at that size (`cast`), its
- * frame's size and feet with it, so near the viewer its pixels stay as fine as the picture's; every other one is its own
- * frames, scaled by the place.
- */
-export function actorAt(actor: ActorDef, place: StandingPlace): { actor: ActorDef; place: StandingPlace; cast: number } {
-  const scale = place.scale ?? 1;
-  if (actor.template === undefined || scale <= 1) return { actor, place, cast: 1 };
-  const { size, anchor } = templateActorNumbers(actor.template.features, scale);
-  return { actor: { ...actor, size, anchor }, place: { ...place, scale: 1 }, cast: scale };
+/** A frame of an actor and where its feet are in it, on its own pixels. */
+export interface ActorPose { readonly art: Bitmap | RgbaArt; readonly anchor: { readonly x: number; readonly y: number } }
+
+/** The size a template character is cast at to be shown at `scale`: one near the viewer is cast larger, by halves, so its pixels stay about as fine as the picture's. */
+export function castSize(actor: ActorDef, scale: number): number {
+  return actor.template === undefined || scale <= 1 ? 1 : Math.ceil(scale * 2) / 2;
 }
 
-/** The template character's frames, cast once per actor, state, hour and size: casting a person takes a few milliseconds. */
-const cast = new Map<string, readonly RgbaArt[]>();
+/** The template character's poses, each cast once per actor, state, hour, size and side: casting one takes 10 ms or more. */
+const poses = new Map<string, ActorPose>();
+const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast: number, seen: Seen) => [actor.id, state, hour, frame, cast, seen].join();
 
 /**
- * The frames an actor shows in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
+ * Frame `frame` of an actor in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
  * character's cast from its features (d142, `figureFrames`), lit by the hour as the pictures are. Null when the game has no
- * art for it, and the actor is drawn as its labelled box. `scale` is the size a template character is cast at (`actorAt`).
+ * art for it, and the actor is drawn as its labelled box. `cast` is the size a template character is cast at (`castSize`),
+ * `seen` the side it is seen from as it walks.
  */
-export function actorFrames(actor: ActorDef, state: ActorState, hour: SkyPhase, scale = 1): readonly (Bitmap | RgbaArt)[] | null {
+export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast = 1, seen: Seen = 'side'): ActorPose | null {
+  if (actor.template === undefined) {
+    const lit = actor.sheet !== undefined ? LIT_SHEETS[actor.sheet] : undefined;
+    const art = (lit ? lit(state, hour) : sheetFrames(actor.sheet, state))?.[frame];
+    return art ? { art, anchor: actor.anchor } : null;
+  }
+  const key = poseKey(actor, state, hour, frame, cast, seen);
+  let pose = poses.get(key);
+  if (pose === undefined) {
+    const { w, h, rgba, anchor } = figureFrames(actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }) })[0]!;
+    pose = { art: { width: w, height: h, rgba }, anchor };
+    poses.set(key, pose);
+  }
+  return pose;
+}
+
+/** Casts one walking frame of `actor` not cast yet, up to the size `largest`; false once it has them all. A scene calls it now and then before one walks. */
+export function castAhead(actor: ActorDef, hour: SkyPhase, largest: number): boolean {
+  if (actor.template === undefined) return false;
+  for (let cast = 1; cast <= castSize(actor, largest); cast += 0.5) for (const seen of ['side', 'toward', 'away'] as const) for (let frame = 0; frame < actor.states.walk!.frames; frame++) {
+    if (poses.has(poseKey(actor, 'walk', hour, frame, cast, seen))) continue;
+    actorPose(actor, 'walk', hour, frame, cast, seen);
+    return true;
+  }
+  return false;
+}
+
+/** Every frame an actor shows in `state` at `hour` at life size (`actorPose`), or null when the game has no art for it. */
+export function actorFrames(actor: ActorDef, state: ActorState, hour: SkyPhase): readonly (Bitmap | RgbaArt)[] | null {
   if (actor.template === undefined) {
     const lit = actor.sheet !== undefined ? LIT_SHEETS[actor.sheet] : undefined;
     return lit ? lit(state, hour) : sheetFrames(actor.sheet, state);
   }
-  const key = `${actor.id}:${state}:${hour}:${scale}`;
-  let frames = cast.get(key);
-  if (frames === undefined) {
-    frames = figureFrames(actor.template.features, state, { hour, scale }).map((f) => ({ width: f.w, height: f.h, rgba: f.rgba }));
-    cast.set(key, frames);
-  }
-  return frames;
+  return Array.from({ length: actor.states[state]?.frames ?? actor.states.idle!.frames }, (_, frame) => actorPose(actor, state, hour, frame)!.art);
 }

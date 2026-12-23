@@ -43,6 +43,20 @@ export function outOnMap(): Out | null {
   return outings.onMap();
 }
 
+let onTheWay: readonly Walk[] = [];
+
+/** The student leaves the map for a scene while `walks` are still under way: who walks there is seen coming in (ft_1_24.AC10). */
+export function leaveWalkers(walks: readonly Walk[]): void {
+  onTheWay = walks;
+}
+
+/** Who comes into `scene` as the student opens it, and from which scene; told once. */
+export function comingTo(scene: string): Map<string, string> {
+  const walks = onTheWay;
+  onTheWay = [];
+  return new Map(walks.filter(({ to }) => to === scene).map(({ who, from }) => [who, from]));
+}
+
 /** What the outing is settled by, as it stands now. */
 function outingNow(scene: Phaser.Scene, { day, log, world }: CastHereInput, learned: number): Outing {
   const { sky } = contextOf(scene).flags, { phase, wind } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);

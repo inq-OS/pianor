@@ -34,7 +34,7 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - IDEA: a tune of its own for the main menu, heard as the game opens.
 - IDEA: music on the map and the other places as they open, a tune of its own for a place.
 - TODO(R2): the border guard's tenor saxophone and a guitar on the band's own recordings (ft_1_81), once those characters stand on the island: tried and liked, the way of playing them (scoops, slurs, breath; rolled chords, slides) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
-- TODO(R2): figures made by the phrase generator in each character's own voice (ft_1_70) beside the handwritten ones, so a character does not repeat itself; judged against the handwritten ones by the `judge-music` skill before they are heard.
+- TODO(R2): figures made from each character's own tunes ([ft_1_82](ft_1_82-characters-hum.md)) in place of the handwritten ones, which stay for a character without tunes, so a character does not repeat itself; judged against the handwritten ones by the `judge-music` skill before they are heard.
 
 ## How the soundtrack grows
 

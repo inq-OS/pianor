@@ -145,6 +145,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
     repeats: undefined,
     // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread
     pairs: undefined,
+    // so do its written chords (ft_1_81 rule 7), a bar of them for every written bar
+    chords: undefined,
     slurs: slurs.length > 0 ? slurs : undefined,
     tempoMap: unrollMap(chart.tempoMap, segments),
     meterMap: unrollMap(chart.meterMap, segments),
