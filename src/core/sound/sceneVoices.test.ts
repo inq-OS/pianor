@@ -1,10 +1,11 @@
 // Covers ft_1_41.AC6, ft_1_41.AC7 (the voices of those present: what they play and whose turn it is).
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/music/tunes.json';
 import voicesJson from '../../../content/music/voices.json';
 import { mulberry32 } from '../random';
 import { TUNE_ROUNDS, tunesFileSchema, type Tune } from './music';
-import { VOICE_SAMPLES, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
+import { VOICE_SAMPLES, voiceFile, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
 
 const { tunes } = tunesFileSchema.parse(tunesJson);
 const { voices } = voicesFileSchema.parse(voicesJson);
@@ -32,12 +33,28 @@ describe('the voices of those present (ft_1_41)', () => {
 
   it('ft_1_41.AC6 every note is in the tune\'s scale, a long one in the chord sounding, and near a recorded one', () => {
     for (const tune of tunes) {
-      for (const { chord, turns } of whole(tune, ALL)) for (const turn of turns) for (const n of turn.notes) {
+      for (const { chord, turns } of [ALL, ...ALL.map((one) => [one])].flatMap((who) => whole(tune, who))) for (const turn of turns) for (const n of turn.notes) {
         expect(scaleOver(tune, chord)).toContain(n.midi % 12);
         if (n.length >= 1.2) expect(chord.notes.map((c) => c % 12)).toContain(n.midi % 12);
         expect(Math.min(...VOICE_SAMPLES[turn.instrument].map((m) => Math.abs(m - n.midi))), `${tune.id} ${turn.character} ${n.midi}`).toBeLessThanOrEqual(3);
       }
     }
+  });
+
+  it('ft_1_41.AC6 a held note never lies a half step from a note of the chord', () => {
+    for (const tune of tunes) for (const who of [ALL, ...ALL.map((one) => [one])]) for (const { chord, turns } of whole(tune, who)) {
+      for (const n of turns.flatMap((t) => t.notes)) if (n.length >= 1.2) expect(chord.notes.map((c) => Math.abs(c - n.midi)), `${tune.id} ${chord.bass} ${n.midi}`).not.toContain(1);
+    }
+  });
+
+  it('every recorded note of a voice is a file of the game', () => {
+    for (const { instrument } of voices) for (const midi of VOICE_SAMPLES[instrument]) expect(existsSync(`public/audio/${voiceFile(instrument, midi)}`), voiceFile(instrument, midi)).toBe(true);
+  });
+
+  it('one whose recordings are not here yet is company: the traveler does not lead beside it', () => {
+    const play = (present: string[]) => planVoices(tunes[0]!, 1, 0, present, voices, startVoices(), mulberry32(1), (i) => i === 'guitar');
+    expect(play(['traveller', 'fisherman'])[0]!.notes.length).toBe(voices.find((v) => v.character === 'traveller')!.figures[0]!.length);
+    expect(play(['fisherman'])).toEqual([]);
   });
 
   it('ft_1_41.AC6 no voice walks three half steps in a row, also where two chords of a tune hold F and F sharp', () => {
