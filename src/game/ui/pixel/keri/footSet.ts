@@ -1,5 +1,5 @@
 import { clamp01 } from '../paint/ease.ts';
-import { hash2 } from '../paint/noise.ts';
+import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 
 /**
@@ -11,7 +11,7 @@ import { add, Build, mul, norm, viewFrom, type Corner, type V3, type View } from
  * told by its turn round the tower in radians and its height.
  */
 
-export const FOOT_W = 640, FOOT_H = 1324;
+export const FOOT_W = 640, FOOT_H = 1352;
 export const DEG = Math.PI / 180;
 
 /** The viewer stands before the doors and looks up: the picture is more than three and a half screens tall and the game shows one at a time. */
@@ -54,15 +54,19 @@ function lifted([x, y, z]: V3): V3 {
   const foot = add(EYE, add(mul(f, LIFT.far * Math.cos(LIFT.rise)), [0, LIFT.far * Math.sin(LIFT.rise), 0]));
   return add(foot, add(mul(side, wide * along), add(mul(f, wide * back * c - up * s), [0, up * c + wide * back * s, 0])));
 }
-/** Where a place of the set stands: the iron tower's metres go through `lifted`, all else stands true. */
-export const bent = (p: V3): V3 => (p[1] > IRON_FROM - 5 ? lifted(p) : p);
+/** Where a place of the set stands: the iron tower's metres go through `lifted`; the rest is drawn by a hand and no ruler, so its edges sway a little. */
+export function bent(p: V3): V3 {
+  if (p[1] > IRON_FROM - 5) return lifted(p);
+  const [x, y, z] = p, turn = Math.atan2(z, x), up = clamp01((y - 2.5) / 3), out = 1 + up * (0.012 * Math.sin(y * 0.75 + turn * 2) + 0.012 * (noise2(turn * 5, y * 0.9, 604) - 0.5));
+  return [x * out, y + up * 0.22 * (noise2(turn * 4.5, y * 0.2, 605) - 0.5), z * out];
+}
 
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
 
 /** A round thing about the tower's upright: rings of [reach, height]; `u` is the turn, `v` the height. */
-function lathe(b: Build, rings: readonly (readonly [number, number])[], made: number, part: number): void {
-  // only the half that faces the viewer
-  const from = 10 * DEG, to = 222 * DEG, sides = 260;
+function lathe(b: Build, rings: readonly (readonly [number, number])[], made: number, part: number, whole = false): void {
+  // only the half that faces the viewer, but for a floor one sees the far side of
+  const from = whole ? 0 : 10 * DEG, to = whole ? 360 * DEG : 222 * DEG, sides = 260;
   for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
     const [r0, y0] = rings[i - 1]!, [r1, y1] = rings[i]!;
     const c = (j: number, r: number, y: number): Corner => {
@@ -133,8 +137,8 @@ function rail(b: Build, r: number, y: number, high: number, posts: number, part:
 function ironTower(b: Build): void {
   const o = IRON_FROM, up = (rings: readonly (readonly [number, number])[]): (readonly [number, number])[] => rings.map(([r, y]) => [r, y + o] as const);
   lathe(b, up([[1.9, 0], [1.5, 0.7], [1.34, 1.6], [1.3, 5.2]]), MADE.iron, 5);
-  lathe(b, up([[1.3, 5.2], [2.16, 5.22]]), MADE.iron, 9);
-  lathe(b, up([[2.16, 5.2], [2.2, 5.22], [2.2, 5.44], [2.1, 5.46]]), MADE.iron, 6);
+  lathe(b, up([[1.3, 5.2], [2.16, 5.22]]), MADE.iron, 9, true);
+  lathe(b, up([[2.16, 5.2], [2.2, 5.22], [2.2, 5.44], [2.1, 5.46]]), MADE.iron, 6, true);
   for (let i = 0; i < 12; i++) {
     const a = (i + 0.35) * 30 * DEG, c = Math.cos(a), s = Math.sin(a), at = (r: number, y: number): V3 => [r * c, y + o, r * s];
     b.pole([at(1.32, 3.95), at(1.42, 4.5), at(1.7, 4.95), at(2.1, 5.2)], () => 0.055, MADE.iron, 20 + i, 6);
