@@ -34,7 +34,7 @@ describe('ear trainer points (AC4)', () => {
   });
 });
 
-describe('ear level from total points (AC5)', () => {
+describe('steps from total points (AC5)', () => {
   it('level N needs 5 + N stars of 100 points', () => {
     expect(EAR_STAR_POINTS).toBe(100);
     expect(starsNeeded(1)).toBe(6);
@@ -83,7 +83,7 @@ describe('ear levels table (AC2)', () => {
 });
 
 describe('the step: any row, up or down, starting on the earned one (ft_1_10.AC13)', () => {
-  it('ft_1_10.AC13 with no choice the step is the row the ear level earned, the last row past the table', () => {
+  it('ft_1_10.AC13 with no choice the step is the one reached by points, the last row past the table', () => {
     expect(earStepOf(1, null, 9)).toBe(1);
     expect(earStepOf(4, null, 9)).toBe(4);
     expect(earStepOf(12, null, 9)).toBe(9);
