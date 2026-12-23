@@ -43,7 +43,7 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC2** A clean play adds one to the count; a play that is not clean changes nothing; a count never goes down.
 - **ft_1_55.AC3** At most two helpers are open for a player and one arrives a day; a third is held until a place is free.
 - **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count.
-- **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; none is sent by the game.
+- **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; bars an open helper already asks for are left out, and the open helpers stand listed over the proposals; none is sent by the game.
 - **ft_1_55.AC6** A helper sent for a day is a note in an open scene of Keri, never the room (d354); a press opens the practice on its bars (end-to-end).
 - **ft_1_55.AC11** While a helper is open Kiur says in the room that the teacher asked him to check on its piece, once a day, and each visit where the note lies (unit test).
 - **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept (end-to-end).
@@ -58,6 +58,7 @@ All AX-3 provisional until tried.
 
 ## Parts
 
+- TODO(R2): the phone's Helper can send bars an open helper already has; it takes no account of the helpers sent.
 - TODO(R2): slice 4, the duet. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. The ask shows the bars on a small staff with the hand letter and ticks (AC16); TODO(painter, R3): the note's picture and the plate's look are plain. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; a press on its step opens the practice on its bars while plays are left (AC14).
 - TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
 - NEEDS-HUMAN: AC10, with a student.

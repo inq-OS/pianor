@@ -738,7 +738,7 @@ export const strings = {
   'teacher.learnHelp.up': 'Higher',
   'teacher.learnHelp.blank': 'Back to the System config value',
   'teacher.field.tempoTarget': 'Tempo target',
-  'teacher.field.soreBars': 'Sore bars',
+  'teacher.field.missedMost': 'Bars missed most',
   'teacher.young.line.young': 'Young player',
   'teacher.young.line.lightAfter': 'Key light after',
   'teacher.young.line.grows': 'Wait grows',
