@@ -235,18 +235,18 @@ function landing(b: Build, feet: V3[]): void {
 }
 
 /**
- * A leg of the walk: a crooked trunk driven in askew, never a turned post. As the viewer sees it,
- * its foot stands in toward the picture's middle and it bows out over that foot on its way up, each by its own measure;
- * it is thick at the foot. Returns where it stands in the water.
+ * A leg of the walk: a crooked trunk driven in askew, never a turned post. It comes out from under
+ * the boards and bends in toward the boulder on its way down, each by its own measure (little where the walk is well on
+ * its way to the shore); it is thick at the foot. Returns where it stands in the water.
  */
 function leg(b: Build, f: V3, top: number, seed: number): V3 {
-  const h = (n: number): number => hash2(seed, n, 59) - 0.5, aside = f[0] * SIDEWAYS[0] + f[2] * SIDEWAYS[2];
-  const inward = (aside > 0 ? -1 : 1) * (0.36 + 0.3 * Math.abs(h(2))), bent = 2 + 0.6 * h(3), knot = 0.07 * h(1), fat = 0.17 + 0.05 * h(4);
+  const h = (n: number): number => hash2(seed, n, 59) - 0.5, [ix, , iz] = norm([-f[0], 0, -f[2]]);
+  const far = Math.hypot(f[0], f[2]), inward = (0.5 + 0.24 * Math.abs(h(2))) * (far > 6.5 ? 0.35 : 1), bent = 1.7 + 0.4 * h(3), knot = 0.12 * h(1), fat = 0.17 + 0.05 * h(4);
   const at = (v: number): V3 => {
-    const up = clamp01((v + 0.35) / (top + 0.35)), off = inward * (0.85 - up ** bent) + knot * Math.sin(v * 5 + seed);
-    return add(f, [SIDEWAYS[0] * off, v, SIDEWAYS[2] * off]);
+    const up = clamp01((v - 0.12) / (top - 0.12)), off = 0.16 + inward * (1 - up ** bent), side = knot * Math.sin(v * 5 + seed);
+    return add(f, [ix * off + SIDEWAYS[0] * side, v, iz * off + SIDEWAYS[2] * side]);
   };
-  b.pole([-1.2, -0.6, -0.25, 0, 0.2, 0.4, 0.55, 0.7, top].map(at), (q) => fat * (1.14 - 0.3 * q + 0.07 * Math.sin(q * 11 + seed)), MADE.pole);
+  b.pole([-1.2, -0.6, -0.25, 0, 0.2, 0.4, 0.55, 0.7, top - 0.06].map(at), (q) => fat * (1.14 - 0.3 * q + 0.07 * Math.sin(q * 11 + seed)), MADE.pole);
   return at(0);
 }
 
