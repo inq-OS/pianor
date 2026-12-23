@@ -9,6 +9,8 @@
 | `lights/lamp` | a lantern's warm light at dusk and night: a halo in two flat steps over the bare sky, warmth laid only on tones already lit and falling off fast (seams and shade keep the night), short warm dashes on the water under it; nothing by day | `pool`, `small` (reach 26), `no-water` | picked |
 | `lights/lantern` | a small hanging lantern on a hook: an ink frame, pale glass by day, lit at dusk and night | `hanging` (by the hour), `lit`, `dark` | picked |
 
+An open flame's light is not a kit type but a live one, picked: `keri/fireLight.ts` (section "An open flame").
+
 Wanted as candidates: `lights/window` (a lit window and the spill under it, the crossroads), `lights/fire` (the knoll's fire). Custom: none.
 
 ## Recipe
@@ -30,6 +32,16 @@ The strength (Woodtick, which the docks do not reach yet):
 10. **Light on water** is short vertical streaks, 2 to 6 pixels, under their source, in the lamp's colour (yellow-green on Woodtick's water), never a round blob.
 11. **The moon does the cool side:** a one-pixel pale blue rim on the tops and the moon-side edges of things (the docks' `outline()` does this at night).
 12. **By dusk the lamp is already lit** but reaches only half as far; the sky does the rest.
+
+### An open flame
+
+Picked, for a firepan and wherever flames stand open (`windFire.ts` burns, `fireLight.ts` lights):
+
+1. **The light is that moment's fire.** Three lamps are made of the flame as it stands (`lampsOf`: the bed, the body, the crown), so what is near brightens as it flares and shifts as it leans.
+2. **Every lit place knows where it is and which way it faces** (`LitPlaces`, handed out once with the picture); the light comes in flat steps up the `ember` run on the faces that look at the fire (`lightAt`), and the pan throws its own shadow down. No warmth is painted into the picture itself.
+3. **A soft glow in the air follows the flame** (`glowAt`), on bare sky only. This replaces rule 8 for an open flame: a solid disc hides its shape, and still dots scattered round it look dirty.
+4. **It glitters on the water** under where the flame stands.
+5. **A firepan burns only in the dark:** by day it is out and the pan hangs cold, with no flame, spark or light. AX-3 provisional: it is lit at dusk already.
 
 ## Atlas
 
