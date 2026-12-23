@@ -10,10 +10,11 @@ import { stretch } from '../difficulty';
  * while it was taken up or practised within `workDays` days; a piece suggested on `restAfter` days running and not
  * taken rests for `restDays` days; `readShare` is how much a piece the student only reads says of what the hands can do;
  * `waitsMost` is the most levels a ladder never met is brought nearer by waiting; a piece with nothing new is as far away as
- * a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the student plays; a piece played
+ * a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the student plays; a study is
+ * `studyExtra` further away than a tune, so studies come where the tunes would leap; a piece played
  * whole with `knownShare` of its notes right the first time is known.
  */
-export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsMost: 3, nothingNew: 8, perPointBelow: 2, knownShare: 0.9 };
+export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsMost: 3, nothingNew: 8, studyExtra: 6, perPointBelow: 2, knownShare: 0.9 };
 export type SuggestRules = typeof SUGGEST_RULES;
 
 /** A piece the library offers: its demand on each ladder (`demandOf`) and its points (d157). */
@@ -21,6 +22,8 @@ export interface OfferedPiece {
   readonly id: string;
   readonly demand: Readonly<Record<string, number>>;
   readonly points: number;
+  /** A study out of an old teaching book, not a tune (ft_1_59.AC5). */
+  readonly study?: boolean | undefined;
 }
 
 /** Where a student stands: a level on each ladder, the points of music they can play, and how many pieces they know. */
@@ -63,7 +66,8 @@ export function stepTo(piece: OfferedPiece, standing: Standing, rules: SuggestRu
 
 /** How far a piece is from the next step: the step up itself, or for a piece with nothing new `nothingNew` and more the easier it is, so one at the student's level comes before a leap. */
 export function distanceTo(piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number {
-  return stepTo(piece, standing, rules) || rules.nothingNew + rules.perPointBelow * (standing.points - piece.points);
+  const extra = piece.study ? rules.studyExtra : 0;
+  return extra + (stepTo(piece, standing, rules) || rules.nothingNew + rules.perPointBelow * (standing.points - piece.points));
 }
 
 export interface Choice {

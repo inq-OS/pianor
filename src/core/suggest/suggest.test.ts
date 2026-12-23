@@ -41,6 +41,12 @@ describe('the choice of the next piece (core_26)', () => {
     expect(choose(all, all)).toBeNull();
   });
 
+  it('core_26.AC1 a study waits for the tunes that are a step up, and comes before a leap', () => {
+    const offered = [...LIBRARY, { ...piece('study', 4, { c4: 4, values: 4, hands: 1 }), study: true }];
+    expect(shown({ offered, known: new Set(['first']) })).toBe('right');
+    expect(shown({ offered, known: new Set(['first', 'right', 'left', 'chords', 'both']) })).toBe('study');
+  });
+
   it('core_26.AC1 a piece at the student\'s level comes before a leap', () => {
     const offered = [...LIBRARY, piece('same', 9, { c4: 7, c3: 5, values: 6, hands: 5 })];
     const known = new Set(['first', 'right', 'left', 'chords', 'both']);

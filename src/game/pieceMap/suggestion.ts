@@ -5,7 +5,7 @@ import { pieceLearned } from '../../core/learn/route';
 import { SUGGEST_RULES, suggestable, suggestToday, workedOn, type OfferedPiece } from '../../core/suggest';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
-import { piecesThatAreOn, type Piece } from '../pieceList';
+import { isStudy, piecesThatAreOn, type Piece } from '../pieceList';
 import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
 import { gatesOf } from './pieceInHand';
 
@@ -16,10 +16,11 @@ const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
 
 /** Demands already found: a chart is never changed in place. */
 const demands = new WeakMap<Chart, OfferedPiece['demand']>();
-function offeredOf({ chart, difficulty }: Piece): OfferedPiece {
+function offeredOf(piece: Piece): OfferedPiece {
+  const { chart, difficulty } = piece;
   const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
   demands.set(chart, demand);
-  return { id: chart.id, demand, points: difficulty ?? 0 };
+  return { id: chart.id, demand, points: difficulty ?? 0, study: isStudy(piece) };
 }
 
 type Context = Pick<GameContext, 'profiles' | 'pieces'>;

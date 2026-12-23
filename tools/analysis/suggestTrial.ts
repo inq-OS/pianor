@@ -12,14 +12,15 @@ import { difficultyOf } from '../../src/core/difficulty';
 import { shiftDay } from '../../src/core/plans/give';
 import { Random } from '../../src/core/random';
 import { suggestable, suggestToday, withTaken, workedOn, type OfferedPiece, type Suggested } from '../../src/core/suggest';
+import { isStudy } from '../../src/game/pieceList';
 import { pieceChart } from './labelledSet';
 
 /** The approved pieces the suggestion may name, as the game offers them. */
 export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces'): (OfferedPiece & { readonly chart: Chart })[] {
   return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().flatMap((id) => {
-    const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[] };
+    const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[] };
     const chart = meta.status === 'approved' && suggestable(meta) ? pieceChart(id) : null;
-    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points }] : [];
+    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta) }] : [];
   });
 }
 
