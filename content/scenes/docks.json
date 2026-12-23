@@ -53,10 +53,10 @@
     {
       "id": "to-crossroads",
       "area": {
-        "x": 450,
-        "y": 270,
-        "w": 190,
-        "h": 90
+        "x": 410,
+        "y": 250,
+        "w": 230,
+        "h": 110
       },
       "to": "crossroads",
       "name": "map.scene.crossroads",

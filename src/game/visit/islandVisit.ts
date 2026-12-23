@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
-import { openScenes, reachableExits } from '../../core/world/openScenes';
+import { castSceneOf, openScenes, reachableExits } from '../../core/world/openScenes';
 import { fullAccess } from '../fullAccess';
 import { t } from '../../core/text/strings';
 import { VISIT, nextVisit } from '../../core/visit/islandVisit';
@@ -36,9 +36,9 @@ export interface VisitData {
   wanderer?: { id: string; piece: string; since: string };
 }
 
-/** The scene whose characters stand in scene `id`: its own, or the place it is a part of (the docks' for their hut). */
-export function castSceneOf(id: string): string {
-  return KERI.scenes?.find((s) => s.id === id)?.within ?? id;
+/** The scene of Keri whose characters stand in scene `id` (`castSceneOf`). */
+export function castSceneHere(id: string): string {
+  return castSceneOf(KERI.scenes ?? [], id);
 }
 
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */

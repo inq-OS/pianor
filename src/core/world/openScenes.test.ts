@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openScenes, reachableExits } from './openScenes';
+import { castSceneOf, openScenes, reachableExits } from './openScenes';
 
 const SCENES = [{ id: 'knoll' }, { id: 'harbour' }, { id: 'spit' }];
 
@@ -19,6 +19,22 @@ describe('a closed scene', () => {
   it('ft_Y_20.AC4 is open to a power user, as every scene there is', () => {
     const scenes = [...SCENES, { id: 'terrace', closed: true }];
     expect(openScenes(scenes, true)).toEqual(scenes.map((s) => s.id));
+  });
+});
+
+describe('a scene that is a part of another', () => {
+  const scenes = (closed: boolean) => [{ id: 'knoll' }, { id: 'docks', closed }, { id: 'docks-hut', within: 'docks' }];
+
+  it('opens and closes with the place it is a part of', () => {
+    expect(openScenes(scenes(false))).toEqual(['knoll', 'docks', 'docks-hut']);
+    expect(openScenes(scenes(true))).toEqual(['knoll']);
+    expect(openScenes(scenes(true), true)).toEqual(['knoll', 'docks', 'docks-hut']);
+  });
+
+  it('has the characters of the place it is a part of; any other scene has its own', () => {
+    expect(castSceneOf(scenes(false), 'docks-hut')).toBe('docks');
+    expect(castSceneOf(scenes(false), 'knoll')).toBe('knoll');
+    expect(castSceneOf(scenes(false), 'unknown')).toBe('unknown');
   });
 });
 

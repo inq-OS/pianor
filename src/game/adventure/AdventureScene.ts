@@ -3,7 +3,7 @@ import { fullAccess } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
-import { actorFrame, actorStateOf, placeActor } from '../../core/scene/actorRuntime';
+import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
 import type { SceneData, StandingPlace } from '../../core/scene/scene';
 import type { CharacterId, ItemId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
@@ -15,7 +15,7 @@ import { watchKeyBash } from '../practice/bashDoor';
 import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
-import { castSceneOf, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
+import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
@@ -882,7 +882,7 @@ export class AdventureScene extends PixelScene {
 
   /** The scene whose characters stand here: the place this one is a part of (the docks' for their hut), else its own. */
   private get castScene(): string {
-    return castSceneOf(this.sceneData.id);
+    return castSceneHere(this.sceneData.id);
   }
 
   /** A power user (ft_Y_20) and the dev switches see every character. */
@@ -904,7 +904,7 @@ export class AdventureScene extends PixelScene {
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
    * AX-3 provisional: a character stands on the scene's last place (the knoll's is in the tree, Puuvaim's), see the TODO
-   * in ft_1_22.
+   * in ft_1_22. One who stands behind a way (the hut seen from the docks) is only looked at.
    */
   private characters(origin: { x: number; y: number }, only: ReadonlySet<string> | null): void {
     const place = this.sceneData.places[this.sceneData.places.length - 1];
@@ -937,7 +937,8 @@ export class AdventureScene extends PixelScene {
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
-      this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
+      // seen from afar in a place one can walk into: the press goes to the way in, and the talk is had there
+      if (!behindWay(place, this.ways())) this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
       this.characterSpots.set(def.id, { head });
     }
   }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bitmap } from '../bitmap.ts';
 import { INSIDE_H, INSIDE_W, paintHutInside } from './hutInside.ts';
-import { paintHutFloor } from './hutFloor.ts';
 import { layerSigns, LAYERS, runeDepth, runeStrokes, SPIRAL } from './hutRunes.ts';
 import { hutStill } from './hutLayers.ts';
 import { hutRuns } from './hutScene.ts';
@@ -38,10 +37,8 @@ describe('the hut from inside', () => {
     expect(depth(0.63, 0)).toBeLessThan(0.02);
   });
 
-  it('brings a sign out alone, changing nothing but its own place on the floor, in both views', () => {
-    const one = new Set([layerSigns(1)[3]!]), above = changed(paintHutFloor(), paintHutFloor(one)), door = changed(picture, inside(one));
-    expect(above.length).toBeGreaterThan(40);
-    expect(above.length).toBeLessThan(900);
+  it('brings a sign out alone, changing nothing but its own place on the floor', () => {
+    const one = new Set([layerSigns(1)[3]!]), door = changed(picture, inside(one));
     expect(door.length).toBeGreaterThan(10);
     expect(door.length).toBeLessThan(900);
   });

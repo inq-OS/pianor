@@ -82,8 +82,8 @@ const LINE: readonly { x: number; z: number; s: number }[] = (() => {
 
 /**
  * The jetty, in metres on the viewer's plan: its root on the shingle (`from`), its end on the boulder's far left (`to`),
- * its length along its way, its deck this high over the sea and this wide, a pair of legs every `legs` metres, the rope
- * rail on its outer side this high over the deck. Longer and higher than the real one, so it reads as the place's big thing (rule 4).
+ * its length along its way, its deck this high over the sea and this wide, a pair of legs every
+ * `legs` metres. Longer and higher than the real one, so it reads as the place's big thing (rule 4).
  */
 export const JETTY = {
   from: { x: WAY[0]![0], z: WAY[0]![1] },
@@ -92,7 +92,6 @@ export const JETTY = {
   deck: 1.0,
   wide: 1.6,
   legs: 2.9,
-  rail: 1.05,
 } as const;
 
 /** The walk's middle at `s` metres from its root, and the way it runs there (a unit vector on the plan). */

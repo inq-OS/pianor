@@ -8,10 +8,10 @@
     {
       "id": "to-inside",
       "area": {
-        "x": 360,
-        "y": 100,
-        "w": 140,
-        "h": 186
+        "x": 256,
+        "y": 44,
+        "w": 244,
+        "h": 242
       },
       "to": "docks-hut-inside",
       "name": "map.scene.docks-hut-inside",
