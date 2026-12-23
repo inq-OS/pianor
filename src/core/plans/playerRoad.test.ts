@@ -1,7 +1,9 @@
 // Covers ft_1_45.AC1 and ft_1_45.AC4 (which plans the road draws, and how far each is).
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../curriculum/curriculum.ts';
-import { checkPlan, type Plan } from './plan.ts';
+import { TRAINER_SESSIONS_EACH } from '../progression/profile.ts';
+import { SIGHT_LOG_LIMIT } from '../sight/log.ts';
+import { checkPlan, PLAN_ROUNDS_MAX, type Plan } from './plan.ts';
 import { playerRoads, type PlayerRoadInput } from './playerRoad.ts';
 
 const shipped: Plan = checkPlan({
@@ -69,6 +71,13 @@ describe('a trainer on the road (core_16 rule 1)', () => {
     expect(one({ ref: 'juggling', plays: 3 })).toThrow(/juggling/);
     expect(one({ ref: 'ear' })).toThrow(/a/);
     expect(one({ ref: 'ear', plays: 3, bars: [1, 2] })).toThrow(/bars/);
+  });
+
+  it('core_16.AC9 a trainer asks for no more rounds than a profile always keeps, so a node done stays done', () => {
+    const asks = (ref: string, plays: number) => () => checkPlan({ schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'trainer', ref, plays }], links: [] });
+    expect(PLAN_ROUNDS_MAX).toBeLessThanOrEqual(Math.min(TRAINER_SESSIONS_EACH, SIGHT_LOG_LIMIT));
+    expect(asks('ear', PLAN_ROUNDS_MAX)).not.toThrow();
+    expect(asks('ear', PLAN_ROUNDS_MAX + 1)).toThrow(/rounds: a/);
   });
 });
 

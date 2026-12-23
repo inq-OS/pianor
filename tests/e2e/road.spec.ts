@@ -155,8 +155,8 @@ test.describe('the student\'s road (ft_1_45)', () => {
     await waitForScene(page, 'road');
     await expect.poll(async () => (await shown()).find(([, state]) => state === 'suggested')?.[0]).toBe('fisherman-1');
 
-    await give([{ plan: 'mix', own: { schemaVersion: 1, id: 'mix', nodes: [{ id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 1 }], links: [] } }]);
-    await expect.poll(shown).toEqual([['by-ear', 'suggested']]);
+    await give([{ plan: 'mix', own: { schemaVersion: 1, id: 'mix', nodes: [{ id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 1 }, { id: 'new-music', kind: 'trainer', ref: 'sight', plays: 1 }], links: [] } }]);
+    await expect.poll(shown).toEqual([['by-ear', 'suggested'], ['new-music', 'ready']]);
     await clickButton(page, 'road', await sceneButton(page, 'road', 'Ear training'));
     await waitForScene(page, 'earTrainer');
     await page.evaluate(async () => {
@@ -166,7 +166,9 @@ test.describe('the student\'s road (ft_1_45)', () => {
       window.__game.scene.start('road');
     });
     await waitForScene(page, 'road');
-    await expect.poll(shown).toEqual([['by-ear', 'done']]);
+    await expect.poll(shown).toEqual([['by-ear', 'done'], ['new-music', 'suggested']]);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'First sight'));
+    await waitForScene(page, 'firstSight');
     expectNoErrors(errors);
   });
 });
