@@ -70,6 +70,7 @@ const readingLabel = (chart: Chart) => {
 };
 const charts = listPieceFolders('content/pieces').flatMap((f) => checkPieceFolder('content/pieces', f, levels).compiled?.chart ?? []);
 const tonal = loadTonalModel();
+if (voiceId !== undefined && !board) throw new Error('--voice draws a board: add --board');
 if (board) {
   const voice = voiceId === undefined ? undefined : loadVoices().get(voiceId);
   if (voiceId !== undefined && !voice) throw new Error(`no voice called ${voiceId} in content/voices`);
