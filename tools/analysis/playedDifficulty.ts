@@ -72,8 +72,11 @@ export interface Played {
   seen: number;
 }
 
-/** The model fitted by Newton's steps on the penalised likelihood. */
-export function fitPlayed(answers: readonly Answer[]): Played {
+/** AX-3 provisional: the notes of a bar go wrong together, so a long bar counts as this many notes at most; a whole piece by the same measure in all its bars. */
+const MOST_NOTES = 8;
+
+/** The model fitted by Newton's steps on the penalised likelihood; an answer counts as `most` notes at most. */
+export function fitPlayed(answers: readonly Answer[], most = MOST_NOTES): Played {
   const players = [...new Set(answers.map((a) => a.player))];
   const bars = [...new Set(answers.map((a) => a.bar))];
   const barAt = new Map(bars.map((b, i) => [b, 1 + players.length + i]));
@@ -82,8 +85,7 @@ export function fitPlayed(answers: readonly Answer[]): Played {
   const size = first + 3;
   const w = new Array<number>(size).fill(0);
   const rows = answers.map((a) => {
-    // AX-3 provisional: the notes of a bar go wrong together, so a long bar counts as eight notes at most
-    const weight = Math.min(8, a.notes);
+    const weight = Math.min(most, a.notes);
     return { at: [0, playerAt.get(a.player)!, barAt.get(a.bar)!, first, first + 1, first + 2], x: [1, 1, -1, a.speed, a.timed, a.seen], weight, share: a.right / a.notes };
   });
   for (let step = 0; step < STEPS; step++) {
@@ -157,6 +159,45 @@ function strayOf(a: Played, b: Played): number {
   return expected > 0 ? Math.max(1, parted / expected) : UNKNOWN_STRAY;
 }
 
+/** AX-3 provisional: the share of a piece's bars a day has to play for that day to speak of the whole piece, and the days one player counts as one level. */
+const WHOLE_SHARE = 0.8;
+const LEVEL_DAYS = 28;
+
+const dayNumber = (day: DayString) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+
+/**
+ * The bars' answers as answers on whole pieces: a day that played nearly all of a piece with both hands is one answer, its notes
+ * and right keys added up, since the bars of one day go well or badly together. A section practised alone tells of its bars, not
+ * of the piece. A player who has played for months has grown, so each four weeks of theirs count as a player of their own;
+ * otherwise the pieces met last would look easy.
+ */
+export function wholePieceAnswers(answers: readonly Answer[], barsOf: (piece: string) => number | null): Answer[] {
+  const days = new Map<string, Answer[]>();
+  const first = new Map<string, number>();
+  for (const a of answers) {
+    first.set(a.player, Math.min(first.get(a.player) ?? Infinity, dayNumber(a.day)));
+    if (/ (LH|RH)$/.test(a.bar)) continue;
+    const key = `${a.player}\n${a.day}\n${a.bar.slice(0, a.bar.lastIndexOf('#'))}`;
+    days.set(key, [...(days.get(key) ?? []), a]);
+  }
+  return [...days].flatMap(([key, bars]): Answer[] => {
+    const [player, day, piece] = key.split('\n') as [string, DayString, string];
+    const all = barsOf(piece);
+    if (all === null || bars.length < WHOLE_SHARE * all) return [];
+    const notes = bars.reduce((s, b) => s + b.notes, 0);
+    const mean = (of: (b: Answer) => number) => bars.reduce((s, b) => s + of(b) * b.notes, 0) / notes;
+    return [{ player: `${player}/${Math.floor((dayNumber(day) - first.get(player)!) / LEVEL_DAYS)}`, bar: piece, day, notes, right: bars.reduce((s, b) => s + b.right, 0), speed: mean((b) => b.speed), timed: mean((b) => b.timed), seen: mean((b) => b.seen) }];
+  });
+}
+
+/** What the plays say of whole pieces, each with how far it may be off: one more source for the places of pieces (core_08 rule 26). */
+export function pieceRatings(answers: readonly Answer[], barsOf: (piece: string) => number | null): Rating[] {
+  const whole = wholePieceAnswers(answers, barsOf);
+  if (whole.length === 0) return [];
+  const halves = halvesOf(whole).map((half) => fitPlayed(half, Infinity)) as [Played, Played];
+  return playRatings(fitPlayed(whole, Infinity), strayOf(...halves));
+}
+
 export interface JoinedPlay {
   /** Each bar's place from its score and its plays together (middle 0, spread 1), and how far it may be off. */
   bars: Map<string, { place: number; error: number }>;
@@ -171,7 +212,7 @@ export interface JoinedPlay {
  * The errors are somewhat narrow while there are only two or three days of play (TODO in core_08).
  */
 export function joinPlayed(answers: readonly Answer[], scores: ReadonlyMap<string, number>): JoinedPlay {
-  const halves = halvesOf(answers).map(fitPlayed) as [Played, Played];
+  const halves = halvesOf(answers).map((half) => fitPlayed(half)) as [Played, Played];
   const stray = strayOf(...halves);
   const ours = [...scores].map(([thing, value]): Rating => ({ thing, source: OURS, value }));
   const join = (played: Played) => fitPlaces([...ours, ...playRatings(played, stray).filter((r) => scores.has(r.thing))], { exact: PLAYS });
@@ -208,7 +249,7 @@ export function checkPlayed(answers: readonly Answer[], measuresOf: (bar: string
   });
   let alike = Number.NaN;
   if (bars.length >= 2) {
-    const [a, b] = halvesOf(answers).map(fitPlayed) as [Played, Played];
+    const [a, b] = halvesOf(answers).map((half) => fitPlayed(half)) as [Played, Played];
     const half = spearman(bars.map((x) => a.bars.get(x.bar)!.hard), bars.map((x) => b.bars.get(x.bar)!.hard));
     alike = half > 0 ? (2 * half) / (1 + half) : half; // halves that disagree are not stepped up: there is nothing in them to add up
   }
