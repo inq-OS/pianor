@@ -13,7 +13,7 @@ describe('the player level (ft_0_10.AC13, d361)', () => {
   it('ft_0_10.AC13 the player level is the sum of the levels on every ladder', () => {
     const ladders = [ladder('values', 'values', 3), ladder('intervals', 'intervals', 5)];
     const rows = ladderRows(ladders, { values: 2, intervals: 4, reading: 9 });
-    expect(rows).toEqual([{ id: 'values', kind: 'values', reached: 2, top: 3 }, { id: 'intervals', kind: 'intervals', reached: 4, top: 5 }]);
+    expect(rows).toEqual([{ id: 'values', kind: 'values', reached: 2, earned: 2, top: 3 }, { id: 'intervals', kind: 'intervals', reached: 4, earned: 4, top: 5 }]);
     expect(playerLevel(rows)).toBe(6);
   });
 
@@ -21,5 +21,11 @@ describe('the player level (ft_0_10.AC13, d361)', () => {
     const rows = ladderRows([ladder('values', 'values', 3), ladder('intervals', 'intervals', 5)], { values: 7 });
     expect(rows.map((r) => r.reached)).toEqual([3, 0]);
     expect(playerLevel(ladderRows([], undefined))).toBe(0);
+  });
+
+  it('ft_1_74.AC7 a found level counts, and the row says how many of its levels are earned', () => {
+    const rows = ladderRows([ladder('values', 'values', 3), ladder('intervals', 'intervals', 5)], { values: 3, intervals: 4 }, { values: 1 });
+    expect(rows.map((r) => [r.reached, r.earned])).toEqual([[3, 1], [4, 0]]);
+    expect(playerLevel(rows)).toBe(7);
   });
 });

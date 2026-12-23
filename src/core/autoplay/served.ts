@@ -156,7 +156,7 @@ function playServed(chart: Chart, ladder: Ladder, mind: ServedMind, seed: number
 }
 
 /** The run's answers as the practice screen keeps them: the notes, the values and steps, the time to each key. */
-function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
+export function answersOf(chart: Chart, run: PieceRun): ItemAnswer[] {
   const notes = new PieceNoteTally();
   const values = new PieceLadderTally(chart);
   const reach = new PieceReachTally();

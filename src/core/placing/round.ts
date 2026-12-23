@@ -142,15 +142,15 @@ export function nextAsk(state: PlacingState, ladders: readonly Ladder[], serves:
   return best && { ladder: best.ladder, level: best.level };
 }
 
-/** The state after a tune asked at `ask`, with its answers and how long it took. */
-export function afterTune(state: PlacingState, ask: PlacingAsk, answers: readonly PlacingAnswer[], ms: number, ladders: readonly Ladder[]): PlacingState {
+/** The state after a tune asked at `ask`, with its answers and how long it took; only the `played` ones show a level read, not a page turned. */
+export function afterTune(state: PlacingState, ask: PlacingAsk, answers: readonly PlacingAnswer[], ms: number, ladders: readonly Ladder[], played = answers): PlacingState {
   const seen = new Set([ask.ladder, ...answers.flatMap((a) => a.asked.map((x) => x.ladder))]);
   let belief: Belief = { ...state.belief, ...Object.fromEntries(placedLadders(ladders).filter((l) => seen.has(l.id)).map((l) => [l.id, beliefOn(state, l, ladders)])) };
   const before = belief;
   for (const answer of answers) belief = believe(belief, answer);
   belief = Object.fromEntries(Object.entries(belief).map(([id, at]) => [id, seen.has(id) ? heldBack(before[id]!, at, PLACING_RULES.oneTune) : at]));
   const shown: Record<string, number> = { ...state.shown };
-  for (const { asked, outcome } of answers) if (outcome !== 'wrong') for (const a of asked) shown[a.ladder] = Math.max(shown[a.ladder] ?? 0, a.level);
+  for (const { asked, outcome } of played) if (outcome !== 'wrong') for (const a of asked) shown[a.ladder] = Math.max(shown[a.ladder] ?? 0, a.level);
   return { ...state, belief, shown, asked: [...state.asked, ask], ms: state.ms + ms };
 }
 

@@ -71,6 +71,9 @@ import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
 import { phoneRinging, RING_DROP } from './ui/pixel/phoneArt';
 import { learnBook, tugRope } from './ui/pixel/standArt';
+import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
+import { tunesWait } from '../core/placing';
+import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
 import { feederScene, standChoicesFor } from './room/standChoices';
 import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixel/paint/brass';
 import { paintedOnce } from './ui/pixel/paintedOnce';
@@ -262,6 +265,11 @@ export class ProfileDashboardScene extends PixelScene {
   /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; its two buttons are then the only ones the keyboard reaches. */
   private kiurOpen = false;
   private kiurButtons: PixelButton[] = [];
+  /** Kiur offers his new tunes (ft_1_74 rule 7): the board with Play and Later is open. */
+  private tunesOpen = false;
+  private tunesButtons: PixelButton[] = [];
+  /** Kiur would bring the tunes on this visit, with nothing else to say. */
+  private bringsTunes = false;
   /** The corner Back asks before the player list (Change player?): its two answers are then the only buttons the keyboard reaches. */
   private leaveOpen = false;
   private leaveButtons: PixelButton[] = [];
@@ -416,6 +424,10 @@ export class ProfileDashboardScene extends PixelScene {
       this.showKiur(false);
       return;
     }
+    if (this.tunesOpen) {
+      this.showTunes(false);
+      return;
+    }
     if (this.leaveOpen) this.showLeave(false);
     // Esc never leaves the room: the player list is behind the corner Back and its question (`askLeave`)
   }
@@ -429,7 +441,7 @@ export class ProfileDashboardScene extends PixelScene {
     // so the player list and its management stay reachable (ft_Y_17.AC44)
     if (this.sheetOpen && this.takenOver() && !this.leaveOpen) return this.showLeave(true);
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
-    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
+    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
   }
 
@@ -447,6 +459,7 @@ export class ProfileDashboardScene extends PixelScene {
     if (this.deskBoard) return this.deskButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
+    if (this.tunesOpen) return this.tunesButtons;
     return this.standOpen ? this.standButtons : super.focusables();
   }
 
@@ -481,6 +494,16 @@ export class ProfileDashboardScene extends PixelScene {
     this.redraw();
   }
 
+  private showTunes(open: boolean): void {
+    this.tunesOpen = open;
+    this.redraw();
+  }
+
+  /** Nothing lies open over the room and nobody plays or speaks. */
+  private get roomFree(): boolean {
+    return !(this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard);
+  }
+
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
     return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
@@ -492,6 +515,8 @@ export class ProfileDashboardScene extends PixelScene {
     this.cardOpen = false;
     this.standOpen = false;
     this.kiurOpen = false;
+    this.tunesOpen = false;
+    this.bringsTunes = false;
     this.leaveOpen = false;
     this.lastInput = null;
     this.touched = false;
@@ -762,6 +787,7 @@ export class ProfileDashboardScene extends PixelScene {
     }
     this.standButtons = this.standOpen ? this.stand(at) : [];
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
+    this.tunesButtons = this.tunesOffer();
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
     this.cashInButtons = this.cashIn ? this.cashInBoard(at) : [];
@@ -940,9 +966,10 @@ export class ProfileDashboardScene extends PixelScene {
     // the road before anyone speaks: the telephone and Kiur read the assignments on it (core_16 rule 6)
     if (!late) {
       // and the cards due, so Kiur never offers a step he will not open because he asks the cards first (ft_1_45 rule 5)
-      const [, due] = await Promise.all([this.readRoad(visit), contextOf(this).profiles.dueCards(this.now()).catch(() => [])]);
+      const [, due, tunes] = await Promise.all([this.readRoad(visit), contextOf(this).profiles.dueCards(this.now()).catch(() => []), profiles.bringsTunes(this.now()).catch(() => false)]);
       if (visit !== this.worldVisit) return;
       this.dueNow = due;
+      this.bringsTunes = tunes;
     }
     if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
       const stage = this.introNext ?? 'tour';
@@ -1007,6 +1034,14 @@ export class ProfileDashboardScene extends PixelScene {
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
+    // with nothing else to say Kiur brings his new tunes to a student who reads above their levels (ft_1_74 rule 7)
+    if (!late && this.bringsTunes && lines.length === 0 && talk.checkup === null && this.dueNow.length === 0 && this.roomFree) {
+      this.checkupPiece = null;
+      this.teacherHere = false;
+      this.bringsTunes = false;
+      void this.watchSave(`profile:${player}`, contextOf(this).profiles.tunesOffered());
+      return this.showTunes(true);
+    }
     // with nothing else to say on the day's first visit, Kiur offers the road's next step (ft_1_45 rule 5)
     const offer = !late && lines.length === 0 && talk.checkup === null && this.moment.visit === 0 && this.dueNow.length === 0 && this.road ? roadOffer(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : null;
     this.offerRoad = offer?.road ?? null;
@@ -1185,7 +1220,7 @@ export class ProfileDashboardScene extends PixelScene {
    */
   private kiur(at: Rect, overlay: Overlay, wake: (over: boolean) => void): void {
     // while someone speaks he can still be pressed (the line closes, `pressThrough`)
-    if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
+    if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
     const frame = overlay.frames[0]!;
     const x = at.x + Math.floor(overlay.x / ART_DETAIL), y = at.y + Math.floor(overlay.y / ART_DETAIL);
     const r = { x, y, w: Math.ceil(frame.width / ART_DETAIL), h: Math.ceil(frame.height / ART_DETAIL) };
@@ -1204,7 +1239,11 @@ export class ProfileDashboardScene extends PixelScene {
    * tablet has no hover to show a bubble; AX-3 provisional). A press beside the board closes it. Placement is the stand's (`standPanel`).
    */
   private kiurAsks(at: Rect): PixelButton[] {
-    const choices = [{ id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'tug', name: 'room.kiur.tug', picture: tugRope }] as const;
+    const choices: readonly { id: 'learn' | 'tug' | 'tunes'; name: TextKey; picture: () => Bitmap }[] = [
+      { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'tug', name: 'room.kiur.tug', picture: tugRope },
+      // the tunes put off wait here (ft_1_74 rule 7)
+      ...(tunesWait(contextOf(this).profiles.placing) ? [{ id: 'tunes', name: 'room.kiur.tunes', picture: tunesPicture } as const] : []),
+    ];
     const { panel, cells } = standPanel(at, choices.length, WORDED_GAP);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showKiur(false));
@@ -1224,8 +1263,34 @@ export class ProfileDashboardScene extends PixelScene {
         frame(over);
         plate(over);
       };
-      return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, 'menu', { forKiur: choice.id }) });
+      return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => (choice.id === 'tunes' ? startScene(this, 'kiurTunes') : startScene(this, 'menu', { forKiur: choice.id })) });
     });
+  }
+
+  /**
+   * Kiur's offer of his new tunes (ft_1_74 rule 7): his picture with the sheets, two short lines, Play and Later. Later, Esc
+   * and a press beside the board leave the sheets with him in the room, on his board of choices.
+   */
+  private tunesOffer(): PixelButton[] {
+    if (!this.tunesOpen) return [];
+    const { width, height } = this.px;
+    const lines = [t('kiurTunes.offer1'), t('kiurTunes.offer2')];
+    const kiurW = Math.ceil(KIUR_PERCHED.width / ART_DETAIL), pile = tunePile(3);
+    const textW = Math.max(...lines.map((line) => this.textWidth(line, true)), 2 * LEAVE.answer + 8);
+    const w = 3 * CARD_PAD + kiurW + textW, h = LEAVE.height + CARD_LINE;
+    const x = Math.floor((width - w) / 2), y = Math.max(0, Math.floor((this.mainRows - h) / 2));
+    const shade = this.add.rectangle(0, 0, width, height, 0x000000, 0.5).setOrigin(0, 0).setInteractive();
+    shade.on('pointerup', () => this.showTunes(false));
+    this.root.add(shade);
+    this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setInteractive().setName('tunesPanel'));
+    this.fineImage((x + CARD_PAD) * ART_DETAIL, (y + CARD_PAD) * ART_DETAIL, KIUR_PERCHED);
+    this.fineImage((x + CARD_PAD) * ART_DETAIL + Math.floor((KIUR_PERCHED.width - pile.width) / 2), (y + CARD_PAD) * ART_DETAIL + KIUR_PERCHED.height - 2, pile);
+    const left = x + 2 * CARD_PAD + kiurW;
+    lines.forEach((line, i) => this.label(left, y + CARD_PAD + 2 + i * CARD_LINE, line, C.white, { sharp: true }));
+    const row = y + h - CARD_PAD - BAR_BUTTON_HEIGHT / 2;
+    const answer = (i: number, key: TextKey, quiet: boolean, onClick: () => void) =>
+      this.button({ x: left + LEAVE.answer / 2 + i * (LEAVE.answer + 8), y: row, width: LEAVE.answer, height: BAR_BUTTON_HEIGHT, label: t(key), sharp: true, ...(quiet ? { look: 'card' as const } : {}), onClick });
+    return [answer(0, 'kiurTunes.play', false, () => startScene(this, 'kiurTunes')), answer(1, 'kiurTunes.later', true, () => this.showTunes(false))];
   }
 
   // ---- errands from home in the room (ft_Y_17 step 4) ----
@@ -1379,7 +1444,7 @@ export class ProfileDashboardScene extends PixelScene {
   private showBoard(): void {
     this.boardRing = false;
     const r = this.phoneRect;
-    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
+    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
     this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     this.openBubble(this.phoneBubbleAt, { page: 0 });
     this.phoneBubbleAt = null;
@@ -2322,7 +2387,7 @@ export class ProfileDashboardScene extends PixelScene {
     this.button({
       ...rectCentre(r), label: t(this.boardRing ? 'room.phone.ringing.board' : errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
-        if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.leaveOpen || this.introStage) return;
+        if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
         // ringing for an open task on the whiteboard: the press answers it and the tasks show (ft_Y_17.AC40)
         if (this.boardRing) {
           this.stopErrandRing();
@@ -2815,7 +2880,7 @@ export class ProfileDashboardScene extends PixelScene {
       const numberX = textX + (row.mark === undefined ? 0 : CARD_MARK_WIDTH);
       const reached = this.label(0, rowY + 1, String(row.reached), row.reached > 0 ? C.gold : C.dim, { sharp: true }).setName(`card:ladder:${row.id}:${row.reached}`);
       reached.x = numberX + CARD_NUMBER_WIDTH - reached.width;
-      const dots = ladderDots(row.reached, row.top);
+      const dots = ladderDots(row.reached, row.top, 3, 1, row.earned);
       this.root.add(new PixelImage(this, numberX + CARD_NUMBER_WIDTH + 3, rowY + Math.floor((symbolHeight - dots.height) / 2), dots));
     });
     // the chart and its numbers, no words (d312): the number by a symbol is the best value of the axis, "~" says they are estimates
