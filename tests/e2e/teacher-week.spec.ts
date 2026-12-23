@@ -63,7 +63,7 @@ test.describe('the teacher\'s This week page (ft_1_26.AC12)', () => {
     expect(week!.rows[0]!.bars.slice(0, 4)).toEqual(['right', 'often', 'right', 'right']);
     expect(week!.rows[1]!.missed).toEqual([{ first: 5, last: 5 }]);
     const texts = await sceneTexts(page, 'teacher');
-    expect(texts).toEqual(expect.arrayContaining(['bars', 'days', 'due', 'right first time', 'missed', 'missed often', '01-06']));
+    expect(texts).toEqual(expect.arrayContaining(['bars', 'days', 'due', 'right first time', 'missed', 'missed often', 'not played', 'worst bars', '6 Jan']));
     expect(texts.some((text) => text.startsWith('2 of 7 days'))).toBe(true);
     await shoot(page, 'week-1');
     await clickButton(page, 'teacher', await pieceButton(page, 'Homework'));
@@ -113,6 +113,33 @@ test.describe('the teacher\'s This week page (ft_1_26.AC12)', () => {
     await clickButton(page, 'analyze', await practise());
     await waitForScene(page, 'practice');
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.name)).toBe('TUVI');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'little-steps', section: { first: 1, last: 1 } });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_26.AC12 a player with a password is practised only through it, on the bars proposed', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await practised(page, 'TUVI');
+    const tuvi = await page.evaluate(async () => {
+      const { profiles, profileLocks } = window.__game.registry.get('context');
+      const id: string = profiles.profile.id;
+      await profileLocks.setPassword(id, '', 'secret77', 'secret77');
+      await profiles.switchTo(profiles.profiles.find((p: { name: string }) => p.name === 'VINT').id);
+      await window.__game.registry.get('context').teacher.lock.check('pianor');
+      return id;
+    });
+    await page.evaluate((id) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('analyze', { chartId: 'little-steps', teacher: id }), tuvi);
+    await waitForScene(page, 'analyze');
+    const practise = () => page.evaluate(() => (window.__game.scene.getScene('analyze').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Practice')));
+    await expect.poll(practise).toBeGreaterThan(-1);
+    await clickButton(page, 'analyze', await practise());
+    await waitForScene(page, 'profileGate');
+    const active = () => page.evaluate(() => window.__game.registry.get('context').profiles.profile.name);
+    expect(await active()).toBe('VINT');
+    await page.keyboard.type('secret77');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'practice');
+    expect(await active()).toBe('TUVI');
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { startData: object }).startData)).toMatchObject({ chartId: 'little-steps', section: { first: 1, last: 1 } });
     expectNoErrors(errors);
   });

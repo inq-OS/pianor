@@ -9,7 +9,7 @@ import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fi
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { language } from '../core/text/language';
-import { t } from '../core/text/strings';
+import { t, type StringKey } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
@@ -65,8 +65,8 @@ const STATUS_COLOURS = ['purple', 'green', 'strongGreen'] as const satisfies rea
 
 /** How many days This week looks back, today among them. */
 const WEEK_DAYS = 7;
-/** This week's columns from the page's right edge: the days played and the date due; the bars start on the right of the name. */
-const WEEK = { name: 118, due: 30, days: 32, gap: 6 } as const;
+/** This week's columns from the page's right edge: the arrow of a line that opens, the date due and the days played; the bars start on the right of the name. */
+const WEEK = { name: 118, due: 36, days: 32, arrow: 8, gap: 6 } as const;
 const BAR_MARKS = ['right', 'missed', 'often'] as const satisfies readonly BarMark[];
 /** The height of a bar's box in a ruled line, and of the key's, in fine pixels. */
 const BOX_ROWS = 20;
@@ -208,7 +208,8 @@ export class TeacherScene extends TeacherPage {
       this.note({ x: left.x, w: end - left.x }, top + 2, t('teacher.week.none'), C.dim);
       return;
     }
-    const at = { bars: left.x + WEEK.name, days: end - WEEK.due - WEEK.gap - WEEK.days, due: end - WEEK.due };
+    const due = end - WEEK.arrow - WEEK.due;
+    const at = { bars: left.x + WEEK.name, days: due - WEEK.gap - WEEK.days, due, end };
     const barsRoom = at.days - WEEK.gap - at.bars;
     for (const key of ['bars', 'days', 'due'] as const) this.label(at[key], top + 2, t(`teacher.week.${key}`), C.umberDark);
     const first = top + REGISTER.row;
@@ -218,24 +219,27 @@ export class TeacherScene extends TeacherPage {
     // one table over both columns: no gutter
     this.ruling({ ...book, left: { x: left.x, w: end - left.x }, right: { x: end, w: 0 } }, Array.from({ length: rows.length + 1 }, (_, i) => first + i * REGISTER.row - 2), [], top, top);
     rows.forEach((row, i) => this.drawWeekRow(row, first + i * REGISTER.row, at, barsRoom, left.x));
-    this.drawMarksKey(left.x, first + rows.length * REGISTER.row + 2);
+    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered));
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'week', page }));
   }
 
-  private drawWeekRow(row: WeekRow, y: number, at: { bars: number; days: number; due: number }, barsRoom: number, x: number): void {
+  private drawWeekRow(row: WeekRow, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
     const chart = contextOf(this).pieces.find(row.piece)?.chart;
     const room = at.bars - x - WEEK.gap;
     // a long name in smaller letters before it is cut: a book piece's number stands at its end
     const name = clipToWidth(chart ? pieceTitle(chart) : row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
     this.button({
-      x: x - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
+      // the whole line, bars and all
+      x: (x - INK_INDENT + at.end) / 2, y: y + 4, width: at.end - x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
       // a piece not played has nothing to analyse: it opens on what was set
       onClick: () => (row.days > 0 ? startScene(this, 'analyze', { chartId: row.piece, teacher: this.player }) : startScene(this, 'teacherPiece', { player: this.player, piece: row.piece })),
     });
     const played = row.days > 0;
     this.label(at.days, y, played ? String(row.days) : '-', played ? C.ink : C.dim);
-    this.label(at.due, y, row.due === null ? '-' : row.due.slice(5), row.due === null ? C.dim : C.ink);
+    const due = row.due === null ? '-' : dayAndMonth(row.due);
+    this.scaled(at.due, y, due, row.due === null ? C.dim : C.ink, fitScale(this.textWidth(due), WEEK.due - 2, SMALLEST_BUTTON_SCALE));
     if (!chart) return;
+    this.label(at.end - this.textWidth('›'), y, '›', C.ink);
     const bars = weekBars(row.bars.length, barsRoom);
     if (bars.strip > 0) this.fineImage(at.bars * 2, y * 2 - 2, barBoxes(row.bars, bars, BOX_ROWS), BAR_MARK_PALETTE);
     if (bars.numbered) {
@@ -262,15 +266,20 @@ export class TeacherScene extends TeacherPage {
     return shown;
   }
 
-  /** What the bars' colours say, a box and its words each, under the list. */
-  private drawMarksKey(left: number, y: number): void {
-    let x = left;
-    for (const mark of BAR_MARKS) {
-      this.fineImage(x * 2, y * 2 + 1, barBoxes([mark], { step: 14, width: 14 }, 14), BAR_MARK_PALETTE);
-      const words = t(`teacher.week.${mark}`);
+  /** What the bars' marks say, a box and its words each, under the list. */
+  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean): void {
+    const boxes = [...BAR_MARKS.map((mark) => ({ mark, words: t(`teacher.week.${mark}`) })), { mark: null, words: t('teacher.week.unplayed') }];
+    // the red numbers beside a long piece's strip, said in their own red
+    const worst = numbers ? t('teacher.week.worst') : '';
+    const written = [...boxes.map((b) => b.words), worst].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
+    const gap = Math.min(10, (line.w - written - boxes.length * 10) / boxes.length);
+    let x = line.x;
+    for (const { mark, words } of boxes) {
+      this.fineImage(Math.round(x * 2), y * 2 - 1, barBoxes([mark], { step: 16, width: 16 }, 18), BAR_MARK_PALETTE);
       this.scaled(x + 10, y, words, C.umberDark, SMALLEST_BUTTON_SCALE);
-      x += 10 + this.textWidth(words) * SMALLEST_BUTTON_SCALE + 10;
+      x += 10 + this.textWidth(words) * SMALLEST_BUTTON_SCALE + gap;
     }
+    if (numbers) this.scaled(x, y, worst, C.redDark, SMALLEST_BUTTON_SCALE);
   }
 
   /** How the game is set up for this player: a line a page, its button and what it is for. */
@@ -415,7 +424,7 @@ export class TeacherScene extends TeacherPage {
       const chosen = player.id === this.player;
       if (chosen) this.fineImage(left * 2 - RING_PAD - 4, y * 2 - RING_PAD - 1, inkRing(widths[i]! * 2 + 8, (NAME.h - 2) * 2));
       this.button({
-        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: player.name,
+        x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: NAME.h, look: 'ink', label: player.name,
         onClick: () => startScene(this, 'teacher', { player: player.id }),
       }).setActive(chosen);
     });
@@ -484,10 +493,13 @@ export class TeacherScene extends TeacherPage {
   }
 }
 
-/** What a piece's row says in each column: a dash where nothing is measured yet. The deadline is written month-day. */
+/** A date as the day and the month's name: numbers alone read as day and month to one, month and day to another. */
+const dayAndMonth = (day: string): string => t('stats.date', { day: Number(day.slice(8)), month: t(`month.${Number(day.slice(5, 7))}` as StringKey) });
+
+/** What a piece's row says in each column: a dash where nothing is measured yet. */
 function rowCells(status: PieceStatus, set: CurriculumPiece, title: string): Record<Column, string> {
   return {
-    piece: title, deadline: set.deadline.slice(5), priority: String(set.priority), level: shown(status.level),
+    piece: title, deadline: dayAndMonth(set.deadline), priority: String(set.priority), level: shown(status.level),
     expected: String(status.expected), predicted: shown(status.predicted), delta: shown(status.delta),
   };
 }

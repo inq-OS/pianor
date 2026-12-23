@@ -94,7 +94,7 @@ export class AnalyzeScene extends PixelScene {
     if (id !== undefined && id !== profiles.profile.id) {
       const visit = this.visit;
       if (await profileLocks.hasActivePassword(id).catch(() => false)) {
-        if (this.visit === visit) startScene(this, 'profileGate', { id });
+        if (this.visit === visit) startScene(this, 'profileGate', { id, practice: data });
         return;
       }
       const result = await profiles.switchTo(id).catch(() => 'unreadable' as const);

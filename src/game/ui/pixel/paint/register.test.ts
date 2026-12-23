@@ -38,6 +38,9 @@ describe('the teacher\'s pages', () => {
     expect(Array.from(narrow.pixels.slice(10 * 12, 11 * 12))).toEqual([2, 2, 2, 0, 0, 0, 4, 4, 4, 3, 3, 3]);
     expect(Array.from(narrow.pixels.slice(0, 12)).every((p) => p === 1)).toBe(true);
     expect(wide.pixels.every((p) => p < BAR_MARK_PALETTE.length)).toBe(true);
+    // the marks tell apart without colour: more ink at the foot, the more it was missed
+    const foot = (n: number) => Array.from({ length: 20 }, (_, y) => wide.pixels[y * wide.width + n * 24 + 11]!).filter((p) => p === 1).length;
+    expect([foot(0), foot(1), foot(3), foot(2)]).toEqual([2, 2, 4, 6]);
   });
 
   it('rings a name in red ink, round and open in the middle', () => {
