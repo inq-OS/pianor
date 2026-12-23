@@ -52,6 +52,21 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     expect(t[4]).toMatchObject({ touch: 'staccato', verdict: 'short' });
   });
 
+  it('ft_1_60.AC15 a wrong key while the note\'s own chord is still looked for is not the key after it; a later one is', () => {
+    const chord = chartWith([{ tick: 0, dur: 480, midi: 72 }, { tick: 0, dur: 480, midi: 76 }, { tick: 480, dur: 480, midi: 74 }, { tick: 960, dur: 480, midi: 72 }]);
+    const start = [on(72, 0), off(72, 210), on(79, 300), off(79, 350), on(76, 600)];
+    const short = [...start, off(76, 900), on(74, 1200), off(74, 1620), on(72, 1800)];
+    expect(play(chord, short).touches('portato')[0]).toMatchObject({ touch: 'staccatissimo', verdict: 'short' });
+    // C and E held to 700 of the 1000 to the wrong key for the D
+    const held = [on(72, 0), on(79, 300), off(79, 350), on(76, 600), off(72, 700), off(76, 700), on(81, 1000), off(81, 1050), on(74, 2000), off(74, 2420), on(72, 2600)];
+    expect(play(chord, held).touches('portato').slice(0, 2)).toMatchObject([{ touch: 'portato', verdict: 'right' }, { touch: 'portato', verdict: 'right' }]);
+  });
+
+  it('ft_1_60.AC15 a wrong key for a step under a longer note that was never found does not count for that note', () => {
+    const played = [{ pressMs: 0, releaseMs: 420 }, null, { pressMs: 1200, releaseMs: 1600 }, { pressMs: 1800, releaseMs: 2220 }, { pressMs: 0, releaseMs: 420 }];
+    expect(pieceTouches(chart, played, 'portato', false, undefined, [600])[4]).toMatchObject({ touch: 'staccato', verdict: 'short' });
+  });
+
   it('ft_1_60.AC5 the pace of the pass is its usual time per beat, null until two steps are played', () => {
     const quick = [on(72, 0), on(48, 0), off(72, 100), on(74, 200), off(74, 300), off(48, 390), on(76, 400), off(76, 500), on(77, 600)];
     expect(play(chart, []).paceMs).toBeNull();
