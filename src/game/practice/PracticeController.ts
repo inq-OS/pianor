@@ -1,5 +1,5 @@
 import type { Chart } from '../../core/chart';
-import { WaitMode, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type PieceResult, type PlayMode, type PlayState } from '../../core/judge';
+import { SentTwice, WaitMode, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type PieceResult, type PlayMode, type PlayState } from '../../core/judge';
 import type { KeyboardInput, Unsubscribe } from '../../io/keyboard';
 
 export interface PracticeCallbacks {
@@ -22,6 +22,7 @@ export class PracticeController {
   private readonly unsubscribe: Unsubscribe;
   private disposed = false;
   private readonly afterEnd: NoteEvent[] = [];
+  private readonly twice = new SentTwice();
 
   constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode) {
     this.mode = mode ?? new WaitMode(chart, hints ? { hints } : {});
@@ -56,6 +57,8 @@ export class PracticeController {
   }
 
   private keepAfterEnd(event: NoteEvent, events: readonly JudgeEvent[]): void {
+    // the last key sent twice is no key of the next lap, whose judge could not tell: it never heard the first
+    if (this.twice.again(event)) return;
     if (this.afterEnd.length === 0) {
       if (event.kind === 'off' || event.velocity === 0 || events.some((e) => e.type === 'NoteJudged') || !this.mode.getState().done) return;
     }

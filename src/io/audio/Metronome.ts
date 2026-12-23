@@ -25,6 +25,8 @@ const DEFAULT_TICK_MS = 25;
 const START_LEAD_MS = 60;
 /** A beat this close (ms) to a silent time is that silent beat: the grid is computed, so it may differ by rounding. */
 const SILENT_MATCH_MS = 1;
+/** Beats of two clicks this near each other (ms) are the same beat. */
+const SAME_BEAT_MS = 5;
 
 /**
  * The click's sound: a square wave, higher and louder on the first beat of the bar, with a 2 ms attack, a decay to near
@@ -76,6 +78,10 @@ export class Metronome implements MetronomeSound {
   /** The meter's stretches (core_09.AC78): from click `beat` on, bars of `beatsPerBar` clicks of `beatQuarters`, the first numbered `bar`. */
   private segments: { beat: number; bar: number; beatsPerBar: number; beatQuarters: number }[] = [];
   private interval: unknown = null;
+  /** The click that takes over from this one at its start (`takeOver`). */
+  private follower: (Parameters<MetronomeSound['start']>[0] & { startAtMs: number }) | null = null;
+  /** The latest beat handed to the sound since the click was started from silence. */
+  private placedToMs = Number.NEGATIVE_INFINITY;
   private pending = new Set<unknown>();
   private readonly output: AudioNode;
 
@@ -86,8 +92,21 @@ export class Metronome implements MetronomeSound {
     this.output = options.output ?? context.destination;
   }
 
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[] }): void {
+  start(options: Parameters<MetronomeSound['start']>[0]): void {
+    if (options.takeOver && this.running && options.startAtMs !== undefined) {
+      this.follower = { ...options, startAtMs: options.startAtMs };
+      this.pump();
+      return;
+    }
     this.stop();
+    this.setPlan(options);
+    if (this.beatsLeft === 0) return;
+    this.running = true;
+    this.pump();
+    if (this.running) this.interval = this.timers.setInterval(() => this.pump(), this.tickMs);
+  }
+
+  private setPlan(options: Parameters<MetronomeSound['start']>[0]): void {
     this.silentAtMs = options.silentAtMs ?? [];
     this.bpm = clampMetronomeBpm(options.bpm);
     this.beatsPerBar = Math.max(1, Math.round(options.beatsPerBar));
@@ -102,18 +121,20 @@ export class Metronome implements MetronomeSound {
       this.segments.push({ beat: c.beat, bar, beatsPerBar: Math.max(1, Math.round(c.beatsPerBar)), beatQuarters: c.beatQuarters > 0 ? c.beatQuarters : 1 });
     }
     this.beatsLeft = options.beats === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(options.beats));
-    if (this.beatsLeft === 0) return;
-    this.running = true;
-    this.pump();
-    if (this.running) this.interval = this.timers.setInterval(() => this.pump(), this.tickMs);
   }
 
-  get nextBeatAtMs(): number | null {
-    return this.running ? this.nextBeatMs : null;
+  /** The click that takes over takes its place once this one's next beat is at its start or past it. */
+  private handOver(): void {
+    const next = this.follower;
+    if (!next || this.nextBeatMs < next.startAtMs - SAME_BEAT_MS) return;
+    this.follower = null;
+    this.setPlan(next);
   }
 
   stop(): void {
     this.running = false;
+    this.follower = null;
+    this.placedToMs = Number.NEGATIVE_INFINITY;
     if (this.interval !== null) this.timers.clearInterval(this.interval);
     this.interval = null;
     for (const handle of this.pending) this.timers.clearTimeout(handle);
@@ -134,7 +155,9 @@ export class Metronome implements MetronomeSound {
 
   private pump(): void {
     const horizon = this.nowMs() + this.lookaheadMs;
-    while (this.running && this.nextBeatMs < horizon) {
+    for (;;) {
+      this.handOver();
+      if (!this.running || this.nextBeatMs >= horizon) return;
       const segment = this.segmentAt(this.index);
       const into = this.index - segment.beat;
       const beat: BeatInfo = {
@@ -144,12 +167,16 @@ export class Metronome implements MetronomeSound {
         atMs: this.nextBeatMs,
       };
       // a silent beat still counts and is still reported: only its click is left out
-      if (!this.silentAtMs.some((ms) => Math.abs(ms - beat.atMs) < SILENT_MATCH_MS)) this.click(beat);
-      const handle = this.timers.setTimeout(() => {
-        this.pending.delete(handle);
-        this.beats.emit(beat);
-      }, Math.max(0, beat.atMs - this.nowMs()));
-      this.pending.add(handle);
+      // and one the click before has placed already (a lap told of late) is passed over
+      if (beat.atMs > this.placedToMs + SAME_BEAT_MS) {
+        this.placedToMs = beat.atMs;
+        if (!this.silentAtMs.some((ms) => Math.abs(ms - beat.atMs) < SILENT_MATCH_MS)) this.click(beat);
+        const handle = this.timers.setTimeout(() => {
+          this.pending.delete(handle);
+          this.beats.emit(beat);
+        }, Math.max(0, beat.atMs - this.nowMs()));
+        this.pending.add(handle);
+      }
       this.nextBeatMs += beatIntervalMs(this.bpm) * segment.beatQuarters;
       this.index++;
       if (--this.beatsLeft <= 0) this.finishScheduling();

@@ -9,12 +9,3 @@ export const WRAP_LATE_MS = 1000;
 export function nextLapStartMs(nowMs: number, endMs: number | null): number {
   return endMs === null || nowMs - endMs > WRAP_LATE_MS ? nowMs : endMs;
 }
-
-/**
- * From where the next lap clicks, on its own grid: its start, or later when the lap before has handed clicks past it to the
- * sound already (`nextClickMs`, its first click not placed yet; null when it had none running). Half a click of slack, since
- * a tempo ramp may have moved the beats between.
- */
-export function lapClicksFromMs(startMs: number, nextClickMs: number | null, clickMs: number): number {
-  return nextClickMs === null ? startMs : Math.max(startMs, nextClickMs - clickMs / 2);
-}

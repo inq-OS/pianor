@@ -161,8 +161,10 @@ test.describe('practice tools (core_02 and core_03)', () => {
       (window as unknown as { __starts: number }).__starts = 0;
       m.start = (o: unknown) => { (window as unknown as { __starts: number }).__starts++; start(o); };
     });
-    await playWithVirtualPiano(page, [67, 65, 65, 64, 62, 60]);
+    // the next lap's first key comes with the last of this one, before the scene has started again: it is that lap's
+    await playWithVirtualPiano(page, [67, 65, 65, 64, 62, 60, 67]);
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').startData.lap)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.getState().noteProgress[0])).toBe('correct');
     // no pause and no restart of the click: it never stopped, and the next lap takes its first note at once
     expect((await metronome()).running).toBe(true);
     expect(await page.evaluate(() => (window as unknown as { __starts: number }).__starts)).toBe(0);

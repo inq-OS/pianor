@@ -2,7 +2,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FakeContext, FakeTimers } from '../../../tests/helpers/fakeAudio';
-import { lapClicksFromMs } from '../../core/transport/nextLap';
 import type { BeatInfo } from '../audio';
 import { Metronome } from './Metronome';
 
@@ -47,16 +46,42 @@ describe('Metronome', () => {
     expect(beats.slice(0, 4).map((b) => [b.bar, b.beatInBar])).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
   });
 
-  it('core_03.AC4 a click that takes over at a lap\'s end after a stall of the page loses no beat and doubles none', () => {
-    for (const takeOverMs of [2700, 2890, 3010, 3130]) {
+  describe('core_03.AC4 a click that takes over from the one running', () => {
+    /** 120 bpm from 1000; at `toldMs` (the page stood still since `stillFromMs`) the next lap's click is asked for from 3000. */
+    function lap(toldMs: number, bpm = 120, stillFromMs = toldMs) {
+      const { ctx, metronome, beats, run } = setup();
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1000 });
+      run(stillFromMs);
+      ctx.currentTime = toldMs / 1000;
+      metronome.start({ bpm, beatsPerBar: 4, startAtMs: 3000, takeOver: true });
+      run(4200 - stillFromMs);
+      return { times: ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000)), beats, metronome };
+    }
+
+    it('loses no beat and doubles none, told of long before the lap\'s end or just before it', () => {
+      for (const told of [1600, 2100, 2700, 2890, 2990]) expect(lap(told).times).toEqual([1000, 1500, 2000, 2500, 3000, 3500, 4000]);
+      expect(lap(1600).beats.map((b) => b.beatInBar)).toEqual([0, 1, 2, 3, 0, 1, 2]);
+    });
+
+    it('told of after the end, goes on from the first beat not placed yet', () => {
+      expect(lap(3130, 120, 2950).times).toEqual([1000, 1500, 2000, 2500, 3000, 3500, 4000]);
+      expect(lap(3450).times).toEqual([1000, 1500, 2000, 2500, 3000, 3500, 4000]);
+    });
+
+    it('a ramp or another meter keeps the lap\'s first beat once, then its own beats', () => {
+      expect(lap(2950, 200).times).toEqual([1000, 1500, 2000, 2500, 3000, 3300, 3600, 3900, 4200]);
+      expect(lap(2950, 60).times).toEqual([1000, 1500, 2000, 2500, 3000, 4000]);
+    });
+
+    it('stops whole, the click to come too', () => {
       const { ctx, metronome, run } = setup();
       metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 1000 });
-      run(2700);
-      ctx.currentTime = takeOverMs / 1000; // the page stood still since 2700: the beat at 3000 may not be placed yet
-      const from = lapClicksFromMs(3000, metronome.nextBeatAtMs, 500);
-      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: from > 3000 ? 3500 : 3000 });
-      expect(ctx.oscillators.map((o) => Math.round(o.startedAt! * 1000))).toEqual([1000, 1500, 2000, 2500, ...(takeOverMs > 2880 ? [Math.max(3000, takeOverMs)] : [])]);
-    }
+      run(1600);
+      metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 3000, takeOver: true });
+      metronome.stop();
+      run(4000);
+      expect(ctx.oscillators).toHaveLength(2);
+    });
   });
 
   it('accents the first beat of each bar with a higher click', () => {

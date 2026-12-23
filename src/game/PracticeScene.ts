@@ -27,7 +27,7 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
-import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickIntervalMs, clickPlan, lapClicksFromMs, nextLapStartMs, stepClickOffset } from '../core/transport';
+import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, nextChoice, nextTarget, rampAfterLap, scrollRamp, toggleUnit, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
@@ -1056,9 +1056,9 @@ export class PracticeScene extends PixelScene {
     this.wrapKeys = [...(wrap?.keys ?? [])];
     if (wrap && this.clickOn) {
       // a section that wraps on keeps its click: Wait mode's runs on as it is, Tempo mode's starts again on the lap's first
-      // beat, which is on its grid, or after the clicks the lap before has already placed; a lap that starts with a pick-up
+      // beat, which is on its grid, the click of the lap before running on until then; a lap that starts with a pick-up
       // keeps beat 1 on the bar after it (core_09.AC23)
-      if (play.mode === 'tempo') context.audio.metronome.start(this.lapClick(wrap.atMs));
+      if (play.mode === 'tempo') context.audio.metronome.start({ ...this.lapClick(wrap.atMs), takeOver: true });
       else context.audio.metronome.setBpm(clickPlan(this.chart, this.percent, this.clickOffset).bpm); // the ramp may have stepped
       this.metronomeOn = true;
     }
@@ -1397,9 +1397,7 @@ export class PracticeScene extends PixelScene {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   /** Tempo mode's click for a lap that goes on at `atMs`, on the transport's grid (beat 1 after a pick-up stays accented). */
   private lapClick(atMs: number): MetronomePlan {
-    const plan = clickPlan(this.chart, this.percent, 0);
-    const fromMs = lapClicksFromMs(atMs, contextOf(this).audio.metronome.nextBeatAtMs, clickIntervalMs(plan));
-    return this.transport?.metronomeFrom(fromMs) ?? { ...plan, startAtMs: atMs };
+    return this.transport?.metronomeFrom(atMs) ?? { ...clickPlan(this.chart, this.percent, 0), startAtMs: atMs };
   }
 
   /** What typing a bar number needs: the piece's bars, numbered as printed (a pick-up is 0, core_09.AC25). */
