@@ -54,5 +54,6 @@ Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets ke
 - TODO(painter, R2): a card's own level (ft_1_13) stands only after its title on the title's line, and a long title or many signs leave it no room there; find it a place.
 - TODO(painter, R2): the difficulty insignia (ft_1_12.AC17) is a sharp sketch: paint its stars, laurel and wings finer (a highlight on the metal, oak or laurel leaves by eye).
 - `AX-3 provisional:` (ft_1_12.AC14): the title's one small size (`TITLE_SCALES`, 0.6), the composer's size, ink and surname fallback (`COMPOSER` in `MenuScene.ts`).
+- TODO(R2): on a slow machine (6 frames a second on CI) a press on a card's pin is now and then lost: the order of the book stays as it was for 20 s (seen in both tries of the ft_1_12.AC13 browser test, each at another press). Find out if the game drops it while the page draws itself anew, as the room once did, or the test presses a page still turning.
 - TODO(painter, R2): the composer filter's quill (ft_1_12.AC15) is a plain ink sketch; paint it finer.
 - `AX-3 provisional:` (ft_1_12.AC10, AC11, AC15): the book's bookmark, order and composer are kept for this visit of the game only (not saved).
