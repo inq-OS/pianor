@@ -828,7 +828,8 @@ export class ProfileService {
     const before = this.active.practice;
     const played = { ...this.active, practice: appendBarPlays(before, plays, dayOf) };
     this.active = played;
-    return this.persistBy((repository) => repository.savePlays(played, before, plays));
+    // as the player stands at the write: a change made beside the bar (a new name) is never written over with the state before it
+    return this.persistBy((repository) => (this.active.practice === played.practice ? repository.savePlays(this.active, before, plays) : repository.save(this.active)));
   }
 
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */

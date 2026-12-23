@@ -833,6 +833,19 @@ describe('one player in one window at a time (found 1998-11-21: a second tab ove
     }
   });
 
+  it('core_11.AC8 a rename and a bar in the same moment are both kept, on a player this window holds and on a late claim', async () => {
+    const play: BarPlay = { at: '1998-10-05T12:00:01.000Z', pieceId: 'a', bar: 1, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] };
+    for (const late of [false, true]) {
+      const { a, b, repository } = await twoWindows();
+      const sam = a.profile.id;
+      if (late) await a.switchTo(a.profiles.find((p) => p.name === 'Player 1')!.id);
+      const service = late ? b : a;
+      expect(await Promise.all([service.renamePlayer(sam, 'Mari'), service.recordBarPlays([play])])).toEqual(['ok', true]);
+      const loaded = await repository.load(sam);
+      expect(loaded.ok && [loaded.profile.name, loaded.profile.practice.bars.length], late ? 'late' : 'held').toEqual(['Mari', 1]);
+    }
+  });
+
   it('core_11.AC7 a switch made while a late write waits stands, and the player left behind is not written', async () => {
     const { a, b, repository } = await twoWindows();
     const sam = a.profile.id;
