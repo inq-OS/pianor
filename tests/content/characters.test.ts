@@ -9,6 +9,7 @@ import { castProblems, characterProblems, type CharacterFacts } from '../../src/
 import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
 import { tunesAwaited } from '../../src/core/island/habits';
+import { parseWandererRules } from '../../src/core/island/wanderer';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
 import { stringsEt } from '../../src/core/text/strings.et';
@@ -87,6 +88,18 @@ describe('every character keeps the character rules (content/characters)', () =>
         }
       }
       expect(long, def.id).toEqual([]);
+    }
+  });
+
+  it('ft_1_22.AC15 what a character says of another names one who comes to the island and where it stands, one page long at every place', () => {
+    const others = new Set([...characters.map((c) => c.id), ...parseWandererRules(read('content/world/wanderers.json')).wanderers.map((w) => w.id)]);
+    for (const def of characters) for (const [id, keys] of Object.entries(conversations.get(def.conversation)!.sees ?? {})) {
+      expect(id !== def.id && others.has(id), `${def.id} of ${id}`).toBe(true);
+      for (const lines of [strings, stringsEt]) for (const key of keys) {
+        const text = lines[key as StringKey], places = Object.keys(strings).filter((k) => /^map\.scene\..*\.at$/.test(k)).map((k) => lines[k as StringKey]);
+        expect(text).toContain('{place}');
+        for (const place of places) expect(spokenPages(text.replace('{place}', place)).length, `${text} ${place}`).toBe(1);
+      }
     }
   });
 

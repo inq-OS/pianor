@@ -20,6 +20,8 @@ export interface Conversation {
   readonly nodes: Readonly<Record<NodeId, ConversationNode>>;
   /** What the character says to a student it meets again (ft_1_22.AC14): lines by what it remembers, or by the moment. */
   readonly recalls?: Readonly<Partial<Record<RecallKind, readonly StringKey[]>>>;
+  /** What it says of another character or wanderer who stands elsewhere on the island now, by that one's id; `{place}` is where (ft_1_22.AC15). */
+  readonly sees?: Readonly<Record<CharacterId, readonly StringKey[]>>;
 }
 export interface ConversationNode {
   readonly speaker: Speaker;
@@ -122,4 +124,5 @@ export const conversationSchema: z.ZodType<Conversation> = z.strictObject({
   start: idSchema,
   nodes: z.record(idSchema, nodeSchema),
   recalls: z.exactOptional(z.partialRecord(z.enum(RECALL_KINDS), z.array(stringKeySchema).min(1))),
+  sees: z.exactOptional(z.record(idSchema, z.array(stringKeySchema).min(1))),
 });

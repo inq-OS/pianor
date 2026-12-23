@@ -129,9 +129,11 @@ export function startTalk(conv: Conversation, facts: TalkFacts): TalkStep | null
   return show(conv, conv.start, facts);
 }
 
+const linesOf = (conv: Conversation, { kind, of }: Recall) => (kind === 'sees' ? conv.sees?.[of ?? ''] : conv.recalls?.[kind]);
+
 /** The line said to a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment. */
 function recalledLine(conv: Conversation, facts: TalkFacts): Pick<TalkStep, 'line' | 'words'> | null {
-  const told = (facts.recalls ?? []).flatMap((recall) => (conv.recalls?.[recall.kind] ?? []).map((line) => ({ line, recall })));
+  const told = (facts.recalls ?? []).flatMap((recall) => (linesOf(conv, recall) ?? []).map((line) => ({ line, recall })));
   const first = told[0];
   if (first === undefined) return null;
   const fitting = ofTheMoment(first.recall.kind) ? told : told.filter((x) => x.recall === first.recall);
@@ -221,7 +223,7 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
 }
 
 function lintRecalls(conv: Conversation, hasKey: (key: StringKey) => boolean = () => true): TalkLintIssue[] {
-  const keys = Object.values(conv.recalls ?? {}).flat();
+  const keys = [...Object.values(conv.recalls ?? {}), ...Object.values(conv.sees ?? {})].flat();
   const issues = keys.filter((key) => !hasKey(key)).map((key) => ({ message: `missing string key ${key}` }));
   const opens = Object.values(conv.nodes).some((n) => n.recall);
   return keys.length > 0 === opens ? issues : [...issues, { message: 'recalls and a node with recall go together' }];

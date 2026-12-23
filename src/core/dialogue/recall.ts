@@ -19,7 +19,9 @@ export type RecallKind = (typeof RECALL_KINDS)[number];
 export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'] };
 
 export interface Recall {
-  readonly kind: RecallKind;
+  /** `sees`: another character stands elsewhere on the island now, `of` whom the line is (`Conversation.sees`). */
+  readonly kind: RecallKind | 'sees';
+  readonly of?: CharacterId;
   /** What fills the line's placeholders. */
   readonly words?: Readonly<Record<string, string | number>>;
 }
@@ -47,6 +49,8 @@ export interface RecallInput {
   readonly wellOn?: DayString | undefined;
   /** The pieces still to learn before the character begins to go elsewhere (`tunesAwaited`, ft_1_25.AC9); null when it waits for none. */
   readonly tunesLeft?: number | null;
+  /** Who stands in another place now, and the words for where ("at the docks"). */
+  readonly elsewhere?: readonly { readonly id: CharacterId; readonly place: string }[];
   readonly dayOf: (iso: string) => DayString;
 }
 
@@ -80,12 +84,13 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   return found;
 }
 
-function moments({ phase, wind, tunesLeft }: RecallInput, again: boolean): Recall[] {
+function moments({ phase, wind, tunesLeft, elsewhere = [] }: RecallInput, again: boolean): Recall[] {
   const holds: Record<(typeof MOMENTS)[number], boolean> = {
     waits: !!tunesLeft, again, storm: wind === 3, calm: wind === 0, night: phase === 'night', dawn: phase === 'dawn', dusk: phase === 'dusk', plain: true,
   };
-  return MOMENTS.filter((kind) => holds[kind]).map((kind) => (kind === 'waits' ? { kind, words: { left: tunesLeft! } } : { kind }));
+  const said: Recall[] = MOMENTS.filter((kind) => holds[kind]).map((kind) => (kind === 'waits' ? { kind, words: { left: tunesLeft! } } : { kind }));
+  return [...said, ...elsewhere.map(({ id, place }): Recall => ({ kind: 'sees', of: id, words: { place } }))];
 }
 
 /** Whether a kind is of the moment: one of those is drawn, while a memory goes by its rank. */
-export const ofTheMoment = (kind: RecallKind): boolean => (MOMENTS as readonly RecallKind[]).includes(kind);
+export const ofTheMoment = (kind: Recall['kind']): boolean => (['sees', ...MOMENTS] as readonly Recall['kind'][]).includes(kind);
