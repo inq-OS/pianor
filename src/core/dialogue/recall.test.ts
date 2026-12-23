@@ -66,7 +66,7 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(live([{ won: true }, { ill: true }, { ill: true }, {}, {}])).toEqual([[], [], [], ['answers'], []]);
   });
 
-  it('ft_1_22.AC14 in any order of days every memory is told exactly once', () => {
+  it('ft_1_22.AC14 in any order of days every memory comes up at exactly one talk', () => {
     const random = new Random('recall days'), some = (share: number) => random.next() < share;
     for (let run = 0; run < 300; run++) {
       const days = Array.from({ length: 25 }, () => ({ well: some(0.1), mine: some(0.1), won: some(0.3), ill: some(0.3) }));

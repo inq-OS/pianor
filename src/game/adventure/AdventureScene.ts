@@ -1020,7 +1020,8 @@ export class AdventureScene extends PixelScene {
       return chart ? [{ title: pieceTitle(chart), at: learnedAt! }] : [];
     });
     const cleanDays = (piece: PieceId) => cleanPlayDays(profile.practice, piece, context.pieces.find(piece)?.chart.bars.length ?? 0, dayOf);
-    const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn ? [p.mineOn] : []));
+    // a phrase from a save without the day it was taught has no fixed day it became mine, so it is not told of
+    const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
     return {
       recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, dayOf }),

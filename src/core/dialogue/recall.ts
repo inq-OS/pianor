@@ -58,8 +58,8 @@ export function recallsOf(input: RecallInput): Recall[] {
 export const toldSince = (met: Pick<MetRecord, 'toldAt' | 'lastDay'>): string => met.toldAt ?? `${met.lastDay}T00:00:00`;
 
 /**
- * What happened since the character last told its memories, so each is told once and none is lost on a day it asked for help
- * first. What is kept by its day alone is told from the next day on: that day's telling may have been before it or after.
+ * What happened since the character last told its memories, so none comes twice and none is lost on a day it asked for help
+ * first; the talk tells the strongest and the weaker ones lapse with it. What is kept by its day alone is told from the next day on: that day's telling may have been before it or after.
  */
 function memories(input: RecallInput, met: MetRecord): Recall[] {
   const { today, dayOf } = input, told = toldSince(met), toldDay = dayOf(told);
