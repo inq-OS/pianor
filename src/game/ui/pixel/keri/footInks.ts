@@ -1,19 +1,30 @@
+import { noise2 } from '../paint/noise.ts';
 import { scenePalette } from './keriPalette.ts';
 
 /** The colours of the picture at the lighthouse's foot (`footPicture.ts`): Keri's shared runs and its own, each dark to light. */
 
 /** The old limestone: violet where it sinks into itself, cream in the sun. */
-const CRAG = [0x120c18, 0x2c2040, 0x4f3e60, 0x786474, 0x9f8b82, 0xc8b492, 0xeee0b6] as const;
-/** The same stone out of the sun: blue-violet, never grey. */
-const DUSKY = [0x0e0a26, 0x221846, 0x382e6a, 0x4e508c, 0x6c7aa8, 0x98acc0] as const;
-/** Stones of a warmer bed, and what the weather has stained: plum, tan, straw. */
-const TAN = [0x341e3c, 0x684650, 0x9c7056, 0xc89c64, 0xead296] as const;
+const CRAG = [0x120c18, 0x2c1e41, 0x503d60, 0x796273, 0xa18b80, 0xcab58f, 0xeee2b8] as const;
+/** The same stone out of the sun: its own colour gone dark, brown-violet to near black. */
+const DUSKY = [0x0c0716, 0x26163c, 0x442c56, 0x66486a, 0x8c6e7a, 0xb49c90] as const;
+/** Stones of a cold grey bed, and of one gone olive with age. */
+const SLATE = [0x141226, 0x33304e, 0x5e5e78, 0x92979a, 0xd4d6c2] as const;
+const MOOR = [0x181420, 0x40363c, 0x706452, 0xa2946e, 0xd6ccaa] as const;
 /** Old iron, blue-black to a cold shine. */
 const IRON = [0x0a0814, 0x1a1a30, 0x2e3450, 0x4c5872, 0x788898, 0xb4c2c4] as const;
-/** Rust and the lighthouse's red iron. */
-const RUST = [0x200c18, 0x481820, 0x7c2c22, 0xb0502c, 0xd88850] as const;
-export const SHARED = scenePalette({ crag: CRAG, dusky: DUSKY, tan: TAN, iron: IRON, rust: RUST }, ['grass', 'bush', 'earth'], { sky: 3 });
+/** The lighthouse's red-painted iron tower. */
+const PAINT = [0x200c18, 0x481820, 0x7c2c22, 0xb0502c, 0xd88850] as const;
+export const SHARED = scenePalette({ crag: CRAG, dusky: DUSKY, slate: SLATE, moor: MOOR, iron: IRON, paint: PAINT }, ['grass', 'bush'], { sky: 3 });
 export const R = SHARED.run, F = SHARED.fine;
 
 /** One tone of a run at `t` (0 dark, 1 light). */
 export const of = (run: readonly number[], t: number): number => run[Math.max(0, Math.min(run.length - 1, Math.round(t * (run.length - 1))))]!;
+
+/**
+ * Lays a light in a few flat tones that tooth into each other along the brush's strokes, as the 1991 game's stone is drawn
+ * (`stoneDrawing.ts`), never as a smooth fall. `along` and `up` are the place in strokes: a stroke is about one long and one high.
+ */
+export function brushed(t: number, along: number, up: number, seed: number, tones = 7, tooth = 2.1): number {
+  const drag = 0.65 * noise2(along + 0.35 * up, up, seed) + 0.35 * noise2(along * 2.1, up * 2.1, seed + 1) - 0.5;
+  return Math.max(0, Math.min(1, Math.round(t * tones + tooth * drag) / tones));
+}

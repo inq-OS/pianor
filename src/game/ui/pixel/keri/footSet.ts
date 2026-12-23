@@ -72,6 +72,8 @@ const doorAt = (u: number, y: number, out: number): V3 => {
 
 /** The stones of the surround: the jambs' blocks, wide and narrow by turns, and the lintel of three. */
 export const JAMBS = 5, LINTEL = [-1.52, -0.44, 0.44, 1.52] as const;
+/** How far out the `k`th stone of a jamb reaches, up from the ground; `g` is -1 for the left jamb, 1 for the right. */
+export const jambWide = (k: number, g: number): number => (k % 2 ? 1.44 : 1.24) + 0.1 * (hash2(k, g, 601) - 0.5);
 function doorway(b: Build): void {
   const n: V3 = [Math.cos(DOOR), 0, Math.sin(DOOR)];
   const face = (u0: number, u1: number, y0: (u: number) => number, y1: (u: number) => number, out: number, made: number, part: number): void => {
@@ -96,7 +98,7 @@ function doorway(b: Build): void {
   };
   face(-1.05, 1.05, () => 0.2, (u) => doorTop(Math.min(1, Math.abs(u))) + 0.1, 0.05, MADE.door, 100);
   for (const g of [-1, 1]) for (let k = 0; k < JAMBS; k++) {
-    const y = 0.12 + k * 0.86, wide = (k % 2 ? 1.44 : 1.24) + 0.1 * (hash2(k, g, 601) - 0.5), a = g * 1.0, c = g * wide;
+    const y = 0.12 + k * 0.86, wide = jambWide(k, g), a = g * 1.0, c = g * wide;
     stone(Math.min(a, c), Math.max(a, c), () => y, y + 0.845, 0.4 + 0.14 * hash2(k, g, 602), MADE.jamb, 110 + k * 2 + (g > 0 ? 1 : 0));
   }
   for (let k = 0; k < 3; k++) stone(LINTEL[k]! + 0.01, LINTEL[k + 1]! - 0.01, (u) => Math.max(4.42, doorTop(Math.min(1, Math.abs(u))) + 0.02), k === 1 ? 5.78 : 5.42 + 0.06 * k, k === 1 ? 0.6 : 0.48, MADE.lintel, 130 + k);
@@ -122,7 +124,7 @@ export function buildFoot(): Build {
   const rough = (a: number, y: number): number => 0.07 * (noise2(a * 14, y * 2.6, 604) - 0.5) + 0.05 * (noise2(a * 40, y * 5, 605) - 0.5);
   lathe(b, Array.from({ length: 160 }, (_, i) => { const y = -0.3 + ((TOP + 0.3) * i) / 159; return [reach(Math.max(0, y)), y] as const; }), MADE.wall, 1, rough);
   lathe(b, [[reach(TOP) - 0.02, 15.55], [8.25, 15.75], [8.62, 15.9]], MADE.under, 2);
-  lathe(b, [[8.62, 15.9], [8.72, 15.98], [8.72, 16.4], [8.6, 16.42]], MADE.rim, 3, (a) => 0.05 * (noise2(a * 30, 1, 606) - 0.5));
+  lathe(b, [[8.4, 15.84], [8.72, 15.96], [8.72, 16.4], [8.6, 16.42]], MADE.rim, 3, (a) => 0.05 * (noise2(a * 30, 1, 606) - 0.5));
   rail(b, 8.5, 16.4, 1.1, 50, 4, 0.05);
   // the iron tower: its foot, its brackets and the gallery they carry
   lathe(b, [[2.7, 16.43], [1.9, 18.2], [1.6, 20], [1.5, 26], [1.7, 27.2], [3.3, 28.4]], MADE.iron, 5);

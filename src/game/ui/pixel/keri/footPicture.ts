@@ -1,13 +1,13 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { blit, type Bitmap } from '../bitmap.ts';
-import { clamp01, smoothstep } from '../paint/ease.ts';
+import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, dot, mul, rayOf, seen, Stage, type V3, type View } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
-import { F, of, R, SHARED } from './footInks.ts';
-import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
+import { brushed, F, of, R, SHARED } from './footInks.ts';
+import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, SMALL, SUN } from './footSet.ts';
 import { rimTone, underTone, wallTone } from './footWall.ts';
 
 /**
@@ -56,15 +56,18 @@ function groundTone(p: V3, x: number, y: number, view: View): number {
   const field = 0.34 * (fbm(turn * 30, r * 5, 3, 682) - 0.5) + 0.34 * (hash2(x, y >> 1, 683) - 0.5);
   if (k < 0 || k >= RINGS.length - 1) return grass(field);
   const low = RINGS[k]!, high = RINGS[k + 1]!, wide = 0.095 + 0.03 * hash2(k, 1, 684), along = turn / wide + 9 * hash2(k, 2, 684), at = Math.floor(along + 0.1 * (noise2(r * 5, k, 685) - 0.5));
-  const h = (n: number): number => hash2(at, k * 13 + n, 686), a = along - at, half = 0.5 - 0.035 - 0.06 * h(1);
+  const h = (n: number): number => hash2(at, k * 13 + n, 686), a = along - at, half = 0.5 - 0.012 - 0.05 * h(1) ** 2;
   // a slab is a square with its corners worn off
-  const dx = Math.max(0, Math.abs(a - 0.5) - half + 0.13), dy = Math.max(0, Math.abs((rr - low) / (high - low) - 0.5) - 0.44 + 0.03 * h(2) + 0.15);
-  const edge = 0.14 - Math.hypot(dx, dy) + 0.05 * (noise2(turn * 60, r * 7, 687) - 0.5);
-  if (edge < 0) return field > 0.02 || edge < -0.05 ? grass(field - 0.1) : of(F.earth, 0.25 + field);
-  if (edge < 0.026 && (rr - low) / (high - low) > 0.5) return of(F.dusky, 0.16); // the far edge lies under the grass
-  const stroke = fbm(turn * 26, r * 9, 3, 688) - 0.5, crack = h(4) > 0.6 && Math.abs(a - 0.35 - 0.3 * h(5) - 0.2 * ((rr - low) / (high - low) - 0.5) - 0.08 * noise2(r * 12, at, 689)) < Math.max(0.01, px / wide / 11);
-  const t = (cast ? 0.4 : 0.76) + 0.16 * (h(3) - 0.5) + 0.4 * stroke - (fbm(turn * 40 + at, r * 7, 3, 697) > 0.66 ? 0.14 : 0) - (crack ? 0.4 : 0) + (edge < 0.05 && (rr - low) / (high - low) < 0.5 ? -0.2 : edge < 0.075 ? 0.08 : 0);
-  return of(cast ? F.dusky : h(6) > 0.72 ? F.tan : F.crag, clamp01(t));
+  const dx = Math.max(0, Math.abs(a - 0.5) - half + 0.13), dy = Math.max(0, Math.abs((rr - low) / (high - low) - 0.5) - 0.47 + 0.05 * h(2) ** 2 + 0.15);
+  const edge = 0.14 - Math.hypot(dx, dy) + 0.05 * (noise2(turn * 60, r * 7, 687) - 0.5) - 0.2 * Math.max(0, noise2(turn * 8, r * 2.2, 685) - 0.62);
+  const green = noise2(turn * 10, r * 2.4, 698);
+  if (edge < 0) return green > 0.42 || edge < -0.06 ? grass(field - 0.1) : of(F.dusky, 0.12 + 0.4 * field);
+  if (green > 0.5 && edge < 0.3 * (green - 0.46) * noise2(x / 2.6 + y / 5, y / 6, 699)) return grass(field); // blades lean in over it
+  if (edge < 0.02 && green < 0.45 && (rr - low) / (high - low) > 0.5) return of(F.dusky, 0.16); // the far edge lies under the grass
+  const crack = h(4) > 0.6 && Math.abs(a - 0.35 - 0.3 * h(5) - 0.2 * ((rr - low) / (high - low) - 0.5) - 0.08 * noise2(r * 12, at, 689)) < Math.max(0.01, px / wide / 11);
+  if (crack) return of(F.crag, 0.12);
+  const near = (rr - low) / (high - low) < 0.5, plane = noise2(turn * 22 + at, r * 3, 697), t = (cast ? 0.34 : 0.74) + 0.18 * (h(3) - 0.5) + (plane > 0.62 ? 0.12 : plane < 0.34 ? -0.16 : 0) + (edge < 0.05 && near ? -0.24 : edge < 0.05 ? 0.1 : 0);
+  return of(cast ? F.dusky : h(6) > 0.6 ? F.slate : h(6) > 0.45 ? F.moor : F.crag, brushed(t, turn * 60, r * 16, 688));
 }
 /** The shade the doorway and its steps throw on the ground. */
 function castGround(p: V3): boolean {
@@ -88,7 +91,7 @@ function toneAt(stage: Stage, i: number, x: number, y: number): number {
   switch (made) {
     case MADE.wall: return wallTone({ turn: u, y: v, wide: Math.min(0.2, step(x > 320 ? i - 1 : i + 1, 0) * 8.2), tall: Math.min(0.2, step(i - FOOT_W, 1)), cast: castOn(u, v), x, row: y });
     case MADE.under: return underTone(u, v);
-    case MADE.rim: return rimTone(u, v, false);
+    case MADE.rim: return rimTone(u, v);
     case MADE.rail: return of(F.iron, sun > 0.2 ? 0.5 : 0.14);
     case MADE.iron: return ironTower(part, u, v, sun);
     case MADE.door: return doorTone(u, v);
@@ -97,31 +100,35 @@ function toneAt(stage: Stage, i: number, x: number, y: number): number {
     default: return R.ink;
   }
 }
-/** The iron tower's red plates: laps between them, the gallery's ring beams, and the ribs that carry it. */
+/** The iron tower: red plates that overlap, a row of rivets along each lap, the gallery's ring beams and the ribs that carry it. */
 function ironTower(part: number, u: number, v: number, sun: number): number {
-  const base = (sun > 0.25 ? 0.7 : sun > -0.1 ? 0.44 : 0.26) + 0.18 * (noise2(u * 24, v * 3, 692) - 0.5);
-  if (part >= 20) return of(F.rust, clamp01(base + 0.22));
-  if (part === 5) for (const beam of [27.55, 28.02]) if (Math.abs(v - beam) < 0.06) return of(F.rust, v > beam + 0.02 ? 0.2 : 0.62);
-  const plate = u / 0.13, over = plate - Math.floor(plate);
-  return of(F.rust, clamp01(over < 0.07 ? 0.1 : base + 0.12 * (hash2(Math.floor(plate), Math.floor(v * 2), 696) - 0.5)));
+  const base = (sun > 0.25 ? 0.68 : sun > -0.1 ? 0.42 : 0.26), wear = brushed(base, u * 9, v * 8, 692, 6);
+  if (part >= 20) return of(F.paint, clamp01(wear + 0.24));
+  const ring = part === 5 ? (v > 27.98 ? 2 : v > 27.5 ? 1 : 0) : 0, low = [27.2, 27.5, 27.98][ring]!, high = [27.5, 27.98, 28.4][ring]!;
+  const plate = u / 0.36 + 0.5 * (ring % 2), at = Math.floor(plate), over = (plate - at) * 0.36, up = v - low;
+  if (part === 5 && (up < 0.03 || over < 0.02)) return of(F.paint, 0.02);
+  if (part === 5 && (up < 0.055 || over < 0.035)) return of(F.paint, clamp01(base + 0.3));
+  // the rivets stand along the laps
+  const along = (over / 0.06) % 1, seam = high - v;
+  if (part === 5 && ((seam > 0.05 && seam < 0.1 && along < 0.36) || (over > 0.06 && over < 0.085 && (up / 0.1) % 1 < 0.4))) return of(F.paint, clamp01(base + 0.36));
+  return of(F.paint, clamp01(wear + 0.2 * (hash2(at, ring, 696) - 0.5)));
 }
 function surround(made: number, part: number, u: number, v: number, sun: number): number {
   if (made === MADE.sill) return of(F.crag, 0.92);
   if (made === MADE.side) return dressedTone(part, u * 3, v, 1, 0, sun < 0.3);
-  const a = made === MADE.jamb ? Math.min(Math.abs(Math.abs(u) - 1), Math.abs(Math.abs(u) - (((part - 110) >> 1) % 2 ? 1.42 : 1.25))) * 1.64 : Math.min(...LINTEL.map((e) => Math.abs(u - e))) * 1.64;
+  const a = made === MADE.jamb ? Math.min(Math.abs(Math.abs(u) - 1), Math.abs(Math.abs(u) - jambWide((part - 110) >> 1, u < 0 ? -1 : 1))) * 1.64 : Math.min(...LINTEL.map((e) => Math.abs(u - e))) * 1.64;
   const row = (v - 0.12) / 0.86, b = made === MADE.jamb ? Math.min(row - Math.floor(row), 1 - row + Math.floor(row)) * 0.86 : Math.min(Math.abs(v - 4.42), Math.abs(v - (part === 131 ? 5.78 : 5.45)));
   return dressedTone(part, u, v, Math.min(a, b), sun, false);
 }
 function stepTone(part: number, stage: Stage, i: number, n: V3): number {
-  const x = stage.at[i * 3]!, z = stage.at[i * 3 + 2]!, turn = (Math.atan2(z, x) - DOOR) * 8.6, out = Math.hypot(x, z);
-  const brush = fbm(turn * 5, out * 12 + stage.at[i * 3 + 1]! * 9, 3, 693) - 0.5;
-  if (n[1] > 0.6) return of(F.crag, 0.9 - 0.1 * smoothstep(0.45, 0.1, Math.abs(turn)) + 0.2 * brush); // trodden in the middle
-  if (dot(n, SUN) < 0.2) return of(F.dusky, 0.26 + 0.2 * brush);
-  // each step is laid of three or four stones
-  const at = turn / 0.62 + part * 0.37, over = at - Math.floor(at);
-  const up = stage.at[i * 3 + 1]! - 0.094 * (part - 140);
-  if (over < 0.025 || up < 0.012) return of(F.crag, 0.1);
-  return of(F.crag, 0.5 + 0.14 * (hash2(Math.floor(at), part, 694) - 0.5) + 0.36 * brush);
+  const x = stage.at[i * 3]!, z = stage.at[i * 3 + 2]!, turn = (Math.atan2(z, x) - DOOR) * 8.6, out = Math.hypot(x, z), up = stage.at[i * 3 + 1]! - 0.094 * (part - 140);
+  // each step is laid of three or four stones, their front edges broken by feet
+  const at = turn / 0.62 + part * 0.37 + 0.05 * (noise2(out * 20, part, 694) - 0.5), over = at - Math.floor(at), h = hash2(Math.floor(at), part, 694), rag = noise2(turn * 13, part * 5, 698);
+  const run = noise2(turn * 6, out * 9 + up * 20, 700) > 0.7 ? F.slate : F.crag, joint = over < 0.03 + 0.03 * (rag - 0.4);
+  if (n[1] > 0.6) return joint ? of(F.crag, 0.22) : of(run, brushed(0.88 - 0.1 * (1 - Math.min(1, Math.abs(turn) * 2.2)) + 0.1 * (h - 0.5), turn * 9, out * 26, 693)); // trodden in the middle
+  if (dot(n, SUN) < 0.2) return of(F.dusky, brushed(0.24, turn * 9, up * 40, 693));
+  if (joint || up < 0.012 + 0.012 * rag) return of(F.crag, 0.02);
+  return of(run, brushed(up > 0.066 + 0.014 * rag && rag > 0.4 ? 0.74 : 0.42 + 0.16 * (h - 0.5), turn * 9, up * 40, 699));
 }
 
 /** A dark line where one thing stands before another, in the nearer thing's darkest tone; broken toward the sun. */
@@ -133,12 +140,14 @@ function outline(stage: Stage, out: Uint8Array): void {
       const j = i + dy * FOOT_W + dx;
       if (stage.part[j] === stage.part[i] || (made === MADE.step && stage.made[j] === MADE.step) || stage.made[j] === MADE.rail || stage.far[j]! < stage.far[i]!) continue;
       if ((dy < 0 || dx > 0) && noise2(x / 14, y / 14, 695) < 0.46) continue;
-      out[i] = made === MADE.iron ? F.rust[0]! : made === MADE.door ? F.iron[0]! : F.crag[1]!;
+      out[i] = made === MADE.iron ? F.paint[0]! : made === MADE.door ? F.iron[0]! : F.crag[1]!;
       break;
     }
   }
 }
 
+/** Where the moss sits: turn, height, size. */
+const MOSS = [[1.46, 1.75, 1.3], [1.6, 0.52, 1.5], [1.38, 2.6, 1], [2.36, 1.02, 1.5], [2.52, 2.1, 1.1], [2.62, 0.5, 1.4], [2.44, 3.3, 0.8], [1.52, 3.7, 0.9], [1.42, 5.1, 0.8], [2.7, 4.6, 0.7], [1.75, 6.1, 0.5]] as const;
 /** Grass at the wall's foot and out of its joints: blades that lean together, rooted in a dark line. */
 function tufts(out: Uint8Array, view: View): void {
   const put = (x: number, y: number, c: number): void => { if (x >= 0 && y >= 0 && x < FOOT_W && y < FOOT_H) out[y * FOOT_W + x] = c; };
@@ -151,6 +160,19 @@ function tufts(out: Uint8Array, view: View): void {
     const r = reach(0) + 0.04 + 0.28 * hash2(k, 3, 701) ** 2, [x, y] = seen(view, [r * Math.cos(turn), 0, r * Math.sin(turn)]);
     const shade = castOn(turn, 0.1) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1;
     blade(x, y + 1, (4 + 17 * hash2(k, 4, 701) ** 2) * (0.5 + thick), 7 * (hash2(k, 5, 701) - 0.62), shade ? 0.12 : 0.08 + 0.36 * hash2(k, 6, 701), shade ? F.bush : F.grass);
+  }
+  // moss swells out of the deepest cracks in a few uneven cushions, light on top and near black below
+  for (const [turn, y, size] of MOSS) {
+    const [x, row] = seen(view, [reach(y) * Math.cos(turn), y, reach(y) * Math.sin(turn)]), dark = castOn(turn, y) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.05;
+    for (let k = 0; k < 5 + 3 * size; k++) {
+      const h = (n: number): number => hash2(k, Math.floor(turn * 997) + n, 704), cx = x + (h(1) - 0.5) * 21 * size, r = (1.8 + 3.8 * h(2) * (1 - Math.abs(h(1) - 0.5) * 1.6)) * size ** 0.6, cy = row + 1.5 * (h(3) - 0.5);
+      for (let dy = Math.floor(-r); dy <= r * 1.1 + 3 * h(4); dy++) for (let dx = -Math.ceil(r * 1.3); dx <= r * 1.3; dx++) {
+        const far = Math.hypot(dx / 1.3, dy < 0 ? dy : dy * 0.7) / r + 0.5 * (hash2(Math.floor(cx) + dx, 5, 705) - 0.5);
+        if (far > 1) continue;
+        const t = 0.2 - 0.36 * (dy / r) + 0.3 * (hash2(Math.floor(cx) + dx, Math.floor(cy) + dy, 706) - 0.5) - (dark ? 0.2 : 0);
+        put(Math.round(cx + dx), Math.round(cy + dy), of(t > 0.56 && !dark ? F.grass : F.bush, clamp01(t > 0.56 && !dark ? t - 0.2 : t)));
+      }
+    }
   }
   // a few plants that found a crack
   for (const [turn, y, size] of [[1.62, 2.9, 1], [2.42, 1.9, 1.1], [2.3, 5.6, 0.8], [1.83, 7.5, 0.7], [2.02, 9.35, 0.6], [1.55, 5.0, 0.8]] as const) {
@@ -175,6 +197,6 @@ export function paintFoot(phase: SkyPhase): FootPicture {
   }
   outline(stage, out);
   tufts(out, view);
-  grain(out, FOOT_W, [F.crag, F.dusky, F.tan, F.grass, F.bush, F.earth], { seed: 41, strength: 0.24 });
+  grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.17 });
   return { bitmap, clouds, palette: footPalette(phase), stage };
 }
