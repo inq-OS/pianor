@@ -85,6 +85,9 @@ describe('the shipped voices (ft_1_70)', () => {
     expect(source(asked)).toEqual(without);
     expect(source({ ...asked, voice: { id: 'nobody', share: 0.75 } })).toEqual(without);
     expect(source({ ...asked, voice: { id: 'fisherman', share: 0 } })).toEqual(without);
+    // the whole of a small set at the very first level still leaves something to draw
+    const first = { 'reading-c4': 1, values: 1, intervals: 2, hands: 1 };
+    for (const id of SHIPPED_VOICES.keys()) expect(source({ ladder: 'intervals', level: 2, levels: first, count: 1, seed: 'whole', voice: { id, share: 1 } }), id).toHaveLength(1);
     const voice = { id: 'fisherman', share: VOICE_RULES.share };
     expect(source({ ...asked, voice }).map((made) => [made.voice, made.held])).toEqual([[voice, true]]);
   });

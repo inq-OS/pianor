@@ -51,6 +51,14 @@ export function parseVoicePack(json: unknown): VoicePack {
 /** The voices a page or a tool knows, by id. */
 export type Voices = ReadonlyMap<string, VoicePack>;
 
+/** The voices of these files; one that cannot be read is left out, so its character draws as the books do. */
+export function readVoices(files: readonly unknown[]): Voices {
+  return new Map(files.flatMap((json) => {
+    const read = voicePackSchema.safeParse(json);
+    return read.success ? [[read.data.id, read.data] as const] : [];
+  }));
+}
+
 /** The share of the voice's tunes whose colour has a minor third. */
 export function minorShare(pack: Pick<VoicePack, 'colours'>): number {
   const count = (from: number, to: number) => COLOURS.slice(from, to).reduce((sum, c) => sum + (pack.colours[c] ?? 0), 0);

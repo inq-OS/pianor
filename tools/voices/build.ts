@@ -4,6 +4,7 @@
  */
 import { COLOURS, VOICE_PACK_SCHEMA_VERSION, type VoicePack } from '../../src/core/voices';
 import type { MakingRepository } from '../../src/core/templates';
+import { referenceWindows } from '../../src/core/generate/similarity';
 import { mineTemplates } from '../analysis/templateMine';
 import { colourOf, degreesOf, type Tune } from './tunebook';
 
@@ -39,11 +40,24 @@ function movesOf(tunes: readonly Tune[]): number[][] {
   return moves;
 }
 
+/** Two tunes with this part of the shorter one's runs of eight notes alike are one song; two songs can share a run of a scale. */
+const SAME_SONG = 0.1;
+
+/** Refuses a set that holds one song twice under two names: its turns would count as a habit (`MIN_TUNES`). */
+function eachOnce(tunes: readonly Tune[]): void {
+  const heard = tunes.map((t) => [t.id, referenceWindows([t.chart])] as const);
+  heard.forEach(([id, runs], i) => {
+    const twin = heard.slice(0, i).find(([, others]) => [...runs].filter((run) => others.has(run)).length > SAME_SONG * Math.min(runs.size, others.size));
+    if (twin) throw new Error(`${id}: the same song as ${twin[0]} under another name; keep one`);
+  });
+}
+
 type Mined = ReturnType<typeof mineTemplates>;
 export const mineVoice = (tunes: readonly Tune[]): Mined => mineTemplates(tunes.map((t) => ({ id: t.id, tags: [], chart: t.chart })), MIN_TUNES);
 
 /** The packs of all voices together: each is set against the books' templates and every other voice (rule 4). */
 export function buildVoices(sets: ReadonlyMap<string, readonly Tune[]>, books: Pick<MakingRepository, 'cells' | 'figures' | 'beatFigures'>): VoicePack[] {
+  for (const tunes of sets.values()) eachOnce(tunes);
   const mined = new Map([...sets].map(([id, tunes]) => [id, mineVoice(tunes)]));
   return [...sets].map(([id, tunes]) => {
     const own = mined.get(id)!;

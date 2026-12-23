@@ -38,6 +38,11 @@ describe('building the voices (ft_1_70 rules 3 and 4)', () => {
     expect(shared.lift).toBeLessThan(leaper!.figures[0]!.lift);
   });
 
+  it('refuses a set with one song under two names, in whatever key', () => {
+    const twice = readTunebook(`${tune('one', 'C', 'C D E F | G E C G | c4')}\n${tune('two', 'G', 'G A B c | d B G d | g2 G2')}`);
+    expect(() => buildVoices(new Map([['sailor', twice]]), { cells: [], figures: [], beatFigures: [] })).toThrow('two: the same song as one');
+  });
+
   it('counts how the degrees follow each other, from the home note', () => {
     // C to G three times a tune is not: up twice, down once, then G to C over the bar
     expect([leaper!.moves[0]![4], leaper!.moves[4]![0]]).toEqual([6, 6]);

@@ -76,6 +76,9 @@ export function voicedContext(context: PoolContext, pack: VoicePack, mix: Mix): 
   return { ...context, repo: voicedRepository(context.repo, pack, mix), taste: { minor: { share: minorShare(pack), weight: mix.share }, moves: { chances: chancesOf(pack.moves), weight: mix.moves }, rest: LONG_ENDINGS } };
 }
 
+/** The most a voice is mixed in: a level can need a shape its few tunes never play, so the books keep a word. */
+export const MOST_SHARE = 0.95;
+
 /** AX-3 provisional: how many plain pairs a level's usual load is read from. */
 const PLAIN_PAIRS = 15;
 
@@ -100,7 +103,7 @@ export function voicedSource(context: PoolContext, voices: Voices): MadeSource {
     const pack = voice && voices.get(voice.id);
     if (!pack || voice.share <= 0) return plain(request);
     const key = `${voice.id}/${voice.share}`;
-    const voiced = contexts.get(key) ?? voicedContext(context, pack, { share: Math.min(1, voice.share), ...VOICE_MARKS });
+    const voiced = contexts.get(key) ?? voicedContext(context, pack, { share: Math.min(MOST_SHARE, voice.share), ...VOICE_MARKS });
     contexts.set(key, voiced);
     return madeSource(context, (asked) => voicedPool(asked, context, voiced))(request).map((q) => ({ ...q, voice }));
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MakingRepository } from '../templates/index.ts';
-import { minorShare, parseVoicePack, voicedRepository, type VoicePack } from './index.ts';
+import { minorShare, parseVoicePack, readVoices, voicedRepository, type VoicePack } from './index.ts';
 
 const q = { ticks: 480, rest: false };
 const h = { ticks: 960, rest: false };
@@ -57,5 +57,9 @@ describe('a repository in a character\'s voice (ft_1_70 rule 2)', () => {
     expect(parseVoicePack(pack)).toEqual(pack);
     expect(() => parseVoicePack({ ...pack, schemaVersion: 2 })).toThrow();
     expect(() => parseVoicePack({ ...pack, abc: 'K:C\nCDEF|' })).toThrow();
+  });
+
+  it('leaves out a pack it cannot read and keeps the others', () => {
+    expect([...readVoices([{ ...pack, schemaVersion: 2 }, pack, null, 'not a pack']).keys()]).toEqual(['sailor']);
   });
 });

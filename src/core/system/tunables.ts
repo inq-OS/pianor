@@ -263,7 +263,7 @@ export const TUNABLES: readonly Tunable[] = [
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
-    share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 1 only its own', unit: 'share', min: 0, max: 1, step: 0.05 },
+    share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },
   }, { context: ['CONCEPT_RULES'] }),
   ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
     rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },

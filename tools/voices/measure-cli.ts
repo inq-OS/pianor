@@ -1,5 +1,5 @@
 /**
- * `npm run voices:measure [-- --pairs 16 --share 0.75 --apart 1 --student 0]`: draws the same requests plain and in every voice, and says what a
+ * `npm run voices:measure [-- --pairs 16 --share 0.75 --apart 1 --student 0 --seed 1]`: draws the same requests plain and in every voice, and says what a
  * voice changes and what it must not (ft_1_70 rule 2, program-voices M3 and M4): pairs served, load, whether the
  * classifier names the character, from the voices' own tunes and from other made phrases, and how near each voice's
  * phrases are to its tunes. About a minute.
@@ -19,6 +19,7 @@ const arg = (name: string, fallback: number) => { const at = args.indexOf(`--${n
 const count = arg('pairs', 16);
 const mix = { share: arg('share', VOICE_RULES.share), apart: arg('apart', VOICE_MARKS.apart), moves: arg('moves', VOICE_MARKS.moves) };
 const only = arg('student', -1);
+const seed = `voices-${arg('seed', 1)}`;
 
 const [found, tonal] = [loadFoundLoads(), loadTonalModel()];
 const context: PoolContext = {
@@ -43,7 +44,7 @@ for (const student of STUDENTS.filter((_, i) => only < 0 || i === only)) {
   for (const level of [student.levels.intervals - 1, student.levels.intervals]) {
     const drawn = names.map((name) => {
       const start = performance.now();
-      const request = { ladder: 'intervals', level, levels: student.levels, count, seed: 'voices' };
+      const request = { ladder: 'intervals', level, levels: student.levels, count, seed };
       const { pairs, held } = name === 'plain' ? poolFor(request, context) : voicedPool(request, context, voicedContext(context, voices.get(name)!, mix));
       const load = pairs.reduce((sum, p) => sum + p.load.value, 0) / Math.max(1, pairs.length);
       const words = pairs.map((p) => wordsOf(p.chart));

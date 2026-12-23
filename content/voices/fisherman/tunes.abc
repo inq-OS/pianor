@@ -324,24 +324,6 @@ A G F F F2 F2 | A2 A A c2 B G | G F F F F2 F A | c2 c c d2 c F |
 G F F F F2 |]
 
 X:21
-T:In Amsterdam
-R:in-amsterdam
-S:traditional; an open score file from the PDMX dataset (QmfJxDu9Yd6K122Q1ymejLXAMHVNwuc1LPaNHEwEuCGa1i)
-Z:public-domain
-M:4/4
-L:1/8
-Q:1/4=120
-K:G
-V:RH clef=treble
-V:RH
-D2 | G2 A2 B2 c2 | d2 e2 d2 D2 | G2 A2 B2 c2 |
-d6 B2 | c2 e2 d2 B2 | c2 d2 B2 G G | A2 B2 A2 E2 |
-G2 F2 D3 D | G3 A B2 c z | (d2 g2) e2 c2 | B4 A4 |
-G6 d2 | e4 c2 d2 | d3 c/2 B2 d2 z/2 | c2 B2 A2 G2 |
-B2 G2 E2 D2 | G3 A B2 c2 | (d2 g2) e2 c2 | B4 A4 |
-G6 z2 | d4 D4 | G6 |]
-
-X:22
 T:The Sailor's Alphabet
 R:sailors-alphabet
 S:traditional; an open score file from the PDMX dataset (QmSRXc7Pj6EGgqT2CtiaQPuUxEpytN43X4Eetr71Tx8oAw)
@@ -358,7 +340,7 @@ G z4 z | E G G E G G | G c c (c B) G | F A A c B A |
 A G G G2 G/2 G/2 | A A A A A A | (3GGG G G2 G | D D D G G F |
 E C C C2 z |]
 
-X:23
+X:22
 T:Three Jolly Fishermen
 R:three-jolly-fishermen
 S:traditional; an open score file from the PDMX dataset (QmeHqRNSpQpskfHVFWsL6aFTbisP7vjTks4rWaxrosA4g2)
@@ -373,7 +355,7 @@ E2 | A2 E2 A2 B2 | c3 B A2 A2 | d2 F2 F2 B2 |
 G3 F E2 E2 | A2 E2 A2 B2 | c3 B A2 A2 | B2 B2 F2 G2 |
 A6 |]
 
-X:24
+X:23
 T:We Will Roll the Old Chariot Along
 R:old-chariot
 S:traditional; an open score file from the PDMX dataset (Qmc7efmbtN3gXuDaRSRcfBAdSc3Yxy9fYJt9zyK8zFJCAh)
@@ -390,7 +372,7 @@ G2 C4 z2 | E F G G E F G2 | E F G E G E C2 | D E F F D E F2 |
 F2 G E G F E2 | E F G G E F G2 | E F G E G E C2 | D E F2 E2 D2 |
 G2 C4 z2 |]
 
-X:25
+X:24
 T:The Watchet Sailor
 R:watchet-sailor
 S:traditional; an open score file from the PDMX dataset (QmayBYfwHQ9YiJbgHPNkWYx8XA35QEfW5FS6NJ3YEMMkp8)
@@ -407,7 +389,7 @@ d4 z2 |: (B c) z4 | d2 d2 e2 | f2 !fermata!f2 (e d) |
 c c e2 g2 | (g2 e2) g2 | f2 (d e) f2 | e2 c2 e2 |
 d2 c2 B2 | c4 :|]
 
-X:26
+X:25
 T:A-Rovin'
 R:a-rovin
 S:traditional; an open score file from the PDMX dataset (QmWF6REJc7VSG719cR5XyqLWYkY6hesitAwTpzTNUupRTN)

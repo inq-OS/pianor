@@ -1,6 +1,6 @@
 /** The numbers of the voices a page may change (ft_1_70), apart from the engine, whose door loads the phrase generator. */
 export interface VoiceRules {
-  /** How strongly a character's voice is mixed into the books' counts: 0 the books alone, 1 the voice alone. */
+  /** How strongly a character's voice is mixed into the books' counts: 0 the books alone, near 1 almost the voice alone. */
   share: number;
 }
 
