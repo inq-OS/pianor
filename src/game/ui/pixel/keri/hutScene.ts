@@ -7,7 +7,6 @@ import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette } from './keriPalette.ts';
 import { bushAt } from './kit/bushes.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
-import { lampLit } from './kit/lights.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { KIT_WOOD } from './kit/wood.ts';
 import { leanRock } from './leanRock.ts';
@@ -379,24 +378,3 @@ export function paintMooring(put: Put, from: { x: number; y: number }): void {
   }
   for (let k = 0; k < 3; k++) for (let dx = 0; dx < 11; dx++) put(POST.x - 1 + dx, POST.y + k * 2 + (dx > 2 && dx < 8 ? 1 : 0), of(F.thatch, dx > 7 ? 0.7 : dx > 3 ? 0.55 : 0.3));
 }
-
-// ---- the fire's light
-
-/**
- * The fire's halo at dusk and night, on the bare sky only: a warm heart, a ring with a ragged edge, and
- * single sparks of light that scatter out into the dark (`light-and-heat.md`; after Woodtick, mi2-bg-0-014).
- */
-export function paintHalo(brush: KitBrush, LIGHT: { x: number; y: number }): void {
-  if (!lampLit(brush)) return;
-  for (let dy = -34; dy <= 34; dy++) for (let dx = -34; dx <= 34; dx++) {
-    const x = LIGHT.x + dx, y = LIGHT.y + dy, under = brush.under?.(x, y);
-    if (!under || under.thing) continue;
-    const far = Math.hypot(dx, dy * 0.92) + 2.4 * (hash2(Math.round(Math.atan2(dy, dx) * 7), 1, 181) - 0.5), lone = hash2(x, y, 182);
-    if (far < 14) brush.put(x, y, R.ember[4]!);
-    else if (far < 18) brush.put(x, y, R.ember[3]!);
-    else if (far < 32 && lone > 0.62 + 0.38 * ((far - 18) / 14)) brush.put(x, y, far < 23 ? R.ember[3]! : R.ember[2]!);
-  }
-}
-
-/** The warm tone a lit plane takes from the fire: `level` 1 to 3, by how near it lies and how it faces the flame; `own` is its place in its own run. */
-export const warmed = (level: number, own: number): number => of(F.ember, [0, 0.16, 0.34, 0.5][level]! + (own > 0.62 ? 0.09 : own < 0.4 ? -0.1 : 0));

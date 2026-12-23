@@ -1,6 +1,5 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, noise2 } from '../paint/noise.ts';
-import { bowlFlameAt, FLAME_GRID, type FirePan } from './bowlFlame.ts';
 import { roll } from './curlCloud.ts';
 import { of, SHARED } from './hutScene.ts';
 
@@ -20,9 +19,7 @@ type Bone = readonly [number, number, number];
 const DOWN = 7;
 /** The pan's rim: its middle, its row and its half width. The hands it hangs from. */
 export const PAN = { x: 601, y: 168 + DOWN, half: 13 } as const;
-const HANDS = [[597, 112 + DOWN], [604, 106 + DOWN]] as const;
-/** The heart of the fire: what lights the scene at dusk and night. */
-export const FIRE = { x: PAN.x, y: PAN.y - 11 } as const;
+export const HANDS = [[597, 112 + DOWN], [604, 106 + DOWN]] as const;
 
 /** The light by day: from the upper right, a little toward the viewer. */
 const DAY = [0.6, -0.62, 0.5] as const;
@@ -205,18 +202,14 @@ function plane(c: Carving, i: number, x: number, y: number): number {
   return l > 0.74 ? 0.9 : l > 0.42 ? 0.72 : l > 0.08 ? 0.52 : l > -0.3 ? 0.32 : 0.18;
 }
 
-/** How warm the fire makes a place on her at dusk and night, 0 to 3. */
-function heat(c: Carving, i: number, x: number, y: number): number {
-  const dx = FIRE.x - x, dy = FIRE.y - DOWN - y, d = Math.hypot(dx, dy), nz = Math.sqrt(Math.max(0, 1 - c.nx[i]! ** 2 - c.ny[i]! ** 2));
-  const a = ((c.nx[i]! * dx + c.ny[i]! * dy) / d + 0.35 * nz) * clamp01(1.12 - d / 118);
-  return a > 0.56 ? 3 : a > 0.36 ? 2 : a > 0.16 ? 1 : 0;
-}
+/** Told of a place on her that can take the fire's light: its pixel, the way it faces (to the right, down) and its own tone (0 to 1). */
+export type Told = (x: number, y: number, nx: number, ny: number, tone: number) => void;
 
 /**
  * `rockAt` tells how light the boulder is at a place (0 to 1 along its run; below 0 where moss or rust lies on it), or
- * undefined where there is no rock. Over the boulder her robe takes its light, its cracks and its ledges little by little.
+ * undefined where there is no rock. `told` hears of every place that the fire can light. Over the boulder her robe takes its light, its cracks and its ledges little by little.
  */
-export function paintFairy(paint: Put, burns: boolean, rockAt: (x: number, y: number) => number | undefined, shape: HairShape = HAIR): void {
+export function paintFairy(paint: Put, told: Told, rockAt: (x: number, y: number) => number | undefined, shape: HairShape = HAIR): void {
   const c = carve(shape), shut = closed(c), put: Put = (x, y, colour) => paint(x, y + DOWN, colour);
   for (let y = c.y0; y < c.y0 + c.h; y++) for (let x = c.x0; x < c.x0 + c.w; x++) {
     const i = (y - c.y0) * c.w + x - c.x0, own = c.part[i]!, under = rockAt(x, y + DOWN);
@@ -228,22 +221,21 @@ export function paintFairy(paint: Put, burns: boolean, rockAt: (x: number, y: nu
     // an ink line round her, and a dark cut where one limb lies over another
     if (beside.includes(0) && under === undefined) { put(x, y, R.crag[0]!); continue; }
     if (beside.some((p) => p > own)) { put(x, y, R.crag[1]!); continue; }
-    if (c.seam[i]) { put(x, y, of(F.crag, burns ? 0.14 : 0.24)); continue; }
+    if (c.seam[i]) { put(x, y, of(F.crag, 0.2)); continue; }
     let t = plane(c, i, x, y);
     if (turned) t += (Math.max(0, under!) - t) * turned;
     // weather: worn pits, a crack or two, lichen where the rain sits
     if (noise2(x / 1.7, y / 1.7, 212) > 0.84) t -= 0.14;
     if (Math.abs(noise2(x / 9 + 5, y / 9, 213) - 0.5) < 0.014 && fbm(x / 22, y / 22, 2, 214) > 0.5) t = 0.14;
-    const warm = burns ? heat(c, i, x, y) : 0;
-    if (warm) put(x, y, of(F.ember, [0, 0.16, 0.36, 0.56][warm]! + (t > 0.6 ? 0.06 : t < 0.3 ? -0.1 : 0)));
-    else if (c.ny[i]! < 0.2 && noise2(x / 13 + 3, y / 11, 215) > 0.71 && noise2(x / 1.8, y / 1.4, 217) > 0.46) put(x, y, of(F.far, 0.1 + 0.4 * t));
+    told(x, y + DOWN, c.nx[i]!, c.ny[i]!, clamp01(t));
+    if (c.ny[i]! < 0.2 && noise2(x / 13 + 3, y / 11, 215) > 0.71 && noise2(x / 1.8, y / 1.4, 217) > 0.46) put(x, y, of(F.far, 0.1 + 0.4 * t));
     else put(x, y, of(F.crag, clamp01(t)));
   }
   HEAD.rows.forEach((row, j) => [...row].forEach((ch, i) => {
     const t = HEAD.tones[ch];
     if (t === undefined) return;
-    const lit = burns && t > 0.2 && i > 11 && j > 8;
-    put(HEAD.x + i, HEAD.y + j, lit ? of(F.ember, 0.12 + 0.5 * t * (0.4 + j / 34)) : of(F.crag, t));
+    if (t > 0.2) told(HEAD.x + i, HEAD.y + j + DOWN, (i - 11) / 11, (j - 11) / 11, t);
+    put(HEAD.x + i, HEAD.y + j, of(F.crag, t));
   }));
 }
 
@@ -277,22 +269,3 @@ const HEAD: { x: number; y: number; tones: Readonly<Record<string, number>>; row
     '.........#####..........',
   ],
 };
-
-/** The firepan on its three chains, its fire as it stands at a moment (`bowlFlame.ts`), blown to the left. */
-export function paintPan(put: Put, t = 600): void {
-  const pan: FirePan = { cx: 34, rim: 50, half: PAN.half, depth: 5, lip: 2 };
-  const { fire, pan: iron } = bowlFlameAt(t, pan, -1, 3), dx = PAN.x - pan.cx, dy = PAN.y - pan.rim;
-  const link = (x0: number, y0: number, x1: number, y1: number, behind: boolean): void => {
-    const n = Math.round(Math.hypot(x1 - x0, y1 - y0));
-    for (let k = 0; k <= n; k++) {
-      const u = k / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + 1.5 * Math.sin(Math.PI * u);
-      // links: every other one turned edge on
-      if (k % 4 < 2) { put(x, y, R.ink); put(x + 1, y, behind ? R.crag[1]! : R.crag[2]!); } else put(x, y, behind ? R.crag[1]! : R.ink);
-    }
-  };
-  link(HANDS[1][0], HANDS[1][1] + 2, PAN.x + 2, PAN.y, true);
-  fire.forEach((v, i) => { if (v) put(dx + (i % FLAME_GRID.w), dy + Math.floor(i / FLAME_GRID.w), R.ember[v - 1]!); });
-  link(HANDS[0][0], HANDS[0][1] + 2, PAN.x - PAN.half + 1, PAN.y, false);
-  link(HANDS[1][0], HANDS[1][1] + 2, PAN.x + PAN.half - 2, PAN.y, false);
-  iron.forEach((v, i) => { if (v) put(dx + (i % FLAME_GRID.w), dy + Math.floor(i / FLAME_GRID.w), v > 4 ? R.rust[v - 3]! : R.crag[v - 1]!); });
-}

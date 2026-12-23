@@ -3,8 +3,9 @@ import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mix, mul, norm, seen, rayOf, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { FIRE, paintFairy, paintPan } from './hutFairy.ts';
-import { BOAT, HORIZON, of, paintBoat, paintClouds, paintHalo, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, warmed, type Lens } from './hutScene.ts';
+import { paintFairy, PAN } from './hutFairy.ts';
+import { litPlaces, type HutStill, type LitPlace } from './hutFire.ts';
+import { BOAT, HORIZON, of, paintBoat, paintClouds, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 import type { SeaStand } from './kit/water.ts';
@@ -275,8 +276,8 @@ const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
 const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
-/** Paints the hut and what lies round it at an hour. The hour changes the colours; only the moon, the stars and the lights are drawn for it. */
-export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
+/** Paints the hut and what lies round it at an hour, all but its fire, which `hutFire.ts` lays over it for each moment. The hour changes the colours; only the moon, the stars and the far lights are drawn for it. */
+export function paintHut(phase: SkyPhase = 'day'): HutStill {
   const w = HUT_W, h = HUT_H, view = hutView(), stage = new Stage(w, h, view), out = new Uint8Array(w * h);
   const b = new Build();
   hut(b);
@@ -309,33 +310,35 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   }
   outline(stage, out);
   washed(stage, out);
-  // where she stands the rock is covered: the fire's light on the rock must not fall on her
-  const over = new Set<number>();
-  paintFairy((x, y, c) => { put(x, y, c); over.add(y * w + x); }, lampLit(brush), (x, y) => { const i = y * w + x, k = ROCK.indexOf(out[i]!); return stage.made[i] !== MADE.rock ? undefined : k < 0 ? -1 : k / (ROCK.length - 1); });
+  // what can take the fire's light: first what stands in metres, then the fairy, who covers the rock where she stands
+  const lit = new Map<number, LitPlace>(), over = new Set<number>();
+  paintFairy((x, y, c) => { put(x, y, c); over.add(y * w + x); }, (x, y, nx, ny, own) => {
+    const k = 1 / Math.max(1, Math.hypot(nx, ny));
+    lit.set(y * w + x, { from: [x - PAN.x, y - PAN.y, 0], faces: [nx * k, ny * k, Math.sqrt(Math.max(0, 1 - (nx * nx + ny * ny) * k * k))], dim: 0, own });
+  }, (x, y) => { const i = y * w + x, k = ROCK.indexOf(out[i]!); return stage.made[i] !== MADE.rock ? undefined : k < 0 ? -1 : k / (ROCK.length - 1); });
   for (const i of over) stage.made[i] = 0;
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
-  if (lampLit(brush)) warm(out, stage, view);
+  near(lit, out, stage, view);
   paintMooring(put, ring);
   gull(out, view);
-  paintHalo(brush, FIRE);
-  paintPan(put);
-  return out;
+  return { width: w, height: h, pixels: out, places: litPlaces(lit), water: waterUnder(out, stage, over) };
 }
 
-/** The fire's light on the hut, the rock and the path under it: whole planes that face the flame, in three flat steps, stopping at their corners; the seams keep the night. */
-function warm(out: Uint8Array, stage: Stage, view: View): void {
+/** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */
+function near(lit: Map<number, LitPlace>, out: Uint8Array, stage: Stage, view: View): void {
   const own = new Map<number, number>();
   for (const run of [F.crag, F.wood, F.thatch, F.bush, F.far, F.rust]) run.forEach((c, k) => own.set(c, k / (run.length - 1)));
-  // the flame hangs over the path, a little nearer the viewer than the rock's shoulder
-  const flame = add(view.eye, mul(rayOf(view, FIRE.x, FIRE.y), stage.far[190 * HUT_W + 496]!)), reachOut = 4.6;
+  // the pan hangs over the path, as far off as the rock's shoulder that carries it
+  const far = stage.far[190 * HUT_W + 496]!, pan = add(view.eye, mul(rayOf(view, PAN.x, PAN.y), far));
+  const seenFrom = (a: V3, k: number): [number, number, number] => [dot(a, view.right) * k, -dot(a, view.up) * k, -dot(a, view.ahead) * k];
   for (let i = 0; i < out.length; i++) {
-    const t = stage.made[i] ? own.get(out[i]!) : undefined;
+    const made = stage.made[i]!, t = made ? own.get(out[i]!) : undefined;
     if (t === undefined || t < 0.2) continue;
-    const made = stage.made[i]!, p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], to = sub(flame, p), d = Math.hypot(...to);
-    if (d > reachOut) continue;
+    const p: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], away = sub(p, pan);
+    if (Math.hypot(...away) > 7) continue;
     let n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], dim = 0;
     if (made === MADE.thatch) {
       // only the straw's hanging ends, broken along the strands
@@ -347,9 +350,18 @@ function warm(out: Uint8Array, stage: Stage, view: View): void {
       n = norm(add(n, [0.9 * (hash2(s.id, 1, 61) - 0.5), 0.7 * (hash2(s.id, 2, 61) - 0.5), 0.9 * (hash2(s.id, 3, 61) - 0.5)]));
       dim = 0.12 * hash2(s.id, 5, 61);
     }
-    const a = (dot(n, to) / d) * (1 - d / reachOut) - dim, level = a > 0.42 ? 3 : a > 0.25 ? 2 : a > 0.12 ? 1 : 0;
-    if (level) out[i] = warmed(level, t);
+    lit.set(i, { from: seenFrom(away, view.k / far), faces: seenFrom(n, 1), dim, own: t });
   }
+}
+
+/** The open water near under the fire, for its glitter. */
+function waterUnder(out: Uint8Array, stage: Stage, over: ReadonlySet<number>): HutStill['water'] {
+  const tone = new Map(F.sea.map((c, k) => [c, k / (F.sea.length - 1)])), found: [number, number][] = [];
+  for (let y = HORIZON + 3; y < HUT_H; y++) for (let x = PAN.x - 46; x < HUT_W; x++) {
+    const i = y * HUT_W + x, t = tone.get(out[i]!);
+    if (t !== undefined && !(stage.made[i] && stage.at[i * 3 + 1]! >= 0) && !over.has(i)) found.push([i, t]);
+  }
+  return { at: Uint32Array.from(found, ([i]) => i), own: Uint8Array.from(found, ([, t]) => t * 255) };
 }
 
 /** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat; tells where the boat's mooring ring is. */
