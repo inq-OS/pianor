@@ -22,6 +22,7 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
@@ -261,6 +262,9 @@ export const TUNABLES: readonly Tunable[] = [
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
+    share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 1 only its own', unit: 'share', min: 0, max: 1, step: 0.05 },
+  }, { context: ['CONCEPT_RULES'] }),
   ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
     rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
     wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },

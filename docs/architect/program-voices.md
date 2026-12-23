@@ -4,6 +4,13 @@ The plan for [ft_1_70](../features/ft_1_70-character-voices.md) ([d375](../decis
 
 The outside review measured why this is needed: made pairs at the exact demand of book pairs fit the key as well as the books (0.61 both) but kept no motif, and a simple classifier told them apart 97 times in 100; manouche pairs were plain pairs with one figure. The motif measure and the motif layer are core_21 rule 29; a voice builds on them.
 
+**Built** (`src/core/voices/`, `tools/voices/`): the first two sets, their packs of counts, lifts, degree moves and colours, the mixed draw, and measures M3 and M4 by `npm run voices:measure`. What it taught:
+
+- Counts alone barely tell two characters apart. The **moves from degree to degree** do most of the work, and they made the phrases better tunes too, since a leap no tune makes is seldom drawn.
+- A voice drags the load of a level along (folk tunes are plainer than the books), so the pairs are held to the usual load of plain ones.
+- A voice's share of repeated rhythms in neighbouring bars is lower than the books', so motif shares are left to the motif moves (A4).
+- With five notes from C to G in quarters, little is left to tell characters apart but the home note, so other home notes come before finer analysis.
+
 ## 1. Representation
 
 Every analyser reads the music through the same **viewpoints** (Conklin and Witten's multiple-viewpoint models): interval, scale degree (chromatic notes marked), chord degree where chords are known, duration and the ratio to the previous gap, place in the bar, place in the phrase, and linked pairs of these (interval with duration is a figure). Phrases are cut by core_18; each phrase is then split into **units** after Frieler and Pfleiderer's midlevel analysis (line, lick, melody, rhythm, quote, expressive, void) by a few rules on length, step share, range and repeated notes. Any chart enters: a piece, an import, a tab.
@@ -31,7 +38,7 @@ The constrained chain stays the engine (Pachet, Roy and Barbieri 2011: exact sam
 
 1. Plan the form and the motif: core_21 rule 29's motif, with the voice's motif moves in place of the books'.
 2. Place the voice's signatures at their usual place, as fixed bars, and now and then a quote (ft_1_70 rule 5).
-3. Fill with mixed weights: (1 − w) × books + w × voice, backing off to the books where the voice has seen too little; w is the value from 0.1 to 0.9 that best predicts each piece of the set left out in turn (A6), so a small set weighs little.
+3. Fill with mixed weights: (1 − w) × books + w × voice, backing off to the books where the voice has seen too little; w is one guessed share for every voice now (`VOICE_RULES.share`), later the value from 0.1 to 0.9 that best predicts each piece of the set left out in turn (A6), so a small set weighs little.
 4. Check as now: the student's levels, the concept, keyboard and hand, cadences, the dull-tune rules, and the copy guard (no run longer than the copy length from any piece of the set outside a quote; Papadopoulos, Roy and Pachet 2014, MaxOrder).
 
 ## 5. Measures
