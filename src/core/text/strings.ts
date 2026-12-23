@@ -2565,6 +2565,7 @@ export const strings = {
   'modes.listen': 'Listen to the tune',
   'modes.whole': 'Listen to the line you played',
   'mend.listen': 'Listen again: play the missing notes',
+  'mend.signListen': 'Listen again: play a note the wrong key signature changes',
 } as const;
 
 export type StringKey = keyof typeof strings;

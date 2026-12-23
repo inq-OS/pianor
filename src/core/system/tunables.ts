@@ -210,6 +210,7 @@ export const TUNABLES: readonly Tunable[] = [
     mendChoices: { feature: 'ft_1_68', note: 'Mend quest: a step needs this many different answers in the piece, or it is left out', unit: 'count', min: 1, max: 20, step: 1 },
     mendRight: { feature: 'ft_1_68', note: 'Mend quest: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.25, max: 1, step: 0.05 },
     mendLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes and the empty places light up as they sound in this many steps from the first (0: never)', unit: 'count', min: 0, max: 5, step: 1 },
+    signLitSteps: { feature: 'ft_1_68', note: 'Mend quest: the notes light up as they sound in this many of the steps with a wrong key signature (0: never)', unit: 'count', min: 0, max: 3, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('learn', 'TRANSPOSE_RULES', 'transpose', TRANSPOSE_RULES, {
     firstTry: { feature: 'ft_1_72', note: 'Transposing: share of a round\'s missing notes that must be right at the first key for it to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
