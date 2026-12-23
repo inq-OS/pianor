@@ -45,6 +45,8 @@ export interface GameFlags {
   editor: boolean;
   /** A new piece is learned bar by bar before it is practised (ft_1_32); `?learn=0` turns it off. */
   learn: boolean;
+  /** A new piece opened in Learn is played once first (ft_1_32 rule 25); off with `?hear=0` (dev). Absent reads as on. */
+  hearFirst?: boolean;
   /** Dev-only demo scene to open instead of the menu, e.g. "staff"; null in a production build. */
   demo: string | null;
   /** The staff demo's view settings. */

@@ -10,7 +10,7 @@ import { layoutForSettings } from '../../src/core/layout/staffSettings';
 import { gapCharts } from '../../src/core/learn/gaps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { melodyOf } from '../../src/core/phrases';
-import { firstAsked, missedIn, nextTransposeRound, outOfReach, roundKey, startedAt, transposePage, TRANSPOSE_OPEN, type ChosenRound, type TransposeTune } from '../../src/core/transpose';
+import { firstAsked, missedIn, nextTransposeRound, outOfReach, roundKey, startedAt, transposePage, TRANSPOSE_STEPS, type ChosenRound, type TransposeTune } from '../../src/core/transpose';
 import { listPieceFolders } from '../../tools/piece/folder';
 
 const tunes: TransposeTune[] = listPieceFolders('content/pieces').flatMap((id) => {
@@ -60,7 +60,7 @@ function checkRound(round: ChosenRound, where: string): void {
 }
 
 describe('transposing over the shipped pieces', () => {
-  it.each(TRANSPOSE_OPEN.map((s) => [s.id, s] as const))('ft_1_72.AC5 ft_1_72.AC8 ft_1_72.AC9 step %s: a new student at any level gets rounds that lie on two lines, are played to the end by their own keys, and name every wrong key', (_id, step) => {
+  it.each(TRANSPOSE_STEPS.map((s) => [s.id, s] as const))('ft_1_72.AC5 ft_1_72.AC8 ft_1_72.AC9 step %s: a new student at any level gets rounds that lie on two lines, are played to the end by their own keys, and name every wrong key', (_id, step) => {
     for (const level of [1, 3, 6]) {
       let last: string | undefined;
       for (let i = 0; i < ROUNDS; i++) {

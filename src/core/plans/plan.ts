@@ -8,17 +8,23 @@
 import { z } from 'zod';
 import { findLoop, type TopicId } from '../knowledge/topics';
 
-export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group', 'helper'] as const;
+export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group', 'helper', 'trainer'] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
-/** The kinds that name what they are by `ref`: a lesson id, a piece id, a test spec id, a helper's piece id. */
-const NEEDS_REF: ReadonlySet<NodeKind> = new Set(['lesson', 'piece', 'test', 'helper']);
+/** The trainers a plan may ask rounds of (core_16 rule 1): First sight (ft_1_49), its rounds the counted passages, and the ear trainer (ft_1_10), its rounds the sessions kept. */
+export const PLAN_TRAINERS = ['sight', 'ear'] as const;
+export type PlanTrainer = (typeof PLAN_TRAINERS)[number];
+/** The most rounds a trainer node may ask: a profile always keeps this many of each trainer's newest (`TRAINER_SESSIONS_EACH`), so a node done stays done. */
+export const PLAN_ROUNDS_MAX = 10;
+
+/** The kinds that name what they are by `ref`: a lesson id, a piece id, a test spec id, a helper's piece id, a trainer. */
+const NEEDS_REF: ReadonlySet<NodeKind> = new Set(['lesson', 'piece', 'test', 'helper', 'trainer']);
 
 const planNodeSchema = z
   .object({
     id: z.string().min(1),
     kind: z.enum(NODE_KINDS),
-    /** The lesson id, piece id or test spec id the node stands for. */
+    /** The lesson id, piece id, test spec id or trainer the node stands for. */
     ref: z.string().min(1).optional(),
     /** The lesson's variant to teach (core_17). */
     variant: z.string().min(1).optional(),
@@ -34,7 +40,7 @@ const planNodeSchema = z
     bars: z.tuple([z.int().min(1), z.int().min(1)]).refine(([from, to]) => from <= to, 'bars run from low to high').optional(),
     /** The hand a helper asks for; absent, both. */
     hand: z.enum(['left', 'right']).optional(),
-    /** The clean plays a helper asks for. */
+    /** The clean plays a helper asks for, or the rounds a trainer does. */
     plays: z.int().min(1).optional(),
   })
   .strict();
@@ -185,7 +191,12 @@ export function checkPlan(plan: Plan, refs: PlanRefs = {}): Plan {
   missing('pieces', refs.pieces, [...refsOf('piece'), ...refsOf('helper')]);
   const unasked = plan.nodes.filter((n) => n.kind === 'helper' && (n.bars === undefined || n.plays === undefined)).map((n) => n.id);
   if (unasked.length > 0) throw new Error(`plan ${plan.id}: helpers with no bars or plays: ${unasked.join(', ')}`);
-  const stray = plan.nodes.filter((n) => n.kind !== 'helper' && (n.bars !== undefined || n.hand !== undefined || n.plays !== undefined)).map((n) => n.id);
+  missing('trainers', new Set(PLAN_TRAINERS), refsOf('trainer'));
+  const uncounted = plan.nodes.filter((n) => n.kind === 'trainer' && n.plays === undefined).map((n) => n.id);
+  if (uncounted.length > 0) throw new Error(`plan ${plan.id}: trainers with no number of rounds: ${uncounted.join(', ')}`);
+  const many = plan.nodes.filter((n) => n.kind === 'trainer' && (n.plays ?? 0) > PLAN_ROUNDS_MAX).map((n) => n.id);
+  if (many.length > 0) throw new Error(`plan ${plan.id}: trainers with more than ${PLAN_ROUNDS_MAX} rounds: ${many.join(', ')}`);
+  const stray = plan.nodes.filter((n) => n.kind !== 'helper' && (n.bars !== undefined || n.hand !== undefined || (n.plays !== undefined && n.kind !== 'trainer'))).map((n) => n.id);
   if (stray.length > 0) throw new Error(`plan ${plan.id}: bars, hand or plays on a node that is not a helper: ${stray.join(', ')}`);
   missing('tests', refs.tests, [...refsOf('test'), ...plan.links.flatMap((l) => (l.test === undefined ? [] : [l.test]))]);
 

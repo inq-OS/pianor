@@ -27,7 +27,7 @@ Part of ft_1_02. A list of every piece (hand-written, generated and own) where t
 - **ft_1_02c.AC3** The last piece on offer that is on cannot be turned off, and an id in the list that matches no piece is ignored without an error.
 - **ft_1_02c.AC4** Turning a piece off and on again keeps its stars, XP and attempts.
 - **ft_1_02c.AC5** End-to-end: the list screen is reached from Settings with real clicks, shows every piece with its state, and a piece is found by opening its drawer.
-- **ft_1_02c.AC7** The pieces are filed in drawers of at most five by first letter, in the order of the Estonian alphabet, never two first letters in one drawer; a full letter is split by its second (and further) letter and each drawer is labelled with the range it holds, the numbers of one teaching book by number (`Be 4-8`); with more drawers than the cabinet's 24 its page buttons stand under it, over no drawer; a drawer with no pieces has a blank front that does not respond.
+- **ft_1_02c.AC7** The pieces are filed in drawers of at most five by first letter, in the order of the Estonian alphabet, never two first letters in one drawer; a full letter is split by its second (and further) letter and each drawer is labelled with the range it holds, the numbers of one teaching book by number (`Be 4-8`); with more drawers than fit, the cabinet ends above its page buttons; a drawer with no pieces has a blank front that does not respond.
 - **ft_1_02c.AC9** All pieces in the book's strip opens the catalogue of every piece, a piece taken out shows there as off and is put back with a tap, and Back returns to the book.
 - **ft_1_02c.AC6** On the tablet, the list is easy to use with a finger and a parent or teacher understands the wording. [human]
 

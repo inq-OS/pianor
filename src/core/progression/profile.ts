@@ -1,5 +1,6 @@
 import { sightLogSchema } from '../sight/log';
 import { endingProgressSchema } from '../ending/progress';
+import { steadyProgressSchema } from '../steady/progress';
 import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
@@ -273,6 +274,8 @@ export const profileSchema = z
      * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
      */
     inHand: z.string().min(1).optional(),
+    /** The pieces played to the player once as they were first opened in Learn (ft_1_32 rule 25). Optional, no version bump (d069.3): absent reads as none. */
+    heardFirst: z.array(z.string().min(1)).optional(),
     /**
      * First sight (ft_1_49 rule 11): the counted passages, the staircase's frame and the reading baselines. Optional, no
      * version bump (d069): absent reads as an empty log.
@@ -284,6 +287,8 @@ export const profileSchema = z
     ending: endingProgressSchema.optional(),
     /** Major and minor (ft_1_76 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     modes: modeProgressSchema.optional(),
+    /** A steady beat (ft_1_77 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    steady: steadyProgressSchema.optional(),
     /**
      * What the player has answered right in the trainers and lessons, by item (ft_0_10 reward signals): the XP of a right
      * answer falls for an item answered right many times today. Optional, no version bump (d069): absent reads as none.
@@ -523,10 +528,19 @@ export function payTrainerRun(profile: ProfileData, run: { key: string; base: nu
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */
 export const TRAINER_SESSIONS_KEPT = 120;
+/** The newest sessions of each trainer that others never push out: the comparison reads them, and a plan counts them (core_16). */
+export const TRAINER_SESSIONS_EACH = 10;
 
 /** Keep a finished trainer session, the latest last. */
 export function addTrainerSession(profile: ProfileData, record: TrainerSessionRecord): ProfileData {
-  return { ...profile, trainerSessions: [...(profile.trainerSessions ?? []), record].slice(-TRAINER_SESSIONS_KEPT) };
+  const all = [...(profile.trainerSessions ?? []), record];
+  let over = all.length - TRAINER_SESSIONS_KEPT;
+  const kept = all.filter((s, i) => {
+    if (over <= 0 || all.slice(i + 1).filter((later) => later.trainer === s.trainer).length < TRAINER_SESSIONS_EACH) return true;
+    over -= 1;
+    return false;
+  });
+  return { ...profile, trainerSessions: kept };
 }
 
 /**
