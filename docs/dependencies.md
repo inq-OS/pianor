@@ -40,8 +40,4 @@ Assets (not packages): the piano samples are CC BY 3.0, listed with credit in `d
 
 Licence of Pianor itself: MIT (code). Original pieces: CC0 or CC-BY, recorded per piece. ft_0_12 added no packages (seeded random numbers are a few lines in `src/core/random.ts`; the command line uses Node's `util.parseArgs`). A local-only, gitignored `private/` folder may use code under other licences; nothing committed may import it (see `docs/decisions/workflow.md#d026`).
 
-## TODO
-
-Work tags ([how-we-work.md](how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
-
-- TODO(R2): clear the 3 moderate `npm audit` advisories in the dev tooling (`semver`, and `qs` through `typed-rest-client`), which `npm audit fix` can do, with `npm run check` green after it; never `npm audit fix --force`, and no TypeScript major.
+`package.json` overrides `glob`, `minimatch` and `qs`: each is held back by a dev tool that pins an older version with an open advisory (`qs` 6.15.1 through Stryker's `typed-rest-client`). An override goes once `npm audit` is clean without it.

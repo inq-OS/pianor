@@ -391,6 +391,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const listening = this.listenAlong?.isPlaying === true, over = this.phase === 'over', { steps: all } = this.kind;
     const now = all.indexOf(this.step) + 1;
     const pick = (step: Step) => {
+      // the step already open: a stray click keeps the round begun
+      if (step === this.step && !over) return;
       this.picked = step;
       this.next();
     };

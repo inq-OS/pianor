@@ -1121,7 +1121,7 @@ export const strings = {
   'editor.tour.bars': 'Ctrl + Shift + left or right picks bars. Ctrl + C, X, V: copy, cut, paste them. Insert: an empty bar.',
   'editor.tour.band': 'Every button shows its key. A key with choices, like N: then a number, or the wheel over the button. Esc closes.',
   'editor.paste': 'Paste',
-  'editor.paste.tip': 'Adds the copied bar at the end of the piece',
+  'editor.paste.tip': 'Puts the copied bars where the frame shows',
   'editor.paste.1': 'x1',
   'editor.paste.2': 'x2',
   'editor.paste.4': 'x4',

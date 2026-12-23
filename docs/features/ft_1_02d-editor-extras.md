@@ -98,6 +98,5 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 - TODO(R2): a per-player setting for what the mouse wheel changes on a note, pitch (the default) or length; Ctrl + wheel always does the other one, the wheel over an empty place still cycles the length; a pure `wheelAction(setting, ctrl, overNote)` in `core/editor`; the profile field joins the next shared save bump.
 - TODO(R2): a per-player strength for helper marks on the staff (finger numbers, bar numbers, the grey of played notes), in a few fixed steps such as 100, 60, 30 % and off, so they fade as the student learns to read; layout stays pure and the strength is a view style; possibly on the admin page; joins the next shared save bump.
 - TODO(R2): a bar number's press area (it opens the time panel) is about 25 px square at 1080p and opens by a right click or a long press only: widen it upwards, away from the staff.
-- TODO(R2): the paste tooltip says it pastes at the end of the piece, but it pastes at the bar pressed.
 - IDEA: a faint shadow per beat for where the next note would go; deferred until the pick-up setting has been tried.
 - IDEA(Later): a tempo mark drawn on the staff.
