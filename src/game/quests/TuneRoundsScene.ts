@@ -12,6 +12,7 @@ import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
 import { roundKey, transposeTunes, type RoundFor, type TransposeTune } from '../../core/transpose';
 import { contextOf } from '../context';
+import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
 import type { PlaySession } from '../practice/PlaySession';
@@ -175,7 +176,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   override create(): void {
     const { keyboard, pieces, profiles } = contextOf(this);
     this.picked = null;
-    this.tunes = transposeTunes(pieces.list(), profiles.learningRecords, profiles.learnSettings);
+    this.tunes = transposeTunes(tunePieces(pieces.list()), profiles.learningRecords, profiles.learnSettings);
     // back from Settings with the character already well, or no tune to play: nothing more to ask here
     if (this.ask?.well || !this.newRound()) {
       this.leave();

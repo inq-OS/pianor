@@ -100,7 +100,7 @@ export function pruneCache(cache = CACHE): void {
     const kept = new Map<string, number>();
     const newestFirst = readdirSync(cache).map((name) => ({ name, at: statSync(join(cache, name)).mtimeMs })).sort((a, b) => b.at - a.at);
     for (const { name } of newestFirst) {
-      const picture = /^([a-z]+)-[0-9a-f]{24}$/.exec(name)?.[1];
+      const picture = /^([a-z-]+)-[0-9a-f]{24}$/.exec(name)?.[1];
       const count = picture === undefined ? CACHE_KEEP : (kept.get(picture) ?? 0);
       if (count >= CACHE_KEEP) rmSync(join(cache, name), { recursive: true, force: true });
       else if (picture !== undefined) kept.set(picture, count + 1);
@@ -163,10 +163,11 @@ async function paintAtOnce(jobs: readonly Job[], portrait: unknown, stop: AbortS
 }
 
 /** `virtual:keri-pictures/<picture>-<hour>`: one picture at one hour, its own module and so its own file in the build (`room-night-<hash>.js`). */
-function pictureHour(id: string): Job | null {
+export function pictureHour(id: string): Job | null {
   if (!id.startsWith(`${RESOLVED_ID}/`)) return null;
-  const [name, phase] = id.slice(RESOLVED_ID.length + 1).split('-');
-  if (!name || !KERI_PICTURES.includes(name) || !(SKY_PHASES as readonly string[]).includes(phase ?? '')) return null;
+  // a picture's own name may hold a hyphen (`docks-hut`): the hour is what follows the last one
+  const asked = id.slice(RESOLVED_ID.length + 1), at = asked.lastIndexOf('-'), name = asked.slice(0, Math.max(0, at)), phase = asked.slice(at + 1);
+  if (!KERI_PICTURES.includes(name) || !(SKY_PHASES as readonly string[]).includes(phase)) return null;
   return { name, phase: phase as SkyPhase };
 }
 

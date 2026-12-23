@@ -1,8 +1,7 @@
-import { leaveFor } from './adminGuard';
+import { leaveFor, passTeacherGate } from './adminGuard';
 import { contextOf } from './context';
 import { giving } from './teacher/giving';
 import { PasswordGateScene } from './PasswordGateScene';
-import { startScene } from './scenes';
 
 /**
  * The gate behind the academic hat (ft_1_26.AC1, d140): the teacher's own password, separate from the admin page's, default
@@ -25,7 +24,7 @@ export class TeacherGateScene extends PasswordGateScene {
   }
 
   protected open(): void {
-    startScene(this, 'teacher');
+    passTeacherGate(this);
   }
 
   protected override back(): void {

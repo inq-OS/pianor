@@ -227,6 +227,8 @@ export interface PlayMode {
   advance?(nowMs: number): JudgeEvent[];
   /** Where the piece stands at `nowMs`, for the playhead: the clock now, or the moment a clock that waits for the player stands at. */
   standsAt?(nowMs: number): number;
+  /** The student was away and is back: a mode that measures the gaps between keys leaves this one out. */
+  resumed?(): void;
   setHints?(hints: Hints): void;
   getState(): PlayState;
 }
