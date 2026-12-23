@@ -10,7 +10,7 @@ These notes are the painter's. The reference photographs of Keri and the referen
 The pier, its statue and the view are designed anew; the passes below are lessons, not something to keep. Still shelved, nothing painted.
 
 - **Main view:** from the sea at a raised eye, the statue in the middle, the pier curling behind it, the village on the right.
-- **The statue** is carved from one massive boulder, and the pier runs right up to it and merges into it: the right part of the pier's end is the half-carved boulder. There are no stairs from the pier up to the statue: the way up is a rocky cliff, a locked area the player has to unlock.
+- **The statue** is carved from one massive boulder, and the pier runs right up to it and merges into it: the right part of the pier's end is the half-carved boulder. There are no stairs from the pier up to the statue: the way up is a rocky cliff, a locked area the player has to unlock. Her lower part stays an uncarved boulder, so the robe is short and slim and grows out of the raw stone.
 - **The round platform** round its foot lies almost at sea level; the stairs go down to it from the left of the pier's end. The statue keeps its height.
 - **Close-up 1:** from the low platform, a click on the statue's foot pans the view up along it. It only shows that the statue is a place of interest.
 - **Close-up 2:** the statue's side, one tall picture up to the head, where the player arrives once it is unlocked and can try to climb with all the needed items.
