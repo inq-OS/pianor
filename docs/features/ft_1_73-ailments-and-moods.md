@@ -78,6 +78,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 - Built (slice 2): the need `home`; `unwell` of a wanderer in `content/world/wanderers.json` (its ailment and its two lines, one page each), `wanderersAiling` in `src/core/island/wanderer.ts`, the board in `src/game/adventure/AdventureScene.ts`; the rounds in `src/game/EndingScene.ts`.
 - Built (slice 3): the need `colour` with its `wish`; several `ailments` of one character, `ailmentToday`, and `ails` in a conversation, which of them it speaks of.
 - TODO(R2): once an ailment's steps are cleared, the character asks for the pleasure of it instead: healed today and unwell tomorrow feels hollow.
+- TODO(R2): ergonomics sweep: while the traveler is unwell it offers only Help or Not now, so its piece is out of reach that day; after Not now the next press asks for the piece. And a character helped in part comes first without end; after some days with no help another one asks, the count kept.
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
 - TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the traveler's house and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
 - TODO(painter): a pose for each of the four moods.

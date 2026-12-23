@@ -1103,7 +1103,7 @@ export const stringsEt: Record<StringKey, string> = {
   'editor.tour.bars': 'Ctrl + Shift + vasak või parem valib takte. Ctrl + C, X, V: kopeeri, lõika, kleebi. Insert: tühi takt.',
   'editor.tour.band': 'Iga nupp näitab oma klahvi. Valikutega klahv, näiteks N: siis number, või hiireratas nupu kohal. Esc sulgeb.',
   'editor.paste': 'Kleebi',
-  'editor.paste.tip': 'Lisab kopeeritud takti pala lõppu',
+  'editor.paste.tip': 'Paneb kopeeritud taktid sinna, kus on raam',
   'editor.paste.1': 'x1',
   'editor.paste.2': 'x2',
   'editor.paste.4': 'x4',
