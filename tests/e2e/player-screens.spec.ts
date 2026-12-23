@@ -759,7 +759,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['Curriculum', 'No curriculum pieces yet.', 'Press + at the top to add one.']));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['This week', 'Nothing played in the last 7 days.']));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Homework'));
+    await expect.poll(() => sceneTexts(page, 'teacher')).toEqual(expect.arrayContaining(['No curriculum pieces yet.', 'Start with Add a piece.']));
     await page.screenshot({ path: 'test-results/teacher-empty.png' });
     expectNoErrors(errors);
   });
@@ -782,7 +784,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
           { piece: 'zz-nope', deadline: '1998-12-01', priority: 9 },
         ],
       });
-      window.__game.scene.start('teacher', { player: id });
+      window.__game.scene.start('teacher', { player: id, view: 'homework' });
     });
     await waitForScene(page, 'teacher');
     await expect.poll(async () => (await sceneTexts(page, 'teacher')).includes('zz-nope')).toBe(true);
@@ -790,8 +792,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const first = texts.indexOf('zz-nope');
     expect(first).toBeGreaterThan(-1);
     // the more urgent (here: higher priority) piece first, then the other, each with its deadline, priority and expected level
-    expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '12-01', '9', '-', '94', '-', '-']);
-    expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '12-20', '2', '-', '87', '-', '-']);
+    expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '1 Dec', '9', '-', '94', '-', '-']);
+    expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '20 Dec', '2', '-', '87', '-', '-']);
     expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
     // the key of the dots under the list
     expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
@@ -807,7 +809,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add'));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add a piece'));
     await waitForScene(page, 'teacherPiece');
     // the first piece offered (the toolbar's Back is button 0 or later; the pieces are written in her register, d145)
     const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
@@ -835,7 +837,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       const context = window.__game.registry.get('context');
       await context.teacher.lock.check('pianor');
       for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
-      window.__game.scene.start('teacher');
+      window.__game.scene.start('teacher', { view: 'homework' });
     });
     await waitForScene(page, 'teacher');
     // the list shows it with its expected level, base 80 + priority 6

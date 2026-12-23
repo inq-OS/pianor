@@ -20,7 +20,7 @@ const result = mergeGenerated(read(basePath), read(oursPath), read(theirsPath), 
   writeFileSync(a, ours);
   writeFileSync(b, theirs);
   try {
-    execFileSync('git', ['merge-file', '-L', 'ours', '-L', 'base', '-L', 'theirs', a, o, b], { stdio: 'ignore' });
+    execFileSync('git', ['merge-file', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'theirs', a, o, b], { stdio: 'ignore' });
     return { text: read(a), conflicts: false };
   } catch {
     return { text: read(a), conflicts: true };
