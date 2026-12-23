@@ -3,7 +3,7 @@ import type { StyleList } from '../properties/styles.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
-import { costlyFingers, searchedFingerAt, type CostlyFinger } from '../fingering/chart.ts';
+import { costlyFingers, searchedFingers, type CostlyFinger } from '../fingering/chart.ts';
 
 const ALLOWED_LENGTHS = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth', 'doubleDottedHalf', 'doubleDottedQuarter', 'doubleDottedEighth', 'dottedSixteenth', 'thirtySecond'] as const;
 /** The licences a committed piece may have (anything else is a warning a person reviews). */
@@ -278,6 +278,8 @@ function checkFingerings(context: LintContext): void {
   const unchecked = new Set<string>();
   const leaves = tracksLeavingPosition(context);
   const travels = travellingTracks(playNotes);
+  let search: ReturnType<typeof searchedFingers> | null = null;
+  const searched = () => (search ??= searchedFingers(chart, level)); // only a piece that needs it pays for it
   const costly = new Set(costlyWritten(context, leaves).filter((c) => !c.afterChord).map((c) => c.note));
   for (const e of playNotes) {
     const n = e.note;
@@ -291,7 +293,7 @@ function checkFingerings(context: LintContext): void {
     } else if (expected !== n.finger) {
       const message = `finger ${n.finger} on ${name(n)}; in the ${hand === 'RH' ? 'right' : 'left'}-hand position of level ${level.level} this note uses finger ${expected}`;
       if (travels.has(n.track)) warn('fingering', `${message}, but the hand travels over more than an octave and a half here`, at(e));
-      else if (leaves.has(n.track) && (!costly.has(e.index) || searchedFingerAt(chart, e.index, level) === n.finger)) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
+      else if (leaves.has(n.track) && (!costly.has(e.index) || searched()(e.index) === n.finger)) warn('fingering', `${message}, but the part leaves the position and finger ${n.finger} fits the hand here`, at(e));
       else error('fingering', message, at(e));
     }
   }

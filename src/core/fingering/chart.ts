@@ -6,7 +6,7 @@ import { diatonicIndex, noteName, type Chart, type LevelDefinition } from '../ch
 import type { Finger, FingerHand } from './costs.ts';
 import { PPQ } from '../chart/time.ts';
 import { FingerReader, placedPreferences, type PlacedNote } from './place.ts';
-import { bestFingering, type FingerSlice } from './search.ts';
+import { freedSearch } from './search.ts';
 import { handSlices, type HandSlices } from './slices.ts';
 
 export interface ChartHand {
@@ -99,30 +99,30 @@ export interface CostlyFinger {
 /** Points over the best before a written finger is reported. AX-3 provisional: about a thumb passing too many (`THUMB_PASS` and rule 12). */
 export const COSTLY_FINGER = 6;
 
-const withoutFixed = (slices: readonly FingerSlice[], s: number): FingerSlice[] => slices.map((slice, i) => (i === s ? { ...slice, fixed: [] } : slice));
-
 /**
  * Each written finger whose slice, searched freely with every other written finger kept, comes out `COSTLY_FINGER` or more
- * points cheaper with another finger on that note. A search per fingered slice: fine for a piece, not for a loop per frame.
+ * points cheaper with another finger on that note. Linear in the piece (`freedSearch`).
  */
 export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): CostlyFinger[] {
   const out: CostlyFinger[] = [];
   for (const { hand, notes, sliced } of chartHands(chart, level)) {
     const { slices, places } = sliced;
-    const asWritten = bestFingering(hand, slices);
+    const search = freedSearch(hand, slices);
     slices.forEach((slice, s) => {
-      if (!slice.fixed?.some((f) => f !== undefined) || asWritten.fingers[s] === null) return;
-      const free = bestFingering(hand, withoutFixed(slices, s));
-      const extra = asWritten.cost - free.cost;
+      if (!slice.fixed?.some((f) => f !== undefined)) return;
+      const { fixed } = slice;
+      const written = search(s, { fixed });
+      const free = search(s, { fixed: [] });
+      if (!written || !free) return;
+      const extra = written.cost - free.cost;
       if (extra < COSTLY_FINGER) return;
-      const lifted = slices.map((other, i) => (i === s ? { ...other, setDown: true } : other));
       const chordBefore = (slices[s - 1]?.pitches.length ?? 0) > 2;
-      const afterChord = chordBefore && bestFingering(hand, lifted).cost - bestFingering(hand, withoutFixed(lifted, s)).cost < COSTLY_FINGER;
-      slice.fixed.forEach((written, key) => {
-        const better = free.fingers[s]?.[key];
-        if (written === undefined || better === undefined || better === written) return;
+      const afterChord = chordBefore && search(s, { fixed, setDown: true })!.cost - search(s, { fixed: [], setDown: true })!.cost < COSTLY_FINGER;
+      fixed.forEach((finger, key) => {
+        const better = free.fingers[key];
+        if (finger === undefined || better === undefined || better === finger) return;
         const k = places.findIndex((p) => p.slice === s && p.key === key);
-        out.push({ note: notes[k]!, written, better, extra, afterChord });
+        out.push({ note: notes[k]!, written: finger, better, extra, afterChord });
       });
     });
   }
@@ -130,13 +130,17 @@ export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'finge
 }
 
 /**
- * The finger the search takes on one note of a chart with every other written finger kept and this note's left free, or
+ * Tells the finger the search takes on a note of a chart with every other written finger kept and that note's left free, or
  * undefined when its slice has no fingering. The linter uses it to tell a thumb turn on a position note from a wrong finger.
  */
-export function searchedFingerAt(chart: Chart, note: number, level?: Pick<LevelDefinition, 'fingerings'>): Finger | undefined {
-  const hand = chartHands(chart, level).find((h) => h.notes.includes(note));
-  if (!hand) return undefined;
-  const place = hand.sliced.places[hand.notes.indexOf(note)]!;
-  const slices = hand.sliced.slices.map((slice, i) => (i === place.slice ? { ...slice, fixed: (slice.fixed ?? []).map((f, k) => (k === place.key ? undefined : f)) } : slice));
-  return bestFingering(hand.hand, slices).fingers[place.slice]?.[place.key];
+export function searchedFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): (note: number) => Finger | undefined {
+  const hands = chartHands(chart, level).map((h) => ({ h, search: freedSearch(h.hand, h.sliced.slices) }));
+  return (note) => {
+    const found = hands.find(({ h }) => h.notes.includes(note));
+    if (!found) return undefined;
+    const { slices, places } = found.h.sliced;
+    const { slice, key } = places[found.h.notes.indexOf(note)]!;
+    const { fixed = [] } = slices[slice]!;
+    return found.search(slice, { fixed: fixed.map((f, k) => (k === key ? undefined : f)) })?.fingers[key];
+  };
 }

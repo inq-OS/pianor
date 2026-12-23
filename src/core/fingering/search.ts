@@ -173,6 +173,49 @@ export function bestFingering(hand: FingerHand, slices: readonly FingerSlice[]):
   return { fingers, cost: steps.reduce((a, b) => a + b, 0), steps };
 }
 
+/** One slice searched anew: the cheapest cost of its unbroken run of slices, and the slice's own fingers there. */
+export interface FreedSlice {
+  cost: number;
+  fingers: Finger[];
+}
+
+/**
+ * Searches one slice at a time with other written fingers (or lifted, `setDown`), the rest of the part as it stands, without
+ * walking the part again: the cheapest way to each fingering from the start and from each to the end are worked out once,
+ * so asking about every slice is linear in the part and not a search per slice. Null where no fingering fits.
+ */
+export function freedSearch(hand: FingerHand, slices: readonly FingerSlice[]): (index: number, change: Pick<FingerSlice, 'fixed' | 'setDown'>) => FreedSlice | null {
+  const states = slices.map((slice) => statesOf(hand, slice));
+  const move = (from: number, prev: readonly Finger[], slice: FingerSlice, fingers: readonly Finger[], points: number) => withMoveCost(points, hand, { slice: slices[from]!, fingers: prev }, slice, fingers);
+  /** The cheapest way from the start to these fingers on `slice` at `index`. */
+  const reach = (index: number, slice: FingerSlice, fingers: readonly Finger[]): number => {
+    const own = ownCost(hand, slice, fingers);
+    const before = states[index - 1];
+    if (!before || before.length === 0) return own;
+    return Math.min(...before.map((prev, p) => to[index - 1]![p]! + move(index - 1, prev, slice, fingers, own)));
+  };
+  /** The cheapest way from these fingers at `index` to the end. */
+  const rest = (index: number, fingers: readonly Finger[]): number => {
+    const after = states[index + 1];
+    if (!after || after.length === 0) return 0;
+    return Math.min(...after.map((next, n) => onward[index + 1]![n]! + move(index, fingers, slices[index + 1]!, next, owns[index + 1]![n]!)));
+  };
+  const owns = slices.map((slice, i) => states[i]!.map((f) => ownCost(hand, slice, f)));
+  const to: number[][] = [];
+  slices.forEach((slice, i) => to.push(states[i]!.map((f) => reach(i, slice, f))));
+  const onward: number[][] = slices.map(() => []);
+  for (let i = slices.length - 1; i >= 0; i--) onward[i] = states[i]!.map((f) => rest(i, f));
+  return (index, change) => {
+    const slice = { ...slices[index]!, ...change };
+    let best: FreedSlice | null = null; // of equal costs the first, whatever the rounding
+    for (const fingers of statesOf(hand, slice)) {
+      const cost = reach(index, slice, fingers) + rest(index, fingers);
+      if (best === null || cost < best.cost - 1e-9) best = { cost, fingers: [...fingers] };
+    }
+    return best;
+  };
+}
+
 /** The cost of a given fingering of the same slices, step by step: null (or a wrong count) breaks the chain like a slice nothing fits. */
 export function fingeringCost(hand: FingerHand, slices: readonly FingerSlice[], fingers: readonly (readonly Finger[] | null)[]): Omit<FingeringResult, 'fingers'> {
   const steps: number[] = [];
