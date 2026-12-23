@@ -8,7 +8,7 @@
  */
 import { diatonicIndex, type Chart, type LevelDefinition } from '../chart';
 import { chartHands } from './chart';
-import { bestFingering } from './search';
+import { bestFingering, type FingerSlice } from './search';
 
 export interface HandShift {
   /** The chart's index of the note where the hand is in its new place (a chord's lowest key). */
@@ -24,21 +24,30 @@ const SPAN = 4;
 /**
  * Where the thumb lies after a slice with these fingers on these white keys (`keys`, in the slice's order), the hand
  * before having its thumb at `thumb` (null: not placed yet): kept while the thumb plays there or not at all and every key
- * is within the hand's five; else where the thumb plays, or where the first key outside puts it.
+ * is within the hand's five; else where the thumb plays, or where the first key outside puts it. `placing`: the finger alone says where the hand lies.
  */
-function handPlace(hand: 'RH' | 'LH', thumb: number | null, keys: readonly number[], fingers: readonly number[]): number {
+function handPlace(hand: 'RH' | 'LH', thumb: number | null, keys: readonly number[], fingers: readonly number[], placing: boolean): number {
   const dir = hand === 'RH' ? 1 : -1;
   const own = (k: number) => keys[k]! - dir * (fingers[k]! - 1);
   const t = fingers.indexOf(1);
   if (t >= 0) return keys[t]!;
-  if (thumb === null) return own(0);
+  if (thumb === null || placing) return own(0);
   const outside = keys.findIndex((key) => (key - thumb) * dir < 0 || (key - thumb) * dir > SPAN);
   return outside < 0 ? thumb : own(outside);
 }
 
+const written = (slice: FingerSlice | undefined): boolean => slice?.fixed?.some((f) => f !== undefined) ?? false;
+
+/**
+ * A number that places the hand for the notes after it: on a single key where the hand is set down anew, with no number on
+ * the next note. Where every note has one (a study by Czerny), a finger closer than its key is a narrow hand, not a move.
+ */
+const placesHand = (slices: readonly FingerSlice[], s: number): boolean =>
+  slices[s]!.setDown === true && slices[s]!.pitches.length === 1 && slices[s + 1] !== undefined && !written(slices[s + 1]);
+
 export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): HandShift[] {
   const out: HandShift[] = [];
-  for (const { hand, notes, sliced } of chartHands(chart, level)) {
+  for (const { hand, notes, sliced } of chartHands(chart, level, true)) {
     const best = bestFingering(hand, sliced.slices);
     // the chart notes of each slice, lowest key first
     const slotted: number[][] = sliced.slices.map(() => []);
@@ -51,7 +60,7 @@ export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
       }
       const note = slotted[s]![0]!;
       const keys = slotted[s]!.map((n) => diatonicIndex(chart.notes[n]!.spelling));
-      const here = handPlace(hand, thumb, keys, fingers);
+      const here = handPlace(hand, thumb, keys, fingers, placesHand(sliced.slices, s));
       if (thumb !== null && here !== thumb) out.push({ note, direction: here > thumb ? 'up' : 'down', keys: Math.abs(here - thumb) });
       thumb = here;
     });

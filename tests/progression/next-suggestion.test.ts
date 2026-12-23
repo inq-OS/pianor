@@ -1,0 +1,135 @@
+// Covers core_26.AC2, core_26.AC4, core_26.AC5, core_26.AC6: the suggestion over a real save, as the room and the map read it.
+import { describe, expect, it } from 'vitest';
+import progressionJson from '../../content/curriculum/progression.json';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
+import { startTempoProgress } from '../../src/core/autotrain/progress';
+import { START_PERFORMANCE } from '../../src/core/learn/performance';
+import { START_PULSE } from '../../src/core/learn/pulse';
+import { ProfileRepository, parseProgressionConfig } from '../../src/core/progression';
+import type { GameContext } from '../../src/game/context';
+import type { Piece } from '../../src/game/pieceList';
+import { readHand } from '../../src/game/pieceMap/hand';
+import { ProfileService } from '../../src/game/profile/ProfileService';
+import { MemoryStore } from '../../src/io/storage/MemoryStore';
+import { chartWith } from '../helpers/charts';
+
+const NOW = new Date('1998-10-05T12:00:00');
+const day = (n: number) => new Date(1998, 9, 5 + n, 12);
+const config = parseProgressionConfig(progressionJson);
+
+/** A one-hand tune from middle C up, harder with every point. */
+const piece = (id: string, difficulty: number, over: Partial<Piece> = {}): Piece => ({
+  chart: chartWith([0, 1, 2, 3].map((i) => ({ tick: 480 * i, dur: 480, midi: 60 })), { id, title: id }), status: 'approved', level: 1, unlockLevel: 1, source: 'test', difficulty, ...over,
+});
+const PIECES = [piece('phrase', 1, { tags: ['phrase'] }), piece('song-page', 2, { tags: ['song-part'] }), piece('mine', 3, { own: true }), piece('draft', 3, { status: 'draft' }), piece('easy', 4), piece('middle', 8), piece('hard', 12)];
+
+async function game(store = new MemoryStore()) {
+  const repository = new ProfileRepository(store, config, { now: () => NOW });
+  const profiles = await ProfileService.create({ repository, config, catalogue: () => PIECES.map((p) => ({ id: p.chart.id })), now: () => NOW });
+  const context = { profiles, pieces: { list: () => PIECES, find: (id: string) => PIECES.find((p) => p.chart.id === id) }, teacher: { lessons: () => Promise.resolve([]) } } as unknown as GameContext;
+  const hand = async (now = NOW) => {
+    const { held, next } = await readHand(context, now);
+    return { held: held?.chart.id, from: held?.from, next: next?.id };
+  };
+  return { store, profiles, context, hand };
+}
+const teacherGives = (profiles: ProfileService, pieces: { piece: string; deadline: string }[]) =>
+  profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: pieces.map((p) => ({ ...p, priority: 5 })) });
+
+describe('the piece suggested to play next', () => {
+  it('core_26.AC1 a player with nothing in hand gets the easiest step, never a phrase, a part of a song, an own piece or a draft', async () => {
+    const { hand } = await game();
+    expect(await hand()).toEqual({ held: 'easy', from: 'suggested', next: undefined });
+  });
+
+  it('core_26.AC2 a teacher\'s plan with a next step silences it, homework past its day too; a plan all done does not', async () => {
+    const { profiles, hand } = await game();
+    await teacherGives(profiles, [{ piece: 'hard', deadline: '1998-10-09' }]);
+    expect(await hand()).toEqual({ held: 'hard', from: 'week', next: undefined });
+    await teacherGives(profiles, [{ piece: 'hard', deadline: '1998-10-01' }]);
+    expect(await hand()).toEqual({ held: 'hard', from: 'plan', next: undefined });
+    // nor is anything pointed at beside a piece left alone
+    await profiles.holdPiece('middle');
+    expect(await hand(day(9))).toEqual({ held: 'middle', from: 'chosen', next: undefined });
+    expect(profiles.suggestions).toEqual([]);
+  });
+
+  it('core_26.AC2 with every step of the plan done the next piece is suggested again', async () => {
+    const { profiles, hand } = await game();
+    const plan = { plan: 'own', own: { schemaVersion: 1, id: 'own', nodes: [{ id: 'half-step', kind: 'lesson', ref: 'half-step' }], links: [] } };
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [], plans: [plan] } as never);
+    expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+    await profiles.keepLessonMedal('half-step', 'gold', []);
+    expect(await hand()).toEqual({ held: 'easy', from: 'suggested', next: undefined });
+  });
+
+  it('core_26.AC2 nothing is suggested while the teacher\'s plan cannot be read', async () => {
+    const { profiles, hand } = await game();
+    profiles.curriculumOf = () => Promise.resolve(null);
+    expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+  });
+
+  it('core_26.AC1 the room opens without waiting for it: the pieces are looked through after, and not for a player who has left', async () => {
+    const { context } = await game();
+    let looks = 0;
+    const { list, find } = context.pieces;
+    Object.assign(context.pieces, { list: () => (looks++, list()), find: (id: string) => (looks++, find(id)) });
+    const reading = readHand(context, NOW);
+    expect(looks).toBe(0);
+    expect((await reading).held?.chart.id).toBe('easy');
+    expect(looks).toBeGreaterThan(0);
+    // the player changes before they are looked through
+    const { profiles: others, context: its } = await game();
+    const first = others.profile.id;
+    await others.createPlayer('OTHER');
+    const other = others.profiles.find((p) => p.name === 'OTHER')!.id;
+    await others.switchTo(first);
+    let goOn = () => {};
+    const read = others.curriculumOf.bind(others);
+    others.curriculumOf = async (id) => { await new Promise<void>((resolve) => { goOn = resolve; }); return read(id); };
+    const again = readHand(its, NOW);
+    await others.switchTo(other);
+    goOn();
+    expect(await again).toEqual({ held: null, next: null });
+    expect(others.suggestions).toEqual([]);
+  });
+
+  it('core_26.AC4 a piece just picked or being worked on stands alone; one left for days has the next piece beside it', async () => {
+    const { profiles, hand } = await game();
+    await profiles.holdPiece('hard');
+    expect(await hand()).toEqual({ held: 'hard', from: 'chosen', next: undefined });
+    expect(await hand(day(5))).toEqual({ held: 'hard', from: 'chosen', next: 'easy' });
+    await profiles.saveLearnProgress('hard', { ...START_PROGRESS, step: 1, medals: ['gold'], lastDay: '1998-10-10' });
+    expect(await hand(day(6))).toEqual({ held: 'hard', from: 'chosen', next: undefined });
+    expect(await hand(day(10))).toEqual({ held: 'hard', from: 'chosen', next: 'easy' });
+  });
+
+  it('core_26.AC4 a piece worked on in a later stage is being worked on, however long ago its notes were', async () => {
+    const { profiles, hand } = await game();
+    await profiles.holdPiece('hard');
+    const notes = { ...START_PROGRESS, step: 1, medals: ['gold' as const], lastDay: '1998-10-05' };
+    const stages = { pulse: { ...START_PULSE, lastDay: '1998-10-20' }, tempo: { ...startTempoProgress(4, 50), lastDay: '1998-10-20' }, performance: { ...START_PERFORMANCE, lastDay: '1998-10-20' } };
+    for (const [stage, kept] of Object.entries(stages)) {
+      await profiles.saveLearnProgress('hard', { ...notes, [stage]: kept });
+      expect([stage, (await hand(day(16))).next]).toEqual([stage, undefined]);
+      expect([stage, (await hand(day(25))).next]).toEqual([stage, 'easy']);
+    }
+  });
+
+  it('core_26.AC5 a suggestion is kept by its day and marked when it is taken, once a day, over a restart', async () => {
+    const { store, profiles, hand } = await game();
+    await hand();
+    await hand();
+    expect(profiles.suggestions).toEqual([{ day: '1998-10-05', piece: 'easy', step: expect.any(Number) }]);
+    await profiles.holdPiece('easy');
+    expect((await game(store)).profiles.suggestions).toEqual([{ day: '1998-10-05', piece: 'easy', step: expect.any(Number), taken: true }]);
+  });
+
+  it('core_26.AC6 is off for a player whose teacher switched it off, and passes over a piece the teacher hid', async () => {
+    const { profiles, hand } = await game();
+    await profiles.setPieceOn('easy', false);
+    expect((await hand()).held).toBe('middle');
+    await profiles.updateLearnSettings({ ...DEFAULT_LEARN_SETTINGS, suggest: false });
+    expect(await hand()).toEqual({ held: undefined, from: undefined, next: undefined });
+  });
+});

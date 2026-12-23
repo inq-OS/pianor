@@ -3,8 +3,8 @@ id: "ft_1_24"
 title: "Scenes as data on a world base scene, actors, and characters walking the map"
 scope: "One data-driven adventure scene runs every painted place (picture per hour, hotspots, standing places, exits) on a world base scene with sprites instead of a full redraw; actors with states and facing; a small script interpreter for cut-scenes; pathfinding over the map of Keri's paths so characters and visitors walk between the landing, the houses and the scenes; loading per scene"
 effort: "large"
-status: "in progress (stage 1): AdventureScene runs the knoll, docks, the docks' hut, crossroads and village plaza from content/scenes; actors runtime, template character, per-scene loading and the script interpreter, hotspots and exits built, the knoll and the crossroads lead to each other and the house by arrows at their edges; map walkers open"
-completeness: 44
+status: "in progress (stage 1): AdventureScene runs the knoll, docks, the docks' hut, crossroads and village plaza from content/scenes; actors runtime, template character, per-scene loading and the script interpreter, hotspots and exits built, the knoll and the crossroads lead to each other and the house by arrows at their edges; people walk on the map to their new places (AC5); left: the painter's small walkers, walking inside a scene"
+completeness: 55
 depends_on: ["ft_1_18", "ft_1_19", "ft_1_20"]
 ---
 # ft_1_24: Scenes as data on a world base scene, actors, and characters walking the map
@@ -28,7 +28,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - **ft_1_24.AC2** The scene runs on a world base scene with sprites and a fixed art resolution, not on PixelScene's full redraw; the corners and the backpack (ft_1_20) are unchanged. [human]
 - **ft_1_24.AC3** Actors (characters, Kiur, the teacher) have states (idle, talk, play, walk on the map), a facing and a z-order by their feet; their sprites and timing are data.
 - **ft_1_24.AC4** Pressing an actor or hotspot acts on it (talk opens the conversation of ft_1_22).
-- **ft_1_24.AC5** Pathfinding on the map: A* over the graph of the traced paths (`content/world/keri.json`), property-tested (a path follows the graph, no shorter path exists in the test graph); characters walk to and from the scene where they are today (ft_1_25) and stand still while the student watches.
+- **ft_1_24.AC5** Whoever moved to another place while the student played walks there on the map as the student opens it, once, by the shortest way over the painted paths (property-tested: the way follows the paths and no shorter one exists in the test graph).
 - **ft_1_24.AC6** A script is a list of commands as data (walk to, face, say, wait, play a phrase, give, fade), stepped by a pure interpreter and executed by the scene; the teacher's boat arriving is the first script.
 - **ft_1_24.AC7** Pictures and actors load when a scene opens, not at start; the boot file loses the painted pictures (7 MB).
 - **ft_1_24.AC8** A dev overlay (`?walk=1`) shows the map's path graph, hotspots and standing places.
@@ -42,9 +42,9 @@ All AX-3 provisional until built and tried; numbers are content, not code.
   - Crossroads: the path back toward the viewer leads to the house (the room); the far left leads to the docks; the road ahead leads to the village plaza at the foot of the lighthouse; the road to the left leads to the sauna, once painted (TODO(painter, R3): waits on the maintainer's word for the sauna as a scene). AX-3 provisional: the right edge leads back to the knoll, the way the knoll's lower left comes in.
   - Village plaza (AX-3 provisional): from it the road over the hills leads back to the crossroads, the far house to the room and the far knoll to the knoll.
   - Docks (AX-3 provisional): the walk toward the viewer leads back to the crossroads, the hut on its boulder to the hut from the sea; there the stair leads into the hut and the walk's right end back to the docks; from inside, the door behind the viewer leads out again.
-  - TODO(painter, R3): waits on ft_1_24 "characters walking the map": the template's small map version (a walker on the map of Keri).
-- IDEA(Later): characters walking the map (it teaches nothing, AX-0): path graph from the world model, A*, walkers on the map, the overlay; the painter's small walking figures; who walks from `Presence`.
-  - A walker is a dot on the map only while it goes between scenes, never while it stands in one; most walk the map's paths and pavement (`paths` in `content/world/keri.json`), some, like the fisherman, may walk along the coast (`coast`): a walker's way over the paths graph plus, for those, the coastline as more edges.
+  - TODO(painter, R3): the walker on the map of Keri (`mapWalker.ts`, 9 x 14 fine pixels, two looks): a small figure painted for it, telling the characters apart by more than their colours.
+- **People walking on the map** (AC5): whoever moved since the student last saw the map ([ft_1_25](ft_1_25-world-state-and-presence.md) AC8) walks from the old place to the new one as the student opens it, all at once, then is gone from the map: a walker is on it only between places. Pressing one does nothing; the places are pressed as ever, at any time. Who walks: `walksBetween` (`src/core/island/walks.ts`) on the outing last seen (`Outings.onMap`); the way: `wayBetween` (`src/core/world/ways.ts`), the shortest along the paths the map paints (`mapWay`), not the footpath, which it does not paint; the figure: `mapWalkerFrames`, two looks in the colours of the character's own figure, under the hour's light. A figure that is no person (the oak spirit) never walks. With `?motion=still` nobody is shown. AX-3 provisional: the pace and the 5 to 13 seconds (`WALK`).
+- IDEA(Later): some, like the fisherman, walk along the coast (`coast` as more edges of the graph).
 - The script interpreter and the boat arriving with a placeholder boat [CT-R4]: built, see Built.
   - A script's line is ft_1_22's spoken line (`talkArt.spokenLine`, `lineSpot`) in the speaker's colour (Kiur's gold, a character's own, the fallback for anyone else), placed by `lineSpot` inside the picture; a line longer than a page turns its pages evenly over its reading time. AX-3 provisional: the even turning. Test: `tests/e2e/adventure-script.spec.ts`.
 

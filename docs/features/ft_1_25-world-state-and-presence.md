@@ -3,7 +3,7 @@ id: "ft_1_25"
 title: "World state and who is where today"
 scope: "Per player: flags, items, characters met and taught, cool-downs, the teacher's visits, as one versioned document; one pure function gives every character's presence today (scene, path on the map, arriving or leaving) from practice, eligibility, cool-downs, the curriculum and a seeded daily draw; Kiur's heads-ups; a simulator that runs 30 days of a made-up student"
 effort: "medium"
-status: "in progress: world document, presence, places by what a character likes (AC7), habits and moves after ten minutes of practice (AC8, AC9), cool-down, teacher's boat, simulator and Kiur's heads-ups built (ft_1_27); left: walkers on the map (ft_1_24), a chance per character, characters saying what they wait for"
+status: "in progress: world document, presence, places by what a character likes (AC7), habits and moves after ten minutes of practice (AC8, AC9), cool-down, teacher's boat, simulator and Kiur's heads-ups built (ft_1_27); left: a chance per character, characters saying what they wait for"
 completeness: 85
 depends_on: ["core_11", "ft_1_21", "ft_1_22"]
 ---
@@ -42,5 +42,4 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 ## Parts
 
 - TODO(R3): the game reads `presence` for every player since ft_1_37 (`castToday`; a power user (ft_Y_20) and `?actors=1` still see every character), and the teacher sets each character's days and chance there. Still to do: a character's own chance in its file, instead of the one `appearChance` for all.
-- TODO(R3): the characters seen walking on the map to their new places as the student steps out after a move (ft_1_24's map walkers), and arriving in the scene.
 - TODO(R3): a character says in its talk what it waits for (its next `after`), as a line of the kinds of ft_1_22.AC14, so the student knows what playing opens.

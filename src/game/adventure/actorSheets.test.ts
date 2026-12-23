@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
 import { templateActorNumbers } from '../ui/pixel/actors/figure';
 import { unknownFeatures } from '../ui/pixel/actors/features';
-import { actorFrames } from './actorSheets';
+import { actorAt, actorFrames } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
 import knollScene from '../../../content/scenes/knoll.json';
@@ -39,6 +39,23 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(actorFrames(villager, 'idle', 'night')).toBe(night);
     const rgba = (f: (typeof day)[number]) => ('rgba' in f ? Array.from(f.rgba) : []);
     expect(rgba(night[0]!)).not.toEqual(rgba(day[0]!));
+  });
+
+  it('casts a template at the size of a place larger than life size, never a scaled bitmap, its feet still on the place', () => {
+    const villager = templates.find((a) => a.id === 'villager')!, place = { id: 'near', x: 300, y: 200, facing: 'right', scale: 1.7 } as const;
+    const near = actorAt(villager, place), frame = actorFrames(near.actor, 'idle', 'day', near.cast)![0]!;
+    expect([frame.width, frame.height]).toEqual([near.actor.size.w, near.actor.size.h]);
+    expect(near.actor.size.h).toBeGreaterThan(1.5 * villager.size.h);
+    const at = placeActor(near.actor, near.place);
+    expect(at.scale).toBe(1);
+    expect([at.x + near.actor.anchor.x, at.y + near.actor.anchor.y]).toEqual([300, 200]);
+  });
+
+  it('leaves an actor on a place of life size or farther off, and one with no template, to be scaled by its place', () => {
+    const villager = templates.find((a) => a.id === 'villager')!, kiur = actors.find((a) => a.id === 'kiur')!;
+    const far = { id: 'far', x: 1, y: 1, facing: 'left', scale: 0.4 } as const, near = { ...far, scale: 2 };
+    expect(actorAt(villager, far)).toEqual({ actor: villager, place: far, cast: 1 });
+    expect(actorAt(kiur, near)).toEqual({ actor: kiur, place: near, cast: 1 });
   });
 
   it('draws a sheet actor from its sheet and an actor with no art as nothing (its box)', () => {

@@ -257,6 +257,8 @@ export const learnSettingsSchema = z.object({
    * as on). AX-3 provisional: kept with the Learn aids, on the teacher's one page of a player's aids.
    */
   tidyCard: z.boolean().optional(),
+  /** The suggestion of what to play next on the room's map (core_26), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  suggest: z.boolean().optional(),
   /**
    * The concept form of a character's exchange (ft_1_52 rule 7), the teacher's switch per player; absent reads as the System
    * config's value. An optional field, no version bump (d069.3); kept with the Learn aids as `tidyCard` is.
@@ -328,6 +330,17 @@ export function learnNoteLoop(settings: LearnSettings): boolean {
 /** Whether the book offers the tidy card for a long workset (ft_1_65 rule 8): unless the teacher switched it off. */
 export function tidyCardOn(settings: LearnSettings): boolean {
   return settings.tidyCard !== false;
+}
+
+/** The day the piece was last practised in learning, in whichever stage; null before its first run. */
+export function lastPractised(progress: LearnProgress): DayString | null {
+  const days = [progress.lastDay, progress.pulse?.lastDay, progress.tempo?.lastDay, progress.performance?.lastDay].filter((day) => day != null);
+  return days.sort().at(-1) ?? null;
+}
+
+/** Whether the room's map suggests what to play next (core_26 rule 6): unless the teacher switched it off. */
+export function suggestOn(settings: LearnSettings): boolean {
+  return settings.suggest !== false;
 }
 
 /** Whether the transposing trainer stands among the stand's pictures (ft_1_72 rule 7): on unless the teacher switched it off. */

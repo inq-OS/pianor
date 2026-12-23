@@ -30,8 +30,9 @@ import { higherOf, placingSchema } from '../placing/found';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { lineXp, playXp, type PlayedLine, type PlayMeasure } from './playXp';
 import { trainerSessionSchema } from '../trainer/session';
+import { suggestedSchema } from '../suggest/suggestLog';
 import { roundSchema } from './roundLog';
-import { storedPercentSchema, wholePercent, type DayString } from '../contracts';
+import { storedDaySchema, storedPercentSchema, wholePercent, type DayString } from '../contracts';
 import { passGrade } from '../scoring/grade';
 import type { TrainerSessionRecord } from '../trainer/session';
 
@@ -275,6 +276,10 @@ export const profileSchema = z
      * (d069.3): absent reads as none chosen, and the teacher's week piece lies there.
      */
     inHand: z.string().min(1).optional(),
+    /** The day the piece in hand became it (core_26 rule 6). Optional, no version bump (d069.3): absent reads as long ago. */
+    inHandOn: storedDaySchema.optional(),
+    /** The pieces suggested to play next, by day (core_26 rule 5). Optional, no version bump (d069): absent reads as none. */
+    suggested: z.array(suggestedSchema).optional(),
     /** The pieces played to the player once as they were first opened in Learn (ft_1_32 rule 25). Optional, no version bump (d069.3): absent reads as none. */
     heardFirst: z.array(z.string().min(1)).optional(),
     /**

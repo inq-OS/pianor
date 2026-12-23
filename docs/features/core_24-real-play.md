@@ -3,7 +3,7 @@ id: "core_24"
 title: "Guessed numbers held against real play"
 scope: "One register of the game's guessed numbers that steer what the student is asked or paid, each with today's value, what it was meant to bring about and a reader that measures it in a player's backup or in the timing lab's recordings; one command that says which numbers play supports, which it says to change and which need more play; and the simulated learners fitted to the same backup"
 effort: "medium"
-status: "slice 1 built: the register with 19 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); slice 5 built: the report reads them; no real backup or recording read yet"
+status: "slice 1 built: the register with 21 numbers read from a player's backup, shown to find what was planted in invented students, and the command play:report; slice 2 built: 4 numbers read from the timing lab's recordings; slice 3 built: the simulated learners fitted to a backup (learner-fit-cli, ft_1_71); slice 4 built: a record of every round of the quests and trainers (rule 6); slice 5 built: the report reads them; no real backup or recording read yet"
 completeness: 90
 depends_on: ["core_22", "ft_1_32", "ft_1_71"]
 ---
@@ -54,7 +54,7 @@ little nor too much), so nothing waits on a tool then.
 
 | # | What | State |
 |---|---|---|
-| 1 | The register, the command `npm run play:report`, 15 numbers read from the backup | built |
+| 1 | The register, the command `npm run play:report`, 21 numbers read from the backup | built |
 | 2 | The timing lab's recordings: second touches judged wrong, neighbour keys struck beside a right one, the jitter on the way to the game, keys judged early or late in Tempo mode | built |
 | 3 | The simulated learners' numbers fitted to the same backup ([ft_1_71](ft_1_71-simulated-learner.md) rule 10) | built |
 | 4 | The round log of rule 6, and the time a passage and an exchange took | built |

@@ -65,6 +65,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
   });
 
+  it('core_26.AC6 the next piece is suggested unless the teacher turns it off for the player', () => {
+    expect(helpOn(DEFAULT_LEARN_SETTINGS, 'suggest')).toBe(true);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'suggest', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, suggest: false });
+    expect(setLearnHelp(off, 'suggest', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_52.AC6 the oak spirit\'s new questions are switched per player: only a choice unlike the System config\'s value is kept', () => {
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'conceptExchange', false);
     expect([helpOn(DEFAULT_LEARN_SETTINGS, 'conceptExchange'), helpOn(off, 'conceptExchange'), helpChanged(off, 'conceptExchange')]).toEqual([true, false, true]);

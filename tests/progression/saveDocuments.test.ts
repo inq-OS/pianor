@@ -155,6 +155,14 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect([read.rounds?.map((r) => r.kind), read.attempts.length, dropped.map((d) => d.where)]).toEqual([['ear', 'a-quest-that-is-gone'], profileV2Rounds.attempts.length, ['rounds.0']]);
   });
 
+  it('core_26.AC5 the suggestions shown are an optional list of the profile version 2 (d069.3): a broken one costs only itself', () => {
+    expect(profileDocument().parse(JSON.stringify(profileV2)).suggested).toBeUndefined();
+    const dropped: DroppedEntry[] = [];
+    const suggested = [{ day: '1998-11-18', piece: 'a-piece-that-is-gone', step: 8, taken: true }, { day: 'soon', piece: 'x', step: 1 }];
+    const read = profileDocument().parse(JSON.stringify({ ...profileV2, suggested }), dropped);
+    expect([read.suggested, read.attempts.length, dropped.map((d) => d.where)]).toEqual([[suggested[0]], profileV2.attempts.length, ['suggested.1']]);
+  });
+
   it('core_14.AC6 a filled knowledge document goes round, a missing one is empty, and a wrong one is refused with a reason', () => {
     expect(knowledgeDocument.parse(knowledgeDocument.serialize(knowledge))).toEqual(knowledge);
     expect(knowledgeDocument.parse(null)).toEqual({ evidence: [], summaries: {}, medals: {} });

@@ -22,6 +22,7 @@ import type { SpotStage } from '../core/learn/spots';
 import { chipWindow, GRIND_ROW, grindRow } from '../core/layout/grindRow';
 import { meterAt } from '../core/chart/time';
 import { takesInHand } from '../core/learn/pieceMap';
+import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -493,6 +494,8 @@ export class PracticeScene extends PixelScene {
   /** The count-in's grace note (d121), handed to the piano only just before its beat. */
   private countInGrace = new CountInGrace();
   private counting = false;
+  /** A suggested piece only looked at so far: it becomes the piece in hand with its first note (core_26 rule 6). */
+  private holdsWithNote = false;
   private mascot: Mascot | null = null;
   private statusText: SceneText | null = null;
   private hints: Hints = { noteNames: false, fingers: false };
@@ -817,6 +820,7 @@ export class PracticeScene extends PixelScene {
    */
   private openLearning(data: PracticeData): LearnLayerSession | null {
     const context = contextOf(this);
+    this.holdsWithNote = false;
     // the intro's learn stage learns the lesson's bars bar by bar, kept only for the intro (ft_1_31.AC8)
     if (this.intro?.stage === 'learn' && data.section && context.flags.learn) {
       const lesson = sliceChart(this.fullChart, data.section.first, data.section.last);
@@ -826,8 +830,12 @@ export class PracticeScene extends PixelScene {
     const asked = data.learn === true;
     if (!learnsOnOpen({ route: asked ? 'kiur' : 'piano', mustLearn: CHARACTER_PIECES.has(this.fullChart.id) })) return null;
     // a piece opened in learning for the piece in hand (the strip, the map, the empty sheet) becomes it (ft_1_62 rule 1); a
-    // one-off from Kiur's board leaves the piece in hand as it is, and a character's piece taught on Keri stays with the character
-    if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) void this.watchSave(`profile:${context.profiles.profile.id}`, context.profiles.holdPiece(this.fullChart.id));
+    // one-off from Kiur's board leaves the piece in hand as it is, and a character's piece taught on Keri stays with the
+    // character; a suggested one becomes it with its first note, so a look at it swaps nothing (core_26 rule 6)
+    if (asked && takesInHand(data.teacher ? 'character' : data.oneOff ? 'oneOff' : 'inHand')) {
+      this.holdsWithNote = onlySuggested(context.profiles.suggestions, this.fullChart.id, dayString(new Date()));
+      if (!this.holdsWithNote) this.holdPiece();
+    }
     // the Pulse gate opens Learn's second layer on any piece (ft_1_64 rule 1)
     if (asked && data.layer === 'pulse') {
       const pulse = PulseSession.open(context.profiles, this.fullChart, dayString(new Date()));
@@ -1877,8 +1885,16 @@ export class PracticeScene extends PixelScene {
     (contextOf(this)).audio.metronome.stop();
   }
 
+  /** Makes the piece on the stand the piece in hand (ft_1_62 rule 1). */
+  private holdPiece(): void {
+    const { profiles } = contextOf(this);
+    this.holdsWithNote = false;
+    void this.watchSave(`profile:${profiles.profile.id}`, profiles.holdPiece(this.fullChart.id));
+  }
+
   private onJudged(event: NoteJudged, state: PlayState): void {
     if (this.autoPlaying()) this.autoSinceLogged = this.autoPlayed = true;
+    if (this.holdsWithNote) this.holdPiece();
     if (!this.preview) this.session = recordFreePlayNote(this.session, event, contextOf(this).audio.clock.nowMs());
     if (event.verdict === 'correct') {
       this.onsets.push({ tick: this.playSession.chart.notes[event.noteIndex]!.tick, ms: event.timeMs, ...(this.wasAway ? backFromAway : {}) });
