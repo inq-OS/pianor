@@ -727,3 +727,11 @@ Check: `src/core/concepts/ladder.test.ts` "core_22.AC19 a piece in the C5 positi
 The first sets are the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes and the border guard's public-domain jazz tunes with the manouche figures. A quote is welcome at a small share so the student meets the real tune, and the character names it; outside a quote no phrase copies its set. One real player's style is the same engine on that player's pieces and comes second. Why: characters should sound like the music they stand for and connect the student to real music, and they teach music history and its artists.
 
 Check: untestable: until ft_1_70 slice 4; then ft_1_70.AC1 and AC4 in src/core/voices/
+
+## d376
+
+**Characters move round the island, each drawn to the places that suit it: the fisherman to the water and to nature, ordinary travelers to the village.** Features: ft_1_25, ft_1_37, ft_1_22.
+
+A place says what it is (water, nature, village) and a character what it likes; the day's place is drawn from the two among the open scenes, so a new scene finds its characters by its own data. A character bound to one spot (the oak spirit and its tree) names it. Nobody lives on one scene for good, and a scene still opens only on the maintainer's word (d113).
+
+Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among the open scenes, most often by the water, then in nature, least in the village, and in the rest with the docks shut"

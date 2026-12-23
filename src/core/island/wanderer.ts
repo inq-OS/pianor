@@ -11,6 +11,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import { DEFAULT_NEEDINESS, neededShare } from './cast';
+import { drawScene, likesSchema, type Haunt } from './haunts';
 import type { WorldState } from './worldState';
 
 const wandererSchema = z.strictObject({
@@ -18,8 +19,9 @@ const wandererSchema = z.strictObject({
   /** Its generic name (ft_1_21: a role, never a real person). */
   name: stringKeySchema,
   actor: idSchema,
-  /** The scenes it may stand in; an open one is drawn for the day. */
-  scenes: z.array(idSchema).min(1),
+  /** The only scenes it may stand in (absent, any of Keri's), and the kinds of place that draw it (d376); an open one is drawn for the day. */
+  scenes: z.array(idSchema).min(1).optional(),
+  likes: likesSchema.optional(),
   /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
   unwell: z.strictObject({
     chance: z.number().min(0).max(1),
@@ -46,12 +48,12 @@ export function parseWandererRules(raw: unknown): WandererRules {
 /** The defaults; content/world/wanderers.json holds the same (a test keeps them equal). */
 export const DEFAULT_WANDERER_RULES: WandererRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer\'s play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the scenes it may stand in (an open one is drawn for the day).',
+  note: 'AX-3 provisional (ft_1_37). share: the share of notes right first try a wanderer\'s play needs at neediness 3 (each step 10 points, src/core/island/cast.ts); keepsakes: what a wanderer may give, drawn per wanderer and day; wanderers: who the teacher can send, each with the kinds of place it likes (an open scene is drawn for the day).',
   share: 0.8,
   keepsakes: ['copper-coin', 'silver-coin', 'glass-bead', 'brass-button'],
   wanderers: [
     {
-      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', scenes: ['knoll', 'docks', 'crossroads', 'plaza'],
+      id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
       unwell: {
         chance: 0.25,
         ailments: [
@@ -99,17 +101,16 @@ export function wanderersAlone(curriculum: Curriculum, day: DayString, others: r
 }
 
 /**
- * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the day (the same all day). A
+ * Where each wanderer sent for today, or come by itself (`alone`), stands: one of its scenes that is open, drawn for the day by what it likes (the same all day). A
  * wanderer the teacher switched off, or with no open scene, does not come.
  */
-export function wanderersToday(curriculum: Curriculum, day: DayString, openScenes: readonly string[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY): Record<string, string> {
+export function wanderersToday(curriculum: Curriculum, day: DayString, open: readonly Haunt[], rules: WandererRules, alone: ReadonlySet<string> = NOBODY): Record<string, string> {
   const out: Record<string, string> = {};
   for (const def of rules.wanderers) {
     if (sentToday(curriculum, def.id, day) === undefined && !alone.has(def.id)) continue;
     if (curriculum.cast?.characters?.[def.id]?.on === false) continue;
-    const scenes = def.scenes.filter((s) => openScenes.includes(s));
-    if (scenes.length === 0) continue;
-    out[def.id] = Random.derive('wanderer-scene', def.id, dayNumber(day)).pick(scenes);
+    const scene = drawScene(Random.derive('wanderer-scene', def.id, dayNumber(day)), def, open);
+    if (scene !== undefined) out[def.id] = scene;
   }
   return out;
 }

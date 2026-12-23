@@ -12,7 +12,7 @@ import type { WorldState } from './worldState';
 const rules = DEFAULT_WANDERER_RULES;
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
-const open = ['knoll', 'port'];
+const open = [{ id: 'knoll' }, { id: 'port' }];
 
 describe('the wanderers as content', () => {
   it('content/world/wanderers.json holds the defaults, and every keepsake is an item', () => {
@@ -29,7 +29,7 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     const sent = sendWanderer(plain, id, '1998-11-18');
     expect(wanderersToday(sent, '1998-11-17', open, rules)).toEqual({});
     const today = wanderersToday(sent, '1998-11-18', open, rules);
-    expect(open).toContain(today[id]);
+    expect(open.map((s) => s.id)).toContain(today[id]);
     expect(wanderersToday(sent, '1998-11-18', open, rules)).toEqual(today);
     expect(wanderersToday(sent, '1998-11-19', open, rules)).toEqual({});
     expect(wanderersToday(sent, '1998-11-18', [], rules)).toEqual({});

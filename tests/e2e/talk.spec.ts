@@ -1,7 +1,7 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, menuButton, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -37,7 +37,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const errors = await openKnoll(page);
     // click the tree spirit where he stands: not asked who he is yet, he is "???" (ft_1_22.AC10)
     expect(await sceneButton(page, 'knoll', 'Oak spirit')).toBe(-1);
-    const spirit = await sceneButton(page, 'knoll', '???');
+    const spirit = await lastButton(page, 'knoll', '???');
     expect(spirit).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
@@ -66,13 +66,13 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(Object.keys(w.met)).toContain('puuvaim');
     // talking and leaving is not enough: he is still "???"
     expect(w.flags).not.toContain('known-puuvaim');
-    expect(await sceneButton(page, 'knoll', '???')).toBeGreaterThanOrEqual(0);
+    expect(await lastButton(page, 'knoll', '???')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
-    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+    await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askWho' });
@@ -80,7 +80,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page)).toMatchObject({ node: 'who', line: 'talk.puuvaim.who' });
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
-    expect(await sceneButton(page, 'knoll', '???')).toBe(-1);
+    expect(await lastButton(page, 'knoll', '???')).toBe(await sceneButton(page, 'knoll', '???')); // the fisherman beside him is still a stranger
     await expect.poll(async () => (await world(page)).flags).toContain('known-puuvaim');
     await page.keyboard.press('Escape');
     expect(await talk(page)).toBeNull();

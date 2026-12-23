@@ -44,12 +44,22 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     expect(roomTalk(input({ world, curriculum: asked, day: '1998-11-22', remindedToday: true }))).toEqual({ kiur: [], checkup: null, next: null });
   });
 
-  it("ft_1_25.AC5 in the room Kiur gives the teacher's boat as a heads-up; the characters' heads-ups wait for presence in the scenes", () => {
+  it("ft_1_25.AC5 in the room Kiur gives the teacher's boat as a heads-up", () => {
     // the fixture's default day is five days before the deadline: the boat is on the map (boatDays 7)
     expect(roomTalk(input({ remindedToday: true })).kiur).toEqual([{ line: 'kiur.headsUp.teacher.boat', params: {} }]);
     expect(roomTalk(input({ remindedToday: true, day: '1998-11-25' })).kiur).toEqual([{ line: 'kiur.headsUp.teacher.landed', params: {} }]);
     expect(roomTalk(input({ remindedToday: true, day: '1998-11-01' })).kiur).toEqual([]);
     expect(roomTalk(input({ occasion: 'open', remindedToday: true, day: '1998-11-25' })).kiur).toEqual([]);
+  });
+
+  it('ft_1_25.AC5 Kiur tells who stands where, one on each return to the room and each once a day', () => {
+    const says = (visit: number, over: Partial<RoomTalkInput> = {}) => roomTalk(input({ day: '1998-11-01', remindedToday: true, here: { fisherman: 'knoll', puuvaim: 'knoll' }, visit, ...over })).kiur.map((l) => l.line);
+    expect(says(0, { occasion: 'open' })).toEqual([]);
+    expect([1, 2, 3].map((visit) => says(visit))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], []]);
+    // a boat still coming waits its turn; the teacher at the piano and her helper's note go first
+    expect([1, 2, 3].map((visit) => says(visit, { day: '1998-11-20' }))).toEqual([['kiur.headsUp.fisherman'], ['kiur.headsUp.puuvaim.knoll'], ['kiur.headsUp.teacher.boat']]);
+    expect(says(1, { day: '1998-11-25' })).toEqual(['kiur.headsUp.teacher.landed']);
+    expect(says(1, { helper: { piece: 'a', scene: 'plaza' } })).toEqual(['kiur.headsUp.helper.plaza']);
   });
 
   it('ft_1_27.AC2 on the deadline day the teacher is in the room and asks for the piece; not before, and not once she checked it', () => {
