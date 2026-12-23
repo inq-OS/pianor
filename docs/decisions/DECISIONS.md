@@ -47,7 +47,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
-| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator |  |
+| [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by `npm run features` |  |
 | [d050](notation.md#d050) | An own piece is one versioned `<id>.pianor-piece.json` file, and licence `NaN` is allowed only for private pieces | ft_1_02b |
 | [d058](saves.md#d058) | Profile settings added by save bumps: `pieces.hidden` (v6), `keyboard.onScreen` (v9), `barNumbers.mode` (v10), `noteNaming`, `staffGap` and `keyLights` (v11) | ft_1_02c, ft_Y_12, ft_0_16, ft_0_17, ft_Y_06, core_03 |
 | [d059](saves.md#d059) | Every attempt stores per-note timing scores in `noteTimings` (v12) and the ids of the helps in force in `helps` (v13) | core_01, core_07 |

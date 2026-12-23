@@ -136,7 +136,7 @@ Use public-domain pieces and original or CC-licensed arrangements, with a licenc
 
 ## 4. Plan
 
-The phased roadmap and every feature, with its scope and status, are in `docs/features/FEATURES.md` (Phase 0 is ft_0_01, Phase 1 the MVP, ft_0_00 to ft_0_17).
+The phased roadmap and every feature, with its scope and effort, are in `docs/features/FEATURES.md` (Phase 0 is ft_0_01, Phase 1 the MVP, ft_0_00 to ft_0_17); `npm run features -- --list` prints where each stands.
 
 ## 5. Risks and open questions
 

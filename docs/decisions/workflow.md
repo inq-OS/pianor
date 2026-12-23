@@ -55,7 +55,7 @@ Check: `tools/ci/branchName.test.ts` "takes claude/<domain>/<role>/<feature code
 
 ## d048
 
-**Every feature file carries a `completeness` percentage rated by a rule and rolled up by the generator.** Features: none.
+**Every feature file carries a `completeness` percentage rated by a rule and rolled up by `npm run features`.** Features: none.
 
 `completeness: N` (0 to 100) is the share of the feature's own scope built and verified by agent-checkable means (`[human]` criteria do not lower it); with slices it is built slices weighted by effort (trivial 1, simple 2, medium 4, large 8), else the share of built scope items. `effort: done` means 100, and 100 needs a test per non-`[human]` criterion; a split parent gets the effort-weighted mean of its parts; `npm run features` prints the summary and each feature's percent (a done feature weighs 2), and no shared file holds them, because one that did collided in most open branches.
 
@@ -113,7 +113,7 @@ Check: `tools/docs/ledger.test.ts` "reads one item per entry with its id, title 
 
 **One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it.** Features: none.
 
-How the work runs is in [how-we-work.md](../how-we-work.md): every area is kept at a similar level (the levels at the top of `docs/architect/roadmap.md`), the work follows the area the maintainer turns to, queued items are not pushed as the current focus, and there is no weekly goal. A small sweep runs once a day on one rotating focus (smells and dead content, token and speed cost, ergonomics of what was built since); clear fixes merge on green CI, game questions go to the maintainer briefly with a picture, and what it finds twice becomes a check. New process only after the same thing broke twice.
+How the work runs is in [how-we-work.md](../how-we-work.md): every area is kept at a similar level (`npm run features` prints the levels), the work follows the area the maintainer turns to, queued items are not pushed as the current focus, and there is no weekly goal. A small sweep runs once a day on one rotating focus (smells and dead content, token and speed cost, ergonomics of what was built since); clear fixes merge on green CI, game questions go to the maintainer briefly with a picture, and what it finds twice becomes a check. New process only after the same thing broke twice.
 
 Check: untestable: work model and process rule for agents and the maintainer
 
