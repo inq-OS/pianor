@@ -121,7 +121,7 @@ describe('the music player (ft_1_41)', () => {
     const asked: string[] = [];
     const { player, runTo } = setup((voice) => {
       asked.push(voice.character);
-      return { said: 'a note', notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
+      return { said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
     });
     player.setPresent(() => ['fisherman']);
     player.play(() => 'day');
@@ -139,6 +139,27 @@ describe('the music player (ft_1_41)', () => {
     player.setLevel(0);
     await runTo(1);
     expect(player.voicesHushed).toBe(true);
+  });
+
+  it('ft_1_41.AC7 after a talk the voices are back with the next phrase, not a whole slow chord later', async () => {
+    let talking = false;
+    const asked: number[] = [];
+    const { context, player, runTo } = setup((_voice, { seconds }) => {
+      asked.push(context.currentTime);
+      return { said: `${asked.length}`, tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }] };
+    });
+    player.setPresent(() => (talking ? null : ['fisherman']));
+    player.play(() => 'day');
+    player.setLevel(1);
+    await player.ready();
+    await runTo(25);
+    expect(asked.length).toBeGreaterThan(1);
+    talking = true;
+    await runTo(34);
+    const before = asked.length;
+    talking = false;
+    await runTo(34 + 8);
+    expect(asked.length).toBeGreaterThan(before);
   });
 
   it('ft_1_41.AC8 with the music off nobody\'s instrument is fetched', async () => {
