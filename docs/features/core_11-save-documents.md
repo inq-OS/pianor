@@ -32,7 +32,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - **core_11.AC2** The current profile (one object) migrates once into the documents; a profile of any earlier version still loads, keeps every attempt, practice entry and finished challenge, and is checked by a golden test.
 - **core_11.AC3** Export and import of a player (admin page) carry all its documents and refuse a newer version of any one of them with a plain message.
 - **core_11.AC4** A new document (for example the world) is added without bumping the others; a test proves the others are byte-identical after the addition.
-- **core_11.AC5** The next save round (rhythm practice, helper marks, wheel, text settings) lands either before the split or inside the profile-core document, never in both.
+- **core_11.AC5** The next save round (helper marks, wheel, text settings) lands either before the split or inside the profile-core document, never in both.
 - **core_11.AC6** A save is never written so that it cannot be read again: a play at a fraction of a percent (a ramp in BPM, a phone errand) is kept and opens, and one unreadable entry costs only itself, on reading and on writing.
 - **core_11.AC7** What one window saved is never written over with an older copy by another: not by a change made there, a rename or a teacher's setting.
 - **core_11.AC8** A finished bar writes itself and not the history: under 25 kB however many years the log holds, with no bar lost or doubled wherever the writing is cut or another window writes; without a lock between two windows on one player (d159) the last writer's log stands whole.
