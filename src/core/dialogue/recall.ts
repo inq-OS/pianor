@@ -54,15 +54,17 @@ export function recallsOf(input: RecallInput): Recall[] {
   return [...memories(input, met), ...moments(input, met.lastDay === today)];
 }
 
+/** From when a character's memories count: when it last told them, or in a save from before that was kept the start of the last meeting's day. */
+export const toldSince = (met: Pick<MetRecord, 'toldAt' | 'lastDay'>): string => met.toldAt ?? `${met.lastDay}T00:00:00`;
+
 /**
- * What happened since the character last told its memories (`MetRecord.toldAt`), so each is told once and none is lost on a
- * day it asked for help first. A save from before that was kept counts from the last meeting's day, told on a later one.
+ * What happened since the character last told its memories, so each is told once and none is lost on a day it asked for help
+ * first. What is kept by its day alone is told from the next day on: that day's telling may have been before it or after.
  */
 function memories(input: RecallInput, met: MetRecord): Recall[] {
-  const { today, dayOf } = input;
-  const from = met.toldAt === undefined ? met.lastDay : dayOf(met.toldAt);
-  const sinceDay = (day: DayString | undefined) => day !== undefined && (day > from || (day === from && today > from));
-  const since = (at: string) => (met.toldAt === undefined ? sinceDay(dayOf(at)) : Date.parse(at) > Date.parse(met.toldAt));
+  const { today, dayOf } = input, told = toldSince(met), toldDay = dayOf(told);
+  const since = (at: string) => Date.parse(at) > Date.parse(told);
+  const sinceDay = (day: DayString | undefined) => day !== undefined && day >= toldDay && day < today;
   const found: Recall[] = [];
   if (input.mineOn?.some(sinceDay)) found.push({ kind: 'mine' });
   const learned = input.learned.filter((p) => since(p.at)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);

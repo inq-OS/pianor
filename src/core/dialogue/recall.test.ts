@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { MetRecord } from '../island/worldState';
-import { recallsOf, TITLE_FITS, type RecallInput } from './recall';
+import { meetCharacter, memoriesTold } from '../island/presenceRules';
+import type { MetRecord, WorldState } from '../island/worldState';
+import { Random } from '../random';
+import { ofTheMoment, recallsOf, TITLE_FITS, type RecallInput } from './recall';
 
 const met: MetRecord = { firstDay: '2000-01-01', lastDay: '2000-01-10', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
 const turn = (token: 'student' | 'visitor') => ({ token });
@@ -30,7 +32,6 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
   it('ft_1_22.AC14 what happened since it last told its memories is kept until it can tell them, however often they met meanwhile', () => {
     const waiting = { met: { ...met, lastDay: '2000-01-11', toldAt: '2000-01-09T12:00:00Z' }, exchanges: [at('2000-01-10', 'won')], wellOn: '2000-01-10' };
     expect(kinds(waiting).slice(0, 2)).toEqual(['healed', 'answers']);
-    // on the day of a meeting too
     expect(kinds({ ...waiting, today: '2000-01-11' }).slice(0, 2)).toEqual(['healed', 'answers']);
   });
 
@@ -38,6 +39,51 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     const told = { met: { ...met, toldAt: '2000-01-10T12:00:00Z' }, wellOn: '2000-01-09', mineOn: ['2000-01-09'] };
     expect(kinds({ ...told, exchanges: [at('2000-01-10', 'won')], learned: [{ title: 'Old', at: '2000-01-10T09:00:00Z' }] })).toEqual(['plain']);
     expect(kinds({ ...told, today: '2000-01-10', learned: [{ title: 'New', at: '2000-01-10T13:00:00Z' }] })).toEqual(['learned', 'again', 'plain']);
+  });
+
+  /** Lives through `days` as the scene does: what happened that morning, then a talk at noon that is taken up by help on some days. */
+  function live(days: readonly { readonly well?: boolean; readonly mine?: boolean; readonly won?: boolean; readonly ill?: boolean }[], start?: MetRecord): string[][] {
+    let world: WorldState = { flags: [], items: [], met: start ? { oak: start } : {}, teacherVisits: [] };
+    const exchanges: ReturnType<typeof at>[] = [], mineOn: string[] = [];
+    let wellOn: string | undefined;
+    return days.map((day, i) => {
+      const today = `2000-02-${String(i + 1).padStart(2, '0')}`;
+      if (day.well) wellOn = today;
+      if (day.mine) mineOn.push(today);
+      if (day.won) exchanges.push(at(today, 'won'));
+      const said = day.ill ? [] : recallsOf({ ...base, met: world.met.oak, today, exchanges, mineOn, wellOn }).map((r) => r.kind).filter((kind) => !ofTheMoment(kind));
+      if (!day.ill && world.met.oak) world = memoriesTold(world, 'oak', `${today}T12:00:00Z`);
+      world = meetCharacter(world, 'oak', today);
+      return said;
+    });
+  }
+
+  it('ft_1_22.AC14 a phrase made the student\'s and being made well are told once, on the next day', () => {
+    expect(live([{}, {}, { mine: true, well: true }, {}, {}])).toEqual([[], [], [], ['mine', 'healed'], []]);
+  });
+
+  it('ft_1_22.AC14 a new student\'s first exchange waits while the character is unwell on the next days', () => {
+    expect(live([{ won: true }, { ill: true }, { ill: true }, {}, {}])).toEqual([[], [], [], ['answers'], []]);
+  });
+
+  it('ft_1_22.AC14 in any order of days every memory is told exactly once', () => {
+    const random = new Random('recall days'), some = (share: number) => random.next() < share;
+    for (let run = 0; run < 300; run++) {
+      const days = Array.from({ length: 25 }, () => ({ well: some(0.1), mine: some(0.1), won: some(0.3), ill: some(0.3) }));
+      const told = live([{}, ...days, {}, {}], run % 2 ? { ...met, lastDay: '2000-01-31' } : undefined);
+      const by = (kind: string) => told.filter((kinds) => kinds.includes(kind)).length;
+      // each telling day tells what gathered since the telling day before: once for a kind, however many there were
+      const gathered = (what: 'well' | 'mine' | 'won', from: 'noon' | 'nextDay') => {
+        let waiting = 0, tellings = 0;
+        [{}, ...days, {}, {}].forEach((day: { well?: boolean; mine?: boolean; won?: boolean; ill?: boolean }, i, all) => {
+          const seen = from === 'noon' ? day : (all[i - 1] ?? {});
+          if ((seen as typeof day)[what]) waiting++;
+          if (!day.ill && waiting > 0) { tellings++; waiting = 0; }
+        });
+        return tellings;
+      };
+      expect([by('mine'), by('answers')], JSON.stringify(days)).toEqual([gathered('mine', 'nextDay'), gathered('won', 'noon')]);
+    }
   });
 
   it('ft_1_22.AC14 a tune whose title is too long for a line is told without it', () => {
@@ -67,9 +113,10 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(recallsOf({ ...base, today: '2000-01-17' })[0]).toEqual({ kind: 'away', words: { days: 7 } });
   });
 
-  it('ft_1_22.AC14 in a save from before the telling was kept, met earlier today, only the moment is left to speak of', () => {
+  it('ft_1_22.AC14 a save from before the telling was kept counts from the start of the last meeting\'s day', () => {
     const today = '2000-01-10';
-    expect(kinds({ today, exchanges: [at(today, 'won')], learned: [{ title: 'New', at: `${today}T10:00:00Z` }], mineOn: [today], wellOn: today })).toEqual(['again', 'plain']);
+    expect(kinds({ today, exchanges: [at(today, 'won')], learned: [{ title: 'New', at: `${today}T10:00:00Z` }], mineOn: [today], wellOn: today })).toEqual(['learned', 'answers', 'again', 'plain']);
+    expect(kinds({ exchanges: [at('2000-01-09', 'won')], wellOn: '2000-01-09' })).toEqual(['plain']);
   });
 });
 
