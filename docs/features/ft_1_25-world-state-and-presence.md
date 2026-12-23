@@ -3,7 +3,7 @@ id: "ft_1_25"
 title: "World state and who is where today"
 scope: "Per player: flags, items, characters met and taught, cool-downs, the teacher's visits, as one versioned document; one pure function gives every character's presence today (scene, path on the map, arriving or leaving) from practice, eligibility, cool-downs, the curriculum and a seeded daily draw; Kiur's heads-ups; a simulator that runs 30 days of a made-up student"
 effort: "medium"
-status: "in progress: world document, presence, cool-down, teacher's boat, simulator and Kiur's heads-ups built (ft_1_27); places in scenes wait on ft_1_24"
+status: "in progress: world document, presence, places by what a character likes (AC7), cool-down, teacher's boat, simulator and Kiur's heads-ups built (ft_1_27); left: default days and hours per character, walkers on the map (ft_1_24)"
 completeness: 85
 depends_on: ["core_11", "ft_1_21", "ft_1_22"]
 ---
