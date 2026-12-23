@@ -1,4 +1,4 @@
-// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6: the piece suggested to play next, from the menu to the keys.
+// Covers core_26.AC1, core_26.AC2, core_26.AC4, core_26.AC6, core_26.AC7, core_26.AC8: the piece suggested to play next, from the menu to the keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScene, buttonPoint, clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -80,7 +80,7 @@ test('core_26.AC4 a suggested piece the game plays to the student first is only 
   expectNoErrors(errors);
 });
 
-test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside a piece being worked on there is none', async ({ page }) => {
+test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside a piece being worked on it opens an exercise, done once a day', async ({ page }) => {
   const errors = await toRoom(page);
   await leftForDays(page, 'both-hands');
   await roomAgain(page);
@@ -102,11 +102,31 @@ test('core_26.AC4 beside a piece left alone a pointer opens the next one; beside
   expect((await playing(page)).piece).toBe(piece);
   await playFirstNote(page);
   await expect.poll(() => inHand(page)).toBe(piece);
-  // just taken in hand, it is being worked on
+  // just taken in hand, it is being worked on: beside it stands the trainer of its notes, which the student does not read yet
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
+  await expect.poll(() => nextLabels(page)).toEqual(['Next: Note names']);
+  // its own card, not the pointer that leads to a piece
+  const named = (name: string) => page.evaluate((n) => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): unknown } }).root.getByName(n) !== null, name);
+  expect([await named('exerciseNext'), await named('roadNext')]).toEqual([true, false]);
+  await shot(page, 'room-exercise-beside');
+  await press(page, 'profile', 'Next: Note names');
+  await waitForScene(page, 'noteTrainer');
+  const found = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { found: number; target: number } }).round);
+  for (let n = 0; n < 6; n++) {
+    await playWithVirtualPiano(page, [(await found()).target]);
+    await expect.poll(async () => (await found()).found).toBe(n + 1);
+  }
+  await page.keyboard.press('Escape');
+  await waitForScene(page, 'trainerSummary');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Space');
+  await waitForScene(page, 'profile');
+  // done for today: the piece is alone again, still in hand
   await expect.poll(() => sceneButton(page, 'profile', 'The piece\'s map')).toBeGreaterThanOrEqual(0);
+  await page.waitForTimeout(1500);
   expect(await nextLabels(page)).toEqual([]);
+  expect(await inHand(page)).toBe(piece);
   expectNoErrors(errors);
 });
 

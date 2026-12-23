@@ -208,11 +208,13 @@ test.describe('main menu (ft_1_07.AC2)', () => {
     [drawn.queued, ...drawn.left].forEach((n, i, all) => { if (i > 0) expect(all[i - 1]! - n).toBeLessThanOrEqual(1); });
     expect(await letteredTexts(page, 'profiles')).toEqual(expect.arrayContaining(['ÕNNE', 'ÄÄRE-ÜLO', 'ŠÖÖR', 'ŽÜRII']));
     // a screen left removes the pictures its lettering made
-    const lettering = () => page.evaluate(() => window.__game.textures.getTextureKeys().filter((k) => k.startsWith('lettering:')).length);
-    expect(await lettering()).toBeGreaterThan(0);
+    const lettering = () => page.evaluate(() => window.__game.textures.getTextureKeys().filter((k) => k.startsWith('lettering:')));
+    const menu = await lettering();
+    expect(menu.length).toBeGreaterThan(0);
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
-    expect(await lettering()).toBe(0);
+    // the room letters the title on its map itself (core_26)
+    expect((await lettering()).filter((k) => menu.includes(k))).toEqual([]);
     expectNoErrors(errors);
   });
 

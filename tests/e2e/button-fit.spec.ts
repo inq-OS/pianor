@@ -246,8 +246,9 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
       found.push(...(await show(page, 'profile')));
       for (const open of ['showCard', 'showLeave']) {
         await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(true); }, open);
-        // the room's hotspots lie under the card, so only text over text counts here
-        found.push(...(await overflowing(page, 'profile')), ...(await offScreen(page, 'profile')), ...(await overlapping(page, 'profile')).filter((f) => !f.endsWith('runs onto a button')));
+        // the room's hotspots and the title on its map (core_26) lie under the card, so only its own text over text counts here
+        const under = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): { text?: string } | null } }).root.getByName('pieceStripTitle')?.text);
+        found.push(...(await overflowing(page, 'profile')), ...(await offScreen(page, 'profile')), ...(await overlapping(page, 'profile')).filter((f) => !f.endsWith('runs onto a button') && !f.startsWith(`profile: "${under}"`)));
         await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(false); }, open);
       }
       expect(found).toEqual([]);
@@ -260,7 +261,7 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
     await show(page, 'profile');
     const kinds = await page.evaluate(() => {
       const scene = window.__game.scene.getScene('profile') as unknown as { sharpText: boolean; showCard(o: boolean): void; showLeave(o: boolean): void; root: { list: { text?: string; sharpText?: boolean; pixelText?: boolean }[] }; buttons: { options: { sharp?: boolean; label: string } }[] };
-      const before = scene.root.list.filter((o) => o.sharpText === true).length;
+      const before = scene.root.list.filter((o) => o.sharpText === true).map((o) => (o as unknown as { name: string }).name);
       scene.showCard(true);
       const card = scene.root.list.filter((o) => o.sharpText === true).length;
       scene.showCard(false);
@@ -269,7 +270,8 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
       return { scene: scene.sharpText, before, card, leave };
     });
     expect(kinds.scene).toBe(false);
-    expect(kinds.before).toBe(0);
+    // the title on the map, a new student's suggested piece (core_26)
+    expect(kinds.before).toEqual(['pieceStripTitle']);
     expect(kinds.card).toBeGreaterThan(4);
     expect(kinds.leave).toHaveLength(2);
     expectNoErrors(errors);
