@@ -284,7 +284,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     const { store, repository } = setup();
     const p = await repository.createProfile('Mia');
     await repository.saveDocument(p.id, 'world', world);
-    expect((await store.keys('pianor/v1/player/')).sort()).toEqual([key(p.id, 'practiceLog'), key(p.id, 'profile'), key(p.id, 'world')]);
+    expect((await store.keys('pianor/v1/player/')).sort()).toEqual([key(p.id, 'practiceLog'), key(p.id, 'practiceLogStamp'), key(p.id, 'profile'), key(p.id, 'world')]);
     expect(await store.keys('pianor/v1/profile/')).toEqual([]);
     expect(await repository.loadDocument(p.id, 'world')).toEqual({ ok: true, value: world });
     expect(await repository.loadDocument(p.id, 'curriculum')).toEqual({ ok: true, value: { base: 85, pieces: [], calendar: [] } });
@@ -495,6 +495,130 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect([...told].sort()).toEqual(['calendar.1', 'ladderLevels.shapes', 'learning.', 'learning.b', 'medals.x', 'met.x', 'record.items.NOTE 61', 'record.items.note:62', 'sight.passages.1', 'tests.a']);
   });
 
+  it('a save writes the practice log only when it changed, and again after a write that failed', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const written: string[] = [];
+    let full = false;
+    const set = store.set.bind(store);
+    store.set = (at, value) => {
+      if (full) return Promise.reject(new Error('full'));
+      written.push(at.split('/').at(-1)!);
+      return set(at, value);
+    };
+    const taken = () => written.splice(0);
+    await repository.save({ ...p, trainerXp: 1 });
+    expect(taken()).toEqual(['profile']);
+    const practised = { ...p, practice: { bars: [bar(0, 100)] } };
+    full = true;
+    await expect(repository.save(practised)).rejects.toThrow('full');
+    full = false;
+    await repository.save(practised);
+    await repository.save({ ...practised, trainerXp: 2 });
+    expect(taken()).toEqual(['practiceLogStamp', 'practiceLog', 'profile', 'profile']);
+    const opened = await setup(store).repository.load(p.id);
+    expect(opened).toEqual({ ok: true, profile: { ...practised, trainerXp: 2 } });
+    // a player read from the store: its log is there already, unless an entry had to be left out
+    const loaded = await repository.load(p.id);
+    if (loaded.ok) await repository.save({ ...loaded.profile, trainerXp: 3 });
+    expect(taken()).toEqual(['profile']);
+    await set(key(p.id, 'practiceLog'), (await store.get(key(p.id, 'practiceLog')))!.replace('"notes":4', '"notes":0.5'));
+    const mended = await repository.load(p.id);
+    if (mended.ok) await repository.save(mended.profile);
+    expect(taken().slice(-2)).toEqual(['practiceLog', 'profile']);
+  });
+
+  it('a save writes the log again when another window removed or replaced it since', async () => {
+    const { store, repository } = setup();
+    const p = { ...(await repository.createProfile('Mia')), practice: { bars: [bar(0, 100), bar(1, 100)] } };
+    await repository.save(p);
+    const bars = async () => {
+      const opened = await setup(store).repository.load(p.id);
+      return opened.ok && opened.profile.practice.bars.length;
+    };
+    const other = setup(store).repository;
+    await other.deleteProfile(p.id);
+    await repository.save({ ...p, trainerXp: 1 });
+    expect(await bars()).toBe(2);
+    await other.save({ ...p, practice: { bars: [] } });
+    expect(await bars()).toBe(0);
+    await repository.save({ ...p, trainerXp: 2 });
+    expect(await bars()).toBe(2);
+  });
+
+  it('saves asked for at once land in the order they were asked for', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const practised = { ...p, practice: { bars: [bar(0, 100)] } };
+    await Promise.all([repository.save({ ...practised, trainerXp: 1 }), repository.save({ ...practised, trainerXp: 2 }), repository.save({ ...practised, trainerXp: 3 })]);
+    const opened = await setup(store).repository.load(p.id);
+    expect(opened.ok && opened.profile.trainerXp).toBe(3);
+  });
+
+  it('what is saved in two windows at the same moment never leaves a window sure of a log that is not there', async () => {
+    // every order in which the calls of a save and of another window's save or delete can land, by a seeded shuffle
+    let seed = 1;
+    const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (const what of ['delete', 'save'] as const) {
+      for (let round = 0; round < 150; round++) {
+        const inner = new MemoryStore();
+        const waiting: (() => void)[] = [];
+        // a store whose answers come one at a time, whose turn it is by chance
+        const slow = () => {
+          const held = <T>(work: () => Promise<T>) => new Promise<T>((resolve) => { waiting.push(() => resolve(work())); });
+          return { get: (k: string) => held(() => inner.get(k)), set: (k: string, v: string) => held(() => inner.set(k, v)), remove: (k: string) => held(() => inner.remove(k)), keys: (k: string) => held(() => inner.keys(k)) };
+        };
+        const drain = async (work: Promise<unknown>) => {
+          let done = false;
+          void work.finally(() => { done = true; });
+          while (!done) {
+            await new Promise((r) => { setImmediate(r); });
+            waiting.splice(Math.floor(next() * waiting.length), 1)[0]?.();
+          }
+        };
+        const p = await setup(inner).repository.createProfile('Mia');
+        const [a, b] = [setup(slow() as MemoryStore).repository, setup(slow() as MemoryStore).repository];
+        const mine = { ...p, practice: { bars: [bar(0, 100), bar(1, 100)] } };
+        await drain(Promise.all([a.save(mine), what === 'delete' ? b.deleteProfile(p.id) : b.save({ ...p, practice: { bars: [bar(2, 100)] } })]));
+        await drain(a.save({ ...mine, trainerXp: 1 }));
+        const opened = await setup(inner).repository.load(p.id);
+        expect(opened.ok && opened.profile.practice.bars.length, `${what} ${round}`).toBe(2);
+      }
+    }
+  });
+
+  it('a load and a delete wait for the saves asked for before them', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const saves = [1, 2, 3].map((n) => repository.save({ ...p, trainerXp: n, practice: { bars: Array.from({ length: n }, (_, i) => bar(i, 100)) } }));
+    const loaded = await repository.load(p.id);
+    expect(loaded.ok && [loaded.profile.trainerXp, loaded.profile.practice.bars.length]).toEqual([3, 3]);
+    await Promise.all(saves);
+    const late = repository.save({ ...p, trainerXp: 4 });
+    await repository.deleteProfile(p.id);
+    await late;
+    expect(await store.keys('pianor/v1/player/')).toEqual([]);
+  });
+
+  it('listing the players reads no practice log', async () => {
+    const { store, repository } = setup();
+    for (const name of ['Mia', 'Sam']) await repository.createProfile(name);
+    const read: string[] = [];
+    const get = store.get.bind(store);
+    store.get = (at) => {
+      read.push(at.split('/').at(-1)!);
+      return get(at);
+    };
+    expect((await repository.listProfiles()).map((p) => p.name)).toEqual(['Mia', 'Sam']);
+    expect(read).toEqual(['profile', 'profile']);
+  });
+
+  it('an entry read from a document needs no second check when it is written back', () => {
+    const known = new WeakSet<object>();
+    const log = practiceLogDocument.parse(JSON.stringify({ schemaVersion: 1, bars: [bar(0, 100), bar(1, 100)] }), undefined, known);
+    expect(log.bars.map((b) => known.has(b))).toEqual([true, true]);
+  });
+
   it('a damaged profile document is reported and copied aside; the player is listed as damaged, by the name the text still holds', async () => {
     const { store, repository } = setup();
     const p = await repository.createProfile('Mia');
@@ -504,7 +628,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     expect(loaded).toMatchObject({ ok: false, reason: 'corrupt', errors: [expect.stringContaining('profile')] });
     expect(await store.get((loaded as { backupKey: string }).backupKey)).toBe(broken);
     expect(await repository.listProfiles()).toEqual([]);
-    expect(await repository.damagedProfiles()).toEqual([{ id: p.id, name: 'Mia' }]);
+    expect((await repository.listPlayers()).damaged).toEqual([{ id: p.id, name: 'Mia' }]);
   });
 
   it('a damaged profile with no readable name is listed as damaged under no name; a readable player is never in that list', async () => {
@@ -512,7 +636,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     const p = await repository.createProfile('Mia');
     const q = await repository.createProfile('Sam');
     await store.set(key(p.id, 'profile'), 'xx{');
-    expect(await repository.damagedProfiles()).toEqual([{ id: p.id, name: '' }]);
+    expect((await repository.listPlayers()).damaged).toEqual([{ id: p.id, name: '' }]);
     expect((await repository.listProfiles()).map((s) => s.id)).toEqual([q.id]);
   });
 

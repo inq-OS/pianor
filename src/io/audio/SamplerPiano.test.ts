@@ -186,6 +186,21 @@ describe('SamplerPiano notes', () => {
   });
 });
 
+describe('SamplerPiano starts with the sound (ft_0_07.AC5)', () => {
+  it('ft_0_07.AC5 a note skips the quiet its recording begins with, with the full samples and the light ones', async () => {
+    const ctx = new FakeContext();
+    ctx.quietStartMs = 12;
+    const piano = new SamplerPiano(ctx.asAudioContext(), { baseUrl: '/a/', fetchFn: fakeFetch() });
+    await piano.ready;
+    piano.noteOn(60, 80, 1000);
+    expect(lastSource(ctx).startedAt).toBe(1);
+    expect(lastSource(ctx).startedFrom).toBeCloseTo(0.01, 6);
+    await piano.setSound('light');
+    piano.noteOn(62, 80, 1000);
+    expect(lastSource(ctx).startedFrom).toBeCloseTo(0.01, 6);
+  });
+});
+
 describe('SamplerPiano full and light (ft_0_07.AC3)', () => {
   it('plays the full recordings by default', async () => {
     const { ctx, piano } = await setup();

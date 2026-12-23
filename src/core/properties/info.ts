@@ -7,7 +7,7 @@ import { styleNameKeys, type StyleList } from './styles.ts';
 
 /** What the info card in the menu shows about a piece. */
 export interface PieceInfo {
-  /** How hard it is: the grade and its stars (d157); null when the piece has no difficulty score (a piece written in the editor). */
+  /** How hard it is: the grade and its stars (d157); null when the piece has no difficulty score (no note yet, a dev sample). */
   complexity: Complexity | null;
   /** The piece's own tempo in beats of its meter a minute (`chart.tempoMap[0].bpm` in quarters; 60 for 90 in 6/8, d332), shown whatever the play mode. */
   bpm: number;
