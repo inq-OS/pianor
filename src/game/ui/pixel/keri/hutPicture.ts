@@ -296,7 +296,7 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
 
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) out[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: out }, SHARED, phase, 0.6);
-  scenery(put, brush, view, feet, phase);
+  const ring = scenery(put, brush, view, feet, phase);
   shadeWater(out, view, stage, shaded, brush.hour.night);
 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -311,14 +311,14 @@ export function paintHut(phase: SkyPhase = 'day'): Uint8Array {
   washed(stage, out);
   // where she stands the rock is covered: the fire's light on the rock must not fall on her
   const over = new Set<number>();
-  paintFairy((x, y, c) => { put(x, y, c); over.add(y * w + x); }, lampLit(brush), (x, y) => stage.made[y * w + x] === MADE.rock);
+  paintFairy((x, y, c) => { put(x, y, c); over.add(y * w + x); }, lampLit(brush), (x, y) => { const i = y * w + x, k = ROCK.indexOf(out[i]!); return stage.made[i] !== MADE.rock ? undefined : k < 0 ? -1 : k / (ROCK.length - 1); });
   for (const i of over) stage.made[i] = 0;
   // the paint's grain (art-direction rule 12), low enough that wood and stone stay calm; the sky has none
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: brush.hour.night ? 0.14 : 0.3 });
   grain(out, w, [WOODS], { seed: 8, strength: 0.12 });
   grain(out, w, [STRAW, ROCK, RUST_RUN, MOSS], { seed: 9, strength: 0.18 });
   if (lampLit(brush)) warm(out, stage, view);
-  paintMooring(put);
+  paintMooring(put, ring);
   gull(out, view);
   paintHalo(brush, FIRE);
   paintPan(put);
@@ -352,20 +352,20 @@ function warm(out: Uint8Array, stage: Stage, view: View): void {
   }
 }
 
-/** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat. */
-function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View, feet: readonly V3[], phase: SkyPhase): void {
+/** Everything behind the hut, back to front: the sky and its clouds, the shore and the lighthouse, the sea, the boat; tells where the boat's mooring ring is. */
+function scenery(put: (x: number, y: number, c: number) => void, brush: ReturnType<typeof brushOn>, view: View, feet: readonly V3[], phase: SkyPhase): { x: number; y: number } {
   const lens: Lens = { horizon: HORIZON, eye: EYE[1], k: view.k, middle: view.cx };
   const stands: SeaStand[] = feet.map((f) => { const [x, y, far] = seen(view, f); return { x, y, r: Math.max(1, (0.15 * view.k) / far), leg: true }; });
   // the rock's own foot at its two ends, and the boat
-  stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 16, y: BOAT.y, r: 8, leg: false }, { x: BOAT.x + BOAT.long - 26, y: BOAT.y, r: 8, leg: false });
+  stands.push({ x: 330, y: 344, r: 9, leg: false }, { x: 545, y: 326, r: 8, leg: false }, { x: BOAT.x + 2, y: BOAT.y, r: 14, leg: false });
   stands.push(...skerryStands());
   paintSky(put, HUT_W, HORIZON, phase);
   paintClouds(put);
   paintSea(brush, seaOf(lens, HUT_W, HUT_H, stands));
   paintShallows(put, HUT_W);
   paintVillage(brush, HUT_W, lampLit(brush));
-  paintSkerries(brush);
-  paintBoat(put);
+  paintSkerries(put);
+  return paintBoat(put, lens);
 }
 
 /** The shade of the hut, the rock and the walk on the water: a few steps down the sea's run, its edge broken along the swell. */
@@ -375,7 +375,9 @@ function shadeWater(out: Uint8Array, view: View, stage: Stage, shaded: (p: V3, n
     const i = y * HUT_W + x, made = stage.made[i]!;
     if ((made && stage.at[i * 3 + 1]! >= 0) || !step.has(out[i]!)) continue;
     const q = rayOf(view, x + 5 * (noise2(x / 9, y / 1.6, 131) - 0.5), y), t = -EYE[1] / q[1];
-    if (t > 0 && t < 30 && shaded(add(EYE, mul(q, t)), [0, 1, 0])) out[i] = step.get(out[i]!)!;
+    const p = add(EYE, mul(q, t));
+    // the roof's own shade falls far out on open water, where it would read as a thing under the sea: only what lies close by is painted
+    if (t > 0 && t < 30 && Math.hypot(p[0], p[2]) < 5.6 + 2 * noise2(x / 14, y / 1.8, 135) && shaded(p, [0, 1, 0])) out[i] = step.get(out[i]!)!;
   }
 }
 

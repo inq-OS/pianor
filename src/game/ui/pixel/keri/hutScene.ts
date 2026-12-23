@@ -2,15 +2,15 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { STAR_SKY, starField } from '../paint/stars.ts';
+import { paintBowBoat } from './bowBoat.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { KERI_HOURS, scenePalette } from './keriPalette.ts';
 import { bushAt } from './kit/bushes.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
-import { boulder } from './kit/stones.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { KIT_WOOD } from './kit/wood.ts';
-import { paintRowBoat } from './rowBoat.ts';
+import { leanRock } from './leanRock.ts';
 
 /**
  * What lies round the docks hut in its picture from the sea (`hutPicture.ts`): the streaky sky and its clouds, Keri's
@@ -106,29 +106,6 @@ const crownRow = (x: number): number => Math.min(bellyRow(x), swellRow(x));
 /** How the ground leans at a column (rows per column): what stands on the belly leans out with it. */
 const slope = (x: number): number => (crownRow(x + 12) - crownRow(x - 12)) / 24;
 
-/**
- * A stone of the shore: a broken lump with a flat-lit top, one face to the light and one from it, no outline of its own
- * but a dark foot; `wet` ones stand in the water with a dark wet band and a broken pale lap.
- */
-function lump(put: Put, cx: number, foot: number, wide: number, seed: number, wet: boolean): void {
-  const h = (k: number): number => hash2(seed, k, 191), high = wide * (0.3 + 0.24 * h(1)), half = wide / 2, l = 0.12 + 0.2 * h(2), r = 0.68 + 0.2 * h(4), tilt = 0.5 * (h(5) - 0.5), split = l + (r - l) * (0.35 + 0.4 * h(6));
-  const run = h(3) > 0.4 ? F.shingle : F.crag;
-  for (let dx = -Math.floor(half); dx <= Math.floor(half); dx++) {
-    const u = (dx + half) / wide;
-    // a steep end, a broken back that slopes one way, a steep end: never a dome or a cone
-    const back = u < l ? (u + 0.03) / (l + 0.03) : u > r ? (1.03 - u) / (1.03 - r) : 1, top = Math.round(high * back ** 0.6 * (1 + tilt * (u - 0.5) + (wide > 7 ? 0.36 * (noise2(u * 4 + seed, 1, 192) - 0.5) : 0)));
-    for (let k = 0; k <= top; k++) {
-      const low = k / Math.max(1, top), face = u - split + 0.12 * (low - 0.5);
-      let t = low > 0.6 ? 0.96 : face > 0 ? 0.66 : 0.42;
-      if (wide > 8 && Math.abs(face) < 0.6 / wide && low < 0.7) t = 0.16;
-      if (wide > 9 && noise2((cx + dx) / 2.6, (foot - k) / 1.3, 193) > 0.74) t -= 0.18;
-      if (wet && k < 1 + wide * 0.06) { put(cx + dx, foot - k, R.crag[1]!); continue; }
-      put(cx + dx, foot - k, !wet && k === 0 ? of(F.crag, 0.36) : of(run, clamp01(t)));
-    }
-  }
-  if (wet) for (let dx = -Math.floor(half) - 1; dx <= half + 1; dx++) if (hash2((cx + dx) >> 1, seed, 194) > 0.45) put(cx + dx, foot + 1, of(F.sea, wide > 6 ? 0.9 : 0.7));
-}
-
 /** The land itself: the meadow in a few flat tones that follow its round, pale on the crown and darker as it rolls down, over a broad beach of pale stones. */
 function land(put: Put, w: number): void {
   for (let x = 0; x < w; x++) {
@@ -166,22 +143,23 @@ function growth(brush: KitBrush): void {
   }
 }
 
-/** The beach's few big stones, each a column, how far down the beach it lies and its width. */
-const BEACH: readonly (readonly [number, number, number])[] = [[12, 0.8, 15], [42, 0.5, 10], [84, 1, 20], [176, 0.7, 13], [246, 0.95, 18], [270, 0.5, 9], [536, 0.75, 13], [556, 1, 20], [600, 0.6, 24], [632, 0.95, 17]];
+/** The beach's few big stones in twos and threes, all leaning one way: each a column, how far down the beach it lies, its half width and its height. */
+const BEACH: readonly (readonly [number, number, number, number])[] = [[20, 0.62, 8, 9], [33, 0.8, 5, 5], [88, 0.8, 10, 10], [103, 0.95, 5, 4], [251, 0.75, 9, 9], [264, 0.9, 5, 5], [552, 0.7, 6, 6], [562, 0.92, 11, 11], [606, 0.5, 12, 12], [622, 0.66, 6, 6]];
 function stones(put: Put): void {
-  for (const [i, [x, v, wide]] of BEACH.entries()) { const grass = grassRow(x); lump(put, x, Math.round(grass + v * (edgeRow(x) - grass)), wide, i + 200, false); }
+  for (const [i, [x, v, wide, high]] of BEACH.entries()) { const grass = grassRow(x); leanRock(put, F.crag, { x, foot: Math.round(grass + v * (edgeRow(x) - grass)), wide, high, lean: -0.5, seed: i + 200 }); }
 }
 
 /**
- * The boulders that stand in the water, each a column, the row of its foot from the horizon, its half width and its height:
- * a few big ones, none alike. None under the ledge the fisherman sits on.
+ * The rocks that stand in the water, back to front: each a column, the row of its foot from the horizon, its half width
+ * and its height. A few groups, a big one with one or two small ones by it, all leaning the same way. None under the ledge the fisherman sits on.
  */
-const SKERRIES: readonly (readonly [number, number, number, number])[] = [[64, 25, 11, 9], [6, 38, 17, 15], [34, 86, 27, 27], [566, 32, 12, 10], [640, 97, 34, 30]];
-export const skerryStands = (): SeaStand[] => SKERRIES.map(([x, y, wide]) => ({ x, y: HORIZON + y, r: wide, leg: false }));
-export function paintSkerries(brush: KitBrush): void {
-  // the kit's boulder in this picture's own stone, its lap in the sea's pale tone
-  const run = { ...brush.run, stone: R.crag, near: R.crag, foam: of(F.sea, 0.9) }, fine = { ...brush.fine, stone: F.crag };
-  for (const [i, [x, y, wide, high]] of SKERRIES.entries()) boulder.paint({ ...brush, run, fine }, x, HORIZON + y, optionsOf(boulder, 'in-water', { wide, high }), 31 + i * 7);
+const SKERRIES: readonly (readonly [number, number, number, number])[] = [
+  [64, 25, 10, 11], [78, 27, 5, 5], [4, 36, 15, 19], [23, 39, 7, 7], [566, 32, 11, 12], [580, 34, 6, 5],
+  [22, 82, 15, 24], [42, 88, 22, 31], [71, 91, 9, 9], [636, 96, 22, 30], [612, 99, 8, 8],
+];
+export const skerryStands = (): SeaStand[] => SKERRIES.filter(([, , wide]) => wide > 9).map(([x, y, wide]) => ({ x, y: HORIZON + y, r: wide, leg: false }));
+export function paintSkerries(put: Put): void {
+  for (const [i, [x, y, wide, high]] of SKERRIES.entries()) leanRock(put, F.crag, { x, foot: HORIZON + y, wide, high, lean: -0.6, seed: 31 + i * 7, foam: of(F.sea, 0.9) });
 }
 /** The brown and olive weed on the bottom off the beach, showing through the shallows in level dabs. */
 export function paintShallows(put: Put, w: number): void {
@@ -376,9 +354,9 @@ function legShade(brush: KitBrush, { x, y, r }: SeaStand): void {
   }
 }
 
-/** The sea as the docks picture has it: the dark far band, the brighter body, the bands that curl round what stands in it, dark reflections under the legs. */
+/** The sea as the docks picture has it, but for its dark far band, since this is a cove with land all along it: the bright body, the bands that curl round what stands in it, dark reflections under the legs. */
 export function paintSea(brush: KitBrush, ground: SeaGround): void {
-  const o = optionsOf(sea, undefined, { band: 33, way: WAY, mix: 0 });
+  const o = optionsOf(sea, undefined, { band: 12, way: WAY, mix: 0 });
   // a floor of one tone first, for the few pixels between the water's edge and the shingle
   for (let y = ground.horizon; y < ground.height; y++) for (let x = 0; x < ground.width; x++) brush.put(x, y, of(F.sea, 0.6));
   // no whitecaps in the cove: a lone white dash reads as a fault
@@ -387,35 +365,19 @@ export function paintSea(brush: KitBrush, ground: SeaGround): void {
   for (const s of ground.stands) if (s.leg) legShade(brush, s);
 }
 
-/** The fisherman's rowing boat (`rowBoat.ts`), moored at the walk's end: the stern at the water in fine pixels. */
-export const BOAT = { x: 127, y: HORIZON + 41, long: 120 } as const;
-export function paintBoat(put: Put): void {
-  const { x, y, frames } = paintRowBoat({ ink: R.ink, hull: F.shingle, red: F.rust, wood: F.wood, stone: F.crag, shingle: F.shingle, sponge: F.thatch, dry: F.thatch, sea: F.sea, tar: F.wood, lit: null }, 1, 40);
-  const b = frames[0]!, from = 1, to = BOAT.long - 13;
-  // its dark on the water: lens-shaped bits of the hull's red-brown, long under the keel, parting further down
-  for (let dy = -2; dy <= 12; dy++) for (let dx = from - 4; dx <= to + 6; dx++) {
-    const u = (dx - (from + to) / 2) / ((to - from) / 2), d = dy / 12, gap = noise2((dx + 40) / 9, dy / 1.5, 141);
-    if (Math.abs(u) > 1.03 - 0.32 * d * d || gap < 0.12 + 0.62 * Math.max(0, d)) continue;
-    put(BOAT.x + dx, BOAT.y + dy, d < 0.3 ? R.wood[0]! : gap > 0.6 ? of(F.wood, 0.1) : of(F.sea, 0.05));
-  }
-  // the water bows up at both ends and laps over the lowest strake here and there
-  const waterline = (dx: number): number => { const u = (dx - (from + to) / 2) / ((to - from) / 2); return -Math.round(2.6 * Math.min(1.2, u * u) + (noise2(dx / 7, 3, 142) > 0.66 ? 1.4 : 0)); };
-  b.pixels.forEach((c, i) => {
-    const dx = x + (i % b.width), dy = y + Math.floor(i / b.width);
-    // its own mooring lines are for a quay; here it lies at anchor
-    if (c && dx > -18 && dx < BOAT.long + 3 && dy <= waterline(dx)) put(BOAT.x + dx, BOAT.y + dy, c);
-  });
-  for (let dx = from - 3; dx <= to + 5; dx++) if (noise2(dx / 5, 8, 143) > 0.46) put(BOAT.x + dx, BOAT.y + waterline(dx) + 1, of(F.sea, 0.9));
-}
-/** Its rope, over the walk's end: slack from the bow to a turn round the landing's outer post. */
+/** The fisherman's rowing boat (`bowBoat.ts`), moored at the left of the walk's end, its nose toward the viewer. */
+export const BOAT = { x: 168, y: HORIZON + 75, long: 3.5, beam: 1.4, turn: 14 } as const;
+/** Its rope, over the walk's end: slack from the ring on its stem to a turn round the landing's outer post. */
 const POST = { x: 238, y: 291 } as const;
-export function paintMooring(put: Put): void {
-  const from = { x: BOAT.x + BOAT.long - 4, y: BOAT.y - 39 }, to = POST;
-  for (let t = 0; t <= 1; t += 0.01) {
-    const px = from.x + (to.x - from.x) * t, py = from.y + (to.y - from.y) * t + 7 * Math.sin(Math.PI * t);
+export function paintBoat(put: Put, lens: Lens): { x: number; y: number } {
+  return paintBowBoat(put, lens, BOAT, { hull: F.wood, inside: F.wood, rail: F.shingle, sea: F.sea, rope: F.thatch, ink: R.wood[0]! });
+}
+export function paintMooring(put: Put, from: { x: number; y: number }): void {
+  for (let t = 0; t <= 1; t += 0.006) {
+    const px = from.x + (POST.x - from.x) * t, py = from.y + (POST.y - from.y) * t + 14 * Math.sin(Math.PI * t) * (1 - 0.3 * t);
     put(px, py + 1, of(F.thatch, 0.25)); put(px, py, of(F.thatch, 0.62));
   }
-  for (let k = 0; k < 3; k++) for (let dx = 0; dx < 11; dx++) put(to.x - 1 + dx, to.y + k * 2 + (dx > 2 && dx < 8 ? 1 : 0), of(F.thatch, dx > 7 ? 0.7 : dx > 3 ? 0.55 : 0.3));
+  for (let k = 0; k < 3; k++) for (let dx = 0; dx < 11; dx++) put(POST.x - 1 + dx, POST.y + k * 2 + (dx > 2 && dx < 8 ? 1 : 0), of(F.thatch, dx > 7 ? 0.7 : dx > 3 ? 0.55 : 0.3));
 }
 
 // ---- the fire's light

@@ -7,7 +7,7 @@ import { of, SHARED } from './hutScene.ts';
 /**
  * The stone fairy of the docks hut (`docs/keri/scene-docks.md`): carved out of the boulder's own rock at the top of its
  * right shoulder, she leaps out over the wooden path with a small firepan hanging from her hands on three chains, so
- * whoever comes along the path walks under the fire. Her robe's hem is still rough rock; wind and rain have worn and
+ * whoever comes along the path walks under the fire. Below the waist she is a robe that is still the boulder itself; wind and rain have worn and
  * chipped her. Drawn as a carver works, limb by limb, each round thing in a few flat planes (art-direction rule 12).
  */
 
@@ -27,7 +27,7 @@ export const FIRE = { x: PAN.x, y: PAN.y - 11 } as const;
 /** The light by day: from the upper right, a little toward the viewer. */
 const DAY = [0.6, -0.62, 0.5] as const;
 
-interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; seam: Uint8Array; hair: Set<number>; cloth: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
+interface Carving { part: Uint8Array; tone: Float32Array; nx: Float32Array; ny: Float32Array; seam: Uint8Array; melt: Float32Array; hair: Set<number>; cloth: Set<number>; w: number; h: number; x0: number; y0: number; parts: number }
 
 /** The middle line and the half width of a limb at `t` (0 its first bone, 1 its last), smooth from one bone to the next. */
 function along(bones: readonly Bone[], t: number): readonly [number, number, number] {
@@ -52,35 +52,37 @@ function limb(c: Carving, bones: readonly Bone[], lift = 0): void {
   }
 }
 
-/** The free hem of her robe, from the corner that flies out behind her, in waves down to the rock and along it to her standing side. */
-const ROBE_HEM = [[501, 141], [496, 146], [495, 153], [491, 160], [490, 168], [485, 177], [481, 192], [481, 214], [488, 220], [495, 218]] as const;
+/**
+ * Where her robe has become the boulder: from the rock's rim behind her, over the ends of the steps and the slabs under
+ * her, to the rock's right edge. She was never set on it: the folds spread, flatten and are its ledges and cracks.
+ */
+const ROBE_FOOT = [[456, 181], [463, 187], [471, 199], [477, 214], [486, 229], [499, 238], [512, 240], [523, 231], [527, 213]] as const;
 
 type Place = readonly [number, number];
 /** The place at `t` along a line of places, smooth from one to the next. */
 const onLine = (line: readonly Place[], t: number): readonly [number, number] => { const [x, y] = along(line.map(([px, py]): Bone => [px, py, 1]), Math.min(0.9999, t)); return [x, y]; };
 
 /**
- * A cloth: it hangs from the line `from`, bends by way of `mid` and ends at `hem`, gathered into `folds` that are close
- * where it hangs and open toward the hem. Each fold has a ridge in the light, a side away from it and a dark cut; at the
- * hem the folds stand out and in, and the dark inside of the cloth shows between them.
+ * Her robe: it falls from her hips (`from`), sweeps by way of `mid` and runs out into the boulder at `foot`, gathered
+ * into `folds` that are close at her waist and spread as they fall. Each fold has a ridge in the light, a side away from
+ * it and a dark cut. `melt` tells how far the cloth has become rock.
  */
-function cloth(c: Carving, from: readonly Place[], mid: readonly Place[], hem: readonly Place[], folds: number, lift: number): void {
+function robe(c: Carving, from: readonly Place[], mid: readonly Place[], foot: readonly Place[], folds: number): void {
   const part = ++c.parts;
   c.cloth.add(part);
-  for (let u = 0; u <= 1; u += 0.0015) {
-    const [ax, ay] = onLine(from, u), [bx, by] = onLine(mid, u), [hx, hy] = onLine(hem, u), [qx, qy] = onLine(hem, Math.min(1, u + 0.02));
+  for (let u = 0; u <= 1; u += 0.001) {
+    const [ax, ay] = onLine(from, u), [bx, by] = onLine(mid, u), [hx, hy] = onLine(foot, u), [qx, qy] = onLine(foot, Math.min(1, u + 0.02));
     // no two folds of a width
-    const phase = (u + 0.035 * Math.sin(u * 9 + 1)) * folds * 2 * Math.PI, ridge = Math.sin(phase), out = 1 + 0.05 * Math.sin(phase + 0.6);
-    const far = Math.hypot(qx - hx, qy - hy) || 1, wx = (qx - hx) / far, wy = (qy - hy) / far;
-    for (let v = 0; v <= out; v += 0.004) {
+    const phase = (u + 0.035 * Math.sin(u * 9 + 1)) * folds * 2 * Math.PI, n = Math.floor(phase / (2 * Math.PI) - 0.75), far = Math.hypot(qx - hx, qy - hy) || 1, wx = (qx - hx) / far, wy = (qy - hy) / far;
+    for (let v = 0; v <= 1; v += 0.003) {
       const k = 1 - v, x = k * k * ax + 2 * k * v * bx + v * v * hx, y = k * k * ay + 2 * k * v * by + v * v * hy, px = Math.floor(x), py = Math.floor(y);
       if (px < c.x0 || py < c.y0 || px >= c.x0 + c.w || py >= c.y0 + c.h) continue;
-      const i = (py - c.y0) * c.w + px - c.x0, side = Math.cos(phase);
-      c.part[i] = part; c.nx[i] = wx * side * 0.8; c.ny[i] = wy * side * 0.8;
-      // the cut between two folds starts at another height each time
-      const cut = ridge < -0.86 && v > 0.12 + 0.3 * noise2(Math.floor(phase / (2 * Math.PI)), 4, 219);
-      c.seam[i] = cut && v < 0.93 ? 1 : 0;
-      c.tone[i] = v > 0.93 && ridge < -0.35 ? 0.2 : 0.56 + lift + 0.2 * ridge + 0.2 * side * (wx * DAY[0] + wy * DAY[1]) + (v > 0.95 ? 0.16 : 0);
+      // a fold wanders a little, more as it turns to rock
+      const bend = phase + (0.5 + 1.8 * v * v) * (noise2(v * 5, n + 3, 220) - 0.5), ridge = Math.sin(bend), side = Math.cos(bend);
+      const i = (py - c.y0) * c.w + px - c.x0, starts = 0.1 + 0.3 * noise2(n, 4, 219), stops = 0.7 + 0.28 * noise2(n, 7, 221);
+      c.part[i] = part; c.nx[i] = wx * side * 0.8; c.ny[i] = wy * side * 0.8; c.melt[i] = v;
+      c.seam[i] = ridge < -0.9 + 0.05 * v && v > starts && v < stops ? 1 : 0;
+      c.tone[i] = 0.56 + 0.2 * ridge + 0.2 * side * (wx * DAY[0] + wy * DAY[1]);
     }
   }
 }
@@ -159,20 +161,15 @@ function hair(c: Carving, o: HairShape, back: boolean): void {
 }
 
 function carve(shape: HairShape): Carving {
-  const w = 200, h = 176, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), hair: new Set(), cloth: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
-  // the far arm and the leg she leaps with
+  const w = 200, h = 210, c: Carving = { part: new Uint8Array(w * h), tone: new Float32Array(w * h), nx: new Float32Array(w * h), ny: new Float32Array(w * h), seam: new Uint8Array(w * h), melt: new Float32Array(w * h), hair: new Set(), cloth: new Set(), w, h, x0: 438, y0: 36, parts: 0 };
+  // the far arm
   limb(c, [[563, 110, 3.6], [580, 106, 3.2], [593, 101, 2.3], [600, 102, 2.2]], -0.14);
   limb(c, [[600, 101, 2.6], [604, 103, 2.7], [604, 106, 1.8]], -0.1);
-  limb(c, [[549, 139, 7], [562, 147, 6.6], [573, 155, 5]], -0.04);
-  limb(c, [[573, 155, 4.6], [566, 166, 4], [557, 177, 2.8]], -0.04);
-  limb(c, [[557, 177, 2.6], [553, 181, 2.4], [547, 183, 1]], -0.04);
-  // the robe: one wide cloth that hangs from her waist, blows out behind her and runs down into the rough rock it was cut
-  // from; a shorter fall of it lies over the thigh she leaps with
-  cloth(c, [[557, 135], [564, 139]], [[566, 147], [571, 143]], [[566, 157], [571, 156], [577, 151]], 3, -0.02);
-  cloth(c, [[545, 127], [559, 138]], [[524, 132], [533, 153], [538, 162]], ROBE_HEM, 7, 0);
+  // no legs: from her hips down she is one robe that sweeps back and down and is the boulder
+  robe(c, [[545, 126], [552, 129], [560, 131]], [[521, 158], [540, 163], [554, 166]], ROBE_FOOT, 7);
   hair(c, shape, true);
   // her body, bent like a bow, the sash at her waist, her neck
-  limb(c, [[551, 134, 6.4], [552, 126, 5.6], [557, 117, 7.6], [562, 111, 6.6]], 0.04);
+  limb(c, [[552, 130, 6], [552.5, 125, 5.6], [557, 117, 7.6], [562, 111, 6.6]], 0.04);
   limb(c, [[545, 128, 2], [552, 131, 2], [559, 131, 1.6]], 0.12);
   hair(c, shape, false);
   limb(c, [[556, 108, 5], [560, 101, 5], [563, 96, 4.4]], -0.16);
@@ -215,20 +212,25 @@ function heat(c: Carving, i: number, x: number, y: number): number {
   return a > 0.56 ? 3 : a > 0.36 ? 2 : a > 0.16 ? 1 : 0;
 }
 
-/** `isRock` tells where the boulder is: there her robe has no line round it and its ridges run out ragged into the stone. */
-export function paintFairy(paint: Put, burns: boolean, isRock: (x: number, y: number) => boolean, shape: HairShape = HAIR): void {
-  const c = carve(shape), shut = closed(c), put: Put = (x, y, colour) => paint(x, y + DOWN, colour), rock = (x: number, y: number): boolean => isRock(x, y + DOWN);
+/**
+ * `rockAt` tells how light the boulder is at a place (0 to 1 along its run; below 0 where moss or rust lies on it), or
+ * undefined where there is no rock. Over the boulder her robe takes its light, its cracks and its ledges little by little.
+ */
+export function paintFairy(paint: Put, burns: boolean, rockAt: (x: number, y: number) => number | undefined, shape: HairShape = HAIR): void {
+  const c = carve(shape), shut = closed(c), put: Put = (x, y, colour) => paint(x, y + DOWN, colour);
   for (let y = c.y0; y < c.y0 + c.h; y++) for (let x = c.x0; x < c.x0 + c.w; x++) {
-    const i = (y - c.y0) * c.w + x - c.x0, own = c.part[i]!;
+    const i = (y - c.y0) * c.w + x - c.x0, own = c.part[i]!, under = rockAt(x, y + DOWN);
     if (!own) { if (shut.has(i)) put(x, y, R.crag[1]!); continue; }
-    const joined = y > 180 && rock(x, y);
-    if (y > 188 && (!joined || y > 194 + 20 * noise2(x / 3.4, 2, 216))) continue;
+    // how far she is rock here, in strokes along the folds
+    const turned = under === undefined ? 0 : clamp01((c.melt[i]! - 0.56) / 0.4 + 0.9 * (noise2(x / 5, y / 7, 216) - 0.5));
+    if (turned >= 1 || (turned > 0.45 && under! < 0)) continue;
     const beside = [i - 1, i + 1, i - c.w, i + c.w].map((j) => c.part[j] ?? 0);
     // an ink line round her, and a dark cut where one limb lies over another
-    if (beside.includes(0) && !joined) { put(x, y, R.crag[0]!); continue; }
+    if (beside.includes(0) && under === undefined) { put(x, y, R.crag[0]!); continue; }
     if (beside.some((p) => p > own)) { put(x, y, R.crag[1]!); continue; }
     if (c.seam[i]) { put(x, y, of(F.crag, burns ? 0.14 : 0.24)); continue; }
     let t = plane(c, i, x, y);
+    if (turned) t += (Math.max(0, under!) - t) * turned;
     // weather: worn pits, a crack or two, lichen where the rain sits
     if (noise2(x / 1.7, y / 1.7, 212) > 0.84) t -= 0.14;
     if (Math.abs(noise2(x / 9 + 5, y / 9, 213) - 0.5) < 0.014 && fbm(x / 22, y / 22, 2, 214) > 0.5) t = 0.14;
