@@ -1,0 +1,76 @@
+// Covers ft_1_79.AC5 to AC7 and ft_0_10.AC13.
+import type { Page } from '@playwright/test';
+import { clickButton, expectNoErrors, openGame, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { expect, test } from './fixtures';
+
+/** The six skills on the player's card (ft_1_79): each with its level and bar, and what a pressed one is made of. */
+
+/** The room of the first player, who has already earned `xp`, by skill. */
+async function openRoom(page: Page, xp: Readonly<Record<string, number>> = {}) {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  await page.evaluate(async (earned) => {
+    const { profiles } = window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown>; active: Record<string, unknown> } };
+    for (const [skill, amount] of Object.entries(earned)) await profiles.addTrainerXp(skill, amount);
+    profiles.active = { ...profiles.active, ladderLevels: { reading: 3, values: 1, ear: 2 } }; // the one reading level of a save from before the branches
+  }, xp);
+  return errors;
+}
+const openCard = async (page: Page) => clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your card'));
+/** The names of the card's numbers: `card:skill:ear:3`, `card:ladder:values:1`. */
+const named = (page: Page, part: string) => page.evaluate((start) => {
+  const { root } = window.__game.scene.getScene('profile') as unknown as { root: { list: { name: string }[] } };
+  return root.list.map((o) => o.name).filter((name) => name.startsWith(start));
+}, `card:${part}:`);
+
+test.describe('the six skills (ft_1_79)', () => {
+  test('ft_1_79.AC5 the card shows the rank and each skill with its level and the XP toward the next', async ({ page }) => {
+    const errors = await openRoom(page, { reading: 160, ear: 40 });
+    await openCard(page);
+    await expect.poll(() => named(page, 'skill')).toEqual(['card:skill:reading:3', 'card:skill:rhythm:1', 'card:skill:technique:1', 'card:skill:ear:1', 'card:skill:theory:1', 'card:skill:repertoire:1']);
+    expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Rank 2', '200 XP', 'Reading', '10 / 150', 'Ear', '40 / 50', 'Pieces', '0 / 50']));
+    await page.screenshot({ path: 'test-results/skills-card.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC6 ft_0_10.AC13 a pressed skill shows its concept ladders and what else is counted of it', async ({ page }) => {
+    const errors = await openRoom(page);
+    await openCard(page);
+    // reading is open first: its branches and the steps and leaps
+    await expect.poll(() => named(page, 'ladder')).toHaveLength(9);
+    expect(await named(page, 'ladder')).toContain('card:ladder:reading-c4:3');
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Rhythm'));
+    await expect.poll(() => named(page, 'ladder')).toEqual(['card:ladder:values:1']);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Pieces'));
+    await expect.poll(() => named(page, 'ladder')).toEqual([]);
+    expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Pieces played', 'Times played through', 'Pieces with five stars', 'Wins against characters']));
+    await page.screenshot({ path: 'test-results/skills-card-pieces.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC6 the pressed skill\'s button opens what trains it: the ear trainer for the ear', async ({ page }) => {
+    const errors = await openRoom(page);
+    await openCard(page);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Ear'));
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Train: Ear'));
+    await waitForScene(page, 'earTrainer');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_79.AC7 a skill that rises in a trainer is shown there at once, with its symbol and level', async ({ page }) => {
+    const errors = await openRoom(page, { reading: 149 });
+    await page.evaluate(() => {
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('noteTrainer');
+    });
+    await waitForScene(page, 'noteTrainer');
+    const risen = () => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { levelUp: unknown[] | null }).levelUp?.at(-1) ?? null);
+    expect(await risen()).toBeNull();
+    const target = await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { target: number } }).round.target);
+    await playWithVirtualPiano(page, [target]);
+    await expect.poll(risen).toBe('3');
+    await page.screenshot({ path: 'test-results/skills-risen.png' });
+    expectNoErrors(errors);
+  });
+});

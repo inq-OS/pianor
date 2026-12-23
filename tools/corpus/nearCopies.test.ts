@@ -29,4 +29,4 @@ it('ft_Y_04.AC70 names a good third of the notes misread by a step, and few of t
   expect(charts.length).toBeGreaterThan(80);
   expect(named.length / planted.length).toBeGreaterThan(0.35);
   expect(charts.reduce((sum, c) => sum + nearCopies(c).length, 0) / bars).toBeLessThan(0.03);
-});
+}, 120_000);

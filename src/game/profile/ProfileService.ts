@@ -18,6 +18,7 @@ import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judg
 import { keyLightHelps } from '../../core/progression/xp';
 import { exercisePot, ExerciseSitting, type ExercisePay, type ExercisePot, type ExerciseWorth } from '../../core/progression/exercisePay';
 import type { LinePay } from '../../core/progression/playXp';
+import type { Skill } from '../../core/progression/skillLevels';
 import type { PlayMeasure } from '../../core/progression/playXp';
 import type { TrainerSessionRecord } from '../../core/trainer/session';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -273,11 +274,11 @@ export class ProfileService {
   }
 
   /**
-   * Save the XP of right names in a trainer (ft_0_17.AC3): whole XP that only grows, and it counts towards the level.
+   * Save XP in the skill it trained (ft_0_17.AC3, ft_1_79): whole XP that only grows, and it counts towards the level.
    * `levelUp` is the player level the XP reached, null when none (ft_0_17.AC12); `saved` whether it was stored.
    */
-  async addTrainerXp(xp: number): Promise<{ saved: boolean; levelUp: number | null }> {
-    const outcome = addTrainerXp(this.active, xp, this.options.config);
+  async addTrainerXp(skill: Skill, xp: number): Promise<{ saved: boolean; levelUp: number | null }> {
+    const outcome = addTrainerXp(this.active, skill, xp, this.options.config);
     this.active = outcome.profile;
     this.derived = outcome.after;
     return { saved: await this.persist(), levelUp: outcome.levelUp };
@@ -337,14 +338,14 @@ export class ProfileService {
    * the player level the XP reached, null when none; `saved` whether it was stored.
    */
   async saveSight(log: SightLog, xp = 0): Promise<{ saved: boolean; levelUp: number | null }> {
-    this.active = { ...this.active, sight: log };
     let levelUp: number | null = null;
     if (xp > 0) {
-      const outcome = addTrainerXp(this.active, xp, this.options.config);
+      const outcome = addTrainerXp(this.active, 'reading', xp, this.options.config);
       this.active = outcome.profile;
       this.derived = outcome.after;
       levelUp = outcome.levelUp;
     }
+    this.active = { ...this.active, sight: log };
     return { saved: await this.persist(), levelUp };
   }
 
@@ -354,9 +355,9 @@ export class ProfileService {
    * the background, and `saving` (when given) follows that save (whether it was stored). Returns the whole XP moved on.
    */
   linePay(saving?: (saved: Promise<boolean>) => void): LinePay {
-    return (key, line) => {
+    return (key, line, skill) => {
       const now = this.options.now?.() ?? new Date();
-      const outcome = payLine(this.active, key, line, dayString(now), this.options.config);
+      const outcome = payLine(this.active, key, line, dayString(now), this.options.config, skill);
       this.active = outcome.profile;
       this.derived = deriveProgress(this.active, this.options.config);
       const saved = this.persist();
@@ -599,7 +600,7 @@ export class ProfileService {
     const checked = whole.success ? whole.data : learnProgressSchema.parse(bare);
     this.active = { ...this.active, learning: { ...this.active.learning, [pieceId]: checked } };
     if (xp > 0) {
-      const paid = addTrainerXp(this.active, xp, this.options.config);
+      const paid = addTrainerXp(this.active, 'repertoire', xp, this.options.config);
       this.active = paid.profile;
       this.derived = paid.after;
     }
@@ -1196,7 +1197,7 @@ export class ProfileService {
     return this.changeOther(id, (base) => ({ ...base, placing: placingSchema.parse(change(base.placing ?? {})) }));
   }
 
-  /** The active player's row on each concept ladder, the reading branches, note values, steps and ear (ft_0_10.AC13, d361); their sum is the player level. */
+  /** The active player's row on each concept ladder, the reading branches, note values, steps and ear (ft_0_10.AC13, d361) */
   get conceptRows(): LadderRow[] {
     return ladderRows(LEVEL_LADDERS, this.ladderLevels, earnedLevels(this.active));
   }

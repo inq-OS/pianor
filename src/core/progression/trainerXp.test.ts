@@ -11,7 +11,7 @@ const profile = () => emptyProfile('p1', 'Test', '1998-10-27T09:00:00.000Z');
 // Covers ft_0_17.AC3: the note-name trainer's XP is saved to the profile, counts towards the level, and is never taken away.
 describe('trainer XP (ft_0_17.AC3)', () => {
   it('adds the XP to the total and the level', () => {
-    const outcome = addTrainerXp(profile(), 30, config);
+    const outcome = addTrainerXp(profile(), 'reading', 30, config);
     expect(outcome.before.totalXp).toBe(0);
     expect(outcome.after.totalXp).toBe(30);
     expect(deriveProgress(outcome.profile, config).totalXp).toBe(30);
@@ -19,22 +19,22 @@ describe('trainer XP (ft_0_17.AC3)', () => {
 
   it('adds up over several right names and never lowers the total', () => {
     let current = profile();
-    for (let i = 0; i < 5; i++) current = addTrainerXp(current, 10, config).profile;
+    for (let i = 0; i < 5; i++) current = addTrainerXp(current, 'reading', 10, config).profile;
     expect(deriveProgress(current, config).totalXp).toBe(50);
-    expect(addTrainerXp(current, 0, config).after.totalXp).toBe(50);
+    expect(addTrainerXp(current, 'reading', 0, config).after.totalXp).toBe(50);
   });
 
   it('ft_0_17.AC12: reports the new player level when the XP reaches it, else none', () => {
     const toLevel2 = config.levels[1]!;
-    const below = addTrainerXp(profile(), toLevel2 - 1, config);
+    const below = addTrainerXp(profile(), 'reading', toLevel2 - 1, config);
     expect(below.levelUp).toBeNull();
-    const reached = addTrainerXp(below.profile, 1, config);
+    const reached = addTrainerXp(below.profile, 'reading', 1, config);
     expect(reached.levelUp).toBe(2);
-    expect(addTrainerXp(reached.profile, 1, config).levelUp).toBeNull();
+    expect(addTrainerXp(reached.profile, 'reading', 1, config).levelUp).toBeNull();
   });
 
   it('ignores negative amounts: XP is never taken away', () => {
-    const outcome = addTrainerXp(profile(), -5, config);
+    const outcome = addTrainerXp(profile(), 'reading', -5, config);
     expect(outcome.after.totalXp).toBe(0);
     expect(outcome.paid).toBe(0);
   });
@@ -42,11 +42,11 @@ describe('trainer XP (ft_0_17.AC3)', () => {
 
 describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', () => {
   it('ft_0_10.AC8 a fraction waits in the buffer and whole XP moves to the player', () => {
-    const a = addTrainerXp(profile(), 10.6, config);
+    const a = addTrainerXp(profile(), 'reading', 10.6, config);
     expect(a.paid).toBe(10);
     expect(a.after.totalXp).toBe(10);
     expect(a.profile.xpCarry).toBeCloseTo(0.6);
-    const b = addTrainerXp(a.profile, 0.5, config);
+    const b = addTrainerXp(a.profile, 'reading', 0.5, config);
     expect(b.paid).toBe(1);
     expect(b.after.totalXp).toBe(11);
     expect(b.profile.xpCarry).toBeCloseTo(0.1);
@@ -56,7 +56,7 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
     let p = profile();
     const paid: number[] = [];
     for (let i = 0; i < 4; i++) {
-      const out = addTrainerXp(p, 0.25, config);
+      const out = addTrainerXp(p, 'reading', 0.25, config);
       paid.push(out.paid);
       p = out.profile;
     }
@@ -71,9 +71,9 @@ describe('trainer XP goes through a buffer that keeps fractions (ft_0_10.AC8)', 
   });
 
   it('ft_0_10.AC8 the buffer is saved with the profile and an old save without it reads as empty', () => {
-    const out = addTrainerXp(profile(), 0.75, config);
+    const out = addTrainerXp(profile(), 'reading', 0.75, config);
     expect(profileSchema.parse(out.profile).xpCarry).toBeCloseTo(0.75);
-    expect(addTrainerXp(profile(), 0.25, config).profile.xpCarry).toBeCloseTo(0.25);
+    expect(addTrainerXp(profile(), 'reading', 0.25, config).profile.xpCarry).toBeCloseTo(0.25);
   });
 });
 

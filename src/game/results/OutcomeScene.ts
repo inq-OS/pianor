@@ -104,11 +104,13 @@ export abstract class OutcomeScene extends PixelScene {
     return outcome.saved ? y : y + this.label(x, y, t('results.saveFailed'), C.gold, { maxWidth: room }).height + EVENT_GAP;
   }
 
-  /** The player's level line and its bar, then a level-up, then a failed save; says whether a level was gained and where the lines end. */
+  /** The player's level line and its bar, then each level-up, then a failed save; says whether a level was gained and where the lines end. */
   protected outcomeLines(x: number, y: number, room: number, outcome: CompletionOutcome): { leveledUp: boolean; bottom: number } {
     y = this.levelLines(x, y, room, outcome.after.level, outcome.after.totalXp);
     let leveledUp = false;
     for (const event of outcome.events) {
+      // a skill the play trained rose too (ft_1_79)
+      if (event.type === 'SkillLevelUp') y = this.eventLine(x, y, room, t('results.skillUp', { skill: t(`skill.${event.skill}`), level: event.to }));
       if (event.type !== 'LevelUp') continue;
       leveledUp = true;
       y = this.eventLine(x, y, room, t('results.levelUp', { level: event.to }));

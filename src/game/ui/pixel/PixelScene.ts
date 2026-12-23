@@ -19,6 +19,10 @@ import { overOrNear, restingPreview } from './restingPreview';
 import { settle } from '../../saveSign';
 import type { ExercisePay, ExercisePot, ExerciseWorth } from '../../../core/progression/exercisePay';
 import type { LinePay } from '../../../core/progression/playXp';
+import type { ProgressSummary } from '../../../core/progression/profile';
+import { skillRises } from '../../../core/progression/skillLevels';
+import { rankBadge } from './rankArt';
+import { symbolBitmap } from './skillArt';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
@@ -66,6 +70,9 @@ import { startScene } from '../../scenes';
 /** The pale box behind the "?" where an answer goes, and the same box after a wrong key. */
 export const QUESTION_FILL = 0xe3ecf7;
 const WRONG_FILL = 0xf4c7c3;
+
+/** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
+export type MarkPart = string | Bitmap | { fine: Bitmap };
 
 /** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
 export interface AnswerSlot {
@@ -541,7 +548,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * capitals' height of a text at `y`. A part `{ fine }` is art drawn on the fine grid (a rank shield at half its size).
    * Returns the line's left edge and width in art pixels.
    */
-  protected markLine(cx: number, y: number, parts: readonly (string | Bitmap | { fine: Bitmap })[], color: number = C.white): { x: number; width: number } {
+  protected markLine(cx: number, y: number, parts: readonly MarkPart[], color: number = C.white): { x: number; width: number } {
     const GAP = 2;
     const widthOf = (part: (typeof parts)[number]) => (typeof part === 'string' ? this.textWidth(part) : 'fine' in part ? Math.ceil(part.fine.width / ART_DETAIL) : part.width);
     const width = parts.reduce((sum, part, i) => sum + widthOf(part) + (i > 0 ? GAP : 0), 0);
@@ -1689,6 +1696,17 @@ export abstract class PixelScene extends Phaser.Scene {
   protected exercisePay(answerMs?: () => number | null): ExercisePay {
     const { profiles } = contextOf(this);
     return profiles.exercisePay(answerMs, (saving) => void this.watchSave(`profile:${profiles.profile.id}`, saving));
+  }
+
+  /**
+   * What rose since `before` (ft_0_17.AC12, ft_1_79), as marks for `markLine`: a new rank's shield, else a skill's symbol, with
+   * the number reached; null when nothing did.
+   */
+  protected risen(before: ProgressSummary): readonly MarkPart[] | null {
+    const after = contextOf(this).profiles.progress;
+    if (after.level.level > before.level.level) return [{ fine: rankBadge(after.level.level) }, String(after.level.level)];
+    const [rise] = skillRises(before.skills, after.skills);
+    return rise ? [symbolBitmap(rise.skill, true, 'card'), String(rise.to)] : null;
   }
 
   /** The step's pot as drawn, for tests; null while a screen shows none. */

@@ -1660,7 +1660,7 @@ export class AdventureScene extends PixelScene {
       played: (events, turn, firstTry) => {
         if (context.profiles.profile.id !== player) return;
         void context.profiles.recordBarPlays(pairBarPlays(events, turn, new Date().toISOString()));
-        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+        if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
       },
       ended: () => {
         this.book = null;
@@ -1740,7 +1740,7 @@ export class AdventureScene extends PixelScene {
       warmedUp: (events, turn, firstTry) => {
         if (context.profiles.profile.id !== player) return;
         void context.profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString()));
-        if (firstTry > 0) void context.profiles.addTrainerXp(firstTry);
+        if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
         // its XP is its own, so the exchange's time begins after it (core_24)
         startedMs = performance.now();
       },
