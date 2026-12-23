@@ -13,8 +13,8 @@ export interface LockRequester {
 export function webPlayerLock(locks: LockRequester | undefined = globalThis.navigator?.locks): PlayerLock {
   let held: { id: string; release: () => void } | null = null;
   return {
-    async claim(id: string): Promise<boolean> {
-      if (!locks || held?.id === id) return true;
+    async claim(id: string, whileBoth = () => Promise.resolve()): Promise<boolean> {
+      if (!locks || held?.id === id) return whileBoth().then(() => true);
       let release = (): void => undefined;
       const holding = new Promise<void>((resolve) => { release = resolve; });
       const granted = await new Promise<boolean>((resolve) => {
@@ -25,6 +25,12 @@ export function webPlayerLock(locks: LockRequester | undefined = globalThis.navi
         }).catch(() => resolve(true));
       });
       if (!granted) return false;
+      try {
+        await whileBoth();
+      } catch (error) {
+        release();
+        throw error;
+      }
       held?.release();
       held = { id, release };
       return true;

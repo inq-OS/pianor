@@ -3,7 +3,8 @@
   "title": "Beyer, Op. 101 No. 2",
   "composer": "Ferdinand Beyer",
   "level": 7,
-  "status": "draft",
+  "unlockLevel": 5,
+  "status": "approved",
   "hands": [
     "LH"
   ],
@@ -71,7 +72,7 @@
   "tags": [
     "beyer-op101"
   ],
-  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 2, the pupil's part; Edition Peters, ed. Adolf Ruthardt (IMSLP #81208); typed from the scan and checked against it bar by bar. Var. 3, 4, 5 and 8 are in 3/4 or 2/4 and are not included: a piece keeps one meter (theme and Var. 1, 2, 6 here; Var. 7 in beyer-op101-02-part2)",
+  "source": "Ferdinand Beyer, Vorschule im Klavierspiel Op. 101, No. 2, the pupil's part; Edition Peters 1895, ed. Adolf Ruthardt (1849-1934) (IMSLP #81208); typed from the scan and checked against it bar by bar. Var. 3, 4, 5 and 8 are in 3/4 or 2/4 and are not included: a piece keeps one meter (theme and Var. 1, 2, 6 here; Var. 7 in beyer-op101-02-part2)",
   "license": "public-domain",
   "generator": {
     "kind": "manual",

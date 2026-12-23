@@ -6,7 +6,7 @@ import { rectCentre } from '../core/layout/rect';
 import { t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { BOOKMARKS, SUPERUSER_BOOKMARKS, composersOf, groupsOf, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -33,7 +33,7 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { BUBBLE, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
+import { BUBBLE, DUMBBELL, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
 import { pieceOutline } from '../core/song/outline';
@@ -100,6 +100,15 @@ export interface ClefFlight {
   mark?: { bpm: number };
   /** Performance's medal won or raised (ft_1_67 rule 8): the piece's final double barline comes instead, onto its own sign. */
   barline?: true;
+}
+
+/** The signs that say what kind of piece it is: a study's dumbbell (ft_1_59.AC5), a character's speech bubble in its colour. */
+function kindSigns(piece: Piece): { bitmap: Bitmap; name: string }[] {
+  const teacher = CHARACTER_PIECES.get(piece.chart.id);
+  return [
+    ...(isStudy(piece) ? [{ bitmap: DUMBBELL, name: 'studySign' }] : []),
+    ...(teacher === undefined ? [] : [{ bitmap: recolor(BUBBLE, { [C.white]: CHARACTER_INK[teacher] ?? C.teal }), name: 'characterBubble' }]),
+  ];
 }
 
 /** Which sign of the card a flight lands on. */
@@ -669,7 +678,7 @@ export class MenuScene extends PixelScene {
     const entries = pieces.map((piece) => {
       const record = profiles.recordFor(piece.chart.id);
       const mark = this.curriculumMarks.get(piece.chart.id);
-      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
+      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, difficulty: piece.difficulty ?? null, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
     });
     // pieces the player bumped stand first, whatever the order (ft_1_12.AC13)
     return pinnedFirst(orderBook(entries, this.order), (e) => e.id, profiles.pinnedPieceIds).map((e) => e.piece);
@@ -875,7 +884,7 @@ export class MenuScene extends PixelScene {
     const { pieces } = contextOf(this);
     const drafts = pieces.drafts();
     const approved = this.approvedThisVisit.filter((id) => !drafts.some((p) => p.chart.id === id)).flatMap((id) => pieces.find(id) ?? []);
-    return [...drafts, ...approved].sort((a, b) => a.unlockLevel - b.unlockLevel || a.level - b.level || a.chart.title.localeCompare(b.chart.title));
+    return [...drafts, ...approved].sort(byPlace);
   }
 
   /** The bookmarks this player sees: the Drafts bookmark only for a superuser (ft_0_11 rule 5), never while picking for Kiur. */
@@ -1316,7 +1325,7 @@ export class MenuScene extends PixelScene {
 
   /**
    * One piece: its title (on two smaller lines when it is long, ft_1_12.AC14) with, at the outer end of its line, its groups'
-   * signs: an own piece's pencil (which opens it in the piece maker), a character's speech bubble in its colour, and the
+   * signs: an own piece's pencil (which opens it in the piece maker), a study's dumbbell (ft_1_59.AC5), a character's speech bubble in its colour, and the
    * teacher's academic hat on a curriculum piece with the days left and a bar of how near it is, or, finished, the hat in its
    * medal's colours (ft_1_26.AC8), then its clef prizes and, outermost, its stars. On the line under it the composer in faded
    * ink, and the small buttons toward the outer edge. Once played, its own level (ft_1_13) after the title. No piece is
@@ -1336,14 +1345,14 @@ export class MenuScene extends PixelScene {
     const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
-    const teacher = CHARACTER_PIECES.get(piece.chart.id);
+    const marks = kindSigns(piece);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
     const days = mark && !mark.finished ? String(mark.daysLeft) : null;
     const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
     const signs = [
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
-      ...(teacher !== undefined ? [BUBBLE.width] : []),
+      ...marks.map((m) => m.bitmap.width),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
       INSIGNIA_WIDTH,
@@ -1388,7 +1397,7 @@ export class MenuScene extends PixelScene {
       this.editButtons.set(piece.chart.id, pencil);
       cursor += INFO_SIZE + SIGN_GAP;
     } else if (piece.own === true) sign(PENCIL, 'ownPencil');
-    if (teacher !== undefined) sign(recolor(BUBBLE, { [C.white]: CHARACTER_INK[teacher] ?? C.teal }), 'characterBubble');
+    for (const m of marks) sign(m.bitmap, m.name);
     if (mark) this.daysSign(mark, days, daysWidth, { top, cursor, flip }, signImages);
     if (mark) cursor += daysWidth === 0 ? 0 : daysWidth + SIGN_GAP;
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
