@@ -1414,7 +1414,7 @@ export class AdventureScene extends PixelScene {
    * The teacher's cast for this player and who stands where today (ft_1_37): the curriculum and the practice log read, the
    * characters presence picks and the wanderers here today; then a wanderer's play is heard when the student comes back from it.
    */
-  private async readCast(visit: number): Promise<void> {
+  private async readCast(visit: number, wanted: () => boolean = () => true): Promise<void> {
     const { profiles, pieces } = contextOf(this);
     const player = profiles.profile.id;
     const [own, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
@@ -1425,8 +1425,8 @@ export class AdventureScene extends PixelScene {
     }
     // the admin's defaults for the device under the teacher's cast for this player (ft_1_50): played, never saved
     const here = await castHere(this, { player, day: this.todayString(), minute: this.minuteOfDay(), world: this.world, curriculum: own, log });
-    if (visit !== this.talkVisit || !this.world) return;
-    const curriculum = here.curriculum;
+    if (visit !== this.talkVisit || !this.world || !wanted()) return;
+    const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
     this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays) };
     this.castDay = this.todayString();
@@ -1451,32 +1451,46 @@ export class AdventureScene extends PixelScene {
       this.sayWanderer(back.id, text, false);
     }
     if (!this.sys.isActive()) return;
+    if (stood) this.comeAndGo(stood);
     this.redraw();
     this.prepareMade();
   }
 
   /**
    * A character's hours open or close while the student is here (ft_1_50.AC8): it comes or goes at the next look, never over
-   * something open in the scene. Who was picked for the day stays as the visit read it.
+   * something open in the scene. Who was picked for the day stays as the visit read it, until the day is over: a scene left open
+   * overnight has the next day's cast (ft_1_25.AC2).
    */
   private followHours(): void {
-    const { today, curriculum } = this;
-    if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
-    const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
-    const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.castScene).sort().join();
-    const before = this.castNow.characters;
-    this.today = { ...today, characters };
-    const after = this.castNow.characters;
-    if (here(after) === here(before)) return;
-    // they are seen coming and going where the scene has a ground (ft_1_24.AC10)
-    const ids = Object.keys({ ...before, ...after }), stood = (of: CastToday['characters'], id: string) => of[id] === this.castScene;
-    if (motionAllowed() && !this.everyoneHere) for (const id of ids) {
-      if (!stood(before, id) && stood(after, id)) this.coming.set(id, '');
-      // one unwell does not walk, so it is gone at once
-      if (stood(before, id) && !stood(after, id) && this.ailmentNow({ id }) === null) this.walkers.leave(id);
+    const { today, curriculum } = this, idle = () => this.free && !this.menuOpen;
+    if (!today || !curriculum || !idle()) return;
+    if (this.todayString() !== this.castDay) {
+      void this.readCast(this.talkVisit, idle);
+      return;
     }
+    const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
+    const before = this.standHere;
+    this.today = { ...today, characters };
+    if (!this.comeAndGo(before)) return;
     this.redraw();
     this.prepareMade();
+  }
+
+  /** The characters and wanderers the cast has here now. */
+  private get standHere(): ReadonlySet<string> {
+    const { characters, wanderers } = this.castNow;
+    return new Set([...Object.keys(characters).filter((id) => characters[id] === this.castScene), ...Object.keys(wanderers).filter((id) => wanderers[id]!.scene === this.sceneData.id)]);
+  }
+
+  /** Whether others stand here than `before`: who came or left since is seen coming and going, where the scene has a ground (ft_1_24.AC10). */
+  private comeAndGo(before: ReadonlySet<string>): boolean {
+    const after = this.standHere, came = [...after].filter((id) => !before.has(id)), left = [...before].filter((id) => !after.has(id));
+    if (motionAllowed() && !this.everyoneHere) {
+      for (const id of came) this.coming.set(id, '');
+      // one unwell does not walk, so it is gone at once
+      for (const id of left) if (this.ailmentNow({ id }) === null) this.walkers.leave(id);
+    }
+    return came.length > 0 || left.length > 0;
   }
 
   /** Whether nothing is open over the scene nor moving it. */
@@ -1489,10 +1503,15 @@ export class AdventureScene extends PixelScene {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
     const place = wandererPlace(this.sceneData);
     if (!place) return;
-    for (const [id, ask] of Object.entries(this.castNow.wanderers)) {
-      const def = WANDERER_RULES.wanderers.find((w) => w.id === id);
-      const actor = def ? ACTORS.get(def.actor) : undefined;
-      if (!def || !actor || ask.scene !== this.sceneData.id) continue;
+    const { leaving } = this.walkers;
+    for (const def of WANDERER_RULES.wanderers) {
+      const { id } = def, ask = this.castNow.wanderers[id], actor = ACTORS.get(def.actor);
+      if (!actor) continue;
+      if (ask?.scene !== this.sceneData.id) {
+        // on its way out: seen, no longer spoken to
+        if (leaving.includes(id)) this.person({ id }, actor, place, { area: at, here: false, label: '', talking: () => false, thinks: () => false, press: null });
+        continue;
+      }
       const who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
       const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => false, thinks: () => this.wandererLine?.id !== id, press: () => this.pressWanderer(id) });
       if (!person) continue;
