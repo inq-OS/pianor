@@ -854,34 +854,44 @@ function crosses(bars: readonly PlacedBar[], held: HeldTexture): boolean {
 /** AX-3 provisional: a clash lasting this share of a bar over a held note counts wherever it stands in the bar. */
 const LEAN_SHARE = 1 / 2;
 
+/** A bar as heard: the tune's notes in order, a rest without a pitch, and what each stroke of the left hand under them holds. */
+export interface HeardBar {
+  readonly tune: readonly { readonly midi: number | null; readonly ticks: number; readonly tiedFrom?: boolean }[];
+  readonly under: readonly (readonly number[])[];
+}
+
 /**
- * Whether a bar of the tune leans on a clash with a note the left hand holds all through it (rule 38): a half step or a major
- * seventh, in any octave, that starts the bar or fills half of it and does not resolve onto the held note by half step.
+ * Whether a bar of the tune leans on a clash with notes the left hand holds all through it, struck once or again (rule 38): a
+ * half step or a major seventh, in any octave, that starts the bar or fills half of it and does not go on to the held note by
+ * half step. A note tied in from the bar before does not start the bar.
  */
-function leansOnClash(drawn: Draw, held: HeldTexture, allowed: Allowed): boolean {
-  const heard = drawn.bars.flatMap((bar, b) => {
-    const slots = placedSlots(bar);
-    return bar.pitches.flatMap((p, i) => (p === null ? [] : [{ bar: b, starts: i === 0, slot: slots[i]!, midi: semitoneIn(p, allowed) + (bar.alters?.[i] ?? 0) }]));
-  });
-  const leans = heard.map((n, i) => {
-    const under = held.bars[n.bar] ?? [];
-    const onto = heard.slice(i + 1).find((next) => !next.slot.tiedFrom)?.midi;
-    return under.length === 1 && under[0]!.notes.some((d) => {
-      const low = semitoneIn(d, allowed);
-      return [1, 11].includes((n.midi - low) % 12) && !(onto !== undefined && Math.abs(onto - n.midi) === 1 && (onto - low) % 12 === 0);
+export function leansOnClash(bars: readonly HeardBar[]): boolean {
+  const next = (bar: number, slot: number) => bars.slice(bar).flatMap((b, i) => (i === 0 ? b.tune.slice(slot + 1) : b.tune)).find((n) => n.midi !== null && !n.tiedFrom)?.midi ?? null;
+  return bars.some(({ tune, under }, b) => {
+    const held = under[0] ?? [];
+    if (under.some((stroke) => stroke.join() !== held.join())) return false; // the left hand moves in the bar
+    const leans = tune.map(({ midi }, i) => {
+      if (midi === null) return false;
+      const onto = next(b, i);
+      return held.some((low) => [1, 11].includes((midi - low) % 12) && !(onto !== null && Math.abs(onto - midi) === 1 && (onto - low) % 12 === 0));
     });
-  });
-  if (heard.some((n, i) => leans[i] && n.starts && !n.slot.tiedFrom)) return true;
-  return drawn.bars.some((bar, b) => {
-    const whole = placedSlots(bar).reduce((sum, slot) => sum + slot.ticks, 0);
-    return heard.reduce((sum, n, i) => sum + (leans[i] && n.bar === b ? n.slot.ticks : 0), 0) >= whole * LEAN_SHARE;
+    const ticks = (of: typeof tune) => of.reduce((sum, n) => sum + n.ticks, 0);
+    return (leans[0] === true && !tune[0]!.tiedFrom) || ticks(tune.filter((_, i) => leans[i])) >= ticks(tune) * LEAN_SHARE;
   });
 }
 
 /** What is wrong between the tune and the left hand under it, or null (rules 24 and 38). In a style's jazz a held major seventh is a colour, not a clash. */
 function handsProblem(drawn: Draw, held: HeldTexture, allowed: Allowed, style?: StyleName): string | null {
   if (crosses(drawn.bars, held)) return 'the hands cross';
-  return !style && leansOnClash(drawn, held, allowed) ? 'a bar leans on a clash with the held left hand' : null;
+  if (style) return null;
+  const heard = drawn.bars.map((bar, b): HeardBar => ({
+    tune: placedSlots(bar).map((slot, i) => {
+      const p = bar.pitches[i] ?? null;
+      return { ...slot, midi: p === null ? null : semitoneIn(p, allowed) + (bar.alters?.[i] ?? 0) };
+    }),
+    under: held.bars[b]!.map((stroke) => stroke.notes.map((d) => semitoneIn(d, allowed))),
+  }));
+  return leansOnClash(heard) ? 'a bar leans on a clash with the held left hand' : null;
 }
 
 /** The held home note for the left hand in this key, or null where the bass staff holds none readable. */

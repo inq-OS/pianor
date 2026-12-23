@@ -16,7 +16,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { cellWeight, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -525,21 +525,42 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     expect(refused('reading-c3', 5, { hands: 2 }).pairs.length).toBe(3);
   }, 90_000);
 
-  it('core_21.AC39 no bar leans on a clash with the note the left hand holds: a half step or a major seventh, in any octave, resolves onto it or passes', () => {
+  it('core_21.AC39 a clash with a held note leans where it starts the bar or fills half of it, unless it goes on to that note by half step', () => {
+    const [C3, G3] = [48, 55];
+    const quarters = (...midis: (number | null)[]) => midis.map((midi) => ({ midi, ticks: 480 }));
+    const leans = (tune: ReturnType<typeof quarters>, under: number[][] = [[C3]], after: ReturnType<typeof quarters> = quarters(64, 64, 64, 64)) => leansOnClash([{ tune, under }, { tune: after, under: [[C3]] }]);
+    expect(leans(quarters(59, 57, 60, 64))).toBe(true); // B over C falls to A
+    expect(leans(quarters(59, 60, 62, 64))).toBe(false); // B goes on to C
+    expect(leans(quarters(61, 64, 60, 64))).toBe(true); // D flat, a half step up and an octave
+    expect(leans(quarters(60, 59, 57, 60))).toBe(false); // B passes on the second beat
+    expect(leans(quarters(60, 59, 62, 59), [[C3]], quarters(62, 60, 60, 60))).toBe(true); // B fills half the bar
+    expect(leans(quarters(null, 59, 57, null))).toBe(false); // a quarter of the bar, after a rest
+    expect(leans(quarters(59, 57, 60), [[C3], [C3]])).toBe(true); // 3/4: the held note is struck again
+    expect(leans(quarters(59, 57, 60, 64), [[C3], [G3], [C3], [G3]])).toBe(false); // the left hand moves
+    expect(leans(quarters(66, 64, 62, 64), [[C3, G3]])).toBe(true); // F sharp under the held fifth's G
+    expect(leansOnClash([{ tune: quarters(64, 62, 60, 59), under: [[52]] }, { tune: [{ midi: 59, ticks: 480, tiedFrom: true }, ...quarters(57, 60, 60)], under: [[C3]] }])).toBe(false); // tied in: it started before
+    expect(leans(quarters(64, 62, 60, 59), [[C3]], quarters(60, 62, 64, 60))).toBe(false); // resolves over the bar line
+  });
+
+  it('core_21.AC39 no bar leans on a clash with what the left hand holds: a half step or a major seventh, in any octave, that starts the bar or fills half of it goes on to the held note', () => {
     for (const [ladder, level] of [['reading-across', 1], ['reading-across', 5], ['reading-c4', 8], ['hands', 5], ['hands', 7], ['hands', 8]] as const) {
-      const { pairs } = poolFor({ ladder, level, count: 12, seed: 'ac39' }, withHands);
-      expect(pairs.length, `${ladder} ${level}`).toBe(12);
+      const { pairs } = poolFor({ ladder, level, count: 16, seed: 'ac39' }, withHands);
+      expect(pairs.length, `${ladder} ${level}`).toBe(16);
       for (const { chart, abc } of pairs) {
         const left = chart.tracks.find((t) => t.hand === 'LH')?.id;
         const tune = chart.notes.filter((n) => n.track !== left).sort((a, b) => a.tick - b.tick);
         for (const bar of chart.bars) {
-          const held = chart.notes.filter((n) => n.track === left && n.tick === bar.startTick && n.tick + n.dur === bar.endTick);
-          const first = tune.findIndex((n) => n.tick === bar.startTick);
-          const [note, next] = [tune[first], tune[first + 1]];
-          for (const low of note ? held : []) {
-            const resolves = next !== undefined && Math.abs(next.midi - note!.midi) === 1 && (next.midi - low.midi) % 12 === 0;
-            if ([1, 11].includes((note!.midi - low.midi) % 12)) expect(resolves, `${ladder} ${level} bar ${bar.index + 1}\n${abc}`).toBe(true);
-          }
+          const under = chart.notes.filter((n) => n.track === left && n.bar === bar.index);
+          const strokes = new Set(under.map((n) => n.tick));
+          const held = [...new Set(under.map((n) => n.midi))];
+          if (held.length === 0 || under.length !== strokes.size * held.length) continue; // the left hand moves in the bar
+          const leans = tune.filter((n, i) => n.bar === bar.index && held.some((low) => {
+            const next = tune[i + 1]?.midi;
+            return [1, 11].includes((n.midi - low) % 12) && !(next !== undefined && Math.abs(next - n.midi) === 1 && (next - low) % 12 === 0);
+          }));
+          const at = `${ladder} ${level} bar ${bar.index + 1}\n${abc}`;
+          expect(leans.some((n) => n.tick === bar.startTick), at).toBe(false);
+          expect(leans.reduce((sum, n) => sum + n.dur, 0), at).toBeLessThan((bar.endTick - bar.startTick) / 2);
         }
       }
     }

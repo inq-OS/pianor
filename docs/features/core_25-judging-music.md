@@ -41,7 +41,7 @@ Index: [FEATURES.md](FEATURES.md). An agent reads notes and hears nothing, yet a
 | 3 | The hidden test (rule 7) | built |
 | 4 | The piece-reviewer judges by facts and skill; boards read in parts of 14 | built |
 | 5 | People's marks correct the limits (rule 8) | not built |
-| 6 | Made phrases, in a character's voice too, refused for the one finding the books bear out ([core_21](core_21-templates.md) rule 38); the others stay pointers, for refusing them all loses as many good phrases as bad | built |
+| 6 | Made phrases, in a character's voice too, refused for a bar that leans on a clash with a held left hand ([core_21](core_21-templates.md) rule 38). Rubs and hanging notes as such stay pointers: refusing them all showed no gain on 28 pairs; a foreign note was met in none of 1,925 made pairs | built |
 | 7 | An importer's report names the findings of a new piece as hints (ft_1_59, ft_Y_04) | not built |
 | 8 | Jazz: chord symbols given instead of guessed, rates from more solos (ft_1_58) | not built |
 
