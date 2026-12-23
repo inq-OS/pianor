@@ -275,7 +275,7 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     const { store, repository } = setup();
     const p = await repository.createProfile('Mia');
     await repository.saveDocument(p.id, 'world', world);
-    expect((await store.keys('pianor/v1/player/')).sort()).toEqual([key(p.id, 'practiceLog'), key(p.id, 'profile'), key(p.id, 'world')]);
+    expect((await store.keys('pianor/v1/player/')).sort()).toEqual([key(p.id, 'practiceLog'), key(p.id, 'practiceLogStamp'), key(p.id, 'profile'), key(p.id, 'world')]);
     expect(await store.keys('pianor/v1/profile/')).toEqual([]);
     expect(await repository.loadDocument(p.id, 'world')).toEqual({ ok: true, value: world });
     expect(await repository.loadDocument(p.id, 'curriculum')).toEqual({ ok: true, value: { base: 85, pieces: [], calendar: [] } });
@@ -506,7 +506,7 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     full = false;
     await repository.save(practised);
     await repository.save({ ...practised, trainerXp: 2 });
-    expect(taken()).toEqual(['practiceLog', 'profile', 'profile']);
+    expect(taken()).toEqual(['practiceLogStamp', 'practiceLog', 'profile', 'profile']);
     const opened = await setup(store).repository.load(p.id);
     expect(opened).toEqual({ ok: true, profile: { ...practised, trainerXp: 2 } });
     // a player read from the store: its log is there already, unless an entry had to be left out
@@ -517,6 +517,33 @@ describe('core_11.AC2: the one-time move from the single profile record', () => 
     const mended = await repository.load(p.id);
     if (mended.ok) await repository.save(mended.profile);
     expect(taken().slice(-2)).toEqual(['practiceLog', 'profile']);
+  });
+
+  it('a save writes the log again when another window removed or replaced it since', async () => {
+    const { store, repository } = setup();
+    const p = { ...(await repository.createProfile('Mia')), practice: { bars: [bar(0, 100), bar(1, 100)] } };
+    await repository.save(p);
+    const bars = async () => {
+      const opened = await setup(store).repository.load(p.id);
+      return opened.ok && opened.profile.practice.bars.length;
+    };
+    const other = setup(store).repository;
+    await other.deleteProfile(p.id);
+    await repository.save({ ...p, trainerXp: 1 });
+    expect(await bars()).toBe(2);
+    await other.save({ ...p, practice: { bars: [] } });
+    expect(await bars()).toBe(0);
+    await repository.save({ ...p, trainerXp: 2 });
+    expect(await bars()).toBe(2);
+  });
+
+  it('saves asked for at once land in the order they were asked for', async () => {
+    const { store, repository } = setup();
+    const p = await repository.createProfile('Mia');
+    const practised = { ...p, practice: { bars: [bar(0, 100)] } };
+    await Promise.all([repository.save({ ...practised, trainerXp: 1 }), repository.save({ ...practised, trainerXp: 2 }), repository.save({ ...practised, trainerXp: 3 })]);
+    const opened = await setup(store).repository.load(p.id);
+    expect(opened.ok && opened.profile.trainerXp).toBe(3);
   });
 
   it('listing the players reads no practice log', async () => {

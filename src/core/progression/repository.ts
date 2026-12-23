@@ -109,6 +109,8 @@ type OwnDocument = 'world' | 'curriculum' | 'knowledge';
 type OtherDocuments = Pick<PlayerDocuments, 'world' | 'curriculum'> & { knowledge?: Knowledge };
 
 const documentKey = (id: string, name: SaveDocumentName) => `${PLAYER_PREFIX}${id}/${name}`;
+/** Beside a player's practice log: a random text set anew before each write of the log, whatever window writes it. */
+const stampKey = (id: string) => `${PLAYER_PREFIX}${id}/practiceLogStamp`;
 
 /**
  * Profile saves on top of a `KeyValueStore`: one key per player and document (so players never mix and each document
@@ -125,9 +127,12 @@ export class ProfileRepository {
   private readonly checked = new WeakSet<object>();
   /**
    * Each player's practice log as the store holds it: the one last read whole or written. A save whose log is this very one
-   * leaves it alone: after a year of practice it is some 13 MB, and a trainer's answer or a setting changes none of it.
+   * leaves it alone: after a year of practice it is some 13 MB, and a trainer's answer or a setting changes none of it. The
+   * stamp was in the store then (`stampKey`); another one there, or none, means another window wrote or removed the log since.
    */
-  private readonly storedLogs = new Map<string, PracticeLog>();
+  private readonly storedLogs = new Map<string, { readonly log: PracticeLog; readonly stamp: string }>();
+  /** Saves go one after another, so an older one, slower because it writes the log, never lands on a newer one. */
+  private saving: Promise<unknown> = Promise.resolve();
   /** The unreadable entries already copied aside and told of: the player in memory still holds them, and is saved again and again. */
   private readonly told = new WeakSet<object>();
   private readonly onDropped: NonNullable<RepositoryOptions['onDropped']>;
@@ -196,7 +201,10 @@ export class ProfileRepository {
     // The old record, then the profile document, then the rest: a delete cut short never lists the player again (core_11).
     await this.store.remove(PROFILE_PREFIX + id);
     this.storedLogs.delete(id);
-    for (const name of SAVE_DOCUMENT_NAMES) await this.store.remove(documentKey(id, name));
+    for (const name of SAVE_DOCUMENT_NAMES) {
+      if (name === 'practiceLog') await this.store.remove(stampKey(id)); // ahead of its log, so no stamp ever stands for a log that is gone
+      await this.store.remove(documentKey(id, name));
+    }
   }
 
   async createProfile(name: string): Promise<ProfileData> {
@@ -215,6 +223,7 @@ export class ProfileRepository {
   async load(id: string): Promise<LoadResult> {
     const profileText = await this.store.get(documentKey(id, 'profile'));
     if (profileText === null) return this.moveRecord(id);
+    const stamp = await this.store.get(stampKey(id)); // before the log: a log written between the two then counts as another one
     const practiceLogText = await this.store.get(documentKey(id, 'practiceLog'));
     // The profile document is written last, so without its log this is not a finished save: move again from the record, if there is one.
     if (practiceLogText === null && (await this.store.get(PROFILE_PREFIX + id)) !== null) {
@@ -226,7 +235,7 @@ export class ProfileRepository {
     // A missing or unreadable practice log costs the bar history, never the player: the player loads with an
     // empty log, a damaged log is copied aside first, and the next save writes a fresh one.
     const log = practiceLogText === null ? null : await this.readMended('practiceLog', id, practiceLogText);
-    if (log?.ok && !log.mended) this.storedLogs.set(id, log.value);
+    if (log?.ok && !log.mended && stamp !== null) this.storedLogs.set(id, { log: log.value, stamp });
     else this.storedLogs.delete(id);
     return { ok: true, profile: joinProfile(core.value, log?.ok ? log.value : this.docs.practiceLog.empty()) };
   }
@@ -297,18 +306,28 @@ export class ProfileRepository {
    * Both are checked first (core_11 rule 8): an entry that would not read back is left out, with a copy kept aside; anything
    * else that would not read back throws and leaves the save as it was. A log the store holds already is not written again.
    */
-  async save(profile: ProfileData): Promise<void> {
+  save(profile: ProfileData): Promise<void> {
+    const saved = this.saving.then(() => this.write(profile));
+    this.saving = saved.catch(() => undefined);
+    return saved;
+  }
+
+  private async write(profile: ProfileData): Promise<void> {
     const { id } = profile;
     const { core, practiceLog } = splitProfile(profile);
     const [droppedBars, dropped]: [DroppedEntry[], DroppedEntry[]] = [[], []];
-    const log = this.storedLogs.get(id) === practiceLog ? null : this.docs.practiceLog.checkedText(practiceLog, this.checked, droppedBars);
+    const held = this.storedLogs.get(id);
+    const stored = held?.log === practiceLog && held.stamp === (await this.store.get(stampKey(id)));
+    const log = stored ? null : this.docs.practiceLog.checkedText(practiceLog, this.checked, droppedBars);
     const text = this.docs.profile.checkedText(core, this.checked, dropped);
     await this.keepDropped(id, 'practiceLog', droppedBars);
     await this.keepDropped(id, 'profile', dropped);
     if (log !== null) {
+      const stamp = `${this.now().getTime().toString(36)}-${Math.random().toString(36).slice(2)}`;
       this.storedLogs.delete(id); // until it is written, nobody knows what the store holds
+      await this.store.set(stampKey(id), stamp);
       await this.store.set(documentKey(id, 'practiceLog'), log);
-      this.storedLogs.set(id, practiceLog);
+      this.storedLogs.set(id, { log: practiceLog, stamp });
     }
     await this.store.set(documentKey(id, 'profile'), text);
   }

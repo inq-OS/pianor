@@ -14,7 +14,7 @@ A player is a set of documents, each with its own version. A futureproofing seam
 ## Rules
 
 - `src/core/save/documents.ts` holds four documents (`profileDocument(config)`, `practiceLogDocument`, `worldDocument`, `curriculumDocument`), each at version 1 with no steps yet; `readDocument` never throws.
-- The repository (`src/core/progression/repository.ts`) stores `pianor/v1/player/<id>/<document>`. `save` writes the profile, and the practice log when it changed since it was last read or written (a year of practice is some 13 MB; an answer or a setting changes none of it); `saveDocument` and `loadDocument` the world and the curriculum alone.
+- The repository (`src/core/progression/repository.ts`) stores `pianor/v1/player/<id>/<document>`. `save` writes the profile, and the practice log when it changed since it was last read or written (a year of practice is some 13 MB; an answer or a setting changes none of it). Beside the log stands a random stamp, set anew before each write of it: a window skips the log only while the stamp it knows is still there, so a log another window replaced or removed is written again; `saveDocument` and `loadDocument` the world and the curriculum alone.
 - The first load of a player with only the old record (`pianor/v1/profile/<id>`) migrates it as before and writes all four documents; the record stays untouched; deleting a player removes both.
 - Export is version 2 (`documents`, each with its version); version 1 exports still import.
 - The profile document's version 1 holds the version 17 profile (`PROFILE_DOCUMENT_V1_HOLDS`, frozen). The v18 round (AC5) lands as the profile document's version 2; a test fails if `PROFILE_SCHEMA_VERSION` moves instead.
