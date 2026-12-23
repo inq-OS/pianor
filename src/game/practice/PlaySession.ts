@@ -936,6 +936,12 @@ export class PlaySession {
     this.view?.setPlayed(mark, mark ? noteLabel(mark.spelling, this.naming) : '', wrong.reason === 'wrong-octave');
   }
 
+  /** Take the wrong key off the staff, as a right key does. */
+  clearWrongKey(): void {
+    this.lastWrong = null;
+    this.view?.setPlayed(null);
+  }
+
   private showMessage(): void {
     const lines = this.bubble?.show(this.messageNow, this.iconNow) ?? 0;
     this.onBubbleLines?.(lines);

@@ -196,6 +196,16 @@ export function playedAsWritten({ onsets: { written, heard } }: SlipTime, played
   return off(written) <= off(heard);
 }
 
+/**
+ * After the found bar came out with every key right for the `tries`th time: whether it was in the wrong rhythm, and whether the
+ * round is over. It is asked `timeTries` times at most, so no student stands still in it; with 1 the rhythm is never asked.
+ */
+export function afterBar(time: SlipTime | undefined, played: readonly number[], tries: number): { offRhythm: boolean; over: boolean } {
+  const { timeTries } = SIDE_QUEST_RULES;
+  const offRhythm = time !== undefined && timeTries > 1 && !playedAsWritten(time, played);
+  return { offRhythm, over: !offRhythm || tries >= timeTries };
+}
+
 /** The Ear quest as the map shows it (rules 1 and 4): won once kept in the learning progress, and its steps cleared of the piece's. */
 export function slipQuestStatus(chart: Chart, kept: LearnProgress): QuestStatus {
   const steps = slipSteps(chart), { cleared } = kept.ear ?? START_SLIP;

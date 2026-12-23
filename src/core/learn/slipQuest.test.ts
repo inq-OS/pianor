@@ -8,7 +8,7 @@ import { SIDE_QUEST_RULES } from './sideQuests';
 import { ROUND_BARS } from './fourBars';
 import { barEnds, rowShown, rowWon, stepNow } from './rowQuest';
 import { afterSlipRound, isTimeStep, SLIP_STEPS, START_SLIP, type SlipProgress, type SlipStep } from './slipProgress';
-import { playedAsWritten, slipLit, slipQuestFits, slipQuestStatus, slipRound, slipSteps } from './slipQuest';
+import { afterBar, playedAsWritten, slipLit, slipQuestFits, slipQuestStatus, slipRound, slipSteps } from './slipQuest';
 
 const RIGHT = 'C2 G2 | A2 E2 | F2 A2 | G4 | C2 G2 | A2 F2 | E2 D2 | C4 |]';
 const TWO = `V:RH\n${RIGHT}\nV:LH\nC,4 | F,4 | F,4 | [E,G,]4 | C,4 | F,4 | G,4 | C,4 |]`;
@@ -182,6 +182,16 @@ describe('a slip in time (ft_1_68 rule 4)', () => {
         expect(playedAsWritten(time!, heard.map((t, i) => t + (i % 2 === 0 ? 40 : -40)))).toBe(false);
       }
     }
+  });
+
+  it('ft_1_68.AC12 a wrong rhythm asks the bar again, timeTries times at most, and the written one ends the round at once', () => {
+    const { time } = slipRound(chart, 'dotted', 's')!, { written, heard } = time!.onsets;
+    expect([1, 2, 3].map((tries) => afterBar(time, heard, tries))).toEqual([{ offRhythm: true, over: false }, { offRhythm: true, over: false }, { offRhythm: true, over: true }]);
+    expect(afterBar(time, written, 1)).toEqual({ offRhythm: false, over: true });
+    // a wrong key has no rhythm to ask
+    expect(afterBar(undefined, heard, 1)).toEqual({ offRhythm: false, over: true });
+    SIDE_QUEST_RULES.timeTries = 1;
+    expect(afterBar(time, heard, 1)).toEqual({ offRhythm: false, over: true });
   });
 
   it('ft_1_68.AC12 asks no bar with a run too fast to play back, no dotted first note, and beside its printed twin only the note held too long', () => {

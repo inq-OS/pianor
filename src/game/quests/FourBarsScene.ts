@@ -322,6 +322,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** The bars wait for their first key again. */
   protected fromFirstKey(): void {
     this.line = { ...this.line, notes: [], ms: [], ticks: new Set(), wrong: 0 };
+    this.session?.clearWrongKey();
     this.session?.restart();
   }
 

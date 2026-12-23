@@ -4,7 +4,7 @@ import { handChart } from '../core/learn/plan';
 import { afterMiss, type RowProgress } from '../core/learn/rowQuest';
 import { SIDE_QUEST_RULES } from '../core/learn/sideQuests';
 import { afterSlipRound, isTimeStep, type SlipStep } from '../core/learn/slipProgress';
-import { playedAsWritten, slipLit, slipRound, slipSteps, type SlipRound } from '../core/learn/slipQuest';
+import { afterBar, slipLit, slipRound, slipSteps, type SlipRound } from '../core/learn/slipQuest';
 import { sliceChart } from '../core/chart/section';
 import { shownWithPiece } from '../core/learn/view';
 import { t, type StringKey } from '../core/text/strings';
@@ -36,6 +36,8 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
   private tries = 0;
   /** The latest of them had the wrong rhythm: the sign of a length stands over the bar. */
   private offRhythm = false;
+  /** Runs out when the bar as written is to sound by itself. */
+  private example: Phaser.Time.TimerEvent | null = null;
   /** Runs out when the first bar was heard. */
   private firstBar: Phaser.Time.TimerEvent | null = null;
 
@@ -98,6 +100,7 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
   private press(place: number): void {
     if (this.phase !== 'find' || !this.open || this.missed.has(place)) return;
     if (place === this.round.place) {
+      this.example?.remove();
       this.tries = 0;
       this.offRhythm = false;
       // a wrong length has no wrong key to show: its two lengths stand under the staff (`drawLengths`)
@@ -122,19 +125,21 @@ export class SpotTheSlipScene extends FourBarsScene<SlipStep, SlipRound> {
     this.offRhythm = false;
     if (!super.barsEnd(wrong)) return false;
     this.tries += 1;
-    const { time } = this.round;
-    this.offRhythm = time !== undefined && SIDE_QUEST_RULES.timeTries > 1 && !playedAsWritten(time, this.line.ms);
-    return !this.offRhythm || this.tries >= SIDE_QUEST_RULES.timeTries;
+    const { offRhythm, over } = afterBar(this.round.time, this.line.ms, this.tries);
+    this.offRhythm = offRhythm;
+    return over;
   }
 
   /** After a wrong rhythm the bar sounds as written, to be copied, once the last key has rung; the student's first key ends it. */
   protected override playedAgain(): void {
     if (!this.offRhythm) return;
-    const { tries } = this;
-    this.time.delayedCall(LISTEN_AFTER_MS, () => { if (this.phase === 'play' && this.tries === tries && this.line.ms.length === 0 && this.line.wrong === 0) this.playWritten(); });
+    this.example?.remove();
+    this.example = this.time.delayedCall(LISTEN_AFTER_MS, () => { if (this.phase === 'play' && this.line.ms.length === 0 && this.line.wrong === 0) this.playWritten(); });
   }
 
   private playWritten(): void {
+    this.example?.remove();
+    this.example = null;
     const { written, hand } = this.round, { from, to } = this.playBars;
     this.playOut(handChart(sliceChart(written, from, to), hand));
   }
