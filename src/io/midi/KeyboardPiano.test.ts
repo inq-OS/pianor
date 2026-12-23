@@ -81,6 +81,27 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     expect(out.sent.map((m) => [m.data[0], m.at])).toEqual([[0x91, 30], [0x81, 210], [0x91, 210], [0x81, 350], [0x91, 350], [0x81, 600]]);
   });
 
+  it('ft_0_07.AC6 a live strike of a key whose later note waits, or is handed over already, leaves none hanging', () => {
+    for (const laterAt of [300, 100]) {
+      for (const letGo of [20, 150, 900]) {
+        const timers = new FakeTimers();
+        const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });
+        const out = new FakeOut();
+        piano.attach(out);
+        out.sent.length = 0;
+        piano.noteOn(67, 80, laterAt);
+        piano.noteOff(67, laterAt + 450);
+        piano.noteOn(67, 80);
+        timers.advance(letGo);
+        piano.noteOff(67);
+        timers.advance(2000);
+        const last = out.sent.map((m, i) => ({ on: m.data[0] === 0x91, at: m.at ?? 0, i })).filter((m) => m.on || out.sent[m.i]!.data[0] === 0x81);
+        expect(last.at(-1)!.on, `${laterAt} ${letGo}`).toBe(false);
+        expect(last.filter((m) => m.on)).toHaveLength(2);
+      }
+    }
+  });
+
   it('ft_0_07.AC6 hands a note due later to the keyboard shortly before its time, stamped with it', () => {
     const timers = new FakeTimers();
     const piano = new KeyboardPiano({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers });

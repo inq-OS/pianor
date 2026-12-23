@@ -47,18 +47,26 @@ interface Waiting {
   handle: unknown;
 }
 
+/** One note of the game's: the DOM time it starts at, once it is handed over. */
+interface Strike {
+  startsAt: number;
+}
+
 /** Sends the game's notes to one MIDI output, or drops them while there is none. */
 export class KeyboardPiano {
   private output: NoteOutput | null = null;
   private channel = EZ220_PROFILE.soundChannel;
   private drumChannel: number | null = null;
   private volume = 1;
-  /** Notes handed over and not yet released, with the DOM time they start at, so a stop or an unplug can release them. */
-  private readonly sounding = new Map<number, number>();
+  /**
+   * By key, the note handed over last (the one that starts latest) and not yet released, so a stop or an unplug can release it.
+   * A key has one voice on the keyboard, so only this note's own release may silence it.
+   */
+  private readonly sounding = new Map<number, Strike>();
+  /** By key, the notes asked for whose release is not asked for yet, oldest first: a release belongs to the newest. */
+  private readonly open = new Map<number, Strike[]>();
   /** Messages due later than Web MIDI is handed them, kept here so that a stop drops them. */
   private readonly waiting = new Set<Waiting>();
-  /** Each key's release that still waits: a new strike of the key before it brings it forward, or it would cut the new note. */
-  private readonly releases = new Map<number, { atMs: number; job: Waiting }>();
   private readonly domNowMs: () => number;
   private readonly timers: NonNullable<KeyboardPianoOptions['timers']>;
 
@@ -102,28 +110,28 @@ export class KeyboardPiano {
 
   noteOn(midi: number, velocity: number, atMs?: number): void {
     const data = [NOTE_ON | this.channel, midi, Math.min(MIDI_MAX, Math.max(1, Math.round(velocity)))];
-    const release = this.releases.get(midi);
-    if (release && release.atMs > (atMs ?? -Infinity)) {
-      this.drop(release.job);
-      this.releases.delete(midi);
-      this.noteOff(midi, atMs);
-      this.releases.delete(midi); // it belongs to the note before, and stays where it is
-    }
+    if (!this.output) return;
+    const strike: Strike = { startsAt: 0 };
+    this.open.set(midi, [...(this.open.get(midi) ?? []), strike]);
     this.at(atMs, (domMs) => {
-      this.sounding.set(midi, domMs ?? this.domNowMs());
+      strike.startsAt = domMs ?? this.domNowMs();
+      const before = this.sounding.get(midi);
+      // struck again while it sounds: let go first; a note handed over already for later keeps the key, and its release
+      if (before && before.startsAt <= strike.startsAt) this.send([NOTE_OFF | this.channel, midi, 0], domMs);
+      if (!before || before.startsAt <= strike.startsAt) this.sounding.set(midi, strike);
       this.send(data, domMs);
     });
   }
 
   noteOff(midi: number, atMs?: number): void {
     const data = [NOTE_OFF | this.channel, midi, 0];
-    const job: Waiting = { handle: null };
-    const waits = this.at(atMs, (domMs) => {
-      if (this.releases.get(midi)?.job === job) this.releases.delete(midi);
+    const strike = this.open.get(midi)?.pop();
+    this.at(atMs, (domMs) => {
+      const now = this.sounding.get(midi);
+      if (now && now !== strike) return; // another note has the key by now
       this.sounding.delete(midi);
       this.send(data, domMs);
-    }, job);
-    if (waits && atMs !== undefined) this.releases.set(midi, { atMs, job });
+    });
   }
 
   /** The metronome's click on the drums, on the bar's first beat or another. False where the keyboard cannot: it sounds elsewhere then. */
@@ -140,11 +148,12 @@ export class KeyboardPiano {
 
   /** Releases what sounds and drops what is due later; a note already handed over is let go as it starts. */
   allNotesOff(): void {
-    for (const job of [...this.waiting]) this.drop(job);
-    this.releases.clear();
+    for (const job of this.waiting) this.timers.clearTimeout(job.handle);
+    this.waiting.clear();
+    this.open.clear();
     if (!this.output) return;
     const now = this.domNowMs();
-    for (const [midi, startsAt] of this.sounding) this.send([NOTE_OFF | this.channel, midi, 0], startsAt > now ? startsAt + AFTER_START_MS : undefined);
+    for (const [midi, { startsAt }] of this.sounding) this.send([NOTE_OFF | this.channel, midi, 0], startsAt > now ? startsAt + AFTER_START_MS : undefined);
     this.sounding.clear();
     this.send([CONTROL | this.channel, CC_ALL_NOTES_OFF, 0]);
   }
@@ -161,27 +170,22 @@ export class KeyboardPiano {
 
   /**
    * Runs `hand` with the Web MIDI timestamp of a song time (undefined: at once, for a time already past or not given), no
-   * earlier than `SCHEDULE_LOOKAHEAD_MS` before it. Returns what waits, or null when it was handed over now.
+   * earlier than `SCHEDULE_LOOKAHEAD_MS` before it.
    */
-  private at(atMs: number | undefined, hand: (domMs: number | undefined) => void, job: Waiting = { handle: null }): Waiting | null {
-    if (!this.output) return null;
+  private at(atMs: number | undefined, hand: (domMs: number | undefined) => void): void {
+    if (!this.output) return;
     const now = this.domNowMs();
     const ahead = atMs === undefined ? 0 : this.options.toDomTime(atMs) - now;
     if (ahead <= SCHEDULE_LOOKAHEAD_MS) {
       hand(ahead > 0 ? now + ahead : undefined);
-      return null;
+      return;
     }
+    const job: Waiting = { handle: null };
     this.waiting.add(job);
     job.handle = this.timers.setTimeout(() => {
       this.waiting.delete(job);
-      this.at(atMs, hand, job);
+      this.at(atMs, hand);
     }, Math.ceil(ahead - SCHEDULE_LOOKAHEAD_MS));
-    return job;
-  }
-
-  private drop(job: Waiting): void {
-    this.timers.clearTimeout(job.handle);
-    this.waiting.delete(job);
   }
 
   /** A send to an output that just went away throws; the unplug that follows detaches it. */
