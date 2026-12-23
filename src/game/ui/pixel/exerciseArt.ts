@@ -25,7 +25,7 @@ const STAFF_NOTE = ['.......k...', 'bbbbbbbkbbb', '.......k...', 'bbbbbbbkbbb', 
 
 // the stand's own pictures of the two (`standArt.ts`), small: three notes going up in steps, and three on one stem
 const NOTES_UP = ['.........k.', '.........k.', '.....k...k.', '.....k...k.', '.k...k.kkk.', '.k...k.kkk.', '.k.kkk.....', '.k.kkk.....', 'kkk........', 'kkk........'];
-const NOTES_STACKED = ['......k', '......k', '..kkk.k', '.kkkkkk', '..kkk.k', '.kkkkkk', '..kkk.k', '.kkkkkk', '..kkk..'];
+const NOTES_STACKED = ['......k', '......k', '.kkkkkk', 'kkkkkkk', '......k', '.kkkkkk', 'kkkkkkk', '......k', '.kkkkkk', 'kkkkkk.'];
 
 export const scaleCard = (): Bitmap => card(fromAscii(NOTES_UP, { k: C.ink }));
 export const chordCard = (): Bitmap => card(fromAscii(NOTES_STACKED, { k: C.ink }));
