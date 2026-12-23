@@ -1,26 +1,23 @@
-import { clamp01, smoothstep as smooth } from '../paint/ease.ts';
+import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { add, Build, cross, mul, norm, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
-import { DRUM, drumReach } from './plazaTower.ts';
-import { chimney, corner, DEG, house, HOUSES, lathe, LEVEL, MADE as VILLAGE, onRidge, type Flat } from './plazaBuild.ts';
-import { bed, marker, MARKERS, rim } from './plazaGround.ts';
+import { add, Build, mul, norm, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { corner, DEG, lathe, type Flat } from './plazaBuild.ts';
 
 /**
- * Where everything in the pier's picture stands (`docs/keri/scene-port.md`), in metres as in the world model: the lighthouse is
- * the origin, x east, z north, y up from the sea. The pier curls out from the shore round a small harbour and runs into the
- * boulder the statue is carved from; from its end the stairs go on down to the round platform. Shapes only: `pierPicture.ts`
- * paints them. The village is the plaza's own (`plazaBuild.ts`, `plazaGround.ts`): every house, path and post where it stands
- * there. Only the ground rises here from the pier up to the lighthouse, so that the round and its bed show.
+ * Where everything in the pier's picture stands (`shelf/docs/keri/scene-port.md`), in metres, y up from the sea. The picture has
+ * its own ground, turned a quarter from the map: x runs to its right, z into its depth (both about), and the shore lies
+ * beyond its right edge. The pier comes in from there, curls round behind the statue and runs into the boulder she is
+ * carved from; from its end the stairs go on down to the round platform. Shapes only: `pierPicture.ts` paints them.
  */
 
-/** The viewer: out on the water, a boat's mast up, looking at the statue with the village beyond her. */
+/** The viewer: out on the water, a boat's mast up, looking at the statue with nothing but the open sea beyond her. */
 export const EYE: V3 = [73, 13, -113];
-export const HORIZON = 74;
-export const pierView = (): View => viewFrom(EYE, [48.6, 6.95, -93.5], 548.7, 320, 180);
+export const HORIZON = 130;
+export const pierView = (): View => viewFrom(EYE, [48.6, 6.95, -93.5], 422, 320, 211.5);
 /** The sun stands high at the viewer's left. */
 export const SUN = norm([-0.55, 0.78, -0.8]);
 
-export const MADE = { ...VILLAGE, deck: 20, wall: 21, vault: 22, parapet: 23, coping: 24, tread: 25, riser: 26, side: 27, floor: 28, lip: 29, bollard: 30, land: 31, hewn: 32, hewnRise: 33, hewnSide: 34 } as const;
+export const MADE = { deck: 1, wall: 2, vault: 3, parapet: 4, coping: 5, tread: 6, riser: 7, side: 8, floor: 9, lip: 10, post: 11, bollard: 12, hewn: 13, hewnRise: 14, hewnSide: 15 } as const;
 
 // ---- the pier
 
@@ -28,7 +25,7 @@ export const MADE = { ...VILLAGE, deck: 20, wall: 21, vault: 22, parapet: 23, co
 export const STATUE: Flat = [49, -95], LOW = 0.45, ROUND = 7.7, END = 2.4;
 /** Half the pier's width. */
 export const HALF = 2.15;
-const BEND: readonly Flat[] = [[38.2, -55], [37, -61], [33, -70], [30, -79], [30.4, -88], [35.4, -95.2], [42.5, -97.6], [46, -97.4]];
+const BEND: readonly Flat[] = [[92, -36], [76, -37], [60, -41], [47, -49], [39, -60], [33, -70], [30, -79], [30.4, -88], [35.4, -95.2], [42.5, -97.6], [46, -97.4]];
 /** The pier's middle line: places a third of a metre apart or nearer, each with its way and how far along it lies. */
 interface Along { at: Flat; way: Flat; s: number }
 const LINE: readonly Along[] = ((): Along[] => {
@@ -41,6 +38,8 @@ const LINE: readonly Along[] = ((): Along[] => {
   return line;
 })();
 export const LONG = LINE[LINE.length - 1]!.s;
+/** How far along the big arch in the bend has its middle: the other arches and the deck's rise are counted from it. */
+const BIG = LINE.reduce((best, p) => (Math.hypot(p.at[0] - 30.2, p.at[1] + 80) < Math.hypot(best.at[0] - 30.2, best.at[1] + 80) ? p : best)).s;
 const fromHer = ([x, z]: Flat): number => Math.hypot(x - STATUE[0], z - STATUE[1]);
 /** Where the pier's free part ends and the boulder begins. */
 export const FREE = LINE.filter((p) => fromHer(p.at) > 8.3).pop()!.s;
@@ -52,10 +51,10 @@ export function onPier(s: number, n: number): Flat {
   return [m(0, 'at') - m(1, 'way') * n, m(1, 'at') + m(0, 'way') * n];
 }
 /** Its arches: how far along each has its middle, its half width and its height over the water. The big one lies out in the bend. */
-export const ARCHES = [[16.8, 1.7, 1.5], [25.6, 3.1, 3.7], [34.9, 1.8, 1.55]] as const;
+export const ARCHES = ([[-56.6, 2.2, 2], [-46.6, 1.9, 1.7], [-34.6, 2.4, 2], [-22.6, 1.9, 1.7], [-8.8, 1.7, 1.5], [0, 3.1, 3.7], [9.3, 1.8, 1.55]] as const).map(([at, r, high]) => [BIG + at, r, high] as const);
 /** The deck's height: it rises over the big arch and comes down to its end. */
 export function deckAt(s: number): number {
-  const y = 1.75 + 0.65 * Math.min(1, s / 12) + 2.35 * Math.exp(-(((s - 25.6) / 5.4) ** 2)) + 0.1 * Math.sin(s * 0.7), u = clamp01((s - (FREE - 6)) / 6);
+  const d = s - BIG, y = 1.75 + 0.65 * Math.max(0.6, Math.min(1, d / 12 + 2.13)) + 2.35 * Math.exp(-((d / 5.4) ** 2)) + 0.1 * Math.sin(d * 0.7 - 1), u = clamp01((s - (FREE - 6)) / 6);
   return y + (END - y) * u * u * (3 - 2 * u);
 }
 /** How far outside an arch's opening a place on the pier's side lies, in metres (below 0 in the opening). */
@@ -94,14 +93,14 @@ function pier(b: Build): void {
       for (let k = 0; k < rows; k++) cell(MADE.wall, walls[g > 0 ? 1 : 0]!, (s, e) => corner(v3(onPier(s, g * (halfAt(s, y(s, k + e)) + 0.05 * noise2(s * 1.1, y(s, k + e) * 1.5, 703))), y(s, k + e)), s, y(s, k + e), mul(across(s), g)));
     }
     // the parapet along the side of the open sea: its inner face, its worn top, and its outer face over the wall
-    if (s0 < 4 || s1 > FREE - 0.6) continue;
+    if (s0 < 0.1 || s1 > FREE - 0.6) continue;
     const high = parapetAt(s0 + step / 2), n1 = -HALF + 0.62, rim = (s: number): number => -halfAt(s, deckAt(s)) - 0.03;
     cell(MADE.parapet, inner, (s, e) => corner(v3(onPier(s, n1), deckAt(s) + high * e), s, high * e, across(s)));
     cell(MADE.coping, top, (s, e) => corner(v3(onPier(s, n1 + (rim(s) - n1) * e), deckAt(s) + high + 0.05 * Math.sin(e * Math.PI)), s, e, UP));
     cell(MADE.wall, walls[0]!, (s, e) => corner(v3(onPier(s, rim(s)), deckAt(s) + high * (1 - e)), s, deckAt(s) + high * (1 - e), mul(across(s), -1)));
   }
   // the parapet's two ends, and the square post with a cap that closes it by the stairs
-  for (const s of [4, FREE - 0.6]) { const n1 = -HALF + 0.62, n0 = -halfAt(s, deckAt(s)), at = (n: number, y: number): Corner => corner(v3(onPier(s, n), deckAt(s) + y), n, y, norm(sub(v3(onPier(s + 0.1, 0), 0), v3(onPier(s, 0), 0)))); b.quad(at(n0, 0), at(n1, 0), at(n1, 0.66), at(n0, 0.66), MADE.parapet, inner); }
+  for (const s of [0.4, FREE - 0.6]) { const n1 = -HALF + 0.62, n0 = -halfAt(s, deckAt(s)), at = (n: number, y: number): Corner => corner(v3(onPier(s, n), deckAt(s) + y), n, y, norm(sub(v3(onPier(s + 0.1, 0), 0), v3(onPier(s, 0), 0)))); b.quad(at(n0, 0), at(n1, 0), at(n1, 0.66), at(n0, 0.66), MADE.parapet, inner); }
   const [px, pz] = onPier(FREE - 0.35, -HALF + 0.2), foot = deckAt(FREE - 0.35), [ax, , az] = across(FREE), turn: V3 = [ax, 0, az], along: V3 = [az, 0, -ax], post = (y: number, high: number, half: number): number => b.box([px + 0.04 * y, foot + y + high / 2, pz], mul(turn, half), [0, high / 2, 0], mul(along, half), MADE.post);
   post(-0.2, 1.35, 0.42);
   post(1.15, 0.2, 0.54);
@@ -177,14 +176,15 @@ function dive(b: Build): void {
     b.quad(f(0, 0), f(1, 0), f(1, 1), f(0, 1), MADE.hewnRise, risers);
   }
   // the rock it is cut into, on both sides, as far as the platform goes
-  for (const g of [-1, 1]) for (let i = 0; i < 22; i++) for (let j = 0; j < 4; j++) {
-    const c = (d: number, e: number): Corner => { const s = ((i + d) / 22) * 4.2, y = LOW - (2.2 * (j + e)) / 4; return corner(at(s, g * (diveHalf(s, g) - 0.1 * (j + e) * noise2(s * 2, j + e, 795)), y), s, y, [-g * DIVE.way[1], 0, g * DIVE.way[0]]); };
+  const rimOn = (g: number): number => { let s = 1; for (; s < 6; s += 0.05) { const [x, , z] = at(s, g * diveHalf(s, g), 0), dx = x - STATUE[0], dz = z - STATUE[1]; if (Math.hypot(dx, dz) > rimAt(Math.atan2(dz, dx)) + 0.1) break; } return s; };
+  for (const g of [-1, 1]) for (let i = 0, end = rimOn(g); i < 22; i++) for (let j = 0; j < 4; j++) {
+    const c = (d: number, e: number): Corner => { const s = ((i + d) / 22) * end, y = LOW - (2.2 * (j + e)) / 4; return corner(at(s, g * (diveHalf(s, g) - 0.1 * (j + e) * noise2(s * 2, j + e, 795)), y), s, y, [-g * DIVE.way[1], 0, g * DIVE.way[0]]); };
     b.quad(c(0, 0), c(1, 0), c(1, 1), c(0, 1), MADE.hewnSide, side);
   }
 }
 
 /** The bollards: on the platform by their turn round her, on the pier by how far along it. Fat iron mushrooms, each leaning its own way. */
-export const BOLLARDS: readonly V3[] = [...[13, 52, -97].map((a): V3 => round(ROUND - 0.75, a, LOW)), ...[13, 30.5].map((s): V3 => { const [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; })];
+export const BOLLARDS: readonly V3[] = [...[13, 52, -97].map((a): V3 => round(ROUND - 0.75, a, LOW)), ...[-29.6, -12.6, 4.9].map((d): V3 => { const s = BIG + d, [x, z] = onPier(s, -1.1); return [x, deckAt(s), z]; })];
 function bollards(b: Build): void {
   BOLLARDS.forEach((foot, i) => {
     const s = i < 3 ? 0.85 : 1.1, lean: Flat = [0.16 * (hash2(i, 1, 706) - 0.5), 0.16 * (hash2(i, 2, 706) - 0.5)];
@@ -194,74 +194,14 @@ function bollards(b: Build): void {
   b.bend = (p) => p;
 }
 
-// ---- the village on its rise
-
-/** How the ground rises inland from the pier's root, away from the viewer: metres that way, the height over the sea. */
-const RISE: readonly Flat[] = [[-60, 1.6], [0, 1.9], [14, 2.8], [29, 5.2], [49, 9.4], [62, 12.4], [78, 12.6], [108, 9.5], [150, 6.5], [220, 5]];
-const riseAt = (x: number, z: number): number => {
-  const d = (37 - x) * 0.78 + (z + 54) * 0.62, i = Math.max(1, RISE.findIndex((q) => q[0] >= d)), [a, p] = RISE[i - 1]!, [b, q] = RISE[i]!;
-  return p + (q - p) * clamp01((d - a) / (b - a));
-};
-/** The level each of the plaza's houses stands on: the side building, the cinema, the red shed, the old boat shed. */
-export const LEVELS: readonly number[] = [10.4, 5.6, 9.6, 4.7];
-/** The height the lighthouse's foot stands at. */
-export const DRUM_FOOT = 12.6;
-/** The level ground a house or the lighthouse has round it: how far a place lies from its walls, and its height. */
-const PADS: readonly { off: (x: number, z: number) => number; y: number; reach: number }[] = [
-  { off: (x, z) => Math.hypot(x, z) - 9.6, y: DRUM_FOOT, reach: 5 },
-  ...LEVELS.map((y, k) => {
-    const h = HOUSES[k]!, c = Math.cos(h.turn * DEG), s = Math.sin(h.turn * DEG);
-    return { y, reach: 3.4, off: (x: number, z: number): number => { const dx = x - h.at[0], dz = z - h.at[1]; return Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - h.long / 2), Math.max(0, Math.abs(dz * c - dx * s) - h.short / 2)); } };
-  }),
-];
-/** How high the land lies at a place that is `inland` metres from the water. */
-export function landAt(x: number, z: number, inland: number): number {
-  if (inland < 0) return Math.max(-0.6, 0.12 * inland);
-  let y = riseAt(x, z);
-  for (const pad of PADS) y += (pad.y - y) * smooth(pad.reach, 0, pad.off(x, z));
-  return Math.min(y, 0.15 + 0.16 * inland + 0.012 * inland * inland) + 0.4 * (noise2(x * 0.3, z * 0.3, 707) - 0.5) * smooth(1, 6, inland);
-}
-function land(b: Build, inland: (x: number, z: number) => number): void {
-  const part = b.part(), step = 1.3, x0 = -112, z0 = -76, nx = 148, nz = 100, deep = new Float32Array((nx + 1) * (nz + 1)), at = (i: number, j: number): number => j * (nx + 1) + i;
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) deep[at(i, j)] = inland(x0 + i * step, z0 + j * step);
-  const p = (i: number, j: number): V3 => { const x = x0 + i * step, z = z0 + j * step; return [x, landAt(x, z, deep[at(i, j)]!), z]; };
-  const spots = Array.from({ length: (nx + 1) * (nz + 1) }, (_, k) => p(k % (nx + 1), Math.floor(k / (nx + 1))));
-  const c = (i: number, j: number): Corner => {
-    const q = (a: number, d: number): V3 => spots[at(Math.max(0, Math.min(nx, a)), Math.max(0, Math.min(nz, d)))]!;
-    return corner(spots[at(i, j)]!, deep[at(i, j)]!, 0, norm(cross(sub(q(i, j + 1), q(i, j - 1)), sub(q(i + 1, j), q(i - 1, j)))));
-  };
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (Math.max(deep[at(i, j)]!, deep[at(i + 1, j)]!, deep[at(i, j + 1)]!, deep[at(i + 1, j + 1)]!) > -4) b.quad(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1), MADE.land, part);
-}
-
-/** How high the ground lies under a place of the plaza's round. */
-export const plazaAt = ([x, z]: Flat): number => landAt(x, z, 50);
-/** The lighthouse's own foot: the plaza's drum. */
-const drum = (b: Build): void => lathe(b, [0, DRUM_FOOT, 0], Array.from({ length: 25 }, (_, i): Flat => [drumReach((DRUM * i) / 24), (DRUM * i) / 24]), () => VILLAGE.tower, 900, 96);
-
-/** Everything that stands in the picture but the statue. `inland` tells how far inside the coast a place is. The houses and the drum number their own parts below 1000, everything else counts from there. */
-export function buildPier(inland: (x: number, z: number) => number): Build {
+/** Everything that stands in the picture but the statue. */
+export function buildPier(): Build {
   const b = new Build();
-  while (b.part() < 1000);
   pier(b);
   platform(b);
   stairs(b);
   dive(b);
   bollards(b);
-  land(b, inland);
-  LEVELS.forEach((level, k) => house(b, HOUSES[k]!, k + 1, level));
-  drum(b);
-  chimney(b, onRidge(HOUSES[0]!, -1.6, 0.9, LEVELS[0]!), 1.35, 910);
-  chimney(b, onRidge(HOUSES[1]!, 0.6, 0.75, LEVELS[1]!), 0.95, 920);
-  // the bed lies on the slope, or its far side would hide behind its near one
-  b.bend = (p) => add(p, [0, plazaAt([p[0], p[2]]) - LEVEL, 0]);
-  bed(b);
-  b.bend = (p) => p;
-  return b;
-}
-/** The plaza's ball posts, for the shade they cast: `pierVillage.ts` draws them. */
-export function postShape(): Build {
-  const b = new Build();
-  MARKERS.forEach((a, n) => marker(b, a, n, plazaAt(rim(a, 1.03))));
   return b;
 }
 /** The statue and her boulder, roughly: only what the sun meets, for the shade they cast. */
