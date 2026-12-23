@@ -30,10 +30,11 @@ const press = async (page: Page, scene: string, label: string) => clickButton(pa
 test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
   test('ft_1_55.AC17 the bars and the hand being practised are sent as homework from the practice screen, past the teacher\'s password', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
-    // no section, no homework
+    // no bars marked: it stands dim
     await practise(page, { chartId: 'ode-to-joy-in-f' });
     await openBubble(page, 'practice');
-    expect(await reachButton(page, 'practice', 'Homework')).toBe(-1);
+    const dim = await reachButton(page, 'practice', 'Homework');
+    expect(await page.evaluate((i) => (window.__game.scene.getScene('practice').buttons as unknown as { options: { disabled?: boolean } }[])[i]!.options.disabled, dim)).toBe(true);
     await page.keyboard.press('Escape');
     await practise(page, { chartId: 'ode-to-joy-in-f', section: { first: 2, last: 3 }, hand: 'RH' });
     await openBubble(page, 'practice');
@@ -42,8 +43,8 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
     await passGate(page);
     await expect.poll(() => cardOpen(page)).toBe('ready');
     const words = (await sceneTexts(page, 'homeworkCard')).join(' ');
-    expect(words).toContain('bars 3-4');
-    expect(words).toMatch(/Right hand 3 clean plays by \d+ \w+/);
+    expect(words).toMatch(/Homework: \w+/);
+    expect(words).toMatch(/right hand bars 3-4 3 clean plays by \d+ \w+/);
     await page.waitForTimeout(700);
     await shoot(page, 'homework-card');
     await press(page, 'homeworkCard', 'Send');
@@ -62,6 +63,9 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
     await pressInBubble(page, 'practice', 'Homework');
     await passGate(page);
     await expect.poll(() => cardOpen(page)).toBe('ready');
+    // one bar takes its neighbour, and the card says why
+    expect((await sceneTexts(page, 'homeworkCard')).join(' ')).toContain('bars 2-3 (2 to 4 at a time)');
+    await shoot(page, 'homework-cut');
     await press(page, 'homeworkCard', 'Change');
     await waitForScene(page, 'teacherHelper');
     expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('2-3');
@@ -71,6 +75,7 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
     expect(await sent(page)).toEqual([]);
     // the password is asked once: the card opens at once now
     for (const count of [1, 2]) {
+      await practise(page, { chartId: 'little-steps', section: { first: count - 1, last: count } });
       await pressInBubble(page, 'practice', 'Homework');
       await expect.poll(() => cardOpen(page)).toBe('ready');
       await page.waitForTimeout(700);
@@ -78,6 +83,13 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
       await expect.poll(async () => (await sent(page)).length).toBe(count);
       await expect.poll(() => cardOpen(page), { timeout: 10_000 }).toBe(false);
     }
+    // the same bars again, then others with no place left
+    await pressInBubble(page, 'practice', 'Homework');
+    await expect.poll(() => cardOpen(page)).toBe('same');
+    await shoot(page, 'homework-same');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => cardOpen(page)).toBe(false);
+    await practise(page, { chartId: 'little-steps', section: { first: 0, last: 3 } });
     await pressInBubble(page, 'practice', 'Homework');
     await expect.poll(() => cardOpen(page)).toBe('full');
     await shoot(page, 'homework-full');

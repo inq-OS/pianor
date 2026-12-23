@@ -1,3 +1,4 @@
+import { printedBar } from '../core/chart';
 import { clipToWidth } from '../core/text/clip';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
@@ -17,6 +18,8 @@ export interface HomeworkCardData {
   /** The player at the piano, who gets it. */
   player: string;
   draft: HelperDraft;
+  /** The bars sent are not just the bars practised: one took its neighbour, a long section was cut. */
+  cut: boolean;
 }
 
 /** The card: its size, its room inside, a line's height and its buttons' (layout cells), and the room under it for the strip. */
@@ -24,7 +27,7 @@ const CARD = { w: 190, h: 74, pad: 8, row: 11, button: { w: 56, h: 14, gap: 6 },
 /** A press on Send this soon after the card opened is a double tap, never a send (d293). */
 const DOUBLE_TAP_MS = 600;
 /** How long the card says it was sent before it closes (ms). */
-const SENT_MS = 1600;
+const SENT_MS = 3000;
 
 /**
  * Homework from the bars being practised (ft_1_55.AC17): a small card over the paused practice screen, whose staff shows the
@@ -36,10 +39,13 @@ export class HomeworkCardScene extends PixelScene {
   protected override framed = false;
   protected override keyboardNavigation = true;
   private card!: HomeworkCardData;
-  private state: 'reading' | 'ready' | 'sending' | 'sent' | 'full' | 'failed' = 'reading';
+  private state: 'reading' | 'ready' | 'sending' | 'sent' | 'full' | 'same' | 'failed' = 'reading';
   /** The helper as it would be sent: its due day is told before the send. */
   private told: Helper | null = null;
+  /** When the card opened (`performance.now`): the scene's own clock stands until its first frame. */
   private openedAt = 0;
+  /** Counts the openings, so what an earlier card still waits for never lands on this one. */
+  private opening = 0;
 
   constructor() {
     super('homeworkCard');
@@ -49,35 +55,53 @@ export class HomeworkCardScene extends PixelScene {
     this.card = data;
     this.state = 'reading';
     this.told = null;
-    this.openedAt = 0;
+    this.openedAt = performance.now();
+    this.opening++;
   }
 
   override create(): void {
     this.scene.bringToTop();
-    this.openedAt = this.time.now;
+    const { lock } = contextOf(this).teacher;
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!this.pointerOnButton(p) && !this.onCard(p)) this.back();
+      lock.renew();
+      if (!this.pointerOnButton(p) && !this.onCard(p) && !this.justOpened) this.back();
     });
+    this.closeWhenLocked();
     this.events.once('shutdown', () => settleOverlay('homeworkCard', CANCELLED, this));
     super.create();
     void this.read();
   }
 
+  private get justOpened(): boolean {
+    return performance.now() - this.openedAt < DOUBLE_TAP_MS;
+  }
+
+  /** Her 30 minutes ran out under an open card: it goes, so a student left alone with it sends nothing. */
+  private closeWhenLocked(): void {
+    const left = contextOf(this).teacher.lock.unlockedFor();
+    if (left > 0) this.time.delayedCall(left, () => this.closeWhenLocked());
+    else this.close(CANCELLED);
+  }
+
   /** The due day, and whether a place is free for another helper. */
   private async read(): Promise<void> {
     const { player, draft } = this.card;
+    const { opening } = this;
     const ask = helperAskOf(draft);
     const curriculum = await contextOf(this).profiles.curriculumOf(player).catch(() => null);
-    if (!this.scene.isActive()) return;
+    if (!this.scene.isActive() || opening !== this.opening) return;
     if (curriculum === null || ask === null) this.state = 'failed';
     else {
-      this.told = homeworkPreview(curriculum, player, ask, draft.barCount, dayString(new Date()));
-      this.state = this.told === null ? 'full' : 'ready';
+      const told = homeworkPreview(curriculum, player, ask, draft.barCount, dayString(new Date()));
+      this.told = typeof told === 'string' ? null : told;
+      this.state = typeof told === 'string' ? told : 'ready';
     }
     this.redraw();
   }
 
   protected override back(): void {
+    // a card being saved stays until its outcome is known
+    if (this.state === 'sending') return;
     this.close(this.state === 'sent' ? 'sent' : CANCELLED);
   }
 
@@ -96,7 +120,7 @@ export class HomeworkCardScene extends PixelScene {
   }
 
   protected draw(): void {
-    const { draft, player } = this.card;
+    const { draft, player, cut } = this.card;
     const ask = helperAskOf(draft);
     const box = this.box;
     // the teacher's plain page (d338), cut to a card with an inked edge
@@ -107,21 +131,24 @@ export class HomeworkCardScene extends PixelScene {
     // the sheet of the bubble's option, so the card reads as what was pressed
     const icon = sharpIcon('tool.homework');
     if (icon) this.root.add(new SharpImage(this, left, box.y + 5, icon, new Map([[C.white, C.ink], [C.gold, C.redDark]]), this.root.scaleX));
-    line(0, t('homework'), C.redDark, left + (icon ? icon.width + 4 : 0));
-    this.button({ x: box.x + box.w - 9, y: box.y + 9, width: 14, height: 14, look: 'ink', label: t('homework.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('homework.close'), onClick: () => this.back() });
     const { pieces, profiles } = contextOf(this);
+    const name = profiles.profiles.find((p) => p.id === player)?.name ?? '';
+    const title = left + (icon ? icon.width + 4 : 0);
+    line(0, clipToWidth(t('homework.for', { name }), box.x + box.w - 18 - title, width), C.redDark, title);
+    this.button({ x: box.x + box.w - 9, y: box.y + 9, width: 14, height: 14, look: 'ink', label: t('homework.close'), icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('homework.close'), onClick: () => this.back() });
     if (this.state === 'sent') {
-      line(1, t('homework.sent', { name: profiles.profiles.find((p) => p.id === player)?.name ?? '' }), C.ink);
+      line(1, t('homework.sent', { name }), C.ink);
       return;
     }
     const chart = pieces.find(draft.piece)?.chart;
-    const bars = ask ? t('homework.bars', { from: ask.from, to: ask.to }) : '';
-    line(1, `${clipToWidth(chart ? pieceTitle(chart) : draft.piece, room - width(`, ${bars}`), width)}, ${bars}`, C.ink);
-    if (this.state === 'full' || this.state === 'failed') {
-      line(2, t(this.state === 'full' ? 'homework.full' : 'admin.failed'), C.redDark);
+    const hand = `, ${t(`homework.hand.${draft.hand}`)}`;
+    line(1, `${clipToWidth(chart ? pieceTitle(chart) : draft.piece, room - width(hand), width)}${hand}`, C.ink);
+    // the bar numbers printed on the staff (a pick-up is bar 0)
+    if (ask && chart) line(2, t(cut ? 'homework.cut' : 'homework.bars', { from: printedBar(chart, ask.from - 1), to: printedBar(chart, ask.to - 1) }), C.ink);
+    if (this.state === 'full' || this.state === 'failed' || this.state === 'same') {
+      line(3, t(this.state === 'failed' ? 'admin.failed' : `homework.${this.state}`), C.redDark);
       return;
     }
-    line(2, t(`homework.hand.${draft.hand}`), C.ink);
     const due = this.told?.due;
     const by = due ? ` ${t('homework.due', { date: t('stats.date', { day: Number(due.slice(8)), month: t(`month.${Number(due.slice(5, 7))}` as StringKey) }) })}` : '';
     line(3, `${t('homework.plays', { n: draft.plays })}${by}`, C.ink);
@@ -137,11 +164,13 @@ export class HomeworkCardScene extends PixelScene {
   private async send(): Promise<void> {
     const { player, draft } = this.card;
     const ask = helperAskOf(draft);
-    if (this.state !== 'ready' || ask === null || this.time.now - this.openedAt < DOUBLE_TAP_MS) return;
+    if (this.state !== 'ready' || ask === null || this.justOpened) return;
+    const { opening } = this;
     this.state = 'sending';
     this.redraw();
-    this.state = await sendHomework(contextOf(this).profiles, player, ask, draft.barCount, dayString(new Date()));
-    if (!this.scene.isActive()) return;
+    const outcome = await sendHomework(contextOf(this).profiles, player, ask, draft.barCount, dayString(new Date()));
+    if (!this.scene.isActive() || opening !== this.opening) return;
+    this.state = outcome;
     this.redraw();
     if (this.state === 'sent') this.time.delayedCall(SENT_MS, () => this.close('sent'));
   }

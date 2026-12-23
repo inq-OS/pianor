@@ -2263,13 +2263,24 @@ export class PracticeScene extends PixelScene {
    * The bars being practised as the teacher's homework (ft_1_55.AC17), with the hand practised alone; null while no section
    * plays, on a draft preview or a visitor's bars, and for a piece the shelf does not hold.
    */
-  private homeworkDraft(): HelperDraft | null {
+  private homeworkDraft(): { draft: HelperDraft; cut: boolean } | null {
     const { section, snippet, helper } = this.startData;
     const chart = contextOf(this).pieces.find(this.fullChart.id)?.chart;
     if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
     const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
     const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
-    return draftFromPractice(chart.id, chart.bars.length, section, hand, hands);
+    // a long section may begin with bars of rests, which nobody could play clean
+    let { first } = section;
+    while (first < section.last && !sectionHasNotes(chart, first, Math.min(section.last, first + HELPER_RULES.barsMax - 1))) first++;
+    const draft = draftFromPractice(chart.id, chart.bars.length, { first, last: section.last }, hand, hands);
+    return { draft, cut: draft.bars?.first !== section.first || draft.bars.last !== section.last };
+  }
+
+  /** The bubble's Homework (ft_1_55.AC17): dim while no bars are marked, so a teacher finds it and learns what it needs. */
+  private homeworkItem(): ToolbarItem | null {
+    if (this.preview || this.startData.snippet || this.startData.helper) return null;
+    const ready = this.homeworkDraft() !== null;
+    return { label: t('homework'), icon: TOOL_ICONS.homework, tooltip: t(ready ? 'homework.tip' : 'homework.first'), disabled: !ready || this.listening, onClick: () => this.openHomework() };
   }
 
   /**
@@ -2277,9 +2288,9 @@ export class PracticeScene extends PixelScene {
    * 30 minutes. Change opens her Helper page with the card's numbers, and Back there comes back to these bars.
    */
   private openHomework(): void {
-    const draft = this.homeworkDraft();
+    const homework = this.homeworkDraft();
     const player = contextOf(this).profiles.profile.id;
-    if (draft === null || this.leaving || this.listening || this.atDoor) return;
+    if (homework === null || this.leaving || this.listening || this.atDoor) return;
     const here = { ...this.startData, ...this.carry() };
     if (!teacherMay(this, { onward: { key: 'practice', data: { ...here, homework: true } }, back: { key: 'practice', data: here } })) {
       this.stopMetronome();
@@ -2288,8 +2299,8 @@ export class PracticeScene extends PixelScene {
     this.atDoor = true;
     this.guarded.setMuted(true);
     this.stopMetronome();
-    void openOverlay(this, 'homeworkCard', { player, draft }).then((choice) => {
-      if (choice === 'change') startScene(this, 'teacherHelper', { player, draft, back: { key: 'practice', data: here } });
+    void openOverlay(this, 'homeworkCard', { player, ...homework }).then((choice) => {
+      if (choice === 'change') startScene(this, 'teacherHelper', { player, draft: homework.draft, back: { key: 'practice', data: here } });
       else this.fromDoor('back');
     });
   }
@@ -2763,7 +2774,7 @@ export class PracticeScene extends PixelScene {
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
       this.rampShown ? { label: t('practice.ramp'), icon: TOOL_ICONS.steps, active: this.rampOpen, onClick: () => this.toggleRamp() } : null,
-      this.homeworkDraft() ? { label: t('homework'), icon: TOOL_ICONS.homework, tooltip: t('homework.tip'), disabled: this.listening, onClick: () => this.openHomework() } : null,
+      this.homeworkItem(),
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
       null, null, null,

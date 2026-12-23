@@ -33,9 +33,15 @@ describe('homework sent to a player (ft_1_55.AC17)', () => {
     await sendHomework(k, PLAYER, ask, 12, TODAY);
     await sendHomework(k, PLAYER, { ...ask, from: 7, to: 8 }, 12, TODAY);
     const before = k.now;
-    expect(homeworkPreview(before!, PLAYER, ask, 12, TODAY)).toBeNull();
+    expect(homeworkPreview(before!, PLAYER, { ...ask, from: 1, to: 2 }, 12, TODAY)).toBe('full');
     expect(await sendHomework(k, PLAYER, ask, 12, TODAY)).toBe('full');
     expect(k.now).toBe(before);
+  });
+  it('bars an open helper asks for already are told, the other hand is another ask', async () => {
+    const k = keeper(empty);
+    await sendHomework(k, PLAYER, ask, 12, TODAY);
+    expect(homeworkPreview(k.now!, PLAYER, ask, 12, TODAY)).toBe('same');
+    expect(homeworkPreview(k.now!, PLAYER, { ...ask, hand: 'left' }, 12, TODAY)).toMatchObject({ hand: 'left' });
   });
   it('a curriculum that cannot be read or saved is told', async () => {
     expect(await sendHomework(keeper(null), PLAYER, ask, 12, TODAY)).toBe('failed');

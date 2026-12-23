@@ -1,4 +1,4 @@
-import { HELPER_RULES, canSendHelper, helpersOf, openHelpers, sendHelper, type Helper, type HelperAsk } from '../../core/plans/helper';
+import { canSendHelper, helpersOf, openHelpers, sendHelper, type Helper, type HelperAsk } from '../../core/plans/helper';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 
 /** What keeps the player's curriculum (`ProfileService`), as the sending needs it. */
@@ -19,8 +19,10 @@ export async function sendHomework(keeper: CurriculumKeeper, player: string, ask
   }
 }
 
-/** The helper `ask` would make, sent today (its due day is told before it is sent), or null while no place is free. */
-export function homeworkPreview(curriculum: Curriculum, player: string, ask: HelperAsk, barCount: number, today: string): Helper | null {
-  if (openHelpers(curriculum, player, today).length >= HELPER_RULES.maxOpen) return null;
-  return helpersOf(sendHelper(curriculum, player, ask, barCount, today), player).at(-1) ?? null;
+/** The helper `ask` would make, sent today (its due day is told before it is sent); `same` when an open one asks for these bars already, `full` while no place is free. */
+export function homeworkPreview(curriculum: Curriculum, player: string, ask: HelperAsk, barCount: number, today: string): Helper | 'same' | 'full' {
+  const open = openHelpers(curriculum, player, today);
+  if (open.some((h) => h.piece === ask.piece && h.from === ask.from && h.to === ask.to && h.hand === ask.hand)) return 'same';
+  if (!canSendHelper(curriculum, player, today)) return 'full';
+  return helpersOf(sendHelper(curriculum, player, ask, barCount, today), player).at(-1) ?? 'full';
 }
