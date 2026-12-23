@@ -18,8 +18,8 @@ const BLINK_MS = 130;
 const LATE_MS = 200;
 /** From this many keys in a wrong octave in a row an arrow shows the way. */
 const OCTAVE_HELP = 2;
-/** The frame round the signature, in staff spaces past its signs, and its least width: a page may have none. */
-const FRAME = { past: 0.35, least: 1.9 } as const;
+/** The frame round the signature, in staff spaces: how far past its signs, and how far it ends before the middle of the time signature. */
+const FRAME = { past: 0.45, time: 0.75 } as const;
 
 /**
  * The Mend quest's third damage, "the wrong signature" (ft_1_68 rule 6): four bars sound as written over a page with another key
@@ -215,10 +215,10 @@ export class WrongSignatureScene extends MendQuestScene<SignStep, SignRound> {
   private signatureBox(): PlaceBox | null {
     const layout = this.session?.layout;
     if (!layout) return null;
-    const S = layout.staffSpace, clef = layout.clefs[0]!;
+    const S = layout.staffSpace, clef = layout.clefs[0]!, end = layout.timeSignature.x - FRAME.time * S;
     const signs = layout.keySignature.filter((k) => k.system === 0 && k.bar === undefined).map((k) => k.x);
-    const middle = signs.length > 0 ? (Math.min(...signs) + Math.max(...signs)) / 2 : (clef.x + clef.w + layout.timeSignature.x) / 2;
-    const half = Math.max(FRAME.least * S, signs.length > 0 ? Math.max(...signs) - Math.min(...signs) + (1 + 2 * FRAME.past) * S : 0) / 2;
-    return this.placeBox({ from: 0, to: 0 }, { left: middle - half, right: middle + half });
+    if (signs.length === 0) return this.placeBox({ from: 0, to: 0 }, { left: clef.x + clef.w, right: end });
+    const reach = (0.5 + FRAME.past) * S;
+    return this.placeBox({ from: 0, to: 0 }, { left: Math.min(...signs) - reach, right: Math.min(end, Math.max(...signs) + reach) });
   }
 }

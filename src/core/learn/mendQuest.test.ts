@@ -157,7 +157,8 @@ describe('what a round does to the Mend quest (ft_1_68 rule 6)', () => {
 
 describe('the steps of a piece (ft_1_68 rule 6)', () => {
   it('ft_1_68.AC9 leaves out a step with too few different answers, and a piece with fewer than two steps has no quest', () => {
-    expect(mendSteps(one)).toEqual([...MEND_STEPS]);
+    // of the wrong signatures its phrases have no far key
+    expect(mendSteps(one)).toEqual(MEND_STEPS.filter((s) => s !== 'key'));
     expect(mendQuestFits(chartFromAbc('C2 G2 | A2 E2 | C4 |]'))).toBe(false);
     expect(mendQuestFits(chartFromAbc('C C C C | C C C C | C C C C | C C C C |]'))).toBe(false);
     // many places for one missing note, two answers
