@@ -22,7 +22,7 @@ AX-0 speaks of piano and music: drums teach the pulse, reading rhythm and playin
 
 ## What is new
 
-1. **The kit's map:** which number is which pad. Kits differ from General MIDI and from one another, and most let the owner change it, so the player strikes each pad once and the game learns it. The hi-hat's pedal sends its position as a control change (number 4 on many kits), which the game now drops.
+1. **The map of pads:** which number is which pad. No two makers number them the same way, General MIDI is only a start, and the numbers can be changed on the module. So the player hits every pad in turn and the game learns the map. The hi-hat's pedal tells how far it is down by a control change (number 4 on many modules), which the game now drops.
 2. **Notation:** a percussion clef, a place on the staff and a notehead for each drum and cymbal (crosses, open and closed hi-hat, ghost notes, flams), two voices for hands and feet. The chart format knows only spelled pitches and two clefs, so it needs a new version; the MusicXML reader leaves percussion out today.
 3. **Judging:** a hit has no length, so holds are not judged; a pad is right or wrong with no "neighbour key"; two hits from one stroke have to be read as one; a flam is two on purpose. Sticking (which hand) can be shown but not heard.
 4. **Sound:** the kit's own module plays, or free samples in the computer if its delay is small enough to play by.
