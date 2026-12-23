@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { pitchClass } from '../chart/pitch.ts';
+import { Random } from '../random.ts';
+import { FIGURE_RULES, makeFigure, parseManner, parseSayings, sceneScale, type Figure, type FigureRequest, type Manner } from './index.ts';
+
+// synthetic tunes: a call that climbs the chord, and lines by step
+const line = (tune: string, at: number, halves: readonly (readonly [number, number])[], lengths: readonly number[]) => {
+  let beat = 0;
+  return { tune, line: at, notes: halves.map(([half, step], i) => { const note = [half, step, beat, lengths[i]!] as [number, number, number, number]; beat += lengths[i]!; return note; }) };
+};
+const sayings = parseSayings({
+  schemaVersion: 1, id: 'sailor',
+  lines: [
+    line('call', 0, [[0, 0], [4, 2], [7, 4], [4, 2], [0, 0]], [1, 1, 2, 1, 2]),
+    line('call', 1, [[7, 4], [5, 3], [4, 2], [2, 1], [0, 0]], [1, 1, 1, 1, 4]),
+    line('walk', 0, [[0, 0], [2, 1], [4, 2], [5, 3], [7, 4], [9, 5], [7, 4], [5, 3], [4, 2]], [1, 1, 1, 1, 1, 1, 1, 1, 2]),
+    line('walk', 1, [[4, 2], [4, 2], [5, 3], [7, 4], [7, 4], [5, 3], [4, 2]], [1, 0.5, 0.5, 1, 1, 1, 3]),
+  ],
+});
+const manner: Manner = { call: 'call', pace: 0.5, talk: 0.6, firm: 0.5, high: 0.5, wander: 0.5 };
+const chords = [{ bass: 36, notes: [60, 64, 67] }, { bass: 41, notes: [57, 60, 65] }, { bass: 43, notes: [59, 62, 67] }];
+const request: FigureRequest = {
+  sayings, manner, moment: { alone: false }, chord: chords[0]!, chords, range: { low: 60, high: 84 }, rings: false, seconds: 7, heard: [],
+  moves: Array.from({ length: 7 }, (_, from) => Array.from({ length: 7 }, (_u, to) => (Math.abs(from - to) === 1 ? 4 : 1))),
+};
+const figures = (change: Partial<FigureRequest> = {}, count = 120): Figure[] =>
+  Array.from({ length: count }, (_, i) => makeFigure({ ...request, ...change }, new Random(`figure ${i}`))).filter((f) => f !== null);
+const mean = (of: readonly number[]) => of.reduce((a, b) => a + b, 0) / of.length;
+const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } });
+
+describe('a figure over the chord (ft_1_82)', () => {
+  it('ft_1_82.AC2 stays in the instrument, the scale and the time given, and ends on the root, third or fifth', () => {
+    for (const chord of chords) {
+      const scale = sceneScale({ ...request, chord });
+      const made = figures({ chord });
+      expect(made.length).toBeGreaterThan(110);
+      for (const { notes, said } of made) {
+        expect(notes.every((n) => scale.includes(n.midi)), said).toBe(true);
+        expect(Math.max(...notes.map((n) => n.at + n.length)), said).toBeLessThanOrEqual(request.seconds);
+        expect([0, 3, 4, 7], said).toContain(pitchClass(notes.at(-1)!.midi - chord.bass));
+        expect(notes.at(-1)!.length, said).toBeGreaterThanOrEqual(FIGURE_RULES.rest);
+      }
+    }
+  });
+
+  it('ft_1_82.AC2 a note held long is one of the chord, and one off it goes on by step', () => {
+    for (const { notes, said } of chords.flatMap((chord) => figures({ chord }).map((f) => ({ ...f, chord }))).map(({ notes: all, said: words, chord }) => ({ said: words, notes: all.map((n, i) => ({ ...n, own: [chord.bass, ...chord.notes].map(pitchClass).includes(pitchClass(n.midi)), next: all[i + 1] })) }))) {
+      for (const n of notes.filter((x) => !x.own)) {
+        expect(n.length, said).toBeLessThan(FIGURE_RULES.held);
+        expect(Math.abs(n.next!.midi - n.midi), said).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('ft_1_82.AC3 one seed gives one figure, and the last six are not said again', () => {
+    expect(makeFigure(request, new Random('same'))).toEqual(makeFigure(request, new Random('same')));
+    const heard: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const { said } = makeFigure({ ...request, heard }, new Random(`row ${i}`))!;
+      expect(heard.slice(-FIGURE_RULES.forget)).not.toContain(said);
+      heard.push(said);
+    }
+  });
+
+  it('ft_1_82.AC3 its call comes back more than any other line', () => {
+    const made = figures({}, 300);
+    expect(made.filter((f) => f.said.startsWith('call/0')).length / made.length).toBeGreaterThan(1.2 / sayings.lines.length);
+  });
+
+  it('ft_1_82.AC4 each dial moves what it names', () => {
+    const gap = (all: readonly Figure[]) => mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)));
+    const size = (all: readonly Figure[]) => mean(all.map((f) => f.notes.length));
+    expect(gap(dialled('pace', 0))).toBeGreaterThan(1.5 * gap(dialled('pace', 1)));
+    expect(size(dialled('talk', 1))).toBeGreaterThan(size(dialled('talk', 0)) + 1);
+    const pick = (what: 'level' | 'midi') => (all: readonly Figure[]) => mean(all.flatMap((f) => f.notes.map((n) => n[what])));
+    expect(pick('level')(dialled('firm', 1))).toBeGreaterThan(1.4 * pick('level')(dialled('firm', 0)));
+    expect(pick('midi')(dialled('high', 1))).toBeGreaterThan(pick('midi')(dialled('high', 0)) + 4);
+    const own = (all: readonly Figure[]) => all.filter((f) => f.way === 'whole').length / all.length;
+    expect(own(dialled('wander', 0))).toBeGreaterThan(0.8);
+    expect(own(dialled('wander', 1))).toBeLessThan(0.3);
+  });
+
+  it('ft_1_82.AC6 on strings the chord\'s notes ring on over a low one, and none rings against a neighbour', () => {
+    const chord = { bass: 36, notes: [60, 64, 67, 71] };
+    const made = figures({ chord, rings: true, range: { low: 53, high: 83 } });
+    expect(made.some(({ notes }) => notes[1]!.at === 0 && notes[0]!.midi === 60 && notes[1]!.midi >= 65)).toBe(true);
+    for (const { notes, said } of made) {
+      const rubs = notes.some((n, i) => notes.slice(i + 1).some((m) => Math.abs(m.midi - n.midi) === 1 && m.at < n.at + n.length - 1e-9));
+      expect(rubs, said).toBe(false);
+    }
+  });
+
+  it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
+    expect(makeFigure({ ...request, seconds: 1 }, new Random('short'))).toBeNull();
+    expect(makeFigure({ ...request, range: { low: 60, high: 62 } }, new Random('narrow'))).toBeNull();
+  });
+});
+
+describe('the scale of a place\'s music (ft_1_82.AC2)', () => {
+  it('is this chord\'s notes and the others\' where they agree', () => {
+    const scale = (chord: number) => [...new Set(sceneScale({ range: { low: 60, high: 71 }, chord: all[chord]!, chords: all }).map(pitchClass))];
+    // one chord has F sharp, another F
+    const all = [{ bass: 36, notes: [60, 64, 67, 71] }, { bass: 38, notes: [62, 66, 69] }, { bass: 41, notes: [65, 69, 72] }, { bass: 43, notes: [62, 67, 71] }];
+    expect(scale(1)).toEqual([0, 2, 4, 6, 7, 9, 11]);
+    expect(scale(2)).toEqual([0, 2, 4, 5, 7, 9, 11]);
+  });
+});
+
+describe('a character\'s nature (ft_1_82 rule 3)', () => {
+  it('is five dials from 0 to 1 and a call', () => {
+    expect(parseManner({ schemaVersion: 1, ...manner })).toMatchObject(manner);
+    expect(() => parseManner({ schemaVersion: 1, ...manner, pace: 1.2 })).toThrow();
+    expect(() => parseManner({ schemaVersion: 2, ...manner })).toThrow();
+  });
+});
