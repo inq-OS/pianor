@@ -8,12 +8,13 @@ import { scenePalette } from './keriPalette.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
 import { sea, type SeaGround } from './kit/water.ts';
+import { paintEarth, paintTree, treeShade, type TreeAge, type TreeInks } from './plazaTree.ts';
 
 /**
  * The village plaza seen from over the cinema's roof, looking west (`shelf/docs/keri/scene-square.md`): the round of worn
- * cobbles with its rose bed in the middle of the picture, the way in between the red shed and the lighthouse, the path to
- * the pier round the old boat shed. A first pass: the paving and the rose bed are painted, the houses, the lighthouse and
- * the land round them are plain blocks that hold their place, their colour and their shade.
+ * cobbles with its bed in the middle of the picture, where the player plants a tree (`plazaTree.ts`), the way in between the red shed and the lighthouse, the path to
+ * the pier round the old boat shed. A first pass: the paving, the bed and the far knoll are painted, the houses, the lighthouse
+ * and the land round them are plain blocks that hold their place, their colour and their shade.
  *
  * Metres: the lighthouse is the origin, x east, z north, y up from the sea, as in the world model
  * (`content/world/keri.json`). The paving follows the 1991 game's town streets: a pale ground of worn stone with no
@@ -147,23 +148,22 @@ function tower(b: Build): void {
   lathe(b, [0, LEVEL, 0], [[5.7 * TALL, 15.6 * TALL], [6.35 * TALL, 15.9 * TALL], [6.35 * TALL, 16.5 * TALL], [0, 16.5 * TALL]], () => MADE.tower, 901, 64);
   for (const y of [1.5, 5.8]) lathe(b, [0, LEVEL, 0], [[TALL * (6.95 - 0.09 * y), TALL * y], [TALL * (6.95 - 0.09 * y), TALL * (y + 0.22)]], () => MADE.iron, 902 + y, 64);
 }
-const BED = 2.25, KERB = 0.52, FOOT: V3 = [MID[0], LEVEL, MID[1]];
+const BED = 2.6, KERB = 0.5, FOOT: V3 = [MID[0], LEVEL, MID[1]];
 const bed = (b: Build): void => lathe(b, FOOT, [[BED, -0.1], [BED * 1.02, KERB], [BED * 0.8, KERB + 0.04], [BED * 0.78, KERB - 0.16], [0, KERB - 0.08]], (i) => [0, MADE.kerbSide, MADE.kerbTop, MADE.kerbSide, MADE.soil][i]!, 950, 56);
 
-/** The twelve kerb stones round the rim, like the hours of a clock; the rose bush; the wild bushes: round things, told by their middle and how far round they are. */
+/** The twelve kerb stones round the rim, like the hours of a clock; the wild bushes: round things, told by their middle and how far round they are. */
 interface Round { x: number; y: number; z: number; r: number }
 const HOURS: readonly Round[] = Array.from({ length: 12 }, (_, i) => { const [x, z] = rim((i * Math.PI) / 6 + 0.26, 1.01), r = 0.5 + 0.14 * hash2(i, 1, 301); return { x, y: LEVEL + r * 0.6, z, r }; });
-const ROSE: readonly Round[] = [
-  { x: 0, y: 1.6, z: 0, r: 1.15 }, { x: -0.5, y: 1.5, z: 0.95, r: 0.86 }, { x: 0.2, y: 1.35, z: -0.82, r: 0.82 }, { x: -0.2, y: 2.5, z: -0.35, r: 0.8 }, { x: 0.1, y: 2.2, z: 0.45, r: 0.7 }, { x: 0.8, y: 0.95, z: 0.35, r: 0.72 }, { x: 0.8, y: 0.9, z: -0.6, r: 0.6 }, { x: 0.75, y: 0.62, z: 0.95, r: 0.62 },
-].map((s) => ({ x: MID[0] + s.x, y: LEVEL + s.y, z: MID[1] + s.z, r: s.r }));
+/** The low roses in the bed: a ring of small bushes along its kerb, the middle left free for the tree. */
+const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a = (i + 0.5 * hash2(i, 1, 391)) * ((Math.PI * 2) / 20), r = BED * (0.67 + 0.05 * hash2(i, 2, 391)), high = 0.25 + 0.11 * hash2(i, 3, 391); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + high * 0.7, z: MID[1] + r * Math.sin(a), r: high }; });
 const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-3.5, -38, 1.5], [-2, -31.5, 1.9], [0.5, -29.3, 1.1], [-15, -26, 1.6], [-22, -21, 2], [-15.5, -12.5, 1.3], [1.6, -26.6, 0], [14.6, -43.5, 1.4], [-34, -7, 2.2], [-46, -4, 1.8], [-27, -27, 1.6]] as const).filter((q) => q[2] > 0).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
 
 // ---- the paint
 
 interface Ground { p: V3; far: number; inland: number }
 
-/** Paints the plaza at an hour. `coast` is the island's outline from the world model, in metres. */
-export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day'): Uint8Array {
+/** Paints the plaza at an hour. `coast` is the island's outline from the world model, in metres; `age` is how far the player's tree has grown. */
+export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day', age: TreeAge = 'none'): Uint8Array {
   const w = PLAZA_W, h = PLAZA_H, view = plazaView(), stage = new Stage(w, h, view), pic = new Uint8Array(w * h), b = new Build();
   b.bend = fan;
   HOUSES.forEach((q, k) => house(b, q, k + 1));
@@ -173,10 +173,11 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day'): Uin
   // what the sun does not reach: the same shapes seen from the sun
   const from = add([10, LEVEL, -20], mul(SUN, 300)), dark = new Stage(1100, 1100, viewFrom(from, [10, LEVEL, -20], 3300, 550, 550));
   dark.lay(b.tris);
+  const crown = treeShade(age, view.k / seen(view, FOOT)[2]).map((q): Round => ({ x: MID[0] + ACROSS[0] * q.across, y: LEVEL + KERB + q.up, z: MID[1] + ACROSS[2] * q.across, r: q.r }));
   const shaded = (p: V3): boolean => {
     const s = seen(dark.view, p), x = Math.floor(s[0]), y = Math.floor(s[1]);
     if (x >= 0 && y >= 0 && x < 1100 && y < 1100 && dark.far[y * 1100 + x]! < s[2] - 0.2) return true;
-    return [...ROSE, ...HOURS, ...WILD].some((q) => { const d = sub([q.x, q.y, q.z], p), t = dot(d, SUN); return t > 0 && dot(d, d) - t * t < q.r * q.r * 0.9; });
+    return [...crown, ...ROSES, ...HOURS, ...WILD].some((q) => { const d = sub([q.x, q.y, q.z], p), t = dot(d, SUN); return t > 0 && dot(d, d) - t * t < q.r * q.r * 0.9; });
   };
   const put = (x: number, y: number, c: number): void => { const px = Math.round(x), py = Math.round(y); if (px >= 0 && py >= 0 && px < w && py < h) pic[py * w + px] = c; };
   const brush = brushOn({ width: w, height: h, pixels: pic }, SHARED, phase, -0.7);
@@ -198,6 +199,7 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day'): Uin
     else if (g && g.inland > 0) pic[i] = land(g, x, y, shaded);
   }
   const hidden = (x: number, y: number, far: number): boolean => stage.far[Math.round(y) * w + Math.round(x)]! < far;
+  knoll((x, y, c) => { if (!hidden(Math.max(0, Math.min(w - 1, x)), y, 90)) put(x, y, c); });
   growth(put, ground, hidden, shaded);
   for (const q of [...HOURS, ...WILD].sort((a, c) => seen(view, [c.x, c.y, c.z])[2] - seen(view, [a.x, a.y, a.z])[2])) {
     const [x, y, far] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / far, clear = { ...brush, put: (px: number, py: number, c: number): void => { if (!hidden(px, py, far)) put(px, py, c); } };
@@ -205,9 +207,9 @@ export function paintPlaza(coast: readonly Flat[], phase: SkyPhase = 'day'): Uin
     else bushAt(clear, [{ x, y, r }, { x: x - r * 0.9, y: y + r * 0.35, r: r * 0.7 }, { x: x + r * 0.85, y: y + r * 0.4, r: r * 0.66 }], F.bush, Math.round(q.x * 5), y + r * 0.7);
   }
   outline(stage, pic);
-  rose(brush, view);
+  planted(brush, view, age);
   grain(pic, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.3 });
-  grain(pic, w, [F.tan, F.crag, F.shingle, F.far, F.grass, F.bush], { seed: 9, strength: 0.1 });
+  grain(pic, w, [{ run: F.tan, dash: 2 }, F.crag, F.shingle, F.far, F.grass, F.bush], { seed: 9, strength: 0.1 });
   grain(pic, w, [{ run: F.tin, dash: 2 }, { run: F.tile, dash: 2 }, { run: F.boards, dash: 2 }], { seed: 10, strength: 0.05 });
   grain(pic, w, [{ run: F.lime, dash: 2 }], { seed: 8, strength: 0.05 });
   return pic;
@@ -302,7 +304,7 @@ const pale = (gx: number, gz: number, dark: boolean): number => {
 const WALK: readonly Flat[] = [[1.5, -18.5], [6, -19.2], [8.4, -24.6], [11.5, -27], [14.5, -30.5]];
 
 /**
- * The plaza: worn cobbles in rings round the rose bed. They show in drifts, so here the ground is busy with stones and
+ * The plaza: worn cobbles in rings round the bed. They show in drifts, so here the ground is busy with stones and
  * there it is worn pale; each is one flat tone with a lit edge toward the sun and a dark one away from it. Warm ones
  * mostly, some pale, some grey, a rusty one here and there. `edge` is 0 inside and 1 at the rim, where the stones thin out.
  */
@@ -331,6 +333,44 @@ function trodden(gx: number, gz: number, dark: boolean, edge: number): number {
   const i = Math.floor(gx / 0.9), j = Math.floor(gz / 0.8), d = Math.hypot(gx / 0.9 - i - 0.5, gz / 0.8 - j - 0.5) + 0.16 * (noise2(gx * 3, gz * 3, 361) - 0.5);
   if (hash2(i, j, 362) > 0.62 && d < 0.44) return of(F.tan, (dark ? 0.27 : 0.7) + 0.12 * (hash2(i, j, 363) - 0.5));
   return edge > 0.55 && noise2(gx * 1.4, gz * 1.4, 364) > 0.4 ? of(F.tan, dark ? 0.24 : 0.78) : of(F.lime, pale(gx, gz, dark) - 0.04);
+}
+
+/**
+ * The grassy knoll, far off between the red shed and the lighthouse: a rise that breaks off toward the sea on the left,
+ * its leaning tree with the flat crown, the fire place beside it with a thread of smoke before the sea. It is drawn about
+ * ten metres nearer the shore than it lies, or the lighthouse would hide its fire.
+ */
+const CREST: readonly Flat[] = [[440, 131], [449, 126], [456, 118], [466, 113], [482, 111], [498, 112], [509, 115], [517, 121], [527, 131]];
+const SKIRT: readonly Flat[] = [[440, 132], [452, 139], [470, 145], [490, 147], [510, 142], [527, 132]];
+const between = (line: readonly Flat[], x: number): number => {
+  const i = Math.max(1, line.findIndex((q) => q[0] >= x)), [a, p] = line[i - 1]!, [b, q] = line[i]!, t = clamp01((x - a) / (b - a));
+  return p + (q - p) * t * t * (3 - 2 * t) * 0.5 + (q - p) * t * 0.5;
+};
+function knoll(put: (x: number, y: number, c: number) => void): void {
+  for (let x = 441; x < 527; x++) {
+    const top = Math.round(between(CREST, x) + 1.4 * (noise2(x / 5, 1, 431) - 0.5)), foot = between(SKIRT, x);
+    for (let y = top; y < foot; y++) {
+      const v = (y - top) / Math.max(1, foot - top), c = 0.92 - 0.95 * v ** 0.8 + 0.4 * (noise2(x / 6, (y - top) / 1.2, 432) - 0.5) - 0.3 * smooth(464, 448, x);
+      put(x, y, c > 0.72 ? of(F.far, 0.8) : c > 0.5 ? of(F.far, 0.5) : c > 0.3 ? of(F.far, 0.2) : c > 0.1 ? of(F.bush, 0.62) : of(F.bush, 0.44));
+    }
+  }
+  // stones where it breaks off over the shore
+  for (let i = 0; i < 9; i++) { const x = 442 + Math.round(17 * hash2(i, 1, 433)), y = Math.round(between(CREST, x)) + 1 + Math.round(5 * hash2(i, 2, 433)), wide = 2 + Math.round(2 * hash2(i, 3, 433)); for (let k = 0; k < wide; k++) { put(x + k, y - 1, of(F.crag, 0.86)); put(x + k, y, of(F.crag, k ? 0.34 : 0.6)); } }
+  // the fire place: trodden earth, a ring of stones, the embers, and the smoke that leans with the wind
+  for (let dx = -8; dx <= 8; dx++) for (let dy = -1; dy <= 2; dy++) if (Math.hypot(dx / 8.4, (dy - 0.5) / 2) < 1) put(502 + dx, 115 + dy, of(F.tan, 0.36));
+  for (const [dx, dy] of [[-5, 0], [-3, 2], [0, 2], [3, 2], [5, 0], [-3, -1], [3, -1]] as const) { put(502 + dx, 115 + dy, of(F.crag, 0.9)); put(503 + dx, 115 + dy, of(F.crag, 0.5)); }
+  for (const dx of [-1, 0, 1, 2]) put(502 + dx, 115, of(F.ember, dx === 1 ? 0.8 : 0.5));
+  for (let k = 0; k < 44; k++) {
+    const x = 503 + 3.4 * Math.sin(k / 6.5) * (k / 44) + k * 0.16, wide = k > 26 ? 2 : 1;
+    if (k > 34 && hash2(k, 1, 434) > 0.6) continue;
+    for (let j = 0; j < wide; j++) put(Math.round(x) + j, 112 - k, of(F.cloud, k < 26 ? 1 : 0.66));
+  }
+  // the leaning tree: a trunk with one bend, its crown flat tiers, lit on top and near black under
+  for (let k = 0; k < 17; k++) { const x = 471 + 3.4 * Math.sin(k / 5) - k * 0.1, wide = k < 3 ? 2 : 1; for (let j = -wide; j <= 1; j++) put(Math.round(x) + j, 118 - k, j < 0 ? of(F.boards, 0.5) : F.crag[1]!); }
+  for (const [n, [cx, cy, half, thick]] of ([[474, 95, 22, 7], [460, 100, 13, 5], [488, 100, 13, 5]] as const).entries()) for (let dx = -half; dx <= half; dx++) {
+    const body = Math.max(0, 1 - (dx / half) ** 2) ** 0.55, top = Math.round(cy - thick * 0.6 * body - 1.6 * noise2((cx + dx) / 3, n, 435)), under = Math.round(cy + thick * 0.45 * body + 1.4 * noise2((cx + dx) / 2, n, 436) - 0.5);
+    for (let y = top; y <= under; y++) { const v = (y - top) / Math.max(1, under - top); put(cx + dx, y, of(F.bush, clamp01(0.74 - 0.8 * v + 0.4 * (noise2((cx + dx) / 2.6, y / 1.5, 437) - 0.5)))); }
+  }
 }
 
 /** Grass that has come up at the plaza's rim, along the paths and in a joint here and there: tufts of a few blades, all leaning with the wind. */
@@ -366,30 +406,23 @@ function hourStone(put: (x: number, y: number, c: number) => void, cx: number, f
   }
 }
 
-/** The rose bush in the bed, and the low flowers round its foot. */
-function rose(brush: KitBrush, view: View): void {
-  const at = (q: Round): { x: number; y: number; r: number } => { const [x, y, far] = seen(view, [q.x, q.y, q.z]); return { x, y, r: (q.r * view.k) / far }; };
-  // the low growth on the soil, far to near; the bush stands in the middle of it
-  const low = Array.from({ length: 26 }, (_, i): Round => { const a = i * 2.4, r = BED * (0.42 + 0.3 * hash2(i, 1, 391)); return { x: MID[0] + r * Math.cos(a), y: LEVEL + KERB + 0.05, z: MID[1] + r * Math.sin(a), r: 0.24 + 0.14 * hash2(i, 2, 391) }; }).sort((p, q) => dot(sub([q.x, 0, q.z], [p.x, 0, p.z]), FLAT));
-  const tuft = (q: Round, i: number): void => {
-    const c = at(q);
-    bushAt(brush, [c], F.grass.slice(1, -2), 40 + i, c.y + c.r * 0.5, 0.6);
-    if (i % 3 !== 1) { const petal = i % 3 ? R.rose[3]! : of(F.lime, 1); brush.put(c.x - 1, c.y - c.r * 0.7, petal); brush.put(c.x, c.y - c.r * 0.7, petal); }
+/** What stands in the bed, far to near: the roses behind, the turned earth, the player's tree, the roses before it. */
+function planted(brush: KitBrush, view: View, age: TreeAge): void {
+  const inks: TreeInks = { leaf: F.bush, bark: [F.crag[0]!, ...F.boards], earth: F.tan }, middle = seen(view, add(FOOT, [0, KERB - 0.08, 0]));
+  const x = Math.round(middle[0]), y = Math.round(middle[1]) - 3, put = (px: number, py: number, c: number): void => brush.put(px, py, c);
+  const far = (q: Round): number => dot(sub([q.x, 0, q.z], [MID[0], 0, MID[1]]), FLAT), ring = [...ROSES].sort((p, q) => far(q) - far(p));
+  const low = (q: Round, i: number): void => {
+    const [cx, cy, off] = seen(view, [q.x, q.y, q.z]), r = (q.r * view.k) / off;
+    bushAt(brush, [{ x: cx, y: cy, r: r * 1.15 }, { x: cx + r * (i % 2 ? 0.9 : -0.9), y: cy + r * 0.3, r: r * 0.8 }], F.bush, 40 + i, cy + r * 0.8, 0.7);
+    bloom(brush, Math.round(cx - r * 0.3), Math.round(cy - r * 0.35), i % 3 !== 0);
+    if (i % 2) bloom(brush, Math.round(cx + r * 0.8), Math.round(cy + r * 0.25), false);
   };
-  const behind = (q: Round): boolean => dot(sub([q.x, 0, q.z], [MID[0], 0, MID[1]]), FLAT) > 0;
-  low.filter(behind).forEach(tuft);
-  const lumps = ROSE.map(at);
-  bushAt(brush, lumps, F.bush, 17, undefined, 0.7);
-  low.filter((q) => !behind(q)).forEach((q, i) => tuft(q, i + 30));
-  // full-blown roses in loose bunches on the sunny side: pale on top, deep pink in the heart and under
-  const blown: Flat[] = [];
-  lumps.forEach((l, k) => { for (let n = 0; n < 9; n++) {
-    const a = -Math.PI * (0.1 + 1.02 * hash2(k, n, 392)), r = l.r * (0.2 + 0.68 * hash2(k, n, 393)), x = Math.round(l.x + Math.cos(a) * r), y = Math.round(l.y + Math.sin(a) * r * 0.86);
-    if (blown.some(([p, q]) => Math.hypot(p - x, q - y) < (n % 3 === 2 ? 4 : 6)) || lumps.some((m, j) => j > k && Math.hypot(m.x - x, m.y - y) < m.r * 0.7)) continue;
-    blown.push([x, y]);
-    bloom(brush, x, y, hash2(k, n, 394) > 0.3);
-  } });
+  ring.filter((q) => far(q) > 0).forEach(low);
+  paintEarth(put, x, y, inks, age);
+  paintTree(put, x, y, inks, age);
+  ring.filter((q) => far(q) <= 0).forEach((q, i) => low(q, i + 20));
 }
+/** A full-blown rose: pale on top, deep pink in its heart and under. */
 function bloom(brush: KitBrush, x: number, y: number, full: boolean): void {
   const [deep, , pink, light] = R.rose as readonly number[], rows = full ? ['.ll.', 'lpdl', 'pdpp', '.dd.'] : ['ll', 'pd'];
   rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') brush.put(x + i - 2, y + j - 2, c === 'l' ? light! : c === 'p' ? pink! : deep!); }));
