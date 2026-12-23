@@ -10,6 +10,7 @@ import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
 import { Random } from '../random';
 import type { Presence, PresenceInput, Whereabouts } from './presence';
+import { toldSince } from '../dialogue/recall';
 import { teacherDays } from './teacher';
 import type { MetRecord, WorldState } from './worldState';
 
@@ -155,9 +156,15 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
 export function meetCharacter(world: WorldState, character: CharacterId, day: DayString): WorldState {
   const met = world.met[character];
   const record: MetRecord = met
-    ? { ...met, lastDay: day > met.lastDay ? day : met.lastDay }
-    : { firstDay: day, lastDay: day, taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
+    ? { ...met, toldAt: toldSince(met), lastDay: day > met.lastDay ? day : met.lastDay }
+    : { firstDay: day, lastDay: day, toldAt: toldSince({ lastDay: day }), taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
   return { ...world, met: { ...world.met, [character]: record } };
+}
+
+/** The world once a character it has met told what it remembers of the student (ft_1_22.AC14). */
+export function memoriesTold(world: WorldState, character: CharacterId, at: string): WorldState {
+  const met = world.met[character];
+  return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at } } } : world;
 }
 
 /**
