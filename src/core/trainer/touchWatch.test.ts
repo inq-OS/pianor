@@ -62,6 +62,12 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     expect(play(chord, held).touches('portato').slice(0, 2)).toMatchObject([{ touch: 'portato', verdict: 'right' }, { touch: 'portato', verdict: 'right' }]);
   });
 
+  it('ft_1_60.AC15 holds after a key written in both hands at once, which the judge counts for one of them', () => {
+    const unison = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 480, midi: 64 }, { tick: 0, dur: 480, midi: 60, track: 'lh' }]);
+    const t = play(unison, [on(60, 0), off(60, 420), on(65, 600), off(65, 700), on(62, 1200), off(62, 1620), on(64, 1800)]).touches('portato');
+    expect(t.filter((x) => x?.kind === 'judged' && x.verdict === 'right')).toHaveLength(2);
+  });
+
   it('ft_1_60.AC15 a wrong key for a step under a longer note that was never found does not count for that note', () => {
     const played = [{ pressMs: 0, releaseMs: 420 }, null, { pressMs: 1200, releaseMs: 1600 }, { pressMs: 1800, releaseMs: 2220 }, { pressMs: 0, releaseMs: 420 }];
     expect(pieceTouches(chart, played, 'portato', false, undefined, [600])[4]).toMatchObject({ touch: 'staccato', verdict: 'short' });

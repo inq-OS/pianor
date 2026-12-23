@@ -160,7 +160,10 @@ export function pieceTouches(chart: Chart, played: readonly (PlayedKey | null)[]
       // looked for (or was never found) is not the one after this note
       let from = -Infinity;
       chart.notes.forEach((m, j) => {
-        if (m.tick >= n.tick && m.tick < ends[i]! && awaited(j)) from = Math.max(from, played[j]?.pressMs ?? Infinity);
+        if (m.tick < n.tick || m.tick >= ends[i]! || !awaited(j)) return;
+        // a key written in both hands at once is judged for one of its notes only
+        const found = played[j] ?? played.find((q, k) => q !== null && chart.notes[k]!.tick === m.tick && chart.notes[k]!.midi === m.midi);
+        from = Math.max(from, found?.pressMs ?? Infinity);
       });
       wrong = wrongs.find((ms) => ms > from + rules.slipMs && ms < endPress);
     }
