@@ -4,7 +4,7 @@ import { emptyBook, errandBookSchema, type ErrandBook, type Step } from '../../c
 import type { LessonAsk } from '../../core/errands/lessons';
 import { settlePhoneAsks, type PhoneLessonsDeps } from './phoneLessons';
 
-const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}], tempoMap: [{ tick: 0, bpm: 100 }] } }) as unknown as { chart: never };
+const chart = (id: string, title: string) => ({ chart: { id, title, bars: [{}, {}], notes: [], tempoMap: [{ tick: 0, bpm: 100 }] } }) as unknown as { chart: never };
 
 /** A pretend game: two players' curricula in memory, two pieces, and the home book. */
 function game(curricula: Record<string, Curriculum | null>, book: ErrandBook, saves = true) {
