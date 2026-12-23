@@ -2,7 +2,7 @@
 // The Mend quest from the piece map: four bars sound whole with notes missing on the staff, the student plays them back and then plays the bar.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, roundsKept, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 const SCENE = 'mend';
 const PIECE = process.env.MEND_PIECE ?? 'twinkle-twinkle';
@@ -122,6 +122,11 @@ test.describe('Notes fell off (ft_1_68)', () => {
     expect((await snap(page)).marks).toEqual(['gap:0']);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'pieceMap');
+    // core_24.AC6: the round played, the one left half way, and none of the one only looked at
+    expect(await roundsKept(page)).toEqual([
+      { kind: 'mend', step: 'far', of: 1, right: 0, wrong: 2, counted: false, plays: 2 },
+      { kind: 'mend', step: 'far', of: 1, right: 1, wrong: 0, counted: false, plays: 1, left: true },
+    ]);
     expectNoErrors(errors);
   });
 

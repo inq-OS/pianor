@@ -10,3 +10,4 @@ export * from './pieceHistory';
 export * from './coldBars';
 export * from './practiceLog';
 export * from './recordBars';
+export * from './roundLog';
