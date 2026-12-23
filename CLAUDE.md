@@ -60,7 +60,7 @@ MIDI 60 is middle C (C4); the EZ-220 spans MIDI 36 (C2) to 96 (C7); pieces stay 
 - **Branches** are `claude/<domain>/<role>/<feature code>-<topic>`, readable, three levels below `claude/` (d042; the pre-push hook and CI check it); rename an auto-named branch before its first push.
 - **The maintainer's child plays the game:** a freeze or a blocker that stops play is urgent and goes before everything else (`ASAP`).
 - **Done is reachable (d339):** "done" only when the student gets there from the menu (end-to-end test); "merged" is not done.
-- **Threads and models (d340):** sizing, restarts and agent naming are in d340. Merge your own pull request (`gh pr merge --auto --squash` once it is open; never ask the maintainer to merge).
+- **Threads and models (d340):** sizing, restarts and agent naming are in d340. Merge your own pull request (`gh pr merge --auto --merge` once it is open, never a squash (d042); never ask the maintainer to merge).
 - **Sketch before coding a control:** show a picture of any new control or visual to the maintainer first; new controls go in the bubble (d282, ft_1_20).
 - Touching more than 2 files: write a short plan first and check it against the feature's file. One feature at a time; small, focused commits.
 - A new feature, decision or piece guide follows its index (`FEATURES.md`, `DECISIONS.md`, `AUTHORING.md`), then `npm run docs:index`.

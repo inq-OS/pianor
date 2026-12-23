@@ -44,7 +44,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d037](workflow.md#d037) | Feature ids are `core_XX` for core behaviour and `ft_Y_XX` for features, Y being the iteration, and nothing is built without a file in `docs/features/` | all |
 | [d038](play.md#d038) | Tempo mode runs on a pure Transport class, with press windows that partition time and a missed note as its own event, and is a per-player setting, not a second screen | core_01 |
 | [d041](workflow.md#d041) | Docs are checked and generated from front matter: one source per fact, `docs:check` in CI |  |
-| [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by squash-merged pull request |  |
+| [d042](workflow.md#d042) | Trunk-based git: short branches named `claude/<domain>/<role>/<feature code>-<topic>` return to an always releasable `main` by pull request, merged with a merge commit and never squashed |  |
 | [d043](play.md#d043) | A practice section is a chart cut from the piece; the tempo percent and click are toggles of the practice screen | core_02, core_03 |
 | [d044](play.md#d044) | Piece stats are derived from the attempt history, not stored, and each attempt records how it was played | core_04, core_03 |
 | [d048](workflow.md#d048) | Every feature file carries a `completeness` percentage rated by a rule and rolled up by `npm run features` |  |
