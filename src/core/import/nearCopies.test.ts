@@ -36,6 +36,12 @@ describe('bars that are another bar but for one note (ft_Y_04.AC70)', () => {
     expect(nearCopyLines(tune('[ceg] f e d | [cga] f e d | c4 |]'))).toEqual(['bar 1 (right hand): E5, where bar 2, otherwise the same, has A5']);
   });
 
+  it('ft_Y_04.AC70 counts a note written twice at once as two: a bar with one of them moved is no exact copy', () => {
+    const chart = tune('[ce] g f d | [cd] g f d | c4 |]');
+    const unison = { ...chart, notes: chart.notes.map((n) => (n.bar === 0 && n.midi === 76 ? { ...n, midi: 72, spelling: { ...n.spelling, step: 'C' as const } } : n)) };
+    expect(nearCopyLines(unison)).toEqual(['bar 1 (right hand): C5, where bar 2, otherwise the same, has D5']);
+  });
+
   it('ft_Y_04.AC70 leaves out a bar with an exact copy, one two notes away, one of another rhythm and one of two notes', () => {
     expect(nearCopyLines(tune('c e g e | c d g f | c3/2 e/ g f | c4 | c2 e2 | c2 g2 |]'))).toEqual([]);
   });

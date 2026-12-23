@@ -20,6 +20,18 @@ export interface NearCopy {
 /** A bar of fewer notes than this is like another by chance. `AX-3 provisional:` */
 const LEAST_NOTES = 3;
 
+interface Bar { readonly notes: readonly ChartNote[]; readonly sounds: readonly string[] }
+
+/** The notes of a bar left over when each note of the other has taken away one that sounds the same: a unison written twice counts as two. */
+function left(bar: Bar, other: Bar): ChartNote[] {
+  const sounds = [...other.sounds];
+  return bar.notes.filter((_, i) => {
+    const at = sounds.indexOf(bar.sounds[i]!);
+    if (at >= 0) sounds.splice(at, 1);
+    return at < 0;
+  });
+}
+
 /**
  * Every bar of a hand that has no exact copy but is one note away from others: told once for the note it has in place of the
  * most of them. Two bars that differ from each other are told once, from the first. Chords are compared as sets of notes; ties
@@ -31,12 +43,12 @@ export function nearCopies(chart: Chart): NearCopy[] {
     const bars = chart.bars.map(({ index, startTick }) => {
       const notes = chart.notes.filter((n) => n.track === track && n.bar === index);
       const at = (n: ChartNote) => `${n.tick - startTick}:${n.dur}`;
-      return { index, notes, at, sounds: new Set(notes.map((n) => `${at(n)}:${n.midi}`)), rhythm: notes.map(at).sort().join(' ') };
+      return { index, notes, at, sounds: notes.map((n) => `${at(n)}:${n.midi}`), rhythm: notes.map(at).sort().join(' ') };
     }).filter((b) => b.notes.length >= LEAST_NOTES);
     const told = new Set<string>();
     for (const bar of bars) {
       const alike = bars.filter((b) => b !== bar && b.rhythm === bar.rhythm).map((b) => ({
-        index: b.index, notes: bar.notes.filter((n) => !b.sounds.has(`${bar.at(n)}:${n.midi}`)), others: b.notes.filter((n) => !bar.sounds.has(`${b.at(n)}:${n.midi}`)),
+        index: b.index, notes: left(bar, b), others: left(b, bar),
       }));
       if (alike.some((b) => b.notes.length === 0)) continue;
       const groups = new Map<string, { note: ChartNote; other: ChartNote; copies: number[] }>();
