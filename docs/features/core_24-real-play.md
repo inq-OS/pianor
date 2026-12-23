@@ -20,7 +20,7 @@ little nor too much), so nothing waits on a tool then.
    bring about, what to change when play lies under or over it, and a pure reader of a player's backup. The guess's own file names
    the entry beside the number. Entries read from the timing lab's CSV files (`logs/playlogs`, ft_Y_27 rule 1) are in
    `timingNumbers.ts`; the command takes backups, CSV files and folders of them together, and a
-   System config export (or `logs/system-config`), whose newest file says which numbers the student really played by.
+   System config export (or `logs/system-config`), whose newest file says which numbers the student played by last.
 2. **Only a number whose value matters gets an entry:** it steers what the student is asked, how often, or what it pays, and another
    value would change that by much. The others keep their value and have no tag: those that only store, sort or show; the chord
    change's time limits and the tempo a lesson's line is priced at, whose pay `xp.trainers` or a small line of a lesson carries; how
@@ -33,7 +33,7 @@ little nor too much), so nothing waits on a tool then.
    too little play. A bad day is rare, so days that all went alike are not taken as proof that there are none: near 100 in 100 it
    takes two to six months of days to say that a number asks too little; until then it says "not settled".
 4. **It reports, a person decides.** Nothing changes a number by itself. In the recordings only keys of a MIDI keyboard count. Of a
-   backup the auto-player's bars are left out; its passes and answers carry no mark, so the report warns when it played on the profile.
+   backup the auto-player's bars and rounds are left out; its passes and answers carry no mark, so the report warns when it played on the profile.
 5. **A backup is a player's own data:** it and its report never enter the repository, a pull request or a test. Tests plant
    synthetic students.
 

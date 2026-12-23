@@ -2,15 +2,15 @@
  * The game's guessed numbers held against real play (core_24): `npm run play:report -- <export.json or timing CSV or folder>...`:
  * players' backups from the grown-ups' user table, and the timing lab's CSV files, one by one or by their folder
  * (`logs/playlogs`). With an exported System config file, or the folder `logs/system-config`, the numbers are read as they were
- * set there (the newest file) and not as the code has them. Prints only; a person changes a number. The files hold a player's data: keep them and this report out of
- * the repository.
+ * set there (the newest file) and not as the code has them. Prints only; a person changes a number. The files hold a player's
+ * data: keep them and this report out of the repository.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { importSystemConfig } from '../../src/core/system/systemConfig';
 import { applyTunables } from '../../src/core/system/tunables';
 import { dayString } from '../../src/io/teacher/teacherDesk';
 import { GUESSED_NUMBERS } from './guessedNumbers';
+import { newestConfig } from './numbersSet';
 import { measureNumber, playReport, realPlayOf } from './realPlay';
 import { timingSessions } from './timingCsv';
 import { TIMING_NUMBERS } from './timingNumbers';
@@ -23,14 +23,9 @@ if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
   process.exitCode = 2;
 } else {
   const files = given.flatMap((path) => (statSync(path).isDirectory() ? filesIn(path) : [path]));
-  const json = files.filter((file) => !file.endsWith('.csv')).map((file) => ({ file, text: readFileSync(file, 'utf8') }));
-  const configs = json.flatMap(({ file, text }) => {
-    const read = importSystemConfig(text);
-    return read.ok ? [{ file, values: read.config.values }] : [];
-  });
-  const config = configs.at(-1);
-  const exported = json.filter(({ file }) => configs.every((c) => c.file !== file)), backups = exported.map(({ file }) => file), csv = files.filter((file) => file.endsWith('.csv'));
-  const plays = exported.map(({ text }) => realPlayOf(JSON.parse(text), (iso) => dayString(new Date(iso))));
+  const { config, others } = newestConfig(files.filter((file) => !file.endsWith('.csv')).map((file) => ({ file, text: readFileSync(file, 'utf8'), writtenMs: statSync(file).mtimeMs })));
+  const backups = others.map(({ file }) => file), csv = files.filter((file) => file.endsWith('.csv'));
+  const plays = others.map(({ text }) => realPlayOf(JSON.parse(text), (iso) => dayString(new Date(iso))));
   // a file from before sessions carried their start: the day its folder is named for, else the file itself is one day
   const dayFor = (file: string, startedAt: number) => (startedAt > 0 ? dayString(new Date(startedAt)) : /\d{4}-\d\d-\d\d/.exec(file)?.[0] ?? file);
   const sessions = csv.flatMap((file) => timingSessions(readFileSync(file, 'utf8')).map((session) => ({ day: dayFor(file, session.startedAt), session })));
@@ -40,7 +35,7 @@ if (given.length === 0 || given.some((file) => file.startsWith('--'))) {
   }
   if (config) {
     const { applied, refused } = applyTunables(config.values);
-    console.log(`The numbers as set in ${config.file}: ${applied.map((id) => `${id} = ${config.values[id]}`).join(', ') || 'none changed'}${refused.length > 0 ? `; not taken: ${refused.map(({ id }) => id).join(', ')}` : ''}.\n`);
+    console.log(`The numbers as set in ${config.file}: ${applied.map((id) => `${id} = ${config.values[id]}`).join(', ') || 'none changed'}${refused.length > 0 ? `; not taken: ${refused.map(({ id }) => id).join(', ')}` : ''}. All play is read against them, that from before the last change too.\n`);
   } else if (backups.length > 0) console.log("Today's numbers are the code's. If any was changed on the System config page, give its export (or logs/system-config) too.\n");
   plays.forEach(({ dropped, autoBars, autoRounds }, i) => {
     if (dropped.length > 0) console.log(`${backups[i]}: entries the game cannot read, left out: ${dropped.join(', ')}\n`);

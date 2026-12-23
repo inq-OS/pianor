@@ -78,9 +78,9 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
     return backup({ knowledge: { record } });
   },
   'placing.held': (truth, random) => {
-    const items = recordItemsOf(shippedLadders('reading-c4')[0]!.levels[3]!.rule);
-    const record = Array.from({ length: DAYS }, (_, day) => day + 1).reduce((kept, day) => keepAnswers(kept, items.map((item) => ({ item, firstTry: random.chance(truth) })), at(day), dayOf), emptyRecord());
-    return backup({ knowledge: { record }, profile: { placing: { last: { day: dayOf(at(0)), ms: 300_000, tunes: 12, rounds: 1, more: false, levels: { 'reading-c4': 4 } } } } });
+    const { items, placing } = placed();
+    const record = [1, 2, 3].reduce((kept, day) => keepAnswers(kept, items.map((item) => ({ item, firstTry: random.chance(truth) })), at(day), dayOf), emptyRecord());
+    return backup({ knowledge: { record }, profile: { placing } });
   },
   'learn.loop': (truth, random) => {
     // a loop on the first note of a bar each day, then the bar: with another note missed when that one is right
@@ -138,6 +138,11 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
 };
 
 const round = (day: number, change: Partial<Round> = {}, i = 0): Round => ({ at: at(day + 1, i % 3), kind: 'mend', step: 'far', piece: PIECE, of: 4, right: 4, wrong: 0, counted: true, ms: 60_000, ...change });
+/** A placing round that found the fourth level of every reading ladder, and what those levels add. */
+const placed = () => {
+  const ladders = shippedLadders('reading').filter((l) => l.levels.length > 4);
+  return { items: [...new Set(ladders.flatMap((l) => recordItemsOf(l.levels[3]!.rule)))], placing: { last: { day: dayOf(at(0)), ms: 300_000, tunes: 12, rounds: 1, more: false, levels: Object.fromEntries(ladders.map((l) => [l.id, 4])) } } };
+};
 const sightPassage = (day: number) => ({ at: at(day), day: dayOf(at(day)), seed: `${day}`, frame: { level: 1, bars: 4, bpm: 60, climb: 0 as const }, focus: 'all', level: 1, cover: 'none' as const, notes: 40, rightOnTime: 40, beats: 16, beatsKept: 16, slips: 0, recovered: 0, xp: 5 });
 const days = <T>(perDay: number, make: (day: number, i: number) => T): T[] => Array.from({ length: DAYS * perDay }, (_, i) => make(Math.floor(i / perDay), i));
 const right = (notes: number, share: number, random: Dealt) => Array.from({ length: notes }, () => random.chance(share)).filter(Boolean).length;
@@ -205,6 +210,39 @@ describe('the guessed numbers against planted play (core_24.AC1)', () => {
     };
     const verdicts = Object.fromEntries(measureNumber(number('xp.trainers'), [{ ...pieces, profile }]).map((m) => [m.part, m.verdict]));
     expect(verdicts).toEqual({ note: 'holds', mend: 'over', sight: 'holds', exchange: 'under' });
+  });
+
+  it('core_24.AC1 a looped note a stopped run never reached, or the resting hand\'s, is read at the next play that came to it', () => {
+    const chart = pieceChart(PIECE)!, start = chart.bars[1]!.startTick, half = 960;
+    expect(chart.notes.filter((note) => note.tick === start + half).map((note) => note.track)).toEqual(['rh']);
+    const loop = [round(1, { kind: 'note-loop', asked: String(start + half) })];
+    const read = (...after: Partial<BarPlay>[]) => {
+      const bars = [bar(1, 1), ...after.map((change, i) => bar(3 + i, 1, change))];
+      return [...number('learn.loop').read(backup({ profile: { rounds: loop }, bars })).values()].flat().map((a) => a.value);
+    };
+    const miss = (tick: number) => ({ tick, track: 'RH', midi: 60 });
+    // stopped at the bar's first note; stopped after the looped one; all four played
+    expect(read({ firstTry: 0, misses: [miss(0)] })).toEqual([]);
+    expect(read({ firstTry: 0, misses: [miss(0)] }, { firstTry: 2, misses: [miss(half)] })).toEqual([0]);
+    expect(read({ firstTry: 2, misses: [miss(half + 480)], notes: 5 })).toEqual([1]);
+    expect(read({ hands: { LH: { notes: 4, firstTry: 4 } } })).toEqual([]);
+    expect(read({ firstTry: 3, misses: [miss(0)] })).toEqual([1]);
+  });
+
+  it('core_24.AC1 a chunk of Touch that helps after misses is no run of the piece, and a round left open pays its day no less', () => {
+    const last = pieceChart(PIECE)!.bars.length - 1;
+    const touch = (asked: string, counted: boolean) => days(1, (day) => round(day, { kind: 'touch', step: 'written', asked, counted }));
+    const rounds = [...touch(`0-${last}`, false), ...touch('0-1', true)];
+    expect(measureNumber(number('rounds.counted'), [backup({ profile: { rounds } })])).toMatchObject([{ part: 'touch', answers: DAYS, value: 0, verdict: 'under' }]);
+    const pieces = PLANTED['xp.trainers']!(1, new Dealt(new Random('pay')));
+    const paid = days(2, (day, i) => round(day, i % 2 === 0 ? { xp: 3 } : { xp: 0, ms: day % 2 === 0 ? 3_600_000 : 1 }, i));
+    expect(measureNumber(number('xp.trainers'), [{ ...pieces, profile: { ...pieces.profile, rounds: paid } }]).find((m) => m.part === 'mend')).toMatchObject({ verdict: 'holds' });
+  });
+
+  it('core_24.AC1 what was learned long after the placing round says nothing of it', () => {
+    const { items, placing } = placed();
+    const record = Array.from({ length: DAYS }, (_, day) => day + 1).reduce((kept, day) => keepAnswers(kept, items.map((item) => ({ item, firstTry: day > 3 })), at(day), dayOf), emptyRecord());
+    expect(measureNumber(number('placing.held'), [backup({ profile: { placing }, knowledge: { record } })])).toMatchObject([{ answers: 3 * items.length, value: 0, verdict: 'under' }]);
   });
 
   it('core_24.AC1 a loop older than the log of its piece says nothing', () => {

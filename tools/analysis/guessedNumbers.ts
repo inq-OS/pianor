@@ -10,11 +10,12 @@ import { LEVEL_RISE } from '../../src/core/concepts/studentLevel';
 import { AUTOTRAIN_RULES } from '../../src/core/autotrain/rules';
 import { EXCHANGE_RULES } from '../../src/core/exchange/answer';
 import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
+import { median } from '../../src/core/median';
 import { ENDING_RULES } from '../../src/core/ending/progress';
 import { ACCURACY_RULES } from '../../src/core/learn/accuracy';
 import { gateRows } from '../../src/core/learn/gateCheck';
 import { NOTE_LOOP_RULES } from '../../src/core/learn/noteLoop';
-import { learnPlan } from '../../src/core/learn/plan';
+import { learnPlan, type Hand } from '../../src/core/learn/plan';
 import { DEFAULT_LEARN_SETTINGS, learnHands } from '../../src/core/learn/progress';
 import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { SIDE_QUEST_RULES } from '../../src/core/learn/sideQuests';
@@ -25,6 +26,8 @@ import { shiftDay } from '../../src/core/plans/give';
 import { HELPER_RULES, helpersOf, helperState } from '../../src/core/plans/helper';
 import { coldBarsOf } from '../../src/core/progression/coldBars';
 import { parseProgressionConfig } from '../../src/core/progression/config';
+import type { BarPlay } from '../../src/core/progression/practiceLog';
+import type { Round } from '../../src/core/progression/roundLog';
 import { legacyPieceXp } from '../../src/core/progression/legacyPieceXp';
 import { barRuns } from '../../src/core/progression/playRuns';
 import { SESSION_GAP_MS } from '../../src/core/progression/practiceTime';
@@ -88,23 +91,43 @@ function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
   return parted(cold, (c) => c.kind, (c) => yes(c.day, c.right));
 }
 
-/** The first answers of a day on what the levels the placing round found add, on the days after the round. */
+/** The days after the placing round that a thing's first answers are read on: later ones tell what was learned since. */
+const PLACED_DAYS = 3;
+
+/** The first answers of a day on what the levels the placing round found add, on each thing's first days after the round; a note or length met on three days hangs together, not the day. */
 function coldAfterPlacing({ profile, knowledge }: RealPlay): Answer[] {
   const last = profile.placing?.last;
   if (!last) return [];
   const added = TAUGHT.flatMap((ladder) => ladder.levels.filter(({ level }) => level === last.levels[ladder.id]).flatMap(({ rule }) => recordItemsOf(rule)));
-  return [...new Set(added)].flatMap((item) => Object.entries(knowledge.record?.items[item]?.cold ?? {}).filter(([day]) => day > last.day).map(([day, [right]]) => yes(day, right === 1)));
+  return [...new Set(added)].flatMap((item) => Object.entries(knowledge.record?.items[item]?.cold ?? {}).filter(([day]) => day > last.day).sort(([a], [b]) => a.localeCompare(b)).slice(0, PLACED_DAYS).map(([, [right]]) => yes(item, right === 1)));
 }
 
-/** After each loop of a missed note, whether that note was right when its bar was next played; a loop from before the log's oldest bar of the piece says nothing. */
+/**
+ * Whether a play of a bar had the notes at `tick` (from the bar's start) right at once; null when it never came to them: the
+ * run stopped at a wrong key before, or the hand that plays them rested.
+ */
+function rightAt(play: BarPlay, tick: number, hands: readonly Hand[]): boolean | null {
+  if (play.misses.some((miss) => miss.tick === tick)) return false;
+  if (play.hands && hands.some((hand) => play.hands![hand] === undefined)) return null;
+  const whole = play.firstTry + play.misses.length >= play.notes;
+  return whole || play.misses.some((miss) => miss.tick > tick) ? true : null;
+}
+
+/** After each loop of a missed note, whether that note was right when a play next came to it; a loop from before the log's oldest bar of the piece says nothing. */
 function afterLoops({ profile, log, dayOf }: RealPlay): Answer[] {
   return (profile.rounds ?? []).filter((round) => round.kind === 'note-loop').flatMap((round) => {
-    const played = log.bars.filter((bar) => bar.pieceId === round.piece), tick = Number(round.asked);
-    const chart = round.piece === undefined ? null : pieceChart(round.piece), bar = chart?.bars.find((b) => tick >= b.startTick && tick < b.endTick);
-    const next = played.find((play) => play.bar === bar?.index && play.at > round.at);
-    return bar && next && played[0]!.at < round.at ? [yes(dayOf(round.at), !next.misses.some((miss) => miss.tick === tick - bar.startTick))] : [];
+    const played = log.bars.filter((play) => play.pieceId === round.piece), at = Number(round.asked);
+    const chart = round.piece === undefined ? null : pieceChart(round.piece), bar = chart?.bars.find((b) => at >= b.startTick && at < b.endTick);
+    if (!chart || !bar || !played[0] || played[0].at >= round.at) return [];
+    const tracks = new Set(chart.notes.filter((note) => note.tick === at).map((note) => note.track));
+    const hands = chart.tracks.flatMap((track) => (tracks.has(track.id) && (track.hand === 'LH' || track.hand === 'RH') ? [track.hand] : []));
+    const next = played.filter((play) => play.bar === bar.index && play.at > round.at).map((play) => rightAt(play, at - bar.startTick, hands)).find((right) => right !== null);
+    return next === undefined ? [] : [yes(dayOf(round.at), next)];
   });
 }
+
+/** Whether a round is one its quest is won by: in Touch a run of the whole piece, not of a chunk that helps after misses. */
+const winsQuest = ({ kind, piece, asked }: Round): boolean => kind !== 'touch' || (piece !== undefined && asked === `0-${(pieceChart(piece)?.bars.length ?? 0) - 1}`);
 
 /** Everything beside pieces that pays XP and keeps its time: its XP a minute on each day. */
 function paidDays({ profile, dayOf }: RealPlay): Map<string, Answer[]> {
@@ -114,9 +137,11 @@ function paidDays({ profile, dayOf }: RealPlay): Map<string, Answer[]> {
     ...(profile.sight?.passages ?? []).map((p) => ({ ...p, kind: 'sight' })), ...(profile.exchanges ?? []).map((e) => ({ ...e, kind: 'exchange' })),
   ];
   const days = new Map<string, { kind: string; day: string; ms: number; xp: number }>();
+  // one left open while the student was away would sink its day: over three times the usual of its kind is left out
+  const usual = new Map([...new Set(visits.map((v) => v.kind))].map((kind) => [kind, median(visits.flatMap((v) => (v.kind === kind && v.ms ? [v.ms] : []))) ?? 0]));
   // what a round pays waits in a buffer for whole XP, so a single one tells little: a day's are taken together
   for (const { kind, at, ms, xp } of visits) {
-    if (!ms) continue;
+    if (!ms || ms > 3 * usual.get(kind)!) continue;
     const day = dayOf(at), sum = days.get(`${kind} ${day}`) ?? { kind, day, ms: 0, xp: 0 };
     days.set(`${kind} ${day}`, { ...sum, ms: sum.ms + ms, xp: sum.xp + (xp ?? 0) });
   }
@@ -154,7 +179,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'placing.held', doc: 'ft_1_74', by: 'share', unit: '%', least: 20,
     today: () => `PLACING_RULES: a level is given when it is ${percent(PLACING_RULES.sure)} sure`,
-    measures: 'of what the highest levels the placing round found add, right at the first try on a later day', meant: () => [LEVEL_RISE.newFirstTry, 1],
+    measures: 'of what the highest levels the placing round found add, right at the first try on the first three days each is met after it', meant: () => [LEVEL_RISE.newFirstTry, 1],
     under: 'the round places too high: raise PLACING_RULES.sure', over: '',
     read: (play) => one(coldAfterPlacing(play)),
   },
@@ -173,7 +198,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   {
     id: 'learn.loop', doc: 'ft_1_32', by: 'share', unit: '%', least: 20,
     today: () => `NOTE_LOOP_RULES: after ${NOTE_LOOP_RULES.after} misses, until ${NOTE_LOOP_RULES.clean} clean laps, ${NOTE_LOOP_RULES.most} at most`,
-    measures: 'of looped notes, those right when their bar is next played', meant: () => [0.7, 0.95],
+    measures: 'of looped notes, those right when a play next comes to them', meant: () => [0.7, 0.95],
     under: 'the loop ends before the note is learned: raise NOTE_LOOP_RULES.clean', over: 'the loop asks more than the note needs: lower NOTE_LOOP_RULES.clean or raise after',
     read: (play) => one(afterLoops(play)),
   },
@@ -255,7 +280,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     under: 'its rounds are too hard: lower the share it asks right, or make its first steps easier', over: 'its rounds ask too little: raise the share it asks right, or its rounds in a row',
     // a step has its own line once it has the answers, so an easy first step hides no hard last one
     read: ({ profile, dayOf }) => {
-      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && !round.left);
+      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && !round.left && winsQuest(round));
       const answer = (round: (typeof rounds)[number]) => yes(dayOf(round.at), round.counted);
       const kinds = parted(rounds, (round) => round.kind, answer);
       const steps = [...parted(rounds, (round) => `${round.kind}, ${round.step}`, answer)].filter(([part, answers]) => answers.length >= 20 && answers.length < kinds.get(part.split(',')[0]!)!.length);
