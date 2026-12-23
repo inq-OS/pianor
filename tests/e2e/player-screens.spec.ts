@@ -1139,7 +1139,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const errors = await openGame(page);
     // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);
     // one whose title fits its card whole, as a long one is cut with an ellipsis and cut shorter still beside the teacher's hat
-    const before = await firstMenuTitles(page);
+    const before = await allMenuTitles(page);
     // the sharp letters are wider and the hat and days take room too: take a piece whose title still stands whole
     // beside the hat with its deadline set, found in the very state the test then asserts on
     let title = '';
@@ -1153,7 +1153,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
         (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
       }, candidate);
       await waitForScene(page, 'menu');
-      all = await firstMenuTitles(page);
+      all = await allMenuTitles(page);
       if (all.includes(candidate)) {
         title = candidate;
         break;
@@ -1174,11 +1174,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('menu').bookmark as string)).toBe(mark);
     };
     await pressBookmark('curriculum');
-    await expect.poll(() => firstMenuTitles(page)).toEqual([title]);
+    await expect.poll(() => allMenuTitles(page)).toEqual([title]);
     await pressBookmark('character');
-    expect(await firstMenuTitles(page)).not.toContain(title);
+    expect(await allMenuTitles(page)).not.toContain(title);
     await pressBookmark('all');
-    await expect.poll(() => firstMenuTitles(page)).toEqual(all);
+    await expect.poll(() => allMenuTitles(page)).toEqual(all);
     // the order button opens its choices as pictures; the nearest deadline first brings the teacher's piece to the front
     await showMenuPageWith(page, all[0]!);
     await clickButton(page, 'menu', await bookTool(page, 'Order'));
