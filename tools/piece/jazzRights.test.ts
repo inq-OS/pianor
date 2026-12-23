@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { versionGroups } from '../../src/core/piece/versions';
 
 const DIR = join(__dirname, '../../content/pieces');
-interface Meta { id: string; title: string; composer?: string; styles?: string[]; source: string; license: string }
+interface Meta { id: string; title: string; level: number; composer?: string; styles?: string[]; source: string; license: string }
 const jazz = readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory())
   .map((d) => JSON.parse(readFileSync(join(DIR, d.name, 'piece.meta.json'), 'utf-8')) as Meta)
   .filter((m) => m.styles?.includes('jazz'));
@@ -39,7 +39,11 @@ describe('the rights of the jazz pieces', () => {
   });
 
   it('ft_1_58.AC11 each standard is one song of two versions, the beginner\'s and the full one', () => {
-    const groups = versionGroups(jazz.map((m) => ({ id: m.id, title: m.title, composer: m.composer, points: m.id.endsWith('-beginner') ? 1 : 2 })));
-    for (const m of jazz.filter((p) => p.composer !== undefined && !p.id.endsWith('-beginner'))) expect(groups.get(m.id), m.id).toEqual([`${m.id}-beginner`, m.id]);
+    const groups = versionGroups(jazz.map((m) => ({ id: m.id, title: m.title, composer: m.composer, points: m.level })));
+    for (const m of jazz.filter((p) => p.composer !== undefined)) {
+      const full = m.id.replace(/-beginner$/, '');
+      expect(groups.get(m.id), m.id).toEqual([`${full}-beginner`, full]);
+      expect(jazz.find((p) => p.id === `${full}-beginner`)!.level, m.id).toBeLessThan(jazz.find((p) => p.id === full)!.level);
+    }
   });
 });
