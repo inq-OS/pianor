@@ -70,7 +70,7 @@ describe('every character keeps the character rules (ft_1_22.AC10)', () => {
       const c = characterDefSchema.parse(raw);
       for (const id of Object.values(c.phrases).flat()) {
         const meta = pieces.get(id)!;
-        // a draft until the maintainer approves it in the piece preview (d025)
+        // a draft until it is approved (d262)
         expect(['draft', 'approved'], `${id} status`).toContain(meta.status);
         expect(['public-domain', 'CC0-1.0'], `${id} licence`).toContain(meta.license);
         expect(meta.source.trim().length, `${id} source`).toBeGreaterThan(0);

@@ -52,6 +52,13 @@ describe('a round of transposing (ft_1_72 rule 2)', () => {
     expect(transposeRounds(six, WHOLE, wide, 's').length).toBeGreaterThan(0);
   });
 
+  it('ft_1_72.AC5 a tune in five flats is never moved to five sharps or more: the page has no room for both signatures', () => {
+    const flats = tune('D E F G | A2 F2 | G F E F | B D3 |]', 'Db');
+    const keys = transposeRounds(flats, WHOLE, wide, 's').flatMap((r) => [r.moved, ...r.starts.map((s) => s.moved)]).map((c) => c.keyMap[0]!.fifths);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(Math.max(...keys)).toBeLessThan(5);
+  });
+
   it('ft_1_72.AC1 the first steps refuse a tune with a black key of its own, before or after the move', () => {
     for (const step of [missingNote, missingBar, firstOnly]) {
       expect(transposeRounds(tune('A B c B | ^G2 A2 | c B A ^G | A4 |]', 'Am'), WHOLE, step, 's')).toEqual([]);

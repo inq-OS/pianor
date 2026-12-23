@@ -58,12 +58,12 @@ Screenshots of a scene: run the dev server on a fixed port (`npx vite --port 518
 
 The next work is to overhaul all existing screens to the agreed MI2-like style. It is its own work.
 
-### What is there (33 scene keys in `src/game/scenes.ts`)
+### What is there
 
 | Group | Scenes | Today | What a repaint must settle |
 |---|---|---|---|
 | Painted places | `profile` (the warden's room), `keriMap`, `knoll`, `docks`, `crossroads`, `plaza` | done in the manner, on the painter's kit (d124) | nothing; they are the models |
-| Places still to paint | `kiurDoor` | flat pixel art on the game's 53 colours | which become scenes on Keri (the room's screensaver shows the painted scenes, ft_1_17) |
+| Places still to paint | `kiurDoor` | flat pixel art on the game's palette | which become scenes on Keri (the room's screensaver shows the painted scenes, ft_1_17) |
 | Screens with a staff | `practice`, `noteTrainer`, `earTrainer`, `analyze`, `results`, `editor`, `preview` | a plain staff, toolbars, panels | how much picture a staff screen may carry at all (rule 4 above) |
 | Lists and forms | `boot`, `profiles`, `name`, `menu`, `pieces`, `parts`, `settings`, `credits` | panels and buttons on a plain ground | one painted ground behind them, or each its own place (the menu as a place on Keri?) |
 | Admin | `admin`, `adminGate`, `adminPassword` | plain | probably none: a parent's tool, not the student's world |
@@ -81,7 +81,6 @@ Question 3 (the actions) is answered: [ft_1_20](../features/ft_1_20-action-and-i
 
 | Need | State |
 |---|---|
-| One drawing, four palettes, packed once | Not possible as hoped: the hours differ in their pixels (shadows, lit sides), not only in palette. Five pictures now take 6.6 MB of a 7.1 MB game file, all loaded at start-up. The cut is to load them per picture and hour instead: `TODO(R2)` in ft_1_24 |
 | `art:render`, `art:check` and the rules' test learn each new picture | Holds: `tools/art/pictureRules.test.ts` fails for a picture the build paints that is not in `tools/art/pictures.ts` |
 | A lint rule that keeps painting code free of Phaser and the DOM | Holds: `eslint.config.js` refuses Phaser, DOM globals and `src/io` in `src/game/ui/pixel/paint/` and `src/game/ui/pixel/keri/`, and `src/core/` (with `src/core/layout/`) has its own block; tested in `tools/lint/boundaries.test.ts` |
 | Screenshot baselines for each repainted screen | The maintainer's look in the pull request: `projects/painter/notes/interface.md` |

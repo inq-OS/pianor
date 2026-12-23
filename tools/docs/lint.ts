@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { READ_ALL, type CleanFiles } from './cleanFiles.ts';
 import { lintPlainDocs } from './plainDocs.ts';
 import { coverage, lintCriteria } from './criteria.ts';
 import { lintCompleteness } from './completeness.ts';
@@ -179,7 +180,8 @@ export function lintGenerated(repo: Repo): Issue[] {
   ];
 }
 
-export async function lintDocs(repo: Repo): Promise<Issue[]> {
+/** `clean`: the files the line-by-line rules need not read again (`cleanFiles.ts`). */
+export async function lintDocs(repo: Repo, clean: CleanFiles = READ_ALL): Promise<Issue[]> {
   const items = readItems(repo);
   const work = [...repo.docs].flatMap(([file, text]) => itemsIn(file, text));
   return [
@@ -193,9 +195,9 @@ export async function lintDocs(repo: Repo): Promise<Issue[]> {
     ...lintCriteria(repo, items),
     ...lintCompleteness(items.filter((i) => i.kind === 'feature' && i.meta).map((i) => ({ meta: i.meta as unknown as FeatureMeta, path: i.path }))),
     ...lintGenerated(repo),
-    ...lintPrivacy(repo),
+    ...lintPrivacy(repo, undefined, clean),
     ...lintLedgerChecks(repo),
-    ...lintOldWords(repo),
+    ...lintOldWords(repo, clean),
     ...lintTags(repo),
     ...lintWaits(work, coverage(repo, items)),
     ...lintIdle(work),
