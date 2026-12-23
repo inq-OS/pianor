@@ -7,7 +7,7 @@
  * A tied note is judged once, over its whole chain. The bands and guards are `touch.ts`'s. Pure: no DOM, no engine.
  */
 import type { Chart } from '../chart/schema.ts';
-import { tieChain, tieLinks } from '../chart/ties.ts';
+import { tiedEnds, tieLinks } from '../chart/ties.ts';
 import type { JudgeEvent, NoteEvent } from '../judge/types.ts';
 import { TOUCH_RULES, touchOf, touchVerdict, type NoteTouch, type Touch, type TouchRules } from './touch.ts';
 
@@ -110,11 +110,7 @@ function pieceFrame(chart: Chart, played: readonly (PlayedKey | null)[], rules: 
     const p = played[i];
     if (p) stepPress.set(n.tick, Math.min(stepPress.get(n.tick) ?? Infinity, p.pressMs));
   });
-  const ends = chart.notes.map((n, i) => {
-    const chain = tieChain(links, i);
-    const last = chain.length > 0 ? chart.notes[chain.at(-1)!]! : n;
-    return last.tick + last.dur;
-  });
+  const ends = tiedEnds(chart, links);
   const slots: { ms: number; beats: number }[] = [];
   chart.notes.forEach((n, i) => {
     const start = stepPress.get(n.tick);

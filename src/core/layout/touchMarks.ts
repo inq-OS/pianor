@@ -6,6 +6,7 @@
  * chord's bars stack upward. Pure: the view only draws what this returns.
  */
 import type { Chart } from '../chart/schema.ts';
+import { tiedEnds } from '../chart/ties.ts';
 import type { NoteTouch, Touch, TouchVerdict } from '../trainer/touch.ts';
 import { TOUCH_RULES, type TouchRules } from '../trainer/touch.ts';
 import { touchShare } from '../chart/playback.ts';
@@ -95,6 +96,7 @@ export function touchTarget(touch: Touch, rules: TouchRules = TOUCH_RULES, slotM
  */
 export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly (NoteTouch | null)[], asked: Touch | readonly (Touch | null)[], skip: ReadonlySet<number> = new Set(), help: TouchHelp | null = null, paceMs: number | null = null): TouchMark[] {
   const S = layout.staffSpace;
+  const ends = tiedEnds(chart);
   const heads = [...layout.notes].sort((a, b) => a.system - b.system || a.column - b.column);
   // the top of each staff's room: over its lines, its notes, their stems and a slur bowing above them
   const tops = new Map<string, number>();
@@ -124,7 +126,7 @@ export function touchMarks(layout: StaffLayout, chart: Chart, touches: readonly 
     const k = stacked.get(column) ?? 0;
     stacked.set(column, k + 1);
     const touch = touches[n.index] ?? null;
-    const slotMs = slotOf(touch) ?? (paceMs === null ? Infinity : (paceMs * note.dur) / chart.ppq);
+    const slotMs = slotOf(touch) ?? (paceMs === null ? Infinity : (paceMs * (ends[n.index]! - note.tick)) / chart.ppq);
     marks.push({
       system: n.system, note: n.index, x: n.column, width: Math.max(S, right - n.column),
       y: tops.get(`${n.system}:${n.staff}`)! - (ABOVE + HEIGHT) * S - k * (HEIGHT + STACK_GAP) * S, height: HEIGHT * S,

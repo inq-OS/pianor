@@ -765,7 +765,10 @@ export class PlaySession {
    * the tempo's) or else the student's pace this pass. Drawn again only while a key fills or one just stopped.
    */
   tickTouch(nowMs: number, beatMs: number | null): void {
+    // the bands to come are those of the beat (rule 5): a new one draws them again, before the first key too
+    const newBeat = beatMs !== this.touchBeat;
     this.touchBeat = beatMs;
+    if (newBeat && this.touchShown) this.drawTouch();
     if (!this.touchHelpOn || !this.touchShown) return;
     const live = this.touchWatch.live(nowMs, beatMs);
     if (live.size === 0 && this.touchLive.size === 0) return;
