@@ -34,7 +34,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Theory and ear | 63 |
 | The teacher and the curriculum | 65 |
 | Screens and controls | 72 |
-| Learning a new piece | 74 |
+| Learning a new piece | 75 |
 | Reading and playing | 77 |
 | The piece maker | 80 |
 | The EZ-220 | 82 |

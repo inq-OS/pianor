@@ -1,5 +1,4 @@
 import type { Chart } from '../core/chart';
-import { slipLines } from '../core/learn/accuracy';
 import type { Bars } from '../core/learn/fourBars';
 import { gapCharts } from '../core/learn/gaps';
 import type { MixStep } from '../core/learn/mendProgress';
@@ -162,11 +161,8 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
     return { from: written.bars.findIndex((b) => b.startTick === start), to: written.bars.findIndex((b) => b.endTick === end) };
   }
 
-  /** A phrase is longer than a bar: it may slip as a joined run in learning may. */
   protected override barsEnd(wrong: number): boolean {
-    const { from, to } = this.playBars;
-    const moments = new Set(this.round.written.notes.filter((n) => n.bar >= from && n.bar <= to).map((n) => n.tick)).size;
-    return wrong <= slipLines(moments).silver;
+    return this.phraseEnds(wrong);
   }
 
   protected drawMarks(layer: Phaser.GameObjects.Container): void {

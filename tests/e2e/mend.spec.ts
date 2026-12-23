@@ -101,7 +101,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
     // found at the second key: the round is played and paid, and does not count
     expect((await snap(page)).ended).toMatchObject({ row: 0, won: false });
     expect((await kept(page)).mend).toMatchObject({ cleared: [], row: 0, rounds: 1, last: round.gap });
-    expect(await sceneTexts(page, SCENE)).toContain('1/7');
+    expect(await sceneTexts(page, SCENE)).toContain('1/10');
     // any key brings the next round, on another gap
     await page.waitForTimeout(1600);
     await playWithVirtualPiano(page, [60]);
@@ -126,7 +126,7 @@ test.describe('Notes fell off (ft_1_68)', () => {
   });
 
   test('ft_1_68.AC8 ft_1_68.AC9 a whole bar put back with one slip counts, and the third round in a row clears the last step: its note gold on the map and on the card', async ({ page }) => {
-    const errors = await openQuest(page, { cleared: ['far', 'near', 'follow', 'heard', 'order', 'two', 'halves'], row: 2, rounds: 12 });
+    const errors = await openQuest(page, { cleared: ['far', 'near', 'follow', 'flagged', 'heard', 'order', 'key', 'two', 'halves', 'sign'], row: 2, rounds: 12 });
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
     const round = await snap(page);
     expect(round).toMatchObject({ step: 'bar', fallen: 0 });

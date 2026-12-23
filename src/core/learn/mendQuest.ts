@@ -5,11 +5,12 @@ import { diatonicIndex, ledgerLinePositions, spellingToMidi, staffPosition, type
 import { Random } from '../random';
 import { inKey, KEYBOARD, keyNote, lineOf, tooShort } from '../variation';
 import { fourBars, melodyAlone, melodyTracks, noteMark, type Bars } from './fourBars';
-import { isMix, MEND_STEPS, START_MEND, type GapStep, type MendStep } from './mendProgress';
+import { isGap, isMix, isSign, MEND_STEPS, START_MEND, type GapStep, type MendStep } from './mendProgress';
 import { mixCount } from './mixQuest';
 import type { QuestStatus } from './pieceMap';
 import type { LearnProgress } from './progress';
 import { SIDE_QUEST_RULES } from './sideQuests';
+import { servesSign } from './signQuest';
 
 /**
  * Learn's Mend side quest, "notes fell off" (ft_1_68 rule 6): four bars of the piece sound whole while notes are missing on the
@@ -166,11 +167,11 @@ const answerOf = (gap: Gap) => gap.missing.map((n) => n.midi).join('+');
 
 /**
  * The steps `chart` can serve, in order: each of the missing notes with at least `mendChoices` different answers, so none is learned by heart; each of the mixed-up bars
- * with a phrase to mix, which can lie in many orders.
+ * with a phrase to mix, which can lie in many orders; each of the wrong signature with enough pages (`servesSign`).
  */
 export function mendSteps(chart: Chart): MendStep[] {
   const gaps = gapsOf(chart);
-  return MEND_STEPS.filter((step) => isMix(step) ? mixCount(chart, step) > 0 : new Set(gaps[step].map(answerOf)).size >= SIDE_QUEST_RULES.mendChoices);
+  return MEND_STEPS.filter((step) => isMix(step) ? mixCount(chart, step) > 0 : isSign(step) ? servesSign(chart, step) : new Set(gaps[step].map(answerOf)).size >= SIDE_QUEST_RULES.mendChoices);
 }
 
 /** Whether the Mend quest appears on `chart`: it serves two steps or more. */
@@ -180,7 +181,7 @@ export function mendQuestFits(chart: Chart): boolean {
 
 /** Whether the notes and the empty places are lit as they sound in `step`: the first `mendLitSteps` of the piece's steps with missing notes. */
 export function mendLit(steps: readonly MendStep[], step: GapStep): boolean {
-  return steps.filter((s) => !isMix(s)).indexOf(step) < SIDE_QUEST_RULES.mendLitSteps;
+  return steps.filter(isGap).indexOf(step) < SIDE_QUEST_RULES.mendLitSteps;
 }
 
 /**
