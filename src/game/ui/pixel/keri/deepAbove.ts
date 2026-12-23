@@ -1,12 +1,12 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { grain } from '../paint/grain.ts';
-import { hash2 } from '../paint/noise.ts';
 import { sunkenBoulder } from './deepBuried.ts';
-import { cup, cups, fan, fingers, fringe, kelp, star, tube } from './deepGrowth.ts';
-import { F, of } from './deepInks.ts';
+import { hash2 } from '../paint/noise.ts';
+import { cup, cups, fan, fingers, fringe, star, tube } from './deepGrowth.ts';
+import { F } from './deepInks.ts';
 import { deepPalette, type DeepPicture } from './deepPicture.ts';
 import { DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Put, type Slab } from './deepRock.ts';
-import { fish } from './deepThings.ts';
+import { layDeepLife, type DeepStill } from './deepLife.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
@@ -16,6 +16,8 @@ import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.t
 
 const POOL: Pool = { x: 318, y: 200, wide: 214, high: 142, hollows: [[318, 200, 118, 66], [318, 198, 100, 54], [372, 240, 22, 5], [262, 188, 16, 4], [330, 282, 20, 6], [386, 164, 18, 4], [238, 214, 26, 7], [262, 286, 30, 8], [404, 262, 26, 7], [428, 178, 20, 5], [350, 296, 18, 5], [236, 160, 18, 5]] };
 const SHAFTS: readonly Shaft[] = [[352, 30, 1], [402, 14, 0.7], [452, 32, 0.9], [300, 12, 0.6]];
+/** The light of an hour: how far the pool reaches against noon's, how bright it is, and how strong the shafts are. */
+const LIGHT: Readonly<Record<SkyPhase, { reach: number; glow: number; shafts: number }>> = { day: { reach: 1, glow: 1, shafts: 1 }, dawn: { reach: 0.94, glow: 0.92, shafts: 1 }, dusk: { reach: 0.86, glow: 0.84, shafts: 0.8 }, night: { reach: 0.8, glow: 0.72, shafts: 0.6 } };
 
 /** The boulder's foot, far down at the back, and the black under it. */
 const BOULDER: readonly Slab[] = [
@@ -53,28 +55,25 @@ const RIGHT_FRONT: readonly Slab[] = [
   { lit: [[486, 372], [498, 336], [530, 314], [572, 314], [606, 332]], low: [[500, 384], [534, 382], [566, 382], [592, 380], [608, 362]], top: 0.56, shade: 0.2, plane: 0.36, teal: 0.24 },
 ];
 
-export function paintAbove(phase: SkyPhase): DeepPicture {
-  const out = new Uint8Array(DEEP_W * DEEP_H), put: Put = (x, y, c) => { const i = Math.round(x), j = Math.round(y); if (i >= 0 && j >= 0 && i < DEEP_W && j < DEEP_H) out[j * DEEP_W + i] = c; };
+/** The picture with nothing in it that moves. */
+export function paintAboveStill(phase: SkyPhase): DeepStill {
+  const light = LIGHT[phase], pool: Pool = { ...POOL, wide: POOL.wide * light.reach, high: POOL.high * light.reach, glow: light.glow }, near = new Uint8Array(DEEP_W * DEEP_H);
+  let isNear = 0;
+  const out = new Uint8Array(DEEP_W * DEEP_H), put: Put = (x, y, c) => { const i = Math.round(x), j = Math.round(y); if (i >= 0 && j >= 0 && i < DEEP_W && j < DEEP_H) { out[j * DEEP_W + i] = c; near[j * DEEP_W + i] = isNear; } };
   const slabs = (all: readonly Slab[], seed: number): void => all.forEach((s, k) => paintSlab(put, s, seed + k));
-  water(out, POOL);
-  sand(put, POOL, [[318, 200, 104]]);
-  for (const [x, tall, k] of [[112, 62, 1], [96, 78, 2], [122, 40, 3]] as const) kelp(put, x, 74, tall, k, 0.13);
+  water(out, pool);
+  sand(put, pool, [[318, 200, 104]]);
   hewnStair(put, STAIR, 115);
   shade(out, 350, 76, 150, 34, 0.92);
   slabs(BOULDER, 120);
   fringe(put, 300, 44, 18, 13, 121, 0.45); fringe(put, 372, 30, 16, 12, 122, 0.55); cups(put, 262, 46, 11, 9, 5, 123, 6, 0.45); star(put, 330, 50, 9, 124, 0.5);
   const far = out.slice();
-  shafts(out, SHAFTS, 250, (x, y) => y < 104 && F.deep.indexOf(out[y * DEEP_W + x]!) < 2);
-  // breath comes up out of the dark under the boulder, though nobody is there
-  for (let k = 0; k < 11; k++) { const y = 74 - 7.4 * k, r = 1 + 1.5 * hash2(k, 2, 1092) + 0.08 * k, x = 384 + 4 * Math.sin(k * 1.4) - 0.7 * k; for (let a = 0.4; a < 6.7; a += 0.2) if (r > 1.6 || Math.round(a * 5) % 8 > 1) put(x + r * Math.cos(a), y + r * Math.sin(a), of(F.deep, a > 3.4 && a < 5.2 ? 0.86 : 0.42)); }
+  shafts(out, SHAFTS.map(([x, wide, strong]): Shaft => [x, wide, strong * light.shafts]), 250, (x, y) => y < 104 && F.deep.indexOf(out[y * DEEP_W + x]!) < 2);
+  const bed = out.slice();
   sunkenBoulder(put, out);
-  // a loose school drifts by; one small fish has stopped before it
-  for (const [x, y, long, g] of [[432, 108, 13, -1], [448, 116, 16, -1], [461, 106, 11, -1], [444, 128, 10, -1], [467, 124, 14, -1], [481, 115, 12, -1], [462, 138, 12, -1], [486, 136, 9, -1], [198, 190, 13, 1]] as const) {
-    shade(out, x - g * 4 + 9, y + 26, 6, 1, 0.2);
-    fish(put, x, y, long, g, 0.36 + 0.12 * hash2(x, y, 1094));
-  }
-  for (let k = 0; k < 80; k++) { const x = 180 + 290 * hash2(k, 1, 1093), y = 250 * hash2(k, 2, 1093); put(x, y, of(F.deep, 0.46 + 0.46 * hash2(k, 3, 1093))); }
+  out.forEach((c, i) => { if (c !== bed[i] && !F.deep.includes(c)) near[i] = 2; });
   // the near rocks and what grows on them
+  isNear = 1;
   slabs(LEFT_BACK, 130);
   tube(put, 14, 62, 50, 9, 131, -0.05); tube(put, 36, 56, 28, 7, 132, 0.14); tube(put, -2, 70, 34, 8, 133, -0.1); fingers(put, 74, 72, 40, 8, 135, 0.08);
   slabs(LEFT, 140);
@@ -93,5 +92,11 @@ export function paintAbove(phase: SkyPhase): DeepPicture {
   cups(put, 536, 336, 24, 12, 6, 191, 11, 0.2); star(put, 604, 346, 30, 192, 0.16); star(put, 636, 330, 15, 193, 0.3, 0.5); fringe(put, 508, 346, 14, 20, 194);
   grain(out, DEEP_W, [F.reef, F.teal, F.pearl, F.violet, F.weed], { seed: 45, strength: 0.18, keep: (i) => far[i] === out[i] && i < 100 * DEEP_W });
   grain(out, DEEP_W, [{ run: F.deep, dash: 1.6 }], { seed: 46, strength: 0.15, keep: (i) => F.deep.indexOf(out[i]!) < 3 });
-  return { bitmap: { width: DEEP_W, height: DEEP_H, pixels: out }, palette: deepPalette(phase) };
+  return { pixels: out, near, pool };
+}
+/** The picture as it stands at `t` ms, everything that moves in it. */
+export function paintAbove(phase: SkyPhase, t = 11000): DeepPicture {
+  const pixels = new Uint8Array(DEEP_W * DEEP_H);
+  layDeepLife(pixels, paintAboveStill(phase), phase, t);
+  return { bitmap: { width: DEEP_W, height: DEEP_H, pixels }, palette: deepPalette(phase) };
 }

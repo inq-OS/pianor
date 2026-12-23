@@ -15,7 +15,15 @@ import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.t
  * the cavern behind it, never out here. It is for later play; until then the water shows `deepAbove.ts`.
  */
 
-export const deepPalette = (phase: SkyPhase): readonly number[] => INKS.at(phase);
+/** The colours at an hour. Down here dawn is no second dusk: the light that comes in low is pale and a little gold, and the violet is left to the evening. */
+export function deepPalette(phase: SkyPhase): readonly number[] {
+  if (phase !== 'dawn') return INKS.at(phase);
+  const day = INKS.at('day');
+  return INKS.at('dawn').map((c, i) => [16, 8, 0].reduce((sum, at, k) => {
+    const a = (c >> at) & 255, b = (day[i]! >> at) & 255, light = ((day[i]! >> 8) & 255) / 255, v = 0.42 * a + 0.52 * b + [34, 16, -26][k]! * light ** 2;
+    return sum | (Math.max(0, Math.min(255, Math.round(v))) << at);
+  }, 0));
+}
 export const deepRuns = (): typeof F => F;
 
 const POOL: Pool = { x: 308, y: 226, wide: 214, high: 134, hollows: [[214, 252, 24, 6], [278, 296, 30, 7], [420, 262, 22, 6], [352, 268, 15, 4], [250, 176, 17, 4], [404, 184, 15, 4], [246, 222, 13, 3]] };

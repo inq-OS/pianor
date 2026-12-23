@@ -5,8 +5,8 @@ import { DEEP_H, DEEP_W, type Put } from './deepRock.ts';
 
 /** The water, the sand and the light under water, shared by the pictures there (`deepPicture.ts`, `deepAbove.ts`). */
 
-/** A pool of light on the sand: its middle and how far it reaches, in fine pixels, and the soft hollows in the sand: where, how wide and how high. */
-export interface Pool { x: number; y: number; wide: number; high: number; hollows: readonly (readonly [number, number, number, number])[] }
+/** A pool of light on the sand: its middle and how far it reaches, in fine pixels, the soft hollows in the sand (where, how wide and how high), and how bright it is (1 at noon). */
+export interface Pool { x: number; y: number; wide: number; high: number; hollows: readonly (readonly [number, number, number, number])[]; glow?: number }
 /** How much light lies on the bed at a place: 1 in the pool's middle, 0 in the dark. */
 export function lightAt(at: Pool, x: number, y: number): number {
   const a = Math.atan2(y - at.y, x - at.x), rag = 0.13 * (noise2(a * 2.2 + 9, 1, 931) - 0.5) + 0.05 * (noise2(a * 9, 2, 931) - 0.5);
@@ -21,7 +21,7 @@ export function water(out: Uint8Array, at: Pool): void {
       lit += 0.17 * (noise2(x / 34, y / 7, 935) - 0.5) + 0.13 * (noise2(x / 8, y / 1.5, 936) - 0.5);
       for (const [hx, hy, wide, high] of at.hollows) lit -= 0.17 * clamp01(1.5 - 1.5 * (Math.hypot((x - hx) / wide, (y - hy) / high) + 0.5 * (noise2(x / 6, y / 2, 937) - 0.5)));
     }
-    out[y * DEEP_W + x] = of(F.deep, brushed(clamp01(Math.max(back, lit)), x / 15, y / 1.9, 933, 19, 1.7));
+    out[y * DEEP_W + x] = of(F.deep, brushed(clamp01(Math.max(back, lit * (at.glow ?? 1))), x / 15, y / 1.9, 933, 19, 1.7));
   }
 }
 /** What lies on the sand: ripples and small stones, no stone within so many pixels of a place that is to stay `calm`. */
