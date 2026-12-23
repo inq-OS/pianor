@@ -14,6 +14,7 @@ import {
   chooseEarStep,
   earRowFor,
   earStepOf,
+  earStepReached,
   isRepeatDue,
   pickQuestion,
   pointsForMisses,
@@ -53,6 +54,12 @@ describe('ear level from total points (AC5)', () => {
     expect(earLevelOf(600)).toEqual({ level: 2, stars: 0, starPoints: 0 });
     expect(earLevelOf(650)).toEqual({ level: 2, stars: 0, starPoints: 50 });
     expect(earLevelOf(1300)).toEqual({ level: 3, stars: 0, starPoints: 0 });
+  });
+
+  it('ft_1_10.AC5 the points lead from step to step and stop at the last row, whose bar is full', () => {
+    expect(earStepReached(0, 9)).toEqual({ step: 1, toNext: 0 });
+    expect(earStepReached(950, 9)).toEqual({ step: 2, toNext: 0.5 });
+    expect(earStepReached(1_000_000, 9)).toEqual({ step: 9, toNext: 1 });
   });
 
   it('rejects a negative or fractional total', () => {

@@ -70,6 +70,7 @@ export class TestScene extends PixelScene {
     this.result = null;
     this.wrongUntil = 0;
     this.run = this.newRun();
+    this.riseFrom();
   }
 
   private newRun(): TestRun | null {
@@ -169,6 +170,7 @@ export class TestScene extends PixelScene {
     const middle = Math.floor(this.mainRows / 2);
     const count = this.label(0, middle - 10, `${result.firstTry}/${result.items}`, C.white, { big: true });
     count.centerAt(width / 2).setName('testCount');
+    this.markLine(width / 2, middle + 30, this.roseOnVisit(), C.gold);
     if (this.passed()) this.markLine(width / 2, middle + 14, [TOOL_ICONS.tick], C.green);
     else {
       // short of the pass: the count it needs, so the student sees why the gate stays shut
@@ -205,6 +207,7 @@ export class TestScene extends PixelScene {
 
   private again(): void {
     this.result = null;
+    this.riseFrom();
     this.run = this.newRun();
     this.redraw();
   }

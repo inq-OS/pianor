@@ -2936,7 +2936,7 @@ export class ProfileDashboardScene extends PixelScene {
     const stats = playerStats(profiles.profile, profiles.progress);
     const counts: [string, number][] = skill === 'repertoire'
       ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.tugsWon'), stats.tugsWon]]
-      : skill === 'ear' ? [[t('card.earPoints'), stats.earPoints]] : [];
+      : [];
     counts.forEach(([label, value], i) => {
       const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;
       this.label(left, lineY, label, C.dim, { sharp: true });

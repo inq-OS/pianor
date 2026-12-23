@@ -89,6 +89,7 @@ export class KiurTunesScene extends PixelScene {
   }
 
   override create(): void {
+    this.riseFrom();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     for (const key of ['ENTER', 'SPACE']) this.input.keyboard?.on(`keydown-${key}`, () => { if (this.found) this.leave(); });
     watchKeyBash(this, contextOf(this).keyboard, () => this.toRoom());
@@ -256,6 +257,8 @@ export class KiurTunesScene extends PixelScene {
     this.root.add(new PixelImage(this, x, y, panelBitmap(w, h, 'panel')).setName('foundPanel'));
     this.fineImage((x + pad) * ART_DETAIL, (y + pad - 2) * ART_DETAIL, KIUR_PERCHED);
     this.fineImage((x + pad + Math.ceil(KIUR_SIZE.w / ART_DETAIL) + 2) * ART_DETAIL, (y + pad + 4) * ART_DETAIL, tunePile(round.tunes));
+    // the skills and the rank the tunes raised, beside the panel (ft_1_79)
+    this.markLine((x + w + this.px.width) / 2, y + pad + 4, this.roseOnVisit(), C.gold);
     rows.forEach((row, i) => {
       const at = y + pad + FOUND.head + i * FOUND.row;
       const symbol = symbols[i]!;

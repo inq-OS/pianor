@@ -227,9 +227,9 @@ test.describe('pitch trainer by ear (ft_1_10)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_10.AC5 a new ear level shows a card with the level, then it goes', async ({ page }) => {
+  test('ft_1_10.AC5 a new step reached shows a card with its number, then it goes', async ({ page }) => {
     const errors = await openEar(page);
-    // 50 points short of level 2, then a question found with no miss
+    // 50 points short of step 2, then a question found with no miss
     await page.evaluate(async () => {
       const context = window.__game.registry.get('context') as { profiles: { addEarPoints(n: number): Promise<boolean> } };
       await context.profiles.addEarPoints(550);
@@ -244,7 +244,7 @@ test.describe('pitch trainer by ear (ft_1_10)', () => {
       return scene.levelUpCard.getBounds().bottom <= scene.mainTop + 48 * scene.px.scale;
     });
     expect(clear).toBe(true);
-    // the card shows the new level as its number alone (d312): one '2' more than the screen keeps after it
+    // the card shows the new step by its symbol and number (d312): one '2' more than the screen keeps after it
     const twos = async () => (await sceneTexts(page, 'earTrainer')).filter((text) => text === '2').length;
     const withCard = await twos();
     await expect.poll(async () => (await ear(page)).levelUpCard, { timeout: 10_000 }).toBe(false);

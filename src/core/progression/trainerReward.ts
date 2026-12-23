@@ -3,7 +3,7 @@ import type { DayString } from '../contracts';
 import { evenPercent, MIN_BEAT_TIMES, spreadOf } from '../trainer/evenness.ts';
 
 /**
- * What the trainers pay (ft_0_10 reward signals): a piece, a tug or a line of a lesson by how new or due it is, so played many
+ * What the trainers pay (ft_0_10 reward signals): a piece, a tug or one of Kiur's questions by how new or due it is, so played many
  * times today it pays little (`familiarity`, AX-1); a scale by how even it was. What an exercise's item holds and when it pays
  * it out is `exercisePay.ts`. Pure.
  *

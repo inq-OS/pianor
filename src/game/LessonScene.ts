@@ -152,6 +152,7 @@ export class LessonScene extends PixelScene {
     const pay = like && !this.preview ? this.linePay() : flatPay;
     this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
     if (this.preview) this.run.startAt(this.preview.step);
+    this.riseFrom();
     this.keptMedal = null;
     this.nextLesson = null;
     this.asking = false;
@@ -540,6 +541,8 @@ export class LessonScene extends PixelScene {
    * check's first-try count in the line above.
    */
   private drawDone(): void {
+    // the skill and the rank the lesson raised, under the medal (ft_1_79)
+    this.markLine(this.px.width / 2, this.mainRows - 14, this.roseOnVisit(), C.gold);
     const medal = this.keptMedal ?? this.run.medal();
     const S = (this.mainRows * this.px.scale) / 14;
     // over the desk, removed when the screen is drawn again

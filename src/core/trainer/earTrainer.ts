@@ -1,7 +1,7 @@
 /**
  * Pitch trainer by ear rules (ft_1_10). Pure: no DOM, no Phaser, no io.
  * The game sounds one note or two; the student finds them on the keys. Points come from misses per question,
- * and the ear level, stars and the current star's points all come from one total of points that never goes down.
+ * and the step reached, its stars and the current star's points all come from one total of points that never goes down.
  * The ear level table itself is content (content/trainer/ear-levels.json); this file only reads rows.
  */
 import { classifyWrongNote } from '../judge/classify';
@@ -47,10 +47,17 @@ export function earLevelOf(totalPoints: number): EarLevel {
   return { level, stars: Math.floor(rest / EAR_STAR_POINTS), starPoints: rest % EAR_STAR_POINTS };
 }
 
+/** The step the ear points have reached, the last row of the table at most, and how far the way to the next one is gone, 0 to 1; 1 on the last row (ft_1_10 AC5). */
+export function earStepReached(totalPoints: number, tableLength: number): { step: number; toNext: number } {
+  const { level, stars, starPoints } = earLevelOf(totalPoints);
+  if (level >= tableLength) return { step: tableLength, toNext: 1 };
+  return { step: level, toNext: (stars * EAR_STAR_POINTS + starPoints) / (starsNeeded(level) * EAR_STAR_POINTS) };
+}
+
 /**
  * A found question as the player's XP counts it (ft_1_10.AC14): with no wrong key a right answer of its note or interval; with
  * some, half a first right answer for one wrong key, a quarter for two, and so on. The fraction waits in the trainer XP's
- * buffer (`addTrainerXp`). The ear points above are the ear's own level; this is the player's XP.
+ * buffer (`addTrainerXp`). The ear points above lead from step to step; this is the player's XP, whose level is the Ear skill's (ft_1_79).
  */
 export function earAnswer(notes: readonly number[], misses: number): ExerciseAnswer {
   if (!Number.isInteger(misses) || misses < 0) throw new RangeError('misses must be a whole number, 0 or more');

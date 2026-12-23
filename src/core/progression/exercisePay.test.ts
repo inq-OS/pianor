@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
-import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, type ExerciseAnswer } from './exercisePay';
+import { EXERCISE_PAY, exerciseHistory, exercisePot, ExerciseSitting, exerciseXp, QUICK_MS, recordExercise, stepAnswer, stepToAskAgain, type ExerciseAnswer } from './exercisePay';
 import type { TrainerItems } from './trainerReward';
 
 const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
@@ -52,6 +52,25 @@ describe('an exercise pays for showing that an item is known (ft_0_10.AC11)', ()
     expect(later).toBeGreaterThan(8);
     expect(student.items['transpose:line']!.paid).toBe(20);
     expect(play(true, 0, 4)).toBe(0);
+  });
+
+  it('ft_0_10.AC18 a cleared step that still holds XP is asked again on a later day, until it has paid all', () => {
+    const student = new Student();
+    const cleared = ['beats', 'waits', 'halves'] as const;
+    const due = (day: number) => stepToAskAgain('steady', cleared, student.items, at(day));
+    // 'beats' was cleared before the rule, 'waits' with never a miss, 'halves' after one
+    for (let i = 0; i < 3; i++) student.play(stepAnswer(true, 0), 0, null, 'steady:waits');
+    for (const counted of [false, true, true, true]) student.play(stepAnswer(counted, 1), 0, null, 'steady:halves');
+    expect(due(0)).toBeNull();
+    let days = 0;
+    for (let day = 1; due(day) !== null; day++, days++) {
+      expect(due(day)).toBe('halves');
+      student.play(stepAnswer(true, 0, true), day, null, 'steady:halves');
+      expect(due(day)).toBeNull();
+      if (days > 10) break;
+    }
+    expect(days).toBe(3);
+    expect(student.items['steady:halves']!.paid).toBe(20);
   });
 
   it('ft_0_10.AC11 each later day in a row begun right adds two, until the note has paid all ten', () => {

@@ -108,7 +108,6 @@ export const strings = {
   'card.passes': 'Times played through',
   'card.fiveStars': 'Pieces with five stars',
   'card.tugsWon': 'Wins against characters',
-  'card.earPoints': 'Points by ear',
   'room.door': 'Door',
   'room.book': 'Book',
   'room.theory': 'Note names',
