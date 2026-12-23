@@ -2,7 +2,7 @@
 // Transposing from the stand: a tune over the same tune within reach, the missing notes played there.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playOnTheClock, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playOnTheClock, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'transpose';
 const SHOTS = process.env.SHOT_DIR;
@@ -84,6 +84,11 @@ test.describe('Transposing (ft_1_72)', () => {
     await shot(page, '4-counted');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
+    // core_24.AC6: both rounds are kept for the report on real play
+    expect(await roundsKept(page)).toEqual([
+      { kind: 'transpose', step: 'note', of: 1, right: 0, wrong: 1, counted: false },
+      { kind: 'transpose', step: 'note', of: 1, right: 1, wrong: 0, counted: true },
+    ]);
     // ft_1_72.AC10: the teacher switched it off for the player, and the stand no longer has it
     await page.evaluate(() => window.__game.registry.get('context').profiles.updateLearnSettings({ transpose: false }));
     await expect(async () => {
@@ -223,6 +228,7 @@ test.describe('Transposing (ft_1_72)', () => {
     await shot(page, '22-went-by');
     expect((await snap(page)).marks).not.toContain('roundMark:tick');
     expect(await kept(page)).toMatchObject({ row: 0 });
+    expect(await roundsKept(page)).toEqual([{ kind: 'transpose', step: 'clock', of: notes.length, right: 2, wrong: 0, counted: false }]);
     // the round after it starts from nothing
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Next round (or any key)'));
     await expect.poll(() => snap(page).then((s) => [s.phase, s.put, s.missed.length])).toEqual(['play', 0, 0]);

@@ -24,6 +24,8 @@ export interface PlayedPassage {
   chart: Chart;
   cover: SightRecord['cover'];
   measures: SightMeasures;
+  /** From the passage shown to its end, ms. */
+  ms?: number;
   /** Part of a baseline set; `last` on the set's last passage, which closes it. */
   baseline?: { last: boolean };
 }
@@ -56,7 +58,7 @@ export function countPassage(log: SightLog, played: PlayedPassage, rules: SightR
   const next = nextFrame(frame, history, rules, maxLevel, likePiece(played.focus) ? 'piece' : 'level');
   const record = sightRecord({
     at: played.at, day, seed: played.seed, frame, focus: played.focus, level: played.level, cover: played.cover, measures, xp: xp.total,
-    ...(played.baseline ? { baseline: true } : {}),
+    ...(played.ms === undefined ? {} : { ms: played.ms }), ...(played.baseline ? { baseline: true } : {}),
   });
   let after = addSightRecord(log, record, next.frame);
   const baseline = played.baseline?.last ? baselineOf(after, rules) : null;

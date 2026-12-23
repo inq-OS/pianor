@@ -131,6 +131,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
       this.returned.add(event.noteIndex);
       this.lost.add(event.noteIndex);
       this.missed.add(event.noteIndex);
+      this.slipped.add(event.noteIndex);
       this.keepMiss(before);
     }
   }

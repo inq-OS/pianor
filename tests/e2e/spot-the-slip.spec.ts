@@ -2,7 +2,7 @@
 // The Ear quest from the piece map: four bars sound with one note wrong, the student presses the bar and plays it as written.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, showMenuPageWith, totalXp, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, playWithVirtualPiano, profileButton, reachButton, roundsKept, sceneTexts, showMenuPageWith, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'spotTheSlip';
 const PIECE = process.env.SLIP_PIECE ?? 'twinkle-twinkle';
@@ -102,6 +102,8 @@ test.describe('Spot the slip (ft_1_68)', () => {
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('find');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'pieceMap');
+    // core_24.AC6: the round played is kept, the one only looked at is none
+    expect(await roundsKept(page)).toEqual([{ kind: 'ear', step: 'outside', of: 1, right: 0, wrong: 1, counted: false, plays: 2 }]);
     expectNoErrors(errors);
   });
 
