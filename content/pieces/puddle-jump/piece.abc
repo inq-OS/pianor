@@ -8,6 +8,6 @@ K:C
 V:RH clef=treble
 V:LH clef=bass
 V:RH
-!mf!CD E2 CD E2 | FE D2 D4 | DE F2 DE F2 | GF E2 E4 | !f!GF E2 GF E2 | !p!FE D2 FE D2 | !f!EF GF E2 D2 | C8 |]
+!mf!!1!CD E2 CD E2 | FE D2 D4 | DE F2 DE F2 | GF E2 E4 | !f!!5!GF E2 GF E2 | !p!FE D2 FE D2 | !f!EF GF E2 D2 | C8 |]
 V:LH
-C,4 G,4 | G,8 | D,4 G,4 | C,8 | E,4 C,4 | G,8 | C,4 G,4 | C,8 |]
+!5!C,4 G,4 | G,8 | D,4 G,4 | C,8 | !3!E,4 C,4 | G,8 | C,4 G,4 | C,8 |]

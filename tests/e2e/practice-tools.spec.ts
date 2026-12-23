@@ -501,7 +501,8 @@ test.describe('practice tools (core_02 and core_03)', () => {
 
   test('ft_1_30.AC10: a piece with no written fingers shows no arrow with the finger numbers on, so none points at a finger the staff does not show', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&unlock=all');
-    await openPiece(page, 'Jingle Bells');
+    // a piece still in line for its numbers (TODO(R2) in ft_1_30)
+    await openPiece(page, 'Progres, Op. 100 No. 6');
     await page.keyboard.press('KeyF');
     await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').hints.fingers as boolean)).toBe(true);
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.handShiftsShown)).toEqual({ up: 0, down: 0 });

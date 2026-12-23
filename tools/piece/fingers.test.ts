@@ -30,7 +30,19 @@ describe('piece:fingers (ft_1_30.AC13)', () => {
     expect(written('D E F G | G4 |]').result.preview).toEqual(['RH: D4!1! E4 2  F#4 3  G4 4  | G4 4 ']);
   });
 
-  it('refuses a chord that needs numbers, with its bar', () => {
-    expect(() => written('D E F G | [Gc]4 |]')).toThrow('bar 2');
+  it('writes a chord\u2019s numbers inside its brackets, each before its own note, in whatever order the notes stand', () => {
+    const { chart, result } = written('!mf![_Ec,G]4 | D4 |]');
+    expect(result.abc).toContain('\n!mf![!3!_E!1!c,!5!G]4 | ');
+    const again = compile(result.abc).chart!;
+    expect(again.notes.map((n) => ({ ...n, finger: undefined }))).toEqual(chart.notes.map((n) => ({ ...n, finger: undefined })));
+  });
+
+  it('keeps a number the author wrote in a chord and adds the others', () => {
+    const { result } = written('[!2!Gc]4 | D4 |]');
+    expect(result.abc).toMatch(/\[!2!G![45]!c\]4/);
+  });
+
+  it('refuses a chord with the same letter twice, with its bar', () => {
+    expect(() => written('D E F G | [c^c]4 |]')).toThrow('bar 2');
   });
 });
