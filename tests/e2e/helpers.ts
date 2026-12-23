@@ -827,6 +827,15 @@ async function wholeMenuLabels(page: Page): Promise<string[]> {
   }));
 }
 
+/**
+ * The piece titles on the menu's first page. For a check of what stands first: the whole book is some twenty page turns, half
+ * a minute on a slow machine, and longer with every piece added.
+ */
+export async function firstMenuTitles(page: Page): Promise<string[]> {
+  await rewindMenu(page);
+  return (await wholeMenuLabels(page)).filter(isPieceLabel);
+}
+
 /** Every piece title in the menu, page by page, from the first page to the last. */
 export async function allMenuTitles(page: Page): Promise<string[]> {
   await rewindMenu(page);

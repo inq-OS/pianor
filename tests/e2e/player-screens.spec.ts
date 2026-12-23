@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -1111,7 +1111,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
   test('ft_1_12.AC13 the pin puts a piece first in the book, the latest pin before an earlier one, and a second press lets it go', async ({ page }) => {
     const errors = await openGame(page);
-    const before = await allMenuTitles(page);
+    const before = await firstMenuTitles(page);
     const press = async (title: string) => {
       await showMenuPageWith(page, title);
       const point = await page.evaluate((t) => {
@@ -1127,11 +1127,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // two pieces on the first page that are not first, pinned one after the other
     const [one, two] = before.slice(1, 3);
     await press(one!);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(one);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(one);
     await press(two!);
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
     await press(two!); // a second press lets it go back to its place
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
     expectNoErrors(errors);
   });
 
@@ -1139,7 +1139,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const errors = await openGame(page);
     // the last piece of the book, so that ordering by deadline visibly moves it to the front (a song's part is in no book page);
     // one whose title fits its card whole, as a long one is cut with an ellipsis and cut shorter still beside the teacher's hat
-    const before = await allMenuTitles(page);
+    const before = await firstMenuTitles(page);
     // the sharp letters are wider and the hat and days take room too: take a piece whose title still stands whole
     // beside the hat with its deadline set, found in the very state the test then asserts on
     let title = '';
@@ -1153,7 +1153,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
         (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
       }, candidate);
       await waitForScene(page, 'menu');
-      all = await allMenuTitles(page);
+      all = await firstMenuTitles(page);
       if (all.includes(candidate)) {
         title = candidate;
         break;
@@ -1174,11 +1174,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('menu').bookmark as string)).toBe(mark);
     };
     await pressBookmark('curriculum');
-    await expect.poll(() => allMenuTitles(page)).toEqual([title]);
+    await expect.poll(() => firstMenuTitles(page)).toEqual([title]);
     await pressBookmark('character');
-    expect(await allMenuTitles(page)).not.toContain(title);
+    expect(await firstMenuTitles(page)).not.toContain(title);
     await pressBookmark('all');
-    await expect.poll(() => allMenuTitles(page)).toEqual(all);
+    await expect.poll(() => firstMenuTitles(page)).toEqual(all);
     // the order button opens its choices as pictures; the nearest deadline first brings the teacher's piece to the front
     await showMenuPageWith(page, all[0]!);
     await clickButton(page, 'menu', await bookTool(page, 'Order'));
@@ -1191,7 +1191,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(async () => (await previewed())[0]).toBe(title);
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').order as string)).toBe('book');
     await clickButton(page, 'menu', choice);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(title);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(title);
     expectNoErrors(errors);
   });
 
