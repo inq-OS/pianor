@@ -296,6 +296,9 @@
     }
   },
   "recalls": {
+    "waits": [
+      "talk.fisherman.recall.waits"
+    ],
     "mine": [
       "talk.fisherman.recall.mine1",
       "talk.fisherman.recall.mine2"

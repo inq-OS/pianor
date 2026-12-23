@@ -59,3 +59,9 @@ export function onOuting<T extends { readonly id: CharacterId; readonly likes?: 
   const holds = (who.habits ?? []).filter((h) => habitHolds(h, outing.moment, deedsFor(who.id, outing)));
   return { ...who, likes: Object.assign({}, who.likes, ...holds.map((h) => h.likes)) as Likes };
 }
+
+/** How many more pieces the student learns before `who` takes up its next habit that waits for them; null when none does. */
+export function tunesAwaited(who: { readonly habits?: readonly Habit[] | undefined }, learned: number): number | null {
+  const left = (who.habits ?? []).flatMap((h) => (h.after?.learned !== undefined && h.after.learned > learned ? [h.after.learned - learned] : []));
+  return left.length > 0 ? Math.min(...left) : null;
+}
