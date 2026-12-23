@@ -35,7 +35,7 @@ const MARGIN = 6;
 const CLOSE = { width: 56, height: 16 };
 
 /** A dither of ink (one pixel in four) over the screen: the menu behind looks dimmed, and a tap on it closes the card (unless `outsideCloses` is false). */
-function dither(width: number, height: number) {
+export function dither(width: number, height: number) {
   const bitmap = createBitmap(width, height);
   for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) bitmap.pixels[y * width + x] = C.ink;
   return bitmap;

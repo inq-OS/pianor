@@ -20,7 +20,7 @@ import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { ICONS, NOTE } from '../ui/pixel/iconArt';
-import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
+import { PixelImage, PixelText, type PixelButton, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
@@ -31,7 +31,9 @@ import { STILL_AIR, airOf, type Air } from '../ui/pixel/windField';
 import { Flock, gullLooks } from '../ui/pixel/flock';
 import { sprayAt } from '../ui/pixel/motes';
 import { GULL_FLIGHT, SCHOOL_SWIM, surfPoints } from './sceneAir';
-import { actorAt, actorFrames } from './actorSheets';
+import { actorFrames, castAhead } from './actorSheets';
+import { SceneFigure, type FigureStage } from './sceneFigure';
+import { SceneWalkers, type Stance } from '../../core/scene/sceneWalkers';
 import { lineText, SceneScript } from './sceneScript';
 import { lineSpot, TALK, thoughtSpot } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
@@ -48,7 +50,7 @@ import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, wandererVerdict, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { castHere, needsAnswered } from '../visit/castHere';
+import { castHere, comingTo, needsAnswered } from '../visit/castHere';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
@@ -115,6 +117,14 @@ const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 
 const THOUGHT_BOB_MS = 700;
 /** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */
 const HOURS_LOOK_MS = 20_000;
+/** The longest step the walkers take at once, so a page that stood still does not make them leap. */
+const LONGEST_STEP_MS = 100;
+/** How often a walker's next frame is cast before it walks. */
+const CAST_EVERY_MS = 60;
+/** The least a press area is on somebody who walks far off, art pixels. */
+const LEAST_PRESS = { w: 14, h: 20 } as const;
+/** How much wider than the figure the press area of one who walks is on each side, art pixels: a finger lands a little behind it. */
+const WALKING_SLACK = 4;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
 
@@ -197,7 +207,24 @@ export class AdventureScene extends PixelScene {
   /** The figures of the characters in the scene, by id: which of their states shows (they talk while their line shows). */
   private readonly figures = new Map<string, (state: ActorState) => void>();
   /** The head each character's lines are said over, by id, while it stands here (`talkTo`). */
-  private readonly characterSpots = new Map<string, { head: { x: number; y: number } }>();
+  private readonly characterSpots = new Map<string, () => { x: number; y: number }>();
+  /** Where everybody stands and walks on this visit (ft_1_24.AC10); kept while the scene is drawn again. */
+  private walkers: SceneWalkers;
+  /** Who is seen coming in, and from which scene. */
+  private coming = new Map<string, string>();
+  /** Who is drawn here, back to front, and what shows each at a time, given who may walk. */
+  private figureStage: FigureStage | null = null;
+  private readonly people = new Map<string, (time: number, going: boolean) => void>();
+  /** Their press areas, and the order these lie in: whoever stands in front takes the press. */
+  private readonly presses = new Map<string, PixelButton>();
+  private pressOrder = '';
+  /** Who waits: the pointer or the focus is on them, or they are unwell and stay where they are. */
+  private readonly pointedAt = new Set<string>();
+  private readonly staying = new Set<string>();
+  /** Whose walking frames are cast for this visit's hour. */
+  private readonly warm = new Set<string>();
+  private walkedAt = 0;
+  private castAt = 0;
   /** Down in the place's second view (`SceneLife.dive`); every visit starts on top. */
   private deep = false;
   /** The gulls and the school, kept while the scene is open so a redraw (a look, a resize) does not start them again. */
@@ -230,6 +257,7 @@ export class AdventureScene extends PixelScene {
 
   constructor(private readonly sceneData: SceneData, private readonly life: SceneLife) {
     super(sceneData.id);
+    this.walkers = new SceneWalkers(sceneData, '');
   }
 
   /** A place on Keri shows the map in its corner, where Back goes; a visit from the room goes back to the room (ft_1_20 rule 3). */
@@ -304,6 +332,9 @@ export class AdventureScene extends PixelScene {
     this.wandererTimer = null;
     this.wandererLineImage = null;
     this.talkVisit += 1;
+    this.walkers = new SceneWalkers(this.sceneData, [contextOf(this).profiles.profile.id, this.todayString(), this.talkVisit].join('#'));
+    this.coming = comingTo(this.castScene);
+    this.warm.clear();
     this.worldRead = this.readWorld(this.talkVisit);
     this.dueRead = null;
     // Kiur once more with the cards still due, once the scene has read who stands here (ft_1_46 rule 1)
@@ -433,6 +464,12 @@ export class AdventureScene extends PixelScene {
     this.panning = false;
     this.figures.clear();
     this.characterSpots.clear();
+    this.figureStage = null;
+    this.people.clear();
+    this.presses.clear();
+    this.pressOrder = '';
+    this.pointedAt.clear();
+    this.staying.clear();
     this.talk?.clear();
     this.tug?.clear();
     this.teach?.clear();
@@ -915,50 +952,135 @@ export class AdventureScene extends PixelScene {
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const everyone = this.everyoneHere;
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
-    if (everyone || here.length > 0) this.characters(origin, at, everyone ? null : new Set(here));
-    this.wanderers(origin, at);
+    const layer = this.add.container();
+    this.root.add(layer);
+    this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', image: (art) => this.fineImage(0, 0, art), box: boxOf };
+    this.characters(at, everyone ? null : new Set(here));
+    this.wanderers(at);
+    this.walkers.keep([...this.people.keys()]);
     this.helperFigure(origin, at);
+    this.walk(this.time.now);
+    this.animators.push((time) => this.walk(time));
+  }
+
+  /**
+   * Everybody here at `time` (ft_1_24.AC10): they rest, stroll, come and go while nothing is open over the scene; one pointed
+   * at, spoken to or unwell stays where it is. With reduced motion all stand on their places. A walker's frames are cast one
+   * by one beforehand, so the scene never stands still for them.
+   */
+  private walk(time: number): void {
+    const ms = Math.min(LONGEST_STEP_MS, Math.max(0, time - this.walkedAt)), live = motionAllowed() && this.free && !this.menuOpen;
+    this.walkedAt = time;
+    const held = new Set([...this.pointedAt, ...this.staying]);
+    if (live) {
+      const { ground } = this.sceneData;
+      if (ground) {
+        const cold = [...this.people.keys()].filter((id) => !this.warm.has(id));
+        for (const id of cold) held.add(id);
+        if (cold[0] !== undefined && time - this.castAt >= CAST_EVERY_MS) {
+          this.castAt = time;
+          const actor = this.actorOf(cold[0]);
+          if (!actor || !castAhead(actor, this.figureStage?.hour ?? 'day', ground.sizes.at(-1)!.scale)) this.warm.add(cold[0]);
+        }
+      }
+      this.walkers.tick(ms, held);
+    }
+    for (const [id, show] of this.people) show(time, live && !held.has(id));
+    const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a)), order = front.join();
+    if (order === this.pressOrder || !this.figureStage) return;
+    this.pressOrder = order;
+    for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
+  }
+
+  private actorOf(id: string): ActorDef | undefined {
+    return ACTORS.get(CHARACTERS.get(id)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === id)?.actor ?? '');
+  }
+
+  /**
+   * One person of the scene, `who`, whose own place is `place`: its figure, its thought when it is unwell, and the press area
+   * that goes with it. Gives where it stands and its head now (art pixels).
+   */
+  private person(who: Ailing, actor: ActorDef, place: StandingPlace, { area, here = true, talking, thinks, label, press }: {
+    area: Rect; here?: boolean; talking: () => boolean; thinks: () => boolean; label: string; press: (() => void) | null;
+  }): { head: () => { x: number; y: number }; show: (time: number) => void } | null {
+    const { id } = who, stage = this.figureStage, from = this.coming.get(id);
+    if (!stage) return null;
+    this.coming.delete(id);
+    // one unwell stands where it asks for help, its thought over it
+    const ails = this.ailmentNow(who) !== null;
+    if (here) this.walkers.stand(id, place, from === undefined || ails || !motionAllowed() ? undefined : this.sceneData.exits.find((e) => e.to === from)?.id ?? from);
+    if (ails) {
+      this.walkers.settle(id);
+      this.staying.add(id);
+    }
+    const figure = new SceneFigure(stage, actor);
+    const stance = (): Stance | null => this.walkers.stance(id);
+    const now = stance() ?? { ...place, scale: place.scale ?? 1, seen: 'side', walking: false };
+    const head = () => {
+      const s = stance() ?? now;
+      return { x: Math.round(area.x + s.x / ART_DETAIL), y: Math.round(figure.box(s).y) };
+    };
+    const box = this.thoughtOver(who, { headX: head().x, box: figure.box(now), area, facing: now.facing }, thinks);
+    let going = false, at = '';
+    const put = (area: Rect): void => {
+      if (!press) return;
+      const button = this.button({
+        ...rectCentre(area), label, picture: createBitmap(area.w, area.h), onClick: press,
+        // it waits for the press: a child's pointer is not to chase it
+        onHover: (over) => { if (over) this.pointedAt.add(id); else this.pointedAt.delete(id); },
+      });
+      this.presses.set(id, button);
+      this.pressOrder = '';
+    };
+    // one coming in is pressed once it has passed the way it comes by, which stays the student's to take
+    const passed = (s: Stance): boolean => s.x > 0 && s.x < area.w * ART_DETAIL && s.y < area.h * ART_DETAIL && !behindWay(s, this.ways());
+    const pressArea = (b: Rect, more: number): Rect => {
+      const w = Math.max(LEAST_PRESS.w, Math.round(b.w) + 2 * more), h = Math.max(LEAST_PRESS.h, Math.round(b.h));
+      return { x: Math.round(b.x + b.w / 2 - w / 2), y: Math.round(b.y + b.h - h), w, h };
+    };
+    if (!now.walking) put({ x: box.x, y: box.y, w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) });
+    const show = (time: number): void => {
+      const s = stance();
+      figure.show(s, talking() ? 'talk' : going && s?.walking ? 'walk' : 'idle', time);
+      const button = this.presses.get(id);
+      if (!s || (!s.walking && button)) return;
+      const area = pressArea(figure.box(s), s.walking ? WALKING_SLACK : 0), key = [area.x, area.y, area.w, area.h].join();
+      if (!button && (passed(s) || !s.walking)) put(area);
+      else if (key !== at) button?.setArea(area);
+      at = key;
+    };
+    this.people.set(id, (time, may) => { going = may; show(time); });
+    return { head, show };
   }
 
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
-   * Each stands on its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
-   * is only looked at.
+   * Each has its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
+   * is only looked at, as is one on its way out.
    */
-  private characters(origin: { x: number; y: number }, area: Rect, only: ReadonlySet<string> | null): void {
+  private characters(area: Rect, only: ReadonlySet<string> | null): void {
+    const leaving = this.walkers.leaving;
     for (const own of CHARACTERS.values()) {
-      const spot = characterPlace(own, this.sceneData);
-      if (!spot || (only !== null && !only.has(own.id))) continue;
+      const place = characterPlace(own, this.sceneData), here = only === null || only.has(own.id);
+      if (!place || !(here || leaving.includes(own.id))) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
-      const whole = ACTORS.get(def.actor);
-      if (!mayStandIn(def, this.castScene) || !whole || !CONVERSATIONS.has(def.conversation)) continue;
-      const { actor, place, cast } = actorAt(whole, spot), at = placeActor(actor, place);
-      const phase = this.look?.phase ?? 'day';
-      const byState = new Map((['idle', 'talk'] as const).map((state) => {
-        const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, state), phase, cast) ?? [boxOf(actor)];
-        const images = frames.map((frame) => this.fineImage(origin.x + at.x, origin.y + at.y, frame).setName(`actor:${actor.id}`).setScale(at.scale / ART_DETAIL).setFlipX(at.mirrored).setVisible(false));
-        return [state, images] as const;
-      }));
-      let shown: ActorState = 'idle';
-      const step = (time: number): void => {
-        const frame = motionAllowed() ? actorFrame(actor, actorStateOf(actor, shown), time) : 0;
-        for (const [state, images] of byState) images.forEach((image, i) => image.setVisible(state === shown && i === frame % images.length));
-      };
-      step(this.time.now);
-      this.animators.push(step);
-      this.figures.set(def.id, (state) => { shown = state === 'talk' ? 'talk' : 'idle'; step(this.time.now); });
-      const box: Rect = { x: (origin.x + at.x) / ART_DETAIL, y: (origin.y + at.y) / ART_DETAIL, w: (actor.size.w * at.scale) / ART_DETAIL, h: (actor.size.h * at.scale) / ART_DETAIL };
-      const head = { x: Math.round((origin.x + place.x) / ART_DETAIL), y: Math.round(box.y) };
-      // what it is unwell with stands over its head as a thought, but where its words stand while it speaks (ft_1_73)
-      const press = this.thoughtOver(own, { headX: head.x, box, area, facing: place.facing }, () => shown === 'idle');
+      const actor = ACTORS.get(def.actor);
+      if (!mayStandIn(def, this.castScene) || !actor || !CONVERSATIONS.has(def.conversation)) continue;
       // "???" until the student has asked who it is (ft_1_22.AC10); the world is read on the first talk of a visit
       const known = characterKnown(this.world?.flags ?? [], def.id);
-      const name = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
+      const label = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
+      let talking = false;
       // seen from afar in a place one can walk into: the press goes to the way in, and the talk is had there
-      if (!behindWay(place, this.ways())) this.button({ ...rectCentre(press), label: name, picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => void this.openTalk(def, head) });
-      this.characterSpots.set(def.id, { head });
+      const afar = !this.sceneData.ground && behindWay(place, this.ways());
+      const person = this.person(own, actor, place, {
+        area, here, label, talking: () => talking, thinks: () => !talking,
+        press: afar || !here ? null : () => void this.openTalk(def, this.characterSpots.get(def.id)!()),
+      });
+      if (!person) continue;
+      this.figures.set(def.id, (state) => { talking = state === 'talk'; person.show(this.time.now); });
+      if (here) this.characterSpots.set(def.id, person.head);
     }
   }
 
@@ -1216,9 +1338,18 @@ export class AdventureScene extends PixelScene {
     if (!today || !curriculum || this.todayString() !== this.castDay || !this.free || this.menuOpen) return;
     const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
     const here = (of: CastToday['characters']) => Object.keys(of).filter((id) => of[id] === this.castScene).sort().join();
-    const changed = here(characters) !== here(today.characters);
+    if (here(characters) === here(today.characters)) {
+      this.today = { ...today, characters };
+      return;
+    }
+    // they are seen coming and going where the scene has a ground (ft_1_24.AC10)
+    const ids = Object.keys({ ...today.characters, ...characters }), stood = (of: CastToday['characters'], id: string) => of[id] === this.castScene;
+    if (motionAllowed() && !this.everyoneHere) for (const id of ids) {
+      if (!stood(today.characters, id) && stood(characters, id)) this.coming.set(id, '');
+      // one unwell does not walk, so it is gone at once
+      if (stood(today.characters, id) && !stood(characters, id) && this.ailmentNow({ id }) === null) this.walkers.leave(id);
+    }
     this.today = { ...today, characters };
-    if (!changed) return;
     this.redraw();
     this.prepareMade();
   }
@@ -1229,7 +1360,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
-  private wanderers(origin: { x: number; y: number }, at: Rect): void {
+  private wanderers(at: Rect): void {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
     const place = wandererPlace(this.sceneData);
     if (!place) return;
@@ -1237,24 +1368,13 @@ export class AdventureScene extends PixelScene {
       const def = WANDERER_RULES.wanderers.find((w) => w.id === id);
       const actor = def ? ACTORS.get(def.actor) : undefined;
       if (!def || !actor || ask.scene !== this.sceneData.id) continue;
-      const spot = placeActor(actor, place);
-      const phase = this.look?.phase ?? 'day';
-      const frames: readonly (Bitmap | RgbaArt)[] = actorFrames(actor, actorStateOf(actor, 'idle'), phase) ?? [boxOf(actor)];
-      const images = frames.map((frame) => this.fineImage(origin.x + spot.x, origin.y + spot.y, frame).setName(`actor:${actor.id}`).setScale(spot.scale / ART_DETAIL).setFlipX(spot.mirrored).setVisible(false));
-      const step = (time: number): void => {
-        const frame = motionAllowed() ? actorFrame(actor, actorStateOf(actor, 'idle'), time) : 0;
-        images.forEach((image, i) => image.setVisible(i === frame % images.length));
-      };
-      step(this.time.now);
-      this.animators.push(step);
-      const box: Rect = { x: (origin.x + spot.x) / ART_DETAIL, y: (origin.y + spot.y) / ART_DETAIL, w: (actor.size.w * spot.scale) / ART_DETAIL, h: (actor.size.h * spot.scale) / ART_DETAIL };
-      const headX = Math.round((origin.x + place.x) / ART_DETAIL), who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
-      const press = this.thoughtOver(who, { headX, box, area: at, facing: place.facing }, () => this.wandererLine?.id !== id);
-      this.button({ ...rectCentre(press), label: lineText(def.name), picture: createBitmap(Math.max(1, Math.round(press.w)), Math.max(1, Math.round(press.h))), onClick: () => this.pressWanderer(id) });
+      const who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
+      const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => false, thinks: () => this.wandererLine?.id !== id, press: () => this.pressWanderer(id) });
+      if (!person) continue;
       const line = this.wandererLine;
       if (line?.id === id) {
         const words = spokenLine(spokenPages(line.text)[0] ?? [], talkColour('character', id));
-        const head = { x: headX - at.x, y: Math.round(box.y) - at.y };
+        const { x, y } = person.head(), head = { x: x - at.x, y: y - at.y };
         const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
@@ -1412,6 +1532,11 @@ export class AdventureScene extends PixelScene {
     const ask = { from: helper.from, to: helper.to, ...(helper.hand === undefined ? {} : { hand: helper.hand }) };
     startScene(this, 'practice', { chartId: helper.piece, section: { first: helper.from - 1, last: helper.to - 1 }, helper: { id: helper.id, ask, plays: helper.plays, clean: helper.clean, scene: screen } });
     return true;
+  }
+
+  /** Where everybody is now and how, for the tests. */
+  stanceOf(id: string): Stance | null {
+    return this.walkers.stance(id);
   }
 
   /** The helper standing here and whether its ask is open, for the tests. */
@@ -1937,9 +2062,9 @@ export class AdventureScene extends PixelScene {
   /** Meets character `id` here as if it was pressed (the tests and the demo). */
   talkTo(id: string): Promise<boolean> {
     const def = CHARACTERS.get(id);
-    const spot = this.characterSpots.get(id);
-    if (!def || !spot) return Promise.resolve(false);
-    return this.openTalk(def, spot.head);
+    const head = this.characterSpots.get(id);
+    if (!def || !head) return Promise.resolve(false);
+    return this.openTalk(def, head());
   }
 }
 

@@ -421,6 +421,26 @@ Searched for the review of the whole curriculum, partly through PubMed (the entr
 - **Experiments in Musical Intelligence** (book). Cope. https://esf.ccarh.org/cope/experiments.htm (link not checked). Read: listed. For: ft_1_70: signatures, the short figures a composer keeps coming back to. Outcome: planned in ft_1_70.
 - **Pattern in Music** (book). Conklin, editor. https://www.routledge.com/Pattern-in-Music/Conklin/p/book/9781032600949 (link not checked). Read: listed. For: ft_1_70, core_06. Outcome: not tried.
 
+### A character known by its music
+
+Searched for ft_1_82: how music tells who somebody is, and what of a tune is recognised.
+
+- **Perception of Leitmotives in Richard Wagner's Der Ring des Nibelungen.** Baker, Müllensiefen, 2017. https://doi.org/10.3389/fpsyg.2017.00662. Read: part. Found: 131 listeners knew a motif again less well the more complex it was built (b = -0.32), experts better than others (0.38); hearing it more often in the scene hardly mattered (-0.03). For: ft_1_82: a character's call. Outcome: used: the call is one plain line.
+- **How Close to the Theme?** Luo, Guo, Shi, Reiss, 2026. https://arxiv.org/abs/2611.01047, code https://github.com/ShxLuo-Saxon/simllama. Read: part. Found: 20 listeners call two versions alike mostly by the runs of three intervals they share (r 0.62), far less by harmony (0.27) or rhythm (0.23), and notice exact repeats over long play. For: ft_1_82: lines keep their intervals, words do not come twice in a row. Outcome: used; the measure (shared runs of three intervals) is worth taking for a check of its own, the model is passed over: too heavy.
+- **Scale and Contour: Two Components of a Theory of Memory for Melodies**, and the later work with Bartlett on long-term memory. Dowling, Bartlett, 1981. https://labs.utdallas.edu/mpac/files/2021/03/1981.pdf. Read: abstract. Found: the outline of a tune is kept for seconds, its intervals for days. For: ft_1_82. Outcome: used: a line is laid at its own intervals first, moved along the scale only where that does not fit.
+- **The Development of Referential Meaning in Music.** Trainor, Trehub, 1992, Music Perception 9(4) (link not checked). Read: abstract. Found: children of 3, 4 and 6 match pieces from Peter and the Wolf and the Carnival of the Animals to the right animal above chance. For: ft_1_82, ft_1_70: a young student can tell who plays. Outcome: background.
+- **How soundtracks shape what we see.** Ansani and others, 2020. https://pmc.ncbi.nlm.nih.gov/articles/PMC7575867/ (link not checked). Read: part (search summary). Found: sad music makes the same film character seem kinder and less outgoing. For: ft_1_82, ft_1_73: a mood is heard as a nature. Outcome: background.
+- **Evaluating an Analysis-by-Synthesis Model for Jazz Improvisation.** Frieler, Zaddach, 2022. https://doi.org/10.5334/tismir.87. Read: abstract. Found: solos made unit by unit (line, lick, melody); experts told them from real ones 64% of the time, others 42%. No code found. For: ft_1_82 slice 4, the border guard. Outcome: planned.
+- **Mezzo: An Adaptive, Real-Time Composition Program for Game Soundtracks.** Brown, 2012. https://ojs.aaai.org/index.php/AIIDE/article/view/12566. Read: abstract. Found: a motif for each game element, its harmony bent by the story; no code seen. For: ft_1_82. Outcome: passed over: harmony follows the story there, ours is given by the place.
+- **Dynamic Procedural Music Generation from NPC Attributes.** Washburn, 2020. https://core.ac.uk/download/334995043.pdf (link not checked, refused). Read: listed. For: ft_1_82: the nearest title to it. Outcome: not tried.
+- **Generating leitmotifs in a roguelike** (page). Kingsford. (link not checked). Read: part. Found: a short motif for each creature from a seed. For: ft_1_82. Outcome: passed over: our characters have real tunes.
+- **LUKE, a soundtrack generator with a motif for each character** (page). https://ke-chan.github.io/comp-creativity-soundtrack-generator. Read: part. For: ft_1_82. Outcome: passed over: whole tracks made ahead.
+- **The travellers of Outer Wilds** (articles on the game's sound; link not checked). Read: part. Found: each far-off traveller plays one part of one song on an instrument of their own, and they fit when heard together. For: ft_1_82 slice 8, ft_1_41: many at once need one song with a beat. Outcome: background.
+- **Rhythm improvisation and the five factors of personality.** Nakashima, Akimitsu, 68 students (link not checked). Read: part (search summary). For: ft_1_82: which dials a nature has. Outcome: background.
+- **Emotional intentions in jazz piano improvisation.** McPherson and others, 2014, and **on musical personality and improvisation**, Laroche, Kaddouch, 2015 (links not checked). Read: listed. For: ft_1_82. Outcome: not tried.
+- **Survey of music generation for games.** Luo, Reiss, 2025. https://arxiv.org/abs/2512.12834. Read: listed. For: ft_1_82. Outcome: not tried.
+- **Motifs changed and made by models.** https://arxiv.org/abs/2603.26478 (motif transformations as probabilities), https://arxiv.org/abs/2609.32788 (Getting Motif-ated), https://arxiv.org/abs/2409.07467 (motifs by a learned grammar), https://arxiv.org/abs/2503.07977 (finding leitmotifs in recordings). Read: listed. For: ft_1_82, ft_1_70 slice 4. Outcome: not tried.
+
 ## 8. Fingering and hands
 
 - **An Ergonomic Model of Keyboard Fingering for Melodic Fragments.** Parncutt, Sloboda, Clarke, Raekallio, Desain, 1997. https://doi.org/10.2307/40285730. Read: part. Found: twelve costs over pairs of fingers, with span limits its authors call ad hoc. For: ft_1_30. Outcome: used (`src/core/fingering/costs.ts`).
@@ -673,4 +693,5 @@ Search again now and then; a find closes the line.
 - Whether naming the composer, or hiding it, changes a music judge's mark.
 - Listeners' ratings of short beginner pieces beside spoiled copies of them, and students' harmony exercises with a teacher's marks or corrections.
 - How often jazz solos stand on a chord's own notes on the beat, by player and style, as a published count.
+- A listening test of whether players tell game characters apart by made music, and open code that makes a character's music from its traits (ft_1_82).
 - A piano trainer in which playing builds up a village or its people, and what children did with it (looked for ft_1_38).
