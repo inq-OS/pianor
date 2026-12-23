@@ -75,6 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: e2e-run-log-${{ matrix.shard }}
           path: test-logs/
           if-no-files-found: ignore
@@ -83,6 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: blob-report-${{ matrix.shard }}
           path: blob-report/
           if-no-files-found: ignore
@@ -91,6 +93,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
@@ -120,6 +123,7 @@ jobs:
           if [ -d all-blob-reports ] && [ -n "$(ls -A all-blob-reports)" ]; then npx playwright merge-reports --reporter html ./all-blob-reports; else echo "no shard ran a test"; fi
       - uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: playwright-report
           path: playwright-report/
           if-no-files-found: ignore
@@ -150,6 +154,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: e2e-run-log-visual
           path: test-logs/
           if-no-files-found: ignore
@@ -158,6 +163,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
+          overwrite: true # a second try of this job gives the same name
           name: playwright-report-visual
           path: |
             playwright-report/

@@ -4,7 +4,8 @@
 #     commit passed without it; while they still wait, CI starts the browser job itself after them, as on every later push
 #   - either label taken off: runs the check job of a CI run again that its browser tests failed, now without them
 #   - description edited: if the last CI run on the head commit failed, reruns its failed jobs, so the docs-touched step,
-#     which reads the current description, sees the fix. Costs one minute, and three for the rerun.
+#     which reads the current description, sees the fix. Costs one minute, and three for the rerun. Not when the quick checks
+#     passed: a description never turns a browser test green
 name: PR labels and edits
 
 on:
@@ -33,11 +34,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId,conclusion --jq '.[0]')
-          echo "last CI run on $SHA: ${run:-none}"
-          if [ -n "$run" ] && [ "$(echo "$run" | jq -r .conclusion)" = failure ]; then
-            gh run rerun -R "$GITHUB_REPOSITORY" "$(echo "$run" | jq -r .databaseId)" --failed
-          fi
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId,conclusion --jq '.[0] | select(.conclusion == "failure") | .databaseId')
+          [ -n "$run" ] || { echo "no failed CI run on $SHA"; exit 0; }
+          quick=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "quick checks") | .conclusion')
+          if [ "$quick" != success ]; then gh run rerun -R "$GITHUB_REPOSITORY" "$run" --failed; fi
 
   # The label taken off a pull request whose browser tests failed: the check job alone runs again and reads that (ci.yml).
   # While the CI run still goes, its check job is yet to come and reads the labels itself.

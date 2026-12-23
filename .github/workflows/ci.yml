@@ -41,11 +41,15 @@ jobs:
     if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read # which of the browser tests failed
+      pull-requests: read # the labels
     steps:
       - name: Quick checks passed, and the browser tests if asked for
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
+          RUN: ${{ github.run_id }}
           QUICK: ${{ needs.quick.result }}
           BROWSER: ${{ needs.browser.result }}
         run: |
@@ -54,10 +58,15 @@ jobs:
           case "$BROWSER" in success | skipped) exit 0 ;; esac
           [ -n "$NUMBER" ] || exit 1
           labels=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '[.labels[].name] | join(" ")') || exit 1
-          case " $labels " in
-            *" ci:e2e "* | *" ci:visual "*) echo "::error::The browser tests did not pass. A failure that is not this change's own (red on main too): say so in the pull request and take the label off."; exit 1 ;;
-          esac
-          echo "::warning::The browser tests did not pass, but their label was taken off, so they do not count."
+          jobs=$(timeout 20 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.name)"') || exit 1
+          for kind in e2e visual; do
+            case " $labels " in *" ci:$kind "*) ;; *) continue ;; esac
+            if grep -E "^[a-z_]+ browser / $kind( |\$)" <<< "$jobs" | grep -vE '^(success|skipped) '; then
+              echo "::error::The browser tests of ci:$kind did not pass. A failure that is not this change's own (red on main too): say so in the pull request and take the label off."
+              exit 1
+            fi
+          done
+          echo "::warning::Browser tests did not pass, but their label was taken off, so they do not count."
 
   # Green only when the static checks and the unit tests both passed. The two run side by side, so a pull request waits for
   # the longer of them, not their sum (d090). Skipped on a draft pull request, like the jobs it needs.

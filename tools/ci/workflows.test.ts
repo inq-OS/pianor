@@ -69,36 +69,58 @@ describe('the CI workflows (d042, d090)', () => {
     for (const results of ['success failure', 'failure success', 'cancelled success', 'success skipped']) expect(run(results)).toBe(1);
   });
 
-  it('the check job waits for the browser tests a label asked for; failed ones count only while the label is on', () => {
+  it('the check job waits for the browser tests a label asked for, and failed ones count only while the label is on', () => {
     const script = shell(job('ci.yml', 'check'), 'Quick checks passed');
-    const gate = (quick: string, browser: string, labels = 'exit 1', number = '7'): number => runStep(script, labels, { QUICK: quick, BROWSER: browser, NUMBER: number }).status;
+    const list = (jobs: string[]): string => `printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')}`;
+    const gate = (quick: string, browser: string, labels = 'exit 1', jobs: string[] = [], number = '7'): number =>
+      runStep(script, `case "$2" in */pulls/7) ${labels} ;; */runs/9/jobs*) ${list(jobs)} ;; *) exit 1 ;; esac`, { QUICK: quick, BROWSER: browser, NUMBER: number, RUN: '9' }).status;
     // nothing asked for them, or they passed: no question to GitHub
     expect(gate('success', 'skipped')).toBe(0);
     expect(gate('success', 'success')).toBe(0);
     for (const quick of ['failure', 'cancelled', 'skipped']) expect(gate(quick, 'skipped')).toBe(1);
-    for (const browser of ['failure', 'cancelled']) {
-      expect(gate('success', browser, 'echo "other ci:e2e"')).toBe(1);
-      expect(gate('success', browser, 'echo ci:visual')).toBe(1);
-      expect(gate('success', browser, 'echo other')).toBe(0);
-      expect(gate('success', browser, 'exit 1')).toBe(1);
-      // the nightly run has no pull request
-      expect(gate('success', browser, 'echo', '')).toBe(1);
-    }
+    const e2eRed = ['success browser / e2e (1/10)', 'failure browser / e2e (2/10)', 'success browser / visual'];
+    expect(gate('success', 'failure', 'echo "other ci:e2e"', e2eRed)).toBe(1);
+    expect(gate('success', 'cancelled', 'echo ci:e2e', ['cancelled browser / e2e (2/10)'])).toBe(1);
+    expect(gate('success', 'failure', 'echo other', e2eRed)).toBe(0);
+    // each label counts for its own tests
+    expect(gate('success', 'failure', 'echo ci:visual', e2eRed)).toBe(0);
+    expect(gate('success', 'failure', 'echo ci:e2e', ['success browser / e2e (1/10)', 'failure browser / visual'])).toBe(0);
+    expect(gate('success', 'failure', 'echo "ci:e2e ci:visual"', ['success browser / e2e (1/10)', 'failure browser / visual'])).toBe(1);
+    // GitHub does not answer, or the nightly run, which has no pull request
+    expect(gate('success', 'failure', 'exit 1', e2eRed)).toBe(1);
+    expect(gate('success', 'failure', 'echo', e2eRed, '')).toBe(1);
     expect(job('browser-tests.yml', 'e2e-report')).toContain('continue-on-error: true');
   });
 
   it('failed browser tests that hold the check run a second time by themselves, once, and nothing else does', () => {
     const text = `\n${file('rerun-browser.yml')}`;
     expect(block(text, 'on', 0)).toMatch(/workflow_run:\s+workflows: \[CI\]\s+types: \[completed\]/);
-    expect(text).toContain("github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1");
+    expect(text).toContain("github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5");
     expect(text).not.toContain('actions/checkout');
     const script = shell(job('rerun-browser.yml', 'rerun'), 'Rerun when');
-    const reran = (...jobs: string[]): boolean =>
-      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *) printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')} ;; esac`, { RUN: '7' }).output === 'yes\n';
-    expect(reran('success quick checks', 'failure browser / e2e (3/10)', 'failure check')).toBe(true);
-    expect(reran('failure quick checks', 'skipped browser', 'failure check')).toBe(false);
-    expect(reran('success quick checks', 'failure browser / e2e (3/10)', 'success check')).toBe(false);
-    expect(reran('success quick checks', 'failure art rules', 'success check')).toBe(false);
+    const list = (jobs: string[]): string => jobs.length > 0 ? `printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')}` : 'true';
+    const reran = (jobs: string[], earlier: string[] = []): boolean =>
+      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *filter=all*) ${list(earlier)} ;; *) ${list(jobs)} ;; esac`, { RUN: '7', ATTEMPT: '2' }).output === 'yes\n';
+    const red = ['success quick checks', 'failure browser / e2e (3/10)', 'failure check'];
+    expect(reran(red)).toBe(true);
+    expect(reran(red, ['success quick checks', 'failure browser / e2e (4/10)', 'failure check'])).toBe(false);
+    // the first attempt ended at the quick checks: this was the browser tests' first try
+    expect(reran(red, ['failure quick checks', 'skipped browser', 'failure check'])).toBe(true);
+    expect(reran(['failure quick checks', 'skipped browser', 'failure check'])).toBe(false);
+    expect(reran(['success quick checks', 'failure browser / e2e (3/10)', 'success check'])).toBe(false);
+    expect(reran(['success quick checks', 'failure art rules', 'success check'])).toBe(false);
+    // a second try gives its logs under the same names
+    const uploads = file('browser-tests.yml').split('uses: actions/upload-artifact').slice(1);
+    for (const upload of uploads) expect(upload.slice(0, 200)).toContain('overwrite: true');
+  });
+
+  it('an edited description reruns the quick checks that failed, never the browser tests', () => {
+    const script = shell(job('pr-events.yml', 'rerun-check'), 'Rerun the failed jobs');
+    const reran = (run: string, quick: string): boolean =>
+      runStep(script, `case "$1 $2" in "run list") ${run} ;; "run rerun") echo yes >> "$GITHUB_OUTPUT" ;; *) echo ${quick} ;; esac`, { SHA: 'abc' }).output === 'yes\n';
+    expect(reran('echo 7', 'failure')).toBe(true);
+    expect(reran('echo 7', 'success')).toBe(false);
+    expect(reran('true', 'failure')).toBe(false);
   });
 
   it('a label taken off runs the check job again when the browser tests had failed it, and nothing else', () => {
