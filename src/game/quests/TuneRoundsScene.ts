@@ -16,6 +16,7 @@ import { ListenAlong } from '../practice/ListenAlong';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
 import { ailmentPicture } from '../ui/pixel/ailmentArt';
+import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
@@ -135,6 +136,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** What sounds is played at so many percent of the tune's own pace. */
   protected get percent(): number {
     return 100;
+  }
+  /** What the step asks beside its number: the clock. */
+  protected get stepSign(): Bitmap | null {
+    return null;
+  }
+  /** Every note asked was played at last. */
+  protected get allCame(): boolean {
+    return true;
   }
   /** The round runs on the clock: nothing else sounds, and a wrong key shows no sign before the end. */
   protected get inTime(): boolean {
@@ -382,9 +391,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The step and the row toward clearing it, or for a character what ails it and the rounds that helped; after a round its XP. */
   private drawCount(): void {
     const { width } = this.px, { ask } = this, { steps, row: need } = this.kind;
+    const sign = this.stepSign ? ['  ', this.stepSign] : [];
     const step = ask
-      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }])
-      : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length }))], C.white);
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
+      : this.markLine(width / 2 - 24, COUNT_Y, [TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
     const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? rowToward(this.progress, this.step.id), need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
@@ -396,14 +406,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return !this.heard || this.listenAlong?.isPlaying === true;
   }
 
-  /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick, counted or not. */
+  /** The empty places; once it is the student's turn, those asked now in blue, the first with its `?`, or with what the last key missed over its own; and at the end a tick where every note came, counted or not. */
   private drawMarks(layer: Phaser.GameObjects.Container): void {
     const { layout } = this.session!, { scale } = this.px, { missing } = this;
     if (!layout) return;
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
     this.drawUnder?.(layer, image);
     const { listening } = this;
-    if (this.phase === 'over') for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
+    if (this.phase === 'over' && this.allCame) for (const slot of gapSlots(layout, [this.lastPlace])) image((slot.x + slot.w / 2) / scale - MARK / 2, STAFF_TOP + slot.y / scale - MARK - 1, slipMark('tick', MARK), 'roundMark:tick');
     const now = this.askedNow, marked = this.miss?.note ?? now[0];
     // on the clock the staff's own playhead shows where the tune is
     if (!this.inTime) gapSlots(layout, missing).forEach((slot, i) => {

@@ -221,6 +221,7 @@ test.describe('Transposing (ft_1_72)', () => {
     await playOnTheClock(page, SCENE, notes.slice(0, 2));
     await expect.poll(() => snap(page).then((s) => [s.phase, s.missed.length, s.ended?.row]), { timeout: 40_000 }).toEqual(['over', notes.length - 2, 0]);
     await shot(page, '22-went-by');
+    expect((await snap(page)).marks).not.toContain('roundMark:tick');
     expect(await kept(page)).toMatchObject({ row: 0 });
     // the round after it starts from nothing
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Next round (or any key)'));

@@ -98,6 +98,7 @@ export class ModeScene extends TwoLineRoundsScene<ModeStepId, ModeStep, ChosenMo
   protected override drawUnder(_layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
     const { layout } = this.session!, { scale } = this.px, { round, step } = this;
     if (!layout) return;
+    this.session!.staffView?.setInks(this.lostInks);
     const { noteNaming } = contextOf(this).profiles, left = Math.min(...layout.staffLines.map((l) => l.x1)) / scale;
     const name = (line: number, which: 'written' | 'turned') => {
       const system = layout.systems[line];

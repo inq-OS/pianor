@@ -1,11 +1,21 @@
 import type { Chart } from '../../core/chart';
 import type { JudgeEvent, NoteEvent, NoteJudged, WrongNoteJudged } from '../../core/judge';
+import { gapSlots } from '../../core/layout/gapSlots';
+import { scoreColour } from '../../core/layout/scoreColour';
 import { gapCharts, heldFrom } from '../../core/learn/gaps';
 import { TRANSPOSE_RULES } from '../../core/transpose';
 import { contextOf } from '../context';
 import { ClockRun } from '../practice/ClockRun';
 import { PlaySession } from '../practice/PlaySession';
+import type { Bitmap } from '../ui/pixel/bitmap';
+import { TOOL_ICONS } from '../ui/pixel/toolArt';
+import { SharpImage } from '../ui/sharp/SharpImage';
+import { beatMark } from '../ui/sharp/transposeShapes';
+import { STAFF_TOP } from './FourBarsScene';
 import { TuneRoundsScene, type TuneRound } from './TuneRoundsScene';
+
+/** A beat counted in, in art pixels: larger than a mark, to be read from the keys. */
+const BEAT = 18;
 
 /** What stands on the staff: the written line and then the one with the missing notes, whose first note is note `movedFrom`; the notes asked, by their index in it. */
 export interface LinesPage {
@@ -37,6 +47,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
   private lost = new Set<number>();
   /** The chart that sets the staff's size all round long, where that is not the page itself. */
   private widest: Chart | undefined;
+  private beatShown: SharpImage | null = null;
   /** The clock of a round in time, once it was started. */
   private run: ClockRun | null = null;
 
@@ -85,7 +96,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      ...(inTime ? { tempo: { percent: this.percent, scoreView: 'colour', start: 'anyKey' } } : {}),
+      ...(inTime ? { tempo: { percent: this.percent, scoreView: 'off', start: 'anyKey' } } : {}),
       callbacks: {
         onJudged: (event, state) => {
           // read in one key and played in another, a wrong key has no place on the line
@@ -101,7 +112,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
   /** The right first key starts a round in time: it is counted in, and the tune comes from its first note. */
   protected override beforeJudged(event: NoteEvent): void {
     if (this.step.pace === 'own' || this.run || event.kind !== 'on' || event.velocity === 0 || !this.isRight(event.midi)) return;
-    this.run = new ClockRun(contextOf(this).audio);
+    this.run = new ClockRun(contextOf(this).audio, (beat) => this.showBeat(beat));
     this.showStaff();
     this.hush(event.midi);
   }
@@ -153,7 +164,33 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     if (run && session && this.phase === 'play') run.tick(session);
   }
 
+  /** The beat counted in, over the first note, in place of its `?`. */
+  private showBeat(beat: number | null): void {
+    this.beatShown?.destroy();
+    this.beatShown = null;
+    // a new round's notes are not on the staff of the one before
+    if (beat === null) return;
+    const { session } = this, { scale } = this.px, slot = session?.layout ? gapSlots(session.layout, this.askedNow)[0] : undefined;
+    if (!slot) return;
+    this.beatShown = new SharpImage(this, (slot.x + slot.w / 2) / scale - BEAT / 2, STAFF_TOP + slot.y / scale - BEAT - 1, beatMark(beat, BEAT), new Map(), this.root.scaleX).setName('beat');
+    this.overStaff().add(this.beatShown);
+  }
+
+  protected override get stepSign(): Bitmap | null {
+    return this.step.pace === 'clock' ? TOOL_ICONS.click : null;
+  }
+
+  /** Notes that went by, in the colour of a missed note. */
+  protected get lostInks(): Map<number, number> {
+    return new Map(this.phase === 'over' ? [...this.lost].map((i) => [i, scoreColour(null, true)!]) : []);
+  }
+
+  protected override get allCame(): boolean {
+    return this.lost.size === 0;
+  }
+
   private stopClock(): void {
+    this.showBeat(null);
     this.run?.stop();
     this.run = null;
   }
@@ -178,8 +215,12 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     return missing.filter((i) => at(i) === at(missing[0]!));
   }
 
-  /** Of two hands' notes the one nearest the key. */
+  /** Of two hands' notes the one nearest the key; on the clock the one the judge heard it for, which may be the one just played. */
   protected override meantFor(event: WrongNoteJudged): number {
+    if (this.inTime) {
+      const ticks = this.round.asked.map((i) => this.played.notes[i]!.tick);
+      return ticks.indexOf([...new Set(ticks)].sort((a, b) => a - b)[event.stepIndex]!);
+    }
     const far = (i: number) => Math.abs(this.keyOf(i) - event.midi);
     return this.askedNow.reduce((a, b) => (far(b) < far(a) ? b : a));
   }

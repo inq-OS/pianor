@@ -95,6 +95,7 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
 
   /** Of two hands' notes the one whose right keys lie nearest: while the start is open there are several. */
   protected override meantFor(event: WrongNoteJudged): number {
+    if (this.inTime) return super.meantFor(event);
     const { asked } = this.round;
     return asked.indexOf(meantNote(this.round, this.askedNow.map((i) => asked[i]!), event.midi));
   }
@@ -119,7 +120,7 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
     // only the melody is held within reach: the left hand lies under it anywhere
     // off the page those are the very notes to read: they stay in ink, and the band alone tells which are out
     const out = this.offPage ? [] : outOfReach(round.written.notes, round.reach).filter((i) => round.written.notes[i]!.track === melody);
-    staffView?.setInks(new Map(out.map((i) => [this.place[i]!, OUT_OF_REACH])));
+    staffView?.setInks(new Map([...out.map((i) => [this.place[i]!, OUT_OF_REACH] as const), ...this.lostInks]));
     const bands = this.add.graphics();
     layer.add(bands);
     for (const band of reachBands(layout, this.page.chart, round.reach)) {
