@@ -71,6 +71,8 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     const moved = talk({ fisherman: 'crossroads', puuvaim: 'knoll' }, told);
     expect(moved.tellsOf).toEqual({ id: 'fisherman', scene: 'crossroads' });
     expect(moved.kiur).toHaveLength(1);
+    // one not told of today goes before one that moved on
+    expect(talk({ fisherman: 'crossroads', puuvaim: 'knoll' }, { fisherman: 'knoll' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
     // while the teacher is at the piano he tells of nobody, and nobody counts as told
     expect(roomTalk(input({ day: '1998-11-25', visit: 1, here: told })).tellsOf).toBeNull();
   });

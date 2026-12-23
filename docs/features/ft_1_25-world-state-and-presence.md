@@ -37,7 +37,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - **ft_1_25.AC6** A simulator (`tools/`) runs 30 days of a made-up student's practice and prints who appeared where, to tune the numbers.
 - **ft_1_25.AC7** A character is met in different scenes on different days, most often in the kinds of place it likes, only in open ones, and a new scene draws the characters it suits by its own data alone (d376).
 - **ft_1_25.AC8** After each ten minutes of practice in a day the characters may be in other scenes when the student next leaves the room, by what draws them at that hour and in that weather; nobody moves while the student is out, and no hour leaves a character of the day nowhere to be met.
-- **ft_1_25.AC9** A habit that waits for the student opens once they have played what it asks for, and never closes again.
+- **ft_1_25.AC9** A habit that waits for the student opens once they have played what it asks for, and stays open.
 
 ## Parts
 

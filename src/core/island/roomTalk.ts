@@ -83,11 +83,12 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
 
 /**
  * The character Kiur tells of, so a student who wants it finds it (ft_1_25.AC5): on each return to the room the first one he
- * has not told of where it stands now; then nobody, until one has moved on (AC8), so the room does not say the same all day.
+ * has not told of where it stands now, one not told of today before one that moved on; then nobody, until one has moved on (AC8), so the room does not say the same all day.
  * AX-3 provisional. The helper's note goes first.
  */
 function characterHere({ occasion, here = {}, toldHere = {}, helper }: RoomTalkInput): RoomTalk['tellsOf'] {
-  const found = occasion !== 'room' || helper ? undefined : Object.entries(here).find(([id, scene]) => toldHere[id] !== scene);
+  const news = Object.entries(here).filter(([id, scene]) => toldHere[id] !== scene);
+  const found = occasion !== 'room' || helper ? undefined : news.find(([id]) => toldHere[id] === undefined) ?? news[0];
   return found ? { id: found[0], scene: found[1] } : null;
 }
 
