@@ -126,6 +126,9 @@ test('ft_1_24.AC11 on the knoll one sits down on a log and talks sitting', async
   const seated = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).stanceOf('fisherman'));
   expect(await seated()).toMatchObject({ walking: false, seat: 'log' });
   await letGameRun(page, 3, 100);
+  // the press area is as high as he sits, not as he walked
+  const high = await page.evaluate((i) => (window.__game.scene.getScene('knoll') as unknown as { buttons: { rect: { height: number } }[] }).buttons[i]!.rect.height, await sceneButton(page, 'knoll', '???'));
+  expect(high).toBeLessThan(48);
   await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).talkState !== null)).toBe(true);
   expect(await seated()).toMatchObject({ seat: 'log' });

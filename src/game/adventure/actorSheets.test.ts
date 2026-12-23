@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
-import { templateActorNumbers } from '../ui/pixel/actors/figure';
+import { figureFrames, templateActorNumbers } from '../ui/pixel/actors/figure';
 import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
@@ -49,6 +49,13 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     const { size, anchor } = templateActorNumbers(villager.template!.features, 2), pose = actorPose(villager, 'idle', 'day', 0, 2)!;
     expect([pose.art.width, pose.art.height, pose.anchor]).toEqual([size.w, size.h, anchor]);
     expect(size.h).toBeGreaterThan(1.5 * villager.size.h);
+  });
+
+  it('ft_1_24.AC11 the fisherman by the fire roasts a herring, his rod laid away', () => {
+    const fisherman = templates.find((a) => a.id === 'fisherman')!, features = fisherman.template!.features;
+    const { rgba } = figureFrames({ ...features, held: 'fish' }, 'idle', { hour: 'day', seat: 'log' })[0]!;
+    expect(features.held).toBe('rod');
+    expect(actorPose(fisherman, 'idle', 'day', 0, 1, 'side', 'log')!.art).toMatchObject({ rgba });
   });
 
   it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {

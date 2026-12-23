@@ -1043,7 +1043,8 @@ export class AdventureScene extends PixelScene {
       const s = stance();
       figure.show(s, talking() ? 'talk' : going && s?.walking ? 'walk' : 'idle', time);
       const button = this.presses.get(id);
-      if (!s || (!s.walking && button)) return;
+      // one unwell stays, and its thought is pressed too
+      if (!s || (button && this.staying.has(id))) return;
       const area = pressArea(figure.box(s), s.walking ? WALKING_SLACK : 0), key = [area.x, area.y, area.w, area.h].join();
       if (!button && (passed(s) || !s.walking)) put(area);
       else if (key !== at) button?.setArea(area);

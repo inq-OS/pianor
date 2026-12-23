@@ -43,6 +43,9 @@ export function castSize(actor: ActorDef, scale: number): number {
 const poses = new Map<string, ActorPose>();
 const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast: number, seen: Seen, seat?: Stance['seat']) => [actor.id, state, hour, frame, cast, seen, seat].join();
 
+/** Seated on a log by the fire one roasts a herring on a stick there, in place of the rod it carries (ft_1_24.AC11; AX-3 provisional). */
+const byTheFire = (features: Readonly<Record<string, string>>) => (features.held === 'rod' ? { ...features, held: 'fish' } : features);
+
 /**
  * Frame `frame` of an actor in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
  * character's cast from its features (d142, `figureFrames`), lit by the hour as the pictures are. Null when the game has no
@@ -58,7 +61,7 @@ export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, fr
   const key = poseKey(actor, state, hour, frame, cast, seen, seat);
   let pose = poses.get(key);
   if (pose === undefined) {
-    const { w, h, rgba, anchor } = figureFrames(actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat ? { seat } : {}) })[0]!;
+    const { w, h, rgba, anchor } = figureFrames(seat ? byTheFire(actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat ? { seat } : {}) })[0]!;
     pose = { art: { width: w, height: h, rgba }, anchor };
     poses.set(key, pose);
   }
