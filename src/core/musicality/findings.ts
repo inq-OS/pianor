@@ -3,6 +3,7 @@
  * does all of these now and then, and how often the old books do is kept beside them (rule 5). Pure.
  */
 import type { Chart } from '../chart';
+import { noteName } from '../chart/pitch.ts';
 import { homeClasses, romanOf, type Harmony } from './harmony.ts';
 import { barStart, lastBy, pitchClass, together, type Heard, type Pulse, type Sounding } from './sounding.ts';
 import { STEP, type TuneNote } from './tune.ts';
@@ -42,7 +43,7 @@ export interface Read {
   readonly tune: readonly TuneNote[];
 }
 
-export const nameOf = (n: Pick<Heard, 'spelling'>): string => `${n.spelling.step}${'#'.repeat(Math.max(0, n.spelling.alter))}${'b'.repeat(Math.max(0, -n.spelling.alter))}${n.spelling.octave}`;
+export const nameOf = (n: Pick<Heard, 'spelling'>): string => noteName(n.spelling);
 
 export function findingsOf(read: Read): Finding[] {
   const all = [grinds, hanging, foreign, misfits, oddChords, leaps, parallels, offBeats, sameBars, endings].flatMap((look) => look(read));

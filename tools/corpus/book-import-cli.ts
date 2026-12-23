@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseChart, pieceMetaSchema } from '../../src/core/chart/index.ts';
+import { nearCopyLines } from '../../src/core/import/nearCopies.ts';
 import { readMusicXmlFile } from '../analysis/scoreFile.ts';
 import { decodePngGray } from '../import/clean.ts';
 import { readBook } from '../import/audiveris.ts';
@@ -197,7 +198,7 @@ for (const { number, movements, notes: readerNotes, disagree } of chosen) {
     writeFileSync(join(folder, 'piece.meta.json'), piece.meta);
     outcome = fate === 'replace' ? 'written (replaces the earlier reading)' : 'written';
   }
-  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}), ...(keyed ? { wouldHold: held ?? null } : {}) });
+  rows.push({ number: number.number, bars, notes, outcome, notation, warnings: piece.warnings.length, ...(score ? { score } : {}), ...(wrong ? { wrong } : {}), ...(chart.ok && !keyed ? { near: nearCopyLines(chart.chart) } : {}), ...(keyed ? { wouldHold: held ?? null } : {}) });
 }
 const report = chunkReport(`Chunk ${n}: ${pagesText}`, cut.how, rows);
 writeFileSync(join(work, 'report.md'), report);

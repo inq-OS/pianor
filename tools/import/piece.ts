@@ -12,8 +12,10 @@
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { sliceChart, type LevelDefinition } from '../../src/core/chart';
+import { printedBar } from '../../src/core/chart/time';
 import type { MusicXmlResult } from '../../src/core/import/musicxml';
 import { beginnerArrangement } from '../../src/core/import/beginner';
+import { nearCopyLines } from '../../src/core/import/nearCopies';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { problemLabel } from '../../src/core/editor/fromChart';
 import { cleanTitle } from '../../src/core/editor/abc';
@@ -141,6 +143,12 @@ function cutBars(chart: Read['chart'], args: ImportArgs, io: ImportIo): Read['ch
   return { ...sliceChart(chart, first - 1, last - 1), id: chart.id, title: chart.title };
 }
 
+/** The bars to compare with the score first (`nearCopies`), by their printed numbers there also when `--bars` cut the piece. */
+function placesToCompare(piece: Read['chart'], score: Read['chart'], args: ImportArgs): string[] {
+  const first = args.bars === undefined ? 0 : parseInt(args.bars, 10) - 1;
+  return nearCopyLines(piece, printedBar(score, first) - printedBar(piece, 0));
+}
+
 /** The score read and written as ABC, or null after saying why not. */
 function writeScore(args: ImportArgs, io: ImportIo, privateFolder: boolean): { read: Read; written: Written } | null {
   const read = io.readScore(args.file);
@@ -196,12 +204,14 @@ function usable(check: PieceCheck, args: ImportArgs, io: ImportIo, privateFolder
 }
 
 /** What was written, the level and difficulty, every warning, and what the person does next. */
-function report(check: PieceCheck, title: string, folder: string, warnings: readonly string[], hands: readonly string[], io: ImportIo, privateFolder: boolean): void {
+function report(check: PieceCheck, title: string, folder: string, warnings: readonly string[], hands: readonly string[], near: readonly string[], io: ImportIo, privateFolder: boolean): void {
   const chart = check.compiled.chart!;
   const level = check.level!.level;
   io.say(`Imported ${title} into ${folder}: ${chart.bars.length} bars, ${chart.notes.length} notes, ${hands.join(' and ')}.`);
   io.say(`Level ${level}${check.fitsLevels.length > 0 ? '' : ' (it fits no level: the level limits are shown, the game plays it anyway)'}; difficulty ${check.difficulty ? `${check.difficulty.scale} of 10` : 'not estimated'}.`);
   for (const w of warnings) io.say(`  warning: ${w}`);
+  if (near.length > 0) io.say(`  Look at these bars in the score first: each is another bar but for one note, so a note may be misread (or the composer meant it).`);
+  for (const line of near) io.say(`    ${line}`);
   if (privateFolder) {
     // outside the curriculum the level limits only describe the piece: counted, not listed one by one
     const counts = new Map<string, number>();
@@ -238,7 +248,7 @@ export function importPiece(args: ImportArgs, io: ImportIo): boolean {
   if (!usable(best, args, io, privateFolder)) return false;
   io.write(join(folder, 'piece.abc'), written.abc);
   io.write(join(folder, 'piece.meta.json'), `${meta(level)}\n`);
-  report(best, title, folder, [...read.warnings, ...written.warnings], written.hands, io, privateFolder);
+  report(best, title, folder, [...read.warnings, ...written.warnings], written.hands, args.beginner ? [] : placesToCompare(best.compiled.chart!, read.chart, args), io, privateFolder);
   if (written.gaps.length > 0) {
     const bars = [...new Set(written.gaps.map((g) => g.bar))];
     io.say(`${bars.length === 1 ? 'Bar' : 'Bars'} ${bars.join(', ')} ${bars.length === 1 ? 'is' : 'are'} left as rests: fill ${bars.length === 1 ? 'it' : 'them'} from the score (the warnings say why), then play it through.`);
