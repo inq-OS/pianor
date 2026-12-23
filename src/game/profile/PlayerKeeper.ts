@@ -38,8 +38,8 @@ export class PlayerKeeper {
   private plays: { from: PracticeLog; to: PracticeLog; bars: readonly BarPlay[] } | null = null;
   /** The open player's knowledge document (core_14), read once. */
   private knowledgeCache: Promise<Knowledge> | null = null;
-  /** The open player's world as this window last read or wrote it (its text), and whether another window had written a newer one by the time the player was claimed late. */
-  private world: { readonly text: string; readonly stale: boolean } | null = null;
+  /** The text of each player's world as this window last read or wrote it: another text in the store is another window's. */
+  private readonly worlds = new Map<string, string | null>();
   private turns: Promise<unknown> = Promise.resolve();
   /** For each time another state was put in memory: whether every change of the one before it was saved. */
   private readonly endings: boolean[] = [];
@@ -130,26 +130,22 @@ export class PlayerKeeper {
     });
   }
 
-  /** Opens a player. The one open already, and held, stays as they are in memory. */
+  /** Opens a player. The one open already stays as they are in memory while a change of them is not saved yet, else their save is read again. */
   open(id: string): Promise<SwitchResult> {
     return this.inTurn(() => this.openNow(id));
   }
 
   private async openNow(id: string): Promise<SwitchResult> {
     const { repository, lock } = this.options;
-    if (id === this.held && id === this.current.id) {
-      await repository.setActiveId(id);
-      await this.options.onOpened(this.current);
-      return 'ok';
-    }
     // loaded before the claim: a claim frees the player held before, which must stay held when this player cannot be read
     const loaded = await repository.load(id);
     if (!loaded.ok) return 'unreadable';
-    const left = await this.leave(id);
-    if (!(await this.claim(id))) return 'busy';
-    // and read again under it: the window that had the player may have saved in between
-    const profile = lock ? ((await this.load(id).catch(() => null)) ?? loaded.profile) : loaded.profile;
-    await this.become(profile, left);
+    const granted = await this.claim(id, async () => {
+      // read again under the claim: the window that had the player may have saved in between
+      const profile = lock ? ((await this.load(id).catch(() => null)) ?? loaded.profile) : loaded.profile;
+      await this.become(profile);
+    });
+    if (!granted) return 'busy';
     this.foldLog();
     return 'ok';
   }
@@ -158,9 +154,7 @@ export class PlayerKeeper {
   create(name: string): Promise<void> {
     return this.inTurn(async () => {
       const created = await this.options.repository.createProfile(name);
-      const left = await this.leave(created.id);
-      await this.claim(created.id);
-      await this.become(created, left);
+      await this.claim(created.id, () => this.become(created));
     });
   }
 
@@ -169,10 +163,11 @@ export class PlayerKeeper {
     return this.inTurn(async () => {
       const result = await this.options.repository.importProfile(text, mode);
       if (!result.ok) return result;
-      const left = await this.leave(result.profile.id);
-      // not guarded: an import that replaces a player open in another window (d159)
-      if (!(await this.claim(result.profile.id))) this.held = null;
-      await this.become(result.profile, left);
+      if (!(await this.claim(result.profile.id, () => this.become(result.profile, true)))) {
+        // not guarded: an import that replaces a player open in another window (d159)
+        await this.become(result.profile, true);
+        this.held = null;
+      }
       return { ok: true as const };
     });
   }
@@ -205,8 +200,9 @@ export class PlayerKeeper {
   /** A player's world, as every change asked for before leaves it; null when it cannot be read. */
   readWorld(id: string): Promise<WorldState | null> {
     return this.inTurn(async () => {
+      const text = await this.options.repository.documentText(id, 'world').catch(() => undefined);
       const world = await this.loadDocument(id, 'world');
-      if (world !== null && id === this.current.id) this.world = { text: JSON.stringify(world), stale: false };
+      if (world !== null && text !== undefined) this.worlds.set(id, text);
       return world;
     });
   }
@@ -223,15 +219,22 @@ export class PlayerKeeper {
 
   /**
    * Saves a player's world alone (core_11.AC4); false when the save failed or another window has the player. False too, until the
-   * world is read again, when that window wrote a newer one: the caller's was made from the older.
+   * world is read again, when another window wrote one since this window read it: the caller's was made from the older.
    */
   writeWorld(id: string, world: WorldState): Promise<boolean> {
     return this.inTurn(async () => {
-      const save = () => this.saveDocument(id, 'world', world);
+      const save = async () => {
+        const { repository } = this.options;
+        const now = () => repository.documentText(id, 'world').catch(() => undefined);
+        const read = this.worlds.get(id);
+        if (read !== undefined && read !== (await now())) return false;
+        const saved = await this.saveDocument(id, 'world', world);
+        const text = saved ? await now() : undefined;
+        if (text !== undefined) this.worlds.set(id, text);
+        return saved;
+      };
       if (id !== this.current.id) return (await this.whileFree(id, save)) ?? false;
-      if (this.standInNow || (await this.hold()) === 'busy' || this.world?.stale) return false;
-      this.world = { text: JSON.stringify(world), stale: false };
-      return save();
+      return !this.standInNow && (await this.hold()) !== 'busy' && save();
     });
   }
 
@@ -305,20 +308,18 @@ export class PlayerKeeper {
     if (this.options.lock && !(await this.options.lock.claim(id))) return 'busy';
     const saved = await this.load(id).catch(() => null);
     if (saved === null) return 'busy';
-    const world = this.world && { text: this.world.text, stale: this.world.text !== JSON.stringify(await this.loadDocument(id, 'world')) };
     this.held = id;
-    this.world = world;
     this.knowledgeCache = null;
     if (JSON.stringify(saved) === JSON.stringify(this.opened)) return 'mine';
-    this.replace(saved, false);
-    this.world = world;
+    this.replace(saved);
     await this.options.onOpened(saved);
     return 'newer';
   }
 
-  /** Claims player `id` for this window, just before they are opened; granted when there is no lock. Refused, the player held before stays held. */
-  private async claim(id: string): Promise<boolean> {
-    const granted = (await this.options.lock?.claim(id)) ?? true;
+  /** Claims player `id` for this window and runs `whileBoth` while the player held before is still held (`PlayerLock.claim`); granted when there is no lock. Refused, the player held before stays held. */
+  private async claim(id: string, whileBoth = () => Promise.resolve()): Promise<boolean> {
+    const { lock } = this.options;
+    const granted = lock ? await lock.claim(id, whileBoth) : await whileBoth().then(() => true);
     if (granted) this.held = id;
     return granted;
   }
@@ -333,33 +334,32 @@ export class PlayerKeeper {
     return loaded.ok ? loaded.profile : null;
   }
 
-  /** Saves the open player's last changes before another one is claimed, which frees them for other windows; whether this window had them to save. */
-  private async leave(next: string): Promise<boolean> {
-    if (this.standInNow || next === this.current.id || this.held !== this.current.id) return false;
-    await this.attempt();
-    return true;
-  }
-
-  /** Puts `profile`, claimed already, in memory as the open player. `left`: the player it leaves was this window's (`leave`), so what changed of them since is saved first. */
-  private async become(profile: ProfileData, left: boolean): Promise<void> {
+  /**
+   * Puts `profile`, whose claim is being granted, in memory as the open player. What changed of the player it leaves is saved
+   * first, still under their own claim. The same player read again takes the place of the one in memory only when that has no
+   * change left to save; an import (`over`) always does.
+   */
+  private async become(profile: ProfileData, over = false): Promise<void> {
     // it only says who is open at the next start: a full store must not leave this window between two players
     await this.options.repository.setActiveId(profile.id).catch((error: unknown) => console.error('the open player was not noted', error));
-    let saved = left;
+    const same = profile.id === this.current.id;
+    let mine = !this.standInNow && this.held === this.current.id;
+    if (same && mine && !over && this.current !== this.stored) return this.options.onOpened(this.current);
     // again while changes come in as it is written: nothing is waited for between the last look and the change of player
-    while (saved && this.current !== this.stored) saved = (await this.whileFree(this.current.id, () => this.attempt())) ?? false;
-    this.replace(profile, saved);
+    while (mine && !same && this.current !== this.stored) mine = await this.attempt();
+    this.held = profile.id;
+    this.replace(profile);
     await this.options.onOpened(profile);
   }
 
-  private replace(profile: ProfileData, changesSaved: boolean): void {
-    this.endings.push(changesSaved);
+  private replace(profile: ProfileData): void {
+    this.endings.push(this.current === this.stored);
     this.current = profile;
     this.opened = profile;
     this.stored = profile;
     this.plays = null;
     this.standInNow = false;
     this.knowledgeCache = null;
-    this.world = null;
   }
 
   /** `writeCurrent`, false when it failed. */

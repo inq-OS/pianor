@@ -44,6 +44,20 @@ describe('the player lock (two tabs of one player overwrote each other)', () => 
     expect(await webPlayerLock(refused).during('tuvi', () => Promise.resolve('done'))).toBe('done');
   });
 
+  it('core_11.AC9 the player held before stays held until the work of the next claim is done, and for good when it fails', async () => {
+    const locks = fakeLocks();
+    const a = webPlayerLock(locks), b = webPlayerLock(locks);
+    await a.claim('tuvi');
+    let meanwhile = true;
+    expect(await a.claim('vint', async () => { meanwhile = await b.claim('tuvi'); })).toBe(true);
+    expect(meanwhile).toBe(false);
+    await Promise.resolve();
+    expect(await b.claim('tuvi')).toBe(true);
+    await expect(a.claim('kiur', () => Promise.reject(new Error('gone')))).rejects.toThrow('gone');
+    await Promise.resolve();
+    expect([locks.held.has('pianor-player-vint'), locks.held.has('pianor-player-kiur')]).toEqual([true, false]);
+  });
+
   it('without the Web Locks API every claim is granted', async () => {
     expect(await webPlayerLock(undefined).claim('tuvi')).toBe(true);
   });

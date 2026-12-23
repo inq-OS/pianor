@@ -175,6 +175,103 @@ describe('a player\'s save has one owner (core_11.AC9)', () => {
     expect([writes < 60, points]).toEqual([true, 2]); // the last rounds were not cut at all
   });
 
+  it('core_11.AC9 a world read before the player was left, or before they were opened late, is not written over a newer one', async () => {
+    const world = (...flags: string[]) => ({ flags, items: [], met: {}, teacherVisits: [] });
+    const { service, ann, ben, open } = await setup();
+    const other = await open();
+    await service.worldOf(ann);
+    await other.worldOf(ann);
+    await service.switchTo(ben);
+    expect(await other.switchTo(ann)).toBe('ok');
+    expect(await other.saveWorld(ann, world('newer'))).toBe(true);
+    await other.createPlayer('Cat'); // lets Ann go
+    expect(await service.saveWorld(ann, world('older'))).toBe(false);
+    expect(await service.switchTo(ann)).toBe('ok');
+    expect(await service.saveWorld(ann, world('older'))).toBe(false);
+    expect((await service.worldOf(ann))?.flags).toEqual(['newer']);
+    expect(await service.saveWorld(ann, world('newer', 'more'))).toBe(true);
+    expect(await service.saveWorld(ann, world('newer', 'more', 'still'))).toBe(true);
+  });
+
+  it('core_11.AC9 opening the open player takes in what another window saved, with no lock or by an import', async () => {
+    const plain = await setup(1, { locked: false });
+    const second = await plain.open();
+    await second.addEarPoints(7);
+    expect(await plain.service.switchTo(plain.ann)).toBe('ok');
+    await plain.service.addEarPoints(1);
+    expect((await plain.onDisk(plain.ann))?.earPoints).toBe(8);
+
+    const { service, ann, onDisk, open } = await setup();
+    const importer = await open();
+    await service.addEarPoints(99);
+    const backup = (await service.exportActive()).replace('"earPoints": 99', '"earPoints": 500');
+    await importer.importPlayer(backup, 'replace');
+    expect(await service.switchTo(ann)).toBe('ok');
+    await service.addEarPoints(1);
+    expect((await onDisk(ann))?.earPoints).toBe(501);
+  });
+
+  it('core_11.AC9 a full store does not stop opening a player, the open one or another', async () => {
+    let full = false;
+    const { service, ann, ben } = await setup(1, { refuse: () => full });
+    full = true;
+    expect([await service.switchTo(ann), await service.switchTo(ben), service.profile.id]).toEqual(['ok', 'ok', ben]);
+  });
+
+  it('core_11.AC9 two windows, one leaving a player while the other changes them: both changes that count as saved are on the disk', async () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const { service, ann, ben, onDisk, open } = await setup(seed);
+      const other = await open();
+      await other.createPlayer('Cat');
+      const left = service.switchTo(ben);
+      await pass(seed % 50);
+      const points = service.addEarPoints(3);
+      let lit = false;
+      for (let n = 0; n < 60 && !lit; n++) lit = await other.setKeyLightsOf(ann, true);
+      expect([await left, await points, lit], `seed ${seed}`).toEqual(['ok', true, true]);
+      const saved = await onDisk(ann);
+      expect([saved?.earPoints, saved?.settings.keyLights.enabled], `seed ${seed}`).toEqual([3, true]);
+    }
+  });
+
+  it('core_11.AC9 random orders of two windows with the lock: every answer that says saved is on the disk', async () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const next = chance(seed * 104729);
+      const { service, ann, ben, onDisk, open } = await setup(seed);
+      const windows = [service, await open()];
+      const ids = [ann, ben];
+      const least = new Map(ids.map((id) => [id, { points: 0, bars: 0, items: [] as string[] }]));
+      const running: Promise<unknown>[] = [];
+      const steps: string[] = [];
+      for (let step = 0; step < 18; step++) {
+        const w = Math.floor(next() * 2);
+        const window = windows[w]!;
+        const id = window.profile.id;
+        const other = ids[Math.floor(next() * 2)]!;
+        const kind = Math.floor(next() * 6);
+        steps.push(`${w}:${kind}${other}`);
+        if (kind === 0) running.push(window.addEarPoints(1).then((ok) => { if (ok) least.get(id)!.points++; }));
+        else if (kind === 1) running.push(window.recordBarPlays([bar()]).then((ok) => { if (ok) least.get(id)!.bars++; }));
+        else if (kind === 2) running.push(window.switchTo(other));
+        else if (kind === 3) running.push(window.setKeyLightsOf(other, next() < 0.5));
+        else if (kind === 4) running.push(window.renamePlayer(other, `N${step}`));
+        else running.push(window.addDrillItems([`note:${40 + step}`], other).then((ok) => { if (ok) least.get(other)!.items.push(`note:${40 + step}`); }));
+        await pass(Math.floor(next() * 120));
+      }
+      await Promise.all(running);
+      const why = `seed ${seed}: ${steps.join(' ')}`;
+      const fresh = await open();
+      for (const id of ids) {
+        const saved = (await onDisk(id))!;
+        const want = least.get(id)!;
+        expect(saved.earPoints ?? 0, why).toBeGreaterThanOrEqual(want.points);
+        expect(saved.practice.bars.length, why).toBeGreaterThanOrEqual(want.bars);
+        const { record } = await fresh.knowledgeOf(id);
+        for (const item of want.items) expect(JSON.stringify(record ?? null), why).toContain(`"${item}"`);
+      }
+    }
+  });
+
   it('core_11.AC9 random orders: every answer that says saved is on the disk, for the open player and the others', async () => {
     for (let seed = 1; seed <= 150; seed++) {
       const next = chance(seed * 7919);
