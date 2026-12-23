@@ -152,7 +152,7 @@ function way(t: number): V3 {
  * whoever stands there is out of the sun and the rain. It hardly reaches past the ledge, so the fisherman above has open water under his line.
  */
 const LANDING = 38, LANDING_R = 2.95;
-function landing(b: Build, feet: V3[]): void {
+export function landing(b: Build, feet: V3[]): void {
   const along = polar(LANDING, 1, 0), across = polar(LANDING + 90, 1, 0);
   for (let s = -2.7, k = 0; s < 2.75; k++) {
     const h = (n: number): number => hash2(k, n, 57) - 0.5, half = 0.34 + 0.07 * h(1);
@@ -357,23 +357,23 @@ function washed(stage: Stage, out: Uint8Array): void {
 }
 
 /** A place on the rock's face, read once for the painter's questions about it. */
-interface Spot { p: V3; n: V3; dark: boolean; deg: number; r: number; up: number; out: number; flat: boolean; cut: boolean; s: ReturnType<typeof slab>; h: (k: number) => number; stroke: number; fold: number }
+interface Spot { p: V3; n: V3; sun: V3; dark: boolean; deg: number; r: number; up: number; out: number; flat: boolean; cut: boolean; s: ReturnType<typeof slab>; h: (k: number) => number; stroke: number; fold: number }
 
 /** The cleft: trodden steps, pale and worn along their front edge, a thin dark line under each, hewn fronts in the shade; its walls carry the marks of the pick. */
-function cleftTone({ p, n, dark, up, out, flat, stroke, fold }: Spot): number {
+function cleftTone({ p, n, sun, dark, up, out, flat, stroke, fold }: Spot): number {
   const k = Math.max(0, stepAt(up, out)), step = STEPS[k]!, under = step.high - 0.12 - p[1], along = up - step.from - step.askew * out;
   if (flat) return (dark ? 0.6 : along < 0.12 ? 0.97 : 0.85) + 0.16 * stroke;
   if (p[1] < step.high + 0.06 && out > wallIn(up, p[1], out) + 0.08) return under < 0.05 ? 0.12 : (dark ? 0.2 : 0.27) + 0.2 * stroke + 0.1 * fold;
   // the near wall lies in its own shade, so the way up is a dark gash with pale steps in it
-  const c = (out < 0 ? 0.17 : dark ? 0.26 : 0.42 + 0.2 * clamp01(dot(n, SUN))) + 0.2 * fold;
+  const c = (out < 0 ? 0.17 : dark ? 0.26 : 0.42 + 0.2 * clamp01(dot(n, sun))) + 0.2 * fold;
   // the pick went slantwise
   return noise2(up * 6 + p[1] * 10, p[1] * 2.2 - up * 1.4, 63) > 0.76 ? c - 0.12 : c;
 }
 
 /** The uncut face: each slab faces its own way, so its light is one tone; light over dark, it is pale along its top and sinks under itself. */
-function faceTone({ n, dark, r, up, out, flat, s, h, fold }: Spot): number {
+function faceTone({ n, sun, dark, r, up, out, flat, s, h, fold }: Spot): number {
   const own = flat ? n : norm(add(n, [0.9 * (h(1) - 0.5), 0.6 * (h(2) - 0.5), 0.9 * (h(3) - 0.5)]));
-  let c = dark ? 0.1 + 0.13 * clamp01(0.5 + 0.7 * n[1] + 0.5 * n[2]) + 0.14 * (h(4) - 0.4) + 0.1 * fold : 0.2 + 0.56 * clamp01(dot(own, SUN)) + 0.34 * (h(4) - 0.5) + 0.34 * fold;
+  let c = dark ? 0.1 + 0.13 * clamp01(0.5 + 0.7 * n[1] + 0.5 * n[2]) + 0.14 * (h(4) - 0.4) + 0.1 * fold : 0.2 + 0.56 * clamp01(dot(own, sun)) + 0.34 * (h(4) - 0.5) + 0.34 * fold;
   if (!flat) c += (dark ? 0.12 : 0.44) * Math.max(-0.7, Math.min(0.5, s.over));
   else if (!dark) c = Math.max(c, 0.8);
   // the rim beside the steps lies a tone lower, so the trodden steps stand out as the way up
@@ -402,13 +402,13 @@ function stain(c: number, { p, n, dark, deg, r, up, out, flat, cut, s }: Spot): 
   return undefined;
 }
 
-/** The boulder's tone at a place on it, in the sun or out of it. */
-export function rock(at: V3, n: V3, dark: boolean): number {
+/** The boulder's tone at a place on it, in the sun or out of it; `sun` is where the light comes from. */
+export function rock(at: V3, n: V3, dark: boolean, sun = SUN): number {
   const p: V3 = [at[0], rockY(at[1]), at[2]];
   const deg = Math.atan2(p[2], p[0]) / DEG, s = slab(deg, p[1]), r = Math.hypot(p[0], p[2]), { up, out } = cleft(p[0], p[2]), flat = n[1] > 0.66;
   const cut = up > -0.4 && up < 3.75 && out > wallIn(up, p[1], out) - 0.09 && out < wallOut(up, p[1], out) + 0.05 && r > 2.78;
   const stroke = fbm(deg / 2.4 + p[1] * 1.4, p[1] * 8, 3, 62) - 0.5, fold = fbm(deg / 9 + p[1] * 0.8, p[1] * 2.6, 2, 67) - 0.5;
-  const spot: Spot = { p, n, dark, deg, r, up, out, flat, cut, s, h: (k) => hash2(s.id, k, 61), stroke, fold };
+  const spot: Spot = { p, n, sun, dark, deg, r, up, out, flat, cut, s, h: (k) => hash2(s.id, k, 61), stroke, fold };
   let c = cut ? cleftTone(spot) : faceTone(spot);
   if (!flat) c += bedTone(spot);
   if (!flat && !cut) c = seamTone(c, spot);
@@ -417,14 +417,14 @@ export function rock(at: V3, n: V3, dark: boolean): number {
   return stain(c, spot) ?? of(ROCK, 0.02 + 0.96 * clamp01(c));
 }
 
-function thatch(made: number, u: number, v: number, n: V3, dark: boolean): number {
+export function thatch(made: number, u: number, v: number, n: V3, dark: boolean, sun = SUN): number {
   if (made === MADE.under) return of(STRAW, 0.02 + 0.16 * Math.max(0, noise2(u / 1.4, v * 3, 81) - 0.35));
   // straw runs down the slope: long strokes that waver, each a tone of its own; here and there a tuft lies over the next
   const wide = v > 0.62 ? 1.25 : v > 0.32 ? 2.5 : 5, drift = u + 5 * noise2(u / 26, v * 2.2, 82);
   const straw = noise2(drift / wide, v * 2.6 + 9 * hash2(Math.floor(drift / wide), 1, 87), 83) - 0.5, lock = noise2(drift / (wide * 3.4), v * 2, 84) - 0.5;
   const row = (v * 3.1 + 0.55 * noise2(u / 8, 2, 85) + 0.3 * noise2(drift / 1.7, 4, 86)) % 1;
   // four flat tones that meet in ragged strands, never a light that runs round the roof (art-direction rule 12)
-  const lit = (dark && v < 1 ? 0.12 : 0.24 + 0.52 * clamp01(dot(n, SUN) * 1.15 - 0.1)) + 0.3 * straw + 0.22 * lock;
+  const lit = (dark && v < 1 ? 0.12 : 0.24 + 0.52 * clamp01(dot(n, sun) * 1.15 - 0.1)) + 0.3 * straw + 0.22 * lock;
   let c = lit < 0.24 ? 0.26 : lit < 0.42 ? 0.46 : lit < 0.6 ? 0.66 : 0.86;
   c += 0.16 * straw - (row > 0.9 ? 0.1 : 0); // each course ends in a dark uneven line
   if (v > 0.9) c -= 0.14 * clamp01((v - 0.9) / 0.1); // the lip turns under

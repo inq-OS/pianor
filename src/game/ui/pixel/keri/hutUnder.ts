@@ -10,6 +10,7 @@ import { runeDepth } from './hutRunes.ts';
 import { growth, land, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, type Lens } from './hutScene.ts';
 import { buildHut, DEG, FLOOR, MADE, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
+import { drawStone, type Mark } from './stoneDrawing.ts';
 
 /**
  * Under the docks hut (`docs/keri/scene-docks.md`, "The hut's own scenes"): from the walk's end, up at the underside of the
@@ -59,10 +60,8 @@ export const crustAt = (x: number, z: number): number => 2.02 - Math.hypot(x, z)
 /** How well moss grows at a place: where the damp gathers, and first of all along the rock's own cracks (`edge`, how near one is). */
 const mossAt = (x: number, z: number, edge: number): number => fbm(x * 1.7 + 9, z * 1.7, 3, 232) + 0.2 * clamp01(1 - edge / 0.16) - 0.1 * clamp01(0.3 - crustAt(x, z));
 
-/** What the draughtsman is told of a place on the stone: how light it is (0 to 1), which face it belongs to, how its strokes run, and the colours it is drawn in. */
-interface Mark { light: number; face: number; way: 'out' | 'along' | 'down'; run: readonly number[]; ink?: boolean }
-/** The colours the stone is drawn in: every second one is a tone (`draw`), the ones between only roughen it. The earth on it is darker, the green film on that darker still. */
-const STONES = ROCK, EARTHS = STRAW.slice(0, 10), GREENS = F.bush.slice(0, 7), TONES = 7;
+/** The colours the stone is drawn in: every second one is a tone (`drawStone`), the ones between only roughen it. The earth on it is darker, the green film on that darker still. */
+const STONES = ROCK, EARTHS = STRAW.slice(0, 10), GREENS = F.bush.slice(0, 7);
 
 /**
  * The crust, after the grey cliff of the 1991 game (mi2-bg-1-058): never a sheet laid on the rock. The rock's own faces and
@@ -133,40 +132,8 @@ function wall(p: V3, n: V3): Mark {
   return { light, face: f.id, way: stalk ? 'down' : 'along', run: STONES };
 }
 
-/** How the pencil runs at a pixel, from 0 to 1: fans out from the stalk on the underside, follows the beds of the walls, falls down the stalk. */
-function stroke(way: Mark['way'], x: number, y: number): number {
-  if (way === 'out') {
-    const dx = x - STALK.x, dy = (y - STALK.y) * 1.5, turn = Math.atan2(dy, dx), far = Math.hypot(dx, dy);
-    return 0.65 * noise2(turn * 26 + 90, far / 34, 260) + 0.35 * noise2(turn * 60 + 200, far / 17, 261);
-  }
-  const along = way === 'down' ? y : x + 0.3 * y, across = way === 'down' ? x + 0.1 * (x - STALK.x) * (y / 90) : y - 0.22 * x;
-  return 0.65 * noise2(across / 3.4 + 90, along / 24, 262) + 0.35 * noise2(across / 1.7 + 90, along / 11, 263);
-}
 /** Where the stalk meets the underside in the picture, from which the strokes fan out. */
 const STALK = { x: 318, y: 214 } as const;
-
-/**
- * Draws the stone by hand, as the 1991 game's rocks are: a few flat tones that tooth into each other along the strokes, never
- * a smooth fall of light; ink where two faces meet, thick and thin and now and then broken off, with a pale lip beside it.
- */
-function draw(marks: readonly (Mark | undefined)[], out: Uint8Array, w: number): void {
-  const ink = (i: number): number => {
-    const a = marks[i], x = i % w, y = Math.floor(i / w), press = noise2(x / 21, y / 17, 264);
-    if (!a) return 0;
-    const meets = (j: number): boolean => { const b = marks[j]; return !!b && b.face !== a.face && b.way === a.way; };
-    return press > 0.44 && (meets(i + 1) || meets(i + w)) ? 1 : press > 0.58 && (meets(i - 1) || meets(i - w)) ? 1 : 0;
-  };
-  const lines = marks.map((_, i) => ink(i));
-  marks.forEach((m, i) => {
-    if (!m) return;
-    if (m.ink || lines[i]) { out[i] = ROCK[m.ink || m.light < 0.12 ? 0 : 1]!; return; }
-    const lip = m.light > 0.1 && (lines[i - w] || lines[i - 1]) ? 1 : 0, dark = lines[i + w] || lines[i + 1] || lines[i + 2 * w] ? 1 : 0;
-    const level = Math.floor(clamp01(m.light) * TONES + 0.5 + (m.way === 'out' ? 2.3 : 1.7) * (stroke(m.way, i % w, Math.floor(i / w)) - 0.5) + lip - dark);
-    // the brush's own roughness: single dabs a shade off the tone they lie in, thicker where the stroke runs dry
-    const x = i % w, y = Math.floor(i / w), dry = level < 2 ? 0 : 0.5 * noise2(x / 9, y / 9, 266), dab = hash2(x, y, 267), rough = dab < dry * 0.5 ? -1 : dab > 1 - dry * 0.5 ? 1 : 0;
-    out[i] = m.run[Math.max(0, Math.min(m.run.length - 1, 2 * level + rough))]!;
-  });
-}
 
 /** The land the hut stands off from: a low piece of shore left of the boulder and the same shore going on right of it. No house shows from here. */
 const SHORE = shoreOf(HORIZON,
@@ -256,7 +223,7 @@ export function paintHutUnder(phase: SkyPhase = 'day', shown: ReadonlySet<number
     else if (made === MADE.plank) out[i] = board(u, v, n, part, shaded(p, n));
     else out[i] = timber(u, v, Math.max(-1, Math.min(1, dot(n, norm([-0.84, 0.4, 0.3])))), shaded(p, n), part, false);
   }
-  draw(marks, out, w);
+  drawStone(marks, w, { ink: ROCK, tones: 7, from: STALK, size: 1 }, (i, c) => { out[i] = c; });
   rims(stage, out);
   lining(stage, out);
   tufts(stage, out, hidden);

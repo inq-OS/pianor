@@ -24,7 +24,8 @@ const CRAG = [0x120c18, 0x2a2238, 0x483c54, 0x6e6072, 0x968889, 0xbdb2a5, 0xe2dc
 const RUST = [0x34161e, 0x683430, 0x9c5c46, 0xc89474] as const;
 /** The sauna's boards, the crossroads' mint green. */
 const BOARDS = [0x2a5a40, 0x48957a, 0x9ccec6] as const;
-const THATCH = [0x180c12, 0x3a2220, 0x623e28, 0x8c663a, 0xb5904e, 0xd8b974, 0xeedfaa] as const;
+/** The hut's straw, in every scene that shows it. */
+export const THATCH = [0x180c12, 0x3a2220, 0x623e28, 0x8c663a, 0xb5904e, 0xd8b974, 0xeedfaa] as const;
 export const SHARED = scenePalette({ wood: KIT_WOOD, thatch: THATCH, crag: CRAG, rust: RUST, boards: BOARDS }, ['far', 'bush', 'shingle'], { sky: 3 });
 const R = SHARED.run, F = SHARED.fine;
 

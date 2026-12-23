@@ -1,4 +1,4 @@
-import { BOULDER, DOCKS_ROCKS, JETTY, LAMP, LANDING, TOWER, TOWER_EAVES, TOWER_FLOOR, docksGround, docksHorizon, docksProject, docksShore, jettyAt, towerCorner, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
+import { BOULDER, DOCKS_ROCKS, JETTY, docksGround, docksHorizon, docksProject, docksShore, jettyAt, type DocksPlan, type DocksShore } from '../../../../core/layout/docks.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import type { World } from '../../../../core/world/world.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
@@ -15,8 +15,11 @@ import { KERI_HOURS, scenePalette, tone, type Hour } from './keriPalette.ts';
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { reflection, rings, sea, type SeaGround, type SeaOptions, type SeaStand } from './kit/water.ts';
 import { fillQuad, KIT_WOOD, planks, post, type Plank, type PostStep } from './kit/wood.ts';
-import { lamp, lampLit, lantern } from './kit/lights.ts';
+import { lamp, lampLit } from './kit/lights.ts';
+import { THATCH } from './hutScene.ts';
+import { hutFeet, paintHutShore, type HutPart } from './hutShore.ts';
 import { paintRowBoat } from './rowBoat.ts';
+import { breeze, fireGrid, FIREPAN_LOOK, windFireAt } from './windFire.ts';
 import { boulder, pebble } from './kit/stones.ts';
 
 /**
@@ -33,9 +36,8 @@ import { boulder, pebble } from './kit/stones.ts';
 /** The jetty's wood: the kit's warm wood after the Phatt dock (`kit/wood.ts`, the picked look). */
 const WOOD = KIT_WOOD;
 
-/** Keri's shared palette and the docks' own wood. */
-
-const SHARED = scenePalette({ wood: WOOD }, ['grass', 'dry', 'far', 'shingle', 'stone', 'earth', 'bush', 'near', 'rose'], { sky: 3 });
+/** Keri's shared palette, the docks' own wood and the straw of the hut. */
+const SHARED = scenePalette({ wood: WOOD, thatch: THATCH }, ['grass', 'dry', 'far', 'shingle', 'stone', 'earth', 'bush', 'near', 'rose'], { sky: 3 });
 const R = SHARED.run;
 const F = SHARED.fine;
 /** Where the night's moonlit plane begins, where it is full, and how far up its runs it lifts the ground (fine rows; the rows a conversation's board covers and a little over). */
@@ -62,6 +64,8 @@ export const docksRuns = (): Readonly<Record<string, readonly number[]>> => SHAR
 export const DOCKS_FRAMES = 8;
 /** The wind of Keri blows mostly from the west (docs/keri.md): looking north-north-east, that is to the viewer's right. */
 export const DOCKS_WAY: WindWay = 1;
+/** The fire in the stone fairy's pan: its room, and the west wind it leans in, to the right as seen from the shore. */
+const FIRE = fireGrid(6), FIRE_WIND = breeze(0.95, 0.3, 5);
 /** The lamp's flicker: how many looks its light has. */
 export const LAMP_LOOKS = 3;
 
@@ -108,11 +112,11 @@ export interface DocksPicture {
   palette: readonly number[];
   /** The whole picture in each look of the sea and the grass (`DOCKS_FRAMES`), the sky bare: the clouds drift over it. */
   frames: Bitmap[];
-  /** In each look, what stands before the sky where the clouds go (the lamp post, the mooring post). */
+  /** In each look, what stands before the sky where the clouds go (the hut, the stone fairy, the mooring post). */
   fore: Overlay;
   /** The clouds, back to front (`DOCKS_CLOUDS`). */
   clouds: DocksCloud[];
-  /** The lamp's light at the jetty's end, a frame for each flicker (`LAMP_LOOKS`); empty frames by day. */
+  /** The firepan's fire and light over the walk, a frame for each flicker (`LAMP_LOOKS`); empty frames by day. */
   lamp: Overlay;
   /** What moves on the water (its strokes, the bands round the legs, the glints, the surf), lit as the game runs (`paint/live.ts`). */
   water: LiveWater;
@@ -125,9 +129,6 @@ export interface DocksPicture {
  * to the right, `far` metres ahead (the walk alongside it and behind it), drawn `size` times the size it is painted at.
  */
 const DOCKS_BOAT = { x: 222, y: 197, far: 20, size: 0.56 } as const;
-
-/** The side of the walk its rope rail runs on: its left, the outer side round the boulder. */
-const RAIL_SIDE = -1;
 
 /** A point on the viewer's plan, metres: `x` right, `y` up from the sea, `z` ahead. */
 type P3 = readonly [number, number, number];
@@ -147,6 +148,8 @@ class DocksPainter {
   private readonly hz: number;
   /** The rowing boat as painted for this hour, once (`layBoat`). */
   private rowBoat: Overlay | undefined;
+  /** The hut on its boulder as painted for this hour, once (`rockAndTower`). */
+  private hut: Map<HutPart, [number, number, number][]> | undefined;
   private readonly shore: DocksShore[];
   private px: Uint8Array = new Uint8Array(0);
   /** Which thing painted each pixel (0 the sky, the sea and the shingle; then each thing in the order it was painted): the ink outlines go where things meet. */
@@ -311,11 +314,11 @@ class DocksPainter {
       const p = docksProject(x, 0, z);
       if (z > this.edge(p.x) + 0.2 && p.x > -40 && p.x < this.w + 40) out.push({ x: p.x, y: p.y, r: Math.max(leg ? 1 : 2, (470 * half) / z), leg });
     };
-    for (let s = 1.1; s < JETTY.long - 0.5; s += JETTY.legs) for (const side of [-1, 1]) {
-      const [x, , z] = this.along(s, side * 1.06, 0);
-      add(x, z, LEG / 2, true);
+    for (let s = 1.1, i = 0; s < JETTY.long - 0.5; s += JETTY.legs, i++) for (const side of [-1, 1]) {
+      const [x, , z] = this.along(s, side * 1.06, 0), [mx, , mz] = this.along(s, 0, 0), to = Math.hypot(mx - x, mz - z) || 1, tuck = DocksPainter.tucked(i * 7 + side + 11, 0.25);
+      add(x + ((mx - x) / to) * tuck, z + ((mz - z) / to) * tuck, LEG / 2, true);
     }
-    for (let x = LANDING.x0 + 0.3; x < LANDING.x1; x += 2.4) add(x, LANDING.z0 + 0.15, LEG / 2, true);
+    for (const [x, , z] of hutFeet()) add(BOULDER.x + x, BOULDER.z + z, LEG / 2, true);
     for (const r of DOCKS_ROCKS) add(r.x, r.z, r.r, false);
     add(BOULDER.x, BOULDER.z - BOULDER.r * 0.5, BOULDER.r, false);
     return (this.stands = out);
@@ -463,20 +466,26 @@ class DocksPainter {
     return [p.x + p.uz * across, y + sag, p.z - p.ux * across];
   }
 
+  /** How far in under the boards a leg of the walk stands at `t` from its foot (0) to the deck (1): a crooked trunk with a knee, its foot tucked in. */
+  private static tucked(seed: number, t: number): number {
+    const knee = 0.3 + 0.25 * hash2(seed, 4, 242);
+    return t > knee ? -0.1 * Math.sin(((1 - t) / (1 - knee)) * Math.PI) : (0.3 + 0.25 * hash2(seed, 5, 242)) * (1 - t / knee) ** 0.8;
+  }
+
   /**
    * A leg or a post (the kit's `wood/post`, after the Phatt dock): a thick crooked pole from `y0` up to `y1` metres at
-   * (`x`, `z`), leaning its own way, seen through the docks' lens; its cut top shows when it ends over the deck. In the
+   * (`x`, `z`), leaning its own way, seen through the docks' lens (`inward`: the way to the walk's middle, for its crooked legs); its cut top shows when it ends over the deck. In the
    * water only what stands above it is drawn and the water laps round its foot.
    */
-  private leg(x: number, z: number, y0: number, y1: number, thick: number, seed: number, look: number, wetFoot: boolean): void {
-    const lx = (hash2(seed, 1, 240) - 0.5) * 0.8, lz = (hash2(seed, 2, 241) - 0.5) * 0.35, bend = (hash2(seed, 3, 242) - 0.5) * 0.28;
+  private leg(x: number, z: number, y0: number, y1: number, thick: number, seed: number, look: number, wetFoot: boolean, inward?: readonly [number, number]): void {
+    const lx = inward ? 0 : (hash2(seed, 1, 240) - 0.5) * 0.8, lz = inward ? 0 : (hash2(seed, 2, 241) - 0.5) * 0.35, bend = (hash2(seed, 3, 242) - 0.5) * 0.28;
+    const place = (t: number): P3 => [x + lx * t + bend * Math.sin(t * Math.PI) + (inward?.[0] ?? 0) * DocksPainter.tucked(seed, t), y0 + (y1 - y0) * t, z + lz * t + (inward?.[1] ?? 0) * DocksPainter.tucked(seed, t)];
     const n = 60, steps: PostStep[] = [];
     let top = { x: 0, y: 0, wide: 0 };
     for (let k = 0; k < n; k++) {
       const t = k / n, t2 = (k + 1) / n;
       const Y = y0 + (y1 - y0) * t;
-      const a = docksProject(x + lx * t + bend * Math.sin(t * Math.PI), Y, z + lz * t);
-      const b = docksProject(x + lx * t2 + bend * Math.sin(t2 * Math.PI), y0 + (y1 - y0) * t2, z + lz * t2);
+      const a = docksProject(...place(t)), b = docksProject(...place(t2));
       const wide = Math.max(1, (470 * thick * (1 - 0.15 * t)) / a.far);
       top = { x: b.x, y: b.y, wide };
       steps.push({ x: a.x, top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y), wide, up: Y });
@@ -536,30 +545,17 @@ class DocksPainter {
       };
       parts.push({ far: mid[2], draw: () => planks.paint(this.brush(look), { width: this.w, height: this.h, planks: [plank] }, planks.options, 0) });
     }
-    // the legs in pairs, the outer one carrying the rope rail
-    const posts: P3[] = [];
+    // the legs in pairs, cut off at the deck: no posts or ropes over it, as in the hut's own scenes
     for (let s = 1.1, i = 0; s < long - 0.5; s += JETTY.legs, i++) for (const side of [-1, 1]) {
       const [x, , z] = this.along(s, side * 1.06, 0);
+      const [mx, , mz] = this.along(s, 0, 0), to = Math.hypot(mx - x, mz - z) || 1, inward = [(mx - x) / to, (mz - z) / to] as const;
       const wetFoot = z > this.edge(docksProject(x, 0, z).x);
-      // the rail runs on the walk's left, the outer side where it goes round the boulder, away from the rock
-      const railed = side === RAIL_SIDE;
-      if (railed) posts.push(this.along(s, RAIL_SIDE * 1.06, JETTY.deck + JETTY.rail - 0.06));
-      parts.push({ far: z + 0.01, draw: () => this.leg(x, z, -0.4, JETTY.deck + (railed ? JETTY.rail + 0.1 * hash2(i, 1, 256) : 0.08 + 0.32 * hash2(i, side, 257) ** 2), LEG, i * 7 + side + 11, look, wetFoot) });
-    }
-    // the rope rail, post to post, lashed at each post
-    for (let k = 0; k + 1 < posts.length; k++) {
-      const a = posts[k]!, b = posts[k + 1]!;
-      parts.push({ far: Math.min(a[2], b[2]) - 0.02, draw: () => {
-        this.rope(a, b, 0.2);
-        const knot = docksProject(...a);
-        for (let q = -1; q <= 1; q++) this.put(knot.x + q, knot.y + q, R.dry[1]!);
-      } });
+      parts.push({ far: z + 0.01, draw: () => this.leg(x, z, -0.4, JETTY.deck + 0.02 + 0.16 * hash2(i, side, 257) ** 2, LEG, i * 7 + side + 11, look, wetFoot, inward) });
     }
     // what stands on it, after the 1991 game's docks: a barrel and a crate near the root, the platform at its end
     const barrel = this.along(9.4, 0.45, JETTY.deck), crate = this.along(7.2, 0.3, JETTY.deck);
     parts.push({ far: barrel[2] - 0.3, draw: () => this.as(() => this.barrel(barrel, 0.3, 0.82, 401)) });
     parts.push({ far: crate[2] - 0.3, draw: () => this.as(() => this.crate(crate, 0.32, 404)) });
-    parts.push({ far: LANDING.z0, draw: () => this.as(() => this.landing(look)) });
     // the fisherman's rowing boat lies off the walk's root, the landing behind it
     parts.push({ far: DOCKS_BOAT.far, draw: () => this.as(() => this.layBoat()) });
     parts.filter((p) => DocksPainter.behind(p.far) === behind).sort((p, q) => q.far - p.far).forEach((p) => p.draw());
@@ -615,224 +611,14 @@ class DocksPainter {
     for (let k = 0; k <= n; k++) this.put(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, c);
   }
 
-  /**
-   * The landing behind the boulder at the walk's end, where boats come in (the grounding area is behind the
-   * rock): a long deck on legs, its right end showing past the boulder with a bollard, a coil of rope and a small
-   * barrel on it, and a ladder down to the water (the painter's props).
-   */
-  private landing(look: number): void {
-    const { x0, x1, z0, z1 } = LANDING, d = JETTY.deck;
-    for (let x = x0 + 0.3, i = 0; x < x1; x += 2.4, i++) for (const z of [z0 + 0.15, z1 - 0.15]) this.leg(x, z, -0.4, d + (i % 3 === 2 && z < z1 - 1 ? 0.55 : 0.1 + 0.2 * hash2(i, 3, 258)), LEG, 500 + i * 3 + Math.round(z), look, true);
-    this.quad([[x0, d, z0], [x1, d, z0], [x1, d - 0.28, z0], [x0, d - 0.28, z0]], () => R.wood[1]!);
-    this.quad([[x0, d, z0], [x1, d, z0], [x1, d, z1], [x0, d, z1]], (px, py) => (px % 4 === 0 ? R.wood[2]! : fbm(px / 4, py * 2, 2, 260) > 0.55 ? R.wood[5]! : R.wood[4]!));
-    // the ladder down its near side into the water, at the right end
-    for (const ax of [x1 - 1.3, x1 - 0.9]) this.leg(ax, z0 - 0.05, -0.3, d + 0.35, 0.05, Math.round(ax * 31), look, true);
-    for (let k = 0; k < 3; k++) this.line(docksProject(x1 - 1.3, 0.15 + k * 0.3, z0 - 0.05), docksProject(x1 - 0.9, 0.15 + k * 0.3, z0 - 0.05), R.wood[3]!);
-    // the bollard, the coil of rope and a small barrel on the deck
-    this.leg(x1 - 0.5, z0 + 0.5, d - 0.1, d + 0.6, 0.17, 77, look, false);
-    const coil = docksProject(x1 - 2.1, d + 0.02, z0 + 0.9);
-    for (let a = 0; a < Math.PI * 2; a += 0.04) for (const [k, c] of [[1, R.dry[1]!], [0.66, R.dry[2]!], [0.36, R.dry[0]!]] as const) this.put(coil.x + Math.cos(a) * k * 3, coil.y + Math.sin(a) * k * 1, c);
-    this.as(() => this.barrel([x1 - 3.2, d, z0 + 1.2], 0.24, 0.62, 402));
-  }
-
-  /**
-   * The big boulder with the tower on its top and the stair up to it from the walk; the iron ring to moor to low on its
-   * face (the reference photograph marks the mooring points).
-   */
-  private rockAndTower(look: number): void {
-    const { x, z, r, high } = BOULDER;
-    this.as(() => {
-      this.rock(x, z, r, look, high);
-      const ring = docksProject(x + 2.6, 0.7, z - r * 0.85);
-      for (let a = 0; a < Math.PI * 2; a += 0.3) this.put(ring.x + Math.cos(a) * 1.6, ring.y + Math.sin(a) * 1.6, R.ink);
-    });
-    this.as(() => this.tower());
-    this.as(() => this.stair(look));
-  }
-
-  /** A straight pole between two points of the plan, `thick` metres thick, lit on the light's side. */
-  private pole(a: P3, b: P3, thick: number): void {
-    const side = this.hour.side;
-    const steps = 40;
-    for (let k = 0; k < steps; k++) {
-      const p = docksProject(a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps, a[2] + ((b[2] - a[2]) * k) / steps);
-      const q = docksProject(a[0] + ((b[0] - a[0]) * (k + 1)) / steps, a[1] + ((b[1] - a[1]) * (k + 1)) / steps, a[2] + ((b[2] - a[2]) * (k + 1)) / steps);
-      const wide = Math.max(1, (470 * thick) / p.far);
-      const n = Math.max(1, Math.ceil(Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y))));
-      for (let j = 0; j < n; j++) {
-        const x = p.x + ((q.x - p.x) * j) / n, y = p.y + ((q.y - p.y) * j) / n;
-        for (let s = 0; s < wide; s++) {
-          const u = (s + 0.5) / wide - 0.5;
-          this.put(x - wide / 2 + s, y, u * side > 0.15 ? R.wood[3]! : u * side < -0.2 ? R.wood[1]! : R.wood[2]!);
-        }
-      }
+  /** The big boulder with the round hut on its top and the stone fairy, the same as in the hut's own scenes (`hutShore.ts`); laid once, for every look. */
+  private rockAndTower(): void {
+    if (!this.hut) {
+      const laid = (this.hut = new Map<HutPart, [number, number, number][]>());
+      paintHutShore((part, x, y, c) => { const all = laid.get(part) ?? []; all.push([x, y, c]); laid.set(part, all); }, this.w, this.h,
+        { stone: [R.ink, ...F.stone], straw: F.thatch, wood: [R.ink, ...F.wood], moss: F.bush }, docksPalette('day'), this.hour.side);
     }
-  }
-
-  /**
-   * The birdwatching hut on the boulder (built directly on top of the stone, the stone its
-   * floor), after the thatched lookouts of the 1991 game's treehouses: stout corner posts set into the rock, a log sill
-   * on the stone, an open rail of thin balusters with a gap where the stair comes up, a round shaggy thatched roof with
-   * a knob and a gull on it, a spyglass on the rail, the lantern on a bracket at the near right post. Crooked as the
-   * 1991 game's buildings are: it leans a little and its roof sits off the middle.
-   */
-  private tower(): void {
-    const T = TOWER, side = this.hour.side;
-    const lean = 0.6; // metres the top leans to the left
-    const total = T.posts + T.roof;
-    const at = (a: number, b: number, y: number): P3 => {
-      const c = towerCorner(a, b);
-      return [c.x - (lean * (y - T.base)) / total, y, c.z];
-    };
-    const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
-    const floor = TOWER_FLOOR, eaves = TOWER_EAVES;
-    // the roof's underside, seen from below between the posts: dark straw and rafters
-    const rE = (T.half + T.eaves) * 1.05, c = at(0, 0, eaves - 0.15);
-    for (let j = 0; j < 16; j++) {
-      const t0 = (j / 16) * Math.PI * 2, t1 = ((j + 1) / 16) * Math.PI * 2;
-      this.quad([c, [c[0] + rE * Math.cos(t0), c[1], T.z + rE * Math.sin(t0) * 0.95], [c[0] + rE * Math.cos(t1), c[1], T.z + rE * Math.sin(t1) * 0.95], c], (px) => (px % 5 === 0 ? R.wood[0]! : R.wood[1]!));
-    }
-    // the sides far to near: the far posts and rail show through the open near ones
-    const faces = ring.map((p, i) => {
-      const q = ring[(i + 1) % 4]!;
-      const A = at(p[0], p[1], floor), B = at(q[0], q[1], floor);
-      const nx = B[2] - A[2], nz = -(B[0] - A[0]), n = Math.hypot(nx, nz);
-      return { p, q, far: (A[2] + B[2]) / 2, nx: nx / n, nz: nz / n, front: p[1] === -1 && q[1] === -1 };
-    }).sort((m, n) => n.far - m.far);
-    const post = (a: number, b: number): void => this.pole(at(a, b, floor - 0.35), at(a, b, eaves), 0.22);
-    const drawn = new Set<string>();
-    for (const f of faces) {
-      const lerp = (u: number, y: number): P3 => {
-        const A = at(f.p[0], f.p[1], y), B = at(f.q[0], f.q[1], y);
-        return [A[0] + (B[0] - A[0]) * u, y, A[2] + (B[2] - A[2]) * u];
-      };
-      for (const [a, b] of [f.p, f.q]) if (!drawn.has(`${a}${b}`) && at(a, b, floor)[2] > f.far) { post(a, b); drawn.add(`${a}${b}`); }
-      // a log sill on the stone
-      this.pole(lerp(0, floor + 0.05), lerp(1, floor + 0.05), 0.16);
-      // thin balusters, a mid rail and a top rail; a gap on the front where the stair comes up
-      const gap = (u: number): boolean => f.front && u > 0.2 && u < 0.45;
-      // one baluster every few pixels as seen, so a side seen edge-on stays open rather than turning into a wall of boards
-      const seen = Math.abs(docksProject(...lerp(1, floor)).x - docksProject(...lerp(0, floor)).x);
-      const n = Math.max(2, Math.min(Math.round(2 * T.half * 4), Math.round(seen / 5)));
-      for (let k = 1; k < n; k++) {
-        if (gap(k / n)) continue;
-        const wob = (hash2(k, f.p[0] * 3 + f.p[1], 613) - 0.5) * 0.08;
-        const foot = lerp(k / n, floor + 0.1);
-        this.pole(foot, [foot[0] + wob, floor + T.rail, foot[2]], 0.05);
-      }
-      for (const [y, thick] of [[floor + T.rail * 0.45, 0.06], [floor + T.rail, 0.1]] as const) {
-        if (f.front) {
-          this.pole(lerp(0, y), lerp(0.2, y), thick);
-          this.pole(lerp(0.45, y), lerp(1, y), thick);
-        } else this.pole(lerp(0, y), lerp(1, y), thick);
-      }
-      for (const [a, b] of [f.p, f.q]) if (!drawn.has(`${a}${b}`)) { post(a, b); drawn.add(`${a}${b}`); }
-    }
-    this.thatchRoof(at, eaves);
-    // a wooden knob on the roof's point, a gull sitting on it
-    const apex: P3 = [at(0, 0, eaves + T.roof)[0] - 0.25, eaves + T.roof, T.z];
-    const peak = docksProject(...apex), knob = docksProject(apex[0], apex[1] + 0.25, apex[2]);
-    this.line(peak, knob, R.wood[0]!);
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 5) this.put(knob.x + dx, knob.y + dy, dx * side > 0 ? R.wood[3]! : dy > 0 ? R.wood[0]! : R.wood[1]!);
-    const g = { x: Math.round(knob.x), y: Math.round(knob.y) - 3 };
-    const W = R.shingle[3]!, G = R.stone[2]!, K = R.stone[0]!, B = R.dry[2]!, L = R.rose[2]!;
-    const gull: [number, number, number][] = [[1, -4, W], [2, -4, W], [3, -4, B], [4, -4, B], [0, -3, W], [1, -3, W], [2, -3, K], [-2, -2, W], [-1, -2, G], [0, -2, G], [1, -2, W], [2, -2, W], [-4, -1, K], [-3, -1, G], [-2, -1, G], [-1, -1, G], [0, -1, W], [1, -1, W], [0, 0, L], [1, 0, L]];
-    for (const [dx, dy, col] of gull) this.put(g.x + dx, g.y + dy, col);
-    // a spyglass laid on the rail at the near right corner, looking out to sea
-    const s0 = at(0.55, -1.04, floor + T.rail + 0.06), s1: P3 = [s0[0] + 1.0, s0[1] + 0.2, s0[2] + 0.5];
-    this.pole(s0, s1, 0.08);
-    const lens = docksProject(...s1);
-    this.put(lens.x, lens.y, R.dry[3]!); this.put(lens.x + 1, lens.y, R.dry[3]!);
-    // the lantern on its bracket at the near right post
-    const root = docksProject(LAMP.x - (lean * (LAMP.y - T.base)) / total, LAMP.y, LAMP.z), hook = this.plan.lamp;
-    this.line(root, hook, R.wood[0]!);
-    this.line(docksProject(LAMP.x - (lean * (LAMP.y - 0.4 - T.base)) / total, LAMP.y - 0.4, LAMP.z), { x: (root.x + hook.x) / 2, y: (root.y + hook.y) / 2 }, R.wood[1]!);
-    this.lantern(hook.x, hook.y + 1);
-  }
-
-  /**
-   * The hut's round thatched roof, as on the 1991 game's treehouse huts: a bell of straw in bands, wide at the lip and
-   * rounding to a small top, pale grey-beige where the light falls and brown under, a thick shaggy lip.
-   */
-  private thatchRoof(at: (a: number, b: number, y: number) => P3, eaves: number): void {
-    const T = TOWER, side = this.hour.side;
-    // straw, not the planks' wood, so the hut stands apart from the warm walk (art review 3 of the docks)
-    const STRAW = [R.wood[0]!, R.wood[1]!, R.dry[0]!, R.dry[1]!, R.dry[2]!, R.dry[3]!];
-    const N = 16, rE = (T.half + T.eaves) * 1.05;
-    const levels = [{ r: rE, y: eaves - 0.15 }, { r: rE * 0.74, y: eaves + T.roof * 0.32 }, { r: rE * 0.4, y: eaves + T.roof * 0.72 }, { r: 0.08, y: eaves + T.roof }];
-    const P = (l: number, j: number): P3 => {
-      const L = levels[l]!, th = (j / N) * Math.PI * 2, c = at(0, 0, L.y);
-      const sag = l === 0 ? (hash2(j % N, 1, 650) - 0.5) * 0.14 : 0;
-      return [c[0] - 0.25 * (L.y - eaves) / T.roof + L.r * Math.cos(th), L.y + sag, T.z + L.r * Math.sin(th) * 0.95];
-    };
-    const quads: { pts: P3[]; far: number; lit: number; l: number }[] = [];
-    for (let l = 0; l < levels.length - 1; l++) for (let j = 0; j < N; j++) {
-      const th = ((j + 0.5) / N) * Math.PI * 2;
-      const pts = [P(l, j), P(l, j + 1), P(l + 1, j + 1), P(l + 1, j)];
-      quads.push({ pts, far: (pts[0]![2] + pts[1]![2]) / 2, lit: 0.5 + Math.cos(th) * -side * 0.32 - Math.sin(th) * 0.12 + l * 0.12, l });
-    }
-    quads.sort((m, n) => n.far - m.far);
-    for (const q of quads) {
-      this.quad(q.pts, (px, py) => {
-        const band = Math.floor(py / 4);
-        const streak = hash2(px, band, 641 + q.l);
-        const t = q.lit + (streak - 0.5) * 0.3 - (streak > 0.9 ? 0.2 : 0);
-        return STRAW[Math.max(0, Math.min(5, Math.round(clamp01(t) * 5)))]!;
-      });
-    }
-    // the lip: the cut ends of the straw, lit along their top, dark under, a fringe hanging ragged
-    for (let j = 0; j < N; j++) {
-      const a = P(0, j), b = P(0, j + 1);
-      if ((a[2] + b[2]) / 2 > T.z + 0.3) continue;
-      const pa = docksProject(...a), pb = docksProject(...b);
-      const n = Math.max(1, Math.ceil(Math.abs(pb.x - pa.x)));
-      for (let k = 0; k <= n; k++) {
-        const x = Math.round(pa.x + ((pb.x - pa.x) * k) / n), y = Math.round(pa.y + ((pb.y - pa.y) * k) / n);
-        this.put(x, y - 1, STRAW[4]!);
-        this.put(x, y, STRAW[2]!);
-        this.put(x, y + 1, STRAW[1]!);
-        const hang = Math.floor(hash2(x, 3, 651) * 3.4);
-        for (let d = 0; d < hang; d++) this.put(x, y + 2 + d, d === hang - 1 ? STRAW[0]! : STRAW[1]!);
-      }
-    }
-  }
-
-  /** Where the stair reaches the hut: the gap in the front rail, on the stone. */
-  private stairTop(): P3 {
-    const c = towerCorner(-0.35, -1.15);
-    return [c.x - 0.1, TOWER.base - 0.05, c.z - 0.2];
-  }
-
-  /** The stair from the walk on the boulder's left up its face to the gap in the hut's rail: wooden steps on two stringers, a rope to hold. */
-  private stair(look: number): void {
-    const { x, z } = BOULDER;
-    const a0 = (200 * Math.PI) / 180;
-    const bottom: P3 = [x + 4.85 * Math.cos(a0), JETTY.deck, z + 4.85 * Math.sin(a0)];
-    const top = this.stairTop();
-    const steps = 9;
-    const ux = top[0] - bottom[0], uz = top[2] - bottom[2], n = Math.hypot(ux, uz);
-    const ax = (-uz / n) * 0.36, az = (ux / n) * 0.36;
-    for (let i = steps - 1; i >= 0; i--) {
-      const t0 = i / steps, t1 = (i + 1) / steps;
-      const y = bottom[1] + (top[1] - bottom[1]) * t1;
-      const p0 = [bottom[0] + ux * t0, bottom[2] + uz * t0], p1 = [bottom[0] + ux * t1, bottom[2] + uz * t1];
-      // the step's tread, and its riser under its near edge
-      this.quad([[p0[0]! - ax, y, p0[1]! - az], [p0[0]! + ax, y, p0[1]! + az], [p1[0]! + ax, y, p1[1]! + az], [p1[0]! - ax, y, p1[1]! - az]], (px, py) => (hash2(px >> 1, py, 630 + i) > 0.85 ? R.wood[3]! : R.wood[4]!));
-      const rise = (top[1] - bottom[1]) / steps;
-      this.quad([[p0[0]! - ax, y, p0[1]! - az], [p0[0]! + ax, y, p0[1]! + az], [p0[0]! + ax, y - rise, p0[1]! + az], [p0[0]! - ax, y - rise, p0[1]! - az]], () => R.wood[1]!);
-    }
-    // the stringers, and the rope on posts at its foot and its head
-    for (const k of [-1, 1]) this.line(docksProject(bottom[0] + ax * k, bottom[1] - 0.15, bottom[2] + az * k), docksProject(top[0] + ax * k, top[1] - 0.15, top[2] + az * k), R.wood[0]!);
-    const footPost: P3 = [bottom[0] - ax * 1.2, bottom[1], bottom[2] - az * 1.2], headPost: P3 = [top[0] - ax * 1.2, top[1] - 0.1, top[2] - az * 1.2];
-    this.leg(footPost[0], footPost[2], bottom[1] - 0.2, bottom[1] + 0.95, 0.08, 640, look, false);
-    this.leg(headPost[0], headPost[2], top[1] - 0.3, top[1] + 0.95, 0.08, 641, look, false);
-    this.rope([footPost[0], footPost[1] + 0.9, footPost[2]], [headPost[0], headPost[1] + 0.9, headPost[2]], 0.15);
-  }
-
-  /** The lantern: a dark cage with a cap, its glass pale by day and lit by the flame at dusk and night. */
-  /** The kit's lantern (`lights/lantern`), hanging from (`x`, `y`). */
-  private lantern(x: number, y: number): void {
-    lantern.paint(this.brush(0), x, y - 1, optionsOf(lantern), 0);
+    for (const part of ['rock', 'hut', 'fairy'] as const) this.as(() => this.hut!.get(part)?.forEach(([x, y, c]) => this.put(x, y, c)));
   }
 
   // ---- what is near the viewer
@@ -947,7 +733,7 @@ class DocksPainter {
     const rocks = [...DOCKS_ROCKS].sort((a, b) => b.z - a.z);
     for (const r of rocks) if (r.z > BOULDER.z) this.as(() => this.rock(r.x, r.z, r.r, look));
     this.as(() => this.jetty(look, true));
-    this.rockAndTower(look);
+    this.rockAndTower();
     for (const r of rocks) if (r.z <= BOULDER.z) this.as(() => this.rock(r.x, r.z, r.r, look));
     this.tufts(look, true);
     this.as(() => this.jetty(look, false));
@@ -968,7 +754,7 @@ class DocksPainter {
     return paintLooks(DOCKS_FRAMES, this.sky, Math.min(band, this.hz + 1), (look) => this.painted(look));
   }
 
-  /** The lamp's light: a soft ring of its glow round the lantern at dusk and night, flickering; nothing by day. */
+  /** The firepan's fire (`windFire.ts`, as in the hut's own scenes, here in a few looks) and its warm light on what is near, at dusk and night; by day the pan hangs cold. */
   lamp(): Overlay {
     const { w, h, plan } = this;
     const lit = lampLit(this.brush(0));
@@ -984,7 +770,8 @@ class DocksPainter {
         ...this.brush(look),
         put: (x, y, c) => {
           const px = Math.round(x), py = Math.round(y);
-          if (px >= 0 && py >= 0 && px < w && py < h) bitmap.pixels[py * w + px] = c;
+          // no glowing disc on the bare sky: the fire itself stands there
+          if (px >= 0 && py >= 0 && px < w && py < h && (py > this.hz || this.owner[py * w + px])) bitmap.pixels[py * w + px] = c;
         },
         under: (x, y) => {
           const px = Math.round(x), py = Math.round(y);
@@ -993,14 +780,19 @@ class DocksPainter {
           return { colour: this.px[i]!, thing: this.owner[i] !== 0 };
         },
       };
-      lamp.paint(brush, plan.lamp.x, plan.lamp.y, optionsOf(lamp, undefined, { reach: 40 + look * 2, water: this.hz - plan.lamp.y, lantern: false }), look);
+      lamp.paint(brush, plan.lamp.x, plan.lamp.y, optionsOf(lamp, undefined, { reach: 58 + look * 3, water: this.hz - plan.lamp.y, lantern: false }), look);
+      const pan = { x: Math.round(plan.lamp.x), y: Math.round(plan.lamp.y) };
+      windFireAt(2600 + look * 170, FIRE, FIREPAN_LOOK, FIRE_WIND, 3).tones.forEach((v, i) => {
+        const x = pan.x - FIRE.cx + (i % FIRE.w), y = pan.y - FIRE.rim + Math.floor(i / FIRE.w);
+        if (v && x >= 0 && y >= 0 && x < w && y < h) bitmap.pixels[y * w + x] = R.ember[v - 1]!;
+      });
       return bitmap;
     }));
   }
 
   /** The rowing boat, painted from the docks' runs of the hour (no lamp is lit on it) once, laid in the picture at `DOCKS_BOAT`. */
   private layBoat(): void {
-    this.rowBoat ??= paintRowBoat({ ink: R.ink, hull: F.shingle, red: F.rose, wood: F.wood, stone: F.stone, shingle: F.shingle, sponge: F.dry, dry: F.dry, sea: F.sea, tar: F.wood, lit: null }, DOCKS_BOAT.size);
+    this.rowBoat ??= paintRowBoat({ ink: R.ink, hull: F.shingle, wood: F.wood, stone: F.stone, shingle: F.shingle, dry: F.dry, sea: F.sea, tar: F.wood }, DOCKS_BOAT.size);
     const { x, y, frames } = this.rowBoat, boat = frames[0]!;
     for (let by = 0; by < boat.height; by++) for (let bx = 0; bx < boat.width; bx++) {
       const c = boat.pixels[by * boat.width + bx]!;

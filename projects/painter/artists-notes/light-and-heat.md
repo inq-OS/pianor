@@ -56,7 +56,7 @@ Picked, for a firepan and wherever flames stand open (`windFire.ts` burns, `fire
 ## Keri
 
 - The lighthouse's lantern is the island's great light; by the grandness rule (in any scene it must be grand) it is lit at night in every picture that shows it, and it throws light on its own gallery and dome.
-- The knoll has a fire place; the warden's house and the sauna have windows. KERI-TODO: what other lights the real island shows at night (a lamp at the jetty? the mast?); the docks' lantern is the painter's.
+- The knoll has a fire place; the warden's house and the sauna have windows. KERI-TODO: what other lights the real island shows at night (a lamp at the jetty? the mast?); the docks' firepan is the painter's.
 
 ## Where each picture stands
 

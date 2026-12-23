@@ -47,7 +47,7 @@ export const docksView = pictureView(DOCKS_PICTURE);
 const FINE = { w: DOCKS_PICTURE.w * ART_DETAIL, h: DOCKS_PICTURE.h * ART_DETAIL } as const;
 
 /** The big boulder the walk goes round (the reference photograph of the jetty: the walk goes around the big rock): its middle, its half width and its height over the sea. */
-export const BOULDER = { x: 2, z: 30.5, r: 4.2, high: 3.2 } as const;
+export const BOULDER = { x: 2, z: 30.5, r: 4.2, high: 3.45 } as const;
 
 /** How far from the boulder's middle the walk's middle line runs where it goes round it (metres). */
 const ROUND = BOULDER.r + 1.5;
@@ -111,30 +111,15 @@ export function jettyAt(s: number): { x: number; z: number; ux: number; uz: numb
 }
 
 /**
- * The landing behind the boulder where boats come in (the landing area is behind the rock): a deck at
- * the walk's end, from `x0` to `x1` and `z0` to `z1` (metres), its right end showing past the boulder.
+ * The hut on the boulder's top, the one the hut's own scenes show (`hutTimber.ts`, docs/keri/scene-docks.md): round, its
+ * posts `half` metres from its middle, the stone its floor at `base` over the sea, the eaves `posts` over the floor, the
+ * thatched roof rising `roof` over them and reaching `eaves` past the posts.
  */
-export const LANDING = { x0: 0.8, x1: 8.2, z0: 35.8, z1: 37.9 } as const;
-
-/**
- * The birdwatching hut on the boulder's top (a small roofed tower on top, which can be a further scene later, more
- * a birdwatching tower than a hut to stay in; then: a tall tower on legs was too high and featureless, and for a
- * thatched lookout like the 1991 game's treehouses, option B without the legs, built directly on top of the stone, so
- * that in a future scene the stone is the floor of the hut): corner posts set straight into the rock round a square `half` metres from its middle (half
- * width), turned by `yaw` degrees; the stone is its floor at `base` over the sea; an open rail `rail` high; the eaves
- * `posts` over the floor; a round thatched roof rising `roof` over them and reaching `eaves` past the posts.
- */
-export const TOWER = { x: BOULDER.x + 0.2, z: BOULDER.z + 0.4, half: 1.55, yaw: 22, base: BOULDER.high - 0.25, rail: 0.85, posts: 1.6, roof: 1.9, eaves: 1.0 } as const;
+export const TOWER = { x: BOULDER.x, z: BOULDER.z, half: 2.1, base: 3.35, posts: 2.2, roof: 1.9, eaves: 0.88 } as const;
 
 /** The hut's floor (the stone) and its eaves, over the sea (metres). */
 export const TOWER_FLOOR = TOWER.base;
 export const TOWER_EAVES = TOWER_FLOOR + TOWER.posts;
-
-/** A corner of the hut: `a` and `b` are -1 or 1 (left or right, near or far before it is turned). */
-export function towerCorner(a: number, b: number): { x: number; z: number } {
-  const t = (TOWER.yaw * Math.PI) / 180, u = a * TOWER.half, v = b * TOWER.half;
-  return { x: TOWER.x + u * Math.cos(t) + v * Math.sin(t), z: TOWER.z - u * Math.sin(t) + v * Math.cos(t) };
-}
 
 /** Boulders in the shallow water round the jetty, as on the reference photographs: each its place and half width (metres). */
 export const DOCKS_ROCKS: readonly { x: number; z: number; r: number }[] = [
@@ -158,7 +143,7 @@ export function fromDocks(place: WorldPoint, x: number, z: number): WorldPoint {
 }
 
 /** How much a column is pushed out from the middle at a row: more the higher over the horizon, a little less below it. */
-function fan(row: number): number {
+export function docksFan(row: number): number {
   const up = (DOCKS.horizon - row) / DOCKS.horizon;
   return 1 + DOCKS.splay * (up > 0 ? up : up * 0.25);
 }
@@ -169,7 +154,7 @@ export function docksProject(x: number, y: number, z: number): { x: number; y: n
   const dy = y - DOCKS.overSea;
   // level lines bow: a line under the eye sags toward the edges, one over it rises; then what stands up fans out
   const sy = DOCKS.horizon - (DOCKS.lens * dy) / z - Math.sign(dy) * DOCKS.bow * sx ** 2;
-  return { x: FINE.w / 2 + sx * fan(sy), y: sy, far: z };
+  return { x: FINE.w / 2 + sx * docksFan(sy), y: sy, far: z };
 }
 
 /** The horizon's row in a column of the picture (fine pixels, not rounded): it bows down toward the edges with the level lines. */
@@ -179,7 +164,7 @@ export function docksHorizon(px: number): number {
 
 /** The sea's (or the shingle's) point under a pixel below the horizon: metres right and ahead of the eye (`docksProject` undone). */
 export function docksGround(px: number, py: number): { x: number; z: number } | null {
-  const sx = (px - FINE.w / 2) / fan(py);
+  const sx = (px - FINE.w / 2) / docksFan(py);
   const row = py - DOCKS.bow * sx ** 2;
   if (row <= DOCKS.horizon) return null;
   const z = (DOCKS.lens * DOCKS.overSea) / (row - DOCKS.horizon);
@@ -221,7 +206,7 @@ function shoreColumns(world: World): DocksShore[] {
     // the picture's columns are bent: find the column of the plan at the water's row, a few times over
     let water = DOCKS.horizon + 40, far = Infinity;
     for (let k = 0; k < 4; k++) {
-      const sx = (px + 0.5 - FINE.w / 2) / fan(water);
+      const sx = (px + 0.5 - FINE.w / 2) / docksFan(water);
       const a = Math.atan(sx / DOCKS.lens);
       const there = fromDocks(place, Math.sin(a), Math.cos(a));
       // the distance along the ray is measured slant; the floor's rows go by the distance ahead
@@ -237,14 +222,14 @@ export interface DocksPlan {
   fine: { w: number; h: number };
   /** The horizon's row, in fine pixels. */
   horizon: number;
-  /** Where the lantern hangs from the lamp post's arm, in fine pixels: its light glows round it at dusk and night. */
+  /** Where the stone fairy's firepan hangs, in fine pixels: its light glows round it at dusk and night. */
   lamp: { x: number; y: number };
 }
 
-/** The lantern's bracket on the tower's near right corner post, under the eaves: the post, the bracket's height over the sea and how far its arm reaches out to the right (metres). A prop. */
-export const LAMP = { ...towerCorner(1, -1), y: TOWER_EAVES - 0.35, arm: 0.45 } as const;
+/** The firepan that the stone fairy on the boulder's left shoulder holds out over the walk: its middle, metres. */
+export const LAMP = { x: BOULDER.x - 5, y: 3.8, z: BOULDER.z - 2.9 } as const;
 
 export function docksPlan(): DocksPlan {
-  const hook = docksProject(LAMP.x + LAMP.arm, LAMP.y - 0.04, LAMP.z);
+  const hook = docksProject(LAMP.x, LAMP.y, LAMP.z);
   return { fine: { ...FINE }, horizon: DOCKS.horizon, lamp: { x: Math.round(hook.x), y: Math.round(hook.y) } };
 }

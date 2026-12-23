@@ -178,7 +178,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
 
 const docks = docksPlan();
 
-/** The docks (ft_1_19, d113): the jetty on the north shore, the lamp at its end flickering at dusk and night. */
+/** The docks (ft_1_19, d113): the jetty on the north shore, the fire in the stone fairy's pan flickering at dusk and night. */
 const DOCKS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.docks.ready>>> = {
   pictures: PAINTED.docks,
   living: SCENE_LIVING.docks!,
@@ -187,7 +187,7 @@ const DOCKS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.docks.ready>>>
   way: DOCKS_WAY,
   leastClouds: 4,
   layers: (picture) => [{ overlay: picture.lamp, ms: 0, level: (time) => glowAt(time, picture.lamp.frames.length, 5) }],
-  // moths round the lantern while it is lit
+  // moths round the firepan while it burns
   motes: (_picture, look, _air, seed) => (lampLitAt(look.phase) ? [{ source: (time) => mothsAt(time, docks.lamp, 4, seed), most: 4 }] : []),
   gulls: { n: 3, span: 3, box: { x: 60, y: 44, w: 500, h: 56 } },
 };

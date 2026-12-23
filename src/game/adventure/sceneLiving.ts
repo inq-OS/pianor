@@ -35,11 +35,11 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     small: 'fireflies light up and fade over the grass from dusk to dawn',
   },
   docks: {
-    fire: 'the lantern\'s light wanders in strength at dusk and night',
+    fire: 'the fire in the stone fairy\'s pan leaps and its light wanders at dusk and night; by day the pan is cold',
     water: 'strokes, glints, rings and surf are lit live; spray flies off the rocks in a gust',
     wind: 'clouds surge with the gusts; the water and the gulls lean with them',
     birds: 'three gulls fly as a flock by day and in the half light',
-    small: 'moths circle the lantern while it is lit',
+    small: 'moths circle the firepan while it burns',
   },
   crossroads: {
     fire: 'none: no fire or lamp burns in this view; the window\'s light stands still until a look of its own is painted',
