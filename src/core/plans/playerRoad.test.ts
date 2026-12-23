@@ -52,6 +52,26 @@ describe('the plans on the student\'s road (ft_1_45)', () => {
   });
 });
 
+describe('a trainer on the road (core_16 rule 1)', () => {
+  const plan = checkPlan({ schemaVersion: 1, id: 'mix', nodes: [{ id: 'new-music', kind: 'trainer', ref: 'sight', plays: 3 }, { id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 2 }], links: [{ from: 'new-music', to: 'by-ear', kind: 'needs' }] });
+  const states = (rounds?: { sight?: number; ear?: number }) =>
+    playerRoads(input({ plans: [{ plan: 'mix' }] }, { shipped: new Map([['mix', plan]]), ...(rounds ? { rounds } : {}) }))[0]!.road.nodes.map((n) => n.state);
+
+  it('core_16.AC9 is done once its rounds are played, and the next step is suggested then', () => {
+    expect(states()).toEqual(['suggested', 'open']);
+    expect(states({ sight: 2 })).toEqual(['suggested', 'open']);
+    expect(states({ sight: 3, ear: 1 })).toEqual(['done', 'suggested']);
+    expect(states({ sight: 3, ear: 2 })).toEqual(['done', 'done']);
+  });
+
+  it('core_16.AC9 a trainer nobody knows, or one with no number of rounds, fails the plan\'s check', () => {
+    const one = (node: object) => () => checkPlan({ schemaVersion: 1, id: 'x', nodes: [{ id: 'a', kind: 'trainer', ...node } as never], links: [] });
+    expect(one({ ref: 'juggling', plays: 3 })).toThrow(/juggling/);
+    expect(one({ ref: 'ear' })).toThrow(/a/);
+    expect(one({ ref: 'ear', plays: 3, bars: [1, 2] })).toThrow(/bars/);
+  });
+});
+
 describe('a lesson the teacher grades (core_16 rule 4)', () => {
   const given = (grading: 'medal' | 'teacher', over: Partial<PlayerRoadInput>) =>
     playerRoads(input({ assignments: [{ plan: 'scales', players: ['p1'], grading }] }, over))[0]!.road.nodes[0]!.state;

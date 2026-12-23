@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPlan } from '../../core/plans/plan';
 import { road } from '../../core/plans/road';
 import { earnedPrizes } from '../../core/plans/prize';
-import { FIRST_STEPS_PLAN, PLAN_REFS, SHIPPED_PLANS } from './shippedPlans';
+import { FIRST_MONTH_PLAN, FIRST_STEPS_PLAN, OFFERED_PLANS, PLAN_REFS, SHIPPED_PLANS } from './shippedPlans';
 import { prizesEarnedBy, roadOffer } from './roadData';
 
 describe('the shipped plans (content/curricula/)', () => {
@@ -13,6 +13,28 @@ describe('the shipped plans (content/curricula/)', () => {
       expect(() => checkPlan(plan, PLAN_REFS)).not.toThrow();
       for (const n of plan.nodes.filter((x) => x.kind === 'piece')) expect(existsSync(`content/pieces/${n.ref}/piece.meta.json`), n.ref).toBe(true);
     }
+  });
+
+  it('core_16.AC10 the first month asks one hand\'s single notes of each hand before new music, the ear, and two keys at once', () => {
+    const order: string[] = [];
+    const done = new Set<string>(), medals: Record<string, string> = {}, tests = new Set<string>();
+    for (;;) {
+      const at = road(FIRST_MONTH_PLAN, { medals, done, tests });
+      if (at.suggested === null && at.suggestedTest === null) break;
+      const next = at.suggested ?? at.suggestedTest!.test;
+      order.push(next);
+      const node = at.nodes.find((n) => n.id === at.suggested);
+      if (node === undefined) tests.add(next);
+      else if (node.kind === 'lesson') medals[node.ref!] = 'gold';
+      else done.add(node.id);
+    }
+    expect(order).toEqual(['fisherman-1', 'pebble-hop', 'cave-rumble', 'new-music', 'by-ear', 'chord-steps', 'half-step', 'whole-step', 'steps-test', 'steps-review']);
+    expect(earnedPrizes(FIRST_MONTH_PLAN, road(FIRST_MONTH_PLAN, { medals, done, tests }))).toEqual([{ milestone: 'first-month', prize: 'road-compass', earnedBy: ['week-4'] }]);
+  });
+
+  it('core_16.AC10 the plan given before stays on the road of a student who has it, and is offered no more', () => {
+    expect(SHIPPED_PLANS.get('first-steps')).toBe(FIRST_STEPS_PLAN);
+    expect([...OFFERED_PLANS.keys()]).toEqual(['first-month', 'lesson-book']);
   });
 
   it('core_16.AC8 the first steps\' milestone gives the compass once all of it is done, naming what was played', () => {

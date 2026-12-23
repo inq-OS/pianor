@@ -1675,6 +1675,7 @@ export const stringsEt: Record<StringKey, string> = {
   'item.keyLamp': 'Väike lamp',
   'item.earnedBy': '{name}, teenitud: {by}',
   'plan.first-steps': 'Esimesed sammud',
+  'plan.first-month': 'Esimene kuu',
   'plan.my-lessons': 'Õpetaja tunnid',
   'item.glassBead': 'Klaashelmes',
   'item.brassButton': 'Messingnööp',

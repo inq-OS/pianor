@@ -139,4 +139,34 @@ test.describe('the student\'s road (ft_1_45)', () => {
     await waitForScene(page, 'road');
     expectNoErrors(errors);
   });
+
+  test('core_16.AC9 a given first month shows its first week, and a trainer on the road opens its screen and is done once its rounds are played', async ({ page }) => {
+    const errors = await toRoom(page);
+    const give = (plans: unknown[]) => page.evaluate(async (list) => {
+      const context = window.__game.registry.get('context') as { profiles: { profile: { id: string }; curriculumOf(id: string): Promise<{ pieces: unknown[] } | null>; saveCurriculum(id: string, c: unknown): Promise<boolean> } };
+      const id = context.profiles.profile.id;
+      const curriculum = (await context.profiles.curriculumOf(id)) ?? { pieces: [] };
+      await context.profiles.saveCurriculum(id, { ...curriculum, plans: list });
+      for (const key of ['profile', 'road']) window.__game.scene.stop(key);
+      window.__game.scene.start('road');
+    }, plans);
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; state: string }[] } | null }).shown?.nodes.map((n) => [n.id, n.state]) ?? []);
+    await give([{ plan: 'first-month' }]);
+    await waitForScene(page, 'road');
+    await expect.poll(async () => (await shown()).find(([, state]) => state === 'suggested')?.[0]).toBe('fisherman-1');
+
+    await give([{ plan: 'mix', own: { schemaVersion: 1, id: 'mix', nodes: [{ id: 'by-ear', kind: 'trainer', ref: 'ear', plays: 1 }], links: [] } }]);
+    await expect.poll(shown).toEqual([['by-ear', 'suggested']]);
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Ear training'));
+    await waitForScene(page, 'earTrainer');
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context') as { profiles: { addTrainerSession(r: unknown): Promise<unknown> } };
+      await context.profiles.addTrainerSession({ trainer: 'ear', at: '1999-01-02T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 });
+      window.__game.scene.stop('earTrainer');
+      window.__game.scene.start('road');
+    });
+    await waitForScene(page, 'road');
+    await expect.poll(shown).toEqual([['by-ear', 'done']]);
+    expectNoErrors(errors);
+  });
 });

@@ -523,10 +523,19 @@ export function payTrainerRun(profile: ProfileData, run: { key: string; base: nu
 
 /** How many finished sessions a profile keeps, the oldest dropped first (more than the comparison reads). */
 export const TRAINER_SESSIONS_KEPT = 120;
+/** The newest sessions of each trainer that others never push out: the comparison reads them, and a plan counts them (core_16). */
+export const TRAINER_SESSIONS_EACH = 10;
 
 /** Keep a finished trainer session, the latest last. */
 export function addTrainerSession(profile: ProfileData, record: TrainerSessionRecord): ProfileData {
-  return { ...profile, trainerSessions: [...(profile.trainerSessions ?? []), record].slice(-TRAINER_SESSIONS_KEPT) };
+  const all = [...(profile.trainerSessions ?? []), record];
+  let over = all.length - TRAINER_SESSIONS_KEPT;
+  const kept = all.filter((s, i) => {
+    if (over <= 0 || all.slice(i + 1).filter((later) => later.trainer === s.trainer).length < TRAINER_SESSIONS_EACH) return true;
+    over -= 1;
+    return false;
+  });
+  return { ...profile, trainerSessions: kept };
 }
 
 /**
