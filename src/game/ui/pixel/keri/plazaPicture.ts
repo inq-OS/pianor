@@ -322,9 +322,8 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     for (let dx = Math.round(-1.6 * r); dx < 1.6 * r; dx++) for (let k = Math.round(2.6 * hash2(dx, Math.round(q.x), 373)); k >= 0; k--) clear.put(Math.round(x) + dx, Math.round(y + r * 0.7 - 1.8 * Math.abs(dx / (1.6 * r)) ** 2 + 1.4 * noise2(dx / 3, q.z, 374)) - k, k > 1 ? of(F.far, 0.2) : of(F.bush, 0.5));
   }
   outline(stage, pic);
-  const unplanted = cut && pic.slice();
+  const unplanted = pic.slice();
   planted(brush, view, age);
-  const bedMask = unplanted && Uint8Array.from(pic, (c, i) => (c !== unplanted[i] || stage.part[i] === 950 ? 1 : 0));
   gear(put);
   const perch = seen(view, fan(add(CINEMA_STACK, [0.38, 1.98, 0.14])));
   gull(put, perch[0], perch[1]);
@@ -342,7 +341,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
     nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i), unlit: Math.floor(stage.part[i]! / 10) === BOATS } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
   live.settle();
-  if (cut && bedMask) handCuts(cut, stage, bedMask, high);
+  handCuts(cut, stage, pic, unplanted, high);
   const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
   for (let i = 0; i < w * Math.max(...clouds.map((c) => c.y + c.bitmap.height)); i++) if (before[i]) fore.pixels[i] = pic[i]!;
   return {
@@ -362,8 +361,9 @@ const CUTS_BY_PART: readonly (readonly [string, (part: number) => boolean])[] = 
 ];
 
 /** Hands over each thing a walker can pass behind, as the pixels of the picture that are its own. */
-function handCuts(cut: (name: string, mask: Uint8Array) => void, stage: Stage, bed: Uint8Array, serpent: Uint8Array): void {
-  cut('bed', bed);
+function handCuts(cut: ((name: string, mask: Uint8Array) => void) | undefined, stage: Stage, pic: Uint8Array, unplanted: Uint8Array, serpent: Uint8Array): void {
+  if (!cut) return;
+  cut('bed', Uint8Array.from(pic, (c, i) => (c !== unplanted[i] || stage.part[i] === 950 ? 1 : 0)));
   for (const [name, is] of CUTS_BY_PART) cut(name, Uint8Array.from(stage.part, (p, i) => (stage.made[i] && is(p) ? 1 : 0)));
   cut('serpents', serpent);
 }
