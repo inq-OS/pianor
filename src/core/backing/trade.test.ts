@@ -198,8 +198,11 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     ask(trade, round, 0, 5);
     ask(trade, roundOf({ ...four, swing: true }, null, trade), 5, 9);
     const long = 5 + 320 / FULL;
-    play(trade, [[67, 4, 4.125], [69, 4.125, 4.25], [71, 5, long], [72, long, 5.25]]);
-    expect(line(trade, 'player', 8).map(([, tick]) => tick)).toEqual([0, 240, FULL, FULL + 240]);
+    const sixteenth = 1 / 16;
+    play(trade, [67, 69, 71, 72].map((midi, i) => [midi, 4 + i * sixteenth, 4 + (i + 1) * sixteenth] as const));
+    play(trade, [[71, 5, long], [72, long, 5.25]]);
+    // the bar played before the switch stands as it was played
+    expect(line(trade, 'player', 8).map(([, tick]) => tick)).toEqual([0, 120, 240, 360, FULL, FULL + 240]);
     const game = trade.now(8.5).game!;
     expect(trade.tickOf(game, 8 + 319 / FULL)).toBeLessThan(240);
     expect(trade.tickOf(game, 8 + 320 / FULL)).toBeCloseTo(240);

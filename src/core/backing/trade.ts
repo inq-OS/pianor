@@ -24,8 +24,9 @@ import { playedBars, type BackingTrack, type PlayedBar } from './track.ts';
 
 /** The game's own voice over the band. `AX-3 provisional:` */
 const VELOCITY = 88;
-/** The shortest step the game's line is written in. */
-const GAME_GRID = TAKE_GRID_TICKS.sixteenth;
+/** The shortest step a line of the trade is written in; an answer's keys stand on a grid of their own before that. */
+const LINE_GRID: TakeGrid = 'sixteenth';
+const LINE_STEP = TAKE_GRID_TICKS[LINE_GRID];
 /** Under this key (the G below middle C) an answer needs the left hand's staff too. */
 const ONE_STAFF_LOW = 55;
 /** A rhythm of the player's the game can take up: notes enough to know it again, few enough to sing. */
@@ -157,7 +158,7 @@ export class Trade implements Lead {
       return this.tune!.notes.filter((n) => n.tick >= start && n.tick < start + full)
         .map((n) => ({ midi: n.midi + shift, down: n.tick - start + i * full, up: Math.min(TRADE_BARS * full, n.end - start + i * full) }));
     }).flat();
-    return own.length > 1 && own.every((n) => n.down % GAME_GRID === 0 && n.up % GAME_GRID === 0) ? own : null;
+    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0) ? own : null;
   }
 
   private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], from: number): TakeKey[] {
@@ -206,31 +207,35 @@ export class Trade implements Lead {
   /** A moment as written ticks from a turn's start: swung bars are written even. */
   tickOf(turn: TradeTurn, at: number): number {
     const heard = (at - turn.from) * ticksPerBar(turn.track.meter, PPQ);
-    return this.swung.get(Math.floor(at)) ?? swings(turn.track) ? unswungTick(heard) : heard;
+    return this.swungAt(turn, at) ? unswungTick(heard) : heard;
   }
 
   /** The keys of an answer in written ticks from its start, up to the moment `at`. */
   private answer(turn: TradeTurn, at: number): TakeKey[] {
     const { track } = turn;
     const end = (this.endOf(turn) - turn.from) * ticksPerBar(track.meter, PPQ);
-    const grid = TAKE_GRID_TICKS[this.gridOf(turn)];
-    const snap = (tick: number) => Math.max(0, Math.round(tick / grid) * grid);
-    const own = this.keys.map((k) => ({ midi: k.midi, down: this.tickOf(turn, k.down), up: this.tickOf(turn, k.up ?? at) }))
-      .filter((k) => k.down >= -grid / 2 && k.down < end - grid / 2);
-    const starts = own.map((k) => snap(k.down)).sort((a, b) => a - b);
+    const snap = (tick: number, grid: number) => Math.max(0, Math.round(tick / grid) * grid);
+    const own = this.keys.map((k) => ({ midi: k.midi, down: this.tickOf(turn, k.down), up: this.tickOf(turn, k.up ?? at), grid: TAKE_GRID_TICKS[this.gridAt(turn, k.down)] }))
+      .filter((k) => k.down >= -k.grid / 2 && k.down < end - k.grid / 2);
+    const starts = own.map((k) => snap(k.down, k.grid)).sort((a, b) => a - b);
     const beat = isCompound(track.meter) ? pulseTicks(track.meter) : PPQ;
-    return own.map(({ midi, down: pressed, up: letGo }) => {
-      const down = snap(pressed);
-      const up = Math.min(end, Math.max(down + grid, snap(letGo)));
+    return own.map(({ midi, down: pressed, up: letGo, grid }) => {
+      const down = snap(pressed, grid);
+      const up = Math.min(end, Math.max(down + grid, snap(letGo, grid)));
       // a key let go a little early is a note held, not a note and a rest: to the next one, or to the next beat
       const next = starts.find((s) => s >= up) ?? end;
       return { midi, down, up: Math.min(next, next - up < beat ? next : Math.ceil(up / beat) * beat) };
     });
   }
 
+  /** Whether the bar a moment lies in is heard swung. */
+  private swungAt(turn: TradeTurn, at: number): boolean {
+    return this.swung.get(Math.floor(at)) ?? swings(turn.track);
+  }
+
   /** Swung eighths are written in eighths: a finer grid would write the swing itself. */
-  private gridOf({ from, track }: TradeTurn): TakeGrid {
-    return Array.from({ length: TRADE_BARS }, (_, i) => this.swung.get(from + i) ?? swings(track)).includes(true) ? 'eighth' : this.grid;
+  private gridAt(turn: TradeTurn, at: number): TakeGrid {
+    return this.swungAt(turn, at) ? 'eighth' : this.grid;
   }
 
   /** A turn's four bars on the staff: the game's as it plays them, the player's as far as they were played by `at`. */
@@ -244,7 +249,7 @@ export class Trade implements Lead {
     const low = keys.some((k) => k.midi < ONE_STAFF_LOW);
     const page = pageOf(track, low ? 'both' : 'RH');
     const spell = (midi: number, tick: number) => spellOver(track, chordAtTick(turn.bars.map((b) => b.chords), track.meter, tick), midi);
-    const { piece } = writeTake(page, 0, keys, { staff: low ? 'auto' : 'RH', grid: turn.who === 'game' ? 'sixteenth' : this.gridOf(turn), now: TRADE_BARS * full, spell });
+    const { piece } = writeTake(page, 0, keys, { staff: low ? 'auto' : 'RH', grid: LINE_GRID, now: TRADE_BARS * full, spell });
     const chart = toChart(piece, { id: `trade-${turn.who}` });
     this.drawn.set(turn, { keys: id, chart });
     for (const old of this.drawn.keys()) if (old !== turn && !this.turns.includes(old)) this.drawn.delete(old);
