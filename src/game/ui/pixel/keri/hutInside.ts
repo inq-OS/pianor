@@ -5,7 +5,7 @@ import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { foreground } from './hutProps.ts';
-import { bent, floorPainter, shadeIn, timber } from './hutRoom.ts';
+import { bent, collar, collarTone, floorPainter, rotten, shadeIn, timber } from './hutRoom.ts';
 import { growth, house, land, lighthouse, of, paintClouds, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
 import { buildHut, DEG, EAVES, FLOOR, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
@@ -121,7 +121,15 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
     if (!made) continue;
     own[i] = 2;
     const at: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
-    out[i] = made === MADE.pole ? timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
+    const stands = made === MADE.pole && at[1] < FLOOR + 0.5 ? (at[1] - FLOOR) / Math.max(0.001, collar(at)) : 9;
+    if (stands < 1) { out[i] = collarTone(at, stands, shaded(at, n)); continue; }
+    out[i] = made === MADE.pole ? rotten(timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2), at) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
+  }
+  // the floor's far edge is broken rock: teeth of it stand up against the sea
+  for (let x = 0; x < w; x++) {
+    const chunk = Math.floor((x + 5 * noise2(x / 9, 4, 214)) / 5), tall = Math.round(4.5 * hash2(chunk, 5, 215) ** 1.6 + 7 * Math.max(0, noise2(x / 17, 6, 216) - 0.55));
+    const y = Array.from({ length: h }, (_, k) => k).find((k) => own[k * w + x] === 1);
+    if (y !== undefined) for (let k = 1; k <= tall; k++) { const i = (y - k) * w + x; if (own[i]) break; own[i] = 1; out[i] = of(ROCK, k === tall ? 0.78 : 0.28 + 0.34 * hash2(chunk, 6, 217)); }
   }
   edges(stage, own, out);
   grain(out, w, [{ run: F.sea, dash: 3 }], { seed: 7, strength: 0.14 });

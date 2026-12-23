@@ -1,7 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, dot, mul, norm, seen, Stage, viewFrom, type V3 } from '../paint/stage.ts';
-import { RINGS, runeDepth } from './hutRunes.ts';
+import { runeDepth } from './hutRunes.ts';
 import { of, SHARED } from './hutScene.ts';
 import { buildHut, DEG, FLOOR, MADE, polar } from './hutTimber.ts';
 
@@ -40,36 +40,103 @@ export function shadeIn(): (p: V3, n: V3) => boolean {
   };
 }
 
+/** A face the pick left on the floor: which one, how near its edge, and where in it a place lies (metres from its middle). */
+function face(x: number, z: number, size: number): { id: number; edge: number; dx: number; dz: number } {
+  const u = (x + 0.16 * (noise2(x * 2.3 + 9, z * 2.3, 191) - 0.5)) / size + 60, v = (z + 0.16 * (noise2(x * 2.3, z * 2.3 + 9, 192) - 0.5)) / (size * 0.8) + 60;
+  let best = 9, next = 9, id = 0, dx = 0, dz = 0;
+  for (let j = Math.floor(v) - 1; j <= Math.floor(v) + 1; j++) for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
+    const a = u - i - 0.5 - 0.9 * (hash2(i, j, 193) - 0.5), b = v - j - 0.5 - 0.9 * (hash2(i, j, 194) - 0.5), d = Math.abs(a) * 0.6 + Math.abs(b) * 0.6 + 0.4 * Math.hypot(a, b);
+    if (d < best) { next = best; best = d; id = i * 157 + j; dx = a * size; dz = b * size * 0.8; } else if (d < next) next = d;
+  }
+  return { id, edge: next - best, dx, dz };
+}
+
+/** How the pick's blows lie on a face: rows of short gouges, all one way within the face, each a dark cut with a pale burr. */
+function blows(f: ReturnType<typeof face>): number {
+  const a = hash2(f.id, 1, 195) * Math.PI, across = (f.dx * Math.cos(a) + f.dz * Math.sin(a)) / 0.052 + 30, along = (f.dz * Math.cos(a) - f.dx * Math.sin(a)) / 0.11 + 30;
+  const row = Math.floor(across + 0.35 * noise2(along, f.id % 50, 196)), at = across + 0.35 * noise2(along, f.id % 50, 196) - row;
+  if (hash2(row, Math.floor(along + 0.5 * hash2(row, f.id % 97, 197)), 198) > 0.62 || hash2(f.id, 2, 195) < 0.22) return 0;
+  return at < 0.34 ? -1 : at < 0.62 ? 0.7 : 0;
+}
+
+/** How high the living rock still stands round a foot of the timber at a turn (metres): it was let into a rough hole, not set on a table. */
+export function collar(p: V3): number {
+  const deg = Math.atan2(p[2], p[0]) / DEG, post = Math.min(...POSTS.map((q) => Math.abs(((deg - q + 540) % 360) - 180)));
+  const lump = noise2(deg / 5.5 + 70, 3, 199), chip = noise2(deg / 1.3 + 90, 7, 200);
+  return (post < 8 ? 0.07 : 0) + 0.23 * Math.max(0, lump - 0.36) + 0.05 * (chip - 0.4);
+}
+const POSTS = [204, 237, 270, 331, 392, 455, 520] as const;
+/** Whether the rail's sill lies on the rock at a turn; elsewhere the floor is open to the edge. */
+const railed = (deg: number): boolean => { const a = (deg + 360) % 360; return (a > 203 && a < 297) || a > 330 || a < 161; };
+
 /**
- * The stone floor: strokes that run round with the rings, as feet and centuries wore it, each band between two rings a
- * tone of its own; long cracks, moss toward its rim; the cuts dark, uneven, with a pale lip on the side away from the light.
+ * The stone floor, hacked out of the boulder and never smoothed: faces that lie a little this way and that, an edge
+ * standing up here and there, rows of pick marks, pits, cracks; still one stone, never flags with joints between them.
+ * The cuts are chipped and uneven, now deep, now nearly lost, with a pale burr on the side away from the light. Where
+ * timber is let in lie its dark hole, broken stone, dirt and moss.
  */
 export function floorPainter(shown: ReadonlySet<number>): (p: V3, dark: boolean, dx: V3, dy: V3) => number {
-  const depth = runeDepth(shown), away: readonly [number, number] = [-SUN[0], -SUN[2]], n = Math.hypot(...away);
+  const depth = runeDepth(shown), away: readonly [number, number] = [-SUN[0], -SUN[2]], n = Math.hypot(...away), flat = SUN[1];
   return (p, dark, dx, dy) => {
-    const [x, , z] = p, r = Math.hypot(x, z), turn = Math.atan2(z, x) / DEG;
+    const [x, , z] = p, r = Math.hypot(x, z), deg = Math.atan2(z, x) / DEG, small = Math.min(1, 0.034 / Math.hypot(dy[0], dy[2]));
     // how much of the pixel is cut: asked at nine places in it, so a far sign stays whole
     let cut = 0, lip = 0;
-    const deep = r < 1.6 ? 0.01 + 0.012 * noise2(x * 5, z * 5, 147) : 0;
+    const deep = r < 1.6 ? 0.004 + 0.012 * noise2(x * 6, z * 6, 147) + 0.012 * noise2(x * 24, z * 24, 201) : 0;
     if (deep) for (const a of [-0.33, 0, 0.33]) for (const c of [-0.33, 0, 0.33]) {
       const qx = x + dx[0] * a + dy[0] * c, qz = z + dx[2] * a + dy[2] * c;
       if (depth(qx, qz) < deep) cut++;
-      if (depth(qx - (away[0] / n) * 0.03, qz - (away[1] / n) * 0.03) < deep) lip++;
+      if (depth(qx - (away[0] / n) * 0.032, qz - (away[1] / n) * 0.032) < deep) lip++;
     }
-    const band = RINGS.filter((q) => q < r).length;
-    const stroke = (noise2(turn / 13 + band * 7, r * 15, 148) - 0.5) * clamp01(r * 3), blot = fbm(x * 1.3 + 4, z * 1.3, 2, 149) - 0.5;
-    let c = (dark ? 0.27 : 0.82) + (dark ? 0.17 : 0.22) * stroke + (dark ? 0.16 : 0.24) * blot;
-    if (r < 1.49) c += (dark ? 0.04 : 0.06) * (band % 4 < 2 ? 1 : -1);
-    c -= 0.16 * clamp01((r - 2.35) / 0.35);
-    const crack = Math.abs(noise2(x * 0.8 + 7, z * 0.8 + 0.3 * noise2(x * 4, z * 4, 150), 151) - 0.5);
-    if (crack < 0.008) c -= dark ? 0.16 : 0.4;
-    else if (crack < 0.016 && !dark) c += 0.1;
-    if (cut >= 4) return of(ROCK, dark ? 0.03 : 0.14);
-    if (cut >= 2) c -= dark ? 0.12 : 0.34;
-    else if (lip >= 4) c += dark ? 0.14 : 0.16;
-    if (r > 1.6 && fbm(x * 3, z * 3, 3, 157) + 0.16 * clamp01((r - 1.7) / 0.8) > 0.75) return of(dark ? F.bush : MOSS, dark ? 0.3 : 0.35 + 0.5 * c);
-    return of(ROCK, clamp01(banded(c, 9)));
+    // one stone: its faces only turn a little out of each other's plane, and most run together with no line between them
+    const f = face(x, z, 0.52), sub = face(x + 7, z + 3, 0.2), lie = (k: number): number => 0.42 * (hash2(f.id, k, 195) - 0.5) + 0.26 * (hash2(sub.id, k, 195) - 0.5), tilt = norm([lie(3), 1, lie(4)]);
+    const swell = fbm(x * 1.1 + 3, z * 1.1, 2, 208) - 0.5;
+    let c = dark ? 0.25 + 0.2 * (dot(tilt, SUN) - flat) + 0.2 * swell : 0.74 + 0.8 * (dot(tilt, SUN) - flat) + 0.24 * swell;
+    c += (dark ? 0.06 : 0.12) * small * blows(f);
+    // here and there one face stands a finger's breadth over the next: a broken dark foot, its edge pale in the sun
+    const stands = noise2(x * 2.6 + 11, z * 2.6, 209);
+    if (stands > 0.56 && f.edge < 0.05) c -= (dark ? 0.14 : 0.4) * small;
+    else if (stands > 0.56 && f.edge < 0.12) c += dark ? 0.07 : 0.16;
+    c = pitted(c, x, z, dark, small);
+    c -= 0.2 * clamp01((r - 2.35) / 0.35);
+    if (cut >= 4) return of(ROCK, dark ? 0.03 : 0.13);
+    if (cut >= 2) c -= dark ? 0.12 : 0.32;
+    else if (lip >= 4) c += dark ? 0.12 : 0.18;
+    return joint(x, z, r, deg, dark, c) ?? of(ROCK, clamp01(banded(c, 10)));
   };
+}
+
+/** Flakes, pits and cracks over a tone of the floor; `small` fades the fine ones where a pixel holds more than one. */
+function pitted(tone: number, x: number, z: number, dark: boolean, small: number): number {
+  const pit = noise2(x * 17, z * 17, 210), c = tone + (pit > 0.87 ? (dark ? -0.08 : -0.24) : pit < 0.1 ? (dark ? 0.05 : 0.1) : 0) * small;
+  const crack = Math.abs(noise2(x * 0.8 + 7, z * 0.8 + 0.3 * noise2(x * 4, z * 4, 150), 151) - 0.5), gape = 0.013 * noise2(x * 5, z * 5, 202) - 0.002;
+  if (crack < gape) return dark ? 0.04 : 0.12;
+  return crack < gape + 0.007 && gape > 0 ? c + (dark ? 0.05 : 0.14) : c;
+}
+
+/** What lies along the timber's feet: the dark of the hole, broken stone from the cutting, dirt, moss that found the damp. */
+function joint(x: number, z: number, r: number, deg: number, dark: boolean, c: number): number | undefined {
+  const near = railed(deg) ? Math.abs(r - 2.1) : 9, foot = Math.min(near - 0.075, ...POSTS.map((q) => Math.hypot(x - 2.1 * Math.cos(q * DEG), z - 2.1 * Math.sin(q * DEG)) - 0.17));
+  const rag = noise2(x * 9, z * 9, 203), damp = fbm(x * 3, z * 3, 3, 157);
+  if (foot < 0.1 * rag - 0.005) return of(ROCK, 0.03 + 0.08 * rag);
+  const bit = face(x + 20, z + 11, 0.085);
+  if (foot < 0.34 * hash2(bit.id, 1, 204) + 0.05 && hash2(bit.id, 2, 204) > 0.45) return of(ROCK, bit.edge < 0.16 ? 0.08 : clamp01((dark ? 0.24 : 0.62) + (dark ? 0.2 : 0.4) * (hash2(bit.id, 3, 204) - 0.4)));
+  if (foot < 0.42 && damp + 0.3 * (0.42 - foot) > 0.63) return of(dark ? F.bush : MOSS, clamp01((dark ? 0.12 : 0.18) + 0.5 * noise2(x * 26, z * 26, 205)));
+  if (foot < 0.24 + 0.16 * rag) return of(ROCK, clamp01(c - (dark ? 0.1 : 0.26)));
+  return r > 1.65 && damp > 0.73 ? of(dark ? F.bush : MOSS, clamp01((dark ? 0.16 : 0.25) + 0.5 * noise2(x * 26, z * 26, 205))) : undefined;
+}
+
+/** Timber near its foot: black with damp where it goes into the rock, split, green in places. `c` is its colour as dry wood. */
+export function rotten(c: number, p: V3): number {
+  const deg = Math.atan2(p[2], p[0]) / DEG, up = p[1] - FLOOR, k = WOODS.indexOf(c), wet = 0.1 + 0.34 * noise2(deg / 1.4 + 60, up * 2, 211);
+  if (up > wet || k < 0) return c;
+  if (up < 0.4 * (noise2(deg / 7 + 40, 2, 212) - 0.55) + 0.05 * noise2(deg * 1.4, 9, 218)) return of(F.bush, 0.08 + 0.3 * noise2(deg * 2, up * 30, 213));
+  return WOODS[Math.max(1, Math.round(k * (up < wet * 0.6 ? 0.42 : 0.66)))]!;
+}
+
+/** The rock where it still stands up round the timber's foot, `v` from its own foot (0) to its broken top (1). */
+export function collarTone(p: V3, v: number, dark: boolean): number {
+  const deg = Math.atan2(p[2], p[0]) / DEG, side = hash2(Math.floor(deg / 2.2 + 0.7 * noise2(deg, p[1] * 9, 206)), Math.floor(p[1] * 14), 207);
+  return of(ROCK, v > 0.72 ? (dark ? 0.34 : 0.88) + 0.1 * (side - 0.5) : (dark ? 0.08 : 0.26) + (dark ? 0.2 : 0.42) * side * (0.5 + v));
 }
 
 /**
