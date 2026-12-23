@@ -33,6 +33,8 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
+import { VERSION_SIGN, versionSign } from './ui/sharp/versionShapes';
+import { oneEntryPieces, songVersions } from './songVersions';
 import { BUBBLE, DUMBBELL, ICONS, NEW_PIECE_HEIGHT, PENCIL, newPieceArt } from './ui/pixel/iconArt';
 import { blit, createBitmap, flipX, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { clipToWidth, titleLines } from '../core/text/clip';
@@ -311,6 +313,8 @@ export class MenuScene extends PixelScene {
   protected order: BookOrder = 'book';
   /** The composer the book is filtered to, or null for every piece (ft_1_12.AC15): this visit of the game only, as the order. */
   protected composer: string | null = null;
+  /** The songs of more than one version (ft_1_80), by each version's id; read again at every drawing. */
+  private versions: ReadonlyMap<string, readonly string[]> = new Map();
   /** The composers of the pieces that are on, for the composer filter's choices. */
   private composers: string[] = [];
   /** The pieces in the book as drawn (under the bookmark, in the order), and each card on this page with its place among them. */
@@ -678,10 +682,34 @@ export class MenuScene extends PixelScene {
     const entries = pieces.map((piece) => {
       const record = profiles.recordFor(piece.chart.id);
       const mark = this.curriculumMarks.get(piece.chart.id);
-      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, difficulty: piece.difficulty ?? null, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt: record?.lastPlayedAt ?? null };
+      // a song was last played when any of its versions was (ft_1_80)
+      const lastPlayedAt = this.versionsOf(piece.chart.id).flatMap((id) => profiles.recordFor(id)?.lastPlayedAt ?? []).sort().at(-1) ?? null;
+      return { piece, id: piece.chart.id, title: pieceTitle(piece.chart), level: piece.level, difficulty: piece.difficulty ?? null, stars: record?.bestGrade ?? 0, daysLeft: mark && !mark.finished ? mark.daysLeft : null, lastPlayedAt };
     });
     // pieces the player bumped stand first, whatever the order (ft_1_12.AC13)
-    return pinnedFirst(orderBook(entries, this.order), (e) => e.id, profiles.pinnedPieceIds).map((e) => e.piece);
+    return pinnedFirst(orderBook(entries, this.order), (e) => this.pinnedVersion(e.id) ?? e.id, profiles.pinnedPieceIds).map((e) => e.piece);
+  }
+
+  /** The ids of a piece's song's versions, or the piece alone (ft_1_80): what a pin and a workset hold is the song. */
+  private versionsOf(id: string): readonly string[] {
+    return this.versions.get(id) ?? [id];
+  }
+
+  /** The latest pinned version of a piece's song, or undefined when none is pinned. */
+  private pinnedVersion(id: string): string | undefined {
+    const versions = this.versionsOf(id);
+    return contextOf(this).profiles.pinnedPieceIds.find((pinned) => versions.includes(pinned));
+  }
+
+  /** Every song once, as the version it opens at (ft_1_80 rule 1); the piece maker and the drafts list each piece, to be edited or approved. */
+  private songsOnce(pieces: readonly Piece[]): Piece[] {
+    if (this.maker || (this.bookmark === 'drafts' && this.workset === null)) return [...pieces];
+    return oneEntryPieces(contextOf(this), pieces, {
+      groups: this.versions,
+      strict: this.forKiur === 'tug' || (this.workset === null && this.bookmark !== 'all'),
+      assigned: (id) => this.curriculumMarks.get(id)?.finished === false,
+      shown: this.flight?.chartId,
+    });
   }
 
   /**
@@ -931,10 +959,11 @@ export class MenuScene extends PixelScene {
     // One list (ft_1_12): a card plays its piece, an own piece's pencil opens it in the editor. The piece maker (main
     // menu, no player) lists only own pieces, and a card opens the editor, so nothing is played (and saved) from it.
     const editable = context.flags.editor;
+    this.versions = this.maker ? new Map() : songVersions(context);
     const listed = this.listed(offered);
     // picking for Kiur's tug: only the pieces that may be tugged, the learned ones (ft_1_32 rule 15; all with learning off)
     const tuggable = (p: Piece) => !context.flags.learn || pieceLearned(p.chart, profiles.learnProgressOf(p.chart.id), profiles.learnSettings);
-    const on = this.ordered(this.forKiur === 'tug' ? listed.filter(tuggable) : listed);
+    const on = this.ordered(this.songsOnce(this.forKiur === 'tug' ? listed.filter(tuggable) : listed));
     this.shown = on;
     // a new piece is made from the piano's book only, never while picking for Kiur
     // at the bookmarks of the teacher's and the characters' pieces there is no new piece to make
@@ -1158,7 +1187,7 @@ export class MenuScene extends PixelScene {
       const out = this.own(new PixelButton(this, this.root, {
         ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), look: 'ink', inkBox: true, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
         onClick: this.orGoOn(() => {
-          void profiles.setInWorkset(open, id, false).then(() => {
+          void profiles.takeOutOfWorkset(open, this.versionsOf(id)).then(() => {
             if (this.scene.isActive()) this.redraw();
           });
         }),
@@ -1167,6 +1196,8 @@ export class MenuScene extends PixelScene {
       return;
     }
     const shown = this.setsOpenFor === id;
+    const versions = this.versionsOf(id);
+    const holds = (n: Workset): boolean => profiles.worksetIds(n).some((held) => versions.includes(held));
     const toggle = this.own(new PixelButton(this, this.root, {
       ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.toWorkset'), look: 'ink', inkBox: true, icon: TOOL_ICONS.toWorkset, iconOnly: true,
       onClick: this.orGoOn(() => {
@@ -1174,7 +1205,7 @@ export class MenuScene extends PixelScene {
         this.redraw();
       }),
     }));
-    toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(id)));
+    toggle.setActive(shown || WORKSETS.some(holds));
     this.hideButtons.set(id, toggle);
     if (!shown) return;
     // 1 2 3 from left to right on either page, on a slip of their own so they never read as the card's other buttons;
@@ -1185,12 +1216,12 @@ export class MenuScene extends PixelScene {
     slip.setInteractive(); // a press between the choices never reaches the card under it
     this.root.add(slip);
     WORKSETS.forEach((n, i) => {
-      const inside = profiles.worksetIds(n).includes(id);
+      const inside = holds(n);
       const choice = this.own(new PixelButton(this, this.root, {
         ...xs[i]!, width: INFO_SIZE, height: INFO_SIZE, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), look: 'ink', inkBox: true,
         icon: inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n], iconOnly: true,
         onClick: this.orGoOn(() => {
-          void profiles.setInWorkset(n, id, !inside).then(() => {
+          void (inside ? profiles.takeOutOfWorkset(n, versions) : profiles.setInWorkset(n, id, true)).then(() => {
             if (this.scene.isActive()) this.redraw();
           });
         }),
@@ -1309,11 +1340,12 @@ export class MenuScene extends PixelScene {
     }
     // the pin stands beside the hide button, just inside it: put the piece first in the book, a second press lets it go (ft_1_12.AC13)
     if (!this.maker && this.forKiur === null) {
-      const pinned = contextOf(this).profiles.pinnedPieceIds.includes(piece.chart.id);
+      const pinnedAs = this.pinnedVersion(piece.chart.id);
+      const pinned = pinnedAs !== undefined;
       const pin = this.own(new PixelButton(this, this.root, {
         ...at(3), width: INFO_SIZE, height: INFO_SIZE, label: t(pinned ? 'menu.unpin' : 'menu.pin'), look: 'ink', inkBox: true, icon: TOOL_ICONS.pin, iconOnly: true,
         onClick: this.orGoOn(() => {
-          void contextOf(this).profiles.setPiecePinned(piece.chart.id, !pinned).then(() => {
+          void contextOf(this).profiles.setPiecePinned(pinnedAs ?? piece.chart.id, !pinned).then(() => {
             if (this.scene.isActive()) this.redraw();
           });
         }),
@@ -1350,7 +1382,9 @@ export class MenuScene extends PixelScene {
     const days = mark && !mark.finished ? String(mark.daysLeft) : null;
     const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
+    const versions = this.versionsOf(piece.chart.id).length;
     const signs = [
+      ...(versions > 1 ? [VERSION_SIGN.w] : []),
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
       ...marks.map((m) => m.bitmap.width),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
@@ -1381,7 +1415,14 @@ export class MenuScene extends PixelScene {
     });
     // the signs, outward: the pencil, the bubble, the days and bar with the hat, the prizes, the stars at the line's end
     let cursor = signsStart;
-    const signImages: (PixelImage | SceneText)[] = [];
+    const signImages: (PixelImage | SharpImage | SceneText)[] = [];
+    // a song of more than one version (ft_1_80): its sheets first, nearest the title
+    if (versions > 1) {
+      const sheets = new SharpImage(this, flip(cursor, VERSION_SIGN.w), top + Math.floor((line - VERSION_SIGN.h) / 2), versionSign(versions), new Map(), this.root.scaleX).setName(`versions:${versions}`);
+      this.root.add(sheets);
+      signImages.push(sheets);
+      cursor += VERSION_SIGN.w + SIGN_GAP;
+    }
     const sign = (bitmap: Bitmap, name: string): PixelImage => {
       const image = new PixelImage(this, flip(cursor, bitmap.width), top + Math.floor((line - bitmap.height) / 2), bitmap).setName(name);
       this.root.add(image);
@@ -1461,7 +1502,7 @@ export class MenuScene extends PixelScene {
   }
 
   /** A curriculum piece's days left, over a bar of how near the deadline is, at `cursor` on the title's line, before its hat. */
-  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: (PixelImage | SceneText)[]): void {
+  private daysSign(mark: CurriculumMark, days: string | null, daysWidth: number, card: { top: number; cursor: number; flip: (x: number, w?: number) => number }, into: (PixelImage | SharpImage | SceneText)[]): void {
     if (days === null) return;
     const { top, cursor, flip } = card;
     const label = this.label(flip(cursor, this.textWidth(days, false)), top, days, C.featherStreak, { sharp: false });

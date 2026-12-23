@@ -6,6 +6,7 @@ import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart,
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
+import { complexityOf } from '../core/properties/complexity';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
 import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
@@ -93,6 +94,8 @@ import { LAYER_NAME } from './pieceMap/pieceInHand';
 import { arrowShape, chipShape, playShape, ringsShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
+import { VERSION_BUTTON, VERSION_ROW, versionButtonIcon, versionRow } from './ui/sharp/versionShapes';
+import { songVersions } from './songVersions';
 import { circleItem } from './CircleOfFifthsScene';
 import { GuardedKeyboard } from './practice/GuardedKeyboard';
 import { LearnSession, markersFor } from './practice/LearnSession';
@@ -2601,13 +2604,75 @@ export class PracticeScene extends PixelScene {
       this.clickOffMark(layer, passTempo.x - CLICK_OFF_GAP, strip.rows / 2);
     }
     const headerRight = passTempo ? (this.clickOff ? this.clickOff.x : passTempo.x) - BAR_GAP : bubbleRight;
-    const header = this.drawHeader(layer, bubbleLeft, headerRight, strip.rows);
+    const versions = this.versionPieces();
+    const versionRoom = versions.length > 1 ? VERSION_BUTTON.w + 6 + BAR_GAP : 0;
+    const header = this.drawHeader(layer, bubbleLeft, headerRight - versionRoom, strip.rows);
+    this.versionsButton = null;
+    const versionButton = versionRoom > 0 && header[0] ? this.drawVersionsButton(versions, layer, Math.ceil(header[0].x + header[0].width) + BAR_GAP, strip.rows / 2) : null;
     // the prizes are on the sheet (d287); the piece's title gives way while Kiur says something
     this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft }, (lines) => {
       for (const text of header) text.setVisible(lines === 0);
+      versionButton?.setShown(lines === 0);
     });
     if (this.learn instanceof GrindSession) this.drawGrindRow(this.learn, foot, layer, make);
     if (paneRows > 0) this.drawStatsPane(foot + row, paneRows);
+  }
+
+  /** The button beside the title that opens the song's versions, as last drawn (for the tests). */
+  protected versionsButton: PixelButton | null = null;
+
+  /**
+   * The versions of this song (ft_1_80), easiest first, where the player picks what is played: in practice and in learning
+   * from the book or the map. None where the piece was asked for by somebody (the check-up, a character, a helper, a
+   * mission, the intro), opened from a song page, or while a section is being marked.
+   */
+  private versionPieces(): Piece[] {
+    const { preview, startData: data } = this;
+    if (preview || this.checkup || this.intro || this.hearing || data.teacher || data.helper || data.snippet || data.fromSong || this.picking !== null) return [];
+    const context = contextOf(this);
+    return (songVersions(context).get(this.fullChart.id) ?? []).flatMap((id) => context.pieces.find(id) ?? []);
+  }
+
+  /** The button beside the title that says how hard the version played is and opens the others (ft_1_80 rule 4), its left edge at `x`. */
+  private drawVersionsButton(versions: readonly Piece[], layer: Phaser.GameObjects.Container, x: number, y: number): PixelButton {
+    const now = versions.find((p) => p.chart.id === this.fullChart.id);
+    const label = t('practice.versions');
+    const button: PixelButton = this.buttonOn(layer, {
+      x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: label, iconOnly: true, icon: createBitmap(1, 1),
+      onClick: () => this.openMenu(button, versions.map((p) => this.versionChoice(p)), { cell: { w: VERSION_ROW.w + 8, h: VERSION_ROW.h + 6 }, columns: 1, open: 'below' }),
+    });
+    const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null), new Map(), this.px.scale);
+    layer.add(icon);
+    button.attach(icon);
+    this.versionsButton = button;
+    return button;
+  }
+
+  private versionChoice({ chart, difficulty }: Piece): MenuItem {
+    const facts = { points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length };
+    const bars = t('practice.versionBars', { n: facts.bars });
+    const label = facts.points === null ? bars : `${t(`grade.${complexityOf(facts.points).grade}`)}, ${bars}`;
+    return { label, tooltip: label, drawing: versionRow(facts), active: chart.id === this.fullChart.id, onPick: () => this.switchVersion(chart.id) };
+  }
+
+  /**
+   * Another version of the song (ft_1_80 rule 5): it opens from its first bar with its own tempo, records and learning, and
+   * the song opens at it from now on. Every whole pass was saved as it ended; the unfinished one is dropped, as the space bar
+   * drops it.
+   */
+  private switchVersion(id: string): void {
+    if (id === this.fullChart.id || (this.leaving && this.loopTimer === null)) return;
+    this.leaving = true;
+    this.loopTimer?.remove();
+    this.loopTimer = null;
+    this.listenAlong?.stop();
+    this.stopMetronome();
+    const context = contextOf(this);
+    const { learn, oneOff, learnFrom } = this.startData;
+    const kept = context.profiles.chooseVersion(id, songVersions(context).get(id) ?? [id]);
+    void allSettled([this.pendingPass, this.barsSaved, kept]).then(() => {
+      if (this.scene.isActive()) restartScene(this, { chartId: id, ...(learn ? { learn } : {}), ...(oneOff ? { oneOff } : {}), ...(learnFrom ? { learnFrom } : {}) });
+    });
   }
 
   /**

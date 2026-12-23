@@ -743,3 +743,11 @@ Check: `src/core/island/haunts.test.ts` "ft_1_25.AC7 the fisherman moves among t
 Moves follow the practice and not the clock, and none happens while the student is out on the island. The hour and the weather pull a character by its habits, they never lock it to a place or away from the student.
 
 Check: `src/core/island/habits.test.ts` "ft_1_25.AC8 a move takes the characters to other scenes on many days, the same for the same day and move, and the oak spirit stays"
+
+## d378
+
+**A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it.** Features: ft_1_80, ft_1_12, ft_1_65.
+
+Each version stays a piece of its own with its own stars, XP, learning and records, so no kept progress changes and a harder version is a new thing to master; only the book and the switch know that they belong together. No level locks a version. Pieces of one title are taken as versions; the parts of a song (ft_1_36) never are.
+
+Check: `src/core/piece/versions.test.ts` "ft_1_80.AC1 pieces of one title are versions of one song, easiest first"
