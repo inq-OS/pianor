@@ -14,23 +14,28 @@ const GAP = 6;
 /** The gap between cells whose words are written under them (Kiur's board, a wanderer's ask): two short words a gap apart never read as one phrase. */
 export const WORDED_GAP = 24;
 const PAD = 7;
-/** The stand's own spacing: its pictures stand a wide gap apart, at most three to a row, so its five lie as three over two. */
+/** The stand's own spacing: its pictures stand a wide gap apart, three to a row while the rows fit the room, so its five lie as three over two. */
 export const STAND_GAP = 14;
 export const STAND_ROW = 3;
 
 /**
  * Where the panel and each of `count` cells go over `picture` (the room's picture on the screen): one row while it fits
  * with a margin of the room to either side (and at most `most` to a row), more rows when it does not; centred, so the
- * room shows round it. Rows lie half the gap apart.
+ * room shows round it. Rows lie half the gap apart. A list whose rows are taller than the room takes more than `most` to a
+ * row: a board over the room's top would lie under the small buttons there, which take its presses.
  */
 export function standPanel(picture: Rect, count: number, gap: number = GAP, most: number = count): { panel: Rect; cells: Rect[] } {
   const cw = STAND_PICTURE.w + 2 * FRAME, ch = STAND_PICTURE.h + 2 * FRAME;
   const room = picture.w - 2 * PAD - 32;
-  const perRow = Math.max(1, Math.min(count, most, Math.floor((room + gap) / (cw + gap))));
+  const widest = Math.max(1, Math.min(count, Math.floor((room + gap) / (cw + gap))));
   const rowGap = most < count ? Math.round(gap / 2) : gap;
-  const rows = Math.max(1, Math.ceil(count / perRow));
+  const rowsOf = (inRow: number) => Math.max(1, Math.ceil(count / inRow));
+  const height = (inRow: number) => 2 * PAD + rowsOf(inRow) * ch + (rowsOf(inRow) - 1) * rowGap;
+  let perRow = Math.min(most, widest);
+  while (perRow < widest && height(perRow) > picture.h) perRow++;
+  const rows = rowsOf(perRow);
   const w = 2 * PAD + perRow * cw + (perRow - 1) * gap;
-  const h = 2 * PAD + rows * ch + (rows - 1) * rowGap;
+  const h = height(perRow);
   const panel = { x: picture.x + Math.floor((picture.w - w) / 2), y: picture.y + Math.floor((picture.h - h) / 2), w, h };
   const cells = Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / perRow), col = i % perRow;

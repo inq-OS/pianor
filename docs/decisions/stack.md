@@ -65,7 +65,7 @@ Check: `src/game/motion.test.ts` "moves by default, whatever the operating syste
 
 **Scenes are `SceneData` files run by one `AdventureScene` on a world base scene, with actors, scripts and map walkers.** Features: ft_1_24, ft_1_19.
 
-A scene is a `SceneData` file (picture, hotspots, standing places, exits, music tie); `AdventureScene` runs any of them, so a new scene is content plus a picture. It sits on a world base scene with sprites at the fine grid (d110), not `PixelScene`'s full redraw, because actors animate. Actors are `ActorDef`s (idle, talk, play, listen, walk; no art means a labelled box), short moments are `Script`s run by a pure interpreter, and pathfinding is A* over the world model's path graph on the map only (nobody walks inside a scene in the MVP). Pictures and actors load with their scene.
+A scene is a `SceneData` file (picture, hotspots, standing places, exits, music tie); `AdventureScene` runs any of them, so a new scene is content plus a picture. It sits on a world base scene with sprites at the fine grid (d110), not `PixelScene`'s full redraw, because actors animate. Actors are `ActorDef`s (idle, talk, play, listen, walk; no art means a labelled box), short moments are `Script`s run by a pure interpreter, and pathfinding is the shortest way over drawn lines: the paths of the map, and in a scene its `ground` (one without a ground has nobody walking). Pictures and actors load with their scene.
 
 Check: `src/core/scene/actorRuntime.test.ts` "ft_1_24.AC3 a missing state falls back to idle"; `src/core/scene/actorRuntime.test.ts` "ft_1_24.AC3 takes exactly one of a sheet and a template"; `src/core/scene/scriptRunner.test.ts` "ft_1_24.AC6 walks an actor to a place at the walking speed, in the walk state, scale growing on the way"
 

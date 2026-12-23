@@ -6,8 +6,8 @@ import type { ErrandBook, Step } from '../../core/errands/errands';
 import { weekWanted, withWeek, type Week } from '../../core/errands/week';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
 import { sendHelper, sendHelperAgain } from '../../core/plans/helper';
-import { pieceTitle } from '../../core/text/pieceTitle';
 import { dayString } from '../../io/teacher/teacherDesk';
+import { pieceNames } from '../pieceNames';
 import { weekSummary } from './weekSummary';
 
 /**
@@ -26,18 +26,22 @@ export interface PhoneLessonsDeps {
     levelInfoOf(id: string): Promise<{ readonly level: number; readonly progress: number } | null>;
   };
   readonly pieces: {
-    list(): readonly { readonly chart: Chart }[];
-    find(id: PieceId): { readonly chart: Chart } | undefined;
+    list(): readonly { readonly chart: Chart; readonly difficulty?: number | undefined }[];
+    find(id: PieceId): { readonly chart: Chart; readonly difficulty?: number | undefined } | undefined;
   };
   readonly home: { change(rule: (book: ErrandBook) => Step): Promise<{ readonly ok: boolean }> };
   readonly now: Date;
 }
 
+/** The longest title the home book takes (`pieceChoiceSchema`, `week.ts`). */
+const PHONE_TITLE = 80;
+
 /** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them, with their bars and own tempo. */
 export function pieceChoices(pieces: PhoneLessonsDeps['pieces']): PieceChoice[] {
+  const names = pieceNames(pieces);
   return pieces.list().map((p) => {
     const bpm = p.chart.tempoMap[0]?.bpm;
-    return { id: p.chart.id, title: pieceTitle(p.chart), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}) };
+    return { id: p.chart.id, title: names.fit(p.chart.id, PHONE_TITLE, (text) => text.length), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}) };
   });
 }
 
@@ -49,12 +53,10 @@ export async function playerWeek(deps: PhoneLessonsDeps, player: string): Promis
     deps.profiles.levelInfoOf(player).catch(() => null),
   ]);
   if (!info) return null;
+  const names = pieceNames(deps.pieces);
   return weekSummary({
     player, now: deps.now, today: dayString(deps.now), log: log ?? EMPTY_PRACTICE_LOG, curriculum, level: info.level, progress: info.progress,
-    titleOf: (id) => {
-      const chart = deps.pieces.find(id)?.chart;
-      return chart ? pieceTitle(chart) : undefined;
-    },
+    titleOf: (id) => (deps.pieces.find(id) ? names.fit(id, PHONE_TITLE, (text) => text.length) : undefined),
     barsOf: (id) => deps.pieces.find(id)?.chart.bars.length,
     dayOf: (iso) => dayString(new Date(iso)),
   });

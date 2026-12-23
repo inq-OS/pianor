@@ -108,4 +108,43 @@ test.describe('backing tracks (ft_1_81)', () => {
     expect(await page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string)).toBe('jingle-bells');
     expectNoErrors(errors);
   });
+
+  test('ft_1_81.AC10 ft_1_81.AC11 trading bars: the game plays four, the student answers, and the answer stands on the staff', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    await pick(page, 'Chords of section A', '12-bar blues');
+    const xp = await totalXp(page);
+    await press(page, 'Trade four bars: the game plays, you answer');
+    for (let i = 0; i < 10; i++) await press(page, 'Faster');
+    await press(page, 'Play');
+    interface Trading { player: { where(): { bar: number } | null }; trade: { now(at: number): { turn: string | null } } | null; tradeAt: number; lines: { chart: { notes: { midi: number }[] } | null; number: { text: string } | null }[] }
+    const see = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('backing') as unknown as Trading;
+      return { bar: scene.player.where()?.bar ?? -9, turn: scene.trade!.now(scene.tradeAt).turn, count: scene.lines[1]!.number?.text ?? null, lines: scene.lines.map((l) => l.chart!.notes.map((n) => n.midi)) };
+    });
+    await expect.poll(async () => (await see()).turn, { timeout: 15_000 }).toBe('game');
+    const { lines: [game, mine] } = await see();
+    expect(game!.length).toBeGreaterThan(3);
+    expect(mine).toEqual([]);
+    // the last bar counts the student in
+    await expect.poll(async () => (await see()).count, { timeout: 15_000, intervals: [50] }).toBe('2');
+    await expect.poll(async () => (await see()).turn, { timeout: 15_000, intervals: [50] }).toBe('player');
+    for (const key of [67, 70, 72]) {
+      await page.evaluate((midi) => window.__virtualDevice!.press(midi, 80), key);
+      await page.waitForTimeout(350);
+      await page.evaluate((midi) => window.__virtualDevice!.release(midi), key);
+    }
+    await expect.poll(async () => [...new Set((await see()).lines[1])]).toEqual([67, 70, 72]);
+    // the game goes on with four bars of its own, and the answer stays to be read
+    await expect.poll(async () => (await see()).turn, { timeout: 15_000 }).toBe('game');
+    const after = await see();
+    expect(after.lines[0]).not.toEqual(game);
+    expect([...new Set(after.lines[1])]).toEqual([67, 70, 72]);
+    await press(page, 'Stop');
+    expect([...new Set((await see()).lines[1])]).toEqual([67, 70, 72]);
+    expect(await totalXp(page)).toBe(xp);
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Trading).lines.length)).toBe(0);
+    expectNoErrors(errors);
+  });
 });

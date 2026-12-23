@@ -541,6 +541,27 @@ export class PixelButton {
     return this.ring !== null;
   }
 
+  /**
+   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10). Whoever moves it
+   * waits while the pointer or the focus is on it (`onHover`), so its name and its ring stay on it.
+   */
+  setArea({ x, y, w, h }: { x: number; y: number; w: number; h: number }): void {
+    const { width, height } = this.box;
+    Object.assign(this.box, { x, y, width: w, height: h });
+    if (w !== width || h !== height) {
+      this.options.picture = createBitmap(w, h);
+      this.panel.setBitmap(this.face());
+    }
+    this.panel.setPosition(x, y);
+  }
+
+  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */
+  layOver(layer: Phaser.GameObjects.GameObject): void {
+    const parent = this.panel.parentContainer;
+    // the panel lies over the layer already: `moveAbove` would leave it where it is
+    parent?.moveTo(this.panel, parent.getIndex(layer) + 1);
+  }
+
   /** Show or hide the whole button; a hidden one takes no pointer (a drawer that opens on hover keeps its buttons shut until then). */
   setShown(shown: boolean): void {
     if (!shown) this.leave();

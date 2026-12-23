@@ -5,12 +5,11 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, piecePlays } from '../core/progression/practiceLog';
-import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
@@ -135,12 +134,13 @@ export class TeacherPieceScene extends TeacherPage {
     const slice = pageOf(free.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
     const lines = slice.paged ? fit.paged : fit.single;
     const width = (value: string) => this.textWidth(value);
+    const names = pieceNames(pieces);
     free.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
       const page = i < lines ? book.left : book.right;
       const y = first + (i % lines) * REGISTER.row;
       this.button({
         x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
-        label: clipToWidth(pieceTitle(piece.chart), page.w - 6, width), labelWidth: page.w - 6,
+        label: names.fit(piece.chart.id, page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => startScene(this, 'teacherPiece', { player: this.start.player, piece: piece.chart.id }),
       });
     });
@@ -153,8 +153,7 @@ export class TeacherPieceScene extends TeacherPage {
   private drawForm(book: RegisterLayout, curriculum: Curriculum, draft: CurriculumPiece): void {
     const { pieces } = contextOf(this);
     const { left, right } = book;
-    const chart = pieces.find(draft.piece)?.chart;
-    const first = this.registerTitle(left, book.top, chart ? pieceTitle(chart) : draft.piece) + 4;
+    const first = this.registerTitle(left, book.top, pieceNames(pieces).whole(draft.piece)) + 4;
     const values = fieldValues(draft, curriculum);
     const today = dayString(new Date());
     const fields = this.more ? FIELDS : MAIN_FIELDS;
