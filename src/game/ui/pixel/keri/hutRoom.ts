@@ -41,7 +41,7 @@ export function shadeIn(): (p: V3, n: V3) => boolean {
 }
 
 /** A face the pick left on the floor: which one, how near its edge, and where in it a place lies (metres from its middle). */
-function face(x: number, z: number, size: number): { id: number; edge: number; dx: number; dz: number } {
+export function face(x: number, z: number, size: number): { id: number; edge: number; dx: number; dz: number } {
   const u = (x + 0.16 * (noise2(x * 2.3 + 9, z * 2.3, 191) - 0.5)) / size + 60, v = (z + 0.16 * (noise2(x * 2.3, z * 2.3 + 9, 192) - 0.5)) / (size * 0.8) + 60;
   let best = 9, next = 9, id = 0, dx = 0, dz = 0;
   for (let j = Math.floor(v) - 1; j <= Math.floor(v) + 1; j++) for (let i = Math.floor(u) - 1; i <= Math.floor(u) + 1; i++) {
@@ -52,7 +52,7 @@ function face(x: number, z: number, size: number): { id: number; edge: number; d
 }
 
 /** How the pick's blows lie on a face: rows of short gouges, all one way within the face, each a dark cut with a pale burr. */
-function blows(f: ReturnType<typeof face>): number {
+export function blows(f: ReturnType<typeof face>): number {
   const a = hash2(f.id, 1, 195) * Math.PI, across = (f.dx * Math.cos(a) + f.dz * Math.sin(a)) / 0.052 + 30, along = (f.dz * Math.cos(a) - f.dx * Math.sin(a)) / 0.11 + 30;
   const row = Math.floor(across + 0.35 * noise2(along, f.id % 50, 196)), at = across + 0.35 * noise2(along, f.id % 50, 196) - row;
   if (hash2(row, Math.floor(along + 0.5 * hash2(row, f.id % 97, 197)), 198) > 0.62 || hash2(f.id, 2, 195) < 0.22) return 0;

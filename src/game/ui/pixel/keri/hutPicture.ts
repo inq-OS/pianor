@@ -29,7 +29,7 @@ export const hutView = (): View => viewFrom(EYE, AT, 488, 378, 203);
 /** The level way from the picture's left to its right. */
 const SIDEWAYS: V3 = norm([hutView().right[0], 0, hutView().right[2]]);
 /** Where the light comes from: the sun high at the right, a little behind the hut, so the stair is lit and the hollow is dark. */
-const SUN = norm([-0.62, 0.74, 0.10]);
+export const SUN = norm([-0.62, 0.74, 0.10]);
 
 const R = SHARED.run, F = SHARED.fine;
 /** The picture's runs, for the art tools and the rules' test. */
@@ -98,20 +98,33 @@ function reach(deg: number, y: number): number {
   return plain + (broad - plain) * shoulder;
 }
 
-function inRock(x: number, height: number, z: number): boolean {
+/** The stalk under the hut: how far out it stands at a height, spreading at its foot and under the plate. */
+const STALK: readonly (readonly [number, number])[] = [[-0.6, 2.5], [0, 1.9], [0.6, 1.35], [1.2, 1.02], [2, 0.98], [2.35, 1.12], [2.6, 1.6], [2.75, 2.5]];
+
+/** The hollow under the hut: its stalk, and how low the plate over it hangs `r` from the middle, with how much it is lumpy. */
+export interface Hollow { stalk: readonly (readonly [number, number])[]; hangs: (r: number) => number; lumps: number }
+const HOLLOW: Hollow = { stalk: STALK, hangs: (r) => 2.58 + 0.05 * (r > 1 ? r - 1 : 0), lumps: 0.14 };
+
+/** Whether a place is inside the boulder; a picture that looks up under it tells the `hollow` its own way. */
+export function inRock(x: number, height: number, z: number, hollow = HOLLOW): boolean {
   const y = rockY(height);
   if (y > 3.6 || y < -0.6) return false;
   const r = Math.hypot(x, z);
   if (r > 5) return false;
   const deg = Math.atan2(z, x) / DEG, big = noise2(deg / 24 + 9, y * 1.1, 3) - 0.5;
   // the hut's stone: a thick worn plate that sticks out over the hollow, thicker toward its middle
-  if (y < ROCK_FLOOR && r < 2.72 + 0.14 * big + 0.07 * (noise2(deg / 5 + 40, y * 3, 6) - 0.5) - Math.max(0, 2.74 - y) * 0.9 && y > 2.58 + 0.05 * (r > 1 ? r - 1 : 0) + 0.14 * (noise2(deg / 11 + 30, 1, 4) - 0.5)) return true;
+  if (y < ROCK_FLOOR && r < 2.72 + 0.14 * big + 0.07 * (noise2(deg / 5 + 40, y * 3, 6) - 0.5) - Math.max(0, 2.74 - y) * 0.9 && y > hollow.hangs(r) + hollow.lumps * (noise2(deg / 11 + 30, 1, 4) - 0.5)) return true;
+  // the slabs are slow to ask, so only a place near a face they shape asks them
+  const face = reach(deg, y) + 0.4 * big, t = turn(deg - 33);
+  if (r > face + 0.14) return false;
+  const neck = lut(hollow.stalk, y) + 0.4 * (noise2(deg / 22 + 7, y * 1.3, 13) - 0.5);
+  if (Math.abs(t) < 69 && r > neck + 0.11) return false;
   const s = slab(deg, y);
-  if (r > reach(deg, y) + 0.4 * big + 0.26 * (hash2(s.id, 1, 9) - 0.5) - (s.seam < 0.07 ? 0.08 : 0)) return false;
+  if (r > face + 0.26 * (hash2(s.id, 1, 9) - 0.5) - (s.seam < 0.07 ? 0.08 : 0)) return false;
   const { up, out } = cleft(x, z);
   // hollowed out on the side of the sea, down to a stalk that spreads at its foot
-  const t = turn(deg - 33), edge = 91 + 12 * (noise2(y * 1.5 + 4, r * 0.7, 12) - 0.5) + 7 * (hash2(slab(deg, y).id, 4, 9) - 0.5) + 3 * (noise2(y * 7, r, 11) - 0.5) - (y < 1.5 ? (1.5 - y) * 5 : 0);
-  if (Math.abs(t) < edge && r > lut([[-0.6, 2.5], [0, 1.9], [0.6, 1.35], [1.2, 1.02], [2, 0.98], [2.35, 1.12], [2.6, 1.6], [2.75, 2.5]], y) + 0.4 * (noise2(deg / 22 + 7, y * 1.3, 13) - 0.5) + 0.2 * (hash2(s.id, 3, 9) - 0.5)) return false;
+  const edge = 91 + 12 * (noise2(y * 1.5 + 4, r * 0.7, 12) - 0.5) + 7 * (hash2(s.id, 4, 9) - 0.5) + 3 * (noise2(y * 7, r, 11) - 0.5) - (y < 1.5 ? (1.5 - y) * 5 : 0);
+  if (Math.abs(t) < edge && r > neck + 0.2 * (hash2(s.id, 3, 9) - 0.5)) return false;
   // the shoulder's top: low toward the viewer, a knob beside the door
   if (r > 2.5 && out > wallOut(up, y, out)) {
     const along = Math.max(-0.6, Math.min(3.2, up)), by = lut([[-0.6, 0.8], [0, 0.86], [2.6, 2.1], [2.95, 2.5], [3.1, 3.2]], along);
@@ -173,7 +186,7 @@ function leg(b: Build, f: V3, top: number, seed: number): V3 {
 }
 
 /** Builds the walk; tells where its legs stand in the water. */
-function walk(b: Build): V3[] {
+export function walk(b: Build): V3[] {
   b.bend = (p) => p;
   const feet: V3[] = [];
   landing(b, feet);
@@ -389,7 +402,8 @@ function stain(c: number, { p, n, dark, deg, r, up, out, flat, cut, s }: Spot): 
   return undefined;
 }
 
-function rock(at: V3, n: V3, dark: boolean): number {
+/** The boulder's tone at a place on it, in the sun or out of it. */
+export function rock(at: V3, n: V3, dark: boolean): number {
   const p: V3 = [at[0], rockY(at[1]), at[2]];
   const deg = Math.atan2(p[2], p[0]) / DEG, s = slab(deg, p[1]), r = Math.hypot(p[0], p[2]), { up, out } = cleft(p[0], p[2]), flat = n[1] > 0.66;
   const cut = up > -0.4 && up < 3.75 && out > wallIn(up, p[1], out) - 0.09 && out < wallOut(up, p[1], out) + 0.05 && r > 2.78;
