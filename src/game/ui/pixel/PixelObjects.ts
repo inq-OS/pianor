@@ -293,6 +293,9 @@ export interface PixelButtonOptions {
 /** A small button written on a page of the book: its ink box, its icon, its letters and its tooltip all sharp (d338). */
 export const SHARP_INK_BOX = { look: 'ink', inkBox: true, sharpInk: true, sharp: true, sharpIcon: true } as const;
 
+/** How much of a sharp ink box its thin line takes on each side, where a plate's outline and its light and dark lines take two. */
+const SHARP_INK_FRAME = 1;
+
 /** Space between a button's frame and its icon, and between the icon and the label, in art pixels. */
 const ICON_PAD = 3;
 
@@ -659,7 +662,7 @@ export class PixelButton {
   labelFit(): { label: string; overflow: number } {
     const reach = (text: SceneText, scale: number) => {
       const b = text.letterBox;
-      return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
+      return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale }, this.inkSharp() ? SHARP_INK_FRAME : undefined);
     };
     // an icon-only button draws no label; beside an icon, the letters may not reach into the icon either
     const labelReach = this.options.iconOnly || this.options.picture || this.options.ownLabel ? -Infinity : reach(this.label, this.labelScale);

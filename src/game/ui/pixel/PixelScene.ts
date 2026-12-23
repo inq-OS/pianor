@@ -38,7 +38,7 @@ import { angleOnTable, onTable, type Table } from '../../../core/layout/table';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import { mapPaperBox, mapPaperPalette, MAP_PAPER_SHADOW, MAP_SHADOW, paintMapPaper, type MapLie, type StageOnMap } from './paint/mapPaper';
 import { BOOK_PALETTE, PAGE_TURN, pageCorners, paintBook, paintFolio, paintPageTurn } from './paint/book';
-import { RULING_PALETTE, inkField, paintRuling } from './paint/register';
+import { RULING_PALETTE, paintRuling } from './paint/register';
 import { REGISTER, registerLayout, type RegisterLayout } from '../../../core/layout/register';
 import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
@@ -49,6 +49,7 @@ import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
 import { CHIP_PAD, MARK_ACCENTS, markChipBitmap, markTipBitmap } from './markChip';
 import { SharpText, type SceneText } from './SharpText';
+import { writingBox } from '../sharp/inkShapes';
 import { namedIcon } from '../sharp/namedIcon';
 import { SharpImage } from '../sharp/SharpImage';
 import type { SharpIcon } from '../sharp/shapes';
@@ -444,18 +445,19 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * On a sharp screen every button draws its icon sharp where the icon has a sharp shape (`sharpIcons.ts`, d338), the frame's
-   * too: an application action in the toolbar, the strip or the bubble has a sharp icon, while the frames stay pixel.
+   * too: an application action in the toolbar, the strip or the bubble has a sharp icon, while the frames stay pixel. A button
+   * written in ink has its box, or the line under it, sharp as well (`sharpInk`).
    */
-  private sharpIcons(): { sharpIcon?: true } {
-    return this.sharpText ? { sharpIcon: true } : {};
+  private sharpIcons(): { sharpIcon?: true; sharpInk?: true } {
+    return this.sharpText ? { sharpIcon: true, sharpInk: true } : {};
   }
 
   /**
    * The words and icons of a mouse bubble or a drop-down menu on a sharp screen (d338): an application screen's bubble is
    * sharp, its plates pixel; the adventure's bubbles keep the pixel font.
    */
-  private sharpMenu(): { sharp?: true; sharpIcon?: true } {
-    return this.sharpText ? { sharp: true, sharpIcon: true } : {};
+  private sharpMenu(): { sharp?: true; sharpIcon?: true; sharpInk?: true } {
+    return this.sharpText ? { sharp: true, sharpIcon: true, sharpInk: true } : {};
   }
 
   /**
@@ -846,12 +848,13 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /**
-   * A box to write in on a register's line at `top` (layout cells), from `x`, `w` wide, drawn by hand (`inkField`) between
+   * A box to write in on a register's line at `top` (layout cells), from `x`, `w` wide, drawn sharp in ink (`writingBox`) between
    * the line's rules, with `value` written in it; the box being written in is red and shows where the next letter goes.
    */
-  protected ruledField(x: number, top: number, w: number, value: string, active: boolean): PixelImage {
+  protected ruledField(x: number, top: number, w: number, value: string, active: boolean): SharpImage {
     const fine = (v: number) => v * ART_DETAIL;
-    const field = this.fineImage(fine(x - 3), fine(top - 1), inkField(fine(w), fine(REGISTER.row - 2), active));
+    const field = new SharpImage(this, x - 3, top - 1, writingBox(w, REGISTER.row - 2, active), new Map(), this.root.scaleX);
+    this.root.add(field);
     let shown = value;
     while (shown.length > 0 && this.textWidth(shown) > w - 8) shown = shown.slice(1);
     if (shown) this.label(x, top, shown, C.ink);
