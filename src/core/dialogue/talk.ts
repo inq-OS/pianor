@@ -193,9 +193,7 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
     }
   }
 
-  const recalled = Object.values(conv.recalls ?? {}).flat();
-  if (opts.hasKey) for (const key of recalled) if (!opts.hasKey(key)) issues.push({ message: `missing string key ${key}` });
-  if (recalled.length > 0 !== Object.values(conv.nodes).some((n) => n.recall)) issues.push({ message: 'recalls and a node with recall go together' });
+  issues.push(...lintRecalls(conv, opts.hasKey));
 
   const reached = new Set<NodeId>([conv.start]);
   const queue = [conv.start];
@@ -218,6 +216,13 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
   const failing = failingBranch(conv, conv.start, MAX_PRESSES, new Set(), []);
   if (failing !== null) issues.push({ node: conv.start, message: `a branch does not reach playing or leaving within ${MAX_PRESSES} presses: ${failing}` });
   return issues;
+}
+
+function lintRecalls(conv: Conversation, hasKey: (key: StringKey) => boolean = () => true): TalkLintIssue[] {
+  const keys = Object.values(conv.recalls ?? {}).flat();
+  const issues = keys.filter((key) => !hasKey(key)).map((key) => ({ message: `missing string key ${key}` }));
+  const opens = Object.values(conv.nodes).some((n) => n.recall);
+  return keys.length > 0 === opens ? issues : [...issues, { message: 'recalls and a node with recall go together' }];
 }
 
 /**
