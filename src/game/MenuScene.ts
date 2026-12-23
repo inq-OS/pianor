@@ -42,7 +42,7 @@ import { pieceOutline } from '../core/song/outline';
 import { pieceFactsOf } from '../core/song/resolve';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { ART_DETAIL } from '../core/layout/frame';
-import { BOOK_PALETTE, DRAFTS_SILK, WORKSET_SILK, paintBookmark } from './ui/pixel/paint/book';
+import { BOOK_PALETTE, BOOKMARK_FORK, DRAFTS_SILK, WORKSET_SILK, paintBookmark } from './ui/pixel/paint/book';
 import { fullAccess } from './fullAccess';
 import type { Rect } from '../core/layout/rect';
 import { startScene } from './scenes';
@@ -161,10 +161,10 @@ const TAB = { shut: 16, open: 30, h: 19, gap: 3, out: 5 } as const;
 const TAB_TOP = 22;
 /**
  * The tools bookmark's drawer, in cells: it opens from the first ribbon in the column, over the page's margin, with the
- * order, all pieces and the songs as pictures `button` wide and `gap` apart, and `fork` of silk beyond the last. Its silk is
+ * order, all pieces and the songs as pictures `button` wide and `gap` apart, and `fork` of silk beyond the last, so the whole forked end lies past it. Its silk is
  * `TOOLS_SILK` of the book's palette. AX-3 provisional: opens on hover and on keyboard focus, shuts `shutMs` after both leave.
  */
-const TOOLS = { button: { w: 16, h: 15 }, gap: 1, fork: 10, shutMs: 260 } as const;
+const TOOLS = { button: { w: 16, h: 15 }, gap: 1, fork: BOOKMARK_FORK / ART_DETAIL + 1, shutMs: 260 } as const;
 const TOOLS_SILK = 4;
 /**
  * The book runs off the screen's foot: its pages end at the screen's last row, and the leaves under them, the cover and
