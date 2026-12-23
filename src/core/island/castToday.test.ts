@@ -48,7 +48,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(keptStanding(over.characters, over.picked, null)).toBe(over.characters);
     // one not here at all today is not brought by it
     expect(keptStanding({}, {}, 'puuvaim')).toEqual({});
-    const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'puuvaim', true, '1998-11-18'), empty);
+    const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'puuvaim', true, '1998-11-18', 'broken-branch'), empty);
     expect(unwellToday([puuvaim], well, '1998-11-18', new Set(['reach']), 'p')).toBeNull();
   });
 
@@ -76,9 +76,9 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     });
 
     it('ft_1_73.AC7 helped in part it comes every day until it is well, stays that day, and then is away for some days', () => {
-      const begun = helpRound(empty, 'traveller', true, first);
+      const begun = helpRound(empty, 'traveller', true, first, 'far-home');
       for (const day of DAYS) expect(comes(day, { world: begun })).toBe(true);
-      const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'traveller', true, first), empty);
+      const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'traveller', true, first, 'far-home'), empty);
       const after = DAYS.slice(DAYS.indexOf(first));
       expect(after.slice(0, AILMENT_RULES.wellDays).map((day) => comes(day, { world: well }))).toEqual([true, ...Array.from({ length: AILMENT_RULES.wellDays - 1 }, () => false)]);
       expect(after.some((day, i) => i >= AILMENT_RULES.wellDays && comes(day, { world: well }))).toBe(true);
@@ -87,7 +87,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     it('ft_1_73.AC2 not on a day another is unwell with help begun, nor the day another was made well', () => {
       const always = setCast(plain, 'puuvaim', { chance: 1 }), both = { log: practised, answers: new Set(['home', 'reach'] as const), curriculum: always };
       expect(comes(first, both)).toBe(true);
-      expect(comes(first, { ...both, world: helpRound(empty, 'puuvaim', true, first) })).toBe(false);
+      expect(comes(first, { ...both, world: helpRound(empty, 'puuvaim', true, first, 'broken-branch') })).toBe(false);
       expect(comes(first, { ...both, world: { ...empty, helped: { puuvaim: { rounds: 0, wellOn: first } } } })).toBe(false);
     });
   });

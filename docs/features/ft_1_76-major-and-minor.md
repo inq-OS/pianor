@@ -3,8 +3,8 @@ id: "ft_1_76"
 title: "Major and minor: a known tune in the other colour"
 scope: "A trainer of major and minor: four bars of a tune the student knows stand over the same bars on the same home note turned from major to minor, or from minor to major, with notes missing there, first one changed note with its sign given, at last a whole line for both hands; each right key writes its note; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "in progress: steps 1 to 9 played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; left: a character who asks for it (ft_1_73 slice 3), off the page and in time, the painted picture; verified on the virtual device only"
-completeness: 70
+status: "in progress: steps 1 to 9 played from the stand (src/core/mode, src/game/ModeScene.ts), with the count, the teacher's switch and Estonian; the fisherman asks for it on grey days once the docks open (ft_1_73); left: off the page and in time, the painted picture; verified on the virtual device only"
+completeness: 80
 depends_on: ["core_19", "ft_1_72"]
 ---
 # ft_1_76: Major and minor
@@ -31,7 +31,7 @@ One lowered note changes what a tune feels like. AX-0: the student hears it, fin
 |---|---|---|
 | 1 | (built) The steps, the rounds, the misses, the count and the choice of a tune in the core | small |
 | 2 | (built) The screen from the stand, steps 1 to 9; the frame of two lines it shares with transposing | medium |
-| 3 | A character has a grey day and asks for it (ft_1_73 slice 3) | medium |
+| 3 | (built) A character has a grey day and asks for it (ft_1_73 slice 3) | medium |
 | 4 | Steps 10 and 11, off the page and in time, with transposing's | medium |
 
 - Of the approved pieces 7 serve steps 1 to 5, 3 steps 6 and 7, 9 step 8 and 4 step 9.

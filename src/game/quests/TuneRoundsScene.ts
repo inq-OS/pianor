@@ -301,7 +301,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const keep = async (): Promise<void> => {
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
-      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day)));
+      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day, ask.picture)));
     };
     this.keeping = this.keeping.then(keep);
   }

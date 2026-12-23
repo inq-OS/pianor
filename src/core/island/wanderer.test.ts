@@ -59,7 +59,7 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
 
   it('ft_1_73.AC3 may be homesick where it stands, but asks for the piece the teacher named and nothing else', () => {
     const id = 'traveller', day = '1998-11-18';
-    const ill = [{ id, ailment: { need: 'home', picture: 'far-home' }, visitor: true }];
+    const ill = [{ id, ailments: [{ need: 'home', picture: 'far-home' }], visitor: true }];
     const sent = sendWanderer(plain, id, day);
     expect(wanderersAiling(sent, day, [id], rules)).toEqual(ill);
     expect(wanderersAiling(sent, day, [], rules)).toEqual([]);
