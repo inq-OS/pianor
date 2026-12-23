@@ -1,6 +1,6 @@
 // Covers the ft_0_10 reward signals: trainer and lesson XP by the step's difficulty and by how new or due an item is.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, familiarity, recordTrainerItem, runItemXp, shapeRunBase, steadinessOf, steadinessShare, streakXp, type TrainerItems } from './trainerReward';
+import { SHAPE_REWARD, STREAK_REWARD, TRAINER_REWARD, evennessFactor, exercisePot, exerciseXp, familiarity, missedXp, recordExercise, recordTrainerItem, shapeAnswer, shapeRunBase, steadinessOf, steadinessShare, streakAnswer, streakXp, type TrainerItems } from './trainerReward';
 
 const DAY = '1998-10-03';
 const NEXT = '1998-10-04';
@@ -99,15 +99,83 @@ describe('shapeRunBase', () => {
   });
 });
 
-describe('runItemXp', () => {
-  it('ft_1_29.AC9 pays a shape by how new or due it is: three full runs, then a quarter and less on one day', () => {
+describe('an exercise pays only for doing better than before (ft_0_10.AC11)', () => {
+  const at = (day: number) => new Date(Date.UTC(1998, 9, 1 + day)).toISOString().slice(0, 10);
+  /** The answers given one after another to one item: `[place in the run, day]`; what each paid. */
+  const paidFor = (answers: readonly (readonly [run: number, day: number])[], from: TrainerItems = {}): { paid: number[]; items: TrainerItems } => {
+    let items = from;
+    const paid = answers.map(([run, day]) => {
+      const answer = streakAnswer(run), out = exerciseXp(items.x, answer, at(day));
+      items = recordExercise(items, 'x', out.paid, at(day));
+      return out.xp;
+    });
+    return { paid, items };
+  };
+  const many = (n: number, run: number, day = 0) => Array.from({ length: n }, () => [run, day] as const);
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+
+  it('ft_0_10.AC11 a better answer pays what it adds to the best before, so who knows a note takes all it holds at once', () => {
+    expect(paidFor([[2, 0], [5, 0], [10, 0], [10, 0]]).paid).toEqual([2, 3, 5, 0]);
+    expect(paidFor([[10, 0], [10, 0], [10, 1]]).paid).toEqual([10, 0, 0]);
+  });
+
+  it('ft_0_10.AC11 no order of answers pays more than the item holds: answering badly first gains nothing', () => {
+    for (const run of [1, 3, 10]) for (const first of [0, 5, 200]) expect(sum(paidFor([...many(first, 1), ...Array.from({ length: 20 }, (_, day) => many(20, run, day)).flat(), ...many(5, 10, 21)]).paid)).toBeCloseTo(10, 5);
+  });
+
+  it('ft_0_10.AC11 who keeps making mistakes and never gets past the third in a row still gets a little every day, until nothing is left', () => {
+    const { paid } = paidFor(Array.from({ length: 12 }, (_, day) => many(5, 3, day)).flat());
+    const days = Array.from({ length: 12 }, (_, day) => sum(paid.slice(5 * day, 5 * day + 5)));
+    expect(days).toEqual([3, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
+  });
+
+  it('ft_0_10.AC11 a bad day takes nothing and refills nothing', () => {
+    const { items } = paidFor(many(3, 10));
+    expect(paidFor([[1, 1], [2, 1], [10, 2]], items).paid).toEqual([0, 0, 0]);
+  });
+
+  it('ft_0_10.AC11 the first right answer after two weeks away pays a tenth again, after two months three tenths, once', () => {
+    const { items } = paidFor([[10, 0]]);
+    expect(paidFor([[1, 13]], items).paid).toEqual([0]);
+    expect(paidFor([[1, 14], [1, 14], [10, 15]], items).paid).toEqual([1, 0, 0]);
+    expect(paidFor([[1, 60], [2, 60]], items).paid).toEqual([3, 0]);
+    // what is still to earn is paid as ever, never both
+    expect(paidFor([[4, 0], [6, 30]]).paid).toEqual([4, 2]);
+  });
+
+  it('ft_0_10.AC11 a question found after wrong keys pays its part, once a day past the first XP, and never what a clean one does', () => {
+    const missed = { ...streakAnswer(1), xp: missedXp(1) };
     let items: TrainerItems = {};
-    const paid: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      paid.push(runItemXp(10, items['shape:C'], DAY));
-      items = recordTrainerItem(items, 'shape:C', DAY);
-    }
-    expect(paid).toEqual([10, 10, 10, 2.5, 1.25, 0.625]);
-    expect(runItemXp(10, items['shape:C'], NEXT)).toBe(10);
+    const paid = Array.from({ length: 12 }, (_, i) => {
+      const day = i < 4 ? 0 : i, out = exerciseXp(items.x, missed, at(day));
+      items = recordExercise(items, 'x', out.paid, at(day));
+      return out.xp;
+    });
+    expect(paid.slice(0, 6)).toEqual([0.5, 0.5, 0, 0, 0.5, 0.5]);
+    expect(exerciseXp(paidFor([[10, 0]]).items.x, missed, at(20)).xp).toBe(0.5);
+  });
+
+  it('ft_0_10.AC11 a clock set back pays nothing for coming back, and a save from before the rule starts with all its items hold', () => {
+    const { items } = paidFor([[10, 90]]);
+    expect(paidFor([[1, 0]], items).paid).toEqual([0]);
+    expect(paidFor([[10, 0]], { x: { n: 300, day: at(0), today: 5 } }).paid).toEqual([10]);
+  });
+
+  it('ft_0_10.AC15 a step tells what its items have paid of all they hold, in whole XP', () => {
+    const { items } = paidFor([...many(1, 4), ...many(3, 1)]);
+    expect(exercisePot({ ...items, y: { n: 1, day: DAY, today: 1, paid: 12 } }, { x: 10, y: 10, z: 10 })).toEqual({ paid: 14, full: 30 });
+    expect(exercisePot({ y: { n: 1, day: DAY, today: 1, paid: 9.4 } }, { y: 9.4 })).toEqual({ paid: 9, full: 9 });
+    expect(exercisePot({}, {})).toEqual({ paid: 0, full: 0 });
+  });
+
+  it('ft_1_29.AC9 a scale pays what a more even round adds; the same round again pays nothing more that day, a tenth of what the scale holds the next', () => {
+    const even = { spread: 0, stops: 0 }, uneven = { spread: 1, stops: 0 };
+    const first = shapeAnswer(4, 1, uneven), better = shapeAnswer(4, 1, even);
+    expect([first.xp, better.xp, first.full]).toEqual([3, 12, 12]);
+    const one = exerciseXp(undefined, first, DAY);
+    const items = recordExercise({}, 'shape:C', one.paid, DAY);
+    expect(exerciseXp(items['shape:C'], first, DAY).xp).toBe(0);
+    expect(exerciseXp(items['shape:C'], first, NEXT).xp).toBeCloseTo(1.2);
+    expect(exerciseXp(items['shape:C'], better, DAY).xp).toBe(9);
   });
 });

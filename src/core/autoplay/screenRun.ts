@@ -164,7 +164,7 @@ export function earTrainerScreen(row: EarRow, seed: string, questions: number): 
       else found++;
       if (result.verdict !== 'done') return;
       const paid = earQuestionXp(streak, question.misses);
-      xp += paid.xp;
+      xp += paid.answer.xp;
       streak = paid.streak;
       number++;
       notes = pickQuestion(seed, number, row, notes);

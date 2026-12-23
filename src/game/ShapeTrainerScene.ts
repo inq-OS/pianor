@@ -140,6 +140,7 @@ export class ShapeTrainerScene extends PixelScene {
     const state = this.round.state();
     for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
     this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
+    this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const chart = this.round.chart;
@@ -197,10 +198,10 @@ export class ShapeTrainerScene extends PixelScene {
       const { chart, keys } = switcherChart(`${Date.now()}-${this.roundCount}`, this.choice.hand);
       // a round pays once, when it ends or is left: by the chart's difficulty (the estimator counts the keys' sharps and flats),
       // the tempo's evenness and how new the shape is (ft_0_10 reward signals, ft_1_29.AC9)
-      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.runPay());
+      this.round = new ShapeRound(chart, `shape:switcher:${this.choice.hand}`, this.exercisePay());
       this.barKeys = keys;
     } else {
-      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.runPay());
+      this.round = new ShapeRound(shapeChart(this.choice), `shape:${fifths}:${mode}:${shape}:${hand}`, this.exercisePay());
       this.barKeys = [];
       this.asked.show(shapeItem(this.choice), performance.now());
     }

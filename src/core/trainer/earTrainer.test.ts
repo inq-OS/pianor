@@ -8,7 +8,7 @@ import {
   EAR_ROUND_STARS,
   EAR_STAR_POINTS,
   earKeyAction,
-  earQuestionXp,
+  earQuestionXp, earWorth, rowQuestions,
   earLevelOf,
   chooseEarStep,
   earRowFor,
@@ -244,23 +244,28 @@ describe('earQuestionXp (ft_1_10.AC14)', () => {
     const paid: number[] = [];
     for (let i = 0; i < 12; i++) {
       const next = earQuestionXp(streak, 0);
-      paid.push(next.xp);
+      paid.push(next.answer.xp);
       streak = next.streak;
     }
     expect(paid).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10]);
   });
 
   it('ft_1_10.AC14 a question with a wrong key pays 1 XP halved for each wrong key and starts the run again', () => {
-    expect(earQuestionXp(6, 1)).toEqual({ xp: 0.5, streak: 0 });
-    expect(earQuestionXp(6, 2)).toEqual({ xp: 0.25, streak: 0 });
-    expect(earQuestionXp(6, 4)).toEqual({ xp: 1 / 16, streak: 0 });
-    expect(earQuestionXp(0, 0)).toEqual({ xp: 1, streak: 1 });
+    expect(earQuestionXp(6, 1)).toEqual({ answer: { xp: 0.5, upTo: 1, full: 10 }, streak: 0 });
+    expect(earQuestionXp(6, 2)).toEqual({ answer: { xp: 0.25, upTo: 1, full: 10 }, streak: 0 });
+    expect(earQuestionXp(6, 4)).toEqual({ answer: { xp: 1 / 16, upTo: 1, full: 10 }, streak: 0 });
+    expect(earQuestionXp(0, 0)).toEqual({ answer: { xp: 1, upTo: 1, full: 10 }, streak: 1 });
   });
 
   it('ft_1_10.AC14 four questions each found on the third try earn 1 XP between them', () => {
     let total = 0;
-    for (let i = 0; i < 4; i++) total += earQuestionXp(0, 2).xp;
+    for (let i = 0; i < 4; i++) total += earQuestionXp(0, 2).answer.xp;
     expect(total).toBe(1);
+  });
+
+  it('ft_0_10.AC15 the questions of a row hold ten XP a note, or an interval up and down', () => {
+    expect(earWorth(rowQuestions({ mode: 'single', keys: [60, 64] }))).toEqual({ 'ear:60': 10, 'ear:64': 10 });
+    expect(earWorth(rowQuestions({ mode: 'two', keys: [60, 62, 64] }))).toEqual({ 'ear:up2': 10, 'ear:up4': 10, 'ear:down2': 10, 'ear:down4': 10 });
   });
 
   it('refuses a made-up miss count', () => {

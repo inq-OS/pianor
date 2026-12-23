@@ -1,7 +1,7 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, pickTarget, pressKey } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, noteWorth, pickTarget, pressKey } from './noteTrainer';
 import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
@@ -107,13 +107,17 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
 
   it('ft_0_17.AC13: a right name is paid by the pay of the round, by its place in a run of names read right', () => {
     const asked: number[] = [];
-    let round = createRound(RANGE, 'pay-1', (xp) => { asked.push(xp); return xp + 100; });
+    let round = createRound(RANGE, 'pay-1', (_key, { xp }) => { asked.push(xp); return xp + 100; });
     const right = pressKey(round, round.target);
     expect(asked).toEqual([1]);
     expect(right.earned).toBe(101);
     expect(right.round.xp).toBe(101);
     round = right.round;
     expect(round.streak).toBe(1);
+  });
+
+  it('ft_0_10.AC15 the notes of a step hold ten XP each', () => {
+    expect(noteWorth({ low: 60, high: 67, whiteKeys: true })).toEqual({ 'note:60': 10, 'note:62': 10, 'note:64': 10, 'note:65': 10, 'note:67': 10 });
   });
 
   it('ft_0_17.AC13: the run pays 1 XP, then 2, and so on up to 10, and stays at 10', () => {

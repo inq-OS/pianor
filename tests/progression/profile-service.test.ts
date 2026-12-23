@@ -4,6 +4,7 @@ import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
+import { streakAnswer } from '../../src/core/progression/trainerReward';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
@@ -1188,14 +1189,17 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(saved.ok && saved.profile.ladderLevels).toEqual({ 'reading-c4': 1 });
   });
 
-  it('ft_0_10.AC12 a trainer note above the reading level pays a bonus', async () => {
-    const { service } = await setup();
+  it('ft_0_10.AC11 an exercise pays by the service what its item has not paid yet, and its step tells how much is left', async () => {
+    const { service, repository } = await setup();
     await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'note:96'); // C7: far above level 0
-    const above = service.progress.totalXp - start;
-    expect(above).toBeGreaterThan(10);
+    const pay = service.exercisePay();
+    const worth = { 'note:60': 10, 'note:62': 10 };
+    expect([pay('note:60', streakAnswer(4)), pay('note:60', streakAnswer(10)), pay('note:60', streakAnswer(10))]).toEqual([4, 6, 0]);
+    expect(service.progress.totalXp).toBe(10);
+    expect(service.exercisePot(worth)).toEqual({ paid: 10, full: 20 });
+    await service.updateNoteNaming('H');
+    const saved = await repository.load(service.profile.id);
+    expect(saved.ok && saved.profile.trainerItems?.['note:60']?.paid).toBe(10);
   });
 
   it('core_22.AC15 the ear trainer\'s answers raise the ear level beside the reading level', async () => {
@@ -1236,14 +1240,5 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     };
     expect(await xpOf(sixteenths, 0)).toBe(await xpOf(quarters, 0));
     expect(await xpOf(sixteenths, 1)).toBeGreaterThan(await xpOf(quarters, 1));
-  });
-
-  it('ft_0_10.AC12 an ear question above the ear level pays a bonus', async () => {
-    const { service } = await setup();
-    await service.createPlayer();
-    const pay = service.streakPay();
-    const start = service.progress.totalXp;
-    pay(10, 'ear:up24'); // two octaves: far above level 0
-    expect(service.progress.totalXp - start).toBeGreaterThan(10);
   });
 });

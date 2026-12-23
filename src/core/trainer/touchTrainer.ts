@@ -12,7 +12,7 @@ import { PPQ } from '../chart/time.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { payScore } from '../progression/payRuler.ts';
-import { flatRunPay, shapeRunBase, steadinessOf, type RunPay } from '../progression/trainerReward.ts';
+import { flatExercisePay, shapeAnswer, shapeFull, steadinessOf, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward.ts';
 import { beatTimes, type Onset } from './evenness.ts';
 import { beatMs, lineTouches, touchCount, type NoteTouch, type Touch, type TouchNote } from './touch.ts';
 
@@ -110,7 +110,7 @@ export class TouchRound {
   private isSettled = false;
   private xp = 0;
 
-  constructor(readonly choice: TouchChoice, private readonly pay: RunPay = flatRunPay) {
+  constructor(readonly choice: TouchChoice, private readonly pay: ExercisePay = flatExercisePay) {
     this.chart = touchChart(choice);
     this.wait = new WaitMode(this.chart);
     this.played = this.chart.notes.map(() => null);
@@ -190,7 +190,7 @@ export class TouchRound {
 
   /**
    * Pay the round, once: the chart's score by the share of its notes played with the asked touch (of all its notes, so an
-   * unfinished round pays less) and the tempo's evenness, then the item's newness. A round with no note in the touch pays
+   * unfinished round pays less) and the tempo's evenness, less what the item has paid before. A round with no note in the touch pays
    * nothing, as a scale round with no right note (AX-1: the reward is for the touch; nothing is ever taken away).
    */
   settle(): number {
@@ -198,8 +198,13 @@ export class TouchRound {
     this.isSettled = true;
     const { right } = touchCount(this.touches());
     if (right === 0) return 0;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, right / this.chart.notes.length, steadinessOf(beatTimes(this.onsets))));
+    this.xp = this.pay(this.item, shapeAnswer(this.score, right / this.chart.notes.length, steadinessOf(beatTimes(this.onsets))));
     return this.xp;
+  }
+
+  /** What the round's item holds (ft_0_10.AC11). */
+  get worth(): ExerciseWorth {
+    return { [this.item]: shapeFull(this.score) };
   }
 
   get settled(): boolean {

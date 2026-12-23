@@ -1,6 +1,6 @@
 // Covers ft_1_29.AC1.
 import { describe, expect, it } from 'vitest';
-import { SHAPE_REWARD } from '../progression/trainerReward.ts';
+import { SHAPE_REWARD, type ExerciseAnswer } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { chartSchema } from '../chart/schema.ts';
 import { noteName } from '../chart/pitch.ts';
@@ -146,16 +146,21 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(shown((i) => (i % 2 === 0 ? 300 : 900))).toBeLessThan(75);
   });
 
-  it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round with its XP before newness', () => {
-    const asked: [string, number][] = [];
-    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, base) => { asked.push([key, base]); return 7; });
+  it('ft_1_29.AC9: the round is one answer of its item, paid once by the pay of the round, against what a clean, even round is worth', () => {
+    const asked: [string, ExerciseAnswer][] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape:C', (key, answer) => { asked.push([key, answer]); return 7; });
     playScale(round, [60, 62]);
     expect(asked).toEqual([]);
     expect(round.settle()).toBe(7);
     expect(round.settle()).toBe(0);
     expect(asked).toHaveLength(1);
     expect(asked[0]![0]).toBe('shape:C');
-    expect(asked[0]![1]).toBeGreaterThan(0);
+    const { xp, upTo, full } = asked[0]![1];
+    expect(xp).toBeGreaterThan(0);
+    expect(upTo).toBe(xp);
+    expect(xp).toBeLessThan(full);
+    expect(round.worth).toEqual({ 'shape:C': full });
+    expect(full).toBeCloseTo(SHAPE_REWARD.perScore * payScore(shapeChart(C_MAJOR)));
     expect(round.state().xp).toBe(7);
   });
 

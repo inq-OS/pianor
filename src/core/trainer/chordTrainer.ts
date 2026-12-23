@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
-import { flatRunPay, type RunPay } from '../progression/trainerReward';
+import { flatExercisePay, STREAK_REWARD, streakXp, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward';
 import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
@@ -16,7 +16,7 @@ import { strings, type StringKey } from '../text/strings';
 export const CHORD_LIVES = 3;
 
 /**
- * What a right chord pays before how new or due it is (ft_0_10 reward signals): 1 XP for a triad on white keys only, 2 when a
+ * What a right chord pays until its chord has paid all it holds (ft_0_10.AC11), ten times this: 1 XP for a triad on white keys only, 2 when a
  * black key is among its notes, 3 for a chord of four notes. AX-3 provisional: a seventh on black keys pays 3 as well.
  */
 export const CHORD_REWARD = { triad: 1, black: 2, four: 3 } as const;
@@ -24,7 +24,7 @@ export const CHORD_REWARD = { triad: 1, black: 2, four: 3 } as const;
 /** The pitch classes of the black keys. */
 const BLACK_PITCH_CLASSES: ReadonlySet<number> = new Set([1, 3, 6, 8, 10]);
 
-/** The XP of a right `chord` before familiarity: by its notes (four), else by a black key among them, else a plain triad. */
+/** The XP of a right `chord` before what the chord has paid already: by its notes (four), else by a black key among them, else a plain triad. */
 export function chordXp(chord: Pick<Chord, 'pitchClasses'>): number {
   if (chord.pitchClasses.length >= 4) return CHORD_REWARD.four;
   return chord.pitchClasses.some((pc) => BLACK_PITCH_CLASSES.has(pc)) ? CHORD_REWARD.black : CHORD_REWARD.triad;
@@ -240,6 +240,14 @@ export interface StaffNote {
 /** The staff note's octave starts at middle C. */
 const STAFF_NOTE_LOW = 60;
 
+/** What the chords of a step hold, and on a step of two in a row each change between them (ft_0_10.AC11). */
+export function chordWorth(content: ChordContent, stepIndex: number): ExerciseWorth {
+  const { chords, progression } = content.steps[stepIndex]!;
+  const worth: Record<string, number> = Object.fromEntries(chords.map((name) => [`chord:${name}`, chordXp(parseChord(content, name)) * STREAK_REWARD.max]));
+  if (progression) for (const a of chords) for (const b of chords) if (a !== b) worth[`pair:${a}>${b}`] = progression.bonus;
+  return worth;
+}
+
 /** One round on step `stepIndex` of `content`: chords drawn from the step by `seed`, never the same one twice in a row. */
 export class ChordRound {
   private readonly chords: Chord[];
@@ -251,6 +259,8 @@ export class ChordRound {
   private lives = CHORD_LIVES;
   private xp = 0;
   private solved = 0;
+  /** The chords played right in a row: a wrong key starts the run again. */
+  private run = 0;
   private readonly progression: ChordProgression | undefined;
   /** In a progression step: the pair's second chord while the first is asked, and the first with the time it was completed while the second is. */
   private second: Chord | null = null;
@@ -264,12 +274,12 @@ export class ChordRound {
   private readonly content: ChordContent;
 
   /**
-   * `pay` pays a right chord (`chord:<name>`, its XP by `chordXp`) by how new the chord is, and a pair's change in time
-   * (`pair:<a>><b>`; ft_0_10 reward signals). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
+   * `pay` pays a right chord (`chord:<name>`, its XP by `chordXp` until it has paid that for each chord of the run) and a pair's change in time
+   * (`pair:<a>><b>`), each less what it has paid before (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
    * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
    * when the queue is empty.
    */
-  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: RunPay = flatRunPay) {
+  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay) {
     this.content = content;
     if (typeof stepIndex !== 'number') {
       const chords = stepIndex.queue.flatMap((item) => chordOfItem(content, item) ?? []);
@@ -338,6 +348,7 @@ export class ChordRound {
       // a drill takes no life: the chord comes back later instead (ft_1_51 rule 5)
       if (this.drill) this.missedNow = true;
       else this.lives -= 1;
+      this.run = 0;
       return { verdict: 'wrong', midi: event.midi };
     }
     this.fresh.add(event.midi);
@@ -345,7 +356,9 @@ export class ChordRound {
     if (!chord.pitchClasses.every((pc) => held.has(pc))) return { verdict: 'held' };
     // the note on the staff is read, so its own key counts, not the same letter in another octave (AX-0.1)
     if (this.note && !this.fresh.has(this.note.midi)) return { verdict: 'held' };
-    this.xp += this.pay(`chord:${chord.name}`, chordXp(chord));
+    this.run += 1;
+    const xp = chordXp(chord);
+    this.xp += this.pay(`chord:${chord.name}`, { xp, upTo: xp * streakXp(this.run), full: xp * STREAK_REWARD.max });
     this.solved += 1;
     let transition: ChordTransition | undefined;
     if (this.drill) {
@@ -374,7 +387,7 @@ export class ChordRound {
   private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression): ChordTransition {
     const ms = Math.max(0, atMs - opened.atMs);
     const inTime = ms <= progression.limitMs;
-    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, progression.bonus) : 0;
+    const bonus = inTime && progression.bonus > 0 ? this.pay(`pair:${opened.chord.name}>${chord.name}`, { xp: progression.bonus, upTo: progression.bonus, full: progression.bonus }) : 0;
     this.xp += bonus;
     this.transition = { ms, inTime, bonus };
     return this.transition;

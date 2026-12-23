@@ -101,6 +101,7 @@ export class TouchTrainerScene extends PixelScene {
     const chart = this.round.chart;
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     contextOf(this).awaited?.(state.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
+    this.drawPot(this.round.worth);
     // after the round, one objective line: the notes played with the asked touch, of the line's, and the XP
     if (this.overAtMs !== null) this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
     if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, [{ fine: rankBadge(this.level) }, String(this.level)], C.gold);
@@ -144,7 +145,7 @@ export class TouchTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.level = null;
     this.roundCount += 1;
-    this.round = new TouchRound(this.choice, this.runPay());
+    this.round = new TouchRound(this.choice, this.exercisePay());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.overAtMs !== null) {

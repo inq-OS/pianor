@@ -12,7 +12,7 @@ import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
-import { flatRunPay, shapeRunBase, steadinessOf, steadyPercent, type RunPay } from '../progression/trainerReward.ts';
+import { flatExercisePay, shapeAnswer, shapeFull, steadinessOf, steadyPercent, type ExercisePay, type ExerciseWorth } from '../progression/trainerReward.ts';
 import { payScore } from '../progression/payRuler.ts';
 import { beatTimes, type Onset } from './evenness.ts';
 
@@ -128,7 +128,7 @@ export class ShapeRound {
   private readonly score: number;
 
   /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
-  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: RunPay = flatRunPay) {
+  constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: ExercisePay = flatExercisePay) {
     this.wait = new WaitMode(chart);
     this.score = payScore(chart);
   }
@@ -155,16 +155,21 @@ export class ShapeRound {
   }
 
   /**
-   * Pay the round, once: the chart's score by the share of its notes played right and by the tempo's evenness, then its item's
-   * newness (`pay`). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
+   * Pay the round, once: the chart's score by the share of its notes played right and by the tempo's evenness, less
+   * what its item has paid before (`pay`). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
    */
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    this.xp = this.pay(this.item, shapeRunBase(this.score, share, steadinessOf(beatTimes(this.onsets))));
+    this.xp = this.pay(this.item, shapeAnswer(this.score, share, steadinessOf(beatTimes(this.onsets))));
     return this.xp;
+  }
+
+  /** What the round's item holds (ft_0_10.AC11). */
+  get worth(): ExerciseWorth {
+    return { [this.item]: shapeFull(this.score) };
   }
 
   /** Whether the round was settled (paid or found to have nothing to pay). */

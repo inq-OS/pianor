@@ -23,20 +23,35 @@ const wrongKey = (midi: number) => (midi + 1 <= 96 ? midi + 1 : midi - 1);
 const sessions = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.trainerSessions as { trainer: string; items: number; firstTry: number; xp: number; best: number }[]);
 const summaryLines = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('trainerSummary') as unknown as { linesShown: string[] }).linesShown);
 
+/** What right answers pay (ft_0_10.AC11): the item's place in the run, less what the item has paid in this test already. */
+class Paid {
+  private readonly had = new Map<string, number>();
+  private sum = 0;
+
+  /** The whole XP paid so far; a half waits for the next. */
+  get total(): number {
+    return Math.floor(this.sum);
+  }
+
+  /** `xp` is what the answer is worth by itself: half an XP when found after one wrong key. */
+  right(item: string, place: number, xp = place): number {
+    const had = this.had.get(item) ?? 0;
+    const more = Math.min(xp, Math.max(0, place - had));
+    this.sum += more;
+    this.had.set(item, had + more);
+    return this.total;
+  }
+}
+/** The step's XP as the trainer's bar shows it (ft_0_10.AC15). */
+const pot = (page: Page, scene: string) => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { potShown: { paid: number; full: number } | null }).potShown, scene);
+
 const openTrainer = async (page: Page, stand: string, scene: string) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
-  // a reader at level 5 of the reading ladder: the first step's keys (C4 to G4, levels 1 to 4) pay neither the gap rule's
-  // bonus nor its cut (ft_0_10.AC12), so the run's own numbers show
-  await page.evaluate(() => {
-    const profiles = window.__game.registry.get('context').profiles as { active: { ladderLevels?: Record<string, number> } };
-    profiles.active = { ...profiles.active, ladderLevels: { reading: 5 } };
-  });
   await openFromStand(page, stand);
   await waitForScene(page, scene);
-  // the note-name trainer opens on the reading level's step, which also asks the next level's new keys (a gap bonus that
-  // depends on the keys drawn): the first step instead, so every run pays its own numbers
+  // the note-name trainer opens on the reading level's step, a few keys: the first step's five instead
   if (scene === 'noteTrainer') await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { startRound(index: number): void }).startRound(0));
   return errors;
 };
@@ -47,16 +62,23 @@ const leave = async (page: Page) => {
 };
 
 test.describe('trainer XP runs and session summaries', () => {
-  test('ft_0_17.AC13 right names in a row pay 1, 2, 3 XP; a wrong press pays nothing and the run starts again at 1', async ({ page }) => {
+  test('ft_0_17.AC13 ft_0_10.AC11 right names in a row pay 1, 2, 3 XP, a name again what it adds; a wrong press pays nothing and the run starts again at 1', async ({ page }) => {
     const errors = await openTrainer(page, 'Note names', 'noteTrainer');
     const before = await totalXp(page);
-    for (let i = 0; i < 3; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
-    expect(await totalXp(page)).toBe(before + 1 + 2 + 3);
+    const paid = new Paid();
+    for (let i = 1; i <= 3; i++) {
+      const target = await noteTarget(page);
+      await playWithVirtualPiano(page, [target]);
+      expect(await totalXp(page)).toBe(before + paid.right(`${target}`, i));
+    }
+    // five names of 10 XP each on the step: the bar shows what they have paid (ft_0_10.AC15)
+    expect(await pot(page, 'noteTrainer')).toEqual({ paid: paid.total, full: 50 });
     await playWithVirtualPiano(page, [wrongKey(await noteTarget(page))]);
     await playWithVirtualPiano(page, [await noteTarget(page)]); // the name was given away: 0 XP
-    expect(await totalXp(page)).toBe(before + 6);
-    await playWithVirtualPiano(page, [await noteTarget(page)]);
-    expect(await totalXp(page)).toBe(before + 6 + 1);
+    expect(await totalXp(page)).toBe(before + paid.total);
+    const next = await noteTarget(page);
+    await playWithVirtualPiano(page, [next]);
+    expect(await totalXp(page)).toBe(before + paid.right(`${next}`, 1));
     expectNoErrors(errors);
   });
 
@@ -64,36 +86,45 @@ test.describe('trainer XP runs and session summaries', () => {
     const errors = await openTrainer(page, 'Ear training', 'earTrainer');
     const notes = () => page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { notes: number[] }).notes);
     const before = await totalXp(page);
-    await playWithVirtualPiano(page, await notes());
-    expect(await totalXp(page)).toBe(before + 1);
+    const paid = new Paid();
+    const first = await notes();
+    await playWithVirtualPiano(page, first);
+    expect(await totalXp(page)).toBe(before + paid.right(first.join(), 1));
     await page.waitForTimeout(700);
     await playWithVirtualPiano(page, [60]); // any key goes on
     await page.waitForTimeout(700);
-    await playWithVirtualPiano(page, await notes());
-    expect(await totalXp(page)).toBe(before + 1 + 2);
+    const second = await notes();
+    await playWithVirtualPiano(page, second);
+    expect(await totalXp(page)).toBe(before + paid.right(second.join(), 2));
     await page.waitForTimeout(700);
     await playWithVirtualPiano(page, [60]);
     await page.waitForTimeout(700);
     const third = await notes();
     await playWithVirtualPiano(page, [wrongKey(third[0]!), ...third]);
-    expect(await totalXp(page)).toBe(before + 3); // found with a wrong key: no XP, the run ends
+    expect(await totalXp(page)).toBe(before + paid.right(third.join(), 1, 0.5)); // found with a wrong key: half an XP at most, and the run ends
     await page.waitForTimeout(700);
     await playWithVirtualPiano(page, [60]);
     await page.waitForTimeout(700);
-    await playWithVirtualPiano(page, await notes());
-    expect(await totalXp(page)).toBe(before + 3 + 1);
+    const fourth = await notes();
+    await playWithVirtualPiano(page, fourth);
+    expect(await totalXp(page)).toBe(before + paid.right(fourth.join(), 1));
     expectNoErrors(errors);
   });
 
   test('ft_0_10.AC7 leaving the note-name trainer after a session shows its XP, items, first tries and longest run, then the room; the session is kept', async ({ page }) => {
     const errors = await openTrainer(page, 'Note names', 'noteTrainer');
-    for (let i = 0; i < 6; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
+    const paid = new Paid();
+    for (let i = 1; i <= 6; i++) {
+      const target = await noteTarget(page);
+      await playWithVirtualPiano(page, [target]);
+      paid.right(`${target}`, i);
+    }
     await playWithVirtualPiano(page, [wrongKey(await noteTarget(page))]);
     await leave(page);
     await waitForScene(page, 'trainerSummary');
-    // 1 + 2 + 3 + 4 + 5 + 6 XP, seven items asked, six of them right the first time, the longest run six; nothing to compare with yet
-    expect(await summaryLines(page)).toEqual(['+21 XP', '7', '✓86%', '✓×6']);
-    expect(await sessions(page)).toEqual([expect.objectContaining({ trainer: 'note', items: 7, firstTry: 6, xp: 21, best: 6 })]);
+    // the XP of six right names in a row, seven items asked, six of them right the first time, the longest run six; nothing to compare with yet
+    expect(await summaryLines(page)).toEqual([`+${paid.total} XP`, '7', '✓86%', '✓×6']);
+    expect(await sessions(page)).toEqual([expect.objectContaining({ trainer: 'note', items: 7, firstTry: 6, xp: paid.total, best: 6 })]);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
     await waitForScene(page, 'profile');
@@ -109,7 +140,7 @@ test.describe('trainer XP runs and session summaries', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_0_10.AC7 with two earlier sessions every value stands beside the average of the latest ones: ▲ above it, ▼ below it', async ({ page }) => {
+  test('ft_0_10.AC7 with two earlier sessions every value but the XP stands beside the average of the latest ones: ▲ above it, ▼ below it', async ({ page }) => {
     const errors = await openTrainer(page, 'Note names', 'noteTrainer');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -118,8 +149,10 @@ test.describe('trainer XP runs and session summaries', () => {
     for (let i = 0; i < 6; i++) await playWithVirtualPiano(page, [await noteTarget(page)]);
     await leave(page);
     await waitForScene(page, 'trainerSummary');
-    // 21 XP against an average of 6, the same share right (100 % against 90 %), a run of 6 against 9
-    expect(await summaryLines(page)).toEqual(['+21 XP ▲ 6', '6', '✓100% ▲ 90', '✓×6 ▼ 9']);
+    // the share right 100 % against 90 %, a run of 6 against 9; the XP against nothing: a step pays less the more of it is known
+    const [xp, ...rest] = await summaryLines(page);
+    expect(xp).toMatch(/^\+\d+ XP$/);
+    expect(rest).toEqual(['6', '✓100% ▲ 90', '✓×6 ▼ 9']);
     expect(await sessions(page)).toHaveLength(3);
     await page.waitForTimeout(700);
     await page.keyboard.press('Space');
@@ -138,7 +171,7 @@ test.describe('trainer XP runs and session summaries', () => {
     }
     await leave(page);
     await waitForScene(page, 'trainerSummary');
-    // five right answers pay 1 + 2 + 3 + 4 + 5 times how new or due each random key is today (ft_0_10.AC11), so the sum varies
+    // five right answers pay up to 1, 2, 3, 4 and 5, a key asked again what it adds (ft_0_10.AC11), so the sum varies
     const [xp, ...rest] = await summaryLines(page);
     expect(xp).toMatch(/^\+\d+ XP$/);
     expect(rest).toEqual(['5', '✓100%', '✓×5']);

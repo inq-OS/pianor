@@ -1,7 +1,7 @@
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { levelReached, roundResultLine } from '../core/trainer/trainerResult';
@@ -155,6 +155,8 @@ export class NoteTrainerScene extends PixelScene {
       this.topCentreTaken = heartRowWidth(total);
     }
 
+    this.drawPot(this.round.drill ? null : noteWorth(this.rangeFor(this.stepIndex)));
+
     // one line under the hearts: the round's result once it is over (AC11), else a new level (AC12): the rank shield with
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
     if (this.round.over) this.label(0, LINE_Y, roundResultLine({ unit: 'notes', right: this.round.found, xp: this.round.xp }), C.white).centerAt(width / 2);
@@ -220,7 +222,7 @@ export class NoteTrainerScene extends PixelScene {
     this.keeper.session.nextItem();
     // a right name pays by its place in a run of names read right: 1 XP, 2, up to 10, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.streakPay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.exercisePay());
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -294,7 +296,7 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive() || !this.book || drillNotes(this.book).length === 0) return;
       const queue = createDrillQueue(this.book, new Date().toISOString(), dayOf);
       this.drillStep = drillStepIndex(queue.queue);
-      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.streakPay()));
+      this.startRound(this.stepIndex, createDrillRound(rangeOf(steps[this.drillStep]!), queue, this.exercisePay()));
     });
   }
 
