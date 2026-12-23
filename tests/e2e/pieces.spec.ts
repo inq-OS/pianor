@@ -246,7 +246,6 @@ test.describe('deleting an own piece (ft_1_02b.AC9)', () => {
     await openPieces(page);
     // the numbers of a teaching book are whole on their drawers' small plates (ft_1_02c.AC7)
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Be 9-10', 'Cz 6-10']));
-    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await openDrawerWith(page, TITLE);
     // an ordinary player has no bin: the card's tap only turns the piece on or off
     expect(await buttonIndex(page, 'pieces', 'Delete')).toBe(-1);

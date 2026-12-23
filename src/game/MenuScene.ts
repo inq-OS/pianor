@@ -102,6 +102,15 @@ export interface ClefFlight {
   barline?: true;
 }
 
+/** The signs that say what kind of piece it is: a study's dumbbell (ft_1_59.AC5), a character's speech bubble in its colour. */
+function kindSigns(piece: Piece): { bitmap: Bitmap; name: string }[] {
+  const teacher = CHARACTER_PIECES.get(piece.chart.id);
+  return [
+    ...(isStudy(piece) ? [{ bitmap: DUMBBELL, name: 'studySign' }] : []),
+    ...(teacher === undefined ? [] : [{ bitmap: recolor(BUBBLE, { [C.white]: CHARACTER_INK[teacher] ?? C.teal }), name: 'characterBubble' }]),
+  ];
+}
+
 /** Which sign of the card a flight lands on. */
 function flightKind(flight: ClefFlight): 'barline' | 'mark' | 'signature' | 'clef' {
   return flight.barline ? 'barline' : flight.mark ? 'mark' : flight.signature ? 'signature' : 'clef';
@@ -1336,15 +1345,14 @@ export class MenuScene extends PixelScene {
     const at = (place: number) => ({ x: flip(firstButton + place * STATS_OFFSET + (place >= 3 ? HIDE_GAP : 0)), y: top + 23 });
     // written in the book: the title on the first line with its signs and stars at the line's outer end; the title is what plays the piece
     const mark = this.maker ? undefined : this.curriculumMarks.get(piece.chart.id);
-    const teacher = CHARACTER_PIECES.get(piece.chart.id);
+    const marks = kindSigns(piece);
     const editable = piece.own === true && !this.maker && contextOf(this).flags.editor;
     const days = mark && !mark.finished ? String(mark.daysLeft) : null;
     const daysWidth = days === null ? 0 : Math.max(this.textWidth(days, false), NEAR_BAR.w);
     const prizes = this.clefSigns(piece);
     const signs = [
       ...(piece.own === true ? [editable ? INFO_SIZE : PENCIL.width] : []),
-      ...(isStudy(piece) ? [DUMBBELL.width] : []),
-      ...(teacher !== undefined ? [BUBBLE.width] : []),
+      ...marks.map((m) => m.bitmap.width),
       ...(mark ? [HAT.w + (days === null ? 0 : daysWidth + SIGN_GAP)] : []),
       ...prizes.map((p) => p.bitmap.width),
       INSIGNIA_WIDTH,
@@ -1389,8 +1397,7 @@ export class MenuScene extends PixelScene {
       this.editButtons.set(piece.chart.id, pencil);
       cursor += INFO_SIZE + SIGN_GAP;
     } else if (piece.own === true) sign(PENCIL, 'ownPencil');
-    if (isStudy(piece)) sign(DUMBBELL, 'studySign');
-    if (teacher !== undefined) sign(recolor(BUBBLE, { [C.white]: CHARACTER_INK[teacher] ?? C.teal }), 'characterBubble');
+    for (const m of marks) sign(m.bitmap, m.name);
     if (mark) this.daysSign(mark, days, daysWidth, { top, cursor, flip }, signImages);
     if (mark) cursor += daysWidth === 0 ? 0 : daysWidth + SIGN_GAP;
     if (mark) sign(hatFor(mark), mark.finished ? `curriculumHat:${mark.medal ?? 'green'}` : 'curriculumHat');
