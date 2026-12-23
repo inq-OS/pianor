@@ -44,7 +44,7 @@ export function layTower(b: Build): void {
   rail(b, 2.08, IRON_FROM + FLOOR + 0.2, 0.95, 32, 7, 0.028);
   lathe(b, up([[1.3, FLOOR + 0.2], [1.3, WATCH - 0.1], [1.42, WATCH - 0.04], [1.42, WATCH + 0.06], [1.1, WATCH + 0.08]]), MADE.iron, PART.watch);
   // the lamp room's railing: four hoops that swell outward, on a few stays
-  for (const [r, y] of [[1.5, 0.22], [1.61, 0.52], [1.6, 0.98]] as const) b.pole(Array.from({ length: 49 }, (_, i) => at(DOOR + (i / 24 - 1) * 1.62, r, WATCH + y + (y > 0.5 && y < 0.6 ? 0.1 * Math.sin(i / 9 + 2.4) : 0.025 * Math.sin(i / 7 + y * 9)))), () => 0.032, MADE.rail, PART.ring, 5, false);
+  for (const [r, y] of [[1.5, 0.22], [1.61, 0.52], [1.6, 0.98]] as const) b.pole(Array.from({ length: 49 }, (_, i) => at(DOOR + (i / 24 - 1) * 1.62, r, WATCH + y + 0.012 * Math.sin(i / 7 + y * 9))), () => 0.032, MADE.rail, PART.ring, 5, false);
   for (let i = 0; i < 12; i++) { const a = (i + 0.3 + 0.3 * (hash2(i, 5, 695) - 0.5)) * 30 * DEG; if (Math.cos(a - DOOR) < 0) continue; b.pole([at(a, 1.38, WATCH), at(a, 1.58, WATCH + 0.42), at(a, 1.6, WATCH + 0.98)], () => 0.025, MADE.rail, PART.ring, 5); }
   for (const a of [DOOR - 1.6, DOOR + 1.6]) b.pole([at(a, 1.4, WATCH), at(a, 1.6, WATCH + 0.5), at(a, 1.6, WATCH + 0.98)], () => 0.025, MADE.rail, PART.ring, 5);
   // the lamp room, the eave over it, the ribbed dome, the vent
@@ -62,8 +62,8 @@ function hung(b: Build): void {
   const f = mul(TO_TOWER, -1), left: V3 = [-TO_TOWER[2], 0, TO_TOWER[0]], to = (out: number, y: number, near = 0.6): V3 => add(mul(left, out), add(mul(f, near), [0, IRON_FROM + y, 0]));
   b.pole([to(0.9, 2.2), to(1.4, 2.26), to(1.86, 2.2), to(2.12, 2.02)], (t) => 0.065 - 0.02 * t, MADE.iron, PART.arm, 6);
   b.pole([to(1.22, 2.66), to(1.84, 2.22)], () => 0.028, MADE.iron, PART.arm + 1, 6);
-  b.pole([2.2, 2.04, 1.88, 1.68, 1.46, 1.24, 1.1].map((y, i) => to(1.88 + 0.012 * i, y)), (t) => [0.07, 0.15, 0.27, 0.31, 0.35, 0.42, 0.54][Math.round(t * 6)]!, MADE.lamp, PART.arm + 2, 14);
-  b.pole([to(1.96, 1.2), to(1.97, 0.94)], () => 0.08, MADE.lamp, PART.arm + 3, 8);
+  b.pole([2.2, 2.04, 1.88, 1.68, 1.46, 1.24, 1.1].map((y) => to(1.88, y)), (t) => [0.07, 0.15, 0.27, 0.31, 0.35, 0.42, 0.54][Math.round(t * 6)]!, MADE.lamp, PART.arm + 2, 14);
+  b.pole([to(1.88, 1.2), to(1.88, 0.94)], () => 0.08, MADE.lamp, PART.arm + 3, 8);
   const mark = (out: number, y: number): V3 => to(-1.52 - out, y, 0.2 - 0.5 * out);
   for (const out of [0, 0.42]) b.pole([mark(out, -0.25 - 0.5 * out), mark(out, 2.75 + 0.3 * out)], () => 0.035, MADE.iron, PART.lattice, 6);
   for (let k = 0; k < 7; k++) {
@@ -73,7 +73,7 @@ function hung(b: Build): void {
   }
   for (const y of [0.8, 2.2]) b.pole([to(-1.2, y, 0.2), mark(0, y)], () => 0.03, MADE.iron, PART.lattice + 2, 5);
   // the two lamps look different ways, one up and one down
-  b.pole([to(2.95, -0.7, 0.9), to(2.9, 0.4, 0.9), to(3.02, 0.92, 0.9)], () => 0.05, MADE.iron, PART.lamps, 6);
+  b.pole([to(2.95, -0.9, 0.9), to(2.9, 0.4, 0.9), to(3.02, 0.92, 0.9)], () => 0.05, MADE.iron, PART.lamps, 6);
   b.pole([to(1.3, 0.42, 0.9), to(2.9, 0.34, 0.9)], () => 0.03, MADE.iron, PART.lamps, 6);
   b.pole([to(2.94, 0.88, 0.8), to(3.18, 1.02, 1.05), to(3.27, 1.07, 1.16)], (t) => (t > 0.6 ? 0.21 : 0.14), MADE.iron, PART.lamps + 1, 10);
   b.pole([to(2.94, 0.34, 0.8), to(3.12, 0.16, 1.05), to(3.18, 0.1, 1.16)], (t) => (t > 0.6 ? 0.16 : 0.11), MADE.iron, PART.lamps + 1, 10);

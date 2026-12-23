@@ -15,14 +15,14 @@ const rowsAt = (() => {
   const view = footView(), row = (y: number): number => seen(view, bent([reach(y) * Math.cos(DOOR), y, reach(y) * Math.sin(DOOR)]))[1];
   return (y: number): number => Math.max(12, (row(y) - row(y + 0.4)) / 0.4);
 })();
-/** The heights of the courses' joints: thin and thick by turns, and nearly as high on the picture under the lip as at the foot, so that no row thins to a line. */
+/** The heights of the courses' joints: thin and thick by turns, on the picture half as high under the lip as at the foot: the wall goes up and away, yet no row thins to a line. */
 const COURSES: readonly number[] = (() => {
   const at = [0];
-  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) { const y = at[at.length - 1]!; at.push(y + (17 + 13 * hash2(i, 1, 611)) * (1 - 0.2 * clamp01(y / TOP)) / rowsAt(Math.min(y, TOP - 1))); }
+  for (let i = 0; at[at.length - 1]! < TOP + 1; i++) { const y = at[at.length - 1]!; at.push(y + (17 + 13 * hash2(i, 1, 611)) * (1 - 0.5 * clamp01(y / TOP)) / rowsAt(Math.min(y, TOP - 1))); }
   return at;
 })();
 /** A course's stones grow longer as it stands higher, by the same rule. */
-const LONG: readonly number[] = COURSES.map((y) => rowsAt(0.5) / rowsAt(Math.min(y, TOP - 1)));
+const LONG: readonly number[] = COURSES.map((y) => (rowsAt(0.5) / rowsAt(Math.min(y, TOP - 1))) * (1 - 0.5 * clamp01(y / TOP)));
 
 /**
  * The stones as a hand draws them on a round wall: they keep nearly their width to its very edge and their rows bend less than
@@ -30,13 +30,13 @@ const LONG: readonly number[] = COURSES.map((y) => rowsAt(0.5) / rowsAt(Math.min
  */
 const AWAY = 1.735;
 export const sheetTurn = (turn: number): number => { const off = turn - DOOR; return DOOR + 0.2 * off + 0.8 * 0.735 * Math.sin(off) / (AWAY - Math.cos(off)); };
-const sheetHeight = (turn: number, y: number): number => (y < 1.75 ? y : 1.75 + (y - 1.75) * ((AWAY - 1) / (AWAY - Math.cos(turn - DOOR))) ** 0.45);
+const sheetHeight = (turn: number, y: number): number => (y < 1.75 ? y : 1.75 + (y - 1.75) * ((AWAY - 1) / (AWAY - Math.cos(turn - DOOR))) ** 0.3);
 
 /** The stone at a place: which one, its middle's turn, and how far the place is from its edges in metres. */
 interface Stone { id: number; row: number; turn: number; left: number; right: number; under: number; over: number }
 function stoneAt(turn: number, height: number): Stone {
   // laid by hand, drawn by hand: a course wanders, a joint leans, and no two stones are of a width
-  const y = Math.max(0, height + 0.06 * (noise2(turn * 5, height * 0.7, 613) - 0.5) + 0.03 * (noise2(turn * 23, height * 2.4, 614) - 0.5));
+  const y = Math.max(0, height + 0.035 * (noise2(turn * 5, height * 0.7, 613) - 0.5) + 0.02 * (noise2(turn * 23, height * 2.4, 614) - 0.5));
   let row = 0;
   while (COURSES[row + 1]! < y) row++;
   const low = COURSES[row]!, high = COURSES[row + 1]!, wide = (0.4 + 0.3 * hash2(row, 2, 615)) * (0.45 + 0.55 * LONG[row]!) / 8.2, shift = hash2(row, 3, 615) * 7, along = turn / wide + shift, k = Math.floor(along);
@@ -77,7 +77,7 @@ function windowTone({ turn, y, cast }: WallSpot): number | null {
 }
 
 /** How high a hoop hangs at a turn: it sags between its clamps. */
-const hoopAt = (hoop: number, turn: number): number => hoop + 0.11 * (noise2(turn * 4.2, hoop, 634) - 0.5);
+const hoopAt = (hoop: number, turn: number): number => hoop + 0.03 * (noise2(turn * 4.2, hoop, 634) - 0.5);
 /** A hoop: a thin band of steel with a bright upper edge, joined here and there by a pair of clamps. */
 function hoopTone({ turn, y, tall }: WallSpot, lit: boolean): number | null {
   for (const [k, hoop] of HOOPS.entries()) {
@@ -114,7 +114,7 @@ type Light = 'bright' | 'middle' | 'dark' | 'glow';
 function lightAt(turn: number, y: number, cast: boolean): Light {
   // -1 at the wall's left edge, 1 at its right. The borders are cut in a few long strokes that lean with the courses; low
   // down one sees less of the round, so the shade comes in nearer
-  const stroke = 0.34 * (noise2(turn * 1.7 + 0.5 * y, y * 0.55, 624) - 0.5) + 0.2 * (noise2(turn * 5, y * 1.9, 623) - 0.5), off = (turn - DOOR) / 0.97;
+  const stroke = 0.2 * (noise2(turn * 1.7 + 0.5 * y, y * 0.4, 624) - 0.5) + 0.13 * (noise2(turn * 5, y * 1.9, 623) - 0.5), off = (turn - DOOR) / 0.97;
   const a = off * (off < 0 ? 1.2 + 1.0 * smoothstep(7, 0.5, y) : 1 + 0.4 * smoothstep(6, 0.5, y)) + stroke;
   if (a < -1.08 - 0.3 * smoothstep(7, 0.5, y)) return 'glow';
   // by the door the shade runs up to the doorway's own

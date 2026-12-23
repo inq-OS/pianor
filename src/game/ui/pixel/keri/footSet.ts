@@ -1,4 +1,4 @@
-import { clamp01, smoothstep } from '../paint/ease.ts';
+import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, rayOf, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 
@@ -44,36 +44,26 @@ export function reach(y: number): number {
 /**
  * The iron tower stands on the stone, metres of its own from its foot (`x`, `z` across, `y` up). From under the wall a true
  * tower would hide behind the lip, so it is drawn straight onto the picture as it looks from some way off: `across` pixels
- * to a metre, its foot at row `foot`, looked up at by `look` degrees at its foot and a little more with every metre. It is
+ * to a metre, its foot at row `foot`, looked up at by `look` degrees at its foot and
+ * a little more with every metre, and drawn smaller by `away` with each: it stands plumb and goes up and away, or it would
+ * seem to tip over the viewer. It is
  * as stout beside the wall as the real one: its column is about a quarter of the lip's width.
  */
-const DRAWN = { across: 46.5, foot: 478, look: 13, more: 1.3, far: 40 } as const;
+const DRAWN = { across: 48, foot: 486, look: 18, more: 1.5, far: 40, away: 0.021 } as const;
 export const IRON_FROM = 100;
 /** The level way from the viewer to the tower. */
 export const TO_TOWER = norm([-EYE[0], 0, -EYE[2]]);
-/**
- * The tower is crooked, the stone under it is not: the column leans to the right, the lamp room leans back, and the dome
- * sits on it askew like a hat. `out`: how far a height has moved to the right; `tip`: how much its right side hangs. It
- * stays in the middle of the picture as a whole.
- */
-function leanAt(up: number): { out: number; tip: number } {
-  const y = Math.max(0, up), hat = smoothstep(8.18, 8.24, y);
-  return { out: -0.14 + 0.055 * Math.min(y, 5.1) - 0.05 * Math.max(0, y - 5.3) + 0.11 * Math.max(0, y - 8.3), tip: 0.05 * smoothstep(1, 5, y) - 0.075 * smoothstep(5.4, 6.7, y) + 0.12 * hat };
-}
 function drawn([x, y, z]: V3): V3 {
-  const f = TO_TOWER, up = y - IRON_FROM, lean = leanAt(up), along = x * f[2] - z * f[0], back = x * f[0] + z * f[2], look = (DRAWN.look + DRAWN.more * up) * DEG, view = footView();
+  const f = TO_TOWER, up = y - IRON_FROM, along = x * f[2] - z * f[0], back = x * f[0] + z * f[2], look = (DRAWN.look + DRAWN.more * up) * DEG, view = footView();
   // the rows a metre takes shrink as the look steepens; the near side of a floor stands higher on the picture than its far side
-  const high = up * Math.cos((DRAWN.look + DRAWN.more * up * 0.5) * DEG) - back * Math.sin(look) - lean.tip * along;
-  return add(EYE, mul(rayOf(view, FOOT_W / 2 + DRAWN.across * (along + lean.out), DRAWN.foot - DRAWN.across * high), DRAWN.far + back * Math.cos(look)));
+  const small = 1 / (1 + DRAWN.away * Math.max(0, up)), high = up * (0.5 + 0.5 * small) * Math.cos((DRAWN.look + DRAWN.more * up * 0.5) * DEG) - small * back * Math.sin(look);
+  return add(EYE, mul(rayOf(view, FOOT_W / 2 + DRAWN.across * small * along, DRAWN.foot - DRAWN.across * high), DRAWN.far + back * Math.cos(look)));
 }
 /** Where a place of the set stands: the iron tower's metres go through `drawn`; the rest is drawn by a hand and no ruler, so its edges sway a little. */
 export function bent(p: V3): V3 {
   if (p[1] > IRON_FROM - 5) return drawn(p);
-  const [x, y, z] = p, turn = Math.atan2(z, x), up = clamp01((y - 2.5) / 3), out = 1 + up * (0.012 * Math.sin(y * 0.75 + turn * 2) + 0.012 * (noise2(turn * 5, y * 0.9, 604) - 0.5));
-  // the iron lip sits on the wall like a hat's brim: it hangs at the right, and is thicker at the left
-  const off = turn - DOOR, brim = smoothstep(14.4, 15.3, y), thick = y > 15.2 && y < 15.95 ? 1 + 0.55 * clamp01(0.3 - off) + 0.5 * (noise2(turn * 3.1, 2, 606) - 0.5) : 1;
-  const high = 15.95 - (15.95 - y) * thick - brim * (0.42 * off + 0.12 * Math.sin(off * 4.3 + 1));
-  return [x * out, high + up * 0.22 * (noise2(turn * 4.5, y * 0.2, 605) - 0.5), z * out];
+  const [x, y, z] = p, turn = Math.atan2(z, x), up = clamp01((y - 2.5) / 3), out = 1 + up * 0.006 * (noise2(turn * 5, y * 0.9, 604) - 0.5);
+  return [x * out, y + up * 0.08 * (noise2(turn * 4.5, y * 0.2, 605) - 0.5), z * out];
 }
 
 const corner = (p: V3, u: number, v: number, n: V3): Corner => ({ p, u, v, n });
@@ -162,11 +152,11 @@ export function rail(b: Build, r: number, y: number, high: number, posts: number
   const at = (a: number, up: number): V3 => [r * Math.cos(a), y + up, r * Math.sin(a)];
   for (let i = 0; i < posts; i++) {
     // set by hand: no two gaps alike, and here and there a bent one
-    const gap = (Math.PI * 2) / posts, a = DOOR + (i - posts / 2 + 0.5 * (hash2(i, 0, 603) - 0.5)) * gap, lean = (hash2(i, 3, 603) > 0.88 ? 0.7 : 0.24) * gap * (hash2(i, 1, 603) - 0.5), bow = hash2(i, 2, 603) > 0.84 ? 0.28 * gap : 0;
+    const gap = (Math.PI * 2) / posts, a = DOOR + (i - posts / 2 + 0.24 * (hash2(i, 0, 603) - 0.5)) * gap, lean = 0.16 * gap * (hash2(i, 1, 603) - 0.5), bow = hash2(i, 2, 603) > 0.93 ? 0.2 * gap : 0;
     if (Math.abs(a - DOOR) > 1.62 && hash2(i, 4, 603) > 0.12) continue;
     b.pole([at(a, 0), at(a + lean * 0.5 + bow, high * 0.5), at(a + lean, high)], () => thick, MADE.rail, part, 6);
   }
-  for (const up of [high * 0.5, high]) b.pole(Array.from({ length: 65 }, (_, i) => at(DOOR + (i / 32 - 1) * 1.62, up - 0.03 * high * noise2(i / 5, up, 608))), (t) => thick * (0.85 + 0.5 * noise2(t * 14, up, 609)), MADE.rail, part, 6, false);
+  for (const up of [high * 0.5, high]) b.pole(Array.from({ length: 65 }, (_, i) => at(DOOR + (i / 32 - 1) * 1.62, up - 0.012 * high * noise2(i / 5, up, 608))), (t) => thick * (0.85 + 0.5 * noise2(t * 14, up, 609)), MADE.rail, part, 6, false);
 }
 
 export function buildFoot(): Build {
