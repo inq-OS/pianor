@@ -42,6 +42,10 @@ interface WrongPage {
   readonly here: Bars;
   readonly fifths: number;
   readonly wrong: readonly WrongLetter[];
+  /** Where in the piece, bar and tick, each of `wrong` stands. */
+  readonly places: readonly string[];
+  /** What the student hears and sees, wherever it stands in the piece: the same bars come again in many. */
+  readonly look: string;
 }
 
 /** A round as the screen plays it. */
@@ -90,17 +94,24 @@ function pagesAt(chart: Chart, here: Bars, places: readonly Bars[], bars: Bars):
   // one signature to mend; a grace or a trill would take its sign from it too
   if (written.keyMap.length > 1 || written.graces?.length || written.ornaments?.length) return [];
   if (!places.every(({ from, to }) => written.notes.some((n) => n.bar >= from - here.from && n.bar <= to - here.from))) return [];
-  const clear = clearNotes(chart, here, written), own = written.keyMap[0]!.fifths, most = WRONG_LETTERS.key.most;
+  const line = soundingLine(chart, here, written), own = written.keyMap[0]!.fifths, most = WRONG_LETTERS.key.most;
+  const tune = written.notes.map((n) => `${n.tick},${n.midi}`).join(' ');
   return Array.from({ length: 2 * most + 1 }, (_, i) => own + i - most).filter((fifths) => fifths !== own && Math.abs(fifths) <= MOST_SIGNS).flatMap((fifths): WrongPage[] => {
     const letters = lettersOff(own, fifths);
     // the ear can tell only a letter that sounds one way
     const bothWays = written.notes.some((n) => letters.includes(n.spelling.step) && n.spelling.alter !== keyAlters(own)[n.spelling.step]);
     if (bothWays || crossed(written, letters, fifths)) return [];
     const wrong = letters.flatMap((letter): WrongLetter[] => {
-      const note = shownBy(written, clear, letters, letter);
+      const note = shownBy(written, line, letters, letter);
       return note === undefined ? [] : [{ letter, note }];
     });
-    return wrong.length === letters.length ? [{ bars, chart, here, fifths, wrong: wrong.sort((a, b) => written.notes[a.note]!.tick - written.notes[b.note]!.tick) }] : [];
+    if (wrong.length < letters.length) return [];
+    wrong.sort((a, b) => written.notes[a.note]!.tick - written.notes[b.note]!.tick);
+    const places = wrong.map(({ note }) => {
+      const { bar, tick } = written.notes[note]!;
+      return `${bar + bars.from}:${tick - written.bars[bar]!.startTick}`;
+    });
+    return [{ bars, chart, here, fifths, wrong, places, look: `${fifths}:${tune}` }];
   });
 }
 
@@ -112,21 +123,23 @@ function crossed(written: Chart, letters: readonly Step[], fifths: number): bool
   return written.notes.some(({ spelling: { step, alter } }) => !letters.includes(step) && alter * fifths < 0);
 }
 
-/** The notes of `written` the ear can take one by one, in the order they sound: alone in the hand, and long enough. */
-function clearNotes(chart: Chart, bars: Bars, written: Chart): number[] {
+/** What the hand plays one after the other, each by its note of `written`; null for one the ear cannot take by itself: a chord, or too short. */
+function soundingLine(chart: Chart, bars: Bars, written: Chart): (number | null)[] {
   const start = chart.bars[bars.from]!.startTick;
-  return lineOf({ chart, bars }, melodyTracks(chart, bars)).filter(({ note, single }) => single && !tooShort(chart, note))
-    .map(({ note }) => written.notes.findIndex((n) => n.track === note.track && n.tick === note.tick - start && n.midi === note.midi)).filter((i) => i >= 0);
+  return lineOf({ chart, bars }, melodyTracks(chart, bars)).map(({ note, single }) => {
+    const at = single && !tooShort(chart, note) ? written.notes.findIndex((n) => n.track === note.track && n.tick === note.tick - start && n.midi === note.midi) : -1;
+    return at < 0 ? null : at;
+  });
 }
 
 /**
- * The note that shows `letter`: the first clear one next to a note the page has right, for a semitone is heard only against
- * another note. With a sign or two wrong the right one comes first; on a far key's page few notes are right, so it may follow.
+ * The note that shows `letter`: the first clear one right next to a clear note the page has right, for a semitone is heard only
+ * against another note. With a sign or two wrong the right one comes first; on a far key's page few notes are right, so it may follow.
  */
-function shownBy(written: Chart, clear: readonly number[], letters: readonly Step[], letter: Step): number | undefined {
-  const stands = (i: number | undefined) => i !== undefined && !letters.includes(written.notes[i]!.spelling.step);
+function shownBy(written: Chart, line: readonly (number | null)[], letters: readonly Step[], letter: Step): number | undefined {
+  const stands = (i: number | null | undefined) => i !== undefined && i !== null && !letters.includes(written.notes[i]!.spelling.step);
   const either = letters.length > WRONG_LETTERS.sign.most;
-  return clear.find((note, k) => written.notes[note]!.spelling.step === letter && (stands(clear[k - 1]) || (either && stands(clear[k + 1]))));
+  return line.find((note, k) => note !== null && written.notes[note]!.spelling.step === letter && (stands(line[k - 1]) || (either && stands(line[k + 1])))) ?? undefined;
 }
 
 const pagesFor = (chart: Chart, step: SignStep) => [...pagesOf(chart), ...(step === 'sign' ? movedPagesOf(chart) : [])]
@@ -134,28 +147,15 @@ const pagesFor = (chart: Chart, step: SignStep) => [...pagesOf(chart), ...(step 
 const keyOf = ({ chart, here }: WrongPage) => keyAt(chart.keyMap, chart.bars[here.from]!.startTick).fifths;
 const markOf = (page: WrongPage) => `sign@${page.bars.from}:${keyOf(page)}>${page.fifths}`;
 const lettersOf = ({ wrong }: WrongPage) => wrong.map((w) => w.letter).sort().join('');
-/** What a page asks and shows, wherever it stands in the piece: the same bars come again in many. */
-const looks = ({ chart, here, fifths }: WrongPage) => {
-  const start = chart.bars[here.from]!.startTick;
-  return `${fifths}:${chart.notes.filter((n) => n.bar >= here.from && n.bar <= here.to).map((n) => `${n.tick - start},${n.midi}`).join(' ')}`;
-};
-
-/** The places in the piece, bar and tick, of the notes a page asks for. */
-const placesOf = ({ chart, here, bars, wrong }: WrongPage) => wrong.map(({ note }) => {
-  const { bar, tick } = melodyAlone(chart, here).notes[note]!;
-  return `${bar + bars.from}:${tick - chart.bars[here.from + bar]!.startTick + chart.bars[here.from]!.startTick}`;
-});
-
 /**
  * Whether `chart` can serve `step`: enough different pages, and for `sign` no letter and no place in the tune wrong on every one,
  * which would be known without listening; the step before it shows the place, and a far key has nearly every letter wrong by nature.
  */
 export function servesSign(chart: Chart, step: SignStep): boolean {
   const pages = pagesFor(chart, step);
-  if (new Set(pages.map(looks)).size < SIDE_QUEST_RULES.mendChoices) return false;
+  if (new Set(pages.map((p) => p.look)).size < SIDE_QUEST_RULES.mendChoices) return false;
   if (step !== 'sign') return true;
-  const places = pages.map(placesOf);
-  return STEPS.every((letter) => pages.some((p) => p.wrong.every((w) => w.letter !== letter))) && places[0]!.every((place) => places.some((its) => !its.includes(place)));
+  return STEPS.every((letter) => pages.some((p) => p.wrong.every((w) => w.letter !== letter))) && pages[0]!.places.every((place) => pages.some((p) => !p.places.includes(place)));
 }
 
 /** Whether the notes are lit as they sound in `step`: the first `signLitSteps` of the piece's steps with a wrong signature. */
@@ -169,8 +169,8 @@ export function signLit(steps: readonly SignStep[], step: SignStep): boolean {
  */
 export function signRound(chart: Chart, step: SignStep, seed: string, last?: string): SignRound | null {
   const all = pagesFor(chart, step);
-  const before = all.find((p) => markOf(p) === last), seen = before && looks(before);
-  const others = seen === undefined ? all : all.filter((p) => looks(p) !== seen);
+  const seen = all.find((p) => markOf(p) === last)?.look;
+  const others = seen === undefined ? all : all.filter((p) => p.look !== seen);
   const open = others.length > 0 ? others : all;
   if (open.length === 0) return null;
   const random = new Random(`sign-round#${chart.id}#${step}#${seed}`);

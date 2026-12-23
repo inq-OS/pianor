@@ -70,6 +70,7 @@ describe('a round of the wrong signature (ft_1_68 rule 6)', () => {
 
   it.each([
     ['it sounds only before every other note', 'F2 E2 | G2 E2 | D2 E2 | C4 |]'],
+    ['it follows a chord, not a note the page has right', 'E2 [FA]2 | F2 E2 | D2 E2 | C4 |]'],
     ['a wrong letter does not sound', 'C2 E2 | G2 E2 | D2 E2 | C4 |]'],
     ['it sounds only too fast to hear', 'C2 E2 | G2 E/4F/4E/4F/4 E | D2 E2 | C4 |]'],
     ['it sounds only inside a chord', 'C2 E2 | [FA]2 E2 | D2 E2 | C4 |]'],
@@ -103,6 +104,16 @@ describe('a round of the wrong signature (ft_1_68 rule 6)', () => {
     const r = signRound(inC, 'sign', 'a')!;
     expect(signRound(inC, 'sign', 'a')).toEqual(r);
     for (const seed of seeds) expect(signRound(inC, 'sign', seed, r.gap)!.gap).not.toBe(r.gap);
+  });
+
+  it('ft_1_68.AC11 the same tune over another bass is the same page: never twice running', () => {
+    const tune = 'C2 F2 | A2 G2 | F2 E2 | D2 C2';
+    const over = chartFromAbc(`V:RH\n${tune} | ${tune} |]\nV:LH\nC,4 | F,4 | F,4 | G,4 | E,4 | D,4 | A,4 | C,4 |]`);
+    const look = (r: SignRound) => `${r.fifths}:${keys(r.written).join()}`;
+    for (const seed of seeds) {
+      const r = signRound(over, 'flagged', seed)!;
+      expect(look(signRound(over, 'flagged', `${seed}+`, r.gap)!)).not.toBe(look(r));
+    }
   });
 
   it('ft_1_68.AC11 after wrong keys the place shows, then its sign; the first step shows the place at once', () => {
