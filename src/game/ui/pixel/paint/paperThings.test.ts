@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bitmap } from '../bitmap';
-import { BOOK_PALETTE, paintBook, paintBookmark, paintCover, paintFolio, paintPageTurn, pageCorners } from './book';
+import { BOOKMARK_FORK, BOOK_PALETTE, paintBook, paintBookmark, paintCover, paintFolio, paintPageTurn, pageCorners } from './book';
 import { CABINET_PALETTE, drawerLabelBox, paintCabinet, paintDrawerFront, paintDrawerInside, paintIndexCard } from './cabinet';
 import { CARD_PALETTE, paintCard, paintRibbon } from './card';
 import { DESK_PALETTE, paintBeam, paintDesk } from './desk';
@@ -73,6 +73,20 @@ describe('the desk, the paper and the book (the screens overhaul)', () => {
     marks.forEach((b) => expect(inPalette(b, BOOK_PALETTE)).toBe(true));
     expect(same(marks[0]!, marks[1]!)).toBe(false);
     expect(same(paintBookmark(1, 32, 38, true), paintBookmark(1, 32, 38, false))).toBe(false);
+    // however long the ribbon, it is whole silk from edge to edge up to a fork of the same length (ft_1_12 rule 10)
+    for (const width of [60, 180, 240]) {
+      const long = paintBookmark(4, width, 38, true);
+      const middle = [...long.pixels.slice(19 * width, 20 * width)];
+      expect(middle.slice(0, width - BOOKMARK_FORK).every((p) => p !== 0)).toBe(true);
+      expect(middle.slice(width - BOOKMARK_FORK / 2).every((p) => p === 0)).toBe(true);
+    }
+    // the light and the shade along the silk run on into the fork: no seam where it begins
+    const silk = paintBookmark(4, 180, 38, true), fork = 180 - BOOKMARK_FORK;
+    const light = (y: number, from: number): number => {
+      const row = [...silk.pixels.slice(y * 180 + from, y * 180 + from + 8)];
+      return row.reduce((sum, p) => sum + (BOOK_PALETTE[p]! >> 16), 0) / row.length;
+    };
+    for (const y of [10, 26, 33]) expect(Math.abs(light(y, fork - 8) - light(y, fork)), `row ${y}`).toBeLessThan(16);
     // the cover leaves its name plate the book's palest paper
     const plate = { x: 120, y: 80, w: 300, h: 60 };
     const cover = paintCover(500, 300, plate);

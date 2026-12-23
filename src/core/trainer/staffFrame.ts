@@ -62,6 +62,10 @@ export function earAnswerLayout(chart: Chart, rowKeys: readonly number[], option
   return layoutForSettings(chart, { ...options, reserve: reserveOf(clefs.map((clef) => ({ clef, keys: rowKeys }))) }, settings);
 }
 
+/** The staff positions a line of a trade has room for: middle C to the A over the treble staff. */
+const LINE_LOW = -2;
+const LINE_HIGH = 10;
+
 /** Every key the circle of fifths can show: its fifths and mode. */
 const CIRCLE_KEYS = Array.from({ length: 15 }, (_, i) => i - 7).flatMap((fifths) => (['major', 'minor'] as const).map((mode) => ({ fifths, mode })));
 
@@ -90,6 +94,15 @@ export function chordStaffLayout(chart: Chart, options: StaffLayoutOptions): Sta
   const layout = layoutStaff(chart, { ...options, reserve, staffSpace });
   // a row of notes to choose from, not a tune to play in order: no meter, no stems, no end
   return { ...layout, timeSignatures: [], notes: layout.notes.map((n) => ({ ...n, stem: null })), barlines: layout.barlines.filter((b) => b.kind === 'start') };
+}
+
+/**
+ * Four bars of a trade (`core/backing/trade.ts`, ft_1_81) on one line, as big whoever plays them and whatever is written so
+ * far: room for eighths all through and for a ledger line over and under the staff; notes beyond that make it smaller.
+ */
+export function answerLineLayout(chart: Chart, options: StaffLayoutOptions): StaffLayout {
+  const reserve: StaffReserve = { shortestTicks: PPQ / 2, low: LINE_LOW, high: LINE_HIGH, widestChord: 0 };
+  return layoutStaff(chart, { ...options, allPlayTracks: true, reserve, barsPerLine: chart.bars.length });
 }
 
 /** Room for every note of `charts`, and the staff size of the one that takes the most. */

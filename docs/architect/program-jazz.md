@@ -14,9 +14,11 @@ AX-0: every idiom is played from the staff; a style is taught by the notes that 
 | The quintet guitarist's own tunes | about 130 titles credited to him alone; he died in 1953, so in the EU they are in the public domain since 2024 (life plus 70); in the US a tune published in or after 1931 stays protected 95 years from publication | EU public domain, US protected | private only (`private/pieces/`), never committed: the repository is public on a US host |
 | Tunes he wrote with the violinist (Minor Swing, Djangology, Tears and about 20 more) and the tune credited to him but written by his brother | protected (the co-writers died long after) | protected | not used |
 | Traditional tunes of the manouche jam (Dark Eyes, Two Guitars) and Monti's Csárdás | public domain everywhere | public domain | committed, our own beginner arrangements |
-| Standards of both repertoires published in or before 1930 whose composer died over 70 years ago (Limehouse Blues, Oh Lady Be Good, I Got Rhythm, Honeysuckle Rose, Rose Room; But Not for Me, Embraceable You, Look for the Silver Lining) | melody public domain in the US and the EU; lyrics often still protected | public domain melody | committed, melody and our own chords only, no lyrics |
+| Standards of both repertoires published in or before 1930 whose writers, the lyricist too, all died over 70 years ago: Look for the Silver Lining, My Buddy, They Didn't Believe Me, Love Me or Leave Me, Rose Room (in the game); not yet written: Somebody Loves Me, My Blue Heaven, Makin' Whoopee, Avalon, Poor Butterfly, Do It Again, Indiana, Carolina in the Morning | public domain in the US and the EU | public domain | committed, melody and our own chords only, no lyrics |
+| Standards of the same age with a writer who died later: Oh Lady Be Good, I Got Rhythm, But Not for Me, Embraceable You (Ira Gershwin, 1983), Honeysuckle Rose (Andy Razaf, 1973), Limehouse Blues (Douglas Furber, 1961) | in the EU a song whose words and music were written for each other is protected until 70 years after the last of its writers died (Directive 2011/77/EU), its tune too | public domain in the US only | not used |
+| It Had to Be You, I'll See You in My Dreams (Isham Jones, 1956; Gus Kahn, 1941) | public domain in the US; in the EU from 2027 | | from 2027 |
 | Standards public domain in the EU only (Summertime) | | EU public domain | private only |
-| Just Friends (published 1931, its composer died in 1955) | EU public domain; US public domain from 2027 | | private until then, then committed |
+| Just Friends (published 1931; its composer died in 1955, its lyricist Sam M. Lewis in 1959) | public domain in the US from 2027, in the EU from 2030 | | not used until 2030 |
 
 Each piece's meta records `source` and `license` (CLAUDE.md); a private piece keeps `license: "NaN"` and its reason in its meta.
 
@@ -91,7 +93,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 | 4 | Style weights (generator 3): a manouche and a cool pack drawn by the generator, a by-ear board per style | slices 2, 3 |
 | 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80; made pairs marked swing come with slice 4) | core_01, core_09 |
 | 5a | A tab reader: Guitar Pro files (built) and text tabs into notes, for the guitarist's tunes and solos found openly, kept and mined in `private/` | the importer's triplet work |
-| 6 | Whole pieces: the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
+| 6 | Whole pieces (five standards built, each as a beginner's and a full version, [ft_1_58](../features/ft_1_58-smooth-jazz.md) rule 9): the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
 | 7 | A manouche family of concept characters on Keri and a cool one (the border guard of cast-and-phrases is the jazz character already) | slice 4, the concept-character stages |
 | 8 | Chord symbols (pieces 2), la pompe, guide tones | hands ladder |
 | 9 | A style course each (ft_Y_22) | slices 4 to 8 |

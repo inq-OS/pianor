@@ -523,13 +523,13 @@ describe('warnings for a human to review', () => {
 
 describe('styles come from the closed list in content/pieces/styles.json', () => {
   it('a style the list does not have is an error that names the list', () => {
-    const { diagnostics } = lint(GOOD, { level: 1, meta: { styles: ['folk', 'jazz'] } });
+    const { diagnostics } = lint(GOOD, { level: 1, meta: { styles: ['folk', 'polka'] } });
     expect(rules(diagnostics)).toEqual(['style']);
-    expect(errors(diagnostics)[0]!.message).toMatch(/"jazz".*styles\.json.*folk, classical, exercise, original/);
+    expect(errors(diagnostics)[0]!.message).toMatch(/"polka".*styles\.json.*folk, classical, jazz, exercise, original/);
   });
 
   it('every style of the list passes, and more than one style is fine', () => {
-    for (const style of ['folk', 'classical', 'exercise', 'original']) expect(rules(lint(GOOD, { level: 1, meta: { styles: [style] } }).diagnostics)).toEqual([]);
+    for (const style of ['folk', 'classical', 'jazz', 'exercise', 'original']) expect(rules(lint(GOOD, { level: 1, meta: { styles: [style] } }).diagnostics)).toEqual([]);
     expect(rules(lint(GOOD, { level: 1, meta: { styles: ['folk', 'classical'] } }).diagnostics, 'warning')).not.toContain('style');
   });
 });

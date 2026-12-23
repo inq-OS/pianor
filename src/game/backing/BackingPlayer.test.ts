@@ -136,4 +136,35 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(60);
     expect(player.where()).toMatchObject({ round: second, waits: null, ms: 3010 });
   });
+
+  it('ft_1_81.AC10 asks a leading voice for each bar once, in order, and plays it on the instrument the chords are not on', () => {
+    const { player, guitar, piano, run } = rig();
+    const asked: [number, number][] = [];
+    const lead = { notesAt: (bar: number, place: number) => { asked.push([bar, place]); return [{ midi: 80 + bar, velocity: 90, startMs: 0, endMs: 400 }, { midi: 90, velocity: 90, startMs: 700, endMs: 900 }]; } };
+    player.start({ ...round(3), lead }, 1000, 1);
+    run(3900);
+    // from bar 1 of the form: the bars of the play count on from 0 while the form goes round
+    expect(asked).toEqual([[0, 1], [1, 2], [2, 0], [3, 1]]);
+    expect(piano.ons.filter((n) => n.midi < 90).map((n) => [n.midi, n.at])).toEqual([[80, 1000], [81, 2000], [82, 3000], [83, 4000]]);
+    // the chords go over to the piano and the bars get shorter: the voice moves to the guitar and the bars count on
+    player.change({ ...round(3, 'piano'), barMs: 500, lead });
+    run(1000);
+    expect(guitar.ons.filter((n) => n.midi >= 80 && n.midi < 90).map((n) => [n.midi, n.at])).toEqual([[84, 5000]]);
+    expect(asked.slice(4)).toEqual([[4, 2]]);
+  });
+
+  it('ft_1_81.AC11 tells which bar of the play a moment is in, through a change of tempo and a jump', () => {
+    const { player, run } = rig();
+    expect(player.barOf(0)).toBeNull();
+    player.start(round(4), 1000, 2);
+    run(2500);
+    expect([player.barOf(1000), player.barOf(2250), player.where()!.bar]).toEqual([0, 1.25, 1.5]);
+    player.change({ ...round(4), barMs: 500 }, 0);
+    run(300);
+    // still the old bar, though the new round is handed over already
+    expect(player.barOf(2900)).toBeCloseTo(1.9);
+    run(450);
+    expect(player.barOf(3250)).toBeCloseTo(2.5);
+    expect(player.where()!.ms).toBeCloseTo(250);
+  });
 });

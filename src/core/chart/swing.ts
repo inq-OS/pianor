@@ -85,9 +85,33 @@ export function heardMs(chart: SwingChart & Pick<Chart, 'tempoMap'>, tick: numbe
   return tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq);
 }
 
+/** A gap between two notes of a run (ms): as played, and as written at the chart's tempo, `heard` swung and `even` straight. */
+export interface PlayedGap {
+  played: number;
+  heard: number;
+  even: number;
+}
+
+/**
+ * The pace of `gaps` in played ms per written ms, for `nearerGapMs`: which place a note was played at shows only at the
+ * student's own pace. It is the middle of the gaps read all swung or all even, whichever reading they fit better. 1 with none.
+ */
+export function gapsPace(gaps: readonly PlayedGap[]): number {
+  const usable = gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0);
+  if (usable.length === 0) return 1;
+  const read = (written: (g: PlayedGap) => number): { pace: number; off: number } => {
+    const paces = usable.map((g) => g.played / written(g)).sort((a, b) => a - b);
+    const pace = paces[paces.length >> 1]!;
+    return { pace, off: usable.reduce((sum, g) => sum + Math.abs(g.played / pace - written(g)), 0) };
+  };
+  const [swung, even] = [read((g) => g.heard), read((g) => g.even)];
+  return even.off < swung.off ? even.pace : swung.pace;
+}
+
 /**
  * The written gap (ms) a played gap is measured against in a swing piece (core_09.AC80): the swung or the even one, whichever
  * is nearer to what was played, so a student who plays the eighths even is not counted off the pace. Even pieces: `swung`.
+ * `playedMs` is at the chart's tempo: a gap played at another pace is divided by it first (`gapsPace`).
  */
 export function nearerGapMs(swung: number, even: number, playedMs: number): number {
   return Math.abs(playedMs - even) < Math.abs(playedMs - swung) ? even : swung;

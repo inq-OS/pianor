@@ -24,6 +24,7 @@ export class FakeGain extends FakeNode {
 export class FakeSource extends FakeNode {
   buffer: unknown = null;
   readonly playbackRate = new FakeParam();
+  readonly detune = new FakeParam();
   startedAt: number | null = null;
   /** Where in its buffer it began, in seconds. */
   startedFrom = 0;

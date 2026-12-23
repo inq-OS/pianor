@@ -758,7 +758,7 @@ export async function menuButton(page: Page, label: string): Promise<number> {
 
 /** The labels of the menu's buttons: Back and Settings, then the pieces of this page, then Previous and Next when paged. */
 export async function menuLabels(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[] }[]).map((b) => b.objects[1]?.text ?? ''));
+  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; sharpFrame: unknown }[]).map((b) => b.objects.filter((o) => o !== b.sharpFrame)[1]?.text ?? ''));
 }
 
 /** True for a piece card's label, false for the menu's own buttons (a picture button such as the Back door shows no text). */
@@ -828,7 +828,7 @@ export async function openPiece(page: Page, title: string): Promise<void> {
 async function menuTitles(page: Page, pages: number): Promise<string[]> {
   const labels = await page.evaluate(({ most, nextWords }) => {
     const menu = window.__game.scene.getScene('menu') as unknown as {
-      page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[];
+      page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; sharpFrame: unknown; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[];
     };
     const found: string[] = [];
     for (let at = 0; at < most; at++) {
@@ -838,7 +838,7 @@ async function menuTitles(page: Page, pages: number): Promise<string[]> {
       }
       found.push(...menu.buttons.map((b) => {
         // a picture alone (the book's tools bookmark) carries no title
-        const shown = b.options.picture ? '' : b.objects[1]?.text ?? '';
+        const shown = b.options.picture ? '' : b.objects.filter((o) => o !== b.sharpFrame)[1]?.text ?? '';
         // a piece's title fitted to its card (on two lines, or cut, ft_1_12.AC14) keeps the whole title as its label
         if (b.options.fitted !== undefined && shown !== '') return b.options.label;
         // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title

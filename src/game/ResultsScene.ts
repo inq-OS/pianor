@@ -16,7 +16,7 @@ import type { CompletionOutcome } from './profile/ProfileService';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { titleLines } from '../core/text/clip';
-import { Mascot, PixelButton, PixelImage, pixelStars } from './ui/pixel/PixelObjects';
+import { Mascot, PixelButton, PixelImage, pixelStars, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
 import { drawPieceInfo } from './menu/PieceInfoCard';
 import { drawVersionsCard, hasVersionsTab, versionsViewBack, type VersionsView } from './menu/VersionsCard';
 import { fullAccess } from './fullAccess';
@@ -275,7 +275,7 @@ export class ResultsScene extends OutcomeScene {
     ];
     tabs.forEach(({ tab, label, icon }, i) => {
       const button = this.own(new PixelButton(this, this.root, {
-        ...rectCentre(detailsTabPlace(column, i)), label: icon ? label : t('info.button'), tooltip: label, look: 'ink', inkBox: true,
+        ...rectCentre(detailsTabPlace(column, i)), label: icon ? label : t('info.button'), tooltip: label, ...SHARP_INK_BOX,
         ...(icon ? { icon, iconOnly: true } : {}), ...(tab === 'versions' ? { ownLabel: true } : {}),
         onClick: () => { if (this.tab !== tab) this.showTab(tab); },
       }));
@@ -385,7 +385,7 @@ export class ResultsScene extends OutcomeScene {
     const { profiles } = contextOf(this);
     const inside = profiles.worksetIds(n).includes(this.chartId);
     const button = this.own(new PixelButton(this, this.root, {
-      x: at.x + at.w / 2, y: at.y + at.h / 2, width: at.w, height: at.h, look: 'ink', inkBox: true, iconOnly: true,
+      x: at.x + at.w / 2, y: at.y + at.h / 2, width: at.w, height: at.h, ...SHARP_INK_BOX, iconOnly: true,
       icon: worksetAddIcon(n, inside), label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
       onClick: () => {
         // read again at the press: a press before the screen redrew must not repeat the last one

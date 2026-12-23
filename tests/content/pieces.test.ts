@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { pieceMetaSchema, playbackLengthMs, playbackNotes } from '../../src/core/chart';
 import { layoutStaff } from '../../src/core/layout/staff';
 import { DEFAULT_STAFF_SETTINGS, layoutForSettings, type StaffSettings } from '../../src/core/layout/staffSettings';
+import { versionGroups } from '../../src/core/piece/versions';
 
 /** One line at a time: the biggest notes, the size the 20 px floor below is for (ft_0_16 AC2). */
 const ONE_LINE: StaffSettings = { lines: 1, barsPerLine: 'auto' };
@@ -45,10 +46,15 @@ describe('content/pieces', () => {
     expect(levelProblems).toEqual([]);
   });
 
-  it('gives every piece its own id and its own title', () => {
+  it('gives every piece its own id, and its own title unless the pieces are versions of one song (ft_1_80)', () => {
     const metas = checks.map((c) => c.compiled!.meta!);
     expect(new Set(metas.map((m) => m.id)).size).toBe(metas.length);
-    expect(new Set(metas.map((m) => m.title)).size).toBe(metas.length);
+    const versions = versionGroups(metas.map(({ id, title, composer, level }) => ({ id, title, composer, points: level })));
+    const sameTitle = metas.filter((m) => !versions.has(m.id) && metas.some((o) => o !== m && o.title === m.title));
+    expect(sameTitle.map((m) => m.id)).toEqual([]);
+    // two versions of one level would be the same song twice: the button beside the title would offer no choice
+    const twice = metas.filter((m) => versions.get(m.id)?.some((id) => id !== m.id && metas.find((o) => o.id === id)!.level === m.level));
+    expect(twice.map((m) => m.id)).toEqual([]);
   });
 
   describe.each(checks.map((c) => [c.folder, c] as const))('%s', (_folder, check) => {
