@@ -1489,6 +1489,7 @@ export const stringsEt: Record<StringKey, string> = {
   'info.styles': 'Stiil: {styles}',
   'style.folk': 'Rahvalaul',
   'style.classical': 'Klassika',
+  'style.jazz': 'Džäss',
   'style.exercise': 'Harjutus',
   'style.original': 'Pianori lugu',
   'tag.c-position': 'C-asend',

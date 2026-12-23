@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, tickToMs } from '../chart';
+import { gapsPace, heardMs, nearerGapMs, tickToMs } from '../chart';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent } from '../judge/types';
@@ -135,15 +135,14 @@ export const slippedBetween = (a: Pick<Onset, 'timeMs'>, b: Pick<Onset, 'timeMs'
  * begins in; a gap a wrong key was played in (`wrongAt`) is none.
  */
 function gapsOf(points: readonly Onset[], wrongAt: readonly number[]): { pace: number; bar: number }[] {
-  const gaps: { pace: number; bar: number }[] = [];
-  for (let i = 1; i < points.length; i++) {
-    if (slippedBetween(points[i - 1]!, points[i]!, wrongAt)) continue;
-    const playedMs = points[i]!.timeMs - points[i - 1]!.timeMs;
-    const written = nearerGapMs(points[i]!.writtenMs - points[i - 1]!.writtenMs, points[i]!.evenMs - points[i - 1]!.evenMs, playedMs);
-    // two steps with the same key time (a replay, a burst of keys) are no gap to measure
-    if (written > 0 && playedMs > 0) gaps.push({ pace: playedMs / written, bar: points[i - 1]!.bar });
-  }
-  return gaps;
+  const gaps = points.slice(1).flatMap((point, i) => {
+    const before = points[i]!;
+    if (slippedBetween(before, point, wrongAt)) return [];
+    return [{ played: point.timeMs - before.timeMs, heard: point.writtenMs - before.writtenMs, even: point.evenMs - before.evenMs, bar: before.bar }];
+  });
+  const usual = gapsPace(gaps);
+  // two steps with the same key time (a replay, a burst of keys) are no gap to measure
+  return gaps.filter((g) => g.played > 0 && g.heard > 0 && g.even > 0).map((g) => ({ pace: g.played / nearerGapMs(g.heard, g.even, g.played / usual), bar: g.bar }));
 }
 
 const robustSpread = (paces: readonly number[], usual: number): number => MAD_TO_SD * median(paces.map((p) => Math.abs(p / usual - 1)));

@@ -659,7 +659,7 @@ Check: untestable: until the grid rule is built; then a test that no pair starts
 
 The repository is public on a US host, so a committed tune must be public domain in both the US (published in or before the year 95 years back) and the EU (composer and co-writers dead over 70 years); lyrics are never committed. The quintet guitarist's own tunes, credited to him alone, are EU public domain and stay in `private/pieces/`; tunes he co-wrote are protected and not used. The Weimar Jazz Database is measured under `private/`; only numbers and shapes of a few notes met across several players reach the repository.
 
-Check: untestable: until the first jazz piece is in content (ft_1_58 slice 6); then a test that every committed piece of the style is public domain or our own
+Check: `tools/piece/jazzRights.test.ts` "ft_1_58.AC5 every committed jazz piece is our own, or public domain with its writers and year named"
 
 ## d366
 
