@@ -26,14 +26,14 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
 /** The Yes and No boxes' width: the same for both, so the chosen one fills a box as wide as the other. */
 const CHOICE_W = 34;
 
 /**
  * The teacher's Learn help page for a player (ft_1_64 rule 10, ft_1_35 rule 18): the aids of Learn's layers, each on or off
  * (Pulse's help click, the book's tidy card, the Tempo layer's aids), Performance's lowest counting medal over the student's own
- * (ft_1_67 rule 5, a line of choices on the first page), and the Tempo layer's numbers, a page each part: a
+ * (ft_1_67 rule 5, a line of choices beside Pulse's aid), and the Tempo layer's numbers, a page each part: a
  * number's value at the left page's edge, the System config value pale while blank (the default beside a set one), its steps
  * on the right page and a back-to-default box only where the number is set. Laid out as the young-player page
  * (`TeacherYoungScene`): a ruled line an aid, Yes and No in boxes on the right page, the chosen one filled and a mark beside
@@ -133,7 +133,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
-    if (part === 'learn' || part === 'book' || part === 'stand') {
+    if (part === 'notes' || part === 'learn' || part === 'book' || part === 'stand') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;

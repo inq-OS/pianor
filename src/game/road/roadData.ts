@@ -1,10 +1,11 @@
 import { testsPassed, topicsMarked } from '../../core/knowledge/assessment';
 import { assignedNodes, DEFAULT_PLAN_ID, piecesDone, type AssignedNode } from '../../core/plans/assignment';
+import type { PlanTrainer } from '../../core/plans/plan';
 import type { Road } from '../../core/plans/road';
 import { playerRoads, type PlayerRoad } from '../../core/plans/playerRoad';
 import { earnedPrizes, givePrizes } from '../../core/plans/prize';
 import { ITEMS } from '../adventure/scenesData';
-import { EMPTY_PRACTICE_LOG } from '../../core/progression';
+import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
 import type { Knowledge } from '../../core/knowledge/knowledge';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
@@ -39,7 +40,25 @@ export interface RoadInput {
   readonly curriculum: Curriculum | null;
   readonly knowledge: Knowledge;
   readonly piecesDone: ReadonlySet<string>;
+  /** The rounds played of the trainers a plan may ask for. */
+  readonly rounds?: Readonly<Partial<Record<PlanTrainer, number>>>;
   readonly today: string;
+}
+
+/** `AX-3 provisional:` the priority a plan's piece is held to when the teacher's own list does not name it: a new assignment's. */
+const PLAN_PIECE_PRIORITY = 5;
+
+/**
+ * The pieces done for the road: retained at their expected level (core_12). The teacher's own list says at what level; a piece
+ * only a plan names, shipped or the teacher's own, is held to the curriculum's base and `PLAN_PIECE_PRIORITY`.
+ */
+export function roadPiecesDone(curriculum: Curriculum | null, log: PracticeLog, barsOf: (piece: string) => number | undefined, today: string, dayOf: (iso: string) => string): Set<string> {
+  if (curriculum === null) return new Set();
+  const plans = [...SHIPPED_PLANS.values(), ...(curriculum.plans ?? []).flatMap((p) => (p.own === undefined ? [] : [p.own]))];
+  const listed = new Set(curriculum.pieces.map((p) => p.piece));
+  const named = new Set(plans.flatMap((p) => p.nodes.flatMap((n) => (n.kind === 'piece' && n.ref !== undefined && !listed.has(n.ref) ? [n.ref] : []))));
+  const asked = [...curriculum.pieces, ...[...named].map((piece) => ({ piece, deadline: today, priority: PLAN_PIECE_PRIORITY }))];
+  return piecesDone(teacherStatuses({ ...curriculum, pieces: asked }, log, barsOf, today, dayOf));
 }
 
 /**
@@ -48,12 +67,13 @@ export interface RoadInput {
  */
 export async function readRoadInput(context: Pick<GameContext, 'profiles' | 'pieces'>, id: string): Promise<RoadInput> {
   const { profiles, pieces } = context;
-  const [curriculum, knowledge, log] = await Promise.all([
+  const [curriculum, knowledge, log, rounds] = await Promise.all([
     profiles.curriculumOf(id).catch(() => null), profiles.knowledgeOf(id), profiles.practiceLogOf(id).catch(() => null),
+    profiles.trainerRoundsOf(id).catch(() => ({})),
   ]);
   const today = dayString(new Date());
-  const statuses = curriculum === null ? [] : teacherStatuses(curriculum, log ?? EMPTY_PRACTICE_LOG, (piece) => pieces.find(piece)?.chart.bars.length, today, (iso) => dayString(new Date(iso)));
-  return { id, curriculum, knowledge, piecesDone: piecesDone(statuses), today };
+  const done = roadPiecesDone(curriculum, log ?? EMPTY_PRACTICE_LOG, (piece) => pieces.find(piece)?.chart.bars.length, today, (iso) => dayString(new Date(iso)));
+  return { id, curriculum, knowledge, piecesDone: done, rounds, today };
 }
 
 /**
@@ -70,7 +90,7 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
   const cards = { ...held, topicOf };
   // a lesson the teacher grades is passed by the mark that masters its topic (core_14.AC7)
   const marks = { passed: topicsMarked(input.knowledge, KNOWLEDGE_RULES.ladder.rules.mastered.teacher.mark), topicOf };
-  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, tests, cards, marks });
+  return playerRoads({ curriculum, shipped: SHIPPED_PLANS, who: { id: input.id }, today, medals: input.knowledge.medals, piecesDone: input.piecesDone, ...(input.rounds ? { rounds: input.rounds } : {}), tests, cards, marks });
 }
 
 /** Reads the active player's road (ft_1_45), with the teacher's own lessons it may hold. */

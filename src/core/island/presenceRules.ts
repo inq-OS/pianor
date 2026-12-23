@@ -59,10 +59,14 @@ export function eligible(def: CharacterDef, met: MetRecord | undefined, practice
   return true;
 }
 
+/** How many longest waits back `turnsUp` looks for a day the draw came up: at any chance the teacher can set, one is found long before. */
+const WAITS_BACK = 20;
+
 /**
- * Whether an eligible character turns up on day `n`: its draw comes up, or it came up on none of the `maxDaysAway` days
- * before (so it is never away longer, ft_1_25.AC2). Eligibility of the days before is not known here and not needed: the
- * rule only ever adds a day.
+ * Whether an eligible character turns up on day `n`: its draw comes up, or it has been away for `maxDaysAway` of its days
+ * (so it is never away longer, ft_1_25.AC2). A day it comes for the wait starts the wait again: counted from the last day
+ * its draw came up, it comes on every `maxDaysAway + 1`th of its days until the draw comes up again, so it comes about as
+ * often as it is set to (ft_1_37.AC3). Eligibility of the days before is not known here and not needed.
  */
 export function turnsUp(
   character: CharacterId, n: number, rules: Pick<PresenceRules, 'appearChance' | 'maxDaysAway'>, mayCome: (day: number) => boolean = () => true,
@@ -70,13 +74,14 @@ export function turnsUp(
   if (!mayCome(n)) return false;
   if (draw(character, n).chance(rules.appearChance)) return true;
   // only the days it may come count toward the longest wait (ft_1_37.AC2); a week holds at least one when today is one
+  const every = rules.maxDaysAway + 1, most = every * WAITS_BACK;
   let counted = 0;
-  for (let back = 1; counted < rules.maxDaysAway && back <= rules.maxDaysAway * 7; back++) {
+  for (let back = 1; counted < most && back <= most * 7; back++) {
     if (!mayCome(n - back)) continue;
     counted++;
-    if (draw(character, n - back).chance(rules.appearChance)) return false;
+    if (draw(character, n - back).chance(rules.appearChance)) break;
   }
-  return true;
+  return counted % every === 0;
 }
 
 /**
