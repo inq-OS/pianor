@@ -858,6 +858,9 @@ export const strings = {
   'practice.liveSpread': 'Spread: how far the gaps between notes are from the usual gap',
   'practice.liveWobble': 'Wobble: the spread with the stops left out',
   'practice.listen': 'Listen',
+  'practice.teacherPlays': 'Teacher plays',
+  'practice.teacherPlaysTip': 'The teacher plays: nothing is judged or counted',
+  'practice.studentPlays': 'Back to the student',
   'practice.listenStop': 'Stop',
   'practice.click': 'Click',
   // the click button's tooltip adds why the click keys do nothing now (d312: a tooltip, not a line in play)

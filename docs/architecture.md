@@ -78,7 +78,7 @@ src/
                          The look and its rules: docs/art-direction.md
     ui/staff/            StaffView: draws a StaffLayout and the play state
     results/             OutcomeScene: base of Results (XP line, level, what opened up)
-    practice/, profile/, editor/, preview/, menu/   small helpers per scene (PracticeController, ProfileService, OwnPieces, ...)
+    practice/, profile/, editor/, preview/, menu/   small helpers per scene (PracticeController, ProfileService and PlayerKeeper, the one writer of saves, OwnPieces, ...)
     practice/PlaySession  what every screen where a piece is played shares (Practice, the tug):
                          the staff for the player's settings, the PracticeController (Wait or Tempo, hints, the per-frame
                          advance and playhead), Kiur's bubble with its timers and the wrong-note flash, and one destroy()
