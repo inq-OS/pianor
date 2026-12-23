@@ -246,4 +246,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d377](game.md#d377) | Characters move to other places when the student has played for about ten minutes, by a schedule that comes from who they are, and some of what they do opens only once the student has met its requirements by playing | ft_1_25, ft_1_24, ft_1_37 |
 | [d378](game.md#d378) | A song with several arrangements is one entry of the piece book, and the player switches between its versions after opening it | ft_1_80, ft_1_12, ft_1_65 |
 | [d379](game.md#d379) | A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP | ft_1_81, ft_1_58 |
+| [d380](game.md#d380) | The band is the student's own: it is not there at the start, the student builds it from the island's characters over the whole game, and in the end conducts it | ft_1_83, ft_1_41 |
 <!-- /docs:index -->
