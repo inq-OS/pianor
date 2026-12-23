@@ -42,7 +42,8 @@ export interface GradedPiece {
   grades: { grader: string; level: number }[];
 }
 
-const outsideSources = (anchor: AnchorsFile['anchors'][number]) => anchor.sources.filter((s) => s.grader in BOARD_LEVELS);
+/** A grade of a whole work is not the grade of its part. */
+const outsideSources = (anchor: AnchorsFile['anchors'][number]) => anchor.sources.filter((s) => s.grader in BOARD_LEVELS && !s.whole);
 
 /** Every graded piece once: those of the grades file, and the anchors that boards graded. */
 export function gradedPieces(file: GradesFile, anchors: AnchorsFile): GradedPiece[] {

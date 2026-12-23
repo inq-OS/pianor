@@ -56,6 +56,8 @@ export interface PlantedPiece {
   id: string;
   hard: number;
   bars: number;
+  /** Written for one hand alone. */
+  hand?: 'LH' | 'RH';
 }
 
 /**
@@ -80,7 +82,7 @@ export function plantedPieceDays(pieces: readonly PlantedPiece[], { weeks, seed,
         const right = 0.97 / (1 + Math.exp(-logit));
         const notes = random.int(3, 9);
         const firstTry = Array.from({ length: notes }, () => random.chance(right)).filter(Boolean).length;
-        bars.push({ at: new Date(Date.UTC(2000, 0, 1 + day, 10, turn, bar % 60)).toISOString(), pieceId: own.piece.id, bar, notes, firstTry, timing: null, mode: 'wait', tempoPercent, section: null, misses: [], ...(auto ? { auto: true } : {}) });
+        bars.push({ at: new Date(Date.UTC(2000, 0, 1 + day, 10, turn, bar % 60)).toISOString(), pieceId: own.piece.id, bar, notes, firstTry, timing: null, mode: 'wait', tempoPercent, section: null, misses: [], hands: Object.fromEntries((own.piece.hand ? [own.piece.hand] : ['LH', 'RH']).map((hand) => [hand, { notes, firstTry }])), ...(auto ? { auto: true } : {}) });
       }
       own.days++;
     });

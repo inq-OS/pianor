@@ -18,7 +18,7 @@ import { benchItems } from './bench';
 import { practiceLogOfExport } from './calibrate';
 import { gradeRatings, OUR_SCORE } from './oneModel';
 import { boardRatings, chartOf, checkOnSet, gradedPieces, outsidePlaces, ownScores, readGradesFile, sourceLines } from './pieceGrades';
-import { answersOf, pieceRatings, PLAYS } from './playedDifficulty';
+import { answersOf, pieceRatings, PLAYS, writtenBars, type WrittenBars } from './playedDifficulty';
 import { setFromArgs } from './setArgs';
 
 const args = process.argv.slice(2);
@@ -28,7 +28,14 @@ const pieces = gradedPieces(readGradesFile(join(root, 'content/grades/grades.jso
 
 const files = check >= 0 ? [] : args.filter((a) => !a.startsWith('--'));
 const whose = args.includes('--simulated') ? 'auto' : 'student';
-const barsOf = (id: string) => chartOf(id, root)?.bars.length ?? null;
+const bars = new Map<string, WrittenBars | null>();
+const barsOf = (id: string) => {
+  if (!bars.has(id)) {
+    const chart = chartOf(id, root);
+    bars.set(id, chart && writtenBars(chart));
+  }
+  return bars.get(id)!;
+};
 const answers = files.flatMap((file, i) => answersOf(`${i + 1}`, practiceLogOfExport(JSON.parse(readFileSync(file, 'utf-8'))), (iso) => dayString(new Date(iso)), whose).answers);
 /** A graded piece goes by its first id. */
 const nameOf = new Map(pieces.flatMap((p) => p.ids.map((id) => [id, p.ids[0]!] as const)));

@@ -6,6 +6,7 @@
  * towards the middle so a bar played once cannot stand far out). The same reading serves the simulated students of the
  * auto-player and a real player's export; the two are never pooled. Pure; `play-difficulty-cli.ts` is the command.
  */
+import type { Chart } from '../../src/core/chart';
 import type { DayString } from '../../src/core/contracts';
 import { coldBarsOf, type ColdPlayer } from '../../src/core/progression/coldBars';
 import type { ColdBar, PracticeLog } from '../../src/core/progression/practiceLog';
@@ -72,10 +73,10 @@ export interface Played {
   seen: number;
 }
 
-/** AX-3 provisional: the notes of a bar go wrong together, so a long bar counts as this many notes at most; a whole piece by the same measure in all its bars. */
+/** AX-3 provisional: the notes of a bar go wrong together, so a long bar counts as this many notes at most. */
 const MOST_NOTES = 8;
 
-/** The model fitted by Newton's steps on the penalised likelihood; an answer counts as `most` notes at most. */
+/** The model fitted by Newton's steps on the penalised likelihood; an answer counts as `most` notes at most. A day of a whole piece counts all its notes: how far it strays is read from the days themselves (`strayOf`). */
 export function fitPlayed(answers: readonly Answer[], most = MOST_NOTES): Played {
   const players = [...new Set(answers.map((a) => a.player))];
   const bars = [...new Set(answers.map((a) => a.bar))];
@@ -165,25 +166,40 @@ const LEVEL_DAYS = 28;
 
 const dayNumber = (day: DayString) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 
+/** The bars of a piece that ask for a note, each with the one hand it is written for, or `both`. */
+export type WrittenBars = ReadonlyMap<number, 'LH' | 'RH' | 'both'>;
+
+export function writtenBars(chart: Chart): WrittenBars {
+  const handOf = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t.hand] as const));
+  const bars = new Map<number, 'LH' | 'RH' | 'both'>();
+  for (const note of chart.notes) {
+    if (!handOf.has(note.track)) continue;
+    const hand = handOf.get(note.track) ?? 'both', before = bars.get(note.bar);
+    bars.set(note.bar, before === undefined || before === hand ? hand : 'both');
+  }
+  return bars;
+}
+
 /**
- * The bars' answers as answers on whole pieces: a day that played nearly all of a piece with both hands is one answer, its notes
- * and right keys added up, since the bars of one day go well or badly together. A section practised alone tells of its bars, not
- * of the piece. A player who has played for months has grown, so each four weeks of theirs count as a player of their own;
+ * The bars' answers as answers on whole pieces: a day that played nearly all of a piece as written is one answer, its notes
+ * and right keys added up, since the bars of one day go well or badly together. A section or one hand practised alone tells
+ * of itself, not of the piece; a bar written for one hand is whole when that hand played it. A player who has played for months has grown, so each four weeks of theirs count as a player of their own;
  * otherwise the pieces met last would look easy.
  */
-export function wholePieceAnswers(answers: readonly Answer[], barsOf: (piece: string) => number | null): Answer[] {
+export function wholePieceAnswers(answers: readonly Answer[], barsOf: (piece: string) => WrittenBars | null): Answer[] {
   const days = new Map<string, Answer[]>();
   const first = new Map<string, number>();
   for (const a of answers) {
     first.set(a.player, Math.min(first.get(a.player) ?? Infinity, dayNumber(a.day)));
-    if (/ (LH|RH)$/.test(a.bar)) continue;
-    const key = `${a.player}\n${a.day}\n${a.bar.slice(0, a.bar.lastIndexOf('#'))}`;
+    const [, piece, bar, hand] = /^(.*)#(\d+)(?: (LH|RH))?$/.exec(a.bar)!;
+    if (hand !== undefined && barsOf(piece!)?.get(Number(bar)) !== hand) continue;
+    const key = `${a.player}\n${a.day}\n${piece!}`;
     days.set(key, [...(days.get(key) ?? []), a]);
   }
   return [...days].flatMap(([key, bars]): Answer[] => {
     const [player, day, piece] = key.split('\n') as [string, DayString, string];
     const all = barsOf(piece);
-    if (all === null || bars.length < WHOLE_SHARE * all) return [];
+    if (all === null || bars.length < WHOLE_SHARE * all.size) return [];
     const notes = bars.reduce((s, b) => s + b.notes, 0);
     const mean = (of: (b: Answer) => number) => bars.reduce((s, b) => s + of(b) * b.notes, 0) / notes;
     return [{ player: `${player}/${Math.floor((dayNumber(day) - first.get(player)!) / LEVEL_DAYS)}`, bar: piece, day, notes, right: bars.reduce((s, b) => s + b.right, 0), speed: mean((b) => b.speed), timed: mean((b) => b.timed), seen: mean((b) => b.seen) }];
@@ -191,7 +207,7 @@ export function wholePieceAnswers(answers: readonly Answer[], barsOf: (piece: st
 }
 
 /** What the plays say of whole pieces, each with how far it may be off: one more source for the places of pieces (core_08 rule 26). */
-export function pieceRatings(answers: readonly Answer[], barsOf: (piece: string) => number | null): Rating[] {
+export function pieceRatings(answers: readonly Answer[], barsOf: (piece: string) => WrittenBars | null): Rating[] {
   const whole = wholePieceAnswers(answers, barsOf);
   if (whole.length === 0) return [];
   const halves = halvesOf(whole).map((half) => fitPlayed(half, Infinity)) as [Played, Played];
