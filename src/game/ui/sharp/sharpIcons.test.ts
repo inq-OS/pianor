@@ -16,6 +16,7 @@ import { SIGHT_ICONS } from '../pixel/sightArt';
 import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
 import { ADMIN_ICONS } from './adminIcons';
+import { BOOK_ICONS } from './bookIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ITEM_ICONS } from './itemShapes';
 import { SHARP_ICON_IDS, sharpIcon } from './sharpIcons';
@@ -90,8 +91,8 @@ describe('the sharp icons of the application layer (d338)', () => {
 
   it('the sharp set and the switched pixel icons cover the same names', () => {
     const pixel = new Set(SWITCHED.map(nameOf));
-    // the admin set, the piece maker's and its items (their own files and tests) add the rest
-    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS)).sort());
+    // the admin set, the book's, the piece maker's and its items (their own files and tests) add the rest
+    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS) && !(id in BOOK_ICONS)).sort());
   });
 
   it('every sharp icon draws only in its pixel icon\'s colours, so a button tints both alike', () => {
