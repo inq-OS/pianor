@@ -13,8 +13,8 @@ import { F, of, R } from './plazaInks.ts';
 
 /** A light: where it burns, which way it looks (none: all round), how strong and how far (metres to where it is half as strong). */
 export interface Lamp { at: V3; to?: V3; strong: number; reach: number }
-/** What a pixel shows, or undefined for sky and sea: its place in metres and the way it faces. */
-export type Spot = (i: number) => { p: V3; n: V3 } | undefined;
+/** What a pixel shows, or undefined for sky and sea: its place in metres, the way it faces, and whether it keeps clear of lamplight. */
+export type Spot = (i: number) => { p: V3; n: V3; unlit?: boolean } | undefined;
 
 const SIZE = 560;
 /** What a lamp sees, from which its shade is told. A lamp that looks nowhere looks straight down. */
@@ -56,7 +56,7 @@ export function nightfall(pic: Uint8Array, w: number, spot: Spot, tris: readonly
     if (!own || !at) continue;
     const [run, t] = own, x = i % w, y = Math.floor(i / w), rag = 1 + 0.5 * (noise2(x / 4, y / 1.8, 601) - 0.5);
     let warm = 0;
-    lamps.forEach((q, k) => { warm += reaches(q, eyes[k]!, at.p, at.n); });
+    if (!at.unlit) lamps.forEach((q, k) => { warm += reaches(q, eyes[k]!, at.p, at.n); });
     // grass drinks the light: it turns warm only close by
     if (GREEN.has(pic[i]!)) warm *= 0.7;
     const step = STEPS.find(([from]) => warm * rag > from);

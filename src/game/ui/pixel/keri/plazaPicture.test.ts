@@ -47,6 +47,10 @@ describe('the painted village plaza (ft_1_19)', () => {
     expect(fore.x + fore.frames[0]!.width).toBe(W);
   });
 
+  it('the lighthouse stands behind the side building: its foot never shows on the blue roof', () => {
+    expect(count(pictures.day, 'crag', 526, 196, 548, 204)).toBe(0);
+  });
+
   it('ft_1_19.AC11 the sea\'s strokes are lit by the game, only where open sea shows', () => {
     const { layers } = pictures.day.water, up = layers.frames[LIVE.up]!;
     let strokes = 0, low = 0;
@@ -76,6 +80,8 @@ describe('the painted village plaza (ft_1_19)', () => {
     for (const hour of ['dusk', 'night'] as const) expect(count(pictures[hour], 'ember', ...shed)).toBeGreaterThan(120);
     // the lighthouse's own windows, the boarded house and the boat shed stay dark
     for (const box of [[560, 60, W, 170], [530, 205, W, 300], [110, 225, 240, 268]] as const) expect(count(pictures.night, 'ember', ...box)).toBe(0);
+    // no lamplight on the boat shed's gable: through its open door it would look lit inside
+    expect(count(pictures.night, 'lamp', 196, 190, 264, 244)).toBe(0);
   });
 
   it('the bed waits for a tree: a grown one stands in it and changes nothing far from it but its shade', () => {

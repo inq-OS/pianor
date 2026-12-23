@@ -38,9 +38,9 @@
       "id": "to-crossroads",
       "area": {
         "x": 478,
-        "y": 120,
+        "y": 130,
         "w": 50,
-        "h": 85
+        "h": 75
       },
       "to": "crossroads",
       "name": "map.scene.crossroads",
@@ -50,9 +50,9 @@
       "id": "to-house",
       "area": {
         "x": 502,
-        "y": 76,
+        "y": 70,
         "w": 44,
-        "h": 40
+        "h": 46
       },
       "to": "room",
       "name": "map.house",

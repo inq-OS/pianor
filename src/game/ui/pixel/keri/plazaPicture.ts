@@ -8,7 +8,7 @@ import { grain } from '../paint/grain.ts';
 import { LiveRecorder, type LiveWater } from '../paint/live.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import type { SmokeTones } from '../paint/smoke.ts';
-import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
+import { add, Build, cross, dot, mul, norm, rayOf, seen, Stage, sub, viewFrom, type Corner, type Tri, type V3, type View } from '../paint/stage.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { bushAt } from './kit/bushes.ts';
 import { brushOn, optionsOf, type KitBrush } from './kit/kit.ts';
@@ -207,6 +207,8 @@ function shining(k: number, along: number, high: number, strong: number, reach: 
   const p = fan(add([h.at[0] + (h.lean[0] * high) / h.wall, LEVEL + high, h.at[1] + (h.lean[1] * high) / h.wall], mul(on, wide)));
   return { at: add(p, mul(to, 0.12)), to, strong, reach };
 }
+/** The boat shed's number among the houses' parts: no lamplight falls on it, or it looks lit from within through its open door. */
+const BOATS = HOUSES.findIndex((h) => h.look === 'boats') + 1;
 /** The windows that light the plaza before the player adds anything: the red shed's two and the cinema's two behind its roof. The lighthouse's own windows, its boarded side building and the boat shed stay dark. */
 const windowLamps = (): Lamp[] => [
   shining(2, 3.5, 1.85, 1.5, 5), shining(2, 10.6, 1.85, 1.5, 5),
@@ -241,6 +243,17 @@ export interface PlazaPicture {
   ropes: Overlay;
 }
 
+/** The fat lighthouse's foot would come out through the side building's roof, so where the two meet the roof goes before it. */
+function behindRoof(stage: Stage, tris: readonly Tri[]): void {
+  const roof = new Stage(stage.w, stage.h, stage.view);
+  roof.lay(tris.filter((t) => t.made === MADE.roof && Math.floor(t.part / 10) === 1));
+  for (let i = 0; i < roof.made.length; i++) {
+    if (!roof.made[i] || stage.made[i] !== MADE.tower) continue;
+    const three = (a: Float32Array): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
+    stage.set(i, roof.far[i]!, roof.made[i]!, roof.part[i]!, roof.uv[i * 2]!, roof.uv[i * 2 + 1]!, three(roof.n), three(roof.at));
+  }
+}
+
 /** Paints the plaza of `world` at an hour; `age` is how far the player's tree has grown. */
 export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: TreeAge = 'none'): PlazaPicture {
   const inland = shoreOf(world.coast), { w, h } = plan.fine, view = lookOver(), stage = new Stage(w, h, view), pic = new Uint8Array(w * h), b = new Build();
@@ -254,6 +267,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
   bed(b);
   MARKERS.forEach((a, n) => marker(b, a, n));
   stage.lay(b.tris);
+  behindRoof(stage, b.tris);
   // what the sun does not reach: the same shapes seen from the sun
   const from = add([10, LEVEL, -20], mul(SUN, 300)), dark = new Stage(1100, 1100, viewFrom(from, [10, LEVEL, -20], 3300, 550, 550));
   dark.lay(b.tris);
@@ -323,7 +337,7 @@ export function paintPlaza(world: World, plan: PlazaPlan, phase: SkyPhase, age: 
   if (night) {
     nightSky(pic, w, horizon);
     const up: V3 = [0, 1, 0], three = (a: Float32Array, i: number): V3 => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
-    nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i) } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
+    nightfall(pic, w, (i) => (high[i] ? { p: AIR, n: up } : stage.made[i] ? { p: three(stage.at, i), n: three(stage.n, i), unlit: Math.floor(stage.part[i]! / 10) === BOATS } : (ground[i]?.inland ?? -1) > 0 ? { p: ground[i]!.p, n: up } : undefined), b.tris, GREAT_LIGHT, windowLamps());
   }
   live.settle();
   const picture: Bitmap = { width: w, height: h, pixels: pic }, fore = createBitmap(w, h), clouds = CLOUDS.map(({ at, spec }) => ({ x: at[0], y: at[1], bitmap: tintedCloud(spec, true, R.cloud) }));
