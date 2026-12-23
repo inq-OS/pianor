@@ -7,7 +7,8 @@ import { levelsFileSchema } from '../../src/core/chart';
 import { parseStyleList } from '../../src/core/properties/styles';
 import { ABCJS_SRI, ABCJS_URL } from '../board/board';
 import { loadLadders } from '../piece/ladders';
-import { BOARD_MAX_REFUSED, FOUND_LOADS_FILE, loadFoundLoads, loadRepository, madePairBoardData, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
+import { loadVoices } from '../voices/files';
+import { BOARD_MAX_REFUSED, FOUND_LOADS_FILE, loadFoundLoads, loadRepository, madePairBoardData, madePairsAtEveryLevel, madePairSheetData, renderMadePairBoard, renderMadePairSheet } from './madePairSheet';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const { levels } = levelsFileSchema.parse(json('content/curriculum/levels.json'));
@@ -48,6 +49,16 @@ describe('the made-pair sheet (core_21.AC13)', () => {
     expect(page).toContain(`"maxRefused":${BOARD_MAX_REFUSED}`);
     expect(page).toContain('Sounds fine');
     expect(page.match(/<\/script>/g)).toHaveLength(3);
+  }, 180_000);
+
+  it('ft_1_70.AC1 a board drawn in a voice holds the same levels as a plain one, with other tunes', () => {
+    const values = all.filter((l) => l.id === 'values').map((l) => ({ ...l, levels: l.levels.filter((at) => at.level === 3 || at.level === 8) }));
+    const draw = (voice?: ReturnType<ReturnType<typeof loadVoices>['get']>) => madePairsAtEveryLevel(values, loadRepository('content/templates'), levels, styles, { seed: 'voice', ...(voice ? { voice } : {}) }, all);
+    const [plain, voiced] = [draw(), draw(loadVoices().get('fisherman'))];
+    expect(voiced.map((p) => p.level)).toEqual([3, 8]);
+    expect(plain.map((p) => p.level)).toEqual([3, 8]);
+    const tune = (board: typeof plain) => board.map((p) => p.chart.notes.map((n) => [n.tick, n.midi]));
+    expect(tune(voiced)).not.toEqual(tune(plain));
   }, 180_000);
 });
 

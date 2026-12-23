@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "note-values",
+  "ladder": "values",
+  "change": { "kind": "dotted", "arg": 4 },
+  "carrier": "fisherman",
+  "madeQuestions": 2
+}
