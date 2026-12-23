@@ -239,8 +239,11 @@ export function bubblePage(input: { options: number; page: number }): { slots: (
 /** Cells of the pinned strip in one row. */
 export const PIN_COLUMNS = 8;
 const PIN_CELL = { w: 30, h: 15 } as const;
-/** The strip with one action more (practice, ft_1_26.AC13): nine cells, narrower, in the same room; one with a word may be wider. */
-export const PIN_DENSE = { columns: 9, w: 26 } as const;
+/**
+ * The strip with one action more (practice, ft_1_26.AC13): nine cells, narrower, so that a settings bar of four buttons still
+ * stands beside them on a 320 cells wide screen (ft_Y_06.AC13); one with a word may be wider.
+ */
+export const PIN_DENSE = { columns: 9, w: 24 } as const;
 /** The room kept on both sides of an action that stands apart. */
 const PIN_APART = 2;
 const PIN_TOP = 1;

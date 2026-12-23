@@ -69,6 +69,13 @@ const handRight = (): Parts => [
   polygon([pt(2.3, 4.6), pt(10, 4.6), pt(9.7, 8.2), pt(8.8, 10), pt(3.2, 10), pt(2.2, 7.2)], W),
 ];
 
+/** Two white piano keys with the black one between them, and a lightbulb beside: an outline while off, gold while on (ft_Y_06). */
+const keyAndBulb = (on: boolean): Parts => [
+  rect(0, 0.2, 3.2, 9.6, W, 0.4), rect(3.8, 0.2, 3.2, 9.6, W, 0.4), rect(2.1, 0, 2.8, 5.8, K, 0.3),
+  on ? ellipse(10.3, 3.2, 2.7, 2.7, { fill: G }) : ellipse(10.3, 3.2, 2.25, 2.25, { stroke: W, width: 0.9 }),
+  rect(9.1, 6.2, 2.4, 0.9, W, 0.2), rect(9.5, 7.5, 1.6, 0.8, W, 0.3),
+];
+
 /** `parts` mirrored left to right in a box `width` wide. */
 export const mirrored = (width: number, parts: Parts): Parts => parts.map((part): SharpPart => {
   const flip = (p: Pt) => pt(width - p.x, p.y);
@@ -181,7 +188,8 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.scoreColour': () => icon(9, 3, [rect(0, 0, 3, 3, W, 0.5), rect(4, 0, 1, 3, W), rect(6, 0, 3, 3, G, 0.5)]),
   'tool.scoreNumber': () => icon(5, 5, [letter('9', 2.5, 0, 5)]),
   'tool.markers': () => icon(10, 7, [ellipse(4, 3.5, 3.5, 3, { stroke: W, width: 1 }), ellipse(4, 3.5, 1.7, 1.15, { fill: W })]),
-  'tool.keyLight': () => icon(7, 7, [loop([pt(0.5, 0.5), pt(6.5, 0.5), pt(6.5, 6.5), pt(0.5, 6.5)], 1, W), column(2, 0.5, 5.5, 0.8), column(4, 0.5, 5.5, 0.8), rect(2, 3, 3, 3.5, W)]),
+  'tool.keyLight': () => icon(13, 10, keyAndBulb(false)),
+  'tool.keyLightOn': () => icon(13, 10, keyAndBulb(true)),
   // a magnifying glass over a played line
   'tool.analyse': () => icon(10, 10, [
     ellipse(3.8, 3.8, 3.2, 3.2, { stroke: W, width: 1.1 }),
