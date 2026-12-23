@@ -384,7 +384,7 @@ export function deriveProgress(profile: ProfileData, config: ProgressionConfig):
   let totalXp = 0;
   const pieces: Record<string, PieceRecord> = {};
   for (const a of profile.attempts) {
-    totalXp += a.xp.total; // what the player was given then: the ft_0_10 XP before ft_1_13, 0 since (practice gives no player XP)
+    totalXp += a.xp.total; // what the player was given then: 0 for a pass saved without a measure of its play (ft_1_13.AC2)
     const previous = pieces[a.pieceId];
     const earned = a.pieceXp ?? legacyPieceXp(a, previous ?? { completions: 0, bestStars: 0 });
     const xp = (previous?.xp ?? 0) + earned;
@@ -548,9 +548,9 @@ export interface XpAwarded {
   v: typeof EVENT_VERSION;
   pieceId: string;
   stars: Stars;
-  /** The XP this pass earned the piece (ft_1_13; the player gets none from practice). */
+  /** The XP this pass earned the piece (ft_1_13, whatever the player got). */
   xp: XpBreakdown;
-  /** The player's XP after the pass: unchanged by practice since ft_1_13. */
+  /** The player's XP after the pass: more only when the pass came with a measure of its play (ft_0_10.AC9). */
   totalXp: number;
   /** More stars than ever before on this piece (not the first time). */
   newBest: boolean;

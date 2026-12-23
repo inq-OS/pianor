@@ -300,6 +300,8 @@ export class PlaySession {
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
   private touchLive: ReadonlyMap<number, number> = new Map();
+  /** The click's or the tempo's beat (ms) the hold bars go by; null: the student's own pace. */
+  private touchBeat: number | null = null;
   private markedNow: readonly (Touch | null)[] | null = null;
   /** The pass was picked up where it was left (`resume`). */
   resumed = false;
@@ -763,6 +765,10 @@ export class PlaySession {
    * the tempo's) or else the student's pace this pass. Drawn again only while a key fills or one just stopped.
    */
   tickTouch(nowMs: number, beatMs: number | null): void {
+    // the bands to come are those of the beat (rule 5): a new one draws them again, before the first key too
+    const newBeat = beatMs !== this.touchBeat;
+    this.touchBeat = beatMs;
+    if (newBeat && this.touchShown) this.drawTouch();
     if (!this.touchHelpOn || !this.touchShown) return;
     const live = this.touchWatch.live(nowMs, beatMs);
     if (live.size === 0 && this.touchLive.size === 0) return;
@@ -837,7 +843,7 @@ export class PlaySession {
     const drawn = this.drawn;
     const ties = tieLinks(drawn, new Set(drawn.tracks.map((t) => t.id)));
     const help = this.touchHelpOn ? { live: this.touchLive } : null;
-    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations, help));
+    view.setTouchMarks(touchMarks(layout, drawn, this.writtenTouches(), this.touchAsked === 'written' ? this.marked() : this.touchAsked, ties.continuations, help, this.touchBeat ?? this.touchWatch.paceMs));
   }
 
   private applyState(state: PlayState): void {

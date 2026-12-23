@@ -40,6 +40,17 @@ describe('a chart with grace groups and ornament signs in the piece maker (core_
 });
 
 describe('a chart as a piece of the piece maker (ft_Y_04.AC6)', () => {
+  it('ft_Y_04.AC6 says how many staccato, accent and fermata marks it leaves out', () => {
+    const chart = chartOf(score([`${n('C', 4, 2)}${n('D', 4, 2)}${n('E', 4, 4)}`]));
+    const marked = (count: number) => fromChart({ ...chart, notes: chart.notes.map((x, i) => (i < count ? { ...x, articulations: ['staccato'] } : x)) });
+    expect(marked(0)).toMatchObject({ ok: true, warnings: [] });
+    expect(marked(1)).toMatchObject({ ok: true, problems: [], warnings: ['1 note has a staccato, accent or fermata mark, which the piece maker cannot write yet: taken without it'] });
+    expect(marked(2)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/^2 notes have /)] });
+    // a note that is not taken at all is listed as a problem, not counted here
+    const triplet = fromChart({ ...chart, notes: chart.notes.map((x, i) => (i === 0 ? { ...x, dur: 160, articulations: ['staccato'] } : x)) });
+    expect(triplet).toMatchObject({ ok: true, warnings: [], problems: [{ bar: 1, beat: 1 }] });
+  });
+
   it('ft_Y_04.AC6 keeps chords, accidentals, ties, slurs, dynamics, graces and repeats', () => {
     const chart = chartOf(score([
       `${n('C', 4, 2)}${n('E', 4, 2, '<chord/>')}${n('F', 4, 2, '<alter>1</alter>')}${n('G', 4, 2)}<note><grace slash="yes"/><pitch><step>B</step><octave>4</octave></pitch><type>eighth</type></note>${n('A', 4, 2, '<tie type="start"/>')}`,

@@ -5,7 +5,7 @@
  * for a chord), the branch metric is `transitionCost` plus `sliceCost`, and the survivor path is the fingering. Linear in
  * the number of onsets. Pure.
  */
-import { FINGERS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
+import { FINGERS, REST_RELIEF, REST_TICKS, sliceCost, transitionCost, type Finger, type FingerHand } from './costs.ts';
 
 /** One onset of one hand: the keys struck together, lowest first. Times in ticks. */
 export interface FingerSlice {
@@ -34,6 +34,12 @@ export interface FingeringResult {
 export const POSITION_BIAS = 3;
 /** Points for a tied key that changes finger (a silent substitution; the search avoids it). */
 export const TIE_CHANGE = 50;
+/**
+ * Points, on top of the move's own, for one finger on two neighbouring keys (a step apart) in a row: the hand would hop
+ * where the next finger lies ready. Without it a long stretch of `POSITION_BIAS` outweighs the hop. Eased after a rest like
+ * any other move. AX-3 provisional.
+ */
+export const SAME_FINGER_STEP = 20;
 
 /** Every way to put `k` different fingers on `k` keys in the hand's order (right: low key low finger; left: mirrored). */
 function makePlacings(hand: FingerHand, k: number): readonly (readonly Finger[])[] {
@@ -78,10 +84,14 @@ function ownCost(hand: FingerHand, slice: FingerSlice, fingers: readonly Finger[
 
 /**
  * `points` plus what the move from the slice before into a slice with these fingers costs, a tied key that changes finger
- * included. Added on in this order so the sums are the same floating-point numbers as before the own cost was hoisted.
+ * and one finger on two neighbouring keys included. Added on in this order so the sums are the same floating-point numbers as before the own cost was hoisted.
  */
 function withMoveCost(points: number, hand: FingerHand, prev: { slice: FingerSlice; fingers: readonly Finger[] }, slice: FingerSlice, fingers: readonly Finger[]): number {
   points += transitionCost(hand, { pitches: prev.slice.pitches, fingers: prev.fingers }, { pitches: slice.pitches, fingers }, Math.max(0, slice.start - prev.slice.end));
+  if (fingers.length === 1 && prev.fingers.length === 1 && fingers[0] === prev.fingers[0]) {
+    const apart = Math.abs(slice.pitches[0]! - prev.slice.pitches[0]!);
+    if (apart === 1 || apart === 2) points += SAME_FINGER_STEP * (slice.start - prev.slice.end >= REST_TICKS ? REST_RELIEF : 1);
+  }
   slice.tied?.forEach((tied, i) => {
     if (!tied) return;
     const from = prev.slice.pitches.indexOf(slice.pitches[i]!);
