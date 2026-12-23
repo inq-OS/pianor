@@ -2650,9 +2650,10 @@ export class PracticeScene extends PixelScene {
 
   private versionChoice({ chart, difficulty }: Piece): MenuItem {
     const facts = { points: difficulty ?? null, shortest: Math.min(...chart.notes.map((n) => n.dur)) / chart.ppq, bars: chart.bars.length };
+    const active = chart.id === this.fullChart.id;
     const bars = t('practice.versionBars', { n: facts.bars });
     const label = facts.points === null ? bars : `${t(`grade.${complexityOf(facts.points).grade}`)}, ${bars}`;
-    return { label, tooltip: label, drawing: versionRow(facts), active: chart.id === this.fullChart.id, onPick: () => this.switchVersion(chart.id) };
+    return { label, tooltip: label, drawing: versionRow(facts, active), active, onPick: () => this.switchVersion(chart.id) };
   }
 
   /**

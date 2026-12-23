@@ -20,19 +20,20 @@ export const VERSION_ROW = { w: BARS_X + BARS_WIDTH, h: INSIGNIA_HEIGHT } as con
 /** How many flags the note of `quarters` has: an eighth (its triplet too) one, a sixteenth two, shorter three. */
 const flagsOf = (quarters: number): number => (quarters >= 1 ? 0 : quarters >= 1 / 3 ? 1 : quarters >= 1 / 6 ? 2 : 3);
 
-/** A version's line in the practice screen's choice (ft_1_80 rule 4): its difficulty insignia, its shortest note, its bars between two barlines. */
-export function versionRow(facts: VersionFacts): SharpIcon {
+/** A version's line in the practice screen's choice (ft_1_80 rule 4): its difficulty insignia, its shortest note, its bars between two barlines; in ink on the lit choice. */
+export function versionRow(facts: VersionFacts, lit: boolean): SharpIcon {
+  const ink = lit ? C.ink : C.white;
   const flags = flagsOf(facts.shortest);
   const stem = NOTE_X + 1.75;
   const complexity = facts.points === null ? null : complexityOf(facts.points);
   const middle = BARS_X + BARS_WIDTH / 2;
   const parts: SharpPart[] = [
     ...insigniaIcon(complexity?.grade ?? null, complexity?.stars ?? 0).parts,
-    ...quarterNote(NOTE_X, 12.6, 2.5, C.white, { rx: 2.2, ry: 1.6, open: facts.shortest >= 2 }),
-    ...Array.from({ length: flags }, (_, i) => line([pt(stem, 2.9 + i * 2.4), pt(stem + 3, 5.6 + i * 2.4)], 1.1, C.white)),
-    line([pt(BARS_X + 0.5, 3), pt(BARS_X + 0.5, 13)], 0.9, C.white, 'butt'),
-    line([pt(BARS_X + BARS_WIDTH - 0.5, 3), pt(BARS_X + BARS_WIDTH - 0.5, 13)], 0.9, C.white, 'butt'),
-    text(`${facts.bars}`, middle, 5, 6, C.white),
+    ...quarterNote(NOTE_X, 12.6, 2.5, ink, { rx: 2.2, ry: 1.6, open: facts.shortest >= 2 }),
+    ...Array.from({ length: flags }, (_, i) => line([pt(stem, 2.9 + i * 2.4), pt(stem + 3, 5.6 + i * 2.4)], 1.1, ink)),
+    line([pt(BARS_X + 0.5, 3), pt(BARS_X + 0.5, 13)], 0.9, ink, 'butt'),
+    line([pt(BARS_X + BARS_WIDTH - 0.5, 3), pt(BARS_X + BARS_WIDTH - 0.5, 13)], 0.9, ink, 'butt'),
+    text(`${facts.bars}`, middle, 5, 6, ink),
   ];
   return { width: VERSION_ROW.w, height: VERSION_ROW.h, parts };
 }
