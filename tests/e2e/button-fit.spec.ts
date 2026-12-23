@@ -246,8 +246,9 @@ test.describe('sharp words on the piece list and in the room (d338 piece 6)', ()
       found.push(...(await show(page, 'profile')));
       for (const open of ['showCard', 'showLeave']) {
         await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(true); }, open);
-        // the room's hotspots lie under the card, so only text over text counts here
-        found.push(...(await overflowing(page, 'profile')), ...(await offScreen(page, 'profile')), ...(await overlapping(page, 'profile')).filter((f) => !f.endsWith('runs onto a button')));
+        // the room's hotspots and the title on its map (core_26) lie under the card, so only its own text over text counts here
+        const under = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { root: { getByName(name: string): { text?: string } | null } }).root.getByName('pieceStripTitle')?.text);
+        found.push(...(await overflowing(page, 'profile')), ...(await offScreen(page, 'profile')), ...(await overlapping(page, 'profile')).filter((f) => !f.endsWith('runs onto a button') && !f.startsWith(`profile: "${under}"`)));
         await page.evaluate((m) => { (window.__game.scene.getScene('profile') as unknown as Record<string, (o: boolean) => void>)[m]!(false); }, open);
       }
       expect(found).toEqual([]);
