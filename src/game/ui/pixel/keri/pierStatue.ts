@@ -103,25 +103,25 @@ function pan(b: Block): void {
 }
 
 /**
- * A hand that carries the pan: the bowl's weight rests in the palm, the fingers spread up over its side and the thumb is
- * set against it further in, so her grip is seen on the dark iron. Places are counted outward from the pan's middle.
+ * A hand that carries the pan: long and slim, about as long as her face from brow to chin, the fingers lying close together up the
+ * bowl's side, the thumb a little apart. Places are counted outward from the pan's middle.
  */
 function hand(b: Block, way: 1 | -1, arm: number): void {
-  const near = way < 0, p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, near ? r * 1.06 : r * 0.92], shade = near ? 0.06 : -0.1;
-  if (near) {
-    limb(b, [p(25.4, 48, 3), p(20.6, 43.5, 2.7), p(17.6, 38, 2)], shade - 0.04);
-    for (const [k, line] of [[p(33.6, 45, 2.7), p(39, 39, 2.6), p(43, 32.5, 1.9)], [p(32.6, 44, 2.8), p(36.6, 35.5, 2.7), p(38.6, 28.4, 2)], [p(30.2, 43, 2.8), p(32, 34, 2.8), p(32.4, 26.8, 2.1)], [p(27.2, 43, 2.8), p(26.6, 35, 2.7), p(25.6, 28.4, 2.1)]].entries()) limb(b, line, shade + (k % 2 ? 0.05 : -0.05));
-    limb(b, [p(30, 54, 5), p(29.6, 50, 5.7), p(30.2, 45.5, 6.4)], shade, arm);
+  const p = (out: number, y: number, r: number): Bone => [PAN.x + way * out, y, r];
+  if (way < 0) {
+    limb(b, [p(27, 49, 2.4), p(23.4, 44.6, 2.1), p(21.4, 39, 1.4)], 0.04);
+    for (const [k, line] of [[p(33.8, 43, 2), p(35.4, 37, 1.9), p(36.2, 32.4, 1.3)], [p(31.6, 42, 2.1), p(32.6, 34, 1.9), p(32.6, 28.6, 1.4)], [p(29, 42, 2), p(29.4, 33, 1.9), p(29.2, 26.4, 1.4)], [p(26.6, 42, 2.1), p(26.2, 34.4, 1.9), p(25.8, 28.8, 1.4)]].entries()) limb(b, line, k % 2 ? 0.12 : 0.02);
+    limb(b, [p(30.2, 56, 3.9), p(30, 51, 4.1), p(30.2, 46.6, 5.2), p(30.2, 44.4, 5.6)], 0.06, arm);
     return;
   }
   // the far one: its heel under the bowl, only the thumb comes round to the front
-  limb(b, [p(33, 55, 4.8), p(34, 51.6, 5), p(36.4, 48.6, 4.6)], shade, arm);
-  limb(b, [p(34, 49, 3.1), p(31.6, 42.6, 2.9), p(31, 36, 2.1)], shade + 0.08);
+  limb(b, [p(33, 57, 3.6), p(33.6, 52.6, 3.7), p(35.6, 48.8, 3.8)], -0.1, arm);
+  limb(b, [p(34, 49.4, 2.2), p(31.6, 44, 1.9), p(30.8, 38.4, 1.4)], -0.02);
 }
 /** The far hand's fingers: they pass behind the bowl and close along its side. */
 function behind(b: Block): void {
-  limb(b, [[PAN.x + 35, 46, 3.4], [PAN.x + 38.4, 45, 3.4], [PAN.x + 39.6, 42, 3.2]], -0.2);
-  limb(b, [[PAN.x + 36, 49, 3.2], [PAN.x + 41, 44.4, 3.3], [PAN.x + 45.6, 39, 3.1], [PAN.x + 49, 32.6, 2.5]], -0.08);
+  limb(b, [[PAN.x + 35, 47, 3.2], [PAN.x + 38.4, 43.6, 3], [PAN.x + 41, 40, 2.8]], -0.2);
+  limb(b, [[PAN.x + 36, 49, 2.6], [PAN.x + 40.8, 43.6, 2.6], [PAN.x + 44.6, 37.6, 2.4], [PAN.x + 47.4, 31.4, 1.8]], -0.02);
 }
 
 /** A plait: fat strands laid over one another left and right, each a leaf of stone with two grooves. */
@@ -306,7 +306,7 @@ function carve(): { b: Block; stone: number } {
   robe(b);
   // the arms: from the shoulder out to the elbow and up to the pan; the robe's edge lies over them
   const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [PAN.x + out, y, r]), lift);
-  const left = arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 101.5, 9.2], [-37.4, 89.5, 8.9], [-34.4, 76, 7.8], [-31.4, 62, 6], [-30, 52, 5.1]], 0.06), right = arm([[17, 126, 6.8], [27, 115, 8.4], [35.6, 102, 8], [36.6, 89.5, 7.7], [35, 76, 6.8], [33.6, 63, 5.3], [33, 54, 4.6]], -0.16);
+  const left = arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-36.6, 101.5, 8.8], [-36.8, 89.5, 8.2], [-34.2, 76, 6.9], [-31.6, 64, 5], [-30.2, 55, 3.9]], 0.06), right = arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.7], [36.2, 89.5, 7.2], [34.8, 76, 6.1], [33.4, 65, 4.6], [33, 56, 3.6]], -0.16);
   cut(b, [[262, 103], [267, 107], [273, 106]], 0.36); cut(b, [[338, 106], [343, 108], [348, 106]], 0.22);
   hand(b, -1, left); hand(b, 1, right);
   bodice(b, limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34));
