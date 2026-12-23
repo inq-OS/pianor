@@ -1946,17 +1946,27 @@ export abstract class PixelScene extends Phaser.Scene {
     if (keysAction) actions.push({ label: t('settings.keyboard'), icon: ICONS.freePlay, onClick: () => context.keyboardSwitch.toggle() });
     let bubble = this.hasBubble;
     const moreItem: ToolbarItem = { label: t('band.more'), icon: TOOL_ICONS.more, onClick: () => this.openBubble(null, { page: 0 }) };
+    const settings = this.settingsItems();
+    /** Where the strip's left group ends, where its main action begins, and the settings bar between them. */
+    const barAt = (list: readonly ToolbarItem[], flow: ReturnType<typeof pinFlow>, from = 0) => {
+      const mainLeft = Math.min(width, ...flow.placed.filter((p) => list[p.action]!.main).map((p) => p.rect.x));
+      const left = Math.max(from, ...flow.placed.filter((p) => !list[p.action]!.main).map((p) => p.rect.x + p.rect.w));
+      return { mainLeft, left, ...settingsBar({ count: settings.length, left, right: mainLeft < width ? mainLeft - 2 : width - PIN_EDGE - 2 }) };
+    };
     const plan = (withMore: boolean) => {
       const list = withMore ? [...actions.filter((a) => !a.main), moreItem, ...actions.filter((a) => a.main)] : actions;
       const main = list.findIndex((a) => a.main);
       const apart = list.findIndex((a) => a.apart);
       const at = { width, ...(main >= 0 ? { main } : {}), ...(apart >= 0 ? { apart } : {}) };
-      // one action more than the strip's cells: a screen that asks for it gets narrower ones, so none is pushed into the bubble
-      if (this.stripMayNarrow && list.length === PIN_DENSE.columns) {
+      const flow = pinFlow({ spans: list.map((a) => this.stripSpan(a)), ...at });
+      // one action more than the strip's cells, or a settings bar that would lose a button beside them: a screen that asks
+      // for it gets narrower cells, so none is pushed into the bubble
+      const crowded = list.length === PIN_DENSE.columns || (list.length < PIN_DENSE.columns && barAt(list, flow).overflow > 0);
+      if (this.stripMayNarrow && crowded) {
         const dense = list.map((a) => (a.icon ? PIN_DENSE.w : this.textWidth(a.label) + CELL_PAD + 2));
         return { list, flow: pinFlow({ spans: list.map(() => 1), dense, ...at }) };
       }
-      return { list, flow: pinFlow({ spans: list.map((a) => this.stripSpan(a)), ...at }) };
+      return { list, flow };
     };
     let { list, flow } = plan(bubble);
     if (!bubble && flow.toBubble.length > 0) {
@@ -1978,8 +1988,8 @@ export abstract class PixelScene extends Phaser.Scene {
         this.pulseMore(button);
       }
     }
-    const mainLeft = Math.min(width, ...flow.placed.filter((p) => list[p.action]!.main).map((p) => p.rect.x));
-    let freeLeft = Math.max(0, ...flow.placed.filter((p) => !list[p.action]!.main).map((p) => p.rect.x + p.rect.w));
+    const { mainLeft, left } = barAt(list, flow);
+    let freeLeft = left;
     // the worn options that are on, beside More: a press turns one off (ft_1_20, d282)
     if (bubble && moreRight > 0) {
       let x = moreRight + 3;
@@ -1993,11 +2003,10 @@ export abstract class PixelScene extends Phaser.Scene {
       freeLeft = Math.max(freeLeft, x);
     }
     // the settings bar at the right end, left of the main action (ft_1_20.AC31): what has no room goes into the bubble
-    const settings = this.settingsItems();
     this.settingCells = [];
     let freeRight = mainLeft;
     if (settings.length > 0) {
-      const bar = settingsBar({ count: settings.length, left: freeLeft, right: mainLeft < width ? mainLeft - 2 : width - PIN_EDGE - 2 });
+      const bar = barAt(list, flow, freeLeft);
       bar.cells.forEach((cell, i) => {
         const item = settings[i]!;
         const rect = { ...cell, y: top + cell.y };
