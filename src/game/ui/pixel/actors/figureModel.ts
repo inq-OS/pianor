@@ -214,7 +214,7 @@ export function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   // things, which keep their size; 72 x 104 at size 1
   const size = B0.head / BODY_A.head;
   const below = Math.ceil((pose.room?.below ?? 0) / g) * g;
-  const W = Math.ceil((56 * size + 16 + (pose.room?.right ?? 0)) / g) * g;
+  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : 0)) / g) * g;
   const H = Math.ceil((96 * size + 8) / g) * g + below;
   const ox = Math.round(26 * size + 8);
   const oy = H - 3 - below;
@@ -693,7 +693,9 @@ function face(r: Rig, put: Put, tip: P): void {
   }
 }
 
-/** The middle of the fish on the stick a hand holds. */
+/** The room a fish held out needs in the frame, in fine pixels: like every held thing it keeps its size on a small body. */
+const FISH_ROOM = 34;
+/** The middle of the fish on the stick a hand holds, seen from the side; from the front and behind it is not drawn. */
 const fishAt = (hand: P): P => [hand[0] + 23, hand[1] + 4];
 /** A herring, block by block, its mouth to the fire: a digit is a tone of `GRILLED`. */
 const GRILLED: Ramp = [0x2e1a12, 0x8a4c1c, 0xd8942c, 0xf6cc74, 0xfde8b0];
@@ -701,9 +703,13 @@ const HERRING = ['1....1111..', '11.1111111.', '.1122222202', '11.333333..', '1.
 
 function fishOnStick(r: Rig, put: Put, hand: P): void {
   const [x, y] = fishAt(hand);
-  const px = Math.floor((x + r.ox) / r.g) - 5;
-  const py = Math.floor((r.oy - y) / r.g) - 2;
-  HERRING.forEach((row, dy) => [...row].forEach((c, dx) => { if (c !== '.') put(px + dx, py + dy, GRILLED[Number(c)]!); }));
+  // a block is 2 x 2 fine pixels at life size; a figure cast finer takes it in as many smaller ones
+  const { g, ox, oy } = r, left = (Math.floor((x + ox) / 2) - 5) * 2, top = (Math.floor((oy - y) / 2) - 2) * 2;
+  for (let py = Math.floor(top / g); py * g < top + HERRING.length * 2; py++)
+    for (let px = Math.floor(left / g); px * g < left + HERRING[0]!.length * 2; px++) {
+      const c = HERRING[Math.floor((py * g + g / 2 - top) / 2)]?.[Math.floor((px * g + g / 2 - left) / 2)];
+      if (c !== undefined && c !== '.') put(px, py, GRILLED[Number(c)]!);
+    }
 }
 
 export function fade(r: Rig, rgba: Uint8Array): void {

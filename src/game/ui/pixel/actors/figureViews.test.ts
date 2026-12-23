@@ -49,6 +49,16 @@ describe('a person seen from the front and from behind', () => {
       }
   });
 
+  it('takes a step from the side as long as its size asks', () => {
+    // how far the lowest rows, the feet, reach from the first to the last pixel in the widest step
+    const step = (scale: number): number => Math.max(...figureFrames({ held: 'none' }, 'walk', { scale }).map((f) => {
+      let from = f.w, to = -1;
+      for (let y = f.anchor.y - Math.round(6 * scale); y <= f.anchor.y; y++) for (let x = 0; x < f.w; x++) if (f.rgba[(y * f.w + x) * 4 + 3]) { from = Math.min(from, x); to = Math.max(to, x); }
+      return to - from + 1;
+    }));
+    expect(Math.abs(step(0.5) / step(1) - 0.5)).toBeLessThan(0.1);
+  });
+
   it('shows no face from behind, and both feet take the step in turn', () => {
     const eye = 0x1a100c;
     expect(colours(figureFrames({}, 'idle', { facing: 'toward' })[0]!.rgba).has(eye)).toBe(true);
@@ -75,6 +85,16 @@ describe('a seated person', () => {
     expect(Math.abs(box(f!).maxY - f!.anchor.y - 90)).toBeLessThanOrEqual(2 * FIGURE_GRID);
     const [bare] = figureFrames({ ...FISHERMAN, held: 'none' }, 'idle', { seat: 'ledge' });
     expect(box(bare!).maxY - bare!.anchor.y).toBeGreaterThan(10);
+  });
+});
+
+describe('a fish held out on a stick', () => {
+  it('is whole inside the frame, standing, walking and seated, at every size', () => {
+    for (const scale of [0.31, 0.5, 1, 1.5, 2])
+      for (const seat of ['none', 'log', 'ledge'] as const)
+        for (const state of ['idle', 'walk', 'talk', 'listen'] as ActorState[])
+          for (const f of figureFrames({ ...FISHERMAN, held: 'fish' }, state, { scale, ...(seat === 'none' ? {} : { seat }) }))
+            expect(f.w - 1 - box(f).maxX, `${state} ${seat} ${scale}`).toBeGreaterThanOrEqual(FIGURE_GRID);
   });
 });
 
