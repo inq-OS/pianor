@@ -1,5 +1,5 @@
 /**
- * Plays the voices of those present (ft_1_41) on Web Audio: a harmonica blown and a harp plucked from a few recordings each,
+ * Plays the voices of those present (ft_1_41) on Web Audio: a harmonica blown, a harp and a guitar plucked from a few recordings each,
  * in a hall of their own. What keeps the harmonica from sounding like an organ is what a player does: a slurred note slides
  * out of the one before, a long note swells and gets a late vibrato, and a soft note is darker. Which notes, and whose turn
  * it is: `src/core/sound/sceneVoices.ts`.
@@ -12,7 +12,7 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, harp: 0.64 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, harp: 0.64, guitar: 1 };
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** Cents: how far a slurred note slides in, and the vibrato's depth. */
 const SLIDE = 90;
@@ -81,7 +81,7 @@ export class ScenePlayers {
     // the whole figure goes: half of it, or all at once, would be no figure
     if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
     this.openHall();
-    turn.notes.forEach((note, i) => (turn.instrument === 'harp' ? this.pluck(note) : this.blow(note, turn.notes[i - 1], turn.notes[i + 1])));
+    turn.notes.forEach((note, i) => (turn.instrument === 'harmonica' ? this.blow(note, turn.notes[i - 1], turn.notes[i + 1]) : this.pluck(turn.instrument, note)));
   }
 
   /** Fades out over `seconds` and drops every note, those still to come too; ready to play again at once after. */
@@ -122,14 +122,25 @@ export class ScenePlayers {
     return { source, startS: recording.startS };
   }
 
-  private pluck(note: VoiceNote): void {
-    const string = this.source('harp', note.midi);
+  private pluck(instrument: VoiceInstrument, note: VoiceNote): void {
+    const string = this.source(instrument, note.midi);
     if (!string) return;
     const at = Math.max(note.at, this.context.currentTime);
     const gain = this.context.createGain();
-    gain.gain.value = note.level * LEVEL.harp;
+    gain.gain.value = note.level * LEVEL[instrument];
     gain.gain.setTargetAtTime(0, at + note.length, 0.4);
-    string.source.connect(gain).connect(this.bus);
+    if (note.slide > 0) {
+      // the finger comes up the string a moment after the pick
+      string.source.detune.setValueAtTime(-100 * note.slide, at);
+      string.source.detune.setValueAtTime(-100 * note.slide, at + 0.05);
+      string.source.detune.linearRampToValueAtTime(0, at + 0.12);
+    }
+    const tone = this.context.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.Q.value = 0.4;
+    // a soft pluck of the guitar is dark; the harp is soft as recorded
+    tone.frequency.value = instrument === 'guitar' ? 720 + 3900 * note.level : 16000;
+    string.source.connect(tone).connect(gain).connect(this.bus);
     this.start(string.source, at, string.startS, at + note.length + 2, gain);
   }
 

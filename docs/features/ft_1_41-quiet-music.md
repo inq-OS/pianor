@@ -3,8 +3,8 @@ id: "ft_1_41"
 title: "Quiet music: slow piano tunes for each time of day"
 scope: "Minimal background music in the places: faint piano notes in a soft hall over a humming bass, three tunes for each time of day (dawn, day, dusk, night) shuffled, with quiet between two; played live by the game's own piano, so nothing is downloaded for it; the characters present add a voice each; silent while the student plays; one setting on the Sound page"
 effort: "medium"
-status: "built: the main menu, the knoll and the room, with the fisherman's harmonica and the oak spirit's harp where they stand; open: the maintainer's ear on the loudness, voices for other characters, the lonely traveller and the fair"
-completeness: 60
+status: "built: the main menu, the knoll and the room, with the fisherman's harmonica, the oak spirit's harp and the traveler's guitar where they stand; open: the maintainer's ear on the loudness, voices for characters still to come, the traveler's ballads under the rock by the docks, the fair"
+completeness: 65
 depends_on: ["ft_0_07", "ft_1_14", "ft_1_40"]
 ---
 # ft_1_41: Quiet music
@@ -22,9 +22,9 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - **ft_1_41.AC3** It is silent while a tug or a teaching plays and while the student plays: any note on the piano silences it at once, and it comes back over three seconds once no note has been played for four, since a tune on the same piano would blur the notes the student hears.
 - **ft_1_41.AC4** One setting on the settings book's Sound page, under the place sounds: a picture of a note with one to three sound arcs (struck out when off), starting at the quiet step; each press goes one step quieter and from off round to the loudest, like the place sounds; kept per player with no version bump (d069.3). Off, no tune starts and nothing is fetched for it.
 - **ft_1_41.AC5** [human] The maintainer listens to the music in the game on the laptop and decides whether the tunes fit their time of day and whether the steps are loud enough.
-- **ft_1_41.AC6** Every character with a voice (`content/music/voices.json`) who stands in the scene now and then plays a short figure of its own over the tune: the fisherman a harmonica, the oak spirit a harp. Figures are written as steps from a note of the chord sounding, so any voice fits any tune: every note is in the tune's scale, and a long one in its chord. Who stands there is what the scene shows, read as each chord begins: one who comes is heard from a coming chord on, one who leaves finishes its figure.
+- **ft_1_41.AC6** Every character with a voice (`content/music/voices.json`) who stands in the scene now and then plays a short figure of its own over the tune: the fisherman a harmonica, the oak spirit a harp, the traveler a guitar (the backing band's recordings). A character with figures for it leads with longer ones when nobody else with a voice is there. Figures are written as steps from a note of the chord sounding, so any voice fits any tune: every note is in the tune's scale, and a long one in its chord and never a half step from a note of it. Who stands there is what the scene shows, read as each chord begins: one who comes is heard from a coming chord on, one who leaves finishes its figure.
 - **ft_1_41.AC7** The voices take turns, one to a chord, with room for a second on every other chord, where the chord is long enough, once the first has said its figure; two never begin together, and the first chord of each round is the piano's alone. More characters give more colours, not more sound.
-- **ft_1_41.AC8** The voices are silent when the music is (AC3, AC4) and while somebody talks in the scene. An instrument is fetched the first time its character is there while the music is on (about 0.2 MB each).
+- **ft_1_41.AC8** The voices are silent when the music is (AC3, AC4) and while somebody talks in the scene. An instrument is fetched the first time its character is there while the music is on (0.2 MB each, the guitar 0.5 MB).
 
 ## TODO
 
@@ -33,12 +33,12 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - IDEA: a press on the music or place sounds setting plays a moment of it at the new step, so the change is heard (ergonomics review).
 - IDEA: a tune of its own for the main menu, heard as the game opens.
 - IDEA: music on the map and the other places as they open, a tune of its own for a place.
-- TODO(R2): the border guard's tenor saxophone and a guitar on the band's own recordings (ft_1_81), once those characters stand on the island: tried and liked, the way of playing them (scoops, slurs, breath; rolled chords, slides) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
+- TODO(R2): a voice for each character who comes to the island, all of the instruments tried so far, which the maintainer wants: the border guard's tenor saxophone, clarinet, violin, muted trumpet, a group of cellos. An instrument's recordings are added with its character, never before. How to play them (scoops, slurs, breath) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
 - TODO(R2): figures made from each character's own tunes ([ft_1_82](ft_1_82-characters-hum.md)) in place of the handwritten ones, which stay for a character without tunes, so a character does not repeat itself; judged against the handwritten ones by the `judge-music` skill before they are heard.
 
 ## How the soundtrack grows
 
 What the maintainer wants: the soundtrack comes from who is in a scene, so it develops with the game as characters come and go. Two scenes to reach, an example of the direction and no spec:
 
-- IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Needs a voice that plays by situation: alone (above all in rain) it leads with whole ballad phrases and the piano steps back; in company it only answers in short figures.
-- IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. On the backing tracks' round (ft_1_81) several characters play together as a band, each with a part, and the band thins out as they leave. Waits for the plaza to open.
+- IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Built: the traveler leads with longer figures when alone and answers shortly in company, where the music plays. To come: music at the docks, a place under the rock the traveler likes in the rain, whole ballad phrases with the piano stepping back.
+- IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. On the backing tracks' round (ft_1_81) several characters play together as a band, each with a part, and the band thins out as they leave. Waits for the plaza to open. Heard as a sketch and liked (`sax-trial/` in the project's files). The band is the student's own, won musician by musician: [ft_1_83](ft_1_83-students-band.md), d380. Instruments waiting for a character: accordion, violin, clarinet, bassoon, muted trumpet.

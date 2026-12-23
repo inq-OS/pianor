@@ -3,7 +3,7 @@ import { AmbiencePlayer } from './ambience/AmbiencePlayer';
 import { MusicPlayer } from './music/MusicPlayer';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
-import type { SceneVoice } from '../../core/sound/sceneVoices';
+import { voiceFile, type SceneVoice } from '../../core/sound/sceneVoices';
 import { Band } from './Band';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
@@ -42,7 +42,7 @@ export interface CreateAudioOptions {
   bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
   tunes?: readonly Tune[];
-  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/` and `harp/` of the band's folder. */
+  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/`, `harp/` and `guitar/` of the band's folder. */
   voices?: readonly SceneVoice[];
 }
 
@@ -64,7 +64,7 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const bandUrl = options.bandUrl ?? '/audio/';
   const music = new MusicPlayer(context, {
     tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`),
-    voices: options.voices ?? [], voiceSample: (instrument, midi) => fetchBytes(`${bandUrl}${instrument}/${midi}.mp3`),
+    voices: options.voices ?? [], voiceSample: (instrument, midi) => fetchBytes(`${bandUrl}${voiceFile(instrument, midi)}`),
   });
 
   const band = new Band(context, { baseUrl: bandUrl, pianoUrl: options.baseUrl, output: bus });

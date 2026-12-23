@@ -285,7 +285,7 @@ export class MusicPlayer implements MusicSound {
     if (!present) return;
     const here = (this.options.voices ?? []).filter((v) => present.includes(v.character));
     for (const { instrument } of here) void this.players.load(instrument);
-    for (const turn of planVoices(tune, played, at, present, here.filter((v) => this.players.has(v.instrument)), this.turns, this.rng)) this.players.play(turn);
+    for (const turn of planVoices(tune, played, at, present, here, this.turns, this.rng, (instrument) => this.players.has(instrument))) this.players.play(turn);
   }
 
   private follow(): void {
