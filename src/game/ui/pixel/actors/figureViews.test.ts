@@ -79,18 +79,18 @@ describe('a seated person', () => {
 });
 
 describe('the small figure that walks the map', () => {
-  it('is about 25 fine pixels tall, a child shorter, with its feet on the last row in every view', () => {
-    const tall = (features: Record<string, string>, view: WalkerView): number => {
+  it('is a speck of about 4 by 8 fine pixels, a child a row shorter, with its feet on the last row in every view', () => {
+    const size = (features: Record<string, string>, view: WalkerView): { w: number; h: number } => {
       const frames = walkerFrames(lookFromFeatures(features), view);
       expect(frames).toHaveLength(WALKER_FRAMES);
+      expect(frames[0]!.rgba).not.toEqual(frames[1]!.rgba);
       for (const f of frames) expect(box(f).maxY).toBe(f.h - 1);
-      const b = box(frames[1]!);
-      return (b.maxY - b.minY + 1) * FIGURE_GRID;
+      const b = box(frames[0]!);
+      return { w: (b.maxX - b.minX + 1) * FIGURE_GRID, h: (b.maxY - b.minY + 1) * FIGURE_GRID };
     };
     for (const view of ['side', 'toward', 'away'] as const) {
-      expect(tall({ headwear: 'beanie' }, view)).toBe(26);
-      expect(tall({}, view)).toBe(24);
-      expect(tall({ age: 'child' }, view)).toBeLessThan(tall({}, view));
+      expect(size({ headwear: 'beanie' }, view)).toEqual({ w: 4, h: 8 });
+      expect(size({ age: 'child' }, view)).toEqual({ w: 4, h: 6 });
     }
   });
 
