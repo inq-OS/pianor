@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import cellsJson from '../../../content/templates/rhythm-cells.json';
+import progressionsJson from '../../../content/backing/progressions.json';
+import tonalJson from '../../../content/bank/tonal-model.json';
+import { pitchClass } from '../chart/pitch';
+import { swungTick } from '../chart/swing';
+import { PPQ, ticksPerBar } from '../chart/time';
+import { Random } from '../random';
+import { parseTemplates, type RhythmCell } from '../templates';
+import { chordInKey, numeralOf, parseNumeral } from './degree';
+import { trackFrom } from './edit';
+import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase';
+import { roundOf, type Round } from './round';
+import { loadProgressions, playedBars, type BackingTrack } from './track';
+import { Trade, canTrade, soundingAt, spellOver } from './trade';
+
+const PROGRESSIONS = loadProgressions(progressionsJson);
+const named = (id: string) => trackFrom(PROGRESSIONS.find((p) => p.id === id)!);
+const content: PhraseContent = { cells: parseTemplates(cellsJson).templates as RhythmCell[], moves: tonalJson.counts, widest: 4 };
+const four = named('round-of-four');
+const FULL = 4 * PPQ;
+const chord = (text: string) => parseNumeral(text)!;
+
+describe('the game\'s four bars (ft_1_81 slice 2)', () => {
+  const over = (track: BackingTrack) => playedBars(track).slice(0, TRADE_BARS).map((b) => b.chords);
+  const tracks: BackingTrack[] = [
+    ...PROGRESSIONS.map((p) => trackFrom(p)).filter((t) => playedBars(t).length >= TRADE_BARS),
+    { ...named('three-chords'), meter: { num: 3, den: 4 }, fifths: -3 }, { ...named('three-chords'), meter: { num: 6, den: 8 }, fifths: 4 }, { ...named('minor-three'), fifths: 3 },
+  ];
+
+  it('ft_1_81.AC10 holds every phrase to its chords: strong and long notes are the chord\'s, the others steps between, and the end asks', () => {
+    for (const track of tracks) for (let seed = 0; seed < 8; seed++) {
+      const bars = over(track);
+      const phrase = makePhrase(track, bars, content, new Random(`${track.sections[0]!.from}-${seed}`))!;
+      const own = phrase.map((n) => chordInKey(track, chordAtTick(bars, track.meter, n.tick)).tones.includes(pitchClass(n.midi)));
+      const full = ticksPerBar(track.meter, PPQ);
+      phrase.forEach((n, i) => {
+        if (n.tick % full === 0) expect(own[i]).toBe(true);
+        if (own[i]) return;
+        for (const other of [phrase[i - 1], phrase[i + 1]]) expect(Math.abs(other!.midi - n.midi)).toBeLessThanOrEqual(2);
+      });
+      const home = chordInKey(track, { degree: 1, alter: 0, suffix: '' }).tones[0];
+      expect(own.at(-1)).toBe(true);
+      expect(pitchClass(phrase.at(-1)!.midi)).not.toBe(home);
+      expect(phrase.at(-1)!.tick).toBeGreaterThanOrEqual(3 * full);
+      expect(phrase.every((n) => n.midi >= 60 && n.midi <= 80)).toBe(true);
+    }
+  });
+
+  it('gives one phrase for a seed, another for another, and begins with the rhythm it is handed', () => {
+    const make = (seed: string, opening?: Parameters<typeof makePhrase>[4]) => makePhrase(four, over(four), content, new Random(seed), opening)!;
+    expect(make('a')).toEqual(make('a'));
+    expect(make('a')).not.toEqual(make('b'));
+    const opening = [{ ticks: 720, rest: false }, { ticks: 240, rest: false }, { ticks: 960, rest: false }];
+    expect(make('a', opening).filter((n) => n.tick < FULL).map((n) => [n.tick, n.dur])).toEqual([[0, 720], [720, 240], [960, 960]]);
+  });
+
+  it('has nothing to trade with in a meter no rhythm is known in', () => {
+    expect(canTrade(four, content)).toBe(true);
+    expect(canTrade({ ...four, meter: { num: 9, den: 8 } }, content)).toBe(false);
+    expect(tradeCells(content.cells, { num: 2, den: 2 }).length).toBeGreaterThan(0);
+  });
+});
+
+/** Asks for bars `from` to `to` as the player of the band does, `place` bars into the form. */
+function ask(trade: Trade, round: Round, from: number, to: number, place = from): number[] {
+  return Array.from({ length: to - from }, (_, i) => trade.notesAt(from + i, (place + i) % round.bars, round).length);
+}
+
+/** Plays keys as [key, bar it goes down, bar it comes up], in bars of the play. */
+const play = (trade: Trade, keys: readonly (readonly [number, number, number])[]) => {
+  for (const [midi, down, up] of keys) {
+    trade.press(midi, down);
+    trade.release(midi, up);
+  }
+};
+
+const line = (trade: Trade, who: 'game' | 'player', at: number) => {
+  const chart = trade.written(trade.now(at)[who]!, at);
+  return chart.notes.map((n) => [n.midi, n.tick, n.dur]);
+};
+
+describe('trading bars (ft_1_81 slice 2)', () => {
+  const trading = (track = four, grid: 'eighth' | 'sixteenth' = 'eighth') => {
+    const trade = new Trade(content, 'seed', grid);
+    return { trade, round: roundOf(track, null, trade) };
+  };
+
+  it('ft_1_81.AC10 the game plays four bars, then keeps silent for four, round after round', () => {
+    const { trade, round } = trading();
+    const notes = ask(trade, round, 0, 16);
+    notes.forEach((n, bar) => (Math.floor(bar / 4) % 2 === 0 ? expect(bar % 4 === 0 ? n : 1).toBeGreaterThan(0) : expect(n).toBe(0)));
+    expect([0.5, 3.1, 3.9, 4.1, 8.1].map((at) => { const { turn, countIn } = trade.now(at); return [turn, countIn && [countIn.left, numeralOf(countIn.chord)]]; })).toEqual([['game', null], ['game', [4, 'I']], ['game', [1, 'I']], ['player', null], ['game', null]]);
+    expect(trade.now(-0.5)).toEqual({ turn: null, game: null, player: null, countIn: null });
+    // the player's bars stay to be read while the game plays again
+    expect(trade.now(9).player!.from).toBe(4);
+  });
+
+  it('ft_1_81.AC11 writes the answer as it was played, on the grid, and only the player\'s own bars of it', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 9);
+    // a key in the game's bars, four quarters let go early and a little off the beat, a half, a key after the end
+    play(trade, [[60, 2, 2.2], [67, 3.98, 4.15], [69, 4.26, 4.4], [71, 4.49, 4.6], [72, 4.77, 4.95], [74, 5, 5.5], [76, 8.1, 8.2]]);
+    expect(line(trade, 'player', 8.5)).toEqual([[67, 0, 480], [69, 480, 480], [71, 960, 480], [72, 1440, 480], [74, 1920, 960]]);
+  });
+
+  it('writes a note held now as far as it has lasted, a chord as one, and a low key on the left hand\'s staff', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 5);
+    trade.press(48, 4);
+    trade.press(64, 4.01);
+    trade.press(67, 4.02);
+    expect(line(trade, 'player', 4.5)).toEqual([[64, 0, 960], [67, 0, 960], [48, 0, 960]]);
+    expect(trade.written(trade.now(4.5).player!, 4.5).notes.map((n) => n.track)).toEqual(['rh', 'rh', 'lh']);
+  });
+
+  it('writes swung eighths even, and plays its own swung', () => {
+    const { trade, round } = trading({ ...four, swing: true });
+    ask(trade, round, 0, 5);
+    const long = 4 + 320 / FULL;
+    play(trade, [[67, 4, long], [69, long, 4.25], [71, 4.25, 4.5]]);
+    expect(line(trade, 'player', 5)).toEqual([[67, 0, 240], [69, 240, 240], [71, 480, 480]]);
+    const quick = new Trade({ ...content, cells: content.cells.filter((c) => c.id === '4-4-e-e-e-e-e-e-e-e') }, 'seed', 'eighth');
+    const beat = round.barMs / 4;
+    expect(quick.notesAt(0, 0, roundOf({ ...four, swing: true }, null, quick)).slice(0, 3).map((n) => Math.round(n.startMs))).toEqual([0, Math.round((beat * swungTick(240)) / PPQ), Math.round(beat)]);
+  });
+
+  it('names the chord the player will begin on while it counts them in, in the next section too', () => {
+    const { trade, round } = trading(named('blues'));
+    ask(trade, round, 0, 4);
+    expect(numeralOf(trade.now(3.5).countIn!.chord)).toBe('IV7');
+  });
+
+  it('ft_1_81.AC10 takes up the rhythm the answer began with', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 8);
+    play(trade, [[67, 4, 4.375], [69, 4.375, 4.5], [71, 4.5, 5]]);
+    ask(trade, round, 8, 12);
+    expect(trade.now(8).game!.notes.filter((n) => n.down < FULL).map((n) => n.down)).toEqual([0, 720, 960]);
+  });
+
+  it('ft_1_81.AC10 begins again, the game first, when the chords change or the form jumps, and goes on through a change of tempo or sound', () => {
+    const { trade, round } = trading();
+    ask(trade, round, 0, 5);
+    ask(trade, { ...roundOf({ ...four, bpm: 120, sound: 'piano' }, null, trade) }, 5, 6);
+    expect(trade.now(5.5)).toMatchObject({ turn: 'player', player: { from: 4 } });
+    const other = roundOf(named('three-chords'), null, trade);
+    ask(trade, other, 6, 7);
+    expect(trade.now(6.5)).toMatchObject({ turn: 'game', game: { from: 6 } });
+    ask(trade, other, 7, 8, 1);
+    expect(trade.now(7.5)).toMatchObject({ turn: 'game', game: { from: 7 } });
+  });
+
+  it('ft_1_81.AC10 plays a song\'s own tune in its bars, moved to the track\'s key, and leaves the player\'s bars free', () => {
+    const { trade } = trading();
+    const up = { ...four, fifths: 2 };
+    const tune = Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, end: (i + 1) * PPQ, midi: 60 + (i % 5) }));
+    trade.tune = { key: four, notes: tune };
+    const round = roundOf(up, null, trade);
+    expect(round.notes.some((n) => n.part === 'tune')).toBe(false);
+    expect(ask(trade, round, 0, 8)).toEqual([4, 4, 4, 4, 0, 0, 0, 0]);
+    expect(line(trade, 'game', 1).slice(0, 5)).toEqual([0, 1, 2, 3, 4].map((i) => [62 + i, i * PPQ, PPQ]));
+    expect(soundingAt(trade.written(trade.now(1).game!), 500)).toEqual([1]);
+  });
+
+  it('spells a key by the chord it is played over, then by the scale and the track\'s other chords', () => {
+    const blues = named('blues');
+    const name = (track: BackingTrack, over: string, midi: number) => { const s = spellOver(track, chord(over), midi); return `${s.step}${s.alter}${s.octave}`; };
+    expect([name(blues, 'I7', 70), name(blues, 'IV7', 63), name(blues, 'IV7', 70), name(blues, 'I7', 66)]).toEqual(['B-14', 'E-14', 'B-14', 'F14']);
+    expect(name({ ...named('minor-three'), fifths: -1 }, 'V', 61)).toBe('C14');
+    expect([61, 63, 66, 68, 70].map((midi) => name(four, 'I', midi))).toEqual(['C14', 'E-14', 'F14', 'A-14', 'B-14']);
+    expect(name({ ...four, fifths: 7 }, 'I', 60)).toBe('B13');
+  });
+});

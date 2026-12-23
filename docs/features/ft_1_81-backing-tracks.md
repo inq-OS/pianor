@@ -1,10 +1,10 @@
 ---
 id: "ft_1_81"
 title: "Backing tracks: a song's chords, and tracks of the player's own to play along with"
-scope: "Every song shows its key, sections and chords, read from its notes with a mark where the reading is a guess, and one press plays them round and round by a guitar and a double bass, or a piano, with the tune over them or without; the player changes key, tempo, chords and way of playing, or makes tracks of their own of several sections from common progressions; the staff shows the notes that fit the chord sounding now, for making up a tune; nothing played along is judged or paid; later the game and the player trade four bars"
+scope: "Every song shows its key, sections and chords, read from its notes with a mark where the reading is a guess, and one press plays them round and round by a guitar and a double bass, or a piano, with the tune over them or without; the player changes key, tempo, chords and way of playing, or makes tracks of their own of several sections from common progressions; the staff shows the notes that fit the chord sounding now, for making up a tune; the game and the player trade four bars, and the answer is written on the staff; nothing played along is judged or paid"
 effort: "large"
-status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; left: trading four bars, a song's tune played in Tempo over its backing, chords written by a person for the well-known songs, the notes played along written on the staff; checked on the virtual device only, nobody has played along on a real keyboard"
-completeness: 45
+status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; trading four bars, with the game's phrases made over the chords and the player's answer on the staff; left: a song's tune played in Tempo over its backing, chords written by a person for the well-known songs; checked on the virtual device only, nobody has played along on a real keyboard"
+completeness: 60
 depends_on: ["core_09", "ft_1_28"]
 ---
 # ft_1_81: Backing tracks
@@ -26,24 +26,28 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 9. **Kept with the player** (`backings` in the profile): up to twelve tracks of their own, and each song's track once somebody changed it; the first choice of its progressions brings back the song as read.
 10. **Ways in:** the guitar in the stand's panel opens the player's own tracks; "Chords and backing track" among a song's practice tools opens the song's, and Back is the song as it was being practised.
 11. **Never judged, never paid.** Playing along earns no XP and is written to no record, so an endless round is no way to a rank.
+12. **Trading four bars** is a switch on the strip: the game plays four bars over the band, the player answers with four, and so on round the form, whatever its length (`src/core/backing/trade.ts`). Other chords, another key or a jump to another section begin the trade again, the game first; another tempo, way of playing or sound does not.
+13. **The game's four bars** are the song's own tune while it is switched on, else a phrase made for the chords (`phrase.ts`): rhythms and moves as often as the books have them (core_21, its exact chain), at the student's own levels; a note on a strong beat or a long one is the chord's, a note off the chord is a step between two others, and the end rests on a chord note that is not home, so it asks. It takes up the rhythm the player's last answer began with. The voice is the piano over the guitar, the guitar over the piano. A reviewer agent read twelve such phrases among two spoiled ones: eleven fine, one weak (a scale without a turn, now held back by `LONGEST_RUN`), both spoiled ones refused.
+14. **The player's four bars are written as they play them**, in eighths (in sixteenths once they read them; swung eighths as even ones), a key let go a little early as a note held, a black key by the letter of the chord it is played over. No score, no colour for right or wrong: the last word may be the player's. The answer stays to be read until they are counted in again.
+15. **The screen of a trade:** the game's line over the player's, an ear and a hand for whose they are, the one that plays on gold with its bar lit and the other faint; in the bar before theirs a number on the player's first bar counts them in, and the row of fitting notes with the chord's name already shows the chord they begin on. Only the line of bars that plays is shown, by its chords' names.
 
-`AX-3 provisional:` `SURE_FROM` (0.7), the loudness of the parts, where bass and chords lie, twelve own tracks, three rows of bars, the way of playing a song starts with, the four chords a first track has.
+`AX-3 provisional:` `SURE_FROM` (0.7), the loudness of the parts, where bass and chords lie, twelve own tracks, three rows of bars, the way of playing a song starts with, the four chords a first track has; the weights, the range and the closing rhythms of a phrase, both hands' staves only once an answer goes under the G below middle C.
 
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) Chords by degree, sections, ways of playing, the band, reading a song's chords, the screen, both ways in, keeping | large |
-| 2 | Trading: the game plays four bars over the backing, the player answers with four of their own, and the answer is written on the staff as it was played | large |
+| 2 | (built) Trading: the game plays four bars over the backing, the player answers with four of their own, and the answer is written on the staff as it was played | large |
 | 3 | A song in Tempo mode over its backing, judged and paid as Tempo is; the chords over practice's staff | medium |
 | 4 | Written chords for the well-known songs (chord names in the piece's ABC), which rank before the ones read; two pieces of one song side by side: accompany, then swap | medium |
 | 5 | Longer and shorter sections by hand, more borrowed chords in the chooser, a teacher's switch | small |
 
-- TODO(R2): slice 2, with the game's phrases from the generator (core_21) held to the chord of each bar, and no score for the player's: the last word may be theirs.
 - TODO(R2): chord names in ABC (`"Am"`), read into the chart and set for the most played songs by the piece reviewers, since a chord read from a tune alone is wrong one time in three.
 - TODO(painter, R2): the guitar on the stand (`guitar` in `ui/pixel/standArt.ts`) and in the tools (`TOOL_ICONS.guitar`) painted.
 - NEEDS-HUMAN: how the guitar, the bass and their loudness against the EZ-220's own sound seem while playing along.
 - IDEA: the backing sent to the keyboard's own sounds over MIDI, so everything comes from one speaker.
+- IDEA: an answer kept as a piece of the player's own, in the piece maker.
 - IDEA: a character of the island as the partner who trades bars.
 
 ## Acceptance criteria
@@ -57,3 +61,5 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - **ft_1_81.AC7** A song's key, sections, chords and tune are read from its notes, each chord with how sure it is, and every shipped piece in one meter gives a track that plays.
 - **ft_1_81.AC8** Own tracks and a song's changed chords are there again after leaving; a song's go back to the ones read when asked, and undo takes back each change.
 - **ft_1_81.AC9** From the menu a student opens their own tracks from the stand, and a song's from its practice screen, plays them and comes back; no XP is paid.
+- **ft_1_81.AC10** While bars are traded the game plays four bars that fit their chords and end open, or the song's own tune, then leaves four free; it takes up the player's rhythm, and begins again when the chords change.
+- **ft_1_81.AC11** What the player plays in their bars, and only that, stands on the staff as it was played, spelled by its chord, stays there through the game's next bars, and pays nothing.

@@ -1,4 +1,4 @@
-import type { BackingPart, Round, Sounding } from '../../core/backing/round';
+import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { PianoSound, SongClock } from '../../io/audio';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -16,6 +16,18 @@ export type Players = Readonly<Record<'guitar' | 'piano' | 'bass', Pick<PianoSou
 
 const instrumentOf = (part: BackingPart, round: Round): keyof Players => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound);
 
+/** Who leads over the band: the one of the two that does not play its chords, so the two voices are told apart. */
+const leaderOf = (round: Round): keyof Players => (round.sound === 'piano' ? 'guitar' : 'piano');
+
+/** Where a round lies on the song clock: when its bar 0 began, or would have, and which bar of the play that was. */
+interface Laid {
+  readonly round: Round;
+  readonly startAtMs: number;
+  readonly firstBar: number;
+}
+
+const barAt = ({ round, startAtMs, firstBar }: Laid, ms: number): number => firstBar + (ms - startAtMs) / round.barMs;
+
 /**
  * Plays a backing's round over and over on the song clock with no gap between rounds (ft_1_81), a little ahead of time. A
  * change made while it plays (another chord, key, tempo or feel) is heard from the next bar whose notes are not handed over
@@ -26,12 +38,16 @@ export class BackingPlayer {
   private round: Round | null = null;
   /** The song time bar 0 of the round now playing began, or would have begun. */
   private startAtMs = 0;
+  /** The bar of the play, counted from its start, that bar 0 of the round was. */
+  private firstBar = 0;
+  /** The bar of the play whose lead was asked for last, and its notes. */
+  private lead: { bar: number; notes: readonly LeadNote[] } | null = null;
   /** Everything before this song time has been handed over. */
   private sentUntilMs = 0;
   /** The round that takes over, and the song time it does. */
-  private coming: { round: Round; atMs: number; startAtMs: number; to: number | undefined } | null = null;
+  private coming: (Laid & { readonly atMs: number; readonly to: number | undefined }) | null = null;
   /** The round that still sounds after its last notes were handed over, until its end. */
-  private last: { round: Round; startAtMs: number; untilMs: number; jumps: boolean } | null = null;
+  private last: (Laid & { readonly untilMs: number; readonly jumps: boolean }) | null = null;
   /** The song time of the first note's bar. */
   private beginsMs = 0;
 
@@ -46,6 +62,7 @@ export class BackingPlayer {
     this.stop();
     this.round = round;
     this.startAtMs = atMs - bar * round.barMs;
+    this.firstBar = -bar;
     this.sentUntilMs = this.beginsMs = atMs;
     this.handle = this.timers.setInterval(() => this.tick(), TICK_MS);
     this.tick();
@@ -58,6 +75,7 @@ export class BackingPlayer {
     this.round = null;
     this.coming = null;
     this.last = null;
+    this.lead = null;
     for (const player of Object.values(this.players)) player.allNotesOff();
   }
 
@@ -70,7 +88,7 @@ export class BackingPlayer {
     // a bar asked for by a change still waiting stands
     const asked = to ?? this.coming?.to;
     const at = (asked ?? ((next % bars) + bars) % bars) % round.bars;
-    this.coming = { round, atMs, startAtMs: atMs - at * round.barMs, to: asked };
+    this.coming = { round, atMs, startAtMs: atMs - at * round.barMs, firstBar: this.firstBar + next - at, to: asked };
     this.tick();
   }
 
@@ -82,8 +100,18 @@ export class BackingPlayer {
     if (!this.round) return null;
     const now = this.clock.nowMs();
     const last = this.last && now < this.last.untilMs ? this.last : null;
-    const { round, startAtMs } = last ?? { round: this.round, startAtMs: this.startAtMs };
-    return { round, ms: now - startAtMs, begun: now >= this.beginsMs, waits: last?.jumps || this.coming?.to !== undefined ? 'jump' : last || this.coming ? 'change' : null };
+    const laid = last ?? this.laid;
+    return { round: laid.round, ms: now - laid.startAtMs, bar: barAt(laid, now), begun: now >= this.beginsMs, waits: last?.jumps || this.coming?.to !== undefined ? 'jump' : last || this.coming ? 'change' : null };
+  }
+
+  /** A moment of the song clock in bars from the start of the play; null when nothing plays. */
+  barOf(songMs: number): number | null {
+    if (!this.round) return null;
+    return barAt(this.last && songMs < this.last.untilMs ? this.last : this.laid, songMs);
+  }
+
+  private get laid(): Laid {
+    return { round: this.round!, startAtMs: this.startAtMs, firstBar: this.firstBar };
   }
 
   private tick(): void {
@@ -97,9 +125,10 @@ export class BackingPlayer {
       if (end > this.sentUntilMs) this.send(this.round!, this.sentUntilMs, end);
       this.sentUntilMs = Math.max(this.sentUntilMs, end);
       if (this.coming && this.sentUntilMs >= this.coming.atMs) {
-        this.last = { round: this.round!, startAtMs: this.startAtMs, untilMs: this.coming.atMs, jumps: this.coming.to !== undefined };
+        this.last = { ...this.laid, untilMs: this.coming.atMs, jumps: this.coming.to !== undefined };
         this.round = this.coming.round;
         this.startAtMs = this.coming.startAtMs;
+        this.firstBar = this.coming.firstBar;
         this.coming = null;
       }
     }
@@ -120,11 +149,29 @@ export class BackingPlayer {
       const base = this.startAtMs + lap * length;
       for (const note of round.notes) {
         const at = base + note.startMs;
-        if (at < from - SAME_MS || at >= to - SAME_MS) continue;
-        const player = this.players[instrumentOf(note.part, round)];
-        player.noteOn(note.midi, note.velocity, at);
-        player.noteOff(note.midi, base + note.endMs - Math.min(RELEASE_MS, (note.endMs - note.startMs) * 0.1));
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(instrumentOf(note.part, round), note, base);
       }
     }
+    if (round.lead) this.sendLead(round, from, to);
+  }
+
+  /** The lead's notes that begin in [from, to), bar by bar: each bar is asked for once, when its first moment is due. */
+  private sendLead(round: Round, from: number, to: number): void {
+    const { barMs, bars } = round;
+    for (let own = Math.floor((from + SAME_MS - this.startAtMs) / barMs); this.startAtMs + own * barMs < to - SAME_MS; own++) {
+      const bar = this.firstBar + own;
+      if (this.lead?.bar !== bar) this.lead = { bar, notes: round.lead!.notesAt(bar, ((own % bars) + bars) % bars, round) };
+      const base = this.startAtMs + own * barMs;
+      for (const note of this.lead.notes) {
+        const at = base + note.startMs;
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(leaderOf(round), note, base);
+      }
+    }
+  }
+
+  private hand(instrument: keyof Players, note: LeadNote, base: number): void {
+    const player = this.players[instrument];
+    player.noteOn(note.midi, note.velocity, base + note.startMs);
+    player.noteOff(note.midi, base + note.endMs - Math.min(RELEASE_MS, (note.endMs - note.startMs) * 0.1));
   }
 }

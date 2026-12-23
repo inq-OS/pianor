@@ -5,10 +5,13 @@ import { addTurn, barsOf, beatsOf, fillSection, removeTurn, setChord, setFeel, s
 import { canSwing } from '../core/backing/feel';
 import { fittingNotes } from '../core/backing/fittingNotes';
 import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
+import { TRADE_BARS } from '../core/backing/phrase';
+import { Trade, blankLine, canTrade, soundingAt, type TradeTurn } from '../core/backing/trade';
 import { SURE_FROM, songBacking, type SongBacking } from '../core/backing/songBacking';
 import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
-import { beatQuarters, PPQ } from '../core/chart/time';
+import type { Chart } from '../core/chart';
+import { beatQuarters, PPQ, ticksPerBar } from '../core/chart/time';
 import { keyName } from '../core/editor/key';
 import { backingLayout } from '../core/layout/backing';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -19,13 +22,18 @@ import { tempoNote } from '../core/text/marks';
 import { noteLabel } from '../core/text/noteName';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
-import { chordStaffLayout } from '../core/trainer/staffFrame';
+import { answerLineLayout, chordStaffLayout } from '../core/trainer/staffFrame';
 import { BackingPlayer } from './backing/BackingPlayer';
+import { phraseContent } from './backing/phraseContent';
 import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
 import { CANCELLED, openOverlay, startScene } from './scenes';
+import { ICONS } from './ui/pixel/iconArt';
+import { recolor } from './ui/pixel/bitmap';
+import { CAP_HEIGHT } from './ui/pixel/font';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
+import { SharpText, type SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 
@@ -39,7 +47,7 @@ const PROGRESSIONS = loadProgressions(progressionsJson);
 const FIRST = PROGRESSIONS.find((p) => p.id === 'round-of-four')!;
 /** Time before the first sound, so the audio clock and the screen are ready. */
 const LEAD_IN_MS = 200;
-const NOTE_FAINT = 0xb9a583;
+const NOTE_FAINT = 0x9c8660;
 const RING = 0x2f6fd6;
 const NOW = 0xffd24a;
 const FEEL_ICONS = { held: 'feelHeld', turns: 'feelTurns', broken: 'feelBroken', pompe: 'feelPompe', walk: 'feelWalk' } as const satisfies Record<Feel, keyof typeof TOOL_ICONS>;
@@ -47,10 +55,36 @@ const FEEL_ICONS = { held: 'feelHeld', turns: 'feelTurns', broken: 'feelBroken',
 const STAFF_OVER = 11;
 /** `AX-3 provisional:` how many changes undo goes back. */
 const UNDO_STEPS = 50;
+/** A chord with less room than this has its `?` close by, so that it stays on one line. */
+const DOUBT_ROOM = 30;
 /** One look at the chord wheel of choices: seven chords a row. */
 const FEEL_CELL = { w: 96, h: 15 };
 const CHORD_CELL = { w: 32, h: 15 };
 const PROGRESSION_CELL = { w: 150, h: 14 };
+
+/** The two lines of a trade, top to bottom: the game's four bars, listened to, and the player's own. */
+const LINES = [{ who: 'game', icon: ICONS.ear }, { who: 'player', icon: recolor(TOOL_ICONS.handRight, { [C.white]: C.ink }) }] as const;
+
+/** How high the number that counts the player in and the name of the chord under their hands stand, as a share of their rows. */
+const COUNT_SHARE = 0.4;
+const CHORD_SHARE = 0.4;
+/** The bar that sounds, on the line of the side whose turn it is. */
+const NOW_BAR = 0.28;
+
+/** One line of the trade as it stands on the screen. */
+interface TradeLine {
+  chart: Chart | null;
+  /** How it is drawn: the bars whose rests are written, faint or clear. */
+  drawn: string;
+  view: StaffView | null;
+  lit: string;
+  /** Whose line it is, lit in their turn; the count over its first bar; the bar that sounds. */
+  mark: Phaser.GameObjects.Container | null;
+  over: Phaser.GameObjects.Graphics | null;
+  number: SharpText | null;
+  marked: string;
+  layout: StaffLayout | null;
+}
 
 type MenuAnchor = { rect: { x: number; y: number; width: number; height: number } };
 
@@ -88,6 +122,18 @@ export class BackingScene extends PixelScene {
   private rings: Phaser.GameObjects.Graphics | null = null;
   /** The bar and chord lit now. */
   private lit: string | null = null;
+  /** Trading bars: on or off, the trade itself, the last moment of it heard (in bars), and its two lines. */
+  private tradeOn = false;
+  private trade: Trade | null = null;
+  private tradeAt = 0;
+  /** The empty line, in the track's key. */
+  private blank: Chart | null = null;
+  private lines: TradeLine[] = [];
+  /** What the game's bars are made of, for the meter of the track. */
+  private made: ({ meter: string } & ReturnType<typeof phraseContent>) | null = null;
+  private chordRoom: Rect | null = null;
+  private chordName: SceneText | null = null;
+  private lineRooms: readonly { mark: Rect; staff: Rect }[] = [];
 
   constructor() {
     super('backing');
@@ -101,6 +147,8 @@ export class BackingScene extends PixelScene {
     this.held = new Set();
     this.tuneOn = true;
     this.past = [];
+    this.tradeOn = false;
+    this.trade = null;
   }
 
   override create(): void {
@@ -115,8 +163,14 @@ export class BackingScene extends PixelScene {
     this.compose();
     void audio.band.load();
     const unsubscribe = keyboard.onNote((event) => {
-      if (event.kind === 'on' && event.velocity > 0) this.held.add(event.midi);
-      else this.held.delete(event.midi);
+      const at = this.player.barOf(event.timeMs);
+      if (event.kind === 'on' && event.velocity > 0) {
+        this.held.add(event.midi);
+        if (at !== null) this.trade?.press(event.midi, at);
+      } else {
+        this.held.delete(event.midi);
+        if (at !== null) this.trade?.release(event.midi, at);
+      }
       this.drawRings();
     });
     this.onWindowKey((e) => {
@@ -141,7 +195,36 @@ export class BackingScene extends PixelScene {
   }
 
   private compose(): void {
-    this.round = roundOf(this.track, this.tuneOn ? this.tune : null);
+    this.blank = null;
+    const tune = this.tuneOn ? this.tune : null;
+    // in a trade the game plays the tune in its own bars only
+    if (this.trade) this.trade.tune = tune;
+    this.round = this.trade ? roundOf(this.track, null, this.trade) : roundOf(this.track, tune);
+  }
+
+  /** Whether the meter has rhythms to trade in. */
+  private get trades(): boolean {
+    return canTrade(this.track, this.phrases.content);
+  }
+
+  private get phrases(): ReturnType<typeof phraseContent> {
+    const { num, den } = this.track.meter;
+    if (this.made?.meter !== `${num}/${den}`) this.made = { meter: `${num}/${den}`, ...phraseContent(contextOf(this).profiles.ladderLevels, this.track.meter) };
+    return this.made;
+  }
+
+  /** A trade from its beginning, the game first, while trading is on. */
+  private newTrade(): void {
+    this.trade = this.tradeOn && this.trades ? new Trade(this.phrases.content, `trade-${Date.now()}`, this.phrases.grid) : null;
+    this.tradeAt = 0;
+    this.compose();
+  }
+
+  toggleTrade(): void {
+    this.tradeOn = !this.tradeOn;
+    this.newTrade();
+    this.player.change(this.round);
+    this.redraw();
   }
 
   get playing(): boolean {
@@ -161,6 +244,7 @@ export class BackingScene extends PixelScene {
     const at = clock.nowMs() + LEAD_IN_MS;
     metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats });
     this.bar = 0;
+    this.newTrade();
     this.player.start(this.round, at + this.round.barMs, this.firstBarOf(this.turn));
   }
 
@@ -207,6 +291,11 @@ export class BackingScene extends PixelScene {
     void this.keep(before.book);
   }
 
+  /** A long key or a quick tempo narrows the strip's cells, so that no way of playing falls off the settings bar. */
+  protected override get stripMayNarrow(): boolean {
+    return true;
+  }
+
   protected override back(): void {
     const { piece } = this.opened;
     if (piece) startScene(this, 'practice', piece);
@@ -220,6 +309,13 @@ export class BackingScene extends PixelScene {
     this.rings = null;
     this.nowBox = null;
     this.shownChord = null;
+    for (const line of this.lines) {
+      line.view?.destroy();
+      line.over?.destroy();
+      line.number?.destroy();
+    }
+    this.chordName = null;
+    this.lines = [];
   }
 
   // the strip: what is heard
@@ -250,6 +346,7 @@ export class BackingScene extends PixelScene {
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
       { label: t('backing.sound', { sound: t(`backing.sound.${track.sound}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, onClick: () => this.change({ ...this.track, sound: this.track.sound === 'guitar' ? 'piano' : 'guitar' }) },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
+      { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
     ];
   }
 
@@ -267,7 +364,8 @@ export class BackingScene extends PixelScene {
       { label: t('backing.newTrack'), icon: TOOL_ICONS.add, tooltip: t('backing.newTrack'), disabled: own.length >= OWN_TRACKS || own.length === 0, onPick: () => this.openOwn(own.length) },
       { label: t('backing.removeTrack'), icon: TOOL_ICONS.trash, tooltip: t('backing.removeTrack'), disabled: own.length < 2, onPick: () => this.removeOwn(at) },
     ];
-    return { label: t('backing.own', { n: at + 1 }), tooltip: t('backing.tracks'), menu: { cell: { w: 60, h: 15 }, columns: 2, items }, onClick: () => undefined };
+    // a picture and its number, not a word: every way of playing beside it has to fit on a small laptop
+    return { label: t('backing.own', { n: at + 1 }), icon: TOOL_ICONS.pieces, iconOnly: true, value: String(at + 1), tooltip: t('backing.tracks'), menu: { cell: { w: 60, h: 15 }, columns: 2, items }, onClick: () => undefined };
   }
 
   private openOwn(at: number): void {
@@ -276,9 +374,10 @@ export class BackingScene extends PixelScene {
     // a new track is a change of its own, so undoing the one before it does not take it along
     if (!trackAt(profiles.backings, { own: at })) this.remember();
     this.place = { own: at };
-    const track = trackAt(profiles.backings, this.place) ?? trackFrom(FIRST);
-    this.show(track, 0, true);
-    void this.keep(withTrack(profiles.backings, this.place, track));
+    this.track = trackAt(profiles.backings, this.place) ?? trackFrom(FIRST);
+    this.newTrade();
+    this.show(this.track, 0, true);
+    void this.keep(withTrack(profiles.backings, this.place, this.track));
   }
 
   private removeOwn(at: number): void {
@@ -320,7 +419,7 @@ export class BackingScene extends PixelScene {
     const { track } = this;
     const name = track.form[this.turn]!;
     const bars = barsOf(track, name);
-    const layout = backingLayout({ width, rows: this.mainRows, top: this.cornerStrip.rows + 1 }, { turns: track.form.length, bars: bars.length, bar: Math.min(this.bar, bars.length - 1) });
+    const layout = backingLayout({ width, rows: this.mainRows, top: this.cornerStrip.rows + 1 }, { turns: track.form.length, bars: bars.length, bar: Math.min(this.bar, bars.length - 1), trades: this.trade !== null });
     this.boxes = layout.bars;
     this.parchmentCard(layout.card);
     this.inkWriting = true;
@@ -343,14 +442,16 @@ export class BackingScene extends PixelScene {
     this.root.add(this.nowBox);
     this.drawBars(layout.bars, bars, name);
 
-    const room = layout.staff;
-    this.staffRoom = { x: this.root.x + room.x * scale, y: this.root.y + room.y * scale, w: room.w * scale, h: room.h * scale };
+    const onScreen = (room: Rect): Rect => ({ x: this.root.x + room.x * scale, y: this.root.y + room.y * scale, w: room.w * scale, h: room.h * scale });
+    this.staffRoom = onScreen(layout.staff);
+    this.chordRoom = layout.chord;
+    this.lineRooms = layout.trade.map(({ mark, staff }) => ({ mark, staff: onScreen(staff) }));
+    this.lines = layout.trade.map(() => ({ chart: null, drawn: '', view: null, lit: '', mark: null, over: null, number: null, marked: '', layout: null }));
     this.rings = this.add.graphics().setDepth(STAFF_OVER);
     this.follow(true);
   }
 
   private drawBars(boxes: readonly { bar: number; box: Rect }[], bars: ReturnType<typeof barsOf>, name: string): void {
-    const { noteNaming } = contextOf(this).profiles;
     const lines = this.add.graphics();
     lines.lineStyle(0.75, PALETTE[C.ink]!, 1);
     this.root.add(lines);
@@ -365,10 +466,11 @@ export class BackingScene extends PixelScene {
         const w = (box.w * own) / beats;
         const read = readBars?.[bar]?.[place];
         const guessed = read && numeralOf(read.chord) === numeralOf(chord) && this.read!.sure[name]![bar]![place]! < SURE_FROM;
-        const { root, suffix } = chordInKey(this.track, chord);
-        const label = noteLabel({ ...root, octave: 4 }, noteNaming).replace('b', '♭') + suffix.replace('b', '♭');
+        const label = this.chordLabel(chord);
+        // a trade is played from the names alone, not looked into: no doubt and no degree beside them
+        const doubt = !guessed || this.trade ? '' : w < DOUBT_ROOM ? '?' : ' ?';
         const button = this.button({
-          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: guessed ? `${label} ?` : label, sublabel: numeralOf(chord), keepCase: true, look: 'ink',
+          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(this.trade ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
           big: w > 60 && box.h > 26, onClick: () => this.openChords(button, name, bar, place, chord),
         });
         x += w;
@@ -405,11 +507,9 @@ export class BackingScene extends PixelScene {
   }
 
   private openChords(anchor: MenuAnchor, name: string, bar: number, place: number, now: DegreeChord): void {
-    const { noteNaming } = contextOf(this).profiles;
     this.openMenu(anchor, chordChoices(this.track.mode).flat().map((chord) => {
-      const { root, suffix } = chordInKey(this.track, chord);
       return {
-        label: noteLabel({ ...root, octave: 4 }, noteNaming).replace('b', '♭') + suffix.replace('b', '♭'), keepCase: true, tooltip: numeralOf(chord),
+        label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
         active: numeralOf(chord) === numeralOf(now), onPick: () => this.change(setChord(this.track, name, bar, place, chord)),
       };
     }), { cell: CHORD_CELL, columns: 7 });
@@ -424,7 +524,9 @@ export class BackingScene extends PixelScene {
 
   /** Shows the bar and the chord that sound now (`shownNow`), or, in silence and while the clicks count in, the first of the open section. */
   private follow(drawn: boolean): void {
-    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, this.player.where());
+    const where = this.player.where();
+    if (where?.begun) this.tradeAt = where.bar;
+    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, where);
     const turned = now.turn !== this.turn;
     const moved = now.bar !== this.bar;
     this.bar = now.bar;
@@ -436,7 +538,87 @@ export class BackingScene extends PixelScene {
     const lit = place === null || turned ? null : `${now.bar}.${place}`;
     if (drawn || lit !== this.lit) this.drawNow(lit === null ? null : now, place ?? 0);
     this.lit = lit;
-    if (this.shownChord === null || numeralOf(chord) !== numeralOf(this.shownChord)) this.showNotes(chord);
+    // while the player is counted in, the notes are those they will begin on
+    const next = (this.playing && this.trade?.now(this.tradeAt).countIn?.chord) || chord;
+    if (this.shownChord === null || numeralOf(next) !== numeralOf(this.shownChord)) this.showNotes(next);
+    this.showTrade();
+  }
+
+  /** The trade's two lines: the game's four bars and the player's as they play them, the one whose turn it is clear and the other faint. */
+  private showTrade(): void {
+    const { trade, tradeAt: at, playing } = this;
+    if (!trade || this.lines.length === 0) return;
+    const now = trade.now(at);
+    const count = playing ? now.countIn : null;
+    LINES.forEach(({ who }, i) => {
+      const line = this.lines[i]!;
+      // a page turned for the player as they are counted in
+      const turn = count && who === 'player' ? null : now[who];
+      const chart = turn ? trade.written(turn, at) : (this.blank ??= blankLine(this.track));
+      const sounds = playing && now.turn === who;
+      const bar = turn && sounds ? Math.floor(at - turn.from) : null;
+      // an answer has no rests yet but in the bars gone by, and a line nobody has played none
+      const until = !turn ? 0 : bar !== null && who === 'player' ? bar : TRADE_BARS;
+      const faint = playing && now.turn !== null && !sounds && !(count && who === 'player');
+      const drawn = `${until}${faint}`;
+      if (chart !== line.chart || drawn !== line.drawn) this.drawLine(line, this.lineRooms[i]!.staff, chart, until, faint);
+      line.drawn = drawn;
+      const lit = sounds && (who === 'game' || this.held.size > 0) ? soundingAt(chart, this.tickOf(turn!)) : [];
+      if (lit.join() !== line.lit) {
+        line.lit = lit.join();
+        line.view!.setInks(new Map(lit.map((n) => [n, RING])));
+      }
+      const left = who === 'player' && count ? count.left : null;
+      // before the first note the ear says who begins
+      const begins = now.turn === null && who === 'game';
+      const marked = [left, sounds || begins, bar, drawn].join('.');
+      if (marked !== line.marked) this.markTurn(i, sounds || begins, left, bar);
+      line.marked = marked;
+    });
+  }
+
+  private tickOf(turn: TradeTurn): number {
+    return (this.tradeAt - turn.from) * ticksPerBar(turn.track.meter, PPQ);
+  }
+
+  private drawLine(line: TradeLine, room: Rect, chart: Chart, until: number, faint: boolean): void {
+    const { noteNaming, staffGap } = contextOf(this).profiles;
+    line.view?.destroy();
+    const layout = answerLineLayout(chart, { viewport: { width: room.w, height: room.h }, ...staffSpaceLimits(this.scale.zoom), staffGap, noteNaming });
+    line.chart = chart;
+    line.lit = '';
+    line.layout = layout;
+    line.view = new StaffView(this, { ...layout, rests: layout.rests.filter((r) => chart.rests[r.index]!.bar < until) }, undefined, { noteNames: false, fingers: false }, { x: room.x, y: room.y });
+    if (faint) line.view.veil([{ from: 0, to: TRADE_BARS - 1 }], 'dim');
+  }
+
+  /** Whose line it is: an ear for the game's bars, hands for the player's, on gold in their turn; the bar that sounds; the number that counts the player in. */
+  private markTurn(at: number, lit: boolean, count: number | null, bar: number | null): void {
+    const { mark: box, staff: room } = this.lineRooms[at]!;
+    const line = this.lines[at]!;
+    const { icon } = LINES[at]!;
+    line.mark?.destroy();
+    line.mark = this.add.container(0, 0);
+    this.root.add(line.mark);
+    if (lit) line.mark.add(this.add.graphics().fillStyle(NOW, 1).fillRoundedRect(box.x, box.y, box.w, box.h, 2));
+    line.mark.add(this.iconObject(Math.round(box.x + (box.w - icon.width) / 2), Math.round(box.y + (box.h - icon.height) / 2), icon));
+    line.mark.setAlpha(lit || bar !== null || !this.playing ? 1 : 0.4);
+
+    line.over ??= this.add.graphics().setDepth(STAFF_OVER);
+    const g = line.over.clear();
+    const here = line.layout!.bars[bar ?? 0]!;
+    const [top, bottom] = [room.y + line.layout!.systems[0]!.topLineY, room.y + line.layout!.systems[0]!.bottomLineY];
+    const pad = 2 * line.layout!.staffSpace;
+    if (bar !== null) g.fillStyle(NOW, NOW_BAR).fillRect(room.x + here.x, top - pad, here.width, bottom - top + 2 * pad);
+    line.number?.destroy();
+    line.number = null;
+    if (count === null) return;
+    // on the bar they begin with, over the staff
+    const [x, y] = [room.x + here.x + here.width / 2, (top + bottom) / 2];
+    g.fillStyle(NOW, 1).fillCircle(x, y, room.h * 0.36);
+    const size = (room.h * COUNT_SHARE) / CAP_HEIGHT;
+    line.number = this.add.existing(new SharpText(this, 0, 0, String(count), { color: C.ink }, 1)).setDepth(STAFF_OVER + 1).setScale(size);
+    line.number.setPosition(x - (line.number.width * size) / 2, y - (CAP_HEIGHT * size) / 2);
   }
 
   /** Lights the part of the bar whose chord sounds. */
@@ -454,13 +636,31 @@ export class BackingScene extends PixelScene {
     if (!room) return;
     const { noteNaming, staffGap } = contextOf(this).profiles;
     this.shownChord = chord;
+    this.nameChord(chord);
     this.staff?.destroy();
     const { chart, chord: own } = fittingNotes(this.track, chord);
-    const options = { viewport: { width: room.w, height: room.h }, ...staffSpaceLimits(this.scale.zoom), barsPerLine: CIRCLE_SCALE_BARS, staffGap, noteNaming };
+    const options = { viewport: { width: room.w, height: room.h }, ...staffSpaceLimits(this.scale.zoom), barsPerLine: this.trade ? 2 * CIRCLE_SCALE_BARS : CIRCLE_SCALE_BARS, staffGap, noteNaming };
     this.staffLayout = chordStaffLayout(chart, options);
     this.staff = new StaffView(this, this.staffLayout, undefined, { noteNames: false, fingers: false }, { x: room.x, y: room.y });
     this.staff.setInks(new Map(chart.notes.flatMap((_, i) => (own.includes(i) ? [] : [[i, NOTE_FAINT] as const]))));
     this.drawRings();
+  }
+
+  /** While bars are traded: the name of the chord whose notes the staff shows, big enough to catch from the keys. */
+  private nameChord(chord: DegreeChord): void {
+    const { chordRoom: room } = this;
+    this.chordName?.destroy();
+    this.chordName = null;
+    if (!room) return;
+    const name = this.sceneText(0, 0, this.chordLabel(chord), { color: C.ink, keepCase: true });
+    const size = Math.min((room.h * CHORD_SHARE) / CAP_HEIGHT, (room.w - 4) / name.width);
+    this.chordName = name.setScale(size).setPosition(room.x + (room.w - name.width * size) / 2, room.y + (room.h - CAP_HEIGHT * size) / 2);
+    this.root.add(this.chordName);
+  }
+
+  private chordLabel(chord: DegreeChord): string {
+    const { root, suffix } = chordInKey(this.track, chord);
+    return noteLabel({ ...root, octave: 4 }, contextOf(this).profiles.noteNaming).replace('b', '♭') + suffix.replace('b', '♭');
   }
 
   /** A ring on the note of every key held, whatever its octave: what is played, not whether it is right. */

@@ -2694,6 +2694,7 @@ export const strings = {
   'backing.sound.piano': 'Piano',
   'backing.sound': 'The chords are played on: {sound}',
   'backing.tune': 'The tune plays along',
+  'backing.trade': 'Trade four bars: the game plays, you answer',
   'backing.own': 'Track {n}',
   'backing.tracks': 'My tracks',
   'backing.newTrack': 'New track',
