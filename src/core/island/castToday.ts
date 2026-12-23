@@ -1,6 +1,6 @@
 /**
  * Who stands where today for a player (ft_1_37 slice 3): the characters presence picks (ft_1_25, with the teacher's cast)
- * in the scenes that are open, and the wanderers sent for today with the piece each asks for; and the wanderer's play heard
+ * in the scenes that are open, and the wanderers here today with the piece each asks for; and the wanderer's play heard
  * from the practice log. Pure: the scene reads the save documents and hands them in.
  */
 import type { AilmentNeed } from '../ailment/ailment';

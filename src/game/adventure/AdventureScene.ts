@@ -884,7 +884,7 @@ export class AdventureScene extends PixelScene {
     return flags.actors || flags.autoplay || fullAccess(this);
   }
 
-  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers sent (ft_1_37). */
+  /** Who stands here: a power user (ft_Y_20) and the dev switches see every character, every other player who presence puts here today, and the wanderers here today (ft_1_37). */
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const everyone = this.everyoneHere;
     const here = Object.entries(this.today?.characters ?? {}).filter(([, scene]) => scene === this.sceneData.id).map(([id]) => id);
@@ -1088,7 +1088,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * The teacher's cast for this player and who stands where today (ft_1_37): the curriculum and the practice log read, the
-   * characters presence picks and the wanderers sent; then a wanderer's play is heard when the student comes back from it.
+   * characters presence picks and the wanderers here today; then a wanderer's play is heard when the student comes back from it.
    */
   private async readCast(visit: number): Promise<void> {
     const { profiles, pieces } = contextOf(this);
