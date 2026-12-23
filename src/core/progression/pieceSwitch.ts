@@ -31,6 +31,12 @@ export const piecesSettingsSchema = z.object({
   worksetAdded: z.record(z.string(), z.string().min(1)).optional(),
   /** The player's day the tidy card was last shown (ft_1_65 rule 8): at most once a day. Optional, no version bump (d069.3). */
   tidyShownOn: z.string().min(1).optional(),
+  /**
+   * The version the player switched to last, one id for each song of more than one version (ft_1_80 rule 3): the song opens
+   * there. Optional, no version bump (d069.3): absent, a song opens at the version played last. Ids of pieces that no longer
+   * exist are ignored.
+   */
+  versions: z.array(z.string().min(1)).optional(),
 });
 
 export type PiecesSettings = z.infer<typeof piecesSettingsSchema>;
@@ -95,6 +101,11 @@ export function withPiecePinned(settings: PiecesSettings, pieceId: string, pinne
   return next.length === 0 ? others : { ...others, pinned: next };
 }
 
+/** The settings with every piece of `ids` let go of at once: a song whose versions were pinned one by one (ft_1_80 rule 6). */
+export function withPinsReleased(settings: PiecesSettings, ids: readonly string[]): PiecesSettings {
+  return ids.reduce((s, id) => withPiecePinned(s, id, false), settings);
+}
+
 /** `items` with the ones whose id is in `pinned` first, in the order of `pinned`; the rest keep their order. Ids not in `items` are ignored. */
 export function pinnedFirst<T>(items: readonly T[], idOf: (item: T) => string, pinned: readonly string[]): T[] {
   const rank = (item: T): number => {
@@ -102,4 +113,14 @@ export function pinnedFirst<T>(items: readonly T[], idOf: (item: T) => string, p
     return at < 0 ? pinned.length : at;
   };
   return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+/** The versions the player switched to last, one for each song (ft_1_80 rule 3). */
+export function chosenVersions(settings: PiecesSettings): readonly string[] {
+  return settings.versions ?? [];
+}
+
+/** The settings with `pieceId` as the version its song opens at, in place of any other of the song's `versions`. */
+export function withVersionChosen(settings: PiecesSettings, pieceId: string, versions: readonly string[]): PiecesSettings {
+  return { ...settings, versions: [...chosenVersions(settings).filter((id) => id !== pieceId && !versions.includes(id)), pieceId] };
 }
