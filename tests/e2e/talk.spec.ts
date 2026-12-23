@@ -1,7 +1,7 @@
-// Covers ft_1_22.AC1 and AC10: pressing a character opens a conversation over the scene; choices by mouse and keys.
+// Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, menuButton, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -143,6 +143,44 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     // met before: the greeting is skipped, the talk opens on his menu (still with "Who are you?", AC10)
     expect(await open()).toBe(true);
     expect(await talk(page)).toMatchObject({ node: 'ask' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC14 met again, he tells the answers of the last exchange, once: then he speaks of the moment', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const id = profiles.profile.id, turn = { pair: 'p', wrong: 0, firstTry: 4, notes: 4, cracked: false };
+      await profiles.completeExchange({ at: '1998-11-19T12:00:00.000Z', visitor: 'puuvaim', outcome: 'won', xp: 0, turns: [{ ...turn, token: 'student' }, { ...turn, token: 'visitor' }, { ...turn, token: 'student' }, { ...turn, token: 'student' }] });
+      const world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    });
+    // from the menu: the room, its door, the map, the knoll
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, 'knoll');
+    const press = async () => {
+      await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+      await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'menu', page: 0 });
+      return (await talk(page))!;
+    };
+    const first = await press();
+    expect(first.line).toMatch(/^talk\.puuvaim\.recall\.answers/);
+    expect(first).toMatchObject({ words: { right: 3, total: 4 } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/remembers.png` });
+    // the telling is kept, so it is not told again
+    await expect.poll(async () => (await world(page)).met.puuvaim).toMatchObject({ toldAt: expect.stringContaining('1998-11-20') });
+    // one press on, his choices: remembering costs none
+    await page.keyboard.press('Space');
+    expect(await talk(page)).toMatchObject({ showing: 'choices' });
+    await page.keyboard.press('Escape');
+    expect((await press()).line).toMatch(/^talk\.puuvaim\.(menu|recall\.(again|plain))$/);
     expectNoErrors(errors);
   });
 });

@@ -15,13 +15,15 @@ export interface PhraseEntry {
   readonly character: CharacterId;
   readonly taughtOn: DayString;
   readonly state: 'heard' | 'mine';
+  /** The day it became mine. */
+  readonly mineOn?: DayString;
 }
 
 /** The book, in the order the characters were saved and each one's phrases in the order taught. */
 export function phraseBook(world: WorldState, cleanDays: (piece: PieceId) => readonly DayString[]): PhraseEntry[] {
   return Object.entries(world.met).flatMap(([character, met]) => met.taught.map((piece): PhraseEntry => {
     const taughtOn = met.taughtOn?.[piece] ?? met.lastDay;
-    const mine = cleanDays(piece).some((day) => day > taughtOn);
-    return { piece, character, taughtOn, state: mine ? 'mine' : 'heard' };
+    const mineOn = cleanDays(piece).find((day) => day > taughtOn);
+    return { piece, character, taughtOn, ...(mineOn === undefined ? { state: 'heard' } : { state: 'mine', mineOn }) };
   }));
 }

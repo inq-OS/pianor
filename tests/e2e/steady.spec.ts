@@ -3,7 +3,7 @@
 import { type Page } from '@playwright/test';
 import { PACE_COLOURS } from '../../src/core/layout/beatLane';
 import { expect, test } from './fixtures';
-import { clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openFromStand, openGame, playAtPace, playWithVirtualPiano, roundsKept, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SCENE = 'steady';
 const SHOTS = process.env.SHOT_DIR;

@@ -92,6 +92,7 @@
     "ask": {
       "speaker": "character",
       "line": "talk.puuvaim.menu",
+      "recall": true,
       "when": {
         "notFlag": "known-puuvaim"
       },
@@ -147,6 +148,7 @@
     "menu": {
       "speaker": "character",
       "line": "talk.puuvaim.menu",
+      "recall": true,
       "choices": [
         {
           "text": "talk.puuvaim.askTeach",
@@ -221,5 +223,58 @@
         }
       ]
     }
+  },
+  "recalls": {
+    "mine": [
+      "talk.puuvaim.recall.mine1",
+      "talk.puuvaim.recall.mine2"
+    ],
+    "learned": [
+      "talk.puuvaim.recall.learned1",
+      "talk.puuvaim.recall.learned2"
+    ],
+    "newTune": [
+      "talk.puuvaim.recall.newTune"
+    ],
+    "healed": [
+      "talk.puuvaim.recall.healed1",
+      "talk.puuvaim.recall.healed2"
+    ],
+    "answers": [
+      "talk.puuvaim.recall.answers1",
+      "talk.puuvaim.recall.answers2"
+    ],
+    "unfinished": [
+      "talk.puuvaim.recall.unfinished1",
+      "talk.puuvaim.recall.unfinished2"
+    ],
+    "away": [
+      "talk.puuvaim.recall.away1",
+      "talk.puuvaim.recall.away2"
+    ],
+    "again": [
+      "talk.puuvaim.recall.again"
+    ],
+    "storm": [
+      "talk.puuvaim.recall.storm1",
+      "talk.puuvaim.recall.storm2"
+    ],
+    "calm": [
+      "talk.puuvaim.recall.calm1",
+      "talk.puuvaim.recall.calm2"
+    ],
+    "night": [
+      "talk.puuvaim.recall.night"
+    ],
+    "dawn": [
+      "talk.puuvaim.recall.dawn"
+    ],
+    "dusk": [
+      "talk.puuvaim.recall.dusk"
+    ],
+    "plain": [
+      "talk.puuvaim.recall.plain",
+      "talk.puuvaim.menu"
+    ]
   }
 }
