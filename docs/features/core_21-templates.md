@@ -104,6 +104,7 @@ AX-0: a phrase made of patterns read from real beginner music looks like that mu
 
 ## TODO
 
+- TODO(R2): mine the templates again: the tool could not run past the corpus's book index, so the files are behind the pieces (it now gives 78 rhythm cells for 70, 128 figures for 118, 49 beat figures for 34), and it reads only corpus pieces with a `piece.abc` (155), not the ones kept as `score.chart.json` (270). New templates change what the generator draws, so the made pairs are checked again (`books:check`, a board) in that work.
 - TODO(R2): at note-value levels 15 and 16 made phrases are still far sparser than the books' (rule 35): look at which cells of short notes the repository lacks there before weighing more.
 - TODO(R2): from the boards of rule 35: where half notes are allowed, eight bars of quarters only (`long-ends` p01's kind, `note-lengths` p01 and p17); two neighbouring bars that each rock on two notes, on different pairs (`long-ends` p08); a last bar that plays the bar before again (`bars-again` p11); an answer reaching its last pitch a bar early and only striking it again (`long-ends` p04). Each is a tune check to try with `motif-cli.ts`.
 - TODO(R2): a made pair is held to its level as a whole, so in about four of ten the new step stands only in the question and the student never plays it in the answer (9 of 24 in one trial). Prefer a pair whose answer shows the level; keep today's pair when none is found.

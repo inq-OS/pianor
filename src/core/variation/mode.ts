@@ -33,8 +33,9 @@ export function mode(change: Extract<Change, { kind: 'mode' }>, phrase: KnownPhr
   const from = keyAlters(key.fifths), to = keyAlters(fifths), home = STEPS.indexOf(tonicStep(key.fifths, key.mode));
   const degree = (s: Spelling) => (STEPS.indexOf(s.step) - home + 7) % 7;
   const darker = change.arg > now, notes = notesIn(phrase);
-  // a note the two colours write differently must be the key's own, or its colour is lent already; a minor tune may raise its sixth and seventh
-  const lent = notes.find((n) => from[n.spelling.step] !== to[n.spelling.step] && n.spelling.alter !== from[n.spelling.step] && (darker || n.spelling.alter !== to[n.spelling.step]));
+  // a note the two colours write differently must be the key's own, or its colour is lent already; a minor tune may raise its
+  // sixth and seventh, but with its third raised it sounds major where it stands
+  const lent = notes.find((n) => from[n.spelling.step] !== to[n.spelling.step] && n.spelling.alter !== from[n.spelling.step] && (darker || degree(n.spelling) === THIRD || n.spelling.alter !== to[n.spelling.step]));
   if (lent) return refuse('nothing-to-change', `bar ${lent.bar + 1}: a note has another colour than its key's already`);
   const hand = handFor({ kind: 'key', arg: 0 }, phrase), tune = tracksOf(chart, hand);
   if (!notes.some((n) => tune.has(n.track) && degree(n.spelling) === THIRD)) return refuse('nothing-to-change', 'the tune has no third, and it alone tells major from minor');

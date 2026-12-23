@@ -6,54 +6,56 @@
 import { keyAlters, type Alter } from '../chart/key';
 import { STEPS, type Step } from '../chart/pitch';
 import { KEY_HIGH, KEY_LOW, handsOf, soundingMidi, type EditorHand, type EditorNote, type EditorPiece } from './model';
-import type { KeyMode } from './key';
 
 /** A treble staff read as bass, or the other way round: the same line is twelve letters apart (E4 and G2 on the bottom line). */
 export const CLEF_STEPS = 12;
 
 type Pitch = Pick<EditorNote, 'step' | 'octave' | 'alter'>;
 
-/** A pitch with the alter the key gave it taken over by the new key; an accidental of its own stays. */
-function rekeyed<P extends Pitch>(p: P, from: Record<Step, Alter>, to: Record<Step, Alter>): P {
-  return p.alter === from[p.step] ? { ...p, alter: to[p.step] } : p;
+/** What the person put right against the sheet: the key signature (null: as read) and how often each hand moved a clef. */
+export interface PhotoFixes {
+  readonly fifths: number | null;
+  /** Up (a treble staff read as bass, its notes came out too low) or down (a bass staff read as treble), twelve letters each. */
+  readonly clefs: Readonly<Record<EditorHand, number>>;
 }
 
 /**
- * The piece in another key, as if the signature had been read right: every note that took the old key's sharp, flat or
- * natural takes the new key's, and a note with an accidental of its own keeps it.
+ * A pitch as it would have been read: moved by whole letters, a sharp, flat or natural of its own staying the sign it is
+ * and any other note taking the right key's alter on its new line. Its own is what is not the read key's: an accidental
+ * that says what a misread key says (a natural printed before an F of a G major sheet read as C) cannot be told from a
+ * note without one here, so it takes the new key too (the TODO in ft_Y_04).
  */
-export function rekey(piece: EditorPiece, fifths: number, mode: KeyMode): EditorPiece {
-  const from = keyAlters(piece.fifths);
-  const to = keyAlters(fifths);
-  const notes = piece.notes.map((n) => {
-    const note = rekeyed(n, from, to);
-    return n.grace ? { ...note, grace: rekeyed(n.grace, from, to) } : note;
-  });
-  return { ...piece, fifths, mode, notes };
-}
-
-/** A pitch moved by whole letters, keeping how far it is from the key's alter. */
-function moved<P extends Pitch>(p: P, steps: number, key: Record<Step, Alter>): P {
+function putRight<P extends Pitch>(p: P, steps: number, from: Record<Step, Alter>, to: Record<Step, Alter>): P {
   const index = STEPS.indexOf(p.step) + p.octave * STEPS.length + steps;
   const step = STEPS[((index % STEPS.length) + STEPS.length) % STEPS.length]!;
-  const own = p.alter - key[p.step];
-  const alter = Math.max(-1, Math.min(1, key[step] + own)) as Alter;
-  return { ...p, step, octave: Math.floor(index / STEPS.length), alter };
+  return { ...p, step, octave: Math.floor(index / STEPS.length), alter: p.alter === from[p.step] ? to[step] : p.alter };
 }
 
 /**
- * One hand's notes as if its staff had been read in the other clef: up (`1`: a treble staff read as bass, its notes came
- * out too low) or down (`-1`: a bass staff read as treble) by twelve letters. Null when a note would leave the keyboard.
+ * The piece as read with the person's fixes. Always made anew from the reading, key and clefs in one go: a fix on top of a
+ * fix would take an accidental for the key's own, so a key passed on the way to the right one would wipe it out.
+ * `offKeys`: a hand's move left the keyboard, so it moved only as far as every note stays on it.
  */
-export function reclef(piece: EditorPiece, hand: EditorHand, direction: 1 | -1): EditorPiece | null {
-  const key = keyAlters(piece.fifths);
-  const notes = piece.notes.map((n) => {
-    if (n.hand !== hand) return n;
-    const note = moved(n, direction * CLEF_STEPS, key);
-    return n.grace ? { ...note, grace: moved(n.grace, direction * CLEF_STEPS, key) } : note;
-  });
-  const out = notes.some((n) => n.hand === hand && (soundingMidi(n) < KEY_LOW || soundingMidi(n) > KEY_HIGH));
-  return out ? null : { ...piece, notes };
+export function withFixes(read: EditorPiece, fixes: PhotoFixes): { piece: EditorPiece; offKeys: boolean } {
+  const from = keyAlters(read.fifths);
+  const fifths = fixes.fifths ?? read.fifths;
+  const to = keyAlters(fifths);
+  let offKeys = false;
+  const moved = { RH: 0, LH: 0 };
+  const put = (n: EditorNote, steps: number): EditorNote => ({ ...putRight(n, steps, from, to), ...(n.grace ? { grace: putRight(n.grace, steps, from, to) } : {}) });
+  const onKeys = (n: EditorNote) => soundingMidi(n) >= KEY_LOW && soundingMidi(n) <= KEY_HIGH;
+  for (const hand of ['RH', 'LH'] as const) {
+    const notes = read.notes.filter((n) => n.hand === hand);
+    while (moved[hand] !== fixes.clefs[hand]) {
+      const next = moved[hand] + Math.sign(fixes.clefs[hand]);
+      if (!notes.every((n) => onKeys(put(n, next * CLEF_STEPS)))) {
+        offKeys = true;
+        break;
+      }
+      moved[hand] = next;
+    }
+  }
+  return { piece: { ...read, fifths, notes: read.notes.map((n) => put(n, moved[n.hand] * CLEF_STEPS)) }, offKeys };
 }
 
 /** Each hand's lowest and highest note, for the hands that have notes: a hand read in the wrong clef sits far off. */

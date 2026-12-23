@@ -28,6 +28,12 @@ const CORE_PATTERNS = [
   { group: ['**/variation/*', '!**/variation/index', '!**/variation/index.ts'], message: 'Import src/core/variation through its door, src/core/variation/index.ts (core_19 rule 1).' },
 ];
 
+// `.then(ok, failed)` only catches a rejection of the original promise, not an error thrown inside `ok`.
+const THEN_FAILED = {
+  selector: "CallExpression[callee.property.name='then'][arguments.length=2]",
+  message: 'Use .then(ok).catch(failed): the two-argument form misses an error thrown inside ok.',
+};
+
 export default tseslint.config(
   { ignores: ['dist/**', 'release/**', 'build/**', 'node_modules/**', 'coverage/**', 'shelf/**', 'private/**', '.claude/worktrees/**', '.stryker-tmp/**'] },
   js.configs.recommended,
@@ -35,10 +41,17 @@ export default tseslint.config(
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
-      // `.then(ok, failed)` only catches a rejection of the original promise, not an error thrown inside `ok`.
-      'no-restricted-syntax': ['error', {
-        selector: "CallExpression[callee.property.name='then'][arguments.length=2]",
-        message: 'Use .then(ok).catch(failed): the two-argument form misses an error thrown inside ok.',
+      'no-restricted-syntax': ['error', THEN_FAILED],
+    },
+  },
+  {
+    // A closed screen whose save ends late must not open one over the screen shown. (Repeats the block above, which it replaces.)
+    files: ['src/game/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', THEN_FAILED, {
+        selector: 'CallExpression[callee.object.property.name="scene"][callee.property.name=/^(start|restart)$/]',
+        message: 'Use startScene, goTo or restartScene (src/game/scenes.ts): Phaser would start the screen over the one shown.',
       }],
     },
   },
