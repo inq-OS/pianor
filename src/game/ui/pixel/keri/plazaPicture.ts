@@ -190,18 +190,17 @@ const ROSES: readonly Round[] = Array.from({ length: 20 }, (_, i) => { const a =
 /** None may look over a roof's edge, or it seems to grow on the roof. */
 const WILD: readonly Round[] = ([[-6.5, -34, 1.7], [-2, -31.5, 1.9], [-15.5, -12.5, 1.3], [-30, -44, 1.3], [-32, -46, 1], [-56, -10, 1.7], [6.8, -50.6, 1.2]] as const).map(([x, z, r]) => ({ x, y: LEVEL + r * 0.6, z, r }));
 
-/** Where a window shines out of a house's long wall toward the plaza (`side` 1) or its near gable (`side` 2), `along` and `high` as its painter tells them. */
-function shining(k: number, side: 1 | 2, along: number, high: number, strong: number, reach: number): Lamp {
-  const h = HOUSES[k]!, u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], wide = 1 + h.flare * (high / h.wall) ** 1.6, L = h.long / 2, W = h.short / 2;
-  const to = side === 1 ? mul(w, -1) : u, on = side === 1 ? add(mul(u, L - along), mul(w, -W)) : add(mul(u, L), mul(w, W - along));
+/** Where a window shines out of a house's long wall toward the plaza, `along` and `high` as its painter tells them. */
+function shining(k: number, along: number, high: number, strong: number, reach: number): Lamp {
+  const h = HOUSES[k]!, u: V3 = [Math.cos(h.turn * DEG), 0, Math.sin(h.turn * DEG)], w: V3 = [-u[2], 0, u[0]], wide = 1 + h.flare * (high / h.wall) ** 1.6;
+  const to = mul(w, -1), on = add(mul(u, h.long / 2 - along), mul(w, -h.short / 2));
   const p = fan(add([h.at[0] + (h.lean[0] * high) / h.wall, LEVEL + high, h.at[1] + (h.lean[1] * high) / h.wall], mul(on, wide)));
   return { at: add(p, mul(to, 0.12)), to, strong, reach };
 }
-/** The windows that light the plaza before the player adds anything: the red shed's two, the cinema's two behind its roof, and what comes between the planks of the side building. */
+/** The windows that light the plaza before the player adds anything: the red shed's two and the cinema's two behind its roof. The lighthouse's own windows, its boarded side building and the boat shed stay dark. */
 const windowLamps = (): Lamp[] => [
-  shining(2, 1, 3.5, 1.85, 1.5, 5), shining(2, 1, 10.6, 1.85, 1.5, 5),
-  shining(1, 1, 3, 2, 1.7, 4.2), shining(1, 1, 9.6, 2, 1.7, 4.2),
-  shining(0, 2, 3.4, 2.2, 0.5, 2), shining(0, 1, 3.6, 2.2, 0.6, 2), shining(0, 1, 12, 2.2, 0.6, 2),
+  shining(2, 3.5, 1.85, 1.5, 5), shining(2, 10.6, 1.85, 1.5, 5),
+  shining(1, 3, 2, 1.9, 4.4), shining(1, 9.6, 2, 1.9, 4.4),
 ];
 /** Where no lamp reaches: what hangs in the air (the flags, the roofs' ironwork) keeps the night's own colours. */
 const AIR: V3 = [0, 1000, 0];
@@ -333,7 +332,7 @@ function block(stage: Stage, i: number, shaded: (p: V3) => boolean, lit: boolean
   const face = dot(n, SUN), dark = face <= 0.02 || shaded(add(p, mul(n, 0.12)));
   if (made === MADE.kerbSide || made === MADE.kerbTop) return kerb(made, u, v, dark, n);
   if (made === MADE.soil) return of(F.tan, dark ? 0.06 : 0.16);
-  if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02, lit);
+  if (made === MADE.tower) return drumTone(u, v, (a) => dot(norm([Math.cos(a), 0.06, Math.sin(a)]), SUN) * 1.2, dark && face > 0.02);
   if (made === MADE.rim) return rimTone(part === 901 ? u : 0.1, part === 901 && n[1] < -0.2 ? -0.2 : 0, face, dark);
   if (made === MADE.brick) return brickTone(u, p[1], dark);
   if (made >= MADE.post) return markerTone(made, part, n, p, dark);

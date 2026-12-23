@@ -97,13 +97,13 @@ function shedWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
 }
 
 /** The side building: lime plaster fallen off in patches from its rough stones, its windows boarded over. */
-function limeWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
+function limeWall({ side, along, high, wide, wall, dark }: Wall): number {
   const light = dark ? 0.36 : 0.86, mids = side < 2 ? [wide * 0.23, wide * 0.76] : [wide * 0.5];
   for (const m of mids) {
     const x = along - m, y = high - wall * 0.52;
     // three crooked planks nailed over a dark window
     for (const [k, at] of [0.52, 0, -0.5].entries()) { const d = y - at - x * (0.09 - 0.08 * k); if (Math.abs(d) < 0.15 && Math.abs(x) < 1.02 + 0.12 * k) return of(F.boards, d < -0.09 ? 0.12 : (dark ? 0.62 : 0.94) - 0.08 * k); }
-    if (Math.abs(x) < 0.82 && Math.abs(y) < 0.88) return Math.abs(x) > 0.68 || Math.abs(y) > 0.76 ? of(F.boards, dark ? 0.34 : 0.6) : lit ? paneLight(y) : of(F.tin, 0.04);
+    if (Math.abs(x) < 0.82 && Math.abs(y) < 0.88) return Math.abs(x) > 0.68 || Math.abs(y) > 0.76 ? of(F.boards, dark ? 0.34 : 0.6) : of(F.tin, 0.04);
   }
   if (high > wall * 0.9) return of(F.lime, light - 0.14);
   const bare = noise2(along * 0.7, high * 0.8, 481) + 0.3 * clamp01(1 - high / 1.4) + 0.24 * (noise2(along * 3, high * 3, 482) - 0.5);
@@ -114,10 +114,10 @@ function limeWall({ side, along, high, wide, wall, dark, lit }: Wall): number {
   return of(F.lime, light + (bare > 0.75 ? 0.08 : 0) + (noise2(along * 1.2, high * 0.5, 484) > 0.68 ? -0.05 : 0));
 }
 
-/** The warden's house, far off: pale walls, a window in its gable and one under it. */
+/** The warden's house, far off: pale walls, a window in its gable and two under it; by night only the left one of those is lit. */
 function wardenWall({ side, along, high, wide, dark, lit }: Wall): number {
   const x = along - wide / 2;
-  if (side >= 2) for (const [dx, y] of [[0, 5], [-2, 1.9], [2, 1.9]] as const) if (Math.abs(x - dx) < 0.62 && Math.abs(high - y) < 0.72) return lit ? paneLight((high - y) / 0.72) : of(F.tin, 0.12);
+  if (side >= 2) for (const [dx, y] of [[0, 5], [-2, 1.9], [2, 1.9]] as const) if (Math.abs(x - dx) < 0.62 && Math.abs(high - y) < 0.72) return lit && dx === 2 ? paneLight((high - y) / 0.72) : of(F.tin, 0.12);
   return of(F.lime, high < 0.5 ? 0.3 : dark ? 0.46 : 0.9);
 }
 
