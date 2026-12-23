@@ -4,7 +4,7 @@ import type { Chart } from '../chart';
 import { spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { compilePiece } from '../piece/compile';
 import { melodyIn } from '../transpose';
-import { beforeEnd, endedTune, endingAnswer, endingBars, endingRound, endingRounds, ENDING_STEP_IDS, ENDING_STEPS, nextEndingRound, openPlaces, type EndingRound, type EndingStep } from './index';
+import { beforeEnd, endedTune, endingAnswer, endingBars, endingRound, endingRounds, ENDING_STEP_IDS, ENDING_STEPS, nextEndingRound, openPlaces, tuneSoFar, type EndingRound, type EndingStep } from './index';
 
 const WHOLE = { from: 0, to: 3 };
 const [step, otherKey, walk, own] = ENDING_STEPS as [EndingStep, EndingStep, EndingStep, EndingStep];
@@ -125,12 +125,20 @@ describe('which keys are right (ft_1_75 rule 4)', () => {
 describe('what a wrong key missed (ft_1_75 rule 5)', () => {
   it('ft_1_75.AC4 names a key outside the tune\'s key, and else the way to the nearest right place and how far', () => {
     const round = endingRounds(stepHome, WHOLE, step)[0]!;
-    expect(endingAnswer(round, [], key('C#4'))).toEqual({ right: false, miss: 'outside' });
+    expect(endingAnswer(round, [], key('C#4'))).toEqual({ right: false, miss: 'outside', alter: 0 });
     expect(endingAnswer(round, [], key('D4'))).toEqual({ right: false, miss: 'away', up: false, letters: 1 });
     expect(endingAnswer(round, [], key('G4'))).toEqual({ right: false, miss: 'away', up: true, letters: 3 });
     const inG = missing(endingRounds(stepHome, WHOLE, otherKey), 1, 1);
-    expect(endingAnswer(inG, [], key('F4'))).toEqual({ right: false, miss: 'outside' });
+    expect(endingAnswer(inG, [], key('F4'))).toEqual({ right: false, miss: 'outside', alter: 1 });
     expect(endingAnswer(inG, [], key('F#4'))).toEqual({ right: false, miss: 'away', up: true, letters: 1 });
+  });
+});
+
+describe('what sounds (ft_1_75 rule 2)', () => {
+  it('ft_1_75.AC1 the tune up to where it stands now: nothing of its own end is heard before it is played', () => {
+    const round = missing(endingRounds(stepHome, WHOLE, walk), 4);
+    expect(names(tuneSoFar(round, []))).toBe('C4 D4 E4 F4 G4 E4 F4 E4');
+    expect(names(tuneSoFar(round, played(round, 'F4 E4')))).toBe('C4 D4 E4 F4 G4 E4 F4 E4 F4 E4');
   });
 });
 

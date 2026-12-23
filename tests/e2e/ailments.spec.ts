@@ -1,4 +1,4 @@
-// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC6.
+// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC3, ft_1_73.AC5, ft_1_73.AC6.
 // A character who is unwell asks for help in its talk; the rounds are played, and it is well (ft_1_73).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -11,7 +11,7 @@ const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(400);
   // the dev switch's demo cast is no part of the picture
   await page.evaluate(() => {
-    const root = (window.__game.scene.getScene('knoll') as unknown as { root?: Phaser.GameObjects.Container }).root;
+    const root = (window.__game.scene.getScenes(true).find((s) => ['knoll', 'docks'].includes(s.scene.key)) as unknown as { root?: Phaser.GameObjects.Container } | undefined)?.root;
     for (const o of root?.list ?? []) if (/^actor:(kiur|villager|placeholder)$/.test(o.name) || (o as unknown as { text?: string }).text === 'placeholder') (o as unknown as { setVisible(on: boolean): void }).setVisible(false);
   });
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -38,6 +38,8 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
+    // the traveler, whose turn comes first, stays away
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
     await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);
   if (lang === 'et') {
@@ -93,7 +95,7 @@ test.describe('A character who is unwell (ft_1_73)', () => {
     // away and back: the help so far is kept, and it still asks
     await clickToolbar(page, 'back');
     await waitForScene(page, 'knoll');
-    expect(await helped(page)).toEqual({ rounds: 1 });
+    expect(await helped(page)).toEqual({ rounds: 1, of: 'broken-branch' });
     await expect.poll(() => thought(page)).toBe(true);
     await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
     await expect.poll(async () => (await talk(page))?.node).toBe('unwell');
@@ -105,8 +107,8 @@ test.describe('A character who is unwell (ft_1_73)', () => {
       // Settings opened now leads back to the same count
       expect(await afterSettings(page, 'transpose')).toMatchObject({ ask: { helped: done } });
       if (done === 3) await shot(page, 'oak-5-well');
-      await page.waitForTimeout(4100);
-      await playWithVirtualPiano(page, [60]);
+      // the strip's button does not wait for the mended tune to end
+      await clickButton(page, 'transpose', await sceneButton(page, 'transpose', 'Next round (or any key)'));
     }
     // back by itself: the spirit says that it is well, and thinks of the branch no more
     await waitForScene(page, 'knoll');
@@ -139,6 +141,162 @@ test.describe('A character who is unwell (ft_1_73)', () => {
     // the world is read once the backpack or the cast is drawn: the talk opens only after it
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
     expect((await talk(page))?.node).toBe('menu');
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
+  type Docks = { talkState: { node: string; showing: string } | null; talkTo(id: string): Promise<boolean>; root: Phaser.GameObjects.Container };
+  const node = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.node ?? null);
+  const thinks = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).root.getByName('ailment:fisherman') !== null);
+  const round = (page: Page) => page.evaluate(() => {
+    const v = window.__game.scene.getScene('modes') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { to: number; asked: number[]; turned: { notes: { midi: number }[] } } };
+    return { phase: v.phase, to: v.round.to, well: v.ask?.well, keys: v.round.asked.map((i) => v.round.turned.notes[i]!.midi) };
+  });
+  const days = [
+    { wish: 'company', lang: 'en', of: 'lone-boat', to: 3, asks: 'lonely', thanks: 'kept-company' },
+    { wish: 'cheering up', lang: 'et', of: 'grey-sky', to: 0, asks: 'grey', thanks: 'cheered' },
+  ] as const;
+  for (const { wish, lang, of, to, asks, thanks } of days) {
+    test(`ft_1_73.AC5 he asks for ${wish}, the rounds are played that way, and he is well`, async ({ page }) => {
+      const errors = await openGame(page, '?device=virtual&actors=1', lang);
+      // one round from well with this very wish, so the day need not draw it; the docks are closed yet, so they are opened by name
+      await page.evaluate(async (picture) => {
+        const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+        await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+        await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+        const world = await profiles.worldOf(id);
+        await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, of: picture } } });
+        window.__game.scene.stop('menu');
+        window.__game.scene.start('docks');
+      }, of);
+      await waitForScene(page, 'docks');
+      await expect.poll(() => thinks(page)).toBe(true);
+      await shot(page, `${of}-1-thought`);
+      await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkTo('fisherman'))).toBe(true);
+      expect(await node(page)).toBe(asks);
+      await shot(page, `${of}-2-asks`);
+      const showing = () => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.showing ?? null);
+      for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
+      await page.keyboard.press('1');
+      for (let i = 0; i < 12 && (await showing().catch(() => null)) !== null; i++) await page.keyboard.press('Space');
+      await waitForScene(page, 'modes');
+      expect(await round(page)).toMatchObject({ phase: 'play', well: false, to });
+      await shot(page, `${of}-3-round`);
+      await playWithVirtualPiano(page, (await round(page)).keys);
+      await expect.poll(() => round(page)).toMatchObject({ phase: 'over', well: true });
+      await shot(page, `${of}-4-well`);
+      await page.evaluate(() => { (window.__game.scene.getScene('modes') as unknown as { next(): void }).next(); });
+      await waitForScene(page, 'docks');
+      await expect.poll(() => node(page)).toBe(thanks);
+      expect(await page.evaluate(async () => {
+        const { profiles } = window.__game.registry.get('context');
+        return (await profiles.worldOf(profiles.profile.id))?.helped?.fisherman;
+      })).toMatchObject({ rounds: 0, of });
+      expectNoErrors(errors);
+    });
+  }
+});
+
+test.describe('A homesick wanderer (ft_1_73, ft_1_75)', () => {
+  type Traveller = { ids: string[]; saying: string | null; asking: boolean };
+  /** The screen the traveller sent today stands in, opened. */
+  const findTraveller = async (page: Page): Promise<string> => {
+    for (const k of ['knoll', 'crossroads']) {
+      await page.evaluate((s) => { for (const o of ['menu', 'profile', 'knoll', 'crossroads']) window.__game.scene.stop(o); window.__game.scene.start(s); }, k);
+      await waitForScene(page, k);
+      await page.waitForFunction((s) => (window.__game.scene.getScene(s) as unknown as { today: unknown }).today !== null, k);
+      if ((await here(page, k)).ids.includes('traveller')) return k;
+    }
+    throw new Error('the traveller stands nowhere');
+  };
+  const here = (page: Page, key: string) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { wanderersHere: Traveller }).wanderersHere, key);
+  const thinks = (page: Page, key: string, of: 'ailment' | 'well') => page.evaluate(([k, name]) => ((window.__game.scene.getScene(k!) as unknown as { root: Phaser.GameObjects.Container }).root.getByName(name!) as unknown as { visible: boolean } | null)?.visible ?? false, [key, `${of}:traveller`]);
+  const longing = (page: Page, key: string) => thinks(page, key, 'ailment');
+  const round = (page: Page) => page.evaluate(() => {
+    const v = window.__game.scene.getScene('ending') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { missing: number[]; written: { notes: { midi: number }[] } } };
+    return { phase: v.phase, rounds: v.ask?.rounds, well: v.ask?.well, missing: v.round.missing.map((i) => v.round.written.notes[i]!.midi) };
+  });
+  /** A student with a learned tune, and the traveller sent today, for `piece` when it is named. */
+  const send = async (page: Page, piece?: string) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    await page.evaluate(async (named) => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      const d = new Date();
+      const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, ...(named === undefined ? {} : { piece: named }) }] } });
+    }, piece);
+    return errors;
+  };
+
+  test('ft_1_73.AC1 ft_1_73.AC3 ft_1_73.AC6 the traveller thinks of home and asks; the student brings its tunes home, and it is well and asks for its piece again', async ({ page }) => {
+    const errors = await send(page);
+    const key = await findTraveller(page);
+    await expect.poll(() => longing(page, key)).toBe(true);
+    await shot(page, 'home-1-thought');
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    expect(await here(page, key)).toMatchObject({ asking: true, saying: 'Home is far, and my songs stop before their end. Will you help?' });
+    await expect.poll(() => longing(page, key)).toBe(false);
+    await shot(page, 'home-2-asks');
+    // a press this soon would be a double tap on the traveller
+    await page.waitForTimeout(700);
+    await clickButton(page, key, await sceneButton(page, key, 'Help'));
+    await waitForScene(page, 'ending');
+    for (const done of [1, 2, 3]) {
+      await expect.poll(() => round(page)).toMatchObject({ phase: 'play', rounds: done - 1 });
+      if (done === 1) await shot(page, 'home-3-round');
+      await playWithVirtualPiano(page, (await round(page)).missing);
+      await expect.poll(() => round(page)).toMatchObject({ phase: 'over', rounds: done, well: done === 3 });
+      if (done === 3) await shot(page, 'home-4-well');
+      await clickButton(page, 'ending', await sceneButton(page, 'ending', 'Next round (or any key)'));
+    }
+    await waitForScene(page, key);
+    await expect.poll(async () => (await here(page, key)).saying).toBe('The songs came home, and I came with them. Thank you!');
+    expect(await longing(page, key)).toBe(false);
+    await shot(page, 'home-5-thanks');
+    // its words run out, and it thinks of the home it is near again
+    await expect.poll(() => thinks(page, key, 'well'), { timeout: 15_000 }).toBe(true);
+    await shot(page, 'home-6-near');
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await expect.poll(async () => (await here(page, key)).saying).toMatch(/^Would you play me /);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_73.AC3 it asks for the piece the teacher named, and thinks of nothing else', async ({ page }) => {
+    const errors = await send(page, 'little-steps');
+    const key = await findTraveller(page);
+    await expect.poll(() => sceneButton(page, key, 'Traveler')).toBeGreaterThanOrEqual(0);
+    expect(await longing(page, key)).toBe(false);
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    expect((await here(page, key)).saying).toBe('Would you play me Little Steps?');
+    expectNoErrors(errors);
+  });
+  test('ft_1_73.AC7 helped in part it comes back by itself, unsent, and not when the teacher switched it off', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    const set = (on: boolean) => page.evaluate(async (comes) => {
+      const { profiles } = window.__game.registry.get('context'), player = profiles.profile.id;
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      const world = await profiles.worldOf(player);
+      await profiles.saveWorld(player, { ...world!, helped: { traveller: { rounds: 2 } } });
+      await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: comes } } } });
+    }, on);
+    await set(false);
+    await expect(findTraveller(page)).rejects.toThrow('the traveller stands nowhere');
+    await set(true);
+    const key = await findTraveller(page);
+    await expect.poll(() => longing(page, key)).toBe(true);
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    await page.waitForTimeout(700);
+    await clickButton(page, key, await sceneButton(page, key, 'Help'));
+    await waitForScene(page, 'ending');
+    expect(await round(page)).toMatchObject({ rounds: 2 });
+    await playWithVirtualPiano(page, (await round(page)).missing);
+    await expect.poll(() => round(page)).toMatchObject({ rounds: 3, well: true });
+    await clickButton(page, 'ending', await sceneButton(page, 'ending', 'Next round (or any key)'));
+    // made well, it is still here to say thanks
+    await waitForScene(page, key);
+    await expect.poll(async () => (await here(page, key)).saying).toBe('The songs came home, and I came with them. Thank you!');
     expectNoErrors(errors);
   });
 });

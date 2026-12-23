@@ -2,11 +2,12 @@ import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLi
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
+import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
-  EXACT_SOURCES, JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
+  JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
 } from './types';
 import { playStateOf } from './playState';
@@ -141,8 +142,8 @@ export class TempoMode implements PlayMode {
   private ornamentOpen = NO_ORNAMENT;
   /** Per chart note, the written ticks from the last note on its key (`repeatGapTicks`). */
   private readonly repeatGaps: (number | null)[];
-  /** When each key was last pressed, for a key sent twice (`DOUBLE_PRESS_MS`). */
-  private readonly lastOn = new Map<number, number>();
+  /** When each key was last pressed, for a key sent twice (`SentTwice`). */
+  private readonly twice = new SentTwice();
 
   constructor(private readonly chart: Chart, private readonly transport: Transport, options: TempoModeOptions = {}) {
     this.steps = buildSteps(chart);
@@ -420,9 +421,7 @@ export class TempoMode implements PlayMode {
 
   /** The same key again within a moment is one press sent twice, as in Wait mode (ft_0_08). */
   private sentTwice(event: NoteEvent): boolean {
-    const before = this.lastOn.get(event.midi);
-    this.lastOn.set(event.midi, event.timeMs);
-    return before !== undefined && event.timeMs - before < doublePressMs(this.repeatGapMs(event.midi)) && event.source !== START_REPLAY && !EXACT_SOURCES.has(event.source);
+    return this.twice.again(event, doublePressMs(this.repeatGapMs(event.midi))) && event.source !== START_REPLAY;
   }
 
   /**

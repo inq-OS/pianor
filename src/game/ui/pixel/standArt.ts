@@ -371,6 +371,46 @@ export function movedNote(): Bitmap {
   return bitmap;
 }
 
+/**
+ * Endings (ft_1_75 rule 8): five staff lines on a card, two notes stepping down, a dashed empty place after them and the final bar line.
+ * AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_75).
+ */
+export function openEnding(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [13, 19, 25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const [cx, cy] of [[12, 25], [25, 28]] as const) {
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, cy, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = cy - 14; y <= cy; y++) pen(cx + 4, y, C.ink);
+  }
+  // the empty place, dashed, three on and two off
+  for (let i = 0; i < 32; i++) if (i % 5 < 3) for (const x of [34, 35, 47, 48]) pen(x, 10 + i, C.blue);
+  for (let i = 0; i < 15; i++) if (i % 5 < 3) for (const y of [10, 11, 40, 41]) pen(34 + i, y, C.blue);
+  // the end of the tune: a thin line and a thick one
+  for (let y = 13; y <= 37; y++) for (const x of [52, 55, 56, 57]) pen(x, y, C.ink);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
+ * Major and minor (ft_1_76 rule 7): one note on one line of a staff twice, on the light half of a card as it is and on the dark half
+ * with a flat. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_76).
+ */
+export function twoColours(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, x < 32 ? (y < 8 ? C.white : C.cream) : C.silver);
+  for (const ly of [13, 19, 25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const cx of [17, 50]) {
+    for (let y = 22; y <= 28; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 25, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 11; y <= 25; y++) pen(cx + 4, y, C.ink);
+  }
+  // the flat before the second: its stem and its bowl
+  for (let y = 14; y <= 29; y++) for (const x of [36, 37]) pen(x, y, C.ink);
+  for (let y = 20; y <= 29; y++) for (let x = 37; x <= 43; x++) if (within(x, y, 37, 24.5, 6, 5) && !within(x, y, 37, 24, 3.4, 2.6)) pen(x, y, C.ink);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
 /** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
 export function colourDots(): Bitmap {
   const { bitmap, pen } = canvas();

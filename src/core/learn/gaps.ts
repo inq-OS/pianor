@@ -1,4 +1,4 @@
-import type { Chart } from '../chart';
+import { tieChain, tieLinks, type Chart } from '../chart';
 
 /**
  * A staff with notes missing, for the student to put back by playing them (ft_1_68 rule 6). Pure. The judge gets a chart of the
@@ -14,4 +14,10 @@ export function gapCharts(written: Chart, missing: readonly number[]): { readonl
     shown: { ...written, notes: order.map((i) => written.notes[i]!) },
     place: written.notes.map((_, i) => order.indexOf(i)),
   };
+}
+
+/** The notes of `written` held on by a tie from one of the `missing`: they would tell it, so they are not shown before it is back. */
+export function heldFrom(written: Chart, missing: readonly number[]): number[] {
+  const links = tieLinks(written, new Set(written.tracks.map((t) => t.id)));
+  return missing.flatMap((i) => tieChain(links, i));
 }

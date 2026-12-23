@@ -12,9 +12,9 @@ import { variation } from './variation.ts';
 /**
  * AX-3 provisional: the arguments a warm-up tries: an octave either way, the widenings a beginner meets
  * first, the signatures up to two sharps or flats, the position on the fifth or the fourth, quarters and halves dotted, the
- * home note alone or with the fifth.
+ * home note alone or with the fifth, minor or major.
  */
-export const WARM_UP_ARGS: Readonly<Record<PlayedKind, readonly number[]>> = { octave: [1, -1], widen: [3, 4, 5], key: [0, 1, -1, 2, -2], shift: [4, 3, -3, -4], dotted: [4, 2], held: [1, 5] };
+export const WARM_UP_ARGS: Readonly<Record<PlayedKind, readonly number[]>> = { octave: [1, -1], widen: [3, 4, 5], key: [0, 1, -1, 2, -2], shift: [4, 3, -3, -4], dotted: [4, 2], held: [1, 5], mode: [3, 0] };
 
 export interface WarmUp {
   readonly pair: Pair;

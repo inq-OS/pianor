@@ -14,7 +14,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Learning a new piece | ft_1_32, ft_1_35, ft_1_62, ft_1_64, ft_1_67, ft_1_68 | all four stages and the side quests are built; their numbers are not set by real play; a song taught in levels |
 | The world of Keri | ft_1_14, ft_1_17 to ft_1_19, ft_1_24, ft_1_25, ft_1_38, ft_1_66, ft_Y_14, ft_Y_16 | the walkers on the map held; the next places wait on the maintainer (d113); the close-ups (ft_1_38) planned |
 | The EZ-220 | ft_0_01, ft_Y_06, ft_Y_27, ft_1_60, core_23 | the key lights are built, on the screen and on the keyboard, and not yet seen lighting in the game on the real EZ-220; Tempo latency calibration |
-| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); transposing from step 6 on (ft_1_72) |
+| Theory and ear | ft_0_17, ft_1_10, ft_1_28, ft_1_29, ft_1_39, ft_1_48, ft_1_51, ft_1_72, ft_Y_22 | the lesson book's slice 2 (the picture layout's preview tool, the medal's mark in the book); transposing off the page and in time, steps 10 and 11 (ft_1_72) |
 | The piece maker | ft_1_02a, ft_1_02b, ft_1_02c, ft_1_02d, ft_1_02e, ft_1_02f, ft_1_30, ft_1_33, ft_1_69 | per-player helper-mark strength and touch; the dev-server save; held items from ft_1_20 |
 | Screens and controls | ft_0_00, ft_0_03, ft_0_04, ft_0_18, ft_1_08, ft_1_20, ft_1_31, ft_1_61, ft_1_63, ft_Y_12, ft_Y_13, core_11 | held items on the pointer (ft_1_20.AC4); the young player's colour notes and key light not tried |
 | Reading and playing | ft_0_05 to ft_0_09, ft_0_11 to ft_0_13, ft_0_15, ft_0_16, core_01 to core_04, core_10, core_13, ft_1_11, ft_1_12, ft_1_49, ft_Y_21, ft_Y_25 | rhythm practice (the v18 save round); First sight still composes on the page itself, not in a worker; the acoustic piano |
@@ -28,10 +28,10 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Getting it to a player | 0 |
 | Tools and tests | 39 |
 | The world of Keri | 41 |
-| Characters and challenges | 53 |
+| Characters and challenges | 55 |
 | Home and family | 59 |
 | Pieces to play | 61 |
-| Theory and ear | 61 |
+| Theory and ear | 63 |
 | The teacher and the curriculum | 65 |
 | Screens and controls | 72 |
 | Learning a new piece | 74 |
@@ -41,7 +41,7 @@ The game is a barrel: it holds only as much as its shortest stave (d153). Each a
 | Sound and mood | 83 |
 | Progress and rewards | 95 |
 
-In no area: core_24, ft_1_74, ft_1_75.
+In no area: core_24, ft_1_74, ft_1_75, ft_1_76.
 <!-- /docs:areas -->
 
 The working tool for the roadmap (roadmap questions are decided under AX-3). Each release is a GitHub milestone (R1 to R5, `Later pool`); when a grouping changes, change this file and the milestone together. Tracking rules: [how-we-work.md](../how-we-work.md#merging).

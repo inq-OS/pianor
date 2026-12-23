@@ -2,6 +2,7 @@ export * from './types';
 export * from './steps';
 export * from './classify';
 export * from './results';
+export * from './sentTwice';
 export * from './wait';
 export * from './timing';
 export * from './tempo';

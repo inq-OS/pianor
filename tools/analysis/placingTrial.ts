@@ -2,8 +2,9 @@
  * The placing round tried on simulated students (ft_1_74 rule 6): what each kind of student is given against what they read,
  * how long it takes and how often a level is given too high. The students are invented (AX-3 provisional).
  */
-import { placedAgainstTruth, placeStudent, type PhraseSource, type PlacedRun, type PlacingStudent } from '../../src/core/autoplay';
+import { offeredOn, placedAgainstTruth, placeStudent, type PhraseSource, type PlacedRun, type PlacingStudent } from '../../src/core/autoplay';
 import { placedLadders } from '../../src/core/placing';
+import type { Chart } from '../../src/core/chart';
 import type { Ladder } from '../../src/core/concepts';
 
 /** The kinds of student: what they read on each ladder, and for some how they play. */
@@ -77,3 +78,12 @@ export function renderPlacingTrial(rows: readonly PlacingRow[]): string {
     `Of ${total((r) => r.places)} levels given ${total((r) => r.over)} were above what the student reads, ${total((r) => r.farOver)} by more than one.`,
   ].join('\n');
 }
+
+/** Per kind of student, the days on which Kiur would offer the round over `runs` students playing the pieces in order (ft_1_74 rule 7); null for never. */
+export const offerTrial = (pieces: readonly Chart[], ladders: readonly Ladder[], students: readonly PlacingStudent[], runs: number, seed: number) =>
+  students.map((student) => ({ student: student.name, days: Array.from({ length: runs }, (_, r) => offeredOn(pieces, ladders, student, seed * 1000 + r)) }));
+
+export const renderOfferTrial = (rows: ReturnType<typeof offerTrial>): string => rows.map(({ student, days }) => {
+  const offered = days.flatMap((d) => (d === null ? [] : [d])).sort((a, b) => a - b);
+  return `${student}: offered to ${offered.length} of ${days.length}${offered.length ? `, usually on day ${offered[Math.floor(offered.length / 2)]!}` : ''}`;
+}).join('\n');

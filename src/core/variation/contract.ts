@@ -10,17 +10,17 @@ import type { BarSpan } from '../phrases/index.ts';
 import type { StyleList } from '../properties/styles.ts';
 
 /** The changes the engine knows (core_19 rule 3). Any other kind is refused. */
-export const CHANGE_KINDS = ['octave', 'widen', 'key', 'shift', 'dotted', 'held', 'slip'] as const;
+export const CHANGE_KINDS = ['octave', 'widen', 'key', 'shift', 'dotted', 'held', 'mode', 'slip'] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 /** The changes that make a phrase to learn and play (a concept character's warm-up); a slip is made to be heard as wrong. */
 export type PlayedKind = Exclude<ChangeKind, 'slip'>;
 
 /**
- * The kind of concept ladder each change serves (core_19 rule 3): an octave, another key and another position are read on the
+ * The kind of concept ladder each change serves (core_19 rule 3): an octave, another key, position and mode are read on the
  * staff; a widened step is a leap; a dotted pair a note value; a held note a second hand; a slip is heard.
  */
 export const CHANGE_LADDER: Readonly<Record<ChangeKind, Ladder['kind']>> = {
-  octave: 'reading', widen: 'intervals', key: 'reading', shift: 'reading', dotted: 'values', held: 'hands', slip: 'ear',
+  octave: 'reading', widen: 'intervals', key: 'reading', shift: 'reading', dotted: 'values', held: 'hands', mode: 'reading', slip: 'ear',
 };
 
 export type Hand = 'RH' | 'LH';
@@ -38,11 +38,13 @@ export type SlipBy = 'scale' | 'sign' | 'leap';
  *   one and a short one, in every bar of the rhythm most of the phrase's bars share.
  * - `held`: a left hand under a tune the right hand plays alone, one note held a bar: the home note (`arg` 1), or the home
  *   note and the fifth, whichever the bar's tune asks (`arg` 5).
+ * - `mode`: the whole phrase on its own home note in the mode of the colour `arg` (`MODE_COLOURS`: 0 major, 3 minor, how many
+ *   flats more than the major; the others wait for a chart that can name them).
  * - `slip`: one note of the melody one or two keys of the scale (`arg` 1, 2 up, -1, -2 down) from where it is written, or
  *   with `by` 'sign' the same letter a semitone off, outside the key (a sharp or flat forgotten or added), for the student to
  *   find by ear; never a key that would do as well (rule 7). With `by` 'leap' the end of a leap a third off (2 or -2), still a
  *   leap the same way and at home in its bar, so nothing but the page gives it away.
- * `hand` names the hand changed; without it, the hand of the phrase's melody. `key`, `shift` and `held` take none.
+ * `hand` names the hand changed; without it, the hand of the phrase's melody. `key`, `shift`, `held` and `mode` take none.
  */
 export type Change =
   | { readonly kind: 'octave'; readonly arg: 1 | -1; readonly hand?: Hand }
@@ -51,6 +53,7 @@ export type Change =
   | { readonly kind: 'shift'; readonly arg: number }
   | { readonly kind: 'dotted'; readonly arg: 2 | 4 | 8; readonly hand?: Hand }
   | { readonly kind: 'held'; readonly arg: 1 | 5 }
+  | { readonly kind: 'mode'; readonly arg: number }
   | { readonly kind: 'slip'; readonly arg: number; readonly by?: SlipBy; readonly hand?: Hand };
 
 /** A phrase the student knows: a chart and its bars (a pair's answer, or any bars of a chart). */

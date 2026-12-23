@@ -8,11 +8,17 @@ import { ellipse, line, polygon, pt, text, type SharpIcon, type SharpPart } from
  */
 const INTERVAL_RATIO = 1.5;
 
-/** The move as musicians name it, `size` cells tall: an arrow the way the tune went and the interval's number (5: a fifth). */
-export function movedMark(move: { readonly up: boolean; readonly interval: number }, size: number): SharpIcon {
+/**
+ * The move as musicians name it, `size` cells tall: an arrow the way the tune went and the interval's number (5: a fifth). A
+ * semitone that keeps every letter is no 1: a sharp up, a flat down. A `?` while the start is not `found`.
+ */
+export function movedMark(move: { readonly up: boolean; readonly interval: number; readonly found: boolean }, size: number): SharpIcon {
   const way = move.up ? -1 : 1, x = size * 0.36, c = size / 2, tip = c + way * size * 0.42, back = tip - way * size * 0.32;
   const arrow = [polygon([pt(x, tip), pt(x - size * 0.26, back), pt(x + size * 0.26, back)], C.umberDark), line([pt(x, back), pt(x, c - way * size * 0.42)], size * 0.16, C.umberDark, 'butt')];
-  return { width: size * INTERVAL_RATIO, height: size, parts: [...arrow, text(String(move.interval), size * 1.08, size * 0.16, size * 0.68, C.umberDark)] };
+  const far = move.found && move.interval === 1
+    ? signParts(move.up ? 1 : -1, size, size * 0.58, C.umberDark)
+    : [text(move.found ? String(move.interval) : '?', size * 1.08, size * 0.16, size * 0.68, C.umberDark)];
+  return { width: size * INTERVAL_RATIO, height: size, parts: [...arrow, ...far] };
 }
 
 /**
@@ -28,13 +34,24 @@ export function missMark(mark: MissMark, size: number): SharpIcon {
   return { width: size, height: size, parts: [...disc, ...(mark.miss === 'sign' ? signParts(mark.alter, size) : wayParts(mark.miss === 'old-place', mark.up, mark.far, size))] };
 }
 
-function signParts(alter: number, size: number): SharpPart[] {
-  const at = (x: number, y: number) => pt(x * size, y * size), thin = size * 0.06, thick = size * 0.11;
+/** The sign a missing note has, `size` cells across, told before it is played: as in a miss, but in ink. */
+export function signMark(alter: number, size: number): SharpIcon {
+  const c = size / 2;
+  return { width: size, height: size, parts: [ellipse(c, c, c, c, { fill: C.umberDark }), ellipse(c, c, c - 0.5, c - 0.5, { fill: C.cream }), ...signParts(alter, size, 0, C.ink)] };
+}
+
+/** A line's key over its clef, `size` cells tall: `C`, `Cm`. */
+export function keyMark(name: string, size: number): SharpIcon {
+  return { width: size * 0.8 * Math.max(1, name.length), height: size, parts: [text(name, 0, size * 0.14, size * 0.72, C.ink, 'left')] };
+}
+
+function signParts(alter: number, size: number, left = 0, colour: number = C.redDark): SharpPart[] {
+  const at = (x: number, y: number) => pt(left + x * size, y * size), thin = size * 0.06, thick = size * 0.11;
   if (alter > 0) {
-    return [line([at(0.41, 0.24), at(0.41, 0.8)], thin, C.redDark), line([at(0.59, 0.2), at(0.59, 0.76)], thin, C.redDark), line([at(0.3, 0.44), at(0.7, 0.36)], thick, C.redDark), line([at(0.3, 0.64), at(0.7, 0.56)], thick, C.redDark)];
+    return [line([at(0.41, 0.24), at(0.41, 0.8)], thin, colour), line([at(0.59, 0.2), at(0.59, 0.76)], thin, colour), line([at(0.3, 0.44), at(0.7, 0.36)], thick, colour), line([at(0.3, 0.64), at(0.7, 0.56)], thick, colour)];
   }
-  if (alter < 0) return [line([at(0.4, 0.18), at(0.4, 0.78)], thin, C.redDark), line([at(0.4, 0.52), at(0.54, 0.44), at(0.63, 0.53), at(0.56, 0.66), at(0.4, 0.78)], thick * 0.8, C.redDark)];
-  return [line([at(0.41, 0.2), at(0.41, 0.66)], thin, C.redDark), line([at(0.59, 0.34), at(0.59, 0.8)], thin, C.redDark), line([at(0.41, 0.42), at(0.59, 0.36)], thick, C.redDark), line([at(0.41, 0.64), at(0.59, 0.58)], thick, C.redDark)];
+  if (alter < 0) return [line([at(0.4, 0.18), at(0.4, 0.78)], thin, colour), line([at(0.4, 0.52), at(0.54, 0.44), at(0.63, 0.53), at(0.56, 0.66), at(0.4, 0.78)], thick * 0.8, colour)];
+  return [line([at(0.41, 0.2), at(0.41, 0.66)], thin, colour), line([at(0.59, 0.34), at(0.59, 0.8)], thin, colour), line([at(0.41, 0.42), at(0.59, 0.36)], thick, colour), line([at(0.41, 0.64), at(0.59, 0.58)], thick, colour)];
 }
 
 function wayParts(fromNote: boolean, up: boolean, far: boolean, size: number): SharpPart[] {

@@ -213,7 +213,7 @@ const worldStateSchema = z.object({
   // ft_1_22.AC12: added without a version step (d069.3)
   pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
   // ft_1_73: added without a version step (d069.3)
-  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), wellOn: day.exactOptional() })).exactOptional(),
+  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */

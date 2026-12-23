@@ -475,6 +475,7 @@ interface Request {
   accidentalRoom: number;
   barsPerLine: number | undefined;
   keepBarWidth: boolean;
+  aligned: boolean;
   linesPerPage: number | undefined;
   /** One strip of lines under each other instead of pages (`StaffLayoutOptions.scroll`). */
   scroll: boolean;
@@ -734,6 +735,26 @@ function reserveTipLimits(reserve: StaffReserve): { low: number; high: number } 
   return { low, high };
 }
 
+/** The accidentals' rooms of lines that hold the same bars (`aligned`): each bar takes, at each moment, the widest room of the bars in its column. */
+function alignedRooms(plan: AccidentalPlan, chart: Chart, barsPerLine: number): AccidentalPlan {
+  const startOf = (bar: number) => chart.bars[bar]!.startTick;
+  const columns = new Map<number, Map<number, BarRoom>>();
+  for (const [bar, rooms] of plan.roomsOf) {
+    const column = columns.get(bar % barsPerLine) ?? new Map<number, BarRoom>();
+    columns.set(bar % barsPerLine, column);
+    for (const { from, at, room } of rooms) {
+      const kept = column.get(at - startOf(bar));
+      column.set(at - startOf(bar), { from: Math.max(from - startOf(bar), kept?.from ?? 0), at: at - startOf(bar), room: Math.max(room, kept?.room ?? 0) });
+    }
+  }
+  const roomsOf = new Map(chart.bars.flatMap((_, bar) => {
+    const column = columns.get(bar % barsPerLine);
+    return column ? [[bar, [...column.values()].sort((a, b) => a.at - b.at).map((r) => ({ from: r.from + startOf(bar), at: r.at + startOf(bar), room: r.room }))] as const] : [];
+  }));
+  const roomTotalOf = new Map([...roomsOf].map(([bar, rooms]) => [bar, rooms.reduce((sum, r) => sum + r.room, 0)]));
+  return { ...plan, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()) };
+}
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -789,7 +810,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const restBelow = Math.max(0, ...restsOut.map((r) => (r.low < 0 ? -r.low / 2 + 0.5 + GLYPH.hintGap + 2 * LABEL_HALF : 0)));
     return { above: Math.max(own.above, restAbove, ...signRoom.map((k) => k.above)), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) };
   });
-  const accidentalPlan = planAccidentals(chart, staves);
+  const planned = planAccidentals(chart, staves);
+  const accidentalPlan = options.aligned === true && options.barsPerLine !== undefined ? alignedRooms(planned, chart, options.barsPerLine) : planned;
   // A key change's signs stand at the start of its bar, before its notes (core_09.AC57); a repeat that starts there follows them.
   // A meter change's time signature follows them (core_09.AC78).
   const keyRoomOf = new Map<number, number>();
@@ -824,6 +846,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     accidentalRoom: Math.max(0, ...Array.from({ length: barCount }, (_, i) => roomWithKey(i))),
     barsPerLine: options.barsPerLine === undefined ? undefined : Math.max(1, Math.floor(options.barsPerLine)),
     keepBarWidth: options.keepBarWidth === true,
+    aligned: options.aligned === true,
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
     scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
@@ -906,7 +929,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     // A line shows the key it starts in, and its bars start after that key's own room (core_09.AC57): the plan kept room
     // for the widest key of the piece, so a line in a smaller key gives its bars what it leaves.
     const lineKey = frame.keys.atBar(firstBar);
-    const contentLeft = staffLeft + (timeSignatureX(lineKey) + TIME_TO_BARS) * S;
+    const contentLeft = staffLeft + (request.aligned ? request.preamble : timeSignatureX(lineKey) + TIME_TO_BARS) * S;
     const barWidth = (staffRight - contentLeft) / plan.barsPerSystem;
     let shares = 0;
     for (let k = 0; k < count; k++) shares += shareOf(firstBar + k);

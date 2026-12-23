@@ -102,6 +102,14 @@ describe('the key that was played, on the staff (ft_1_12.AC7)', () => {
     expect((black.accidentalX - sign + black.x + black.rx) / 2).toBeCloseTo(glyph(1).column);
   });
 
+  it('ft_1_76.AC3: against a missing note a key the page writes by the same letter keeps that letter', () => {
+    const two = chartWith([{ tick: 0, dur: 960, midi: 63 }, { tick: 960, dur: 960, midi: 64 }]);
+    const page: Chart = { ...two, notes: two.notes.map((n) => (n.midi === 63 ? { ...n, spelling: { step: 'E', alter: -1, octave: 4 } } : n)) };
+    const asked = page.notes.findIndex((n) => n.midi === 64);
+    expect(playedMark(lay(page), page, [asked], 63, true)!.spelling).toMatchObject({ step: 'E', alter: -1 });
+    expect(playedMark(lay(page), page, [asked], 61, true)!.spelling).toMatchObject({ step: 'C', alter: 1 });
+  });
+
   it('ft_1_12.AC7: is null when nothing is awaited or the note is not on the shown layout', () => {
     expect(playedMark(layout, chart, [], 60)).toBeNull();
     expect(playedMark(layout, chart, [99], 60)).toBeNull();

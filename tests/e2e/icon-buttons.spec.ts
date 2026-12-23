@@ -16,11 +16,17 @@ async function tooltipOf(page: Page, key: string, index: number): Promise<string
   return page.evaluate(({ k, i }) => window.__game.scene.getScene(k).buttons[i].tooltipShown as string | null, { k: key, i: index });
 }
 
+/** The room with its piece strip, which comes once the save is read and moves the numbers of the buttons after it. */
+async function openRoom(page: Page): Promise<void> {
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  await page.waitForFunction(() => (window.__game.scene.getScene('profile').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Pick a piece to learn'));
+}
+
 test.describe('icon buttons', () => {
   test('ft_1_08.AC4 the room toolbar shows Settings and Back as icons only, and they still work', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
-    await clickButton(page, 'profiles', 0);
-    await waitForScene(page, 'profile');
+    await openRoom(page);
     const texts = await sceneTexts(page, 'profile');
     expect(texts).not.toContain('Settings');
     expect(texts).not.toContain('Change player');
@@ -31,8 +37,7 @@ test.describe('icon buttons', () => {
 
   test('ft_1_08.AC5 a tooltip with the full name shows after the pointer rests about 0.6 s, and goes when it leaves', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
-    await clickButton(page, 'profiles', 0);
-    await waitForScene(page, 'profile');
+    await openRoom(page);
     const back = await sceneButton(page, 'profile', 'Change player');
     await pointAt(page, 'profile', back);
     // not at once: the game's timers keep real time, so a later look on a busy machine may already be past the delay

@@ -46,13 +46,13 @@ export function key(change: Extract<Change, { kind: 'key' }>, phrase: KnownPhras
   return 'reason' in moved ? moved : inKeyOf(phrase, moved, change.arg);
 }
 
-/** The moved phrase under its new signature, the piece's own again after it. */
-function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number): Changed {
+/** The moved phrase under its new signature, and its mode where that is new too, the piece's own again after it. */
+export function inKeyOf(phrase: KnownPhrase, moved: Changed, fifths: number, mode = keyAt(phrase.chart.keyMap, phrase.chart.bars[phrase.bars.from]!.startTick).mode): Changed {
   const { chart, bars } = phrase;
   const start = chart.bars[bars.from]!.startTick, end = chart.bars[bars.to]!.endTick;
   const keyMap = [
     ...chart.keyMap.filter((k) => k.tick < start),
-    { tick: start, fifths, mode: keyAt(chart.keyMap, start).mode },
+    { tick: start, fifths, mode },
     ...(end < chart.bars.at(-1)!.endTick ? [{ ...keyAt(chart.keyMap, end), tick: end }] : []),
     ...chart.keyMap.filter((k) => k.tick > end),
   ];

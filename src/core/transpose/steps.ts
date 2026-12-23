@@ -17,7 +17,7 @@ export interface TransposeStep {
   readonly signs: readonly [number, number];
   /** The new signature is drawn, or left for the ear to find: each sharp or flat stands by its note once played. */
   readonly signature: 'drawn' | 'heard';
-  /** The first key is given, or found by the student: any that brings the whole tune within reach. */
+  /** The first key is given, or found by the student: any that brings the whole tune within reach. Several do; where the new key must have sharps or flats, one does, and its signature stands from the start. */
   readonly start: 'given' | 'found';
   /** The tune stays under one hand's five fingers, or may be wider. */
   readonly fiveFingers: boolean;
@@ -46,5 +46,5 @@ const inTime = then(straight, { id: 'clock', pace: 'clock' });
 /** AX-3 provisional: the order; step 1 is the first entry. */
 export const TRANSPOSE_STEPS: readonly TransposeStep[] = [FIRST, wholeBar, firstOnly, oneSign, byEar, findStart, wide, farKeys, bothHands, straight, inTime];
 
-/** The steps the screen can play so far (ft_1_72 slices 2 and on); the others are made in the core and wait for their screen. */
-export const TRANSPOSE_OPEN: readonly TransposeStep[] = TRANSPOSE_STEPS.slice(0, 5);
+/** The steps the screen can play so far (ft_1_72 slices 2 and 3); the others are made in the core and wait for their screen. */
+export const TRANSPOSE_OPEN: readonly TransposeStep[] = TRANSPOSE_STEPS.slice(0, 9);

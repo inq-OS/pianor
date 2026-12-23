@@ -122,14 +122,17 @@ export function skillChartView(chart: SkillChart, radius: number, look: SkillLoo
   };
 }
 
-/** A concept ladder's dots on the player's card (d361): one square of `size` per level, `gap` apart; gold up to `reached`, a gold ring for the next, umber after. */
-export function ladderDots(reached: number, top: number, size = 3, gap = 1): Bitmap {
+/** From this size on a half gold dot has a ring round it, still told from the next level's empty one. */
+const RINGED = 5;
+
+/** A concept ladder's dots on the player's card (d361): one square of `size` per level, `gap` apart; gold up to `earned`, its lower half gold for a level found but not yet earned (ft_1_74; ringed too where the dot is large enough), a gold ring for the next, umber after. */
+export function ladderDots(reached: number, top: number, size = 3, gap = 1, earned = reached): Bitmap {
   const out = createBitmap(Math.max(1, top * (size + gap) - gap), size);
   for (let i = 0; i < top; i++) {
     const x0 = i * (size + gap);
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const edge = x === 0 || y === 0 || x === size - 1 || y === size - 1;
-      out.pixels[y * out.width + x0 + x] = i < reached ? C.gold : i === reached ? (edge ? C.gold : C.clear) : C.umber;
+      out.pixels[y * out.width + x0 + x] = i < earned ? C.gold : i < reached ? (y >= Math.floor(size / 2) || (edge && size >= RINGED) ? C.gold : size >= RINGED ? C.clear : C.umber) : i === reached ? (edge ? C.gold : C.clear) : C.umber;
     }
   }
   return out;
