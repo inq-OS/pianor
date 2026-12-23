@@ -57,7 +57,7 @@ Props, not known on Keri (the maintainer may take any out): the lantern on the t
 
 ## The hut's own scenes (planned)
 
-The hut gets two scenes of its own, an outside and an inside. They are at the pencil stage: the view is chosen from sketches first, then painted. What the maintainer decided:
+The hut gets two scenes of its own, an outside and an inside. The views were chosen from pencil sketches; both are being painted. What the maintainer decided:
 
 - **Outside:** seen from the sea beside the walk, looking back at the island, with the end of the docks in the picture and room for a boat there. The lighthouse stands at the left, the hut right of the middle, and the stair fills the right side; no house and no road back in the picture.
 - **The wooden walk hugs the boulder in one round sweep** and ends under the overhang, with room to stand there: characters use it as cover from sun and rain; there is no straight landing beside it, and a boat lies in the open water at its edge.
@@ -81,9 +81,10 @@ The hut gets two scenes of its own, an outside and an inside. They are at the pe
 - **The stair is carved into the boulder itself,** on the seaward side, and is not visible from the shore. It must look robustly hacked out of the rock: uneven worn steps in a rough cleft, never a neat stair built round the boulder.
 - **The boulder is carved away on one side** (the left, seen from the sea), so the hut stands at the edge over empty space.
 - **An opening in the railing** on the side toward the lighthouse, where the fisherman sits on the ledge of the overhang and fishes. The ledge stands over open water: no balcony, and no stones in the water below.
-- **Inside:** the engravings on the floor are what the view is for; the lighthouse just shows at the far right.
+- **Inside:** the engravings on the floor are what the view is for, so they lie in the picture's middle; the lighthouse just shows at the far right.
+- **Inside, as painted** (`hutInside.ts`, its timber and straw shared with the view from the sea in `hutTimber.ts`, the signs in `hutRunes.ts`): the viewer stands in the door. The sun comes in from the south between two posts and lies on the spiral in the runes' middle; the cuts are dark, with a pale lip away from the light. The straw is pushed up toward the lighthouse so that it is seen whole. A fishing net hangs over the rail at the left. The view, the net and the braces under the straw are ours. AX-3 provisional: the shapes of the signs.
 
-TODO(painter, R2): paint the two scenes once the view is picked, then bring the docks picture in line with them (its hut is square with a wooden stair on the side facing the shore; `TOWER` in `src/core/layout/docks.ts` and the stair in `docksPicture.ts`).
+TODO(painter, R2): bring the docks picture in line with them (its hut is square with a wooden stair on the side facing the shore; `TOWER` in `src/core/layout/docks.ts` and the stair in `docksPicture.ts`).
 
 ## Improvement tips (not built; the maintainer picks)
 

@@ -63,8 +63,8 @@ export function paintSky(put: Put, w: number, horizon: number, phase: SkyPhase):
   }
 }
 
-export function paintClouds(put: Put): void {
-  for (const { at, spec } of CLOUDS) {
+export function paintClouds(put: Put, clouds: readonly { at: readonly [number, number]; spec: CurlSpec }[] = CLOUDS): void {
+  for (const { at, spec } of clouds) {
     const b = tintedCloud(spec, true, R.cloud);
     b.pixels.forEach((c, i) => { if (c) put(at[0] + (i % b.width), at[1] + Math.floor(i / b.width), c); });
   }
@@ -75,7 +75,7 @@ export function paintClouds(put: Put): void {
 /** The sea as the viewer sees it: the eye's height over it and the picture's pixels per metre at one metre. */
 export interface Lens { horizon: number; eye: number; k: number; middle: number }
 
-type Line = readonly (readonly [number, number])[];
+export type Line = readonly (readonly [number, number])[];
 /** A line through its points, bending softly from one to the next. */
 const curve = (t: Line, x: number): number => {
   if (x <= t[0]![0]) return t[0]![1];
@@ -97,22 +97,35 @@ const GRASS: Line = [[-60, -4], [0, -2], [22, 4], [44, 1], [70, -4], [96, -1], [
 /** The big swell the lighthouse village stands on, overfull and steep to the left; and the lower one before it, which the sauna stands on. */
 const BELLY: Line = [[-60, -4], [-16, -8], [-2, -18], [14, -35], [40, -48], [86, -54], [132, -50], [170, -40], [208, -29], [262, -22], [340, -21], [430, -21], [500, -23], [546, -31], [592, -38], [640, -34], [680, -26]];
 const SWELL: Line = [[128, 0], [156, -13], [188, -23], [218, -26], [250, -22], [288, -15], [340, -9], [400, 0]];
-const edgeRow = (x: number): number => HORIZON + curve(EDGE, x) + 1.6 * (noise2(x / 9, 3, 121) - 0.5);
-const grassRow = (x: number): number => HORIZON + curve(GRASS, x) + 2.6 * (noise2(x / 8, 5, 120) - 0.5);
-const swellRow = (x: number): number => (x < 128 || x > 400 ? 999 : HORIZON + curve(SWELL, x) + 1.2 * (noise2(x / 12, 4, 122) - 0.5));
-const bellyRow = (x: number): number => HORIZON + curve(BELLY, x) + 1.4 * (noise2(x / 14, 2, 123) - 0.5);
-const crownRow = (x: number): number => Math.min(bellyRow(x), swellRow(x));
+/** A shore as a picture sees it, each line in the picture's rows: the water's edge, where the grass begins, the land's round top and the lower swell before it. */
+export interface Shore {
+  edge(x: number): number;
+  grass(x: number): number;
+  belly(x: number): number;
+  /** The front swell's top, below the picture where it has none. */
+  swell(x: number): number;
+}
+/** A shore told in lines counted from the horizon's row; `swell` holds only between its own ends. */
+export const shoreOf = (horizon: number, edge: Line, grass: Line, belly: Line, swell: Line): Shore => ({
+  edge: (x) => horizon + curve(edge, x) + 1.6 * (noise2(x / 9, 3, 121) - 0.5),
+  grass: (x) => horizon + curve(grass, x) + 2.6 * (noise2(x / 8, 5, 120) - 0.5),
+  belly: (x) => horizon + curve(belly, x) + 1.4 * (noise2(x / 14, 2, 123) - 0.5),
+  swell: (x) => (x < swell[0]![0] || x > swell[swell.length - 1]![0] ? 999 : horizon + curve(swell, x) + 1.2 * (noise2(x / 12, 4, 122) - 0.5)),
+});
+const crownOf = (s: Shore, x: number): number => Math.min(s.belly(x), s.swell(x));
+/** The shore behind the hut, seen from the sea. */
+const COVE = shoreOf(HORIZON, EDGE, GRASS, BELLY, SWELL);
 /** How the ground leans at a column (rows per column): what stands on the belly leans out with it. */
-const slope = (x: number): number => (crownRow(x + 12) - crownRow(x - 12)) / 24;
+const slope = (x: number): number => (crownOf(COVE, x + 12) - crownOf(COVE, x - 12)) / 24;
 
 /** The land itself: the meadow in a few flat tones that follow its round, pale on the crown and darker as it rolls down, over a broad beach of pale stones. */
-function land(put: Put, w: number): void {
-  for (let x = 0; x < w; x++) {
-    const crown = Math.round(crownRow(x)), grass = grassRow(x), edge = Math.round(edgeRow(x)), deep = Math.max(1, grass - crown);
+export function land(put: Put, shore: Shore, from: number, to: number): void {
+  for (let x = from; x < to; x++) {
+    const crown = Math.round(crownOf(shore, x)), grass = shore.grass(x), edge = Math.round(shore.edge(x)), deep = Math.max(1, grass - crown);
     for (let y = crown; y <= edge; y++) {
       if (y < grass) {
         // the tones run along each swell's own round: pale on its back, dark where it rolls under, darkest where one meets the next
-        const swell = swellRow(x), front = y >= swell, top = front ? swell : crown, v = front ? (y - swell) / Math.max(1, grass - swell) : (y - crown) / deep;
+        const swell = shore.swell(x), front = y >= swell, top = front ? swell : crown, v = front ? (y - swell) / Math.max(1, grass - swell) : (y - crown) / deep;
         const stroke = noise2(x / 6, (y - top) / 1.1, 129) - 0.5, under = front || y < swell - 5 ? 0 : 0.42 * clamp01(1 - (swell - y) / 6);
         const c = 0.86 - 0.7 * v ** 0.8 + 0.1 * Math.sin(v * 9 + x / 30) + 0.42 * stroke - under;
         put(x, y, c > 0.72 ? of(F.far, 0.78) : c > 0.5 ? of(F.far, 0.5) : c > 0.3 ? of(F.far, 0.2) : c > 0.12 ? of(F.bush, 0.62) : of(F.bush, 0.42));
@@ -126,14 +139,15 @@ function land(put: Put, w: number): void {
 }
 
 /** The bushes, each heap its leafy lumps: a column, how far down the slope it stands (0 the land's top, 1 the beach) and how big it is. */
-const BUSHES: readonly (readonly [number, number, number])[] = [
+export type Planted = readonly (readonly [number, number, number])[];
+const BUSHES: Planted = [
   [10, 0.55, 8], [30, 0.34, 6], [66, 0.8, 11], [84, 0.6, 7], [116, 0.42, 6], [204, 0.86, 9], [252, 0.26, 7], [266, 0.62, 11], [318, 0.3, 6],
   [540, 0.5, 9], [556, 0.86, 7], [598, 0.2, 6], [622, 0.62, 14],
 ];
 /** What grows on the land: a few big bushes in loose heaps, by the kit's bush (`bushes-and-foliage.md`). */
-function growth(brush: KitBrush): void {
-  for (const [i, [x, v, r]] of BUSHES.entries()) {
-    const crown = crownRow(x), foot = Math.round(crown + v * (grassRow(x) - crown)), h = (k: number): number => hash2(i, k, 198);
+export function growth(brush: KitBrush, shore: Shore, bushes: Planted): void {
+  for (const [i, [x, v, r]] of bushes.entries()) {
+    const crown = crownOf(shore, x), foot = Math.round(crown + v * (shore.grass(x) - crown)), h = (k: number): number => hash2(i, k, 198);
     // no two heaps alike: a high side and a long low tail, now to the left, now to the right
     const way = h(1) > 0.5 ? 1 : -1, tail = 1 + Math.round(2 * h(2));
     const lumps = [{ x, y: foot - r * 0.72, r }, { x: x - way * r * 0.8, y: foot - r * 0.4, r: r * (0.5 + 0.2 * h(3)) }];
@@ -143,9 +157,10 @@ function growth(brush: KitBrush): void {
 }
 
 /** The beach's few big stones in twos and threes, all leaning one way: each a column, how far down the beach it lies, its half width and its height. */
-const BEACH: readonly (readonly [number, number, number, number])[] = [[20, 0.62, 8, 9], [33, 0.8, 5, 5], [88, 0.8, 10, 10], [103, 0.95, 5, 4], [251, 0.75, 9, 9], [264, 0.9, 5, 5], [552, 0.7, 6, 6], [562, 0.92, 11, 11], [606, 0.5, 12, 12], [622, 0.66, 6, 6]];
-function stones(put: Put): void {
-  for (const [i, [x, v, wide, high]] of BEACH.entries()) { const grass = grassRow(x); leanRock(put, F.crag, { x, foot: Math.round(grass + v * (edgeRow(x) - grass)), wide, high, lean: -0.5, seed: i + 200 }); }
+type Stones = readonly (readonly [number, number, number, number])[];
+const BEACH: Stones = [[20, 0.62, 8, 9], [33, 0.8, 5, 5], [88, 0.8, 10, 10], [103, 0.95, 5, 4], [251, 0.75, 9, 9], [264, 0.9, 5, 5], [552, 0.7, 6, 6], [562, 0.92, 11, 11], [606, 0.5, 12, 12], [622, 0.66, 6, 6]];
+function stones(put: Put, shore: Shore, lie: Stones): void {
+  for (const [i, [x, v, wide, high]] of lie.entries()) { const grass = shore.grass(x); leanRock(put, F.crag, { x, foot: Math.round(grass + v * (shore.edge(x) - grass)), wide, high, lean: -0.5, seed: i + 200 }); }
 }
 
 /**
@@ -162,7 +177,7 @@ export function paintSkerries(put: Put): void {
 }
 /** The brown and olive weed on the bottom off the beach, showing through the shallows in level dabs. */
 export function paintShallows(put: Put, w: number): void {
-  for (let x = 0; x < w; x++) for (let y = Math.round(edgeRow(x)) + 1, foot = y; y < foot + 9; y++) {
+  for (let x = 0; x < w; x++) for (let y = Math.round(COVE.edge(x)) + 1, foot = y; y < foot + 9; y++) {
     const near = 1 - (y - foot) / 9, weed = noise2(x / 8, y / 1.7, 188) * 0.6 + 0.4 * fbm(x / 26, y / 5, 2, 187);
     if (weed > 0.78 - 0.32 * near) put(x, y, weed > 0.66 ? of(F.bush, 0.3) : of(F.far, 0));
   }
@@ -203,7 +218,7 @@ function saunaChimney(x: number, up: number): number {
  * mint-green clapboards under a steep heavy roof with a crooked chimney, turned with its roof's slope to the sea; it leans with the round of the land.
  */
 function sauna(put: Put, burns: boolean): void {
-  const cx = 226, foot = Math.round(swellRow(cx)) + 8, k = slope(cx) * 0.55, lean = slope(cx) * 0.9, wide = 60, high = 52;
+  const cx = 226, foot = Math.round(COVE.swell(cx)) + 8, k = slope(cx) * 0.55, lean = slope(cx) * 0.9, wide = 60, high = 52;
   const shown = new Uint8Array(wide * high);
   // each pixel of the picture asks which place of the upright hut it shows, so the lean leaves no holes
   for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) {
@@ -228,8 +243,8 @@ function sauna(put: Put, burns: boolean): void {
  * hoops of clean dark iron, the flat top's rim and railing, the slim rust-red column with its gallery, the lantern, the dome and its ball;
  * lit from the right in a few flat bands. Drawn grand, as in every scene. `T` is its height without the rod, `lean` how many pixels its top stands off its foot.
  */
-function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number, lit: boolean): void {
-  const drumTop = foot - T * 0.5, rFoot = T * 0.25, rTop = T * 0.2, iron = F.rust;
+export function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number, lit: boolean): void {
+  const drumTop = foot - T * 0.5, rFoot = T * 0.25, rTop = T * 0.2, iron = F.rust, q = T / 112, by = (n: number): number => Math.max(1, Math.round(n * q));
   const mid = (y: number): number => cx + ((foot - y) / T) * lean + Math.sin(((foot - y) / T) * Math.PI);
   // everything round is seen from below: `arch` lifts the middle of a level edge
   const across = (y: number, r: number, tone: (u: number, x: number) => number, arch = 0): void => {
@@ -254,17 +269,17 @@ function lighthouse(put: Put, cx: number, foot: number, T: number, lean: number,
   for (let k = 0; k < 4; k++) for (const dx of [2, 3]) put(mid(top + 8) + dx, top + 7 + k, R.ink);
   const gallery = Math.round(drumTop - T * 0.27);
   const metal = (y: number, r: number): void => across(y, r, (u, x) => (u < -0.75 ? iron[0]! : of(iron, 0.18 + 0.66 * band(u, x, y))));
-  for (let y = gallery; y < top - 1; y++) metal(y, 5 + 1 * ((y - gallery) / (top - gallery)) + 5 * clamp01(1 - (top - y) / 9) ** 2);
+  for (let y = gallery; y < top - 1; y++) metal(y, q * (5 + 1 * ((y - gallery) / (top - gallery)) + 5 * clamp01(1 - (top - y) / (9 * q)) ** 2));
   for (const dx of [0, 1]) for (let k = 0; k < 2; k++) put(mid(gallery + 10) + dx, gallery + 10 + k, R.ink);
-  for (let k = 1; k <= 3; k++) across(gallery + k + 1, 9 - k, (u) => (Math.abs(u) > 0.7 ? R.ink : of(iron, 0.3)));
-  for (let k = 0; k < 2; k++) across(gallery + k, 9.4, (u) => (k ? iron[1]! : u > 0 ? R.rust[3]! : R.rust[2]!));
-  rail(gallery - 1, 8.6, 3);
-  for (let y = gallery - 4; y < gallery; y++) metal(y, 4.2);
-  const lens = gallery - 13;
-  for (let y = lens; y < gallery - 4; y++) across(y, 5, (u, x) => (Math.abs(u) > 0.8 || x === Math.round(mid(y)) ? R.ink : lit ? of(F.ember, 0.95) : u > 0 ? R.sky[4]! : R.sky[2]!));
-  across(gallery - 4, 6.4, (u) => (u > 0 ? R.rust[2]! : R.rust[1]!));
-  for (let k = 0; k < 6; k++) across(lens - 1 - k, 6 * Math.sqrt(1 - (k / 6.2) ** 2), (u) => (u > 0.1 ? R.rust[2]! : u > -0.5 ? R.rust[1]! : R.rust[0]!));
-  for (let k = 7; k < 14; k++) put(mid(lens), lens - k, k < 9 ? R.rust[1]! : R.ink);
+  for (let k = 1; k <= by(3); k++) across(gallery + k + 1, 9 * q - k, (u) => (Math.abs(u) > 0.7 ? R.ink : of(iron, 0.3)));
+  for (let k = 0; k < 2; k++) across(gallery + k, 9.4 * q, (u) => (k ? iron[1]! : u > 0 ? R.rust[3]! : R.rust[2]!));
+  rail(gallery - 1, 8.6 * q, 3);
+  for (let y = gallery - by(4); y < gallery; y++) metal(y, 4.2 * q);
+  const lens = gallery - by(13);
+  for (let y = lens; y < gallery - by(4); y++) across(y, 5 * q, (u, x) => (Math.abs(u) > 0.8 || x === Math.round(mid(y)) ? R.ink : lit ? of(F.ember, 0.95) : u > 0 ? R.sky[4]! : R.sky[2]!));
+  across(gallery - by(4), 6.4 * q, (u) => (u > 0 ? R.rust[2]! : R.rust[1]!));
+  for (let k = 0; k < by(6); k++) across(lens - 1 - k, 6 * q * Math.sqrt(1 - (k / (6.2 * q)) ** 2), (u) => (u > 0.1 ? R.rust[2]! : u > -0.5 ? R.rust[1]! : R.rust[0]!));
+  for (let k = by(7); k < by(14); k++) put(mid(lens), lens - k, k < 9 ? R.rust[1]! : R.ink);
 }
 
 /** A house of the lighthouse village: its corner's column, its foot's row over the land's top there, the widths of its end and its long side, its walls and its roof. */
@@ -290,43 +305,45 @@ function houseChimney({ wall, rise, chimney }: House, x: number, up: number): nu
   if (!chimney || x < chimney || x > chimney + 2 || up <= wall + rise * 0.6 || up > wall + rise + 4) return 0;
   return up > wall + rise + 2.5 ? R.crag[1]! : of(F.rust, x === chimney ? 0.2 : 0.5);
 }
-function house(put: Put, o: House, burns: boolean): void {
-  const foot = Math.round(bellyRow(o.x)) + o.foot, at = (px: number, up: number): number => { const x = Math.round(px - o.lean * up); return houseChimney(o, x, up) || houseRoof(o, x, up) || houseWall(o, x, up, burns); };
+export function house(put: Put, shore: Shore, o: House, burns: boolean): void {
+  const foot = Math.round(shore.belly(o.x)) + o.foot, at = (px: number, up: number): number => { const x = Math.round(px - o.lean * up); return houseChimney(o, x, up) || houseRoof(o, x, up) || houseWall(o, x, up, burns); };
   for (let up = 0; up <= o.wall + o.rise + 6; up++) for (let px = -o.end - 6; px <= o.long + 8; px++) {
     const c = at(px, up);
     if (c) put(o.x + px, foot - up, [at(px + 1, up), at(px - 1, up), at(px, up + 1), up ? at(px, up - 1) : 1].includes(0) ? R.rust[0]! : c);
   }
 }
 
+/** The village's tin roofs. */
+export const TIN = [of(F.sea, 0.1), of(F.sea, 0.3), of(F.sea, 0.42), of(F.sea, 0.52), of(F.shingle, 0.8)];
 /**
  * The land with what stands on it. The lighthouse village as the world model places its houses, seen from the docks: the
  * side building at the lighthouse's foot and the cinema house to the left of it, both under tin roofs; the red shed and
  * the old boat shed to the right of it, all behind the hill's top; the sauna nearer, on its own swell.
  */
 export function paintVillage(brush: KitBrush, w: number, burns: boolean): void {
-  const put: Put = (x, y, c) => brush.put(Math.round(x), Math.round(y), c), tin = [of(F.sea, 0.1), of(F.sea, 0.3), of(F.sea, 0.42), of(F.sea, 0.52), of(F.shingle, 0.8)], foot = Math.round(bellyRow(94)) + 4;
+  const put: Put = (x, y, c) => brush.put(Math.round(x), Math.round(y), c), foot = Math.round(COVE.belly(94)) + 4;
   // the village lies over the hill: the land is painted after it and hides its feet, of some houses all but the roof
-  house(put, { x: 16, foot: 10, end: 12, long: 27, wall: 12, rise: 11, hip: true, roof: tin, walls: F.shingle, lean: -0.1, chimney: 0 }, burns);
-  house(put, { x: 47, foot: 7, end: 9, long: 34, wall: 13, rise: 11, hip: false, roof: tin, walls: F.shingle, lean: -0.05, chimney: 6 }, burns);
-  house(put, { x: 181, foot: 9, end: 9, long: 22, wall: 9, rise: 10, hip: false, roof: F.crag, walls: F.wood.slice(0, 7), lean: 0.1, chimney: 0 }, false);
-  house(put, { x: 142, foot: 12, end: 12, long: 32, wall: 11, rise: 12, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.06, chimney: 0 }, burns);
+  house(put, COVE, { x: 16, foot: 10, end: 12, long: 27, wall: 12, rise: 11, hip: true, roof: TIN, walls: F.shingle, lean: -0.1, chimney: 0 }, burns);
+  house(put, COVE, { x: 47, foot: 7, end: 9, long: 34, wall: 13, rise: 11, hip: false, roof: TIN, walls: F.shingle, lean: -0.05, chimney: 6 }, burns);
+  house(put, COVE, { x: 181, foot: 9, end: 9, long: 22, wall: 9, rise: 10, hip: false, roof: F.crag, walls: F.wood.slice(0, 7), lean: 0.1, chimney: 0 }, false);
+  house(put, COVE, { x: 142, foot: 12, end: 12, long: 32, wall: 11, rise: 12, hip: false, roof: F.wood.slice(2, 9), walls: F.thatch, lean: 0.06, chimney: 0 }, burns);
   lighthouse(put, 96, foot, 112, -6, burns);
-  land(put, w);
+  land(put, COVE, 0, w);
   sauna(put, burns);
-  growth(brush);
-  stones(put);
+  growth(brush, COVE, BUSHES);
+  stones(put, COVE, BEACH);
 }
 
 // ---- the sea
 
-export function seaOf(l: Lens, w: number, h: number, stands: readonly SeaStand[]): SeaGround {
+export function seaOf(l: Lens, w: number, h: number, stands: readonly SeaStand[], shore: Shore = COVE, glint = 604, shelf = 0.17): SeaGround {
   return {
-    width: w, height: h, horizon: l.horizon, glint: 604, stands,
+    width: w, height: h, horizon: l.horizon, glint, stands,
     place(x, y) {
       if (y <= l.horizon) return null;
       // how far out is told in rows here: a stony shelf runs a dozen rows out from the whole beach
-      const far = (l.eye * l.k) / (y + 0.5 - l.horizon), shore = (y + 0.5 - edgeRow(x)) * 0.17;
-      return shore > 0 || x < 0 ? { shore: Math.max(0.01, shore), gx: ((x - l.middle) * far) / l.k, gz: far } : null;
+      const far = (l.eye * l.k) / (y + 0.5 - l.horizon), off = (y + 0.5 - shore.edge(x)) * shelf;
+      return off > 0 || x < 0 ? { shore: Math.max(0.01, off), gx: ((x - l.middle) * far) / l.k, gz: far } : null;
     },
     moon: (x, y) => {
       const depth = y - l.horizon, wobble = 10 * (fbm(x / 30, depth / 5, 2, 215) - 0.5);
