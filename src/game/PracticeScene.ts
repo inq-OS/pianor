@@ -124,6 +124,7 @@ import { COUNTS_FROM } from '../core/learn/performance';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { homeOf } from '../core/sound/leadIn';
 import { helpBackSeconds, lightWaitOf, lightWaitSeconds, runLightSummary, youngWaitNote, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
 import { giveLightKeepsake } from './young/lightKeepsake';
 import { colourLookOf } from '../core/young/colours';
@@ -540,6 +541,8 @@ export class PracticeScene extends PixelScene {
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
+  /** The music has led into the piece's key, and nothing else has sounded since. */
+  private ledIn = false;
   /** The song's band while it plays under the student (ft_1_81 rule 16), and whether it has this lap's notes. */
   private band: BandPlayer | null = null;
   private bandLaid = false;
@@ -1464,6 +1467,7 @@ export class PracticeScene extends PixelScene {
       this.afterLearned();
       return;
     }
+    this.leadIntoKey();
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
@@ -1474,6 +1478,25 @@ export class PracticeScene extends PixelScene {
       this.openHomework();
     }
     this.resumeAfterCreate();
+  }
+
+  /** Where the piece waits for its first note and nothing sounds yet, the music of the place just left closes on its key (ft_1_41.AC9). */
+  private leadIntoKey(): void {
+    // a lesson of the intro speaks first, and a check-up is not helped
+    this.ledIn = !this.soundsItself && !this.wrap && !this.intro && !this.checkup && this.playSettings().mode !== 'tempo';
+    if (this.ledIn) contextOf(this).placeSounds?.leadInto(homeOf(this.fullChart));
+  }
+
+  /** Whether something sounds here, or is about to, without the student: a demonstration, a click, a band. */
+  private get soundsItself(): boolean {
+    return this.hearing || this.listening || this.clickOn || this.metronomeOn || this.bandOn || this.startData.teacherPlays === true;
+  }
+
+  /** What leads into the key ends as soon as anything else sounds, whatever began it. */
+  private keepLeadAlone(): void {
+    if (!this.ledIn || !this.soundsItself) return;
+    this.ledIn = false;
+    contextOf(this).placeSounds?.giveWay();
   }
 
   /** Kuula plays the piece first: Kiur's bubble holds the sound's sign beside the piece's name, and any piano key ends it (ft_1_32 rule 25). */
@@ -2000,6 +2023,7 @@ export class PracticeScene extends PixelScene {
 
   /** Every frame in Tempo mode: let the judge's clock run, start the metronome with the count-in, move the playhead. */
   override update(): void {
+    this.keepLeadAlone();
     this.followKeyLightOffer();
     this.moveLane(contextOf(this).audio.clock.nowMs());
     if (this.listening) {
