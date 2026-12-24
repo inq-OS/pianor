@@ -1008,7 +1008,7 @@ export class StaffView {
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
       const { staves, chords } = this.layout.systems[n.system]!;
-      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 ? chords?.foot : undefined), shade: Math.min(1, shade), system: n.system });
+      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));

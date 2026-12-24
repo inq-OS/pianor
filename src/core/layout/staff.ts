@@ -412,8 +412,8 @@ const ENDING_ROOM = 1.6;
 const CHORD_ROOM = 2.3;
 /** The middle of the names over the foot of their row. */
 const CHORD_MIDDLE = 0.8;
-/** The row's foot over the room the notes under it need: between them stand the beat lane and the mark of a section, or the cursor's arrow. */
-const CHORD_OVER = 1.4;
+/** The row's foot over the room the notes under it need: between them stand the beat lane, a mistake's ring and the mark of a section over both, or the cursor's arrow. */
+const CHORD_OVER = 1.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
