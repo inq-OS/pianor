@@ -549,6 +549,8 @@ export async function bookTool(page: Page, label: string): Promise<number> {
   }, { i: index });
   await page.mouse.move(handle.x, handle.y);
   await expect.poll(() => page.evaluate(({ i }) => (window.__game.scene.getScene('menu') as unknown as { buttons: { objects: { visible: boolean }[] }[] }).buttons[i]!.objects[0]!.visible, { i: index })).toBe(true);
+  // a press finds only what was drawn last: before the drawer's first frame it would go to the card beneath
+  await letGameRun(page, 2);
   return index;
 }
 
@@ -766,8 +768,10 @@ export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Ne
 
 /** Go back to the first page of the menu, clicking Previous as a player would. */
 /** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */
+const NEXT_WORDS = ['Next', 'Järgmine', 'JÄRGMINE'];
+
 async function pagerButton(page: Page, which: 'Previous' | 'Next'): Promise<number> {
-  const words = which === 'Next' ? ['Next', 'Järgmine', 'JÄRGMINE'] : ['Previous', 'Eelmine', 'EELMINE'];
+  const words = which === 'Next' ? NEXT_WORDS : ['Previous', 'Eelmine', 'EELMINE'];
   for (const word of words) {
     const index = await menuButton(page, word);
     if (index >= 0) return index;
@@ -785,14 +789,17 @@ export async function turnMenuPage(page: Page, index: number): Promise<void> {
   await waitForScene(page, 'menu');
 }
 
+/** Open the menu at its first page, at once and not by pressing Previous a page at a time: ft_1_12.AC12 tests the turning itself. */
 async function rewindMenu(page: Page): Promise<void> {
-  for (let turn = 0; turn < 20; turn++) {
-    const previous = await pagerButton(page, 'Previous');
-    if (previous < 0) return;
-    const off = await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, previous);
-    if (off) return;
-    await turnMenuPage(page, previous);
-  }
+  const previous = await pagerButton(page, 'Previous');
+  if (previous < 0) return;
+  await page.evaluate(() => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { page: number; redraw(): void };
+    if (menu.page === 0) return;
+    menu.page = 0;
+    menu.redraw();
+  });
+  await waitForScene(page, 'menu');
 }
 
 /** Turn to the page of the menu that has a button with this label (from the first page, clicking Next) and return its index. */
@@ -816,31 +823,42 @@ export async function openPiece(page: Page, title: string): Promise<void> {
   await waitForScene(page, 'practice');
 }
 
-/** The menu's labels as `menuLabels`, but a title cut with an ellipsis comes whole from its tooltip (`wholeIfCut`). */
-async function wholeMenuLabels(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window.__game.scene.getScene('menu').buttons as { objects: { text?: string }[]; sharpFrame: unknown; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[]).map((b) => {
-    // a picture alone (the book's tools bookmark) carries no title
-    const shown = b.options.picture ? '' : b.objects.filter((o) => o !== b.sharpFrame)[1]?.text ?? '';
-    // a piece's title fitted to its card (on two lines, or cut, ft_1_12.AC14) keeps the whole title as its label
-    if (b.options.fitted !== undefined && shown !== '') return b.options.label;
-    return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
-  }));
+/**
+ * The menu's titles on its first `pages` pages, read in one call to the game: pressing Next takes about eight frames a page,
+ * and the whole book that way more than 20 seconds on a slow machine. The turning itself is tested in `practice.spec.ts`.
+ */
+async function menuTitles(page: Page, pages: number): Promise<string[]> {
+  const labels = await page.evaluate(({ most, nextWords }) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as {
+      page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; sharpFrame: unknown; options: { label: string; tooltip?: string; picture?: unknown; fitted?: unknown } }[];
+    };
+    const found: string[] = [];
+    for (let at = 0; at < most; at++) {
+      if (menu.page !== at) {
+        menu.page = at;
+        menu.redraw();
+      }
+      found.push(...menu.buttons.map((b) => {
+        // a picture alone (the book's tools bookmark) carries no title
+        const shown = b.options.picture ? '' : b.objects.filter((o) => o !== b.sharpFrame)[1]?.text ?? '';
+        // a piece's title fitted to its card (on two lines, or cut, ft_1_12.AC14) keeps the whole title as its label
+        if (b.options.fitted !== undefined && shown !== '') return b.options.label;
+        // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title
+        return shown.endsWith('…') && b.options.tooltip !== undefined ? b.options.tooltip : shown;
+      }));
+      // the last page's Next is disabled; a short or an empty book has none
+      if (!menu.buttons.some((b) => !b.disabled && nextWords.includes(b.options.label))) break;
+    }
+    return found;
+  }, { most: pages, nextWords: NEXT_WORDS });
+  return labels.filter(isPieceLabel);
 }
 
-/** Every piece title in the menu, page by page, from the first page to the last. */
-export async function allMenuTitles(page: Page): Promise<string[]> {
-  await rewindMenu(page);
-  const titles: string[] = [];
-  for (let turn = 0; turn < 20; turn++) {
-    // a title too long for its card is cut with an ellipsis and whole in its tooltip: the whole one is the title
-    titles.push(...(await wholeMenuLabels(page)).filter(isPieceLabel));
-    const next = await pagerButton(page, 'Next');
-    const off = next < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, next));
-    if (off) break;
-    await turnMenuPage(page, next);
-  }
-  return titles;
-}
+/** The piece titles on the menu's first page: enough for a check of what stands first. */
+export const firstMenuTitles = (page: Page): Promise<string[]> => menuTitles(page, 1);
+
+/** Every piece title in the menu, from the first page to the last, which stays open. */
+export const allMenuTitles = (page: Page): Promise<string[]> => menuTitles(page, Number.POSITIVE_INFINITY);
 
 export async function results(page: Page): Promise<{ accuracy: number; mistakes: number; notes: number; firstTryCorrect: number; hints: { noteNames: number; fingers: number } }> {
   return page.evaluate(() => window.__game.scene.getScene('results').result);
