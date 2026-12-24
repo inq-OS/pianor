@@ -26,7 +26,7 @@ const request: FigureRequest = {
 const figures = (change: Partial<FigureRequest> = {}, count = 120): Figure[] =>
   Array.from({ length: count }, (_, i) => makeFigure({ ...request, ...change }, new Random(`figure ${i}`))).filter((f) => f !== null);
 const mean = (of: readonly number[]) => of.reduce((a, b) => a + b, 0) / of.length;
-const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } });
+const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number, count?: number) => figures({ manner: { ...manner, [dial]: at } }, count);
 
 describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC2 stays in the instrument, the scale and the time given, and ends on the root, third or fifth', () => {
@@ -91,7 +91,8 @@ describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC4 each dial moves what it names', () => {
     const gap = (all: readonly Figure[]) => mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)));
     const size = (all: readonly Figure[]) => mean(all.map((f) => f.notes.length));
-    expect(gap(dialled('pace', 0))).toBeGreaterThan(1.5 * gap(dialled('pace', 1)));
+    // the quickest finds no line long enough and tries them all, about 100 ms a figure: fewer of them
+    expect(gap(dialled('pace', 0, 30))).toBeGreaterThan(1.5 * gap(dialled('pace', 1, 30)));
     expect(size(dialled('talk', 1))).toBeGreaterThan(size(dialled('talk', 0)) + 1);
     const pick = (what: 'level' | 'midi') => (all: readonly Figure[]) => mean(all.flatMap((f) => f.notes.map((n) => n[what])));
     expect(pick('level')(dialled('firm', 1))).toBeGreaterThan(1.4 * pick('level')(dialled('firm', 0)));
