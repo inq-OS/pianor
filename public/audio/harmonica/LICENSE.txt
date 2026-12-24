@@ -1,0 +1,6 @@
+Harmonica: VCSL, the Versilian Community Sample Library (Hohner Super 64, the plain sustained notes)
+https://github.com/sgossner/VCSL
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: one recording for every third or fourth half step, named by MIDI number, cut to 4.5 seconds, mono, evened in loudness and packed as MP3.

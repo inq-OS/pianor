@@ -1,22 +1,30 @@
 /**
- * `npm run voices:build [-- --check]`: builds every voice pack of content/voices from its tunebook (ft_1_70 rule 3). `--check` writes nothing and fails on a stale pack.
+ * `npm run voices:build [-- --check]`: builds the lines every tunebook of content/voices gives its character to hum (ft_1_82), and the voice pack of each voice a character asks in (ft_1_70 rule 3). `--check` writes nothing and fails on a stale file.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadRepository } from '../analysis/madePairSheet';
-import { buildVoices } from './build';
-import { voiceIds, voiceTunes, VOICES_DIR } from './files';
+import { buildSayings, buildVoices } from './build';
+import { askingIds, voiceIds, voiceTunes, VOICES_DIR } from './files';
 
 let stale = false;
-for (const pack of buildVoices(new Map(voiceIds().map((id) => [id, voiceTunes(id)])), loadRepository('content/templates'))) {
-  const { id } = pack;
-  const text = `${JSON.stringify(pack)}\n`;
-  const path = `${VOICES_DIR}/${id}.json`;
+function put(path: string, content: unknown): void {
+  const text = `${JSON.stringify(content)}\n`;
   if (!process.argv.includes('--check')) writeFileSync(path, text);
   else if (!existsSync(path) || readFileSync(path, 'utf8') !== text) {
     console.error(`${path} is not what its tunes give: run npm run voices:build`);
     stale = true;
   }
+}
+
+const sets = new Map(voiceIds().map((id) => [id, voiceTunes(id)]));
+for (const [id, tunes] of sets) {
+  const sayings = buildSayings(id, tunes);
+  put(`${VOICES_DIR}/${id}/sayings.json`, sayings);
+  console.log(`${id}: ${tunes.length} tunes, ${sayings.lines.length} lines`);
+}
+for (const pack of buildVoices(new Map(askingIds().map((id) => [id, sets.get(id)!])), loadRepository('content/templates'))) {
+  put(`${VOICES_DIR}/${pack.id}.json`, pack);
   const colours = Object.entries(pack.colours).map(([c, n]) => `${c} ${n}`).join(', ');
-  console.log(`${id}: ${pack.set.length} tunes, ${pack.cells.length} rhythm cells, ${pack.figures.length} figures, ${pack.beatFigures.length} beat figures, ${pack.forms.length} forms, ${pack.cadences.length} cadences; ${colours}`);
+  console.log(`${pack.id} asks: ${pack.cells.length} rhythm cells, ${pack.figures.length} figures, ${pack.beatFigures.length} beat figures, ${pack.forms.length} forms, ${pack.cadences.length} cadences; ${colours}`);
 }
 if (stale) process.exit(1);

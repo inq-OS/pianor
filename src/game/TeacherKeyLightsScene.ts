@@ -2,12 +2,12 @@ import type { Curriculum } from '../core/curriculum/curriculum';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { CHARACTERS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { pieceNames } from './pieceNames';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import {
@@ -159,7 +159,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
       // a step or an action: a word in an inked box
       const box = (label: string, onClick: () => void, w: number = STEP.w, disabled = false) => {
         w = Math.max(w, this.textWidth(label) + 10);
-        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row + 1, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
+        const made = this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: w - 4, onClick, disabled });
         x += w + STEP.gap;
         return made;
       };
@@ -204,14 +204,14 @@ export class TeacherKeyLightsScene extends TeacherPage {
     const fit = registerRows(first, book.bottom - REGISTER.row, REGISTER.row);
     const slice = pageOf(all.length, page, { singlePageMax: fit.single, perPage: fit.paged });
     if (all.length === 0) this.label(left.x, first, t('teacher.keys.noPieces'), C.dim, { maxWidth: left.w });
+    const names = pieceNames(pieces);
     all.slice(slice.first, slice.first + slice.count).forEach((id, i) => {
       const y = first + i * REGISTER.row;
       const mark = marks[id];
       // the mark alone, so the title keeps the room; a piece without one follows the first page
       const value = mark === 'allow' ? t('teacher.keys.allow') : mark === 'deny' ? t('teacher.keys.deny') : '-';
       this.label(left.x + left.w - this.textWidth(value), y, value, mark === undefined ? C.dim : C.ink);
-      const chart = pieces.find(id)?.chart;
-      this.label(left.x, y, clipToWidth(chart ? pieceTitle(chart) : id, left.w - this.textWidth(value) - 6, (v) => this.textWidth(v)), C.ink);
+      this.label(left.x, y, names.fit(id, left.w - this.textWidth(value) - 6, (v) => this.textWidth(v)), C.ink);
       (['allow', 'deny'] as const).forEach((kind, k) => {
         this.button({
           x: right.x + k * (STEP.w + STEP.gap) + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row - 2, look: 'ink', inkBox: true,

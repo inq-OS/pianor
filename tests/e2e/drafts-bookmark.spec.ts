@@ -2,24 +2,7 @@
 // The book's Drafts bookmark (ft_0_11 rule 5): a superuser alone sees it, plays a draft from it, and approves it or leaves it.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { allMenuTitles, clickButton, expectNoErrors, openGame, showMenuPageWith, waitForScene } from './helpers';
-
-/** Makes the active player a power user (d317): their own password and the admin's mark; the book is drawn again. */
-async function makePowerUser(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const ctx = window.__game.registry.get('context') as {
-      profiles: { profile: { id: string } };
-      profileLocks: { setPassword: (id: string, old: string, next: string, repeat: string) => Promise<string> };
-      powerUsers: { setMarked: (id: string, on: boolean) => Promise<void>; refresh: (id: string) => Promise<boolean> };
-    };
-    const id = ctx.profiles.profile.id;
-    await ctx.profileLocks.setPassword(id, '', 'kodu', 'kodu');
-    await ctx.powerUsers.setMarked(id, true);
-    await ctx.powerUsers.refresh(id);
-    (window.__game.scene.getScene('menu') as unknown as { scene: { restart(): void } }).scene.restart();
-  });
-  await waitForScene(page, 'menu');
-}
+import { allMenuTitles, clickButton, expectNoErrors, makePowerUser, openGame, showMenuPageWith, waitForScene } from './helpers';
 
 const marks = (page: Page) => page.evaluate(() => [...(window.__game.scene.getScene('menu').bookmarkButtons as Map<string, unknown>).keys()]);
 

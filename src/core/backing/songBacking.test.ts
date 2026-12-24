@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
+import { pitchClass } from '../chart/pitch';
 import { chartSchema } from '../chart/schema';
+import { PPQ, pickupTicks, ticksPerBar } from '../chart/time';
 import { compilePiece } from '../piece/compile';
+import { chordInKey, parseNumeral } from './degree';
+import { toKey } from './edit';
 import { roundOf } from './round';
-import { FEELS, backingTrackSchema } from './track';
+import { FEELS, backingTrackSchema, playedBars } from './track';
 import { backingChart } from './feel';
-import { SURE_FROM, songBacking } from './songBacking';
+import { SURE_FROM, openSong, shapeOf, songBacking } from './songBacking';
 
 const bars = (abc: string, options: Parameters<typeof chartFromAbc>[1] = {}, extra = {}) => songBacking({ ...chartFromAbc(abc, options), ...extra })!;
 
@@ -24,6 +28,33 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
       expect(s).toBeGreaterThan(0);
       expect(s).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('ft_1_81.AC12 takes the chords a person wrote over the ones it reads, all sure, from the first whole bar', () => {
+    const { track, sure } = bars('G | C E G E | F A F A | G B d B | c3 |]', {}, { chords: 'C Am | Dm7 | G7 | C' });
+    expect(track.sections[0]!.bars).toBe('I vi | ii7 | V7 | I');
+    expect(sure['A']).toEqual([[1, 1], [1], [1], [1]]);
+    // text that does not fit the song: read as if nobody had written any
+    expect(bars('C E G E | c4 |]', {}, { chords: 'C' }).track.sections[0]!.bars).toBe('I | I');
+  });
+
+  it('ft_1_81.AC12 a song kept with the chords the game read takes the written ones and stays in the player\'s key and tempo', () => {
+    const before = chartFromAbc('C E G E | F A F A | G B d B | c4 |]');
+    const chart = { ...before, phrases: [0, 2].map((startBar, i) => ({ name: String(i), startBar, endBar: startBar + 1 })), chords: 'C | Dm7 | C | Dm7' };
+    const read = songBacking({ ...chart, chords: undefined })!.track;
+    const opened = openSong(chart, { ...read, fifths: 2, bpm: 60, sound: 'piano' })!;
+    expect(opened.track).toMatchObject({ fifths: 2, bpm: 60, sound: 'piano', form: ['A', 'A'], sections: [{ name: 'A', bars: 'I | ii7' }] });
+    expect(opened.read).toBe(opened.own);
+    // the other mode is the player's choice too: the written chords follow into it
+    const minor = openSong(chart, toKey(read, { fifths: 0, mode: 'minor' }))!.track;
+    expect(minor).toMatchObject({ mode: 'minor', sections: [{ name: 'A', bars: 'i | iiø7' }] });
+    // a chord the player set: the track stays theirs, with the tune and the doubts of the reading it came from
+    const theirs = { ...read, sections: read.sections.map((s, i) => (i === 0 ? { ...s, bars: s.bars.replace('IV', 'ii') } : s)) };
+    const kept = openSong(chart, theirs)!;
+    expect(kept.track).toEqual(theirs);
+    expect(shapeOf(kept.read.track)).toBe(shapeOf(theirs));
+    expect(kept.own.track.form).toEqual(['A', 'A']);
+    expect(openSong(chart, null)!.track).toEqual(opened.own.track);
   });
 
   it('ft_1_81.AC7 makes a song\'s phrases its sections, equal ones one letter', () => {
@@ -69,5 +100,37 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
       expect(backingTrackSchema.safeParse(read.track).success, path).toBe(true);
       for (const feel of FEELS) expect(roundOf({ ...read.track, feel }, { key: read.track, notes: read.tune }).notes.length, path).toBeGreaterThan(0);
     }
+  });
+
+  it('ft_1_81.AC12 no written chord leaves the tune outside it for half a bar where the key\'s I, IV or V7 would hold more of it, unless the left hand plays that chord', () => {
+    const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+    const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+    let written = 0;
+    for (const [path, abc] of Object.entries(abcs)) {
+      const chart = compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart!;
+      if (!chart.chords) continue;
+      written++;
+      const { track, tune } = songBacking(chart)!;
+      const full = ticksPerBar(track.meter, PPQ);
+      const pickup = pickupTicks(chart.bars, chart.meterMap);
+      const left = chart.notes.filter((n) => n.track === 'lh');
+      playedBars(track).forEach(({ chords }, bar) => {
+        const beat = full / chords.reduce((sum, c) => sum + c.beats, 0);
+        let from = bar * full;
+        for (const { chord, beats } of chords) {
+          const to = from + beats * beat;
+          const inside = (c: typeof chord) => tune.reduce((sum, n) => sum + (chordInKey(track, c).tones.includes(pitchClass(n.midi)) ? Math.max(0, Math.min(to, n.end) - Math.max(from, n.tick)) : 0), 0);
+          const all = tune.reduce((sum, n) => sum + Math.max(0, Math.min(to, n.end) - Math.max(from, n.tick)), 0);
+          const plain = (track.mode === 'major' ? ['I', 'IV', 'V7'] : ['i', 'iv', 'V7']).map((n) => inside(parseNumeral(n)!));
+          // a jazz tune rests on the notes above the chord, the ninth or the sixth; there the arrangement's own left hand tells the chord
+          const under = left.filter((n) => n.tick - pickup < to && n.tick + n.dur - pickup > from).map((n) => pitchClass(n.midi));
+          const { tones } = chordInKey(track, chord);
+          const played = (under.length > 1 || under[0] === tones[0]) && under.every((pc) => tones.includes(pc));
+          if (!played && inside(chord) < all / 2) expect(Math.max(...plain), `${path} bar ${bar + 1}`).toBeLessThanOrEqual(inside(chord));
+          from = to;
+        }
+      });
+    }
+    expect(written).toBeGreaterThanOrEqual(28);
   });
 });

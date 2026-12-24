@@ -1,6 +1,6 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { ColourSet } from '../../core/young/colours';
-import { COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
+import { staffTintOf, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type StaffTint, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -8,11 +8,30 @@ import { COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_CO
  * `young` out of the curriculum (d069.3).
  */
 
-export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'lightAfter' | YoungSwitch;
+export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'tint' | 'lightAfter' | 'songs' | 'stickers' | YoungSwitch;
+/** What a page of lines is about; its heading. */
+export type YoungGroup = 'main' | 'songs' | 'notes' | 'light';
+export interface YoungPage {
+  readonly group: YoungGroup;
+  readonly lines: readonly YoungLine[];
+}
 
-/** The lines of the page, top to bottom: the stage and the colours, then the light's lines only where the device lights keys (ft_Y_06 rule 8). */
-export const youngLines = (lights: boolean): readonly YoungLine[] =>
-  ['young', 'stage', 'colours', ...COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
+/**
+ * The pages of the form (rule 15): first what every grown-up sets, how far the student is and the key stickers; then the
+ * songs' helps, the notes' (on the songs and the staff alike), the light's. The light's lines show only where the device lights keys (ft_Y_06 rule 8).
+ * A page too short for its group (`fit` lines) goes on over the next one. A player not young has the one question alone.
+ */
+export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIVE_INFINITY): YoungPage[] {
+  if (!young) return [{ group: 'main', lines: ['young'] }];
+  const groups: YoungPage[] = [
+    { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
+    { group: 'songs', lines: ['hear', 'kiur', 'steady', 'holds', 'rowColours'] },
+    { group: 'notes', lines: ['staffColours', 'tint', 'stripes', 'shine', 'shimmer', 'marks'] },
+    ...(lights ? [{ group: 'light', lines: YOUNG_SWITCHES } as const] : []),
+  ];
+  const per = Math.max(1, fit);
+  return groups.flatMap(({ group, lines }) => Array.from({ length: Math.ceil(lines.length / per) || 1 }, (_, i) => ({ group, lines: per === Number.POSITIVE_INFINITY ? lines : lines.slice(i * per, (i + 1) * per) })));
+}
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 
@@ -61,6 +80,16 @@ function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColo
 
 /** The stage the student starts at (rule 7): the staff is the default, left out of the save. */
 export const setStage = (curriculum: Curriculum, stage: YoungStage): Curriculum => withField(curriculum, 'stage', stage === 'staff' ? undefined : stage);
+
+/** Which lines and spaces are tinted (rule 10): those the piece uses is the default, left out of the save. */
+export function setTint(curriculum: Curriculum, tint: StaffTint): Curriculum {
+  const young = curriculum.young;
+  if (young === undefined || staffTintOf(young) === tint) return curriculum;
+  const rest: { -readonly [K in keyof YoungPlayer]: YoungPlayer[K] } = { ...young };
+  delete rest.tint;
+  delete rest.tintAll;
+  return withYoung(curriculum, { ...rest, ...(tint === false ? { tint } : tint === 'all' ? { tintAll: true as const } : {}) });
+}
 
 /** The colour set (rule 7): the classroom rainbow is the default, left out of the save. */
 export const setColours = (curriculum: Curriculum, set: ColourSet): Curriculum => withField(curriculum, 'colours', set === 'classroom' ? undefined : set);

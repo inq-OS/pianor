@@ -8,6 +8,7 @@ class Recorder {
   readonly ons: { midi: number; at: number }[] = [];
   readonly offs: { midi: number; at: number }[] = [];
   silenced = 0;
+  playable = true;
   noteOn(midi: number, _velocity: number, at?: number) { this.ons.push({ midi, at: Math.round(at!) }); }
   noteOff(midi: number, at?: number) { this.offs.push({ midi, at: Math.round(at!) }); }
   allNotesOff() { this.silenced++; }
@@ -17,14 +18,15 @@ const track = trackFrom({ id: 'one', mode: 'major', step: 1, bars: 'I' });
 const note = (part: RoundNote['part'], midi: number, startMs: number): RoundNote => ({ part, midi, velocity: 70, startMs, endMs: startMs + 200 });
 /** Bars of one second; the bass plays its bar's number on the first beat. */
 const round = (bars: number, sound: Round['sound'] = 'guitar', from = 0): Round =>
-  ({ track, barMs: 1000, bars, sound, notes: Array.from({ length: bars }, (_, i) => note('bass', from + i, i * 1000)).concat(note('chords', 60, 500)) });
+  ({ track, barMs: 1000, bars, sound, guitar: 'nylon', notes: Array.from({ length: bars }, (_, i) => note('bass', from + i, i * 1000)).concat(note('chords', 60, 500)) });
 
 function rig() {
   const timers = new FakeTimers();
   let held = 0;
-  const players = { guitar: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+  const guitar = new Recorder();
+  const players = { nylon: guitar, jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
   const player = new BackingPlayer(players, { nowMs: () => timers.now + held }, timers);
-  return { player, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
+  return { player, guitar, ...players, run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
 }
 
 describe('BackingPlayer (ft_1_81 rule 5)', () => {
@@ -34,6 +36,45 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     run(8000);
     expect(bass.ons.slice(0, 7)).toEqual([0, 1, 2, 0, 1, 2, 0].map((midi, i) => ({ midi, at: 1000 + i * 1000 })));
     expect(bass.offs[0]).toEqual({ midi: 0, at: 1180 });
+  });
+
+  it('ft_1_81.AC5 the chords go over to the guitar the track asks for', () => {
+    const { player, nylon, jazz, run } = rig();
+    player.start(round(2), 1000);
+    run(1000);
+    player.change({ ...round(2), guitar: 'jazz' });
+    run(4000);
+    expect(nylon.ons.map((n) => n.at)).toEqual([1500]);
+    // a round of two bars has its chord in the first
+    expect(jazz.ons.map((n) => n.at)).toEqual([3500]);
+  });
+
+  it('ft_1_81.AC5 a guitar still being fetched leaves its chords to the one before it, and takes them over once it can be heard', () => {
+    const { player, nylon, jazz, run } = rig();
+    jazz.playable = false;
+    player.start(round(1), 1000);
+    run(1000);
+    player.change({ ...round(1), guitar: 'jazz' });
+    run(2000);
+    expect(jazz.ons).toEqual([]);
+    expect(nylon.ons.map((n) => n.at)).toEqual([1500, 2500]);
+    jazz.playable = true;
+    run(1000);
+    expect(nylon.ons).toHaveLength(2);
+    expect(jazz.ons.map((n) => n.at)).toEqual([3500]);
+  });
+
+  it('ft_1_81.AC5 the piano keeps the chords while the first guitar is being fetched', () => {
+    const { player, nylon, piano, run } = rig();
+    nylon.playable = false;
+    player.start(round(1, 'piano'), 1000);
+    run(1000);
+    player.change(round(1));
+    run(1500);
+    expect(piano.ons.map((n) => n.at)).toEqual([1500, 2500]);
+    nylon.playable = true;
+    run(1000);
+    expect(nylon.ons.map((n) => n.at)).toEqual([3500]);
   });
 
   it('ft_1_81.AC3 begins at the section asked for', () => {
@@ -135,5 +176,36 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     }
     run(60);
     expect(player.where()).toMatchObject({ round: second, waits: null, ms: 3010 });
+  });
+
+  it('ft_1_81.AC10 asks a leading voice for each bar once, in order, and plays it on the instrument the chords are not on', () => {
+    const { player, guitar, piano, run } = rig();
+    const asked: [number, number][] = [];
+    const lead = { notesAt: (bar: number, place: number) => { asked.push([bar, place]); return [{ midi: 80 + bar, velocity: 90, startMs: 0, endMs: 400 }, { midi: 90, velocity: 90, startMs: 700, endMs: 900 }]; } };
+    player.start({ ...round(3), lead }, 1000, 1);
+    run(3900);
+    // from bar 1 of the form: the bars of the play count on from 0 while the form goes round
+    expect(asked).toEqual([[0, 1], [1, 2], [2, 0], [3, 1]]);
+    expect(piano.ons.filter((n) => n.midi < 90).map((n) => [n.midi, n.at])).toEqual([[80, 1000], [81, 2000], [82, 3000], [83, 4000]]);
+    // the chords go over to the piano and the bars get shorter: the voice moves to the guitar and the bars count on
+    player.change({ ...round(3, 'piano'), barMs: 500, lead });
+    run(1000);
+    expect(guitar.ons.filter((n) => n.midi >= 80 && n.midi < 90).map((n) => [n.midi, n.at])).toEqual([[84, 5000]]);
+    expect(asked.slice(4)).toEqual([[4, 2]]);
+  });
+
+  it('ft_1_81.AC11 tells which bar of the play a moment is in, through a change of tempo and a jump', () => {
+    const { player, run } = rig();
+    expect(player.barOf(0)).toBeNull();
+    player.start(round(4), 1000, 2);
+    run(2500);
+    expect([player.barOf(1000), player.barOf(2250), player.where()!.bar]).toEqual([0, 1.25, 1.5]);
+    player.change({ ...round(4), barMs: 500 }, 0);
+    run(300);
+    // still the old bar, though the new round is handed over already
+    expect(player.barOf(2900)).toBeCloseTo(1.9);
+    run(450);
+    expect(player.barOf(3250)).toBeCloseTo(2.5);
+    expect(player.where()!.ms).toBeCloseTo(250);
   });
 });

@@ -112,15 +112,16 @@ interface SceneData {
   readonly picture: string;                       // the painted picture's id in tools/art/pictures.ts; the hour comes from the sky (ft_1_14)
   readonly hotspots: readonly Hotspot[];
   readonly places: readonly StandingPlace[];      // where actors stand
+  readonly ground?: Ground;                       // where they walk
   readonly exits: readonly Exit[];
   readonly musicTie?: StringKey;                  // what the place has to do with music (d132), shown on looking
 }
 interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
-interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */ }
+interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */; readonly seat?: 'log' }
 interface Exit { readonly id: string; readonly area: Rect; readonly to: SceneId | 'map' | 'room'; readonly name: StringKey }
 ```
 
-- No walk area in the MVP (Q1 of the plan, "current MVP - C": nobody walks inside a scene); a later version adds `walkArea` as an optional field.
+- `ground` (optional): the lines one walks on, the size of a figure by its feet's height, and where each way out leaves the picture (ft_1_24.AC10); without it everybody stays where they stand.
 - An actor in a scene stands on a `StandingPlace`; a character's place for today comes from `Presence` (A.9).
 
 ### A.4 `ActorDef` (ft_1_24; painter)
@@ -250,7 +251,7 @@ interface WorldState {
   readonly items: readonly ItemId[];
   readonly met: Readonly<Record<CharacterId, MetRecord>>;
   readonly teacherVisits: readonly { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet'; readonly at?: string }[];  // at: the time, kept since ft_1_27's renewed deadlines
-  readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId }[];  // ft_1_37, d298: one keepsake a wanderer a day
+  readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId; readonly piece?: PieceId }[];  // ft_1_37, d298: one keepsake a wanderer a day, and the piece it was for (ft_1_22.AC16)
 }
 interface MetRecord {
   readonly firstDay: DayString;

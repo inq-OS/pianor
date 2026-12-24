@@ -29,8 +29,8 @@ describe('the young player\'s note colours (ft_1_61)', () => {
 
   it('ft_1_61.AC10 colours a young player\'s staff by the teacher\'s switches, and no one else\'s', () => {
     expect(colourLookOf(undefined)).toBeNull();
-    expect(colourLookOf({ lightAfterS: 5 })).toEqual({ set: 'classroom', letters: true, tint: true, marks: false, shine: true });
-    expect(colourLookOf({ lightAfterS: 5, colours: 'blind', letters: false, tint: false, marks: true, shine: false })).toEqual({ set: 'blind', letters: false, tint: false, marks: true, shine: false });
+    expect(colourLookOf({ lightAfterS: 5 })).toEqual({ set: 'classroom', letters: true, tint: 'used', marks: false, shine: true, stripes: false });
+    expect(colourLookOf({ lightAfterS: 5, colours: 'blind', letters: false, tint: false, marks: true, shine: false, stripes: true })).toEqual({ set: 'blind', letters: false, tint: false, marks: true, shine: false, stripes: true });
     expect(colourLookOf({ lightAfterS: 5, staffColours: false })).toBeNull();
   });
 

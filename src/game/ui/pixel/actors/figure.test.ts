@@ -221,6 +221,39 @@ describe('a figure larger than life size', () => {
       expect(Math.abs((b.maxX - b.minX) / (one.maxX - one.minX) - scale)).toBeLessThan(0.12);
     }
   });
+
+  /** How many of a figure's pixels have each tone of a ramp, deep to high; `rim` counts only those on its outline. */
+  const tones = (f: FigureFrame, of: readonly number[], rim = false): number[] => {
+    const n = of.map(() => 0);
+    for (let y = 1; y < f.h - 1; y++) for (let x = 1; x < f.w - 1; x++) {
+      if (!opaque(f, x, y) || (rim && opaque(f, x - 1, y) && opaque(f, x + 1, y) && opaque(f, x, y - 1) && opaque(f, x, y + 1))) continue;
+      const i = (y * f.w + x) * 4, at = of.indexOf(((f.rgba[i]! << 16) | (f.rgba[i + 1]! << 8) | f.rgba[i + 2]!) >>> 0);
+      if (at >= 0) n[at]!++;
+    }
+    return n;
+  };
+
+  it('is painted flat: a coat is one light tone and its folds, with no ring of shade round it', () => {
+    const coat = lookFromFeatures(guard).ramps.top, near = figureFrames(guard, 'idle', { scale: 2 })[0]!;
+    const all = tones(near, coat), rim = tones(near, coat, true), sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
+    expect(all[3]! / sum(all)).toBeGreaterThan(0.4);
+    expect((all[2]! + all[3]!) / sum(all)).toBeGreaterThan(0.75);
+    expect(all[2]! / sum(all)).toBeGreaterThan(0.1);
+    expect(rim[0]! / sum(rim)).toBeLessThan(0.15);
+  });
+
+  it('keeps an eye as large in the face as at life size', () => {
+    const ink = (f: FigureFrame): number => {
+      const b = box(f), low = b.minY + (b.maxY - b.minY) * 0.2;
+      let n = 0;
+      for (let y = Math.round(b.minY + (b.maxY - b.minY) * 0.09); y < low; y++) for (let x = f.anchor.x; x < f.w; x++) { const i = (y * f.w + x) * 4; if (opaque(f, x, y) && f.rgba[i]! + f.rgba[i + 1]! + f.rgba[i + 2]! < 120) n++; }
+      return n;
+    };
+    const bare = SAMPLE_PEOPLE[3]!.features;
+    const one = ink(figureFrames(bare, 'idle')[0]!), two = ink(figureFrames(bare, 'idle', { scale: 2 })[0]!);
+    expect(one).toBeGreaterThan(0);
+    expect(two).toBe(one * 4);
+  });
 });
 
 describe('the template\'s colour ramps', () => {

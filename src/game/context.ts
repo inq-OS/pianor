@@ -7,6 +7,7 @@ import type { SoundEffects } from './soundEffects';
 import type { AdminAccess } from '../io/admin/adminAccess';
 import type { PowerUsers } from '../io/admin/powerUsers';
 import type { PieceApprovals } from '../io/admin/pieceApprovals';
+import type { VersionsRecord } from '../io/admin/versionsByHand';
 import type { CastDefaultsAccess } from '../io/admin/castDefaults';
 import type { GeneratorMarksAccess } from '../io/admin/generatorMarks';
 import type { PasswordLock } from '../io/admin/passwordLock';
@@ -67,6 +68,8 @@ export interface GameFlags {
   newPieceCard?: boolean;
   /** The book's first open fills workset 1 from what was played (ft_1_65 rule 3); off with `?fill=0` (dev). Absent reads as on. */
   worksetFill?: boolean;
+  /** Kiur keeps to his bed in the living room (`?kiur=abed`, dev). */
+  kiurAbed?: boolean;
 }
 
 /** The on-screen keyboard switch (ft_Y_12, d088, d099): the page owns the keyboard, the settings screen's toolbar shows it. */
@@ -79,8 +82,10 @@ export interface KeyboardSwitch {
   enabled(): boolean;
   /** Called after every change of `shown`; returns the unsubscribe. */
   onChange(listener: () => void): () => void;
-  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number; null takes them off. */
-  setKeyColours(colours: ReadonlyMap<number, string> | null): void;
+  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number, with a big name on each key given one; null takes them off. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null, names?: ReadonlyMap<number, string> | null): void;
+  /** The on-screen keys pale while the game plays and the student listens (ft_1_61 rule 12). Absent in a stub. */
+  setPale?(pale: boolean): void;
   /** Only the keys from `low` to `high` shown (the youngest student's one octave, ft_1_61), or all with null. Absent in a stub. */
   setRange?(range: { low: number; high: number } | null): void;
   /** Where an on-screen key is on the page, or null while it is not shown. Absent in a stub. */
@@ -132,6 +137,8 @@ export interface GameContext {
   powerUsers: PowerUsers;
   /** The device's decisions on draft pieces, made by a superuser under the book's Drafts bookmark (ft_0_11 rule 5). */
   pieceApprovals: PieceApprovals;
+  /** The versions of songs joined and separated by hand (ft_1_80 rule 8). */
+  versionsByHand: VersionsRecord;
   /** The lock in front of a power user's tools (the errand manager): the active power user's own password, 30 minutes (ft_Y_20). */
   powerLock: PasswordLock;
   /** The cast's defaults for every player of this device, set on the admin's character dashboard (ft_1_50, d342). */

@@ -115,7 +115,8 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     return today();
   };
 
-  test('ft_1_25.AC8 ft_1_24.AC5 ten more minutes of practice move him, but only once the student has been back in the room, and the map shows him walking', async ({ page }) => {
+  test('ft_1_25.AC8 ft_1_24.AC5 ft_1_24.AC10 ten more minutes of practice move him, but only once the student has been back in the room, and the map shows him walking', async ({ page }) => {
+    test.slow(); // he walks into the scene at his own pace
     // a day whose seventh move takes him from the plaza to the crossroads
     const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
@@ -149,8 +150,12 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
       await letGameRun(page, 30, 500);
       await page.screenshot({ path: `${process.env.SHOT_DIR}/walk-${i}.png` });
     }
-    await expect.poll(walking, { timeout: 20_000 }).toEqual([]);
+    // ft_1_24.AC10 the student is there before him: he comes in, and then stands on his place
     expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('crossroads');
+    const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as { stanceOf(id: string): { walking: boolean; x: number } | null }).stanceOf('fisherman'));
+    await expect.poll(stance).toMatchObject({ walking: true });
+    // his frames are cast first, one by one, and then he walks for a quarter of a minute: over 40 s in all on a slow machine
+    await expect.poll(stance, { timeout: 90_000 }).toMatchObject({ walking: false, x: 506 });
     await page.keyboard.press('Escape');
     await waitForScene(page, 'keriMap');
     await letGameRun(page, 5, 500);
@@ -217,10 +222,7 @@ test.describe('the Prangli fisherman at the docks', () => {
 
   test('ft_1_22.AC1 he is met inside the hut only: from the docks a press on him takes the way to the hut, and from the sea nobody stands in it', async ({ page }) => {
     const errors = await openGame(page, '?actors=1');
-    const actors = (scene: string) => page.evaluate((key) => {
-      const { root } = window.__game.scene.getScene(key) as unknown as { root: Phaser.GameObjects.Container };
-      return root.list.some((o) => o.name === 'actor:fisherman');
-    }, scene);
+    const actors = (scene: string) => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { stanceOf(id: string): unknown }).stanceOf('fisherman') !== null, scene);
     const seen: Record<string, { stands: boolean; pressed: boolean }> = {};
     for (const scene of ['docks', 'docks-hut', HUT]) {
       await page.evaluate((key) => {

@@ -4,7 +4,7 @@ import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
 import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
-import { choiceLayout, lineSpot, studentHead, type Point } from '../../core/layout/talk';
+import { choiceLayout, lineSpot, studentHead, type LineArea, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { lineText } from './sceneScript';
@@ -13,7 +13,7 @@ import { BOARD_ROWS } from '../../core/layout/frame';
 
 /** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
 export interface TalkPlace {
-  readonly area: { readonly w: number; readonly h: number };
+  readonly area: LineArea;
   /** The character's head, in art pixels of the main area. */
   readonly head: Point;
 }
@@ -72,13 +72,15 @@ export class TalkView {
     return f ? { showing: f.showing, node: f.step.node, line: f.said ?? f.step.line, ...(f.step.words && !f.said ? { words: f.step.words } : {}), page: f.page, choices: f.step.choices.map((c) => c.text), lit: this.lit } : null;
   }
 
-  /** The index of the shown choice that leads to a node starting `outcome` (the self-playing demo); -1 when none does. */
-  choiceTo(outcome: 'tug' | 'teach' | 'exchange'): number {
+  /** The index of the shown choice that leads to a node starting `outcome`, by one more list of choices at most (the self-playing demo); -1 when none does. */
+  choiceTo(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember'): number {
     const f = this.flow;
     if (!f || f.showing !== 'choices') return -1;
     // a node with a condition may pass on to its `next` (the exchange to the tug), so both are looked at
     const leads = (id: string) => [this.conversation.nodes[id], this.conversation.nodes[this.conversation.nodes[id]?.next ?? '']];
-    return f.step.choices.findIndex((c) => leads(c.next).some((node) => (node?.effects ?? []).some((e) => outcome in e)));
+    const starts = (id: string) => leads(id).some((node) => (node?.effects ?? []).some((e) => outcome in e));
+    const at = f.step.choices.findIndex((c) => starts(c.next));
+    return at >= 0 ? at : f.step.choices.findIndex((c) => (this.conversation.nodes[c.next]?.choices ?? []).some((further) => starts(further.next)));
   }
 
   /** A press anywhere (a click, Space, Enter): the next page or the next node; while choosing, Enter picks the lit choice. */

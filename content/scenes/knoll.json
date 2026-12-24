@@ -12,7 +12,7 @@
         "h": 24
       },
       "name": "scene.knoll.fire",
-      "look": "scene.knoll.fireLook"
+      "look": "scene.knoll.fireLook", "game": "ember"
     }
   ],
   "places": [
@@ -41,12 +41,44 @@
       "facing": "left"
     },
     {
+      "id": "on-the-left-log",
+      "x": 226,
+      "y": 189,
+      "facing": "right",
+      "seat": "log"
+    },
+    {
+      "id": "on-the-right-log",
+      "x": 366,
+      "y": 186,
+      "facing": "left",
+      "seat": "log"
+    },
+    {
       "id": "in-the-tree",
       "x": 91,
       "y": 120,
       "facing": "right"
     }
   ],
+  "ground": {
+    "ways": [
+      [[392, 182], [400, 200], [336, 200], [300, 206], [254, 199], [210, 196], [196, 183]],
+      [[254, 199], [262, 250], [258, 330], [254, 570]],
+      [[400, 200], [440, 225], [520, 290], [600, 370], [720, 500]],
+      [[226, 197], [226, 189]],
+      [[368, 200], [366, 186]]
+    ],
+    "sizes": [
+      { "y": 200, "scale": 1 },
+      { "y": 300, "scale": 1.6 },
+      { "y": 360, "scale": 2 }
+    ],
+    "outs": [
+      { "exit": "to-crossroads", "x": 254, "y": 570 },
+      { "exit": "to-house", "x": 720, "y": 500 }
+    ]
+  },
   "exits": [
     {
       "id": "to-house",

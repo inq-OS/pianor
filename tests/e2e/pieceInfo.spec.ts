@@ -1,7 +1,7 @@
 // Covers core_05.AC3, core_05.AC5, ft_1_12.AC16.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, expectNoErrors, letGameRun, openDetails, openGame, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
+import { activeScenes, bookTool, expectNoErrors, letGameRun, openDetails, openGame, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
 
 /**
  * Click on the details screen with the real mouse: the info card's Close button, or a point near the left edge halfway down
@@ -73,6 +73,26 @@ test.describe('the info tab of a piece', () => {
     expect(await tab(page)).toBe('info');
     expect(await sceneTexts(page, 'results')).toContain('How hard: Beginner');
     expect(await activeScenes(page)).toEqual(['results']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_12.AC16 the stars have no box, only a line under the pointer; the bookmarks\' and the drawn-out tools\' symbols are sharp', async ({ page }) => {
+    const errors = await openGame(page);
+    await bookTool(page, 'Order');
+    const seen = await page.evaluate(() => {
+      type Drawn = { visible: boolean } | null;
+      type Book = { icon: Drawn; sharpImage: Drawn; inkShape(): { parts: unknown[] }; hover: boolean };
+      const menu = window.__game.scene.getScene('menu') as unknown as Record<'bookmarkButtons' | 'worksetButtons' | 'hideButtons' | 'starsButtons', Map<unknown, Book>> & { toolsObjects: unknown[]; buttons: (Book & { objects: unknown[] })[] };
+      const tools = menu.buttons.filter((b) => b.objects.some((o) => menu.toolsObjects.includes(o)));
+      const symbols = [...menu.bookmarkButtons.values(), ...menu.worksetButtons.values(), ...menu.hideButtons.values(), ...tools];
+      const stars = [...menu.starsButtons.values()][0]!;
+      const rest = stars.inkShape().parts.length;
+      stars.hover = true;
+      const under = stars.inkShape().parts.length;
+      stars.hover = false;
+      return { tools: tools.length, pixel: symbols.filter((b) => b.icon?.visible !== false || b.sharpImage?.visible !== true).length, rest, under };
+    });
+    expect(seen).toEqual({ tools: 4, pixel: 0, rest: 0, under: 1 });
     expectNoErrors(errors);
   });
 });

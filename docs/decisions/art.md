@@ -17,7 +17,7 @@ Check: untestable: licence and taste of third-party assets, judged by the mainta
 
 **Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height.** Features: ft_0_18.
 
-Estonian keeps sentence case (`LetterCase` `smallCaps`, the Estonian default): a capital in the text is the full seven-row capital, every other letter a five-row small capital on the baseline, and Õ Ä Ö Ü Š Ž are always the small capital with the mark in the two rows above it, so no text reserves extra rows and every label has one height (the tilde of Õ is a plain line). The font maps small capitals to Private Use Area characters (`drawnText` in `src/game/ui/pixel/font.ts`); `displayText` leaves the text as written. A word-initial full capital with a mark is not drawn ("Üks" starts with a small Ü), nor are lowercase Estonian letters.
+Estonian keeps sentence case (`LetterCase` `smallCaps`, the Estonian default): a capital in the text is the full seven-row capital, every other letter a five-row small capital on the baseline, and Õ Ä Ö Ü Š Ž are always the small capital with the mark in the two rows above it, so no text reserves extra rows and every label has one height (the tilde of Õ is a plain line). The font maps small capitals to Private Use Area characters (`drawnText` in `src/game/ui/pixel/font.ts`); `displayText` leaves the text as written. A word-initial full capital with a mark is not drawn ("Üks" starts with a small Ü); lowercase Estonian letters are drawn only for a player who chose small letters (ft_0_18.AC8).
 
 Check: `src/game/ui/pixel/estonianFont.test.ts` "an uppercase letter is a full capital"; `src/game/ui/pixel/estonianFont.test.ts` "each have a glyph with the mark inside the seven-row capital height"; `src/game/ui/pixel/estonianFont.test.ts` "is as tall as one without"
 
@@ -121,9 +121,9 @@ Check: `src/core/scene/actorRuntime.test.ts` "takes exactly one of a sheet and a
 
 **The template character is cast on MI2's grid: 2 x 2 fine-pixel blocks, no outline, five-tone ramps, lit by the scene's hour.** Features: ft_1_24, ft_1_21.
 
-A figure is a puppet of few shapes per layer posed by two-bone limbs and cast on blocks of 2 x 2 fine pixels (`FIGURE_GRID`, MI2's 320-wide grid), face by hand (one pixel per eye and mouth). No line round the figure, unlike the interface's sprites: each material is a five-tone ramp (deep, dark, mid, light, high) lit from the upper front, shaded edge in deep, with contact shadows. Body shape A (head 18, leg 36 fine pixels at size 1) is drawn at a standing place's size, never bitmap-scaled, and figures take the hour light through `lit` (keriPalette.ts); code in `src/game/ui/pixel/actors/`, `npm run art:render -- figures [hour]`.
+A figure is a puppet of few shapes per layer posed by two-bone limbs and cast on blocks of 2 x 2 fine pixels (`FIGURE_GRID`, MI2's 320-wide grid), face by hand (one pixel per eye and mouth). No line round the figure, unlike the interface's sprites: each material is a five-tone ramp (deep, dark, mid, light, high) lit from the upper front, shaded edge in deep, with contact shadows. A person cast larger than life size, near the viewer, is flat as in the 1991 game: one tone a material, cloth with its folds drawn in a second and what lies under another thing in a third, no shaded rim and no line (`nearFigure.ts`). Body shape A (head 18, leg 36 fine pixels at size 1) is drawn at a standing place's size, never bitmap-scaled, and figures take the hour light through `lit` (keriPalette.ts); code in `src/game/ui/pixel/actors/`, `npm run art:render -- figures [hour]`.
 
-Check: `src/game/ui/pixel/actors/figure.test.ts` "makes five tones round the mid, from deep to high"; `src/game/ui/pixel/actors/figure.test.ts` "takes the scene"; `src/game/ui/pixel/actors/figure.test.ts` "is drawn at a standing place"
+Check: `src/game/ui/pixel/actors/figure.test.ts` "makes five tones round the mid, from deep to high"; `src/game/ui/pixel/actors/figure.test.ts` "takes the scene"; `src/game/ui/pixel/actors/figure.test.ts` "is drawn at a standing place"; `src/game/ui/pixel/actors/figure.test.ts` "is painted flat"
 
 ## d145
 

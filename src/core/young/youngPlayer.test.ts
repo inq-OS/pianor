@@ -2,11 +2,18 @@
 import { describe, expect, it } from 'vitest';
 import { keyLightAwaited, keyLightUse, keyLitNow, markKeyLit, recordWrongPress, startKeyLightPlay } from '../judge/keyLightHint';
 import { keyLightAvailability, type LightRun } from '../lighting/keyLightPolicy';
-import { lightSettingsFor, LIGHT_AFTER_SECONDS, nextLightAfter, YOUNG_DEFAULTS, youngHelpOn, youngLightPolicy, YOUNG_SWITCHES } from './youngPlayer';
+import { lightSettingsFor, LIGHT_AFTER_SECONDS, nextLightAfter, songsOnStaff, YOUNG_DEFAULTS, youngHelpOn, youngLightPolicy, YOUNG_SWITCHES } from './youngPlayer';
 
 const teaching: LightRun = { kind: 'teaching', playerLevel: 3, piece: 'twinkle', character: 'kiur' };
 
 describe('young player (ft_1_61)', () => {
+  it('ft_1_61.AC18 the shelf\'s songs stand on the big staff, and count there, at that stage alone', () => {
+    expect(songsOnStaff({ lightAfterS: 5, stage: 'steps' })).toBe(true);
+    expect(songsOnStaff({ lightAfterS: 5, stage: 'row' })).toBe(false);
+    expect(songsOnStaff({ lightAfterS: 5 })).toBe(false);
+    expect(songsOnStaff(undefined)).toBe(false);
+  });
+
   it('ft_1_61.AC1 a young player starts with the key light after 5 seconds', () => {
     expect(YOUNG_DEFAULTS.lightAfterS).toBe(5);
     expect(LIGHT_AFTER_SECONDS).toContain(5);

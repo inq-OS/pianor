@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "birdwatcher",
+  "template": {
+    "features": {
+      "skin": "tan",
+      "hair": "short",
+      "hairColour": "grey",
+      "headwear": "brimhat",
+      "beard": "moustache",
+      "nose": "long",
+      "top": "jacket",
+      "topColour": "khaki",
+      "accentColour": "olive",
+      "bottom": "trousers",
+      "bottomColour": "moss",
+      "feet": "boots",
+      "feetColour": "oak",
+      "stoop": "slight"
+    }
+  },
+  "size": {
+    "w": 72,
+    "h": 104
+  },
+  "anchor": {
+    "x": 34,
+    "y": 101
+  },
+  "states": {
+    "idle": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "listen": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "play": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

@@ -3,10 +3,13 @@
  * One audio clock serves the whole game: song time is `AudioContext` time in milliseconds, and key events,
  * the metronome and note playback are all placed on it.
  */
+import type { Dials } from '../core/character/nature';
+import type { Guitar } from '../core/backing/track';
+import type { BirdNote } from '../core/sound/kiurSong';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { SkyPhase } from '../core/sky/skyPhase';
+import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -66,9 +69,11 @@ export interface MetronomeSound {
    * `beatQuarters` is one click's length in quarters when it is not a quarter (1.5 in 6/8, 2 in 2/2, d332); `bpm` stays quarter beats.
    * With `takeOverAtMs` a click already running (one without `beats`) goes on up to that song time and this one follows it, no
    * beat lost or clicked twice (a section's next lap, core_03.AC4); without it the old click stops at once.
+   * `onComputer` keeps this click on the computer's speakers even where the keyboard would sound it (ft_0_07.AC7): for a click
+   * before or under music that plays from there, so the two are heard together.
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number; onComputer?: boolean }): void;
   stop(): void;
   /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;
@@ -82,26 +87,57 @@ export interface AmbienceSound {
   play(set: AmbienceSet): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
+  /** Kiur sings `notes` once, from this side of the room (-1 left to 1 right), at the loudness of the place's sounds; call what it returns to stop him (ft_1_66). */
+  sing(notes: readonly BirdNote[], pan: number): () => void;
 }
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
 export interface MusicSound {
-  /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
-  play(hour: (() => SkyPhase) | null): void;
+  /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
+  play(place: (() => PlaceNow) | null): void;
+  /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
+  setPresent(present: () => readonly string[] | null): void;
+  /** Who of them is heard at this moment, if any. */
+  readonly playingNow: string | null;
+  /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
+  tuneOf(character: string): string | null;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
 }
 
+/** A character heard by the dials a grown-up is turning, before they are saved (ft_1_82 rule 3). */
+export interface AuditionSound {
+  /** Plays a few phrases of `character`'s by `dials`, in place of any still playing; `ended` is called once they have rung out, not when cut. */
+  play(character: string, dials: Dials, ended: () => void): Promise<void>;
+  stop(): void;
+}
+
+/** An instrument of the band: it may be fetched while another plays. */
+export interface BandInstrument extends PianoSound {
+  /** It has all the recordings it will get, and there are some: `loaded` stays false when a single one is missing. */
+  readonly playable: boolean;
+}
+
 /**
- * The instruments of a backing track (ft_1_81): a guitar or a piano for its chords, a double bass, and that piano for a song's
+ * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
  */
 export interface BandSound {
-  readonly guitar: PianoSound;
+  readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;
-  /** Fetches them, the first time a backing opens; resolves when all can play. Never rejects. */
-  load(): Promise<void>;
+  /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
+  load(guitar: Guitar): Promise<void>;
+}
+
+/** The musicians of the student's band (ft_1_83): each plays the notes of its part at their exact times. */
+export interface MusiciansSound {
+  /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
+  load(instrument: VoiceInstrument): Promise<void>;
+  /** Plays `notes`, their times in seconds from song time `atMs`. */
+  play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
+  /** Everybody falls silent, and what was still to come is dropped. */
+  stop(): void;
 }
 
 export interface GameAudio {
@@ -110,5 +146,7 @@ export interface GameAudio {
   metronome: MetronomeSound;
   ambience: AmbienceSound;
   music: MusicSound;
+  audition: AuditionSound;
   band: BandSound;
+  musicians: MusiciansSound;
 }

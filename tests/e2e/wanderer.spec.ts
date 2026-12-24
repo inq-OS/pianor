@@ -11,7 +11,7 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('a wanderer the teacher sends (ft_1_37)', () => {
-  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
+  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 ft_1_25.AC10 ft_1_41.AC6 ft_1_22.AC16 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -32,8 +32,12 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     }
     expect(key).not.toBe('');
     expect((await here(page, key)).ids).toEqual(['traveller']);
+    // its guitar joins the music of the place, and is silent while it speaks (ft_1_41.AC6, ft_1_41.AC8)
+    const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
+    await expect.poll(heard).toContain('traveller');
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Would you play me Little Steps?', asking: true });
+    await expect.poll(heard).toBeNull();
     // a double tap on the wanderer never answers: another press while it asks does nothing
     expect(await press(page, key)).toBe(false);
     await page.screenshot({ path: 'test-results/wanderer-asks.png' });
@@ -61,9 +65,33 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     const after = await world(page);
     expect(after.items).toHaveLength(1);
     expect(after.wandererGifts).toHaveLength(1);
-    // one keepsake a day: a press says so and asks nothing more
+    // one keepsake a day: a press asks nothing more, it hears first what the traveler waits for (ft_1_25.AC10), then that
+    // but first, once, which tune it was playing (ft_1_82.AC13)
+    await page.evaluate(() => { window.__game.registry.get('context').audio.music.tuneOf = () => 'auld-lang-syne'; });
+    expect(await press(page, key)).toBe(true);
+    expect(await here(page, key)).toMatchObject({ saying: 'That was "Auld Lang Syne". It is in your book.', asking: false });
+    expect(await press(page, key)).toBe(true);
+    expect(await here(page, key)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
+    // the line covers no button in the top corners, wherever the traveler has walked to
+    const under = await page.evaluate((k) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; x: number; y: number; width: number }[] }; cornerStrip: { rows: number; left: number; right: number } };
+      const line = scene.root.list.find((o) => o.name === 'wandererLine')!, { rows, left, right } = scene.cornerStrip;
+      return line.y < rows && (line.x < left || line.x + line.width > right);
+    }, key);
+    expect(under).toBe(false);
+    await page.screenshot({ path: 'test-results/wanderer-waits.png' });
     await press(page, key);
     expect((await here(page, key)).saying).toBe('I gave you something already today. Come again another day.');
+    // on a later day it remembers what was played for it (ft_1_22.AC16)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const kept = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...kept, wandererGifts: kept.wandererGifts.map((g: object) => ({ ...g, day: '1998-11-18' })) });
+    });
+    await page.evaluate((k) => { window.__game.scene.stop(k); window.__game.scene.start(k, {}); }, key);
+    await waitForScene(page, key);
+    await expect.poll(async () => (await press(page, key), (await here(page, key)).saying)).toBe('I remember Little Steps. Would you play it again?');
+    await page.screenshot({ path: 'test-results/wanderer-remembers.png' });
     expectNoErrors(errors);
   });
 
@@ -78,7 +106,7 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
       const ok = await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: on ? { chance: 1 } : { on: false, chance: 1 } } } });
       if (!ok) throw new Error('the curriculum was not saved');
     }, on);
-    const actors = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { root: { list: { name: string }[] } }).root.list.filter((o) => o.name === 'actor:puuvaim').length);
+    const actors = () => page.evaluate(() => ((window.__game.scene.getScene('knoll') as unknown as { stanceOf(id: string): unknown }).stanceOf('puuvaim') ? 1 : 0));
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await setCast(false);
@@ -108,9 +136,8 @@ async function standTravellerIn(page: Page, key: string): Promise<void> {
 }
 
 const traveller = (page: Page, key: string) => page.evaluate((k) => {
-  const scene = window.__game.scene.getScene(k) as unknown as { buttons: { options: { label: string }; getBounds?: unknown }[]; root: { list: { name: string; visible: boolean; y: number; scaleY: number }[] } };
-  const actor = scene.root.list.find((o) => o.name === 'actor:traveller' && o.visible);
-  return { pressable: scene.buttons.some((b) => b.options.label === 'Traveler'), scale: actor?.scaleY ?? null };
+  const scene = window.__game.scene.getScene(k) as unknown as { buttons: { options: { label: string } }[]; stanceOf(id: string): { scale: number } | null };
+  return { pressable: scene.buttons.some((b) => b.options.label === 'Traveler'), scale: scene.stanceOf('traveller')?.scale ?? null };
 }, key);
 
 test.describe('a wanderer in any scene', () => {
@@ -118,8 +145,8 @@ test.describe('a wanderer in any scene', () => {
     const errors = await openGame(page);
     await standTravellerIn(page, 'docks');
     await expect.poll(async () => (await traveller(page, 'docks')).pressable).toBe(true);
-    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size (1 / ART_DETAIL)
-    expect((await traveller(page, 'docks')).scale).toBe(0.5);
+    // the docks' first place is far out on the sea, drawn at 0.4: the traveller stands on the shingle at full size
+    expect((await traveller(page, 'docks')).scale).toBe(1);
     expectNoErrors(errors);
   });
 

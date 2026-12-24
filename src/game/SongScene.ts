@@ -16,7 +16,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { WORKSETS } from '../core/progression/worksets';
-import { WORKSET_ICON, solidNumeral } from './menu/worksetIcons';
+import { WORKSET_ICON } from './menu/worksetIcons';
 import { songChartId } from './songCatalogue';
 import { startScene } from './scenes';
 import { learnPick, type MenuData } from './MenuScene';
@@ -24,7 +24,7 @@ import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
 import { C } from './ui/pixel/palette';
 import { panelBitmap } from './ui/pixel/frames';
-import { PixelImage, pixelStars, type PixelButton } from './ui/pixel/PixelObjects';
+import { PixelImage, pixelStars, SHARP_INK_BOX, type PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { STAR_FULL } from './ui/pixel/sprites';
@@ -931,7 +931,7 @@ export class SongScene extends PixelScene {
   private switchBox(outline: ResolvedSong, row: SongRow, x: number, y: number): void {
     const ticked = row.switchOn && row.on;
     const box = this.button({
-      x: x + SMALL / 2, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, label: t(ticked ? 'song.switchOn' : row.switchOn ? 'song.switchGroupOff' : 'song.switchOff'),
+      x: x + SMALL / 2, y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, label: t(ticked ? 'song.switchOn' : row.switchOn ? 'song.switchGroupOff' : 'song.switchOff'),
       ...(ticked ? { icon: TOOL_ICONS.tick, iconOnly: true } : { icon: createBitmap(1, 1), iconOnly: true }),
       onClick: () => this.toggle(outline, row),
     });
@@ -948,7 +948,7 @@ export class SongScene extends PixelScene {
     }
     const own = this.ownSong;
     if (row.kind !== 'blank' || !own) return;
-    this.button({ x, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, icon: TOOL_ICONS.write, iconOnly: true, label: t('song.writePart', { name: row.name }), onClick: () => this.write(own, row.id) });
+    this.button({ x, y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, icon: TOOL_ICONS.write, iconOnly: true, label: t('song.writePart', { name: row.name }), onClick: () => this.write(own, row.id) });
   }
 
   /**
@@ -975,7 +975,7 @@ export class SongScene extends PixelScene {
     const { profiles } = contextOf(this);
     const shown = this.setsOpenFor === pieceId;
     const toggle = this.button({
-      x, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, icon: TOOL_ICONS.toWorkset, iconOnly: true, label: t('menu.toWorkset'),
+      x, y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, icon: TOOL_ICONS.toWorkset, iconOnly: true, label: t('menu.toWorkset'),
       onClick: () => {
         this.setsOpenFor = shown ? null : pieceId;
         this.redraw();
@@ -990,8 +990,8 @@ export class SongScene extends PixelScene {
     WORKSETS.forEach((n, i) => {
       const inside = profiles.worksetIds(n).includes(pieceId);
       const choice = this.button({
-        x: x - (WORKSETS.length - i) * (SMALL + GAP), y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, iconOnly: true,
-        icon: inside ? solidNumeral(WORKSET_ICON[n]) : WORKSET_ICON[n], label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
+        x: x - (WORKSETS.length - i) * (SMALL + GAP), y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, iconOnly: true,
+        icon: WORKSET_ICON[n], inkFilled: true, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
         onClick: () => {
           void profiles.setInWorkset(n, pieceId, !inside).then(() => {
             if (this.scene.isActive()) this.redraw();
@@ -1016,7 +1016,7 @@ export class SongScene extends PixelScene {
   /** A row's button: play, or in Kiur's book the open book that learns the piece (or takes it in hand). */
   private playButton(x: number, y: number, label: string, enabled: boolean, onClick: () => void): PixelButton {
     const icon = this.opened.book ? TOOL_ICONS.bookOpen : TOOL_ICONS.play;
-    return this.button({ x, y, width: SMALL, height: SMALL, look: 'ink', inkBox: true, icon, iconOnly: true, label, disabled: !enabled, onClick });
+    return this.button({ x, y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, icon, iconOnly: true, label, disabled: !enabled, onClick });
   }
 
   /** What a row's button says: play it, or in Kiur's book learn it or take it in hand. */

@@ -4,8 +4,10 @@
  * (a tick, a ring, a cross) stands. The letter is the written one (the line or space), so a sharp keeps its letter's colour.
  * Pure: the staff view draws it.
  */
+import type { Chart } from '../chart/schema';
 import { naturalAtPosition } from '../chart/pitch';
 import type { Letter } from '../young/colours';
+import { durationMarks } from './durationHelp';
 import type { StaffLayout } from './staffTypes';
 
 /**
@@ -25,10 +27,14 @@ export interface TintBand {
   readonly letter: Letter;
 }
 
-/** Each line and space of every played staff, tinted by the note it holds (a resting staff stays plain). */
-export function tintBands(layout: StaffLayout): TintBand[] {
+/**
+ * The lines and spaces of every played staff, tinted by the note each holds (a resting staff stays plain): only those the
+ * piece writes a note on (`used`), so the few colours the student plays stand out, or every one.
+ */
+export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all'): TintBand[] {
   const S = layout.staffSpace;
   const bands: TintBand[] = [];
+  const used = new Set(layout.notes.map((n) => `${n.staff}:${n.position}`));
   for (const system of layout.systems) {
     for (const staff of system.staves) {
       if (staff.resting) continue;
@@ -37,6 +43,7 @@ export function tintBands(layout: StaffLayout): TintBand[] {
       const x1 = Math.min(...lines.map((l) => l.x1));
       const x2 = Math.max(...lines.map((l) => l.x2));
       for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
+        if (which === 'used' && !used.has(`${staff.index}:${position}`)) continue;
         const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * S;
         const y = staff.bottomLineY - (position * S) / 2;
         bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, staff.clef).step });
@@ -68,6 +75,26 @@ export function noteBubbles(layout: StaffLayout): NoteBubble[] {
     const r = Math.min(full, ...gaps.map((gap) => gap / 2));
     return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
   });
+}
+
+/** From a stripe's end to the next bubble, in staff spaces. */
+const STRIPE_GAP = 0.15;
+
+/**
+ * Where each note's stripe begins and ends (rule 16), by chart note: the reach of the duration helper's band (ft_1_11), so a
+ * tied note runs on into the next head; the bubble that starts where a note ends is kept clear, as it reaches further back
+ * than a head. `layout` is `chart`'s.
+ */
+export function staffStripes(layout: StaffLayout, chart: Chart): Map<number, { x1: number; x2: number }> {
+  const S = layout.staffSpace;
+  const bubbles = noteBubbles(layout);
+  const glyphOf = new Map(layout.notes.map((n) => [n.index, n]));
+  return new Map(durationMarks(layout, chart, { RH: 'band', LH: 'band' }).bands.map(({ note, x1, x2 }) => {
+    const own = glyphOf.get(note)!;
+    // the band of a note not tied ends before the next head's middle; a tied one's reaches it
+    const next = bubbles.filter((b) => { const n = layout.notes[b.slot]!; return n.system === own.system && n.staff === own.staff && b.x > x2 + 0.1 * S; });
+    return [note, { x1, x2: Math.max(x1, Math.min(x2, ...next.map((b) => b.x - b.r - STRIPE_GAP * S))) }];
+  }));
 }
 
 /**

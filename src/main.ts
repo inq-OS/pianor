@@ -46,10 +46,12 @@ import { BackingScene } from './game/BackingScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
 import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { ColourRowScene } from './game/ColourRowScene';
+import { ColourShelfScene } from './game/ColourShelfScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
+import { RhythmScene } from './game/RhythmScene';
 import { ModeScene } from './game/ModeScene';
 import { TransposeScene } from './game/TransposeScene';
 import { MixedBarsScene } from './game/MixedBarsScene';
@@ -60,6 +62,7 @@ import { LessonBookScene } from './game/LessonBookScene';
 import { LessonScene } from './game/LessonScene';
 import { KiurAsksScene } from './game/KiurAsksScene';
 import { KiurTunesScene } from './game/KiurTunesScene';
+import { TeacherSightScene } from './game/TeacherSightScene';
 import { TeacherStartLevelsScene } from './game/TeacherStartLevelsScene';
 import { AdminScene } from './game/AdminScene';
 import { AdminPlayersScene } from './game/AdminPlayersScene';
@@ -76,7 +79,7 @@ import { browserConfigChannel, TrialKeeper } from './io/admin/trialKeeper';
 import { exportSystemConfig } from './core/system/systemConfig';
 import { showTrialPrompt } from './trialPrompt';
 import { playerRange } from './core/system/systemConfig';
-import { MIDI_LATENCY } from './core/transport/latency';
+import { CLICK_FROM, keysLateMs } from './core/transport/latency';
 import { createTimingStore } from './io/debug/timingStore';
 import { postLogFile } from './io/debug/logFiles';
 import { diskCopyWatch } from './io/admin/diskCopyWatch';
@@ -126,11 +129,13 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
+import { yourLines } from './game/humming';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
 import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
 import { SaveSign } from './game/saveSign';
 import { createPieceApprovals } from './io/admin/pieceApprovals';
+import { createVersionsRecord } from './io/admin/versionsByHand';
 import { studioPreview } from './studio/preview';
 
 /** The sign left of the gear: a save or a disk copy that failed, and an error nobody caught once the game is up (d286). */
@@ -153,7 +158,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, cast } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -183,7 +188,9 @@ async function startGame(): Promise<void> {
     version: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev',
     keyboard: inputs.midi?.getStatus().name ?? 'none',
     // the keyboard's delay taken off its keys (System config): the judge's times are this much earlier than the MIDI rows'
-    midiLateMs: String(MIDI_LATENCY.lateMs),
+    midiLateMs: String(keysLateMs()),
+    // where the click was heard (ft_0_07.AC7): from the keyboard it comes sooner, so the same playing reads earlier
+    click: CLICK_FROM.keyboard ? 'keyboard' : 'computer',
   });
   let label = '';
   let logContext: Record<string, string> = {};
@@ -227,7 +234,7 @@ async function startGame(): Promise<void> {
       open = null;
     },
   };
-  // the piano this computer plays (ft_0_07.AC3, AC4): full unless the admin pages chose light or the keyboard; no sample loads before this
+  // the piano this computer plays (ft_0_07.AC3, AC4): by itself unless the admin pages chose one; no sample loads before this
   void audio.piano.setSound(adminSettings.pianoSound);
   const showDrafts = appConfig.flags.showDraftContent || (import.meta.env.DEV && (await admin.drafts()));
   // the songs (ft_1_36) find their pieces in the catalogue, and the catalogue finds a whole song by its chart id
@@ -239,8 +246,14 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
+  // how each character plays in the scenes' music, as the admin's dashboard set it (ft_1_50): read once here, then again as each scene opens
+  const castDefaults = createCastDefaults(store);
+  void castDefaults.read();
+  cast.natureOf = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
+  // the characters hum the tunes the active player has learned (ft_1_82.AC17)
+  cast.tunes = () => yourLines(pieces.list(), profiles.hiddenPieces, profiles.profile.learning ?? {});
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);
@@ -286,12 +299,13 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, powerLock, castDefaults: createCastDefaults(store), generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
       enabled: () => true,
-      setKeyColours: (colours) => inputs.onScreen.setKeyColours(colours),
+      setKeyColours: (colours, names) => inputs.onScreen.setKeyColours(colours, names),
+      setPale: (pale) => inputs.onScreen.setPale(pale),
       setRange: (range) => inputs.onScreen.setRange(range),
       keyRect: (midi) => (keysShown ? inputs.onScreen.keyRect(midi) : null),
       onChange: (listener) => {
@@ -317,7 +331,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, BackingScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, RhythmScene, BackingScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherSightScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
@@ -422,8 +436,6 @@ async function startGame(): Promise<void> {
 function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void): void {
   const cover = document.createElement('div');
   cover.id = 'screen-guard';
-  // in capitals (make the window bigger, F11): one loud line, the only thing on the screen
-  cover.textContent = displayText(t('screen.tooSmall'), 'upper');
   Object.assign(cover.style, {
     position: 'fixed', inset: '0', zIndex: '10', display: 'none', alignItems: 'center', justifyContent: 'center',
     background: css(C.night), color: css(C.cream), fontWeight: 'bold', fontSize: '48px', fontFamily: STAFF_FONT, textAlign: 'center',
@@ -441,6 +453,8 @@ function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void):
     const size = canvasSize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
     const fits = frameFits(size.width, size.height);
     covered = !fits;
+    // in capitals (make the window bigger, F11): one loud line, the only thing on the screen, in the open player's language
+    cover.textContent = displayText(t('screen.tooSmall'), 'upper');
     cover.style.display = fits ? 'none' : 'flex';
     holdInput(covered);
     if (fits) game.resume();

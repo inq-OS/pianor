@@ -43,15 +43,17 @@ The players look like a young student. Three proportions on the template were sh
 
 One person, one `Look`: every view takes the same features, ramps, grid and hour as the side view.
 
+- **Near the viewer** (a size over 1, so far only the fisherman in the hut; `nearFigure.ts`): the five-tone shading of life size, sampled finer, reads as a model of cylinders. The 1991 game's near people (screen 2-026) have no line round them; a coat is two tones and a shirt one, skin and trousers three or four, and the shade is drawn as folds with hard edges: tongues down a coat, slanting across a bent elbow. So ours: one light tone, folds in the next one down, a third only under a belt, an arm or a beard. Folds are counted from the limb's own joint, so they go with him and do not crawl. What is set by hand (eye, mouth, fish) keeps its life-size blocks. Tried and dropped: a broken ink line, which the 1991 game does not give people.
 - **Away and toward** (`figureFacing.ts`, `figureFrames(..., { facing })`): built symmetric about one column of blocks. From the 1991 people: arms held off the sides, a wide stance with the feet turned out, big boots, the coat open on its lining in front and plain with a half belt behind. A step reads by the near boot lying lower and lighter and the far one higher and in shade; the body drops one block at each contact, in step with the side walk's six frames. A rod is carried on the shoulder.
 - **Seated** (`seats.ts`, `{ seat: 'log' | 'ledge' }`): seen from the side in idle, talk and listen. On a log the anchor is the ground, on a ledge the ledge itself, with the legs over it; `water` says how far below it the fishing line's float lies. `held: fish` is a herring on a stick, for the knoll's fire; it is drawn from the side only, from the front and behind the hands are empty.
 - **The map walker** (`mapWalker.ts`): a speck of 2 x 4 blocks (4 x 8 fine pixels), the size of the hero on the first game's island map, so nobody covers a house or a path: one row each for hat, face, coat and legs, two steps, three views; a child is a row shorter, a brimmed hat reaches a block out each side. Taller figures on the map were turned down.
 - The walk's step grows and shrinks with the place's size, so a far figure does not stride.
+- **A bald head's fringe** hangs to the collar from behind, as broad as the head and cut ragged, and down the nape from the side; from the front only the tufts by the ears show: a bare neck under it reads as a face with a visor, hair that narrows as a beard, two lit locks as eyes.
 - What is too thin to shade (a line) is `flat`; what is small and must be known (the fish) is set by hand, or the shaded edge eats it.
 
 ## Still to do
 
-- TODO(R3): put the views away, toward and seated in the scenes (ft_1_24); no scene shows them yet.
+- TODO(R3): put the figure on a ledge in a scene (ft_1_24); the views away and toward and the seat on a log are in use (ft_1_24.AC10, AC11).
 - `ActorDef.template` in the core contract (the 10x dev, d142).
 - From the student's art review 1, for when figures stand in scenes for real: the red ramp's light tone is salmon and reads as a pink stripe on a red sweater; a bonfire or lamp beside a figure should warm it at dusk and night; the template lights from the upper front, so at dusk a figure can be lit from the side away from the sun.
 - More held things as characters need them (a rake, a fishing net, an accordion), each when its character is built.

@@ -3,7 +3,7 @@ id: "ft_1_63"
 title: "System config page"
 scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, the touch bands, Learn's rules) without a new build, tried live in the running game before they are saved, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
 effort: "medium"
-status: "slice 1 built: the sweep (about 320 parameters), 71 tunables in six groups (input, Tempo, touch bands, the articulations' playback, Learn, the young player's key light and colour row) with context, every change tried live for 15 minutes before it is saved, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the other trainers' rules not tunable yet; not tried on the real keyboard"
+status: "slice 1 built: the sweep (about 320 parameters), the tunables in eight groups (input, Tempo, touch bands, the articulations' playback, Learn with its side quests and the trainers from the stand, the young player's key light and colour row, the book, the exchange) with context, every change tried live for 15 minutes before it is saved, the record with its schema version, the values written into the rules when the game starts, the keyboard's delay taken off MIDI keys, the players' touch measured, export and import, backups in the browser and on disk; the note, ear, scale and chord trainers' rules and the tug's not tunable yet; not tried on the real keyboard"
 completeness: 50
 depends_on: ["ft_1_07", "ft_Y_27", "core_01", "core_23"]
 ---
@@ -42,7 +42,7 @@ the game runs on.
    `BroadcastChannel`), so the running game plays with them from its next note; a value the game no longer knows, not a number,
    out of bounds or breaking an order (the touch bands must rise) is skipped and the page names it. A tunable's field is read at
    call time, never copied into another constant at load.
-6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d): taken off every key of a real MIDI keyboard before any rule
+6. **The keyboard's delay** (`MIDI_LATENCY.lateMs`, core_01 slice d; `keyboardClickLateMs` while the keyboard itself sounds the click, ft_0_07.AC7): taken off every key of a real MIDI keyboard before any rule
    sees it, never off the virtual keyboard's; 0 until set. The timing log's context records it.
 7. **Where it is:** a gear on the admin menu's strip, beside the lock (its rows are full), opened in a tab of its own so the game keeps running beside
    it; a player's screens have no way there. Plain and sharp (d338),
@@ -64,7 +64,7 @@ the game runs on.
    the page asks the three, and the game asks only Revert or 15 more minutes (Save stays on the page, so the student at the screen cannot keep a grown-up's trial), in a box over the screen (sharp text, d338); Revert is chosen by itself after
    `TRIAL_RULES.answerSeconds` (60), and a trial left running when the game closed reverts when it starts after its time. Only
    Save writes the record (and its backups, rule 8). `AX-3 provisional:` the 15 minutes and 60 seconds, as asked.
-10. **Not built:** the other trainers' and the tug's rules as tunables (each a
+10. **Not built:** the note, ear, scale and chord trainers' and the tug's rules as tunables (each a
    `fieldsOf` block in `tunables.ts` once its constants are a rules object), content tables
    (`content/curriculum/*.json`) on the page, the timing lab's proposal applied by one press.
 

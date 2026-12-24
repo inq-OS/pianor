@@ -5,7 +5,7 @@
  * depends on colour alone. Pure data: the screens draw it.
  */
 import type { Spelling } from '../chart/pitch';
-import { youngHelpOn, type YoungPlayer } from './youngPlayer';
+import { staffTintOf, youngHelpOn, type StaffTint, type YoungPlayer } from './youngPlayer';
 
 export type Letter = Spelling['step'];
 export const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -63,17 +63,20 @@ export function whiteKeyLetter(midi: number): Letter | null {
 export interface ColourLook {
   readonly set: ColourSet;
   readonly letters: boolean;
-  readonly tint: boolean;
+  /** The lines and spaces tinted: those the piece writes a note on, every one, or none. */
+  readonly tint: StaffTint;
   /** Ticks, rings and crosses under the notes played (rule 10); without them, the notes shine, light or fade (rule 11). */
   readonly marks: boolean;
   /** A note right at first try shines (rule 11). */
   readonly shine: boolean;
+  /** Each note drags a stripe as long as it lasts (rule 16). */
+  readonly stripes: boolean;
 }
 
 /** A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour staff off. */
 export function colourLookOf(young: YoungPlayer | undefined): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: youngHelpOn(young, 'tint'), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine') };
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes') };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */

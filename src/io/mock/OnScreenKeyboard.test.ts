@@ -88,7 +88,15 @@ describe('the on-screen keyboard', () => {
     expect(key(61).getAttribute('data-colour')).toBe('');
     keyboard.setLitKeys([60]);
     expect(key(60).getAttribute('data-colour')).toBe('#e53935');
+    // lit whole in its own colour: the plain light's yellow would be another note's
+    expect(key(60).style.background).not.toContain('#ffd23f');
+    expect(key(60).style.background).toContain('#e53935 24%');
+    // a black key has no sticker: it lights white, never yellow
+    keyboard.setLitKeys([61]);
+    expect(key(61).style.background).toBe('#ffffff');
+    keyboard.setLitKeys([60]);
     keyboard.setKeyColours(null);
+    expect(key(60).style.background).toBe('#ffd23f');
     expect(key(62).getAttribute('data-colour')).toBe('');
   });
 
@@ -97,13 +105,13 @@ describe('the on-screen keyboard', () => {
     keyboard.setRange({ low: 62, high: 64 });
     expect(key(60).style.display).toBe('none');
     expect(key(61).style.display).toBe('none');
-    expect(key(62).style.display).toBe('');
+    expect(key(62).style.display).toBe('flex');
     // D and E share the width: two white keys, each half of it
     expect(key(62).style.left).toBe('0%');
     expect(key(64).style.left).toBe('50%');
     expect(key(64).style.width).toBe('50%');
     keyboard.setRange(null);
-    expect(key(60).style.display).toBe('');
+    expect(key(60).style.display).toBe('flex');
     expect(key(60).style.left).toBe('0%');
     expect(key(64).style.left).toBe('66.66666666666666%');
   });
@@ -115,6 +123,20 @@ describe('the on-screen keyboard', () => {
     expect(key(64).getAttribute('data-lit')).toBe('true');
     keyboard.setRange(null);
     expect(key(64).getAttribute('data-lit')).toBe('false');
+  });
+
+  it('ft_1_61.AC14 the row\'s keys carry their letter, big, over the sticker, and give it back; pale in the game\'s turn', () => {
+    const { keyboard, key } = setup();
+    keyboard.setKeyColours(new Map([[60, '#e53935'], [62, '#fb8c00']]), new Map([[60, 'C'], [62, 'D']]));
+    expect([60, 62, 64].map((m) => key(m).textContent)).toEqual(['C', 'D', '']);
+    expect(key(62).style.fontSize).toBe('4vh');
+    keyboard.setKeyColours(null);
+    expect([60, 62].map((m) => key(m).textContent)).toEqual(['C4', '']);
+    expect(key(60).style.fontSize).toBe('10px');
+    keyboard.setPale(true);
+    expect(keyboard.element.style.opacity).toBe('0.45');
+    keyboard.setPale(false);
+    expect(keyboard.element.style.opacity).toBe('');
   });
 });
 

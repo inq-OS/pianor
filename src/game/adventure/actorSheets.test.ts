@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
-import { templateActorNumbers } from '../ui/pixel/actors/figure';
+import { figureFrames, templateActorNumbers } from '../ui/pixel/actors/figure';
 import { unknownFeatures } from '../ui/pixel/actors/features';
-import { actorAt, actorFrames } from './actorSheets';
+import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
+import { sceneDataSchema } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -36,26 +37,39 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
   it('lights a template by the hour and casts each hour once', () => {
     const villager = templates.find((a) => a.id === 'villager')!;
     const day = actorFrames(villager, 'idle', 'day')!, night = actorFrames(villager, 'idle', 'night')!;
-    expect(actorFrames(villager, 'idle', 'night')).toBe(night);
+    expect(actorFrames(villager, 'idle', 'night')![0]).toBe(night[0]);
     const rgba = (f: (typeof day)[number]) => ('rgba' in f ? Array.from(f.rgba) : []);
     expect(rgba(night[0]!)).not.toEqual(rgba(day[0]!));
   });
 
-  it('casts a template at the size of a place larger than life size, never a scaled bitmap, its feet still on the place', () => {
-    const villager = templates.find((a) => a.id === 'villager')!, place = { id: 'near', x: 300, y: 200, facing: 'right', scale: 1.7 } as const;
-    const near = actorAt(villager, place), frame = actorFrames(near.actor, 'idle', 'day', near.cast)![0]!;
-    expect([frame.width, frame.height]).toEqual([near.actor.size.w, near.actor.size.h]);
-    expect(near.actor.size.h).toBeGreaterThan(1.5 * villager.size.h);
-    const at = placeActor(near.actor, near.place);
-    expect(at.scale).toBe(1);
-    expect([at.x + near.actor.anchor.x, at.y + near.actor.anchor.y]).toEqual([300, 200]);
+  it('casts a template larger than life size at that size, by halves, never as an enlarged bitmap, its feet with it', () => {
+    const villager = templates.find((a) => a.id === 'villager')!, kiur = actors.find((a) => a.id === 'kiur')!;
+    expect([0.4, 1, 1.2, 1.5, 1.7, 2].map((scale) => castSize(villager, scale))).toEqual([1, 1, 1.5, 1.5, 2, 2]);
+    expect(castSize(kiur, 2)).toBe(1);
+    const { size, anchor } = templateActorNumbers(villager.template!.features, 2), pose = actorPose(villager, 'idle', 'day', 0, 2)!;
+    expect([pose.art.width, pose.art.height, pose.anchor]).toEqual([size.w, size.h, anchor]);
+    expect(size.h).toBeGreaterThan(1.5 * villager.size.h);
   });
 
-  it('leaves an actor on a place of life size or farther off, and one with no template, to be scaled by its place', () => {
-    const villager = templates.find((a) => a.id === 'villager')!, kiur = actors.find((a) => a.id === 'kiur')!;
-    const far = { id: 'far', x: 1, y: 1, facing: 'left', scale: 0.4 } as const, near = { ...far, scale: 2 };
-    expect(actorAt(villager, far)).toEqual({ actor: villager, place: far, cast: 1 });
-    expect(actorAt(kiur, near)).toEqual({ actor: kiur, place: near, cast: 1 });
+  it('ft_1_24.AC11 the fisherman by the fire roasts a herring, his rod laid away', () => {
+    const fisherman = templates.find((a) => a.id === 'fisherman')!, features = fisherman.template!.features;
+    const { rgba } = figureFrames({ ...features, held: 'fish' }, 'idle', { hour: 'day', seat: 'log' })[0]!;
+    expect(features.held).toBe('rod');
+    expect(actorPose(fisherman, 'idle', 'day', 0, 1, 'side', 'log')!.art).toMatchObject({ rgba });
+  });
+
+  it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {
+    const villager = templates.find((a) => a.id === 'villager')!, puuvaim = actors.find((a) => a.id === 'puuvaim')!;
+    const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };
+    expect(rgba('side')).not.toEqual(rgba('toward'));
+    expect(rgba('away')).not.toEqual(rgba('toward'));
+    const sits = actorPose(villager, 'idle', 'dawn', 0, 1, 'side', 'log')!.art;
+    expect(sits).not.toEqual(actorPose(villager, 'idle', 'dawn', 0)!.art);
+    let cast = 0;
+    while (castAhead(villager, 'dusk', 1)) cast += 1;
+    // and the listening and playing frames, so nobody stands still for one who turns to another (ft_1_24.AC12)
+    expect(cast).toBe(3 * villager.states.walk!.frames + villager.states.listen!.frames + villager.states.play!.frames);
+    expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
   });
 
   it('draws a sheet actor from its sheet and an actor with no art as nothing (its box)', () => {
@@ -72,7 +86,7 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
       for (const frame of frames) expect([frame.width, frame.height]).toEqual([puuvaim.size.w, puuvaim.size.h]);
     }
     // standing on the knoll's place in the tree, the frame lies exactly over the face the picture paints
-    const place = knollScene.places.find((p) => p.id === 'in-the-tree')!;
+    const place = sceneDataSchema.parse(knollScene).places.find((p) => p.id === 'in-the-tree')!;
     const at = placeActor(puuvaim, { ...place, facing: 'right' });
     expect({ x: at.x, y: at.y }).toEqual({ x: PUUVAIM_SPRITE.x, y: PUUVAIM_SPRITE.y });
   });

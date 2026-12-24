@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type { ChordTrainerData } from './ChordTrainerScene';
+import type { ColourRowData } from './ColourRowScene';
+import type { ColourShelfData } from './ColourShelfScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
@@ -49,6 +51,7 @@ import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
 import type { KiurAsksData } from './KiurAsksScene';
+import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
@@ -73,7 +76,8 @@ export interface SceneData {
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
-  'colourRow': undefined;
+  'colourRow': ColourRowData | undefined;
+  'colourShelf': ColourShelfData | undefined;
   'chordTrainer': ChordTrainerData | undefined;
   'firstSight': FirstSightData | undefined;
   'spotTheSlip': QuestSceneData;
@@ -82,6 +86,7 @@ export interface SceneData {
   'ending': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
+  'rhythm': undefined;
   'backing': BackingData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
@@ -114,6 +119,7 @@ export interface SceneData {
   'teacherKeyLights': TeacherKeyLightsData;
   'teacherYoung': TeacherYoungData;
   'teacherLearnHelp': TeacherLearnHelpData;
+  'teacherSight': TeacherSightData;
   'teacherStartLevels': TeacherStartLevelsData;
   'teacherPassword': { player?: string } | undefined;
   'teacherHome': PowerUserData | undefined;
@@ -197,7 +203,7 @@ const SHUT_DOWN = 8;
  * Whether `scene` is on its way out or closed. A screen that waited for a save may ask for its move after the student
  * opened another one; Phaser would start the new screen over that one, and both would take keys and clicks.
  */
-function hasLeft(scene: Phaser.Scene): boolean {
+export function hasLeft(scene: Phaser.Scene): boolean {
   return leaving.has(scene) || scene.sys.getStatus() === SHUT_DOWN;
 }
 

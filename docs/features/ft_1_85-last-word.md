@@ -1,0 +1,68 @@
+---
+id: "ft_1_85"
+title: "The last word: a song sung by turns with the oak spirit, found line by line"
+scope: "The oak spirit sings a line; among three cards the student finds the line that begins with the three notes the spirit ended on, by playing them from the staff, and plays it to its end; the spirit goes on from the student's last three notes, and after eight lines the whole song sounds. The song is made anew each time from what the student reads; the line to remember stays written, then goes, then is only heard"
+effort: "medium"
+status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more; left: cards where none fits, lines of the student's own pieces, a second character, the numbers on System config; nobody has played it on the real keyboard"
+completeness: 70
+depends_on: ["ft_1_22", "ft_1_52", "core_22", "core_24"]
+---
+# ft_1_85: The last word
+
+Release R2. Index: [FEATURES.md](FEATURES.md). One of the games that music traditions play ([program-concepts.md](../architect/program-concepts.md) section 9): only the rule is borrowed, a singer's last word taken up by the others and the cards that are found by their beginning.
+
+AX-0: the student reads four times three beginnings to find a line, and plays every line found from the staff; what is compared is how a phrase begins, which is what reading ahead needs. AX-1: a wrong key costs the first try and a card, never the song. AX-2: at the end stands a whole song that was not there before.
+
+## Rules
+
+1. **The chain.** A song has eight lines of two bars (four in the shorter meters), the character's and the student's by turns. Every line begins with the last three notes, the **word**, of the line before it. No word is called twice in a song.
+2. **The song is made for the student** each time (`src/core/lastword/song.ts`), a little in every frame while they still talk, so the picture never waits. The lines end on a plan of away and home, half way home at the fourth line and home at the last; the bars stand on chords; a figure of the first line comes back; there is one high point; what the readers of the blind boards called weak is a rule in `RULES`. The steps the character's own tunes like (its voice pack, ft_1_70) count too.
+3. **It suits the student** by the concept ladders (core_22): the white keys of the treble staff they read, C4 to A4 at least and E5 at most; the note values they know (quarters, a waltz, eighths, dotted); steps between notes no wider than they read, thirds at the least.
+4. **The cards.** Three lines of the same rhythm, one begins with the word; the other two are as well made, and one begins on the same key, so no single key tells. The student plays the word: its notes turn green on every card they still fit, the cards that no longer fit stand back. **A wrong key crosses out the card it belongs to** and the word begins again; a wrong key of no card crosses out nothing. A press on the screen, a wrong key, or eight quiet seconds (then sixteen, and so on up to about a minute) sounds the word again.
+5. **The line found** comes up large, its word played, and the student plays it to the end in Wait mode, with the marks of a lesson.
+6. **The screen:** the character stays seen, notes rising from it while it sings; under it a table with the sheet, and the cards only while a line is looked for. A row of rings is the song so far, one a line in the ink of who sings it; a line found at the first try holds a coin. The three notes fly from the character's line to the beginning of every card, where a frame waits for each; an ear says that a press sounds the word again, large on the empty staff where the line is not read. A wrong key is marked in every step. While the student plays there is no sentence (d312). At the end the whole song sounds and the count is shown (`3/4`).
+7. **Six steps,** kept as rounds in the log (core_24), never a level that locks: the line stays written, goes once it is sung, or is only heard; each first with beginnings that differ in two notes or more, then in one. Three lines of four found at the first try move on; no song moves back.
+8. **Pay:** a note right at the first key pays as in a lesson, a song left early too; an unfinished song never counts for a step.
+9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on.
+
+`AX-3 provisional:` the numbers in `LAST_WORD_RULES` and `RULES`, the pay, eight seconds.
+
+## How good the songs are
+
+Read blind as notes by reviewer agents, two to a song, new songs among real folk tunes:
+
+| | Readings marked fine | Weak | Refused |
+|---|---|---|---|
+| Songs exactly as the game asks for them, all levels | 33 of 40 | 6 | 1 |
+| The same after four rules were changed | 21 of 24 | 3 | 0 |
+| A song with another card's line in the place of its own | 20 of 28 | 8 | 0 |
+| Real folk tunes | 11 of 12 | 1 | 0 |
+
+- The refused one leapt from F to B between two long notes; that step, a word that only turns round (E F E), and an opening that never returns weigh more since.
+- About half of the weak ones are in quarters on six keys, right but dull; the others are waltzes that wander. Songs with eighths are the best liked; the first rough lines, made one at a time without a plan, were fine 0 times in 12.
+- One song takes about 400 ms on the cloud machine, spread over the frames of the talk.
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 1 | (built) The song, the cards, the six steps, the screen, the way in from the talk | medium |
+| 2 | None of the cards fits: a fourth way out, the student plays the word and makes the line's end up | medium |
+| 3 | Lines cut from pieces the student has learned, where a chain of them can be found | medium |
+| 4 | A second character with other tunes in its ear, its songs told apart by blind readers | simple |
+| 5 | The numbers on System config | simple |
+| 6 | Lines for the left hand and the bass staff | medium |
+
+- NEEDS-HUMAN: play one song on the EZ-220 and say whether finding the card by its first keys is clear without being told.
+
+## Acceptance criteria
+
+- **ft_1_85.AC1** Every line but the first begins with the last three notes of the one before; no word comes twice; the song stays in its keys and steps, ends on its home note, and one seed gives one song.
+- **ft_1_85.AC2** The keys, note values and steps grow with the student's levels; a beginner gets quarters on C4 to A4 and steps up to a third.
+- **ft_1_85.AC3** Exactly one card begins with the word, another begins on the same key, and on the steps with alike words the beginnings differ in one note.
+- **ft_1_85.AC4** Three right keys find the line; a wrong key crosses out the card it belongs to, begins the word again and ends the first try.
+- **ft_1_85.AC5** A finished song with three lines found at the first try moves on one step, never back; one left early is kept and does not count.
+- **ft_1_85.AC6** No part of the screen covers another, the character is seen above, and a line sung or played stands larger than with the cards.
+- **ft_1_85.AC7** From the menu, by the room, the map and the oak spirit's talk, the student gets to his song.
+- **ft_1_85.AC8** A song is played to its end with a wrong card on the way: the card is crossed out, the found line is played, the whole song sounds, the round is kept with its count and pays.
+- **ft_1_85.AC9** Escape leaves at any moment, what was found is kept, and the place is as before.

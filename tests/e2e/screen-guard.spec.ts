@@ -53,6 +53,14 @@ test('a window too small to play in shows only the line asking for F11, and the 
   expectNoErrors(errors);
 });
 
+test('ft_0_18.AC8 the line is in the language of the player open now, not the one the game started with', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => (window.__game.registry.get('context').profiles as { updateText(c: object): Promise<boolean> }).updateText({ language: 'et' }));
+  await page.setViewportSize(TINY);
+  await expect.poll(() => guard(page)).toEqual({ shown: true, text: 'TEE MIND SUUREMAKS + F11!', paused: true });
+  expectNoErrors(errors);
+});
+
 test('the hidden screen takes no key while covered: a note played or Esc pressed then does nothing', async ({ page }) => {
   const errors = await openGame(page);
   await openPiece(page, 'Little Steps');

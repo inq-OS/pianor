@@ -1,13 +1,15 @@
 /**
- * A song's chords as a backing track (ft_1_81): read from its notes, each with how sure the reading is, its phrases as the
- * sections of the form, and its tune to lay over the backing. Pure.
+ * A song's chords as a backing track (ft_1_81): the ones written with it, else read from its notes, each with how sure the
+ * reading is, its phrases as the sections of the form, and its tune to lay over the backing. Pure.
  */
 import type { Chart } from '../chart/schema.ts';
 import { keyAt } from '../chart/key.ts';
 import { PIECE_BPM, PPQ, meterAt, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { readMusic, type Harmony, type Heard } from '../musicality/index.ts';
+import { writtenBars } from './chordNames.ts';
 import { degreeIn, numeralOf, type BackingKey, type ChordSuffix, type DegreeChord } from './degree.ts';
-import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, type BackingBar, type BackingTrack, type Feel } from './track.ts';
+import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, playedBars, type BackingBar, type BackingTrack, type Feel } from './track.ts';
+import { toKey } from './edit.ts';
 import { tuneChords, type FoundChord } from './tuneChords.ts';
 
 /** From this up a chord is shown as sure, under it as a guess a person may set right. `AX-3 provisional:` */
@@ -67,6 +69,12 @@ function readBar(key: BackingKey, pulses: readonly ReadChord[], beats: number): 
   return { chords, sure, text: barsText([chords]) };
 }
 
+/** The song's written chords, all sure, or null where nobody wrote any. */
+function writtenChords(chart: Chart, key: BackingKey, beats: number): ReadBar[] | null {
+  const bars = chart.chords === undefined ? null : writtenBars(key, chart.chords, beats);
+  return bars && bars.map((chords) => ({ chords, sure: chords.map(() => 1), text: barsText([chords]) }));
+}
+
 /** The bars cut where the piece's phrases are, equal ones named by one letter; one section where that asks for too many. */
 function sectionsOf(chart: Chart, bars: readonly ReadBar[], first: number): { name: string; bars: readonly ReadBar[] }[] {
   const cuts = [...new Set([0, ...chart.phrases.map((p) => p.startBar - first), bars.length])].filter((b) => b >= 0 && b <= bars.length).sort((a, b) => a - b);
@@ -86,8 +94,8 @@ function feelFor(chart: Chart): Feel {
   return chart.swing ? 'pompe' : 'turns';
 }
 
-/** The bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
-function firstBar(chart: Chart): number | null {
+/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar or one whose meter changes. */
+export function firstBar(chart: Chart): number | null {
   if (chart.meterMap.length > 1) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
   const first = chart.bars.findIndex((b) => b.endTick - b.startTick >= ticksPerBar({ num, den }, PPQ));
@@ -97,8 +105,8 @@ function firstBar(chart: Chart): number | null {
 /** Whether a piece has a backing at all. */
 export const hasBacking = (chart: Chart): boolean => firstBar(chart) !== null;
 
-/** The song's backing, or null for a piece that has none. */
-export function songBacking(chart: Chart): SongBacking | null {
+/** The song's backing, or null for a piece that has none; its first `limit` bars, as many as the screen has room for. */
+export function songBacking(chart: Chart, limit: number = BACKING_LIMITS.bars): SongBacking | null {
   const first = firstBar(chart);
   if (first === null) return null;
   const { num, den } = meterAt(chart.meterMap, 0);
@@ -106,11 +114,15 @@ export function songBacking(chart: Chart): SongBacking | null {
   const beats = pulsesPerBar(meter);
   const full = ticksPerBar(meter, PPQ);
   const { sounding, harmony } = readMusic(chart);
+  const shown = chart.bars.slice(first, first + limit);
   const { fifths, mode } = keyAt(chart.keyMap, 0);
   const key = { fifths, mode };
-  const read = chordsOf(harmony, tuneChords(chart, sounding));
-  const shown = chart.bars.slice(first, first + BACKING_LIMITS.bars);
-  const bars = shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));
+  const readBars = () => {
+    const read = chordsOf(harmony, tuneChords(chart, sounding));
+    return shown.map((bar) => readBar(key, read.filter((_, i) => sounding.pulses[i]!.bar === bar.index), beats));
+  };
+  const written = writtenChords(chart, key, beats)?.slice(0, shown.length);
+  const bars = written?.length === shown.length ? written : readBars();
   const cut = sectionsOf(chart, bars, first);
   const kept = new Map(cut.map((s) => [s.name, s.bars]));
   const start = shown[0]!.startTick;
@@ -129,4 +141,35 @@ export function songBacking(chart: Chart): SongBacking | null {
     sure: Object.fromEntries([...kept].map(([name, own]) => [name, own.map((b) => b.sure)])),
     tune: tune.map((n) => (n.tick < pickUp ? { ...n, end: Math.min(n.end, pickUp) } : n)).filter((n) => n.end > n.tick).sort((a, b) => a.tick - b.tick),
   };
+}
+
+/** A song opened: the track to play, the backing its tune and doubts are told by, and the song's own to go back to. */
+export interface OpenedSong {
+  readonly track: BackingTrack;
+  readonly read: SongBacking;
+  readonly own: SongBacking;
+}
+
+/** The bars a track plays, by section and place: a tune lies over a track only while they are the ones it was read with. */
+export const shapeOf = (track: BackingTrack): string => playedBars(track).map((b) => b.section + b.bar).join(' ');
+
+const sameBars = (a: BackingTrack, b: BackingTrack): number => {
+  const [mine, others] = [a, b].map((t) => playedBars(t).map((p) => barsText([p.chords])));
+  return shapeOf(a) === shapeOf(b) ? mine!.filter((bar, i) => bar === others![i]).length : -1;
+};
+
+/**
+ * The song with the track the player kept of it, if any. One kept before the song had written chords holds the chords the
+ * game read: untouched, they give way to the written ones and the player's key, tempo and way of playing stay; with a chord
+ * the player set, the track stays theirs, and its tune and doubts are those of the reading it was made from.
+ */
+export function openSong(chart: Chart, kept: BackingTrack | null): OpenedSong | null {
+  const own = songBacking(chart);
+  if (!own) return null;
+  if (!kept || chart.chords === undefined) return { track: kept ?? own.track, read: own, own };
+  const guessed = songBacking({ ...chart, chords: undefined })!;
+  const { sections, form } = toKey(own.track, kept);
+  // `AX-3 provisional:` a single chord set by hand that makes the track what the game would have read counts as untouched
+  if (sameBars(kept, toKey(guessed.track, kept)) === playedBars(kept).length) return { track: { ...kept, sections, form }, read: own, own };
+  return { track: kept, read: sameBars(kept, guessed.track) > sameBars(kept, own.track) ? guessed : own, own };
 }

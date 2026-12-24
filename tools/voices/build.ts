@@ -2,7 +2,7 @@
  * Building a voice pack from a set of tunes (ft_1_70 rule 3, program-voices section 3): the shapes `mineTemplates` reads,
  * met in at least `MIN_TUNES` tunes with how far each sets the voice apart, and the colours. Pure; the CLI reads and writes.
  */
-import { COLOURS, VOICE_PACK_SCHEMA_VERSION, type VoicePack } from '../../src/core/voices';
+import { COLOURS, linesOf, SAYINGS_SCHEMA_VERSION, VOICE_PACK_SCHEMA_VERSION, type SayingsFile, type VoicePack } from '../../src/core/voices';
 import type { MakingRepository } from '../../src/core/templates';
 import { referenceWindows } from '../../src/core/generate/similarity';
 import { mineTemplates } from '../analysis/templateMine';
@@ -78,3 +78,6 @@ export function buildVoices(sets: ReadonlyMap<string, readonly Tune[]>, books: P
     };
   });
 }
+
+/** The lines a character hums in the music of a place (ft_1_82 rule 2): those of its tunes, one after the other. */
+export const buildSayings = (id: string, tunes: readonly Tune[]): SayingsFile => ({ schemaVersion: SAYINGS_SCHEMA_VERSION, id, titles: Object.fromEntries(tunes.map((t) => [t.id, t.title])), lines: tunes.flatMap((t) => linesOf(t.id, t.chart)) });

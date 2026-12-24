@@ -6,11 +6,12 @@ import type { Chart } from '../chart/schema.ts';
 import { markedVelocity } from '../chart/articulations.ts';
 import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { playbackNotes } from '../chart/playback.ts';
-import { PPQ, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
+import { PPQ, isCompound, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
 import type { SongBacking } from './songBacking.ts';
-import { playedBars, type PlayedBar, type BackingInstrument, type BackingTrack } from './track.ts';
+import { strum, type Stroke } from './strum.ts';
+import { guitarOf, playedBars, type PlayedBar, type BackingInstrument, type BackingTrack, type Guitar } from './track.ts';
 
 const TUNE_TRACK = 'tune';
 export type BackingPart = typeof CHORD_TRACK | typeof BASS_TRACK | typeof TUNE_TRACK;
@@ -28,14 +29,26 @@ export interface RoundNote {
   readonly endMs: number;
 }
 
+/** A note of the voice over the band, in ms from the start of the bar it begins in. */
+export type LeadNote = Omit<RoundNote, 'part'>;
+
+/** A voice that plays something new each time round (the game when it trades bars): asked once for every bar, in order. */
+export interface Lead {
+  /** `bar` counts from the start of the play, `place` is that bar in the round. */
+  notesAt(bar: number, place: number, round: Round): readonly LeadNote[];
+}
+
 export interface Round {
   /** The track it is a round of. */
   readonly track: BackingTrack;
   readonly notes: readonly RoundNote[];
   /** What plays the chords. */
   readonly sound: BackingInstrument;
+  /** The guitar that plays the chords, or leads over a piano that does. */
+  readonly guitar: Guitar;
   readonly barMs: number;
   readonly bars: number;
+  readonly lead?: Lead;
 }
 
 /** A song's tune and the key it is written in. */
@@ -52,10 +65,23 @@ function shiftTo(from: BackingKey, to: BackingKey): number {
   return up > 6 ? up - 12 : up;
 }
 
-/** The track's round, with a song's tune over it when one is given. */
-export function roundOf(track: BackingTrack, tune: BackingTune | null = null): Round {
+/** How far a song's tune moves to lie over `track`. */
+export const tuneShift = (tune: BackingTune, track: BackingKey): number => shiftTo(tune.key, track);
+
+/** Whether the chords go in the pump's strokes: beats of three have none and take the bass and its chords instead. */
+const pumps = (track: BackingTrack): boolean => track.feel === 'pompe' && !isCompound(track.meter);
+
+/** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */
+function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
+  if (!note.articulations?.includes('staccato')) return 'ring';
+  if (!pumps(track)) return 'short';
+  return note.articulations.includes('accent') ? 'back' : 'down';
+}
+
+/** The track's round, with a song's tune over it when one is given, or a voice that goes its own way. */
+export function roundOf(track: BackingTrack, tune: BackingTune | null = null, lead?: Lead): Round {
   const backing = backingChart(track);
-  const shift = tune ? shiftTo(tune.key, track) : 0;
+  const shift = tune ? tuneShift(tune, track) : 0;
   const perBar = ticksPerBar(track.meter, PPQ);
   const chart: Chart = !tune ? backing : {
     ...backing,
@@ -65,13 +91,21 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null): R
     }))],
   };
   const barMs = (perBar / PPQ) * msPerBeat(track.bpm);
-  const notes = playbackNotes(chart).map((n): RoundNote => {
-    const written = chart.notes[n.noteIndexes[0]!]!;
-    const part = written.track as BackingPart;
-    const light = part === 'chords' && track.feel === 'pompe' && written.tick % pulseTicks(track.meter) !== 0;
-    return { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], written.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, backing.bars.length * barMs) };
+  const lengthMs = backing.bars.length * barMs;
+  const strokes = new Map<RoundNote, Stroke>();
+  const written = playbackNotes(chart).map((n): RoundNote => {
+    const note = chart.notes[n.noteIndexes[0]!]!;
+    const part = note.track as BackingPart;
+    const light = part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0;
+    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
+    if (part === 'chords') strokes.set(played, light ? 'up' : strokeOf(track, note));
+    return played;
   });
-  return { track, notes, sound: track.sound, barMs, bars: backing.bars.length };
+  const chords = written.filter((n) => n.part === 'chords');
+  // a piano's keys go down together; a guitar's strings are crossed
+  const hand = track.sound === 'guitar' ? strum(chords, (n) => strokes.get(n)!, lengthMs, 'strum') : chords;
+  const notes = [...written.filter((n) => n.part !== 'chords'), ...hand].sort((a, b) => a.startMs - b.startMs);
+  return { track, notes, sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
@@ -90,6 +124,8 @@ export function placeAt(round: Round, ms: number): { bar: number; chord: number 
 export interface Sounding {
   readonly round: Round;
   readonly ms: number;
+  /** The moment in bars from the start of the play, whatever the form and the tempo did since. */
+  readonly bar: number;
   readonly begun: boolean;
   readonly waits: 'change' | 'jump' | null;
 }
@@ -103,11 +139,11 @@ export interface ShownNow {
 
 /**
  * What a screen of `track` with the form's turn `open` open shows while `sounding` is heard: the bar that sounds. A turn just
- * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's first.
+ * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's `looked` at, its first where nobody turned over.
  */
-export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null): ShownNow {
+export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null, looked = 0): ShownNow {
   const played = playedBars(track);
-  const first = played.find((b) => b.turn === open)!;
+  const first = played.find((b) => b.turn === open && b.bar === looked) ?? played.find((b) => b.turn === open)!;
   const rest: ShownNow = { bar: first, chord: first.chords[0]!.chord, lit: null };
   if (!sounding?.begun) return rest;
   const at = placeAt(sounding.round, sounding.ms);

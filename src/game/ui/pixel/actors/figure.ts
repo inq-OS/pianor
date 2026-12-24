@@ -2,13 +2,13 @@ import type { ActorState } from '../../../../core/scene/actor';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
-import { BODY_A, BODY_CHILD, castFigure, type Body, type Look } from './figureModel';
+import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
 import { castFacing, facingWalk, type Facing } from './figureFacing';
 import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
 
 /** MI2's own grid: the figure is sampled on blocks of 2 x 2 fine pixels (d144). */
-export const FIGURE_GRID = 2;
+export const FIGURE_GRID = LIFE_GRID;
 
 /** One frame of a person on the fine grid: RGBA, transparent around it, the feet at `anchor`. */
 export interface FigureFrame {
@@ -35,6 +35,8 @@ export interface FigureOptions {
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;
+  /** Only this frame of the state: a scene casts a walker's frames one by one, so it never stands still for them. */
+  readonly pose?: number;
 }
 
 function scaled(body: Body, scale: number): Body {
@@ -59,6 +61,7 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   if (poses.length === 0) poses = TEMPLATE_STATES.idle.frames(look, reach);
   if (options.facing !== undefined && state === 'walk') poses = facingWalk();
   else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
+  if (options.pose !== undefined) poses = [poses[options.pose % poses.length]!];
   return poses.map((pose) => {
     const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
     const frame = doubled(coarse, grid);
