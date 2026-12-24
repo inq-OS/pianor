@@ -159,6 +159,7 @@ export const thingsAt = (ladder: Ladder, level: number): string[] => [...levelsB
 const LESSON_OF: Readonly<Record<string, string>> = {
   'note quarter': 'note-values', 'note half': 'note-values', 'note whole': 'note-values', 'rest quarter': 'rests', 'rest half': 'rests',
   'note dottedHalf': 'dotted-notes', 'note eighth': 'eighth-notes', tie: 'ties', 'note dottedQuarter': 'dotted-notes',
+  syncopation: 'syncopation', triplet: 'triplets',
 };
 
 /** The lesson on what is new at a level; null: none is written. */

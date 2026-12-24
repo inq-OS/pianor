@@ -30,7 +30,7 @@ describe('simulated players of the rhythm trainer (ft_1_78 slice 3)', () => {
     const cases = rhythmTrainerCases(RHYTHM_BARS);
     const report = sweepTrainers(cases, { runs: 1, seed: 1 });
     expect(report.findings).toEqual([]);
-    expect([cases.length, report.runs]).toEqual([LEVELS.length * 3, LEVELS.length * 3 * 5]);
+    expect([cases.length, report.runs]).toEqual([LEVELS.length * 4, LEVELS.length * 4 * 5]);
   });
 
   it('ft_1_78.AC8 the clean grade needs six bars and is paid in full; a player who taps nothing right still ends the round', () => {

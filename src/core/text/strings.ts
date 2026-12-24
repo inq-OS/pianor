@@ -3270,6 +3270,7 @@ export const strings = {
   'rhythm.hand.RH': 'Right hand',
   'rhythm.hand.LH': 'Left hand',
   'rhythm.hand.turns': 'By turns',
+  'rhythm.hand.both': 'Both hands',
   'steady.listen': 'Listen to the swaying tune',
   'steady.whole': 'Listen to the tune at your pace',
   'mend.listen': 'Listen again: play the missing notes',
