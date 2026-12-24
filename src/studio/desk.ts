@@ -21,7 +21,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { h, svg } from './dom';
 import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
 import { INK, drawStaff } from './staffSvg';
-import { RAIL, blockName, blockTools, editStaff, hex, type DeskState, type Fingers } from './tools';
+import { RAIL, blockName, blockTools, editStaff, hex, writtenName, type DeskState, type Fingers } from './tools';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -71,6 +71,9 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   const focus = placed.slice(0, at + 1).filter((f) => f !== undefined).length;
   const lastFingers = placed.slice(0, at + 1).filter((f) => f !== undefined).at(-1);
   const chosen = state.chosen === null ? null : blocks[state.chosen] ?? null;
+  // an undo may have taken the note chosen: then the last one is
+  const noteNow = chosen?.type === 'staff' && state.note != null ? Math.min(state.note, chosen.notes.length - 1) : null;
+  const keysChosen = chosen?.type === 'keys' || (chosen?.type === 'sound' && chosen.shown);
   // the teacher's cards have a band of their own under the keyboard, so they never cover the staff or the keys
   // and so does what the student plays, on their first row
   const taskRows = blocks.some((b) => b.type === 'task') ? 1 : 0;
@@ -84,6 +87,8 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       const held = blocks.findIndex((b) => b.type === type);
       if (held >= 0 && type !== 'say' && type !== 'note') return choose({ chosen: held });
       edit((l) => addBlock(l, at, emptyBlock(type, notesHere, chordsBefore)), { chosen: blocks.length });
+      // words are typed at once, when the desk is drawn with their box
+      if (type === 'say' || type === 'note') setTimeout(() => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-part="${type === 'say' ? 'tools' : 'teacher-notes'}"] textarea`)].at(-1)?.focus());
     },
   }, h('span', { class: 'sym' }, symbol), blockName(type))));
 
@@ -99,8 +104,20 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     if (block.type === 'staff') {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       if (isChosen) g.append(chosenOutline(PAPER.x, PAPER.y - 2, PAPER.w, PAPER.h + 3));
-      g.append(drawStaffBlock(block, i, isChosen ? state.note ?? null : null));
+      g.append(drawStaffBlock(block, i, isChosen ? noteNow : null));
       stage.append(g);
+    }
+    if ((block.type === 'keys' || (block.type === 'sound' && block.shown)) && lastFingers) {
+      // one keyboard with the finger marks on it (theirs or the steps' before): it takes the chosen block's presses
+      if (!isChosen) return;
+      const g = svg('g', { class: 'blk chosen', 'data-block': i });
+      drawFingers(g, (midi) => {
+        const notes = toggleNote(block.notes, midi);
+        if (notes.length > 0) edit((l) => setBlock(l, at, i, { ...block, notes }), { chosen: i });
+      });
+      g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
+      stage.append(g);
+      return;
     }
     if (block.type === 'keys' || (block.type === 'sound' && block.shown)) {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
@@ -116,7 +133,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       if (isChosen) g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
       stage.append(g);
     }
-    if (block.type === 'fingers' && block === fingersOf(blocks)) {
+    if (block.type === 'fingers' && block === fingersOf(blocks) && !keysChosen) {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       drawFingers(g, (midi, shown, slots) => edit((l) => setBlock(l, at, i, { ...block, marks: pressFingerKey(block.marks, midi, shown, slots) }), { chosen: i }));
       if (isChosen) g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
@@ -135,7 +152,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
 
   drawTask();
 
-  if (lastFingers && !fingersOf(blocks)) {
+  if (lastFingers && !fingersOf(blocks) && !keysChosen) {
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
     drawFingers(g, null);
     stage.append(g);
@@ -148,7 +165,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   function drawStaffBlock(block: StaffBlock, i: number, note: number | null): SVGElement {
     const layout = stagedStaff(block, remindsOfSigns(lesson)), S = layout.staffSpace;
     const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` }, drawStaff(layout, block.notes, note));
-    const ghost = svg('g', { 'pointer-events': 'none', opacity: 0.35 });
+    const ghost = svg('g', { 'pointer-events': 'none', opacity: 0.5 });
     const hit = svg('rect', { x: 0, y: 0, width: PAPER.w * PAPER_SCALE, height: PAPER.h * PAPER_SCALE, fill: 'transparent', class: 'hit', 'data-hit': 'staff' });
     const press = (e: MouseEvent) => {
       const box = hit.getBoundingClientRect(), unit = (PAPER.w * PAPER_SCALE) / box.width;
@@ -156,9 +173,12 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     };
     hit.addEventListener('mousemove', (e) => {
       const on = press(e);
-      ghost.replaceChildren(...('note' in on ? [] : [
+      // a note that cannot go there shows none
+      const goes = !('note' in on) && addNote(block, on.place, on.spelling).block !== block;
+      ghost.replaceChildren(...('note' in on || !goes ? [] : [
         ...ledgerLinePositions(staffPosition(on.spelling, on.staff.clef)).map((line) => svg('line', { x1: on.x - S, x2: on.x + S, y1: on.staff.bottomLineY - (line * S) / 2, y2: on.staff.bottomLineY - (line * S) / 2, stroke: INK, 'stroke-width': S * 0.1 })),
         svg('ellipse', { cx: on.x, cy: on.y, rx: S * 0.62, ry: S * 0.46, fill: INK, 'data-ghost': noteName(on.spelling) }),
+        svg('text', { x: on.x + S * 1.1, y: on.y + S * 0.45, class: 'staffFinger', 'font-size': S * 1.3 }, `+ ${writtenName(on.spelling)}`),
       ]));
     });
     hit.addEventListener('mouseleave', () => ghost.replaceChildren());
@@ -166,7 +186,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       const on = press(e);
       if ('note' in on) return choose({ chosen: i, note: on.note });
       const made = addNote(block, on.place, on.spelling);
-      if (made.block === block) return choose({ chosen: i, note: made.at });
+      if (made.block === block) return;
       edit((l) => editStaff(l, at, i, (kept) => addNote(kept, on.place, on.spelling)), { chosen: i, note: made.at });
     });
     paper.append(ghost, hit);
@@ -198,8 +218,8 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
    */
   function drawFingers(g: SVGElement, press: ((midi: number, shown: number, slots: number) => void) | null): void {
     const view = fingerView(chords, focus, lastFingers?.mode ?? 'fade');
-    const laid = lessonKeys(view, lessonKeyRange(chords), { x: KEYS.x, y: KEYS.y, w: KEYS.w, h: 42 });
-    const lit = blocks.find((b): b is Extract<Block, { type: 'keys' }> => b.type === 'keys')?.notes ?? [];
+    const lit = blocks.flatMap((b) => (b.type === 'keys' || (b.type === 'sound' && b.shown) ? b.notes : []));
+    const laid = lessonKeys(view, lessonKeyRange([...chords, lit.map((midi) => ({ midi, finger: 1 }))]), { x: KEYS.x, y: KEYS.y, w: KEYS.w, h: 42 });
     for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
       const rect = svg('rect', { x: k.x, y: k.y, width: k.w, height: k.h, fill: lit.includes(k.midi) ? '#e8b848' : k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5, 'data-finger-key': k.midi, class: 'key' });
       if (press) {
@@ -224,20 +244,20 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: state.note ?? null, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
     h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),
     h('div', { class: 'card teacherOnly', 'data-part': 'teacher-notes' },
       h('h3', {}, '📝 ', t('studio.teacherOnly')),
-      ...notes.map(([b, i]) => h('textarea', { 'aria-label': t('studio.teacherOnly'), 'data-block': String(i), onchange: (e) => edit((l) => setBlock(l, at, i, { ...b, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: null }) }, b.text)),
+      ...notes.map(([b, i]) => h('textarea', { 'aria-label': t('studio.teacherOnly'), placeholder: '…', 'data-block': String(i), onchange: (e) => edit((l) => setBlock(l, at, i, { ...b, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: null }) }, b.text === '…' ? '' : b.text)),
       notes.length === 0 && h('p', { class: 'note' }, t('studio.noTeacherNote'))),
   );
 
   // the steps along the foot: choose one, move it, add one after it, take it out
   const strip = h('div', { class: 'strip', 'data-part': 'steps' },
-    ...lesson.steps.map((s, i) => h('button', { class: i === at ? 'stepCard on' : 'stepCard', 'data-step': String(i), onclick: () => choose({ step: i, chosen: null }) },
-      h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}`))),
+    h('div', { class: 'stepCards' }, ...lesson.steps.map((s, i) => h('button', { class: i === at ? 'stepCard on' : 'stepCard', 'data-step': String(i), onclick: () => choose({ step: i, chosen: null }) },
+      h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}`)))),
     medalAt < 0 && h('span', { class: 'note', 'data-part': 'no-medal' }, `🏅 ${t('studio.noMedal')}`),
     h('span', { class: 'stepTools' },
       h('button', { title: t('studio.stepEarlier'), 'aria-label': t('studio.stepEarlier'), disabled: at === 0, onclick: () => edit((l) => moveStep(l, at, -1), { step: at - 1, chosen: null }) }, '◂ ', t('studio.earlier')),

@@ -5,6 +5,7 @@
  */
 import './page.css';
 import type { LessonSource } from '../core/lessons/source';
+import { changedStep } from '../core/studio/edit';
 import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { draftLesson, lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
@@ -97,8 +98,18 @@ async function start(): Promise<void> {
   };
   // the start's own version is kept as an edit is, so Saved shows only once it is in the store
   const keepStart = () => { if (started !== read.studio) keep(null); else draw(); };
-  const undo = () => { const before = history.current; history.undo(); history.current = rememberGone(before, history.current); keep(null); };
-  const redo = () => { const before = history.current; history.redo(); history.current = rememberGone(before, history.current); keep(null); };
+  const step = (back: boolean) => {
+    const before = history.current;
+    if (back) history.undo(); else history.redo();
+    history.current = rememberGone(before, history.current);
+    // the desk goes to the step that changed, where the teacher sees what came back
+    const was = open && studioLesson(before, open.id), is = open && studioLesson(history.current, open.id);
+    const at = was && is ? changedStep(was.source, is.source) : null;
+    if (open && at !== null && at !== open.desk.step) open.desk = { step: at, chosen: null };
+    keep(null);
+  };
+  const undo = () => step(true);
+  const redo = () => step(false);
 
   // text typed is kept as its box is left, which draws the page again: put off until the press that left it has landed, or
   // that press would find its button gone
@@ -141,6 +152,15 @@ async function start(): Promise<void> {
     if (e.shiftKey) redo(); else undo();
   });
 
+  /** The control in use, given back its focus once the desk is drawn again, so a list or a button goes on answering to the keys. */
+  function focused(): () => void {
+    const now = document.activeElement, name = now?.getAttribute('aria-label');
+    if (!now || !name || !page.contains(now)) return () => undefined;
+    const alike = () => [...page.querySelectorAll<HTMLElement>(now.tagName)].filter((e) => e.getAttribute('aria-label') === name);
+    const at = alike().indexOf(now as HTMLElement);
+    return () => alike()[at]?.focus({ preventScroll: true });
+  }
+
   function draw(): void {
     drawAfter = pressing;
     if (pressing) return showSaved();
@@ -156,6 +176,7 @@ async function start(): Promise<void> {
     if (open && held) {
       const desk = open.desk;
       const at = Math.min(desk.step, held.source.steps.length - 1);
+      const back = focused();
       page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
         (change, then) => {
           if (open) open.desk = { ...open.desk, note: null, ...then };
@@ -166,6 +187,8 @@ async function start(): Promise<void> {
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG }));
+      page.querySelector('.stepCard.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      back();
       return;
     }
     open = null;

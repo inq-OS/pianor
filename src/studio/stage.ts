@@ -4,8 +4,8 @@
  * bar lines the student gets, and the keyboard with the keys block's keys lit. A press on the staff is read back as the note
  * it is on, or the note it would put there. Pure: no DOM.
  */
-import { isBlackKey, naturalAtPosition, type Spelling } from '../core/chart/pitch';
-import { lessonChart } from '../core/lessons/chart';
+import { isBlackKey, naturalAtPosition, spellingToMidi, staffPosition, type Spelling } from '../core/chart/pitch';
+import { lessonChart, MIDDLE_C } from '../core/lessons/chart';
 import { staffItem } from '../core/lessons/run';
 import { strikesOf } from '../core/lessons/strikes';
 import { DEFAULT_RANGE } from '../core/layout/fingerMarks';
@@ -32,6 +32,8 @@ export type StaffPress = { note: number } | { place: { with: number } | { before
 
 /** A press this near a strike, in staff spaces from the middle of its notes, is on it. */
 const ON_STRIKE = 1.1;
+/** A press this near a head's middle, in staff spaces, chooses it: past a quarter, or a hand a little off would add its neighbour. */
+const ON_HEAD = 0.4;
 
 /** A press at `x`, `y` of the layout read back: the nearest line or space of the nearest staff, on a strike's notes or between two. */
 export function readPress(layout: StaffLayout, block: StaffBlock, x: number, y: number): StaffPress {
@@ -43,12 +45,14 @@ export function readPress(layout: StaffLayout, block: StaffBlock, x: number, y: 
   const strikes = strikesOf(block.notes.length, block.chords).map((places) => ({ places, glyph: layout.notes.find((n) => places.includes(n.index)) }));
   const held = strikes.findIndex(({ glyph }) => glyph?.system === system && Math.abs(glyph.column - x) <= ON_STRIKE * S);
   if (held >= 0) {
-    const on = layout.notes.find((n) => strikes[held]!.places.includes(n.index) && n.staff === staff.index && n.position === position);
-    if (on) return { note: on.index };
+    const [on] = layout.notes.filter((n) => strikes[held]!.places.includes(n.index) && n.staff === staff.index).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y));
+    if (on && Math.abs(on.y - y) <= ON_HEAD * S) return { note: on.index };
   }
   const before = strikes.filter(({ glyph }) => glyph && (glyph.system < system || (glyph.system === system && glyph.column < x))).length;
   const spelling = keyedPitch(naturalAtPosition(position, staff.clef), block.fifths ?? 0);
-  return { place: held >= 0 ? { with: held } : { before }, spelling, x: held >= 0 ? strikes[held]!.glyph!.column : x, y: staff.bottomLineY - (position * S) / 2, staff };
+  // on both staves a note goes to the staff the chart puts it on, whichever one was pressed
+  const both = layout.systems[system]!.staves, lands = both.length > 1 ? both[spellingToMidi(spelling) < MIDDLE_C ? 1 : 0]! : staff;
+  return { place: held >= 0 ? { with: held } : { before }, spelling, x: held >= 0 ? strikes[held]!.glyph!.column : x, y: lands.bottomLineY - (staffPosition(spelling, lands.clef) * S) / 2, staff: lands };
 }
 
 export interface StagedKey { midi: number; x: number; w: number; black: boolean; lit: boolean }

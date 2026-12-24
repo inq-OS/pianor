@@ -81,7 +81,9 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     // B flat in F, not A sharp
     expect(block(inF)).toEqual(staff({ notes: [70], names: 'Bb4', fifths: -1 }));
     expect(setSignature(staff(), 0).block).toEqual(staff());
-    // a spelling the teacher chose is kept
+    // from one key to another it is written as the new one has it
+    expect(setSignature(inF.block, 5).block).toEqual(staff({ notes: [70], fifths: 5 }));
+    // a sign the new key does not have stays as it was written
     expect(setSignature(staff({ notes: [63], names: 'Eb4' }), 1).block.names).toBe('Eb4');
   });
 });

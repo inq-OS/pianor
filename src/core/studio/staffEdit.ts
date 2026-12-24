@@ -71,8 +71,7 @@ export function addNote(block: StaffBlock, place: { before: number } | { with: n
   const finger = near?.finger === undefined ? undefined : Math.min(FINGERS, Math.max(1, near.finger + diatonicIndex(spelling) - diatonicIndex(near.spelling)));
   const note: Written = { spelling, finger, was: null };
   if ('with' in place) strikes[place.with]?.push(note); else strikes.splice(place.before, 0, [note]);
-  const made = rewritten(block, strikes, note, 0);
-  return made.block === block ? { block, at: Math.max(0, block.notes.indexOf(spellingToMidi(spelling))) } : made;
+  return rewritten(block, strikes, note, 0);
 }
 
 /** Note `at` taken off; the one before it is chosen then. The last note stays. */
@@ -99,8 +98,8 @@ export function setSignature(block: StaffBlock, fifths: number): Edited {
   const alters = keyAlters(fifths);
   const strikes = written(block);
   for (const note of strikes.flat()) {
-    const midi = midiOf(note), usual = noteName(note.spelling) === noteName(midiToSpelling(midi));
-    if (note.spelling.alter === 0 || !usual) continue;
+    const midi = midiOf(note);
+    if (note.spelling.alter === 0) continue;
     const own = [midiToSpelling(midi), midiToSpelling(midi, true)].find((s) => alters[s.step] === s.alter);
     if (own) note.spelling = own;
   }

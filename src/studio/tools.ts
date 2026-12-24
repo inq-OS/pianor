@@ -18,7 +18,7 @@ import { language } from '../core/text/language';
 import { defaultNoteNaming, noteLabel } from '../core/text/noteName';
 import { FINGER_COLOURS } from '../core/layout/fingerMarks';
 import { presetFingers } from '../core/fingering/preset';
-import { midiToSpelling, noteName } from '../core/chart/pitch';
+import { midiToSpelling, noteName, type Spelling } from '../core/chart/pitch';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, type Child } from './dom';
 
@@ -58,7 +58,7 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   const { blocks } = lesson.steps[at]!;
   const tools: Child[] = [];
   tools.push(h('h3', {}, `${RAIL.find((r) => r.type === chosen.type)!.symbol} ${blockName(chosen.type)}`));
-  if (chosen.type === 'say') tools.push(h('textarea', { 'aria-label': blockName('say'), onchange: (e) => edit((l) => setBlock(l, at, i, { ...chosen, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: i }) }, chosen.text));
+  if (chosen.type === 'say') tools.push(h('textarea', { 'aria-label': blockName('say'), placeholder: '…', onchange: (e) => edit((l) => setBlock(l, at, i, { ...chosen, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: i }) }, chosen.text === '…' ? '' : chosen.text));
   if (chosen.type === 'staff') tools.push(...staffTools(desk, chosen, i));
   if (chosen.type === 'keys' || chosen.type === 'sound') {
     tools.push(h('p', { class: 'note' }, t('studio.keys.help')));
@@ -78,6 +78,9 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
         h('button', { title: t(`studio.fingers.hand.${mark.hand ?? 'R'}`), 'aria-label': t(`studio.fingers.hand.${mark.hand ?? 'R'}`), onclick: () => put(block.marks.map((m, j) => (j === n ? { ...m, hand: (m.hand ?? 'R') === 'R' ? 'L' as const : 'R' as const } : m))) }, mark.hand === 'L' ? `◧ ${t('studio.fingers.hand.L')}` : `● ${t('studio.fingers.hand.R')}`),
         h('button', { title: t('studio.fingers.remove', { note }), 'aria-label': t('studio.fingers.remove', { note }), disabled: block.marks.length <= 1, onclick: () => put(block.marks.filter((_, j) => j !== n)) }, '✕')));
     }
+    if (block.marks.length >= 5) tools.push(h('p', { class: 'note' }, t('studio.fingers.full')));
+    const other = (block.marks[0]?.hand ?? 'R') === 'R' ? 'L' as const : 'R' as const;
+    tools.push(h('button', { 'data-action': 'fingers-hand', onclick: () => put(block.marks.map((m) => ({ ...m, hand: other }))) }, t(`studio.fingers.all.${other}`)));
     // how the marks before this step show: fading (the default), staying, or gone
     tools.push(h('label', {}, `${t('studio.fingers.mode')} `, h('select', { 'aria-label': t('studio.fingers.mode'), onchange: (e) => edit((l) => setBlock(l, at, i, { ...block, mode: (e.target as HTMLSelectElement).value as Fingers['mode'] & string }), { chosen: i }) },
       ...MARKS_MODES.map((mode) => h('option', { value: mode, selected: (block.mode ?? 'fade') === mode }, t(`studio.fingers.mode.${mode}`))))));
@@ -92,6 +95,8 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   return tools;
 }
 
+/** A note's name as the teacher reads it: F♯4. */
+export const writtenName = (spelling: Spelling): string => `${noteLabel(spelling, defaultNoteNaming(language())).replaceAll('#', '♯').replace(/(?<=.)b/g, '♭')}${spelling.octave}`;
 /** Every key signature, from seven flats to seven sharps, in the order a circle of fifths has them. */
 const SIGNATURES = Array.from({ length: 15 }, (_, i) => i - 7);
 /** How a note's key is written beside its button's name. */
@@ -126,7 +131,7 @@ function staffTools({ at, edit, choose, note }: Desk, block: StaffBlock, i: numb
   return [...tools, h('div', { class: 'noteTools', 'data-part': 'note' },
     h('div', { class: 'choices' },
       button('ArrowLeft', '◂', 'studio.note.before', () => choose({ chosen: i, note: note - 1 }), { disabled: note === 0 }),
-      h('strong', { 'data-note-name': noteName(spelling) }, `${noteLabel(spelling, naming).replaceAll('#', '♯').replace(/(?<=.)b/g, '♭')}${spelling.octave}`),
+      h('strong', { 'data-note-name': noteName(spelling) }, writtenName(spelling)),
       button('ArrowRight', '▸', 'studio.note.after', () => choose({ chosen: i, note: note + 1 }), { disabled: note === block.notes.length - 1 })),
     h('div', { class: 'choices' },
       button('b', '♭', 'studio.note.flat', sign(-1), { pressed: alter === -1 }), button('n', '♮', 'studio.note.natural', sign(0), { pressed: alter === 0 }), button('#', '♯', 'studio.note.sharp', sign(1), { pressed: alter === 1 })),
@@ -135,7 +140,8 @@ function staffTools({ at, edit, choose, note }: Desk, block: StaffBlock, i: numb
       button('PageUp', '▲8', 'studio.note.octaveUp', () => put((kept) => moveNote(kept, note, 7))), button('PageDown', '▼8', 'studio.note.octaveDown', () => put((kept) => moveNote(kept, note, -7)))),
     !!block.fingers && h('label', {}, `${t('studio.note.finger')} `, h('select', { 'aria-label': t('studio.note.finger'), onchange: (e) => { const finger = Number(picked(e)); put((kept) => fingerNote(kept, note, finger)); } },
       ...[1, 2, 3, 4, 5].map((f) => h('option', { value: String(f), selected: f === block.fingers![note] }, String(f))))),
-    button('Delete', `⌫ ${t('studio.note.remove')}`, 'studio.note.remove', () => put((kept) => removeNote(kept, note)), { disabled: block.notes.length <= 1 }))];
+    button('Delete', `⌫ ${t('studio.note.remove')}`, 'studio.note.remove', () => put((kept) => removeNote(kept, note)), { disabled: block.notes.length <= 1 }),
+    h('p', { class: 'note' }, t('studio.note.keys')))];
 }
 
 /** What the task asks (the step's notes, or the questions of a topic), how many, and in a pitfall the mistake it is about. */
@@ -162,6 +168,7 @@ function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, 
       const held = exercises.flatMap((x, n) => (x.topic.startsWith(area.id) ? [h('option', { value: String(n), selected: x === now }, topicName(x.topic))] : []));
       return held.length === 0 ? [] : [h('optgroup', { label: t(areaNameKey(area.id) as StringKey) }, ...held)];
     }))),
+    !!block.items && step.blocks.some((b) => b.type === 'say') && h('p', { class: 'note' }, t('studio.task.words')),
     playedSteps(lesson)[at]?.task ? null : h('p', { class: 'note' }, t('studio.task.nothing.help')),
     block.items ? h('div', { class: 'choices' },
       h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(() => null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),

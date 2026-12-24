@@ -101,8 +101,9 @@ test.describe('the lesson studio (ft_1_43)', () => {
 
     // words on the teacher's card, on the picture
     await studio.locator('[data-block-type="say"]').click();
-    await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
-    await studio.locator('[data-part="tools"] textarea').press('Tab');
+    await expect(studio.locator('[data-part="tools"] textarea')).toBeFocused();
+    await studio.keyboard.type('Count the keys.');
+    await studio.keyboard.press('Tab');
     await expect(studio.locator('svg.stage')).toContainText('Count the keys.');
 
     // a staff, and a note put on its G line by a click
@@ -166,9 +167,18 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // the key signature keeps the sounds
     await studio.getByLabel('Key signature').selectOption('1');
     await expect.poll(notes).toEqual([60, 64, 66]);
-    // an octave down, twice: the bass staff joins
     await pressStaff(studio, 60, 0);
     await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    // a list in use keeps the arrows: they step through the signatures, and the note stays
+    await studio.getByLabel('Key signature').focus();
+    for (const fifths of ['2', '3']) {
+      await studio.keyboard.press('ArrowDown');
+      await expect(studio.getByLabel('Key signature')).toHaveValue(fifths);
+      await expect(studio.getByLabel('Key signature')).toBeFocused();
+    }
+    await studio.getByLabel('Key signature').selectOption('1');
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    // an octave down: the bass staff joins
     await studio.getByRole('button', { name: 'An octave down' }).click();
     await expect.poll(notes).toEqual([48, 64, 66]);
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);

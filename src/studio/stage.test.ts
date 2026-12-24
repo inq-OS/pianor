@@ -27,6 +27,18 @@ describe('the lessons desk\'s stage (ft_1_43 rule 3)', () => {
     expect(readPress(layout, block, c!.column, c!.y - layout.staffSpace)).toMatchObject({ place: { with: 0 }, spelling: { step: 'E', octave: 4 } });
   });
 
+  it('on both staves a low note pressed under the treble staff shows on the bass staff, where it will stand', () => {
+    const block = staff({ notes: [48, 72] }), layout = stagedStaff(block, true), [treble, bass] = layout.systems[0]!.staves;
+    const on = readPress(layout, block, layout.notes[1]!.column + 3 * layout.staffSpace, treble!.bottomLineY + 2 * layout.staffSpace);
+    expect(on).toMatchObject({ spelling: { step: 'A', octave: 3 }, y: bass!.topLineY });
+  });
+
+  it('a press a little off a note still chooses it', () => {
+    const block = staff(), layout = stagedStaff(block, true), e = layout.notes[1]!;
+    expect(readPress(layout, block, e.column, e.y + 0.38 * layout.staffSpace)).toEqual({ note: 1 });
+    expect(readPress(layout, block, e.column, e.y + 0.5 * layout.staffSpace)).toMatchObject({ place: { with: 1 } });
+  });
+
   it('a long row stays whole on the paper, and a press in its second line is read there', () => {
     const block = staff({ notes: Array.from({ length: 32 }, (_, i) => 60 + (i % 12)) }), layout = stagedStaff(block, true);
     expect(layout.pageCount).toBe(1);
