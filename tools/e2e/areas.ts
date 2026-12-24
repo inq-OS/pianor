@@ -18,7 +18,7 @@ export interface E2eArea {
 export const E2E_AREAS: E2eArea[] = [
   {
     name: 'practice',
-    specs: ['practice', 'practice-tools', 'laps-in-a-row', 'teacher-plays', 'homework', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice', 'autotrainer', 'performance', 'mistakes', 'backing', 'band-room', 'keyboard-sound'],
+    specs: ['practice', 'practice-tools', 'laps-in-a-row', 'teacher-plays', 'homework', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice', 'autotrainer', 'performance', 'mistakes', 'backing', 'band-dance', 'band-room', 'keyboard-sound'],
     sources: [
       'src/game/PracticeScene.ts', 'src/game/BackingScene.ts', 'src/game/BandScene.ts', 'src/game/backing/', 'src/core/backing/', 'src/game/band/', 'src/core/band/', 'content/backing/', 'src/io/audio/Band.ts', 'src/core/autotrain/', 'src/core/learn/performance.ts', 'src/core/learn/spots.ts', 'src/core/learn/grind.ts', 'src/core/learn/touchQuest.ts', 'src/game/GateChoiceScene.ts', 'src/game/ui/sharp/grindShapes.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',

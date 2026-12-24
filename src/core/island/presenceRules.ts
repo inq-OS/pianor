@@ -4,6 +4,7 @@
  * in content/world/presence.json. AX-3 provisional until the students have played it.
  */
 import { z } from 'zod';
+import { hostsWon } from '../band/evening';
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PieceId, SceneId, StringKey } from '../contracts';
 import { strings } from '../text/strings';
@@ -54,11 +55,13 @@ function dayString(n: number): DayString {
 
 /**
  * Whether a character may be met today: enough practice minutes in total (d132) and, after a lost tug, the tug's
- * piece played clean `meet.cooldownCleanPlays` times since (d132, ft_1_25.AC3, contract A.8 `lastLostTug`).
+ * piece played clean `meet.cooldownCleanPlays` times since (d132, ft_1_25.AC3, contract A.8 `lastLostTug`). One who comes to hear
+ * the student's band (`meet.evening`, ft_1_83) waits until that evening is among `eveningsPlayed`.
  */
-export function eligible(def: CharacterDef, met: MetRecord | undefined, practiceMinutes: number, cleanPlaysSinceLostTug = 0): boolean {
+export function eligible(def: CharacterDef, met: MetRecord | undefined, practiceMinutes: number, cleanPlaysSinceLostTug = 0, eveningsPlayed: readonly CharacterId[] = []): boolean {
   if (def.kind === 'teacher') return false;
   if (practiceMinutes < def.meet.practiceMinutes) return false;
+  if (def.meet.evening !== undefined && !eveningsPlayed.includes(def.meet.evening)) return false;
   if (met?.lastLostTug !== undefined && cleanPlaysSinceLostTug < def.meet.cooldownCleanPlays) return false;
   return true;
 }
@@ -154,7 +157,7 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
     // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
     const scene = sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
-    if (scene !== undefined && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id])
+    if (scene !== undefined && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world))
       && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)) {
       where = { at: 'scene', scene, place: scene };
     }

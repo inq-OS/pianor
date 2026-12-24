@@ -2,7 +2,8 @@
  * The rules every character in `content/characters/` must keep ([d169](../../../docs/decisions/game.md#d169)), checked over
  * every character by `tests/content/characters.test.ts` in CI, as `piece:lint` checks pieces:
  * - its levels run from 1 with none skipped (up to 3), each teaching 4 to 16 bars of a real public-domain song, or a line written
- *   in the manner of a named folk tradition (d263);
+ *   in the manner of a named folk tradition (d263); a musician of the student's band (ft_1_83) may teach none, its part of a
+ *   tune is what it brings;
  * - each level's piece has its background, one line (`piece.<id>.about`), said in its talk where the talk teaches it,
  *   and the talk teaches something of its specialty (`lessons`);
  * - its name shows as "???" until its known flag (`knownFlag`) is set, and only a node reached through a choice (asking
@@ -29,6 +30,8 @@ export interface CharacterFacts {
   readonly keys: readonly string[];
   /** The actor exists in `content/actors/`. */
   readonly hasActor: (id: string) => boolean;
+  /** It can be won for the student's band (`content/band/musicians.json`). */
+  readonly musician: (id: string) => boolean;
   /** The prize picture key is drawn (`prizeArt.ts`). */
   readonly drawn: (picture: string) => boolean;
 }
@@ -69,7 +72,7 @@ export function characterProblems(def: CharacterDef, facts: CharacterFacts): str
 /** The levels: 1, 2, 3 with none skipped, each teaching 4 to 16 bars of a real public-domain song. Gives the levels. */
 function levelProblems(def: CharacterDef, facts: CharacterFacts, say: Say): number[] {
   const levels = Object.keys(def.phrases).map(Number).sort((a, b) => a - b);
-  if (levels.length === 0) say('teaches no level');
+  if (levels.length === 0 && !facts.musician(def.id)) say('teaches no level');
   levels.forEach((level, i) => { if (level !== i + 1) say(`level ${level} comes with no level ${i + 1} before it`); });
   for (const level of levels) {
     const pieces = def.phrases[level as 1 | 2 | 3] ?? [];

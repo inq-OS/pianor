@@ -1,6 +1,7 @@
 import type { CharacterId, DayString } from '../../core/contracts';
 import { jobBeside } from '../../core/band/evening';
-import { playedPart } from '../../core/band/playing';
+import { danceRound } from '../../core/band/danceRound';
+import { moveOf, playedPart } from '../../core/band/playing';
 import { askedRounds, musicianPart, persuasion, type Persuasion } from '../../core/band/persuade';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import type { Outcome } from '../../core/dialogue/talk';
@@ -16,7 +17,7 @@ import { BarRecorder } from '../practice/BarRecorder';
 import { startScene } from '../scenes';
 import type { KeriScreen } from '../visit/islandVisit';
 import type { BandHandlers, BandInput } from './bandView';
-import { MUSICIANS } from './scenesData';
+import { CHARACTERS, MUSICIANS } from './scenesData';
 
 const dayOf = (iso: string): DayString => dayString(new Date(iso));
 
@@ -30,10 +31,10 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
     const { chart } = pieces.find(part)!, kept = profiles.learnProgressOf(part);
     const learnedOn = !pieceLearned(chart, kept, learnSettings) ? null : kept.learnedAt !== undefined ? dayOf(kept.learnedAt) : (kept.lastDay ?? day);
     return { learnedOn, cleanOn: cleanPlayDays(profile.practice, part, chart.bars.length, dayOf), lastOn: kept.lastDay };
-  }, !steadyOn(learnSettings));
+  }, { skipAsking: musician.asks === 'beat' && !steadyOn(learnSettings), teaches: Object.values(CHARACTERS.get(id)?.phrases ?? {}).flat().length > 0 });
 }
 
-export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'rehearse' | 'evening'>;
+export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'dance' | 'rehearse' | 'evening'>;
 
 /** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
@@ -72,6 +73,28 @@ export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId
   if (!chart || !other) return null;
   const percent = bandPace(scene, part);
   return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
+}
+
+/** The chords a musician asks for under its dance (`danceRound`), as many keys and bars as the rounds before earned, and the tune it plays over them; null when it asks for none. */
+export function danceOf(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+  const musician = MUSICIANS.get(id), { pieces } = contextOf(scene);
+  if (musician?.asks !== 'dance') return null;
+  const part = musicianPart(musician, 'chords'), chords = pieces.find(part)?.chart, tune = pieces.find(musicianPart(musician, 'tune'))?.chart;
+  if (!chords || !tune) return null;
+  const { instrument } = musician, percent = bandPace(scene, part), round = danceRound({ chords, tune }, askedRounds(world, id));
+  return { chart: round.chords, percent, voices: [{ character: id, instrument, notes: playedPart(round.tune, instrument, percent, moveOf(tune, instrument)) }] };
+}
+
+/** A round of the chords under a dance is reading, paid by the notes that came; a thinned part is no play of the piece, so its log and its learning know nothing of it. */
+export function danceKeeper(scene: Phaser.Scene): Pick<BandHandlers, 'events' | 'round'> {
+  const { profiles } = contextOf(scene);
+  return {
+    events: () => undefined,
+    round: async ({ firstTryCorrect }) => {
+      if (firstTryCorrect > 0) await profiles.addTrainerXp('reading', firstTryCorrect);
+      return firstTryCorrect;
+    },
+  };
 }
 
 /** Keeps what the student plays with the band as any play in Tempo mode: its bars, and each round as a pass that pays as the piece does. */

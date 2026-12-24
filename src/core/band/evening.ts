@@ -16,10 +16,11 @@ export const EVENING_STAGES = ['asks', 'nears', 'tonight', 'kept'] as const;
 export type EveningStage = (typeof EVENING_STAGES)[number];
 
 /**
- * All that a talk with a musician may be about: how far it is won, its part just played to it with a wrong key (`again`), its
- * evening, and that evening just over: `played`, or fallen `apart` on the way.
+ * All that a talk with a musician may be about: how far it is won, a round of its asking just counted with `more` to come, its
+ * part just played to it with a wrong key (`again`), its evening, and what the band just played over: `played`, or fallen `apart`
+ * on the way (an evening, or a round of its asking).
  */
-export const BAND_MOMENTS = [...BAND_STAGES, 'again', ...EVENING_STAGES, 'played', 'apart'] as const;
+export const BAND_MOMENTS = [...BAND_STAGES, 'more', 'again', ...EVENING_STAGES, 'played', 'apart'] as const;
 export type BandMoment = (typeof BAND_MOMENTS)[number];
 
 /** The evening of `id`, who has joined the band; null for one who has not, and once it was played. */

@@ -25,7 +25,14 @@ describe('winning a musician', () => {
     // more rounds change nothing of the day it was persuaded
     expect(hauled(PERSUADE_RULES.rounds + 2).band?.musicians.fisherman).toEqual({ rounds: PERSUADE_RULES.rounds, provenOn: '2000-01-02' });
     // where the teacher switched those rounds off, the part comes first
-    expect(persuasion(him, met(['fisherman-1']), '2000-01-02', plays({}), true)).toEqual({ stage: 'part' });
+    expect(persuasion(him, met(['fisherman-1']), '2000-01-02', plays({}), { skipAsking: true })).toEqual({ stage: 'part' });
+  });
+
+  it('ft_1_83.AC1 one with nothing to teach asks for its own music as soon as the student has met it', () => {
+    const player = { ...him, asks: 'dance' as const }, first = met([]), stranger = { ...first, met: {} };
+    expect(persuasion(player, first, '2000-01-02', plays({}), { teaches: false })).toEqual({ stage: 'dance' });
+    expect(persuasion(player, first, '2000-01-02', plays({}))).toBeNull();
+    expect(persuasion(player, stranger, '2000-01-02', plays({}), { teaches: false })).toBeNull();
   });
 
   it('ft_1_83.AC1 a part begun and left is the one it speaks of, the one of the later day where both were', () => {

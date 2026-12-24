@@ -10,6 +10,10 @@ import type { WorldState } from '../island/worldState';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
+/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`. */
+export const ASKINGS = ['beat', 'dance'] as const;
+export type Asking = (typeof ASKINGS)[number];
+
 /** A character who can be won, and what it brings. */
 export interface Musician {
   readonly character: CharacterId;
@@ -18,8 +22,8 @@ export interface Musician {
   readonly jobs: readonly Job[];
   /** The tune whose part it shows the student. */
   readonly tune: string;
-  /** What it asks before that: a beat steady enough to work to. */
-  readonly asks: 'beat';
+  /** What it asks before that. */
+  readonly asks: Asking;
   /** The scene it asks the student's band to for an evening (`evening.ts`); absent: it asks to none. */
   readonly evening?: string;
 }
@@ -31,7 +35,7 @@ export const musiciansSchema = z.strictObject({
     instrument: z.enum(Object.keys(VOICE_SAMPLES) as [VoiceInstrument, ...VoiceInstrument[]]),
     jobs: z.array(z.enum(JOBS)).min(1).refine((jobs) => new Set(jobs).size === jobs.length, 'a job stands once'),
     tune: z.string().min(1),
-    asks: z.literal('beat'),
+    asks: z.enum(ASKINGS),
     evening: z.string().min(1).exactOptional(),
   })).refine((all) => new Set(all.map((m) => m.character)).size === all.length, 'a character stands once'),
 });
@@ -43,10 +47,10 @@ export const parseMusicians = (json: unknown): ReadonlyMap<CharacterId, Musician
 export const PERSUADE_RULES = { rounds: 3 };
 
 /**
- * Where the student stands with a musician: it asks for its `beat`; it offers its `part`; one is `begun` but not learned yet; it
+ * Where the student stands with a musician: it asks for its own music (an `Asking`); it offers its `part`; one is `begun` but not learned yet; it
  * was learned today and `waits` for another day; it asks to hear it `play`ed; it was, clean, so it `joins`; it is a `member`.
  */
-export const BAND_STAGES = ['beat', 'part', 'begun', 'waits', 'play', 'joins', 'member'] as const;
+export const BAND_STAGES = [...ASKINGS, 'part', 'begun', 'waits', 'play', 'joins', 'member'] as const;
 export type BandStage = (typeof BAND_STAGES)[number];
 
 /** What the student has done with a piece: the day it was learned (null: not yet), the days it was played whole and clean, and the day it was last learned at (null: never). */
@@ -66,14 +70,16 @@ export interface Persuasion {
 export const musicianPart = (musician: Pick<Musician, 'tune'>, job: Job): PieceId => partPieceId(musician.tune, job);
 
 /**
- * Where the student stands with `musician` on `day`; null while it does not think of a band yet: it has first to have taught the
- * student something of its own. `skipAsking` leaves out its own asking (the teacher's switch for those rounds is off).
+ * Where the student stands with `musician` on `day`; null while it does not think of a band yet: it has first to have met the
+ * student, and with something of its own to teach (`teaches`) to have taught it. `skipAsking` leaves out its own asking (the
+ * teacher's switch for those rounds is off).
  */
-export function persuasion(musician: Musician, world: WorldState, day: DayString, play: (part: PieceId) => PartPlay, skipAsking = false): Persuasion | null {
+export function persuasion(musician: Musician, world: WorldState, day: DayString, play: (part: PieceId) => PartPlay, { skipAsking = false, teaches = true } = {}): Persuasion | null {
   const kept = world.band?.musicians[musician.character];
   if (kept?.joinedOn !== undefined) return { stage: 'member', ...(kept.job === undefined ? {} : { job: kept.job }) };
-  if ((world.met[musician.character]?.taught.length ?? 0) === 0) return null;
-  if (kept?.provenOn === undefined && !skipAsking) return { stage: 'beat' };
+  const met = world.met[musician.character];
+  if (!met || (teaches && met.taught.length === 0)) return null;
+  if (kept?.provenOn === undefined && !skipAsking) return { stage: musician.asks };
   const learned = musician.jobs.flatMap((job) => {
     const { learnedOn, cleanOn } = play(musicianPart(musician, job));
     return learnedOn === null ? [] : [{ job, learnedOn, ready: cleanOn.some((d) => d > learnedOn) }];
