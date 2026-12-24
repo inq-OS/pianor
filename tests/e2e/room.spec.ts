@@ -170,10 +170,11 @@ test.describe('the player room', () => {
     await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
     await waitForScene(page, 'knoll');
     const cast = await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: unknown[] } };
+      const scene = window.__game.scene.getScene('knoll') as unknown as { children: { list: unknown[] }; figureStage: { layer: unknown } | null };
       const names: string[] = [];
       const walk = (list: unknown[]): void => {
         for (const o of list as { name?: string; list?: unknown[] }[]) {
+          if (o === scene.figureStage?.layer) continue; // the characters here today, who may wear the villager's figure
           if (o.name?.startsWith('actor:')) names.push(o.name);
           if (o.list) walk(o.list);
         }

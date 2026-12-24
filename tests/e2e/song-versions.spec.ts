@@ -133,11 +133,11 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   const errors = await openGame(page);
   await addVersions(page);
   await makePowerUser(page);
-  // one of the three has another title
+  // one of the three has another title, liker the song's than any title in the book
   await page.evaluate((id) => {
     const { pieces } = window.__game.registry.get('context') as { pieces: { sources: { files: Files }; refresh(): void } };
     const file = pieces.sources.files.find((f) => f.meta.id === id)!;
-    file.meta.title = file.chart.title = 'Down the River';
+    file.meta.title = file.chart.title = 'Down the River Song';
     pieces.refresh();
     window.__game.scene.start('menu', {});
   }, VERSIONS[1]);
@@ -151,15 +151,15 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await shot(page, '6-versions');
 
   await pressOn(page, 'Join another piece to this song');
-  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River');
+  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River Song');
   await shot(page, '7-pick');
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await shot(page, '8-join');
   // nothing is kept until the tick: the way back leaves two songs
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await details(page)).show).toBe('pick');
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await pressOn(page, 'Do it');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(3);
@@ -173,15 +173,15 @@ test('ft_1_80.AC8 ft_1_80.AC9 a superuser joins a piece to a song and separates 
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('results') as unknown as Results).versionsView.page)).toBe(1);
   await page.keyboard.press('PageUp');
-  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River');
-  await pressOn(page, 'Down the River');
+  await expect.poll(async () => (await details(page)).buttons[0]).toBe('Down the River Song');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).show).toBe('join');
   await pressOn(page, 'Do it');
   await expect.poll(async () => (await details(page)).buttons.filter((b) => b.includes('River')).length).toBe(3);
 
   await settled(page);
   // a press on a version turns the screen to it, and Play makes the song open at it
-  await pressOn(page, 'Down the River');
+  await pressOn(page, 'Down the River Song');
   await expect.poll(async () => (await details(page)).id).toBe(VERSIONS[1]);
   expect((await details(page)).tab).toBe('stats');
   await shot(page, '11-turned');

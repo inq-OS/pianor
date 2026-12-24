@@ -303,7 +303,8 @@ test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
     });
     const press = async (label: string) => clickButton(page, 'teacherKeyLights', await sceneButton(page, 'teacherKeyLights', label));
     await press('Yes');
-    await press('Fisherman');
+    // every other character is taken off, whoever has joined them
+    for (const name of ['Accordionist', 'Fisherman']) await press(name);
     await press('-1');
     await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['yes', 'Oak spirit', '1, now 1', 'Not saved yet']));
     expect(await saved()).toBeUndefined();
