@@ -1,7 +1,7 @@
 // Covers ft_1_67.AC5 and AC9 (from the room's strip the Performance gate plays the whole piece after one bar of count-in; a run with
 // one wrong note goes on and ends with its numbers and a bracket under that bar, counted at silver; its first medal's
 // final barline then drops onto the piece's card in the book, rule 8) and the counts-from
-// step on the settings bar (gold, silver, bronze) with the teacher's medal greyed over it (ft_1_67.AC4).
+// step on the settings bar (gold, silver, bronze) with the teacher's medal greyed over it (ft_1_67.AC4); a fast run steadily behind the clock ends clean (ft_1_67.AC10).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, reachButton, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -12,16 +12,16 @@ const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
 
 /** From the main menu into the room of the first player, Pulse measured at the written tempo for the piece in hand. */
-async function toRoom(page: Page) {
+async function toRoom(page: Page, piece = PIECE, bpm = 70) {
   const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
-  await page.evaluate((id) => {
+  await page.evaluate(({ piece: id, bpm }) => {
     const profiles = window.__game.registry.get('context').profiles;
     profiles.holdPiece(id);
-    const pulse = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm: 70 };
+    const pulse = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [], bpm };
     return profiles.saveLearnProgress(id, { ...profiles.learnProgressOf(id), pulse });
-  }, PIECE);
+  }, { piece, bpm });
   await page.evaluate(() => {
     window.__game.scene.stop('profile');
     window.__game.scene.start('profile');
@@ -48,30 +48,32 @@ const look = (page: Page) => page.evaluate(() => {
   };
 });
 
-const kept = (page: Page) => page.evaluate((id) =>
-  (window.__game.registry.get('context').profiles.learnProgressOf(id) as { performance?: { medal?: string; tests?: { medal: string | null; slips: number; bars: number[]; counts: boolean }[] } }).performance, PIECE);
+const kept = (page: Page, piece = PIECE) => page.evaluate((id) =>
+  (window.__game.registry.get('context').profiles.learnProgressOf(id) as { performance?: { medal?: string; tests?: { medal: string | null; slips: number; bars: number[]; counts: boolean }[] } }).performance, piece);
 
-/** Start the run with a key, then play every note at its time on the run's clock; `wrong` plays a semitone up at that note. */
-async function playRun(page: Page, wrong: number): Promise<void> {
+/** Start the run with a key, then play every note at its time on the run's clock; `wrong` plays a semitone up at that note, every key `lag` ms late. */
+async function playRun(page: Page, wrong: number, lag = 0): Promise<void> {
   await page.evaluate(() => { window.__virtualDevice!.press(48, 80); window.__virtualDevice!.release(48); });
   await expect.poll(async () => (await look(page)).started).toBe(true);
-  await page.evaluate(async (wrong) => {
+  await page.evaluate(async ({ wrong, lag }) => {
     const scene = window.__game.scene.getScene('practice');
-    const clock = window.__game.registry.get('context').audio.clock as { nowMs(): number };
-    const chart = scene.playSession.chart as { notes: { midi: number; tick: number }[] };
+    const clock = window.__game.registry.get('context').audio.clock as { toDomTime(songMs: number): number };
+    const chart = scene.playSession.chart as { notes: { midi: number; tick: number; dur: number; tieNext?: boolean }[] };
     const transport = scene.transport as { timeOfTick(tick: number): number };
-    // the run's clock in DOM time, as a MIDI event is stamped
-    const offset = performance.now() - clock.nowMs();
-    const notes = chart.notes.slice().sort((a, b) => a.tick - b.tick);
+    const tied = (n: { midi: number; tick: number }) => chart.notes.some((m) => m.tieNext && m.midi === n.midi && m.tick + m.dur === n.tick);
+    const notes = chart.notes.filter((n) => !tied(n)).sort((a, b) => a.tick - b.tick);
     for (const [i, note] of notes.entries()) {
-      const at = transport.timeOfTick(note.tick) + offset;
-      const wait = at - performance.now();
+      // the run's clock in DOM time, as a MIDI event is stamped: read again after the wait, since a busy machine's sound may stall
+      const at = () => clock.toDomTime(transport.timeOfTick(note.tick) + lag);
+      const wait = at() - performance.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
       const midi = note.midi + (i === wrong ? 1 : 0);
-      window.__virtualDevice!.press(midi, 80, at);
-      window.__virtualDevice!.release(midi);
+      // let go at once, stamped with the press: a later stamp would come before a chord's next key
+      const stamp = at();
+      window.__virtualDevice!.press(midi, 80, stamp);
+      window.__virtualDevice!.release(midi, stamp);
     }
-  }, wrong);
+  }, { wrong, lag });
 }
 
 const shot = async (page: Page, name: string) => {
@@ -117,6 +119,29 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   await expect.poll(async () => (await signs()).filter((n) => n === 'barlinePrize:bronze'), { timeout: 5_000 }).toHaveLength(1);
   await expect.poll(signs, { timeout: 5_000 }).not.toContain('clefFlight');
   await shot(page, 'performance-book-card');
+  expectNoErrors(errors);
+});
+
+test('ft_1_67.AC10 a fast run steadily 75 ms behind the clock ends clean once it is over: no bracket, no late or missed note left in colour, gold', async ({ page }) => {
+  test.setTimeout(90_000);
+  const piece = 'chopin-fantaisie-impromptu-intro';
+  const errors = await toRoom(page, piece, 168);
+  await press(page, 'profile', 'The piece\'s map');
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Performance');
+  await waitForScene(page, 'practice');
+  await expect.poll(async () => (await look(page)).layer).toBe('performance');
+  // its fast notes' windows reach 60 ms: judged live, each key comes too late
+  await playRun(page, -1, 75);
+  await expect.poll(async () => (await kept(page, piece))?.tests?.length ?? 0, { timeout: 15_000 }).toBe(1);
+  const [live, last] = await page.evaluate(() => {
+    const learn = window.__game.scene.getScene('practice').learn as { performance: { slips: number }; settled: { state: { noteProgress: string[] } } | null };
+    return [learn.performance.slips, learn.settled?.state.noteProgress ?? null] as const;
+  });
+  expect(live).toBeGreaterThan(20);
+  expect(new Set(last)).toEqual(new Set(['correct']));
+  await shot(page, 'performance-offset-end');
+  expect((await kept(page, piece))?.tests?.[0]).toMatchObject({ counts: true, medal: 'gold', slips: 0, bars: [] });
   expectNoErrors(errors);
 });
 

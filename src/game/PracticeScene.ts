@@ -2408,9 +2408,13 @@ export class PracticeScene extends PixelScene {
    */
   private finishLearnRun(result: PieceResult): void {
     const learn = this.learn!;
-    if (learn instanceof PerformanceSession) learn.presses = this.playSession.runPresses;
+    if (learn instanceof PerformanceSession) {
+      learn.presses = this.playSession.runPresses;
+      learn.keys = this.playSession.runKeys;
+    }
     if (learn instanceof TouchSession) learn.notes = this.playSession.playedTouches();
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
+    if (learn instanceof PerformanceSession && learn.settled) this.playSession.showSettled(learn.settled.state);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
     if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {

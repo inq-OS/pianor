@@ -41,6 +41,7 @@ import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
 import type { Press, SpotStage } from '../../core/learn/spots';
+import type { RunPlayed } from '../../core/learn/steadyOffset';
 import type { AwaitedStep, KeyboardInput, KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -230,8 +231,10 @@ export class PlaySession {
   /** Tempo mode: the clock of the piece; null in Wait mode. */
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
-  /** Tempo mode: every key pressed in this run, as the judge heard it (a slip's cause, ft_1_67 rule 9). */
-  private readonly keysOfRun: { midi: number; timeMs: number }[] = [];
+  /** Tempo mode: every key of this run, down and up, as the judge heard it (a slip's cause, the steady offset: ft_1_67 rules 9 and 14). */
+  private readonly keysOfRun: NoteEvent[] = [];
+  /** The run's notes as judged again once it was over (`showSettled`), in place of the judge's own. */
+  private settledState: PlayState | null = null;
   /** The judge of this run. */
   private modeNow: PlayMode | null = null;
   private colourLook: ColourLook | null = null;
@@ -368,7 +371,22 @@ export class PlaySession {
    */
   get runPresses(): Press[] {
     const first = this.transport?.timeOfTick(0) ?? null;
-    return first === null ? [] : (this.modeNow instanceof StandInMode ? this.modeNow.presses : this.keysOfRun).map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
+    const pressed = this.modeNow instanceof StandInMode ? this.modeNow.presses : this.keysOfRun.filter((k) => k.kind === 'on' && k.velocity > 0);
+    return first === null ? [] : pressed.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
+  }
+
+  /** Tempo mode: the keys of this run after the one that started its clock, on the played chart's own clock, and the piano's key plan, to judge it again (ft_1_67 rule 14). */
+  get runKeys(): Pick<RunPlayed, 'keys' | 'plan'> {
+    const first = this.transport?.timeOfTick(0) ?? null;
+    if (first === null) return { keys: [] };
+    const started = first - this.transport!.countInMs;
+    return { keys: this.keysOfRun.filter((k) => k.timeMs > started).map((k) => ({ ...k, timeMs: k.timeMs - first })), plan: this.keyPlan };
+  }
+
+  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on. */
+  showSettled(state: PlayState): void {
+    this.settledState = state;
+    this.applyState(state);
   }
 
   /** The chart the staff draws: the written chart, or what `shown` puts in its place. */
@@ -464,7 +482,7 @@ export class PlaySession {
       dispose: () => this.options.keyboard.dispose(),
       onNote: (listener) => this.options.keyboard.onNote((event) => {
         if (!this.transport) this.keysOfPass.push(event);
-        else if (event.kind === 'on' && event.velocity > 0) this.keysOfRun.push({ midi: event.midi, timeMs: event.timeMs });
+        else this.keysOfRun.push(event);
         // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
         const held = this.touchWatch.key(event);
         listener(event);
@@ -781,7 +799,7 @@ export class PlaySession {
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
     if (chords.length > 0) this.view.setChordLine(placeChords(layout, drawn, chords));
     if (this.transport) this.view.followPlayhead(true);
-    this.applyState(this.controllerNow.getState());
+    this.applyState(this.settledState ?? this.controllerNow.getState());
     if (this.lastWrong) this.showWrongKey(this.lastWrong);
     if (this.breathing) this.view.breathe(true);
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
