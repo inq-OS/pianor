@@ -1,8 +1,9 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isSecondary, isTone, SECONDARY, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
+import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
 import { askLine, cadenceSign, scaleName, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
@@ -453,6 +454,7 @@ export class LessonScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true };
     const layout = layoutOnPaper(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (now.read) {
       drawRead(this.staff, now, wrong, step !== 'check');
@@ -1079,7 +1081,7 @@ export class LessonScene extends PixelScene {
     // a bar in time tells its own, frame by frame (`update`)
     if (this.bar && !this.asking && this.showing === null && !this.watched()) return;
     if (this.asking || this.showing !== null || step === 'done') awaited(null);
-    else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
+    else if (now) awaited({ keys: [now.key], strike: strikeOthers(this.run.current()!), id: `${this.runMark}:${now.id}` });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
     else awaited(null);
   }

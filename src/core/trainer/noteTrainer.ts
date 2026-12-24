@@ -174,13 +174,13 @@ function found(round: TrainerRound, press: OpenPress | null): PressResult {
 
 /**
  * Judge one key press against the shown note. `atMs` is the key's time (the note event's clock): a key within
- * `NOTE_TRAINER_CHORD_WINDOW_MS` of the last press's first key joins that press (AC8), so a right key in it makes the press
+ * `NOTE_TRAINER_CHORD_WINDOW_MS` of the last press's first key, either way (the audio clock reads two keys of one moment a few ms apart), joins that press (AC8), so a right key in it makes the press
  * right and a second wrong key costs nothing more. Without a time every key is a press of its own. A press after the round
  * is over changes nothing.
  */
 export function pressKey(round: TrainerRound, midi: number, atMs?: number): PressResult {
   const open = round.press;
-  if (atMs !== undefined && open && atMs >= open.atMs && atMs - open.atMs <= NOTE_TRAINER_CHORD_WINDOW_MS) {
+  if (atMs !== undefined && open && Math.abs(atMs - open.atMs) <= NOTE_TRAINER_CHORD_WINDOW_MS) {
     // the press was wrong and this key is the right one: the press is right, as if the wrong key had not been played
     if (open.before && midi === open.before.target) return found(open.before, { atMs: open.atMs, before: null });
     return { verdict: 'joined', earned: 0, firstTry: false, round };

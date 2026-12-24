@@ -4,7 +4,7 @@
 // over it; the round ends when the last key is up, with its count and XP. The toolbar switches the touch and the hand.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, setShortPiano, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'touchTrainer';
 type View = {
@@ -122,3 +122,40 @@ test.describe('touch trainer (ft_1_60)', () => {
   });
 });
 
+test.describe('another piano at the touch trainer (ft_1_89)', () => {
+  const signs = (page: Page) => page.evaluate((key) => {
+    const { staff } = window.__game.scene.getScene(key) as unknown as { staff: { standInsShown: number; pianoShiftShown: number } };
+    return { marked: staff.standInsShown, shift: staff.pianoShiftShown };
+  }, SCENE);
+  const judged = (page: Page) => view(page, (v) => (v.round as unknown as { play(): { stepIndex: number } }).play().stepIndex);
+
+  test('ft_1_89.AC12 on a short piano the notes it lacks are marked and played on their stand-in keys', async ({ page }) => {
+    const errors = await openTrainer(page);
+    await setShortPiano(page, 65, 89);
+    await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { redraw(): void }).redraw(), SCENE);
+    const notes = await view(page, (v) => v.round.chart.notes.map((n) => n.midi));
+    const key = (midi: number) => (midi < 65 ? midi + 12 : midi);
+    expect((await signs(page)).marked).toBe(notes.filter((midi) => midi < 65).length);
+    for (const [i, midi] of notes.slice(0, 4).entries()) {
+      await playWithVirtualPiano(page, [key(midi)]);
+      await expect.poll(() => judged(page)).toBe(i + 1);
+    }
+    // a key that stands in for nothing asked is a wrong key
+    await playWithVirtualPiano(page, [71]);
+    expect(await judged(page)).toBe(4);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_89.AC11 a piano left on Transpose is noticed here too, and forgotten when the keys come right', async ({ page }) => {
+    const errors = await openTrainer(page);
+    const notes = await view(page, (v) => v.round.chart.notes.map((n) => n.midi));
+    for (const midi of notes.slice(0, 5)) {
+      expect((await signs(page)).shift).toBe(0);
+      await playWithVirtualPiano(page, [midi + 2, midi]);
+    }
+    expect((await signs(page)).shift).toBe(2);
+    await playWithVirtualPiano(page, notes.slice(5, 8));
+    expect((await signs(page)).shift).toBe(0);
+    expectNoErrors(errors);
+  });
+});

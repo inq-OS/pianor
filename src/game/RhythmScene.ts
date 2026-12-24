@@ -122,6 +122,7 @@ export class RhythmScene extends PixelScene {
       unsubscribe();
       this.hush();
       this.logLeft();
+      contextOf(this).awaited?.(null);
     });
     super.create();
     void profiles.practiceRecordOf().then((record) => {
