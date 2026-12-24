@@ -3,7 +3,7 @@
   "id": "cut-time",
   "version": 1,
   "topic": "C9",
-  "needs": ["C8"],
+  "needs": ["C8", "C20"],
   "encompasses": [{"from": "C9", "to": "C8", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

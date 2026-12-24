@@ -3,7 +3,7 @@
  * beats, and the lanes, the game's and the student's, each with an empty box where a sound should be and a filled one where a key
  * was down. A lane is the bar's time drawn to scale under the notes, so a box starts under its note. Pure: views only draw it.
  */
-import { barIndexAtTick, isCompound, pickupTicks, pulseTicks, ticksPerBar, type Chart } from '../chart';
+import { barIndexAtTick, isCompound, pickupTicks, PPQ, pulseTicks, ticksPerBar, type Chart } from '../chart';
 import type { RhythmMark, RhythmPress, RhythmQuestion } from '../rhythm';
 import { barInner, type StaffLayout, type StaffLayoutOptions } from './staff';
 
@@ -50,7 +50,9 @@ export const askedBoxes = (layout: StaffLayout, chart: Chart, asked: readonly { 
 export function pressBoxes(layout: StaffLayout, chart: Chart, presses: readonly RhythmPress[], now: number): LanePress[] {
   const S = layout.staffSpace, end = rhythmX(layout, chart, chart.bars.at(-1)!.endTick);
   return presses.map(({ from, to, mark }) => {
-    const x = rhythmX(layout, chart, from), until = Math.min(end, rhythmX(layout, chart, to ?? Math.max(from, now), true));
+    // a press on time but a hair before the bar line starts with its note, not at the other side of the line's gap
+    const next = mark === 'early' ? undefined : chart.bars.find((b) => b.startTick > from && b.startTick - from < PPQ / 4);
+    const x = rhythmX(layout, chart, next?.startTick ?? from), until = Math.min(end, rhythmX(layout, chart, to ?? Math.max(from, now), true));
     return { x, w: Math.max(LEAST * S, until - x), mark, arrow: mark === 'early' ? -1 : mark === 'late' ? 1 : 0 };
   });
 }

@@ -2059,11 +2059,11 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.mark.perfectCadence': 'Autentne',
   'lessons.mark.plagalCadence': 'Plagaalne',
   'lessons.mark.imperfectCadence': 'Poolkadents',
-  'lessons.mark.interruptedCadence': 'Petlik',
+  'lessons.mark.interruptedCadence': 'Katkestatud',
   'lessons.cadence.perfectCadence': 'autentne',
   'lessons.cadence.plagalCadence': 'plagaalne',
   'lessons.cadence.imperfectCadence': 'poolkadents',
-  'lessons.cadence.interruptedCadence': 'petlik',
+  'lessons.cadence.interruptedCadence': 'katkestatud',
   // the one-time tips that name a mark the first time a player sees it (d312)
   'marks.octaveTip': '8: sama täht, oktavi võrra kõrgemal või madalamal',
   'marks.halfTip': '½: kõrvalklahv, pooltooni võrra eemal',

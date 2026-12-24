@@ -69,7 +69,9 @@ export class RhythmBarView {
     this.lanes = scene.add.graphics().setPosition(0, top);
     if (place.numbers) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.25)}px`, color: DEFAULT_THEME.hint };
-      for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers, sign.text, style).setOrigin(0.5).setName('beatNumber'));
+      // the dots are small in the font: twice as big and in the ink of the notes, they are seen between the numbers
+      const dot = { ...style, fontSize: `${Math.round(S * 2.5)}px`, color: DEFAULT_THEME.chordName };
+      for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers, sign.text, sign.text === '·' ? dot : style).setOrigin(0.5).setName('beatNumber'));
     }
     const k = this.lane.height * 1.6 / (12 * scale);
     const sign = (who: 'game' | 'student', y: number) => {

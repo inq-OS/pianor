@@ -386,7 +386,7 @@ export class LessonRun {
     return this.items[this.itemIndex]?.rhythm ? `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.wrongOnItem}` : null;
   }
 
-  /** Whether the beats' numbers help under a bar: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
+  /** Whether the beats' numbers help under a bar, and a cadence's chords after its name: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
   numbered(): boolean {
     const step = this.step();
     if (step === 'show' || step === 'copy' || step === 'pitfall') return true;

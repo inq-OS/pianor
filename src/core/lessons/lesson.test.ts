@@ -353,12 +353,13 @@ describe('how a lesson\'s staff is written', () => {
 });
 
 describe('the tritone and the cadences (ft_1_39.AC12)', () => {
-  it('asks the augmented fourth and the diminished fifth over white keys, six half steps both, none on a white key with a sign', () => {
-    const items = lessonItems({ kind: 'tritone' }, 'seed', 80);
-    expect(new Set(items.map((q) => q.sign))).toEqual(new Set(['4+▲', '5°▲']));
+  it('asks the augmented fourth and the diminished fifth over white keys, six half steps both, none on a white key with a sign, among perfect ones', () => {
+    const all = lessonItems({ kind: 'tritone' }, 'seed', 160), items = all.filter((q) => /[+°]/.test(q.sign!));
+    expect(new Set(all.slice(0, 8).map((q) => q.sign))).toEqual(new Set(['4+▲', '5°▲', '4▲', '5▲']));
+    expect(items).toHaveLength(80);
     expect(items.every((q) => q.answer[0]! - q.shown[0]! === 6)).toBe(true);
     const written = new Map(items.map((q) => [`${noteName(q.spelled!.shown[0]!)} ${q.sign}`, noteName(q.spelled!.answer[0]!)]));
-    expect([written.get('F4 4+▲'), written.get('C4 4+▲'), written.get('C4 5°▲'), written.has('F4 5°▲')]).toEqual(['B4', 'F#4', 'Gb4', false]);
+    expect([written.get('F4 4+▲'), written.get('C4 4+▲'), written.get('C4 5°▲'), written.get('B4 5°▲'), written.has('F4 5°▲'), written.has('B4 4+▲')]).toEqual(['B4', 'F#4', 'Gb4', 'F5', false, false]);
   });
 
   it('asks every cadence by name in a check, its two chords in the key shown, none over C6', () => {

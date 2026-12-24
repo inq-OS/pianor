@@ -98,7 +98,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('third') }),
   /** The perfect fourth (5 half steps) or fifth (7) over a white key: the item's sign is its number. */
   z.object({ kind: z.literal('perfect') }),
-  /** The augmented fourth or the diminished fifth, six half steps both, over a white key: the item's sign says which ("4+▲", "5°▲"). */
+  /** The augmented fourth or the diminished fifth, six half steps both, over a white key, and the perfect ones among them: the item's sign says which ("4+▲", "5°▲", "4▲", "5▲"). */
   z.object({ kind: z.literal('tritone') }),
   /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. With `inversions` (0, the root lowest, 1 or 2) the note shown is the chord's lowest, and only chords of white keys are asked. */
   z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional(), inversions: z.array(z.union([z.literal(0), z.literal(1), z.literal(2)])).min(1).exactOptional() })

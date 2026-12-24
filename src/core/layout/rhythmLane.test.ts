@@ -62,6 +62,14 @@ describe('a bar of several measures (ft_1_39.AC13)', () => {
     expect(counted).toEqual(['12+', '12+', '1··2··', '1··2··', '1··2··3··', '312312', '34' + '12+34' + '12', '+12341234', '·1··2··1··2·']);
   });
 
+  it('a press on time a hair before the bar line starts with its note, an early one where it came', () => {
+    const { chart, layout } = drawn[1]!, line = rhythmX(layout, chart, 1440);
+    const from = (tick: number, mark: 'right' | 'early') => pressBoxes(layout, chart, [{ from: tick, to: 1900, mark }], 1900)[0]!.x;
+    expect(from(1430, 'right')).toBeCloseTo(line);
+    expect(from(1430, 'early')).toBeLessThan(line);
+    expect(from(1300, 'right')).toBeLessThan(line);
+  });
+
   it('a box ends at the bar line before it, and a tie over the line is one box', () => {
     const { chart, layout } = drawn[0]!, line = layout.barlines.find((b) => b.kind === 'single')!.x;
     const [last, over] = askedBoxes(layout, chart, [{ from: 960, to: 1920 }, { from: 1440, to: 2400 }]);

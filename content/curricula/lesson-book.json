@@ -66,6 +66,8 @@
   ],
   "links": [
     { "from": "time-signatures", "to": "cut-time", "kind": "needs" },
+    { "from": "eighth-notes", "to": "cut-time", "kind": "needs" },
+    { "from": "dotted-notes", "to": "pick-up-bars", "kind": "needs" },
     { "from": "time-signatures", "to": "pick-up-bars", "kind": "needs" },
     { "from": "time-signatures", "to": "compound-meter", "kind": "needs" },
     { "from": "dotted-notes", "to": "compound-meter", "kind": "needs" },

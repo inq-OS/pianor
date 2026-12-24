@@ -3,7 +3,7 @@
   "id": "pick-up-bars",
   "version": 1,
   "topic": "C12",
-  "needs": ["C8"],
+  "needs": ["C8", "C4"],
   "encompasses": [{"from": "C12", "to": "C8", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

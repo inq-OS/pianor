@@ -362,11 +362,12 @@ function questions(items: LessonItems): LessonItem[] {
         return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [above(root, letters, keys)] }, sign: `${letters + 1}${MARK.up}` };
       }));
     case 'tritone':
-      return ROOTS.flatMap((midi) => (['augmentedFourth', 'diminishedFifth'] as const).flatMap((kind) => {
+      // the perfect ones among them, so the sign must be read: not every answer is six half steps up
+      return [...questions({ kind: 'perfect' }), ...[...ROOTS, 71].flatMap((midi) => (['augmentedFourth', 'diminishedFifth'] as const).flatMap((kind) => {
         const root = midiToSpelling(midi), [letters, keys] = INTERVALS[kind], top = above(root, letters, keys);
         if (signOnWhite(top)) return [];
         return [{ shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [top] }, sign: `${letters + 1}${kind === 'augmentedFourth' ? '+' : '°'}${MARK.up}` }];
-      }));
+      }))];
     case 'triad':
       if (items.inversions) return items.inversions.flatMap((inversion) => inverted(inversion, items.kinds ?? DEFAULT_TRIADS));
       return ROOTS.flatMap((midi) => (items.kinds ?? DEFAULT_TRIADS).flatMap((kind) => {
@@ -386,13 +387,13 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
-/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the cadences, the tritone's two names, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
+/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the cadences, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
-  if (items.kind === 'tritone') return ['4', '5'].map((number) => questions(items).filter((q) => q.sign!.startsWith(number)));
+  if (items.kind === 'tritone') return ['4+', '5°', '4', '5'].map((sign) => questions(items).filter((q) => q.sign === `${sign}${MARK.up}`));
   if (items.kind === 'seventh') return items.kinds.length === 1 ? questions(items).map((q) => [q]) : items.kinds.map((kind) => questions({ kind: 'seventh', kinds: [kind] }));
   if (items.kind === 'triad' && items.inversions) return items.inversions.map((inversion) => questions({ ...items, inversions: [inversion] }));
   if (items.kind === 'triad') return (items.kinds ?? DEFAULT_TRIADS).map((kind) => questions({ kind: 'triad', kinds: [kind] }));
