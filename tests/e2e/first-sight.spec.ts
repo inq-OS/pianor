@@ -170,4 +170,17 @@ test.describe('First sight (ft_1_49)', () => {
       expectNoErrors(errors);
     });
   }
+
+  test('ft_1_49.AC10 a play with a key lit is no first sight, with the light switched off before the end either', async ({ page }) => {
+    const errors = await openGame(page);
+    const light = (enabled: boolean) => page.evaluate((on) => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: on, afterWrong: 0 }) as Promise<boolean>, enabled);
+    await light(true);
+    await openPiece(page, 'Little Steps');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { keyWasLit: boolean } }).playSession.keyWasLit)).toBe(true);
+    await light(false);
+    await playWithKeys(page, LITTLE_STEPS);
+    await toScoreScreen(page);
+    expect(await keptPieces(page)).toEqual([]);
+    expectNoErrors(errors);
+  });
 });

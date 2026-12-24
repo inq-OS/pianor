@@ -2094,7 +2094,7 @@ export class PracticeScene extends PixelScene {
   private unhelpedSight(): boolean {
     const events = this.sightEvents;
     const noteNames = events?.filter((e) => e.type === 'NoteJudged' && e.hints.noteNames).length ?? 0;
-    return events !== null && endsFirstSight({ whole: true, autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames, keyLight: this.playSession.keyLightUse !== 'none' });
+    return events !== null && endsFirstSight({ whole: true, autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames, keyLight: this.playSession.keyWasLit });
   }
 
   /** The piece was played to the student (Listen, the teacher's hat): from now on no first sight of it (ft_1_49 rule 9). */
@@ -2107,7 +2107,7 @@ export class PracticeScene extends PixelScene {
   private keepFirstSight(result: PieceResult): PieceSight | null {
     const events = this.sightEvents;
     this.sightEvents = null;
-    if (!events || !endsFirstSight({ whole: playedToTheEnd(result), autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames: result.hints.noteNames, keyLight: this.playSession.keyLightUse !== 'none' })) return null;
+    if (!events || !endsFirstSight({ whole: playedToTheEnd(result), autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames: result.hints.noteNames, keyLight: this.playSession.keyWasLit })) return null;
     const strict = this.transport !== null && !followsPlayer(this.playSettings()) && this.missedBars === null;
     const at = new Date();
     const record = pieceSight({ at, day: localDay(at), tempoPercent: this.percent, chart: this.playSession.chart, result, strict: strict ? events : null });
