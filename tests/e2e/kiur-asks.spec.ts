@@ -114,7 +114,7 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
     await page.reload();
-    await page.waitForFunction(() => window.__game?.scene.isActive('profiles'));
+    await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s) => s.scene.key === 'profiles'));
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
     await page.waitForTimeout(1500);
