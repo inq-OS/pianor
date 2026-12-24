@@ -1,0 +1,12 @@
+X:243
+T:Cellar Steps
+M:3/4
+L:1/8
+Q:1/4=76
+K:G
+% Two quick notes and a long one under a curve: up the stairs and down again.
+V:LH clef=bass
+!p!!5!(G,A, B,2) A,2 | (A,B, C2) B,2 | (DC B,2) C2 | A,6 |
+(!5!G,A, B,2) A,2 | (A,B, C2) B,2 | (DC B,2) A,2 | G,6 |
+!f!!1!D2 B,2 D2 | C2 A,2 C2 | (B,C B,A, G,2) | A,4 z2 |
+!p!(!5!G,A, B,2) A,2 | (A,B, C2) B,2 | (DC B,2) A,2 | G,6 |]
