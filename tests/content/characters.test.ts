@@ -14,6 +14,7 @@ import { voicesFileSchema } from '../../src/core/sound/sceneVoices';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
 import { stringsEt } from '../../src/core/text/strings.et';
+import { drawnText, hasGlyph } from '../../src/game/ui/pixel/font';
 import { PRIZE_PICTURES } from '../../src/game/ui/pixel/prizeArt';
 import { spokenPages } from '../../src/game/ui/pixel/talkArt';
 import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
@@ -106,6 +107,7 @@ describe('every character keeps the character rules (content/characters)', () =>
       expect(keys.length, character).toBeGreaterThanOrEqual(2);
       const said = Object.values(sayings.titles!).flatMap((title) => keys.flatMap((key) => [strings, stringsEt].map((lines) => lines[key as StringKey].replace('{tune}', title))));
       expect(said.filter((text) => spokenPages(text).length > 1), character).toEqual([]);
+      expect(said.filter((text) => [...drawnText(text)].some((letter) => !hasGlyph(letter))), character).toEqual([]);
     }
   });
 

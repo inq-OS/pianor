@@ -3,8 +3,8 @@ id: "ft_1_82"
 title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
-status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, and night and storm change how each plays; blind readers find most of it natural and tell them apart; left: mood, the border guard, telling what was hummed, the dashboard, exchanges and trades; nobody has judged them by ear"
-completeness: 29
+status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, tell which tune they hummed when pressed, and night and storm change how each plays; blind readers find most of it natural and tell them apart; left: mood, the border guard, the dashboard, exchanges and trades; nobody has judged them by ear"
+completeness: 33
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -25,8 +25,9 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 7. **On strings that ring** (the harp) the chord's notes sound on over one low note, until a neighbour a half step away would rub against them; the notes between are let go. The tune keeps out of the lowest notes, and where it waits the chord is picked softly under it, so the strings never stop.
 8. **In a scene** the voices of those present (ft_1_41) ask for a figure when it is a character's turn (`humFrom`, `hum.ts`): a voice of `content/music/voices.json` names its tunes (`tunes`), the same as the character asks in. A character who asks nothing may have tunes only to play: the traveler's twenty old ballads are lines and dials with no voice pack, so they change nothing in what the others ask. One without tunes plays the figures written for it.
 9. **What to play is all that is decided here:** never who plays, when, or what its job is. So any mix of characters works, and who leads may one day be the student's choice ([ft_1_83](ft_1_83-students-band.md)); `moment` is where that will be said, beside `alone`.
+10. **It tells what it was humming:** a press on a character whose own tune was heard in the last 20 seconds (`MusicPlayer.tuneOf`) is the question "What was that?", so there is no choice to pick: it opens with the tune's name in place of a line of the moment (`hummed` in its conversation's `recalls`, ft_1_22.AC14), once a visit and after anything it remembers of the student. A tune the student's book holds is told as such, so what is heard leads to what can be read and played. A wanderer tells it when it has nothing to ask for (`wanderer.hummed`). The names are the tunebook's (`titles` in `sayings.json`); a new voice needs the two lines and nothing else.
 
-`AX-3 provisional:` every number in `FIGURE_RULES`, the characters' dials and calls ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit, "The Water Is Wide" for the traveler).
+`AX-3 provisional:` the 20 seconds and once a visit; every number in `FIGURE_RULES`, the characters' dials and calls ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit, "The Water Is Wide" for the traveler).
 
 ## How good they are
 
@@ -68,7 +69,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
 | 3 | (built, but for rain and mood, which wait for ft_Y_14 and ft_1_73 slice 4) The moment: hour and storm turn the dials; a character answers the phrase another has just played | medium |
 | 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as tried in [joined-solos.md](../knowledge/joined-solos.md) | large |
-| 5 | "What was that?": the character says which tune it hummed (ft_1_70 slice 6) | simple |
+| 5 | (built) "What was that?": the character says which tune it hummed | simple |
 | 6 | The dials on the character dashboard, each change heard before it is saved (ergonomics review) | medium |
 | 7 | The same nature in what a character asks in an exchange and plays when trading four bars (ft_1_81), and its own part in the student's band (ft_1_83) | medium |
 | 8 | Many at once with a beat: how each musician of the student's band (ft_1_83) plays its part in its own way, on the backing tracks' engine | large |
@@ -89,4 +90,5 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC10** Every ballad of the traveler is free in the US and in the EU: its source names the year it was published, over 95 years ago, and the people who set it down, each dead over 70 years or, in a tune over 200 years old, of an unknown year (d365).
 - **ft_1_82.AC11** The hour and a storm turn each character's dials by what it feels, never past a dial's end, and it plays audibly otherwise: louder or softer, higher or lower than by day.
 - **ft_1_82.AC12** In company a character answers the phrase of the one it takes over from now and then, in that phrase's rhythm and its shape or that turned over; its own tune goes on after, and an answer is not answered.
+- **ft_1_82.AC13** A character pressed while or soon after its own tune sounds tells that tune's name, once a visit, and says so when the student's book holds it; it takes no press more than before, a phrase it made up is never given a name, and with the music off nothing is told. An end-to-end test reaches it from the menu.
 - **ft_1_82.AC7** [human] A listener tells the characters apart by ear.
