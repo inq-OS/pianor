@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import type { PianoSetup } from '../../core/piano/pianoSetup';
+import type { NoteJudged } from '../../core/judge/types';
+import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import { PIANO_KEYS } from '../../core/piano/standIn';
 import { CLICK_FROM, keyArrivedAt, keysLateMs, midiKeyTime, MIDI_LATENCY, PIANO_DELAY } from '../../core/transport/latency';
 import { EZ220_PROFILE, UNKNOWN_PROFILE } from './keyboardProfiles';
@@ -57,6 +59,20 @@ describe('the pianos set up on this computer', () => {
     expect(record.profileOf({ name: 'Digital Keyboard', manufacturer: 'Yamaha Corp.' })).toBe(EZ220_PROFILE);
     const same: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true, delay: null };
     expect(profileOfSetup(same, EZ220_PROFILE)).toEqual(EZ220_PROFILE);
+  });
+
+  it('ft_1_90 rule 13: the end keys are those found in the setup, an EZ-220 by its name, and nobody\'s guess', async () => {
+    const keysOf = async (port: PortName | null, setup?: PianoSetup) => {
+      const record = new PianoSetupRecord();
+      record.follow(played(port).keyboard);
+      await record.load(new MemoryStore());
+      if (setup) await record.save(record.attached()!.key, setup);
+      return record.keys();
+    };
+    expect(await keysOf({ name: 'Digital Keyboard', manufacturer: 'Yamaha Corp.' })).toEqual({ low: 36, high: 96 });
+    expect(await keysOf(SYNTH, SETUP)).toEqual({ low: 21, high: 108 });
+    expect(await keysOf(SYNTH)).toBeNull();
+    expect(await keysOf(null)).toBeNull();
   });
 
   it('ft_1_89.AC4 a piano that gave no sound gets no notes and no click by itself', () => {
@@ -121,8 +137,13 @@ describe('the pianos set up on this computer', () => {
       CLICK_FROM.keyboard = true;
       expect(keysLateMs()).toBe(0);
       CLICK_FROM.keyboard = false;
+      // what was noticed of its Transpose stays while it is attached, and goes with it (AC11)
+      [60, 62, 64, 65, 67].forEach((note, stepIndex) => PIANO_SHIFT.judged({ type: 'NoteJudged', verdict: 'wrong', midi: note + 1, stepIndex } as NoteJudged, note, 'a'));
+      changed();
+      expect(PIANO_SHIFT.shift).toBe(1);
       port = { name: 'Another', manufacturer: 'Maker' };
       changed();
+      expect(PIANO_SHIFT.shift).toBe(0);
       expect(PIANO_KEYS.now).toBeNull();
       expect(keysLateMs()).toBe(10);
       port = SYNTH;

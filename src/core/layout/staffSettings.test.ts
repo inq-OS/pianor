@@ -5,7 +5,7 @@ import littleSteps from '../../../tests/golden/little-steps.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema, sliceChart } from '../chart';
 import { layoutStaff } from './staff';
-import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
+import { DEFAULT_STAFF_SETTINGS, READABLE_STAFF_SPACE, followOf, layoutForSettings, layoutOnPaper, layoutSection, staffSettingsSchema, type StaffSettings } from './staffSettings';
 
 /** The practice screen's staff area at 1366x768 (the window minus 52 art pixels of bars at 4x). */
 const LAPTOP = { width: 1366, height: 768 - 52 * 4 };
@@ -136,5 +136,21 @@ describe('ft_0_16.AC15 when the sheet follows the play', () => {
     expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: 'hidden' })).toEqual({ mode: 'hidden' });
     for (const lines of [1, 2, 3] as const) expect(followOf({ ...DEFAULT_STAFF_SETTINGS, follow: lines })).toEqual({ mode: 'ahead', lines });
     expect(staffSettingsSchema.safeParse({ lines: 2, barsPerLine: 'auto', follow: 4 }).success).toBe(false);
+  });
+});
+
+describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
+  const settings: StaffSettings = { lines: 'all', barsPerLine: 'auto' }, options = { viewport: { width: 1280, height: 330 }, minStaffSpace: 12 };
+  const long = chartWith(Array.from({ length: 64 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65, 67][i % 5]! })));
+
+  it('turns pages only when all the lines do not fit', () => {
+    expect(layoutForSettings(long, options, settings).fits).toBe(false);
+    // whatever number of lines the player has set
+    for (const lines of [2, 3, 4, 'all'] as const) {
+      const paged = layoutOnPaper(long, options, { ...settings, lines });
+      expect([paged.fits, paged.pageCount > 1], String(lines)).toEqual([true, true]);
+    }
+    const room = { viewport: LAPTOP };
+    expect(layoutOnPaper(steps, room, settings)).toEqual(layoutForSettings(steps, room, settings));
   });
 });
