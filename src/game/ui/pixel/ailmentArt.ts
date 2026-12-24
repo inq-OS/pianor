@@ -100,7 +100,24 @@ function rise(pen: Pen, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y === Math.round(top(x)) ? C.leafLight : C.leaf);
 }
 
-const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
+/** What a character asks its rounds for: what ails it, or the `net` a musician of the band hauls to a beat (ft_1_83). */
+export type AskPicture = AilmentPicture | 'net';
+
+/** A rope down from the boat's rim into the water at `depth`, and the net that hangs on it, `fish` in it. */
+function net(pen: Pen, depth: number, fish: boolean): void {
+  sea(pen, 9, C.blueLight, C.blue, C.blueLight);
+  boat(pen, 2, 7);
+  for (let y = 5; y < depth; y++) pen(23, y, C.brownLight);
+  for (let x = 12; x <= 23; x++) pen(x, 5, C.brownLight);
+  for (let j = 0; j < 9; j++) for (let i = -Math.min(7, j + 2); i <= Math.min(7, j + 2); i++) if ((i + j) % 3 === 0 || (i - j) % 3 === 0) pen(23 + i, depth + j, C.cream);
+  if (fish) for (const [x, y] of [[20, 4], [25, 6]] as const) {
+    blob(pen, x, depth + y, 3, 1.6, C.silver, C.silverDark);
+    pen(x + 4, depth + y - 1, C.silverDark);
+    pen(x + 4, depth + y + 1, C.silverDark);
+  }
+}
+
+const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   // the stump of a branch on the left, its splinters pale, and the rest hanging down from it with its leaves
   'broken-branch': (pen) => {
     limb(pen, [0, 5], [14, 8], 5);
@@ -139,10 +156,12 @@ const PICTURES: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
     boat(pen, 6, 9, -0.55);
   },
+  // the net deep under the boat
+  net: (pen) => net(pen, 16, false),
 };
 
 /** The same made well. */
-const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
+const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   // the branch whole, in full leaf
   'broken-branch': (pen) => {
     limb(pen, [0, 13], [31, 9], 5);
@@ -177,11 +196,13 @@ const WELL: Readonly<Record<AilmentPicture, (pen: Pen) => void>> = {
     waves(pen, C.blueLight, () => 17);
     boat(pen, 11, 14);
   },
+  // the net up, with fish in it
+  net: (pen) => net(pen, 8, true),
 };
 
 const pictures = new Map<string, Bitmap>();
 /** The picture alone, or the same made well. */
-export function ailmentPicture(id: AilmentPicture, well = false): Bitmap {
+export function ailmentPicture(id: AskPicture, well = false): Bitmap {
   const key = `${id}:${well}`, made = pictures.get(key) ?? pictureOf(PICTURE.w, PICTURE.h, (well ? WELL : PICTURES)[id]);
   pictures.set(key, made);
   return made;

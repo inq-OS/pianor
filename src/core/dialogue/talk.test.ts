@@ -315,7 +315,7 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     const first = startTalk(puuvaim, taught)!;
     expect(first).toMatchObject({ node: 'taught', end: true, outcome: { leave: true } });
     expect(first.facts.flags).toContain('puuvaim-taught-said');
-    expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+    expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
   });
 
   it('ft_1_21.AC26 with enough pairs to be asked, taking turns is the exchange in place of the tug; with too few it is still the tug', () => {
@@ -327,11 +327,17 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(continueTalk(puuvaim, playOf({ ...ready, exchange: false })!, 0)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
   });
 
-  it('ft_1_85.AC7 "Let\'s play something!" offers the song to everyone, and leaving', () => {
+  it('ft_1_85.AC7 ft_1_88.AC4 "Let\'s play something!" offers the song and the tune in two halves to everyone', () => {
     const games = playOf({ ...facts, flags: ['met-puuvaim', 'known-puuvaim'] })!;
-    expect(games.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+    expect(games.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
     expect(continueTalk(puuvaim, games, 0)).toMatchObject({ node: 'song', end: true, outcome: { lastWord: true } });
-    expect(continueTalk(puuvaim, games, 1)).toMatchObject({ node: 'bye', outcome: { leave: true } });
+    expect(continueTalk(puuvaim, games, 1)).toMatchObject({ node: 'halves-first', outcome: { halves: true } });
+  });
+
+  it('ft_1_88.AC4 of the tune in two halves he says what fits: his half is carried already, or the other one\'s has come', () => {
+    const said = (half: 'none' | 'mine' | 'other') => continueTalk(puuvaim, playOf({ ...facts, half, flags: ['met-puuvaim', 'known-puuvaim'] })!, 1);
+    expect(['none', 'mine', 'other'].map((half) => said(half as 'none')?.node)).toEqual(['halves-first', 'halves-mine', 'halves-other']);
+    expect(said('other')).toMatchObject({ end: true, outcome: { halves: true } });
   });
 });
 

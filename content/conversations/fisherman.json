@@ -1,8 +1,50 @@
 {
   "schemaVersion": 1,
   "id": "fisherman",
-  "start": "kept-company",
+  "start": "band-joins",
   "nodes": {
+    "band-joins": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.joins",
+      "when": {
+        "band": "joins"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-again"
+    },
+    "band-again": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.again",
+      "when": {
+        "all": [
+          {
+            "band": "again"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.fisherman.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "kept-company"
+    },
     "kept-company": {
       "speaker": "character",
       "line": "talk.fisherman.keptCompany",
@@ -128,6 +170,147 @@
           "next": "bye"
         }
       ],
+      "next": "band-beat"
+    },
+    "band-beat": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.beat",
+      "when": {
+        "all": [
+          {
+            "band": "beat"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askBeat",
+          "next": "band-haul"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-part"
+    },
+    "band-part": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.part",
+      "when": {
+        "all": [
+          {
+            "band": "part"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.fisherman.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-begun"
+    },
+    "band-begun": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.begun",
+      "when": {
+        "all": [
+          {
+            "band": "begun"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askResume",
+          "next": "band-resumes"
+        },
+        {
+          "text": "talk.fisherman.band.askChoose",
+          "next": "band-choose"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-waits"
+    },
+    "band-waits": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.waits",
+      "when": {
+        "all": [
+          {
+            "band": "waits"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-play"
+    },
+    "band-play": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.play",
+      "when": {
+        "all": [
+          {
+            "band": "play"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.fisherman.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        }
+      ],
       "next": "hello"
     },
     "hello": {
@@ -239,8 +422,8 @@
           "next": "round"
         },
         {
-          "text": "talk.fisherman.askLater",
-          "next": "bye"
+          "text": "talk.fisherman.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -308,6 +491,113 @@
       "effects": [
         {
           "help": true
+        }
+      ]
+    },
+    "band-haul": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.haul",
+      "effects": [
+        {
+          "band": "beat"
+        }
+      ]
+    },
+    "band-second": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.second",
+      "effects": [
+        {
+          "band": "second"
+        }
+      ]
+    },
+    "band-tune": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.tune",
+      "effects": [
+        {
+          "band": "tune"
+        }
+      ]
+    },
+    "band-choose": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.choose",
+      "choices": [
+        {
+          "text": "talk.fisherman.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.fisherman.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "band-resumes": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.resumes",
+      "effects": [
+        {
+          "band": "resume"
+        }
+      ]
+    },
+    "band-practices": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.practices",
+      "effects": [
+        {
+          "band": "practice"
+        }
+      ]
+    },
+    "band-hears": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.hears",
+      "effects": [
+        {
+          "band": "play"
+        }
+      ]
+    },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesFirst",
+      "effects": [
+        {
+          "halves": true
         }
       ]
     }

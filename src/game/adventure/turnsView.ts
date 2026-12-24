@@ -95,9 +95,9 @@ export class TurnsView extends SheetGame {
   }
 
   /** What the game shows now, for the tests and the self-playing demo. */
-  get view(): { phase: Phase; step: string; round: number; bar: number; bpm: number; glow: number; clean: readonly boolean[]; mine: boolean; fact: string | null; done: boolean } {
+  get view(): { phase: Phase; step: string; round: number; bar: number; ticks: number; bpm: number; glow: number; clean: readonly boolean[]; mine: boolean; fact: string | null; done: boolean } {
     return {
-      phase: this.phase, step: this.input.game.step, round: this.now?.round ?? 0, bar: this.bar, bpm: this.bpm, glow: this.glow, clean: [...this.clean],
+      phase: this.phase, step: this.input.game.step, round: this.now?.round ?? 0, bar: this.bar, ticks: this.input.game.rounds[this.now?.round ?? 0]!.bars * TURN_BAR, bpm: this.bpm, glow: this.glow, clean: [...this.clean],
       mine: this.phase === 'round' && playsIn(this.input.game, this.now!.round, this.bar), fact: this.fact, done: this.done,
     };
   }

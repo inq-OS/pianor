@@ -48,8 +48,11 @@ export interface TurnGame {
   readonly ember: boolean;
 }
 
+/** A tune of phrases, however it was made. */
+export type TurnTune = Pick<RoundTune, 'phrases'>;
+
 /** A tune's notes in order. */
-export function pageNotes(tune: RoundTune): PageNote[] {
+export function pageNotes(tune: TurnTune): PageNote[] {
   let tick = 0;
   return tune.phrases.flatMap((phrase) => phrase.steps.map((step, i) => {
     const note = { tick, dur: phrase.lengths[i]! * EIGHTH, step, bar: Math.floor(tick / TURN_BAR) };

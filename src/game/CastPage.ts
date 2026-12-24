@@ -225,6 +225,10 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   protected hardness: (draft: T, member: CastMember) => string = () => '';
   protected hardButtons: (draft: T, member: CastMember, box: PieceBox, change: (next: T) => void) => void = () => {};
 
+  /** The `nature` line's value and what its button opens (only the admin's dashboard has the line). */
+  protected natureWord: (draft: T, member: CastMember) => string = () => '';
+  protected openNature: () => void = () => {};
+
   private drawForm(book: RegisterLayout, draft: T, member: CastMember): void {
     const { left, right } = book;
     const facts = this.factLines(member);
@@ -241,6 +245,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       when: t('teacher.cast.whenValue', { n: values.days.length, often: values.often, jitter: values.jitter }),
       piece: values.piece !== undefined ? pieceNames(contextOf(this).pieces).fit(values.piece, this.valueRoom(left, t('teacher.cast.line.piece')), (v) => this.textWidth(v)) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
+      nature: this.natureWord(draft, member),
       needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
       send: t(values.sent ? 'teacher.cast.sent' : 'teacher.cast.notSent'),
     };
@@ -252,6 +257,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       });
       if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
+      if (line === 'nature') box(0, t('admin.cast.dials'), () => this.openNature(), 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));
       if (line === 'piece') {
         box(0, t('teacher.cast.pick'), () => { this.picking = -1; this.redraw(); }, 40);
