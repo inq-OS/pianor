@@ -6,6 +6,7 @@ import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
 import type { BandData } from './BandScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
+import type { StoryPuzzleData } from './StoryPuzzleScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
@@ -91,6 +92,7 @@ export interface SceneData {
   'steady': AskData | undefined;
   'rhythm': undefined;
   'backing': BackingData | undefined;
+  'storyPuzzle': StoryPuzzleData;
   'band': BandData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
