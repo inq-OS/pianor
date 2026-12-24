@@ -2,9 +2,9 @@
 id: "ft_1_81"
 title: "Backing tracks: a song's chords, and tracks of the player's own to play along with"
 scope: "Every song shows its key, sections and chords, read from its notes with a mark where the reading is a guess, and one press plays them round and round by a guitar and a double bass, or a piano, with the tune over them or without; the player changes key, tempo, chords and way of playing, or makes tracks of their own of several sections from common progressions; the staff shows the notes that fit the chord sounding now, for making up a tune; the game and the player trade four bars, and the answer is written on the staff; nothing played along is judged or paid; the same band plays under a song while the student reads and plays it in Tempo mode, and student and band take turns: a left hand made from the chords under the band's tune, then the tune over the band; the names of the song's chords can stand over the staff"
-effort: "large"
-status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; trading four bars, with the game's phrases made over the chords and the player's answer on the staff; a saxophone that improvises over a swing track, which nobody has heard on real speakers yet; written chords for 18 well-known songs, five jazz standards in two versions each and 25 pieces of the classics (Burgmüller, Ständchen, the songs of the Fantaisie-Impromptu); a song read and played in Tempo mode over its band; accompany, then swap; the chord names over practice's staff; the band's volume, and its piano and bass on the EZ-220; checked on the virtual device only, nobody has played along on a real keyboard"
-completeness: 95
+effort: "done"
+status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; trading four bars, with the game's phrases made over the chords and the player's answer on the staff; a saxophone that improvises over a swing track, which nobody has heard on real speakers yet; written chords for 18 well-known songs, five jazz standards in two versions each and 25 pieces of the classics (Burgmüller, Ständchen, the songs of the Fantaisie-Impromptu); a song read and played in Tempo mode over its band; accompany, then swap; the chord names over practice's staff; the band's volume, and its piano and bass on the EZ-220; every criterion is met, checked on the virtual device only; nobody has played along on a real keyboard yet"
+completeness: 100
 depends_on: ["core_09", "ft_1_28"]
 ---
 # ft_1_81: Backing tracks
@@ -54,10 +54,8 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 
 - IDEA: in turns, the student picks or holds a step of the left hand; a long song swaps at every section.
 - IDEA: a chord's bass after a slash (F/A) played by the double bass, and suspended chords (G7sus4).
-- TODO(painter, R2): the guitar on the stand (`guitar` in `ui/pixel/standArt.ts`) and in the tools (`TOOL_ICONS.guitar`; `TOOL_ICONS.band`, the same guitar sounding, hard to make out on the lit Beat button) painted.
 - NEEDS-HUMAN: the band on the real EZ-220: step `band` of the [sitting at the keyboard](../hardware-test-checklist.md).
 - NEEDS-HUMAN: listen to the saxophone over a swing track and say whether it pleases, and whether it is too loud or too busy beside the student's own playing.
-- TODO(painter, R2): the saxophone on the strip (`saxophone` in `TOOL_ICONS`) painted.
 - NEEDS-HUMAN: how the guitar, the bass and their loudness against the EZ-220's own sound seem while playing along.
 - IDEA: a manouche guitar (Selmer), once somebody records one for the game: no free recording was found, and the paid ones may not be passed on.
 - IDEA: an answer kept as a piece of the player's own, in the piece maker.

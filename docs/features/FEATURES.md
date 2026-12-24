@@ -22,7 +22,7 @@ Legend: **Human** = needs the student, the keyboard or the maintainer's eyes; th
 
 ## Completeness
 
-Every feature file carries `completeness: N` (an integer, 0 to 100) in its front matter: how much of **its own scope** is built and checked by the means an agent has (code, tests, the virtual keyboard). Work only a person can do (`[human]` criteria, the student, the real keyboard) does not lower it; `npm run features -- --list` counts a feature's `[human]` criteria beside its percent. How to rate (`docs/decisions/workflow.md#d048`):
+Every feature file carries `completeness: N` (an integer, 0 to 100) in its front matter: how much of **its own scope** is built and checked by the means an agent has (code, tests, the virtual keyboard). Work only a person can do (`[human]` criteria, a `NEEDS-HUMAN` tag, the student, the real keyboard) does not lower it: with every other criterion met the feature is `done` and 100, its check waits in [hardware-test-checklist.md](../hardware-test-checklist.md) or the tag, and what the maintainer then finds is new work; `npm run features -- --list` counts a feature's `[human]` criteria beside its percent. How to rate (`docs/decisions/workflow.md#d048`):
 
 - A feature with slices: the built slices weighted by effort (trivial 1, simple 2, medium 4, large 8) over all slices. Without slices: the share of its numbered scope items that are built (a half-built item counts a half). Nothing built is 0; a preliminary prototype gets what its built scope is worth.
 - `effort: done` means 100, and 100 needs a done effort and, through `npm run docs:criteria`, a test for every criterion that is not `[human]` (`docs:check` fails otherwise). A split feature has no value: it is the effort-weighted mean of its parts.
