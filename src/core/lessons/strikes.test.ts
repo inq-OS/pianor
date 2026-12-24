@@ -4,7 +4,7 @@ import { parseNoteName, spellingToMidi } from '../chart/pitch';
 import type { LessonItem } from './lesson';
 import { strikeLeft, strikesOf, takeKey } from './strikes';
 
-const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n)!);
+const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n));
 const chord: LessonItem = { shown: [60], answer: spelled.map(spellingToMidi), spelled: { shown: [spelled[0]!], answer: spelled }, chords: [3] };
 
 describe('notes struck together', () => {
