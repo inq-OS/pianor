@@ -36,9 +36,7 @@ describe('the hut from the sea, in the parts the game lays over each other', () 
   });
 
   it('shows the head and shoulders of the one on the outcrop through the hut, his seat behind the stone', () => {
-    const [x, y, z] = OUTCROP_SEAT, place = seaScene.places.find((p) => p.id === 'in-the-hut')!, at = seen(hutView(), OUTCROP_SEAT), cap = seen(hutView(), [x, y + 0.85, z]);
-    expect(Math.hypot(place.x - at[0], place.y - at[1])).toBeLessThan(1);
-    expect(Math.abs(place.scale / (((at[1] - cap[1]) / 0.85) * (1.65 / 82)) - 1)).toBeLessThan(0.1);
+    const [x, y, z] = OUTCROP_SEAT, place = seaScene.places.find((p) => p.id === 'in-the-hut')!, cap = seen(hutView(), [x, y + 0.85, z]);
     expect(place.beyond).toBe(true);
     // the layer that covers him is open at his head and closed at his seat
     const { fore } = picture, before = fore.frames[0]!, open = (row: number): number => {

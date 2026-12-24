@@ -419,8 +419,10 @@ describe('The fisherman under a grey sky (ft_1_73)', async () => {
 });
 
 describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
-  const talks = await Promise.all((['puuvaim', 'fisherman'] as const).map(async (id) => ({ id, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
-  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1'] });
+  // every character that teaches a tune
+  const cast = Object.values(import.meta.glob<{ id: string; phrases: Record<string, string[]>; ailments?: unknown[] }>('../../../content/characters/*.json', { eager: true, import: 'default' }));
+  const talks = await Promise.all(cast.filter((c) => Object.values(c.phrases).flat().length > 0).map(async ({ id, ailments }) => ({ id, ails: ailments !== undefined, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
+  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1', 'accordionist-1'] });
 
   it('ft_1_22.AC17 missing a tune it asks first; playing it opens the piano, something else is its menu, and missing none it says nothing of it', () => {
     for (const { id, conv } of talks) {
@@ -440,7 +442,7 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
-    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
+    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 

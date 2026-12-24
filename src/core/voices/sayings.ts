@@ -28,6 +28,8 @@ export type SayingsFile = z.input<typeof sayingsSchema>;
 export type Sayings = z.output<typeof sayingsSchema>;
 export type Line = Sayings['lines'][number];
 export type LineNote = Line['notes'][number];
+/** A line of a tune from outside the voice's own file; `exact`: only as the tune goes, in any key, never bent to the chord: the student is about to read it. */
+export type HeardLine = Line & { readonly exact?: boolean };
 
 /** `AX-3 provisional:` a line has this many notes, and a note this many beats long, or a rest, ends one. */
 export const LINE_RULES = { fewest: 4, most: 12, restBeats: 2 } as const;
@@ -114,7 +116,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
  * The lines of a tune from outside a voice's own file, as they are hummed: one the student has learned. A line of one or two
  * pitches says nothing by itself, so it goes on into the next, and the last one is left out.
  */
-export function linesHeard(tune: string, chart: Chart): Line[] {
+export function linesHeard(tune: string, chart: Chart, exact = false): HeardLine[] {
   const lines: LineNote[][] = [];
   let open: LineNote[] = [];
   let began = 0;
@@ -125,7 +127,7 @@ export function linesHeard(tune: string, chart: Chart): Line[] {
     lines.push(open);
     open = [];
   }
-  return lines.map((notes, line) => ({ tune, line, notes }));
+  return lines.map((notes, line) => ({ tune, line, notes, exact }));
 }
 
 export function parseSayings(json: unknown): Sayings {
