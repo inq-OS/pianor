@@ -5,6 +5,7 @@ import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
 import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
+import { drawOctaveTag } from '../staff/octaveTag';
 import { STAFF_FONT } from '../staff/staffFont';
 import { crossOut, drawBead, drawColourMark, drawShine, drawStripe, fillShape, hex, letterStyle, overGround, strokeShape, TINT_ALPHA, YOUNG_INK, type ColourMark } from './colourDraw';
 
@@ -27,6 +28,8 @@ export interface RowLook {
   readonly marks: boolean;
   /** The game's turn (rule 12): the sheet is dim. */
   readonly dim?: boolean;
+  /** On the big staff, how many octaves away a note is played on a piano without its key (ft_1_89 rule 7), and the same for every note of the song, said once by the clef (0: note by note). */
+  readonly standIns?: { readonly of: (midi: number) => number; readonly song: number };
   /** A song's phrases as beads over the row, and the one played now (rule 12). */
   readonly beads?: { readonly states: readonly Bead[]; readonly current: number };
 }
@@ -48,6 +51,8 @@ export class ColourRowView {
   /** The tune's result, drawn once and kept while the row is drawn again. */
   private readonly result: Phaser.GameObjects.Graphics;
   private readonly texts: Phaser.GameObjects.Text[] = [];
+  /** The octave signs of a short piano. */
+  private readonly signs: (Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
   private readonly sheet: number;
   private shown = '';
   /** What each dot of the page shows now, for the tests. */
@@ -55,6 +60,8 @@ export class ColourRowView {
   fillsShown: number[] = [];
   /** Which dots of the page shine now (the burst or the glint that stays), for the tests. */
   shining: boolean[] = [];
+  /** The octaves of each octave sign drawn, for the tests. */
+  readonly signsShown: number[] = [];
   /** The key of the awaited pair already down, for the tests. */
   halfShown: Letter | null = null;
 
@@ -68,6 +75,7 @@ export class ColourRowView {
     this.ground.fillStyle(this.sheet, 1).fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
     if (staff) this.drawStaff(staff);
     else this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
+    if (staff && look.standIns) this.drawStandIns(staff, look.standIns);
     if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
   }
 
@@ -86,6 +94,24 @@ export class ColourRowView {
     if (kind === 'treble') return;
     g.fillStyle(ROW_INK.ink, 1).fillCircle(x + BASS_CLEF_BALL.x * S, y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
     for (const dot of BASS_CLEF_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.2);
+  }
+
+  /** The octave signs of a short piano: on each bubble's lower shoulder, clear of Kiur on it, the tick under it and the wrong key over it. */
+  private drawStandIns(staff: BigStaff, { of, song }: NonNullable<RowLook['standIns']>): void {
+    const look = { ink: hex(ROW_INK.ink), paper: ROW_INK.sheet, line: Math.max(1, staff.space * 0.06) };
+    const draw = (x: number, y: number, octaves: number, space: number) => {
+      const { text, tag } = drawOctaveTag(this.scene, x, y, octaves, { ...look, space });
+      this.signs.push(text.setDepth(3), tag.setDepth(2));
+      this.signsShown.push(octaves);
+    };
+    if (song !== 0) return draw(staff.clef.x, staff.lines.at(-1)! - staff.space * 0.9, song, staff.space * 0.5);
+    this.layout.dots.forEach((_, i) => {
+      const dot = this.dots[this.layout.first + i]!;
+      this.bubbles(i).forEach(({ x, y, r }, second) => {
+        const octaves = of(second === 0 ? dot.midi : dot.under!.midi);
+        if (octaves !== 0) draw(x + r * 0.45, y + r * 0.75, octaves, r * 0.55);
+      });
+    });
   }
 
   /** One bead a phrase (`drawBead`). */
@@ -217,5 +243,6 @@ export class ColourRowView {
     this.front.destroy();
     this.result.destroy();
     for (const t of this.texts) t.destroy();
+    for (const sign of this.signs) sign.destroy();
   }
 }
