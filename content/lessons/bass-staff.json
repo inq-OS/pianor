@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "id": "bass-staff",
+  "version": 1,
+  "topic": "B3",
+  "needs": ["B7"],
+  "letters": "taught",
+  "encompasses": [{ "from": "B3", "to": "A2", "weight": 0.5 }],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [53, 55, 57, 59, 53, 52, 50, 48, 47, 45, 43], "marks": [] }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.bassStaff.pitfall" },
+      { "type": "staff", "notes": [53, 50, 57, 48], "marks": [] },
+      { "type": "task", "reason": "wrong-letter" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "G2" }, { "notes": "A2" }, { "notes": "B2" }, { "notes": "C3" }, { "notes": "D3" }, { "notes": "E3" }, { "notes": "F3" }, { "notes": "G3" }, { "notes": "A3" }, { "notes": "B3" }] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [48, 52, 53, 55, 53, 52, 50, 48], "marks": [] },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "G2" }, { "notes": "A2" }, { "notes": "B2" }, { "notes": "C3" }, { "notes": "D3" }, { "notes": "E3" }, { "notes": "F3" }, { "notes": "G3" }, { "notes": "A3" }, { "notes": "B3" }] }, "count": 8 }
+    ] }
+  ]
+}

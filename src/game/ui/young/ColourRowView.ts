@@ -1,15 +1,17 @@
 import type Phaser from 'phaser';
-import { clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } from '../../../core/layout/colourRow';
+import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } from '../../../core/layout/colourRow';
+import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
 import { STAFF_FONT } from '../staff/staffFont';
-import { crossOut, drawColourMark, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
+import { crossOut, drawColourMark, drawGlint, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
 
 /** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's box. */
-const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8 } as const;
+const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8, gold: 0xffc83d, played: 0xd9d9e6 } as const;
+/** The sheet while the game plays and the student listens (rule 12): the light goes down, the bubbles keep theirs. */
+const DIM_SHEET = 0x9c9278;
 /** An empty bubble shows its colour this faintly over the sheet. */
 const PALE = 0.3;
-const overSheet = (colour: number, share: number): number => overGround(colour, share, ROW_INK.sheet);
 
 /** What a dot shows under it: a tick (right at first try), a ring (played after a wrong key), the awaited arrow, or nothing. */
 export type DotMark = Exclude<ColourMark, 'cross'>;
@@ -21,6 +23,10 @@ export interface RowLook {
   readonly arrow: boolean;
   /** Ticks and rings under the dots and a wrong key crossed out (rule 9); without them a wrong key shows its colour faintly (rule 11). */
   readonly marks: boolean;
+  /** The game's turn (rule 12): the sheet is dim. */
+  readonly dim?: boolean;
+  /** A song's phrases as beads over the row, and the one played now (rule 12). */
+  readonly beads?: { readonly states: readonly Bead[]; readonly current: number };
 }
 
 /** A wrong key's colour, shown faintly over the awaited dot when there are no marks (rule 11). */
@@ -40,6 +46,7 @@ export class ColourRowView {
   /** The tune's result, drawn once and kept while the row is drawn again. */
   private readonly result: Phaser.GameObjects.Graphics;
   private readonly texts: Phaser.GameObjects.Text[] = [];
+  private readonly sheet: number;
   private shown = '';
   /** What each dot of the page shows now, for the tests. */
   marks: DotMark[] = [];
@@ -52,8 +59,21 @@ export class ColourRowView {
     this.fills = scene.add.graphics();
     this.front = scene.add.graphics();
     this.result = scene.add.graphics();
-    this.ground.fillStyle(ROW_INK.sheet, 1).fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
+    this.sheet = look.dim ? DIM_SHEET : ROW_INK.sheet;
+    this.ground.fillStyle(this.sheet, 1).fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
     this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
+    if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
+  }
+
+  /** One bead a phrase: a ring while it waits, plain once played, gold with a glint once right at every first try. */
+  private drawBeads(states: readonly Bead[], current: number, sheet: { x: number; y: number; width: number; height: number }): void {
+    const g = this.ground;
+    beadPlaces(states.length, current, sheet).forEach(({ x, y, r }, i) => {
+      const state = states[i]!;
+      if (state !== 'todo') g.fillStyle(state === 'clean' ? ROW_INK.gold : ROW_INK.played, 1).fillCircle(x, y, r);
+      g.lineStyle(Math.max(2, r * 0.2), ROW_INK.ink, 1).strokeCircle(x, y, r);
+      if (state === 'clean') drawGlint(g, x + r * 0.45, y - r * 0.45, r * 0.6);
+    });
   }
 
   private outline(i: number): Point[] {
@@ -84,7 +104,7 @@ export class ColourRowView {
       const outline = this.outline(i);
       const mark = marks[i] ?? null;
       if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(place.x - r * 1.35, place.y - r * 1.35, r * 2.7, r * 3.15);
-      fillShape(this.fills, outline, overSheet(colour.fill, PALE));
+      fillShape(this.fills, outline, overGround(colour.fill, PALE, this.sheet));
       const filled = clipBelow(outline, fillLevel(outline, fills[i] ?? 0));
       if (filled.length >= 3 && (fills[i] ?? 0) > 0) fillShape(this.fills, filled, colour.fill);
       // a band of the full sticker colour inside the outline, so an empty bubble still shows its colour at full strength
