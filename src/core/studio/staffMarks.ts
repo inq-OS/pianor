@@ -26,6 +26,9 @@ export function chordOf(block: StaffBlock, note: number): MarkSpan | null {
   return strike.length > 1 ? { from: strike[0]!, to: strike.at(-1)! } : null;
 }
 
+/** What a mark says without its count of half steps, for a small button; a mark that is only its half steps (an augmented second) keeps them. */
+export const withoutSteps = (text: string): string => text.replace(/(?<=[\p{L}\d]):?(?: ½)+$/u, '');
+
 /** Every mark that is true of the notes of `span`, in the order the lessons bring them. */
 export const fittingMarks = (block: StaffBlock, span: MarkSpan): LessonMark[] => standingMarks({ ...block, marks: MARK_KINDS.map((kind) => ({ ...span, kind })) });
 

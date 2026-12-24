@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { shippedLessonJsons } from '../../../tests/fixtures/shippedLessons';
 import { blockSchema, lessonSourceSchema } from '../lessons/source';
 import type { StaffBlock } from './staffEdit';
-import { fittingMarks, hasMark, markSpan, toggleMark } from './staffMarks';
+import { fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from './staffMarks';
 
 const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67, 69], marks: [], ...over });
 const kinds = (block: StaffBlock, from: number, to: number) => fittingMarks(block, { from, to }).map((mark) => mark.kind);
@@ -34,6 +34,10 @@ describe('the marks of a lesson\'s staff (ft_1_44 rule 7)', () => {
         for (const mark of fittingMarks(block, { from, to })) if (!blockSchema.safeParse(toggleMark(block, mark)).success) throw new Error(`${mark.kind} on ${block.notes.join(' ')}`);
       }));
     }
+  });
+
+  it('a button leaves out the half steps after a name, never the half steps that are the whole sign', () => {
+    expect(['Perfect fifth 5: ½ ½ ½', 'Half step ½', '½ ½ ½', '½', 'V = G'].map(withoutSteps)).toEqual(['Perfect fifth 5', 'Half step', '½ ½ ½', '½', 'V = G']);
   });
 
   it('a mark is put on and taken off, the marks in the order of their notes', () => {
