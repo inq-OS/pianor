@@ -548,7 +548,11 @@ export class TeacherScene extends TeacherPage {
         // when she comes to test: the weekly days, the time, a test ordered for later (ft_1_26.AC9)
         { label: t('teacher.tests'), disabled, onClick: () => startScene(this, 'teacherTests', { player }) },
       ];
-      case 'setup': return [{ label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) }];
+      case 'setup': return [
+        // to the developer: a bug, an improvement, an idea or a letter (ft_1_26.AC6)
+        { label: t('teacher.request'), icon: TOOL_ICONS.external, onClick: () => startScene(this, 'teacherRequest', { player }) },
+        { label: t('teacher.password'), icon: ICONS.admin, onClick: () => startScene(this, 'teacherPassword', { player }) },
+      ];
     }
   }
 }

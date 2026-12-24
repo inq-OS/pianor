@@ -23,6 +23,7 @@ import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } fro
 import { makeRiffs } from '../solo/riffTrade.ts';
 import { SAX_RANGE, canSolo, oneAtATime, soloChords, speak, spokenBar, type Spoken } from '../solo/saxLead.ts';
 import type { SoloChord } from '../solo/solo.ts';
+import { chordHints, hintsFrom } from './chordHints.ts';
 import { chordsShape, playedBars, type BackingTrack, type PlayedBar } from './track.ts';
 
 /** The game's own voice over the band. `AX-3 provisional:` */
@@ -45,6 +46,8 @@ export interface TradeTurn {
   readonly who: 'game' | 'player';
   /** Its first bar, counted from the start of the play. */
   readonly from: number;
+  /** That bar's place in the form. */
+  readonly place: number;
   /** The chord the turn after it begins on. */
   readonly then: DegreeChord;
   readonly track: BackingTrack;
@@ -111,6 +114,13 @@ function pageOf(track: BackingTrack, hands: 'RH' | 'both'): EditorPiece {
 /** A line of the trade before anybody has played it. */
 export const blankLine = (track: BackingTrack): Chart => toChart(pageOf(track, 'RH'), { id: 'trade-blank' });
 
+/** Four bars of the player's from bar `from` of the play, nothing played yet: what lies ahead of them. */
+export function emptyTurn(track: BackingTrack, from: number, place: number): TradeTurn {
+  const all = playedBars(track);
+  const bars = Array.from({ length: TRADE_BARS }, (_, i) => all[(place + i) % all.length]!);
+  return { who: 'player', from, place, track, bars, notes: [], then: all[(place + TRADE_BARS) % all.length]!.chords[0]!.chord };
+}
+
 /** The chords of `ticks` from `from` on, round the form of `whole` ticks, counted from 0. */
 function chordsFrom(chords: readonly SoloChord[], from: number, ticks: number, whole: number): SoloChord[] {
   return Array.from({ length: Math.ceil((from + ticks) / whole) }, (_, lap) => chords.map((c) => ({ ...c, tick: c.tick + lap * whole - from }))).flat()
@@ -129,6 +139,12 @@ export class Trade implements Lead {
   /** The rhythms of its last riffs, and whether its last turn was one: the next then takes up the player's rhythm. */
   private riffs: readonly string[] = [];
   private riffed = false;
+  /** With a tune: the game plays it only every other turn, and answers the player in the ones between (ft_1_93). */
+  alternates = false;
+  /** The game's turns since the trade began. */
+  private told = 0;
+  /** The player's bars that come next, kept so that they are written once. */
+  private coming: TradeTurn | null = null;
   private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
 
   /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars; `blown`, a saxophone says them. */
@@ -141,7 +157,10 @@ export class Trade implements Lead {
     let turn = this.turns.at(-1);
     // other chords or a jump: what was begun fits no more, and the game begins again
     const broken = !turn || this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
-    if (broken) this.riffed = false;
+    if (broken) {
+      this.riffed = false;
+      this.told = 0;
+    }
     if (broken || bar >= turn!.from + TRADE_BARS) {
       turn = this.begin(broken || turn!.who === 'player' ? 'game' : 'player', bar, place, track);
       this.turns = [...this.turns.slice(-3), turn];
@@ -172,10 +191,10 @@ export class Trade implements Lead {
   }
 
   private begin(who: TradeTurn['who'], from: number, place: number, track: BackingTrack): TradeTurn {
-    const all = playedBars(track);
-    const bars = Array.from({ length: TRADE_BARS }, (_, i) => all[(place + i) % all.length]!);
-    const notes = who === 'player' ? [] : this.tuneOver(track, place, all.length) ?? this.phraseOver(track, bars, place, from);
-    return { who, from, track, bars, notes, then: all[(place + TRADE_BARS) % all.length]!.chords[0]!.chord };
+    const turn = { ...emptyTurn(track, from, place), who };
+    if (who === 'player') return turn;
+    const tells = !this.alternates || this.told++ % 2 === 0;
+    return { ...turn, notes: (tells ? this.tuneOver(track, place, playedBars(track).length) : null) ?? this.phraseOver(track, turn.bars, place, from) };
   }
 
   /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes between the sixteenths (a triplet): the line must show what is heard. */
@@ -290,10 +309,30 @@ export class Trade implements Lead {
     return this.swungAt(turn, at) ? 'eighth' : this.grid;
   }
 
+  /**
+   * The player's four bars with the notes of the chords where nothing is played yet (ft_1_93): from the first bar still
+   * empty, or in the bar being played from its next beat. `hints`: which of the chart's notes those are.
+   */
+  guided(turn: TradeTurn, at: number): { readonly chart: Chart; readonly hints: readonly number[] } {
+    const keys = this.answer(turn, Math.min(at, this.endOf(turn)));
+    const from = hintsFrom(turn.track, keys, Math.max(0, this.tickOf(turn, at)));
+    const chart = this.write(turn, [...keys, ...chordHints(turn.track, turn.bars.map((b) => b.chords), from)]);
+    return { chart, hints: chart.notes.flatMap((n, i) => (n.tick >= from ? [i] : [])) };
+  }
+
+  /** The player's four bars from bar `from` of a play from the form's beginning, before they come. */
+  ahead(track: BackingTrack, from: number): TradeTurn {
+    if (this.coming?.from !== from || this.coming.track !== track) this.coming = emptyTurn(track, from, from % playedBars(track).length);
+    return this.coming;
+  }
+
   /** A turn's four bars on the staff: the game's as it plays them, the player's as far as they were played by `at`. */
   written(turn: TradeTurn, at = Infinity): Chart {
+    return this.write(turn, turn.who === 'game' ? turn.notes : this.answer(turn, Math.min(at, this.endOf(turn))));
+  }
+
+  private write(turn: TradeTurn, keys: readonly TakeKey[]): Chart {
     const { track } = turn;
-    const keys = turn.who === 'game' ? turn.notes : this.answer(turn, Math.min(at, this.endOf(turn)));
     const id = keys.map((k) => `${k.midi}.${k.down}.${k.up}`).join();
     const known = this.drawn.get(turn);
     if (known?.keys === id) return known.chart;
@@ -304,7 +343,7 @@ export class Trade implements Lead {
     const { piece } = writeTake(page, 0, keys, { staff: low ? 'auto' : 'RH', grid: LINE_GRID, now: TRADE_BARS * full, spell });
     const chart = toChart(piece, { id: `trade-${turn.who}` });
     this.drawn.set(turn, { keys: id, chart });
-    for (const old of this.drawn.keys()) if (old !== turn && !this.turns.includes(old)) this.drawn.delete(old);
+    for (const old of this.drawn.keys()) if (old !== turn && old !== this.coming && !this.turns.includes(old)) this.drawn.delete(old);
     return chart;
   }
 }
