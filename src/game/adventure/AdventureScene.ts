@@ -1609,7 +1609,7 @@ export class AdventureScene extends PixelScene {
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
     if ('exchange' in outcome) return this.openExchange(def, head);
     if ('lastWord' in outcome) return this.openLastWord(def, head);
-    if ('boatRound' in outcome) return this.openBoatRound(def, head);
+    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound === 'sung');
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
@@ -2725,10 +2725,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
-  private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, always: boolean): boolean {
     const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
     if (!maker) return false;
-    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels);
+    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, always);
     return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
   }
 

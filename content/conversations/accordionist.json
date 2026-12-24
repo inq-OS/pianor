@@ -465,6 +465,21 @@
           "next": "teach"
         },
         {
+          "text": "talk.accordionist.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "games": {
+      "speaker": "character",
+      "line": "talk.accordionist.games",
+      "choices": [
+        {
           "text": "talk.accordionist.askTug",
           "next": "exchange",
           "when": {
@@ -479,11 +494,23 @@
           }
         },
         {
+          "text": "talk.accordionist.askRound",
+          "next": "round"
+        },
+        {
           "text": "talk.accordionist.askLater",
           "next": "bye"
         }
-      ],
-      "recall": true
+      ]
+    },
+    "round": {
+      "speaker": "character",
+      "line": "talk.accordionist.round",
+      "effects": [
+        {
+          "boatRound": "sung"
+        }
+      ]
     },
     "teach": {
       "speaker": "character",

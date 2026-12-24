@@ -67,10 +67,10 @@ const SUNG = 'sung:';
 /** What the round log keeps as asked. */
 export const sungAsked = ({ id }: SungRound): string => `${SUNG}${id}`;
 
-/** The round people sing that comes now: after each made tune one that suits, the one played longest ago; null: a made tune. */
-export function sungNext(rounds: readonly { readonly kind: string; readonly asked?: string }[], sung: readonly SungRound[], step: BoatStep, ladders: readonly Ladder[], levels: Levels): SungRound | null {
+/** The round people sing that comes now, the one played longest ago of those that suit: after each made tune, or `always`, with a character who knows no other; null: a made tune. */
+export function sungNext(rounds: readonly { readonly kind: string; readonly asked?: string }[], sung: readonly SungRound[], step: BoatStep, ladders: readonly Ladder[], levels: Levels, always = false): SungRound | null {
   const asked = rounds.filter(({ kind }) => kind === BOAT_ROUND).map((round) => round.asked ?? ''), last = asked.at(-1);
-  if (last === undefined || last.startsWith(SUNG)) return null;
+  if (!always && (last === undefined || last.startsWith(SUNG))) return null;
   const suits = sung.filter((page) => suitsStudent(page, step, ladders, levels)).map((page) => ({ page, at: asked.lastIndexOf(sungAsked(page)) }));
   return suits.sort((a, b) => a.at - b.at)[0]?.page ?? null;
 }
