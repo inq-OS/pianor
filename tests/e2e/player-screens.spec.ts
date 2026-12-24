@@ -647,6 +647,30 @@ test.describe('admin gate, pages and password', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_07.AC15 a slow export that ends on another player\'s admin page leaves that page as it is', async ({ page }) => {
+    const errors = await openGame(page);
+    await openAdmin(page);
+    await page.evaluate(() => {
+      const { profiles, files } = window.__game.registry.get('context');
+      const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
+      const save = profiles.exportPlayer.bind(profiles);
+      profiles.exportPlayer = (id: string) => free.then(() => save(id));
+      files.download = () => undefined;
+    });
+    await openAdminPlayer(page);
+    const [first, other] = await page.evaluate(() => window.__game.registry.get('context').profiles.profiles.slice(0, 2).map((p: { id: string }) => p.id) as string[]);
+    await clickButton(page, 'adminPlayer', await sceneButton(page, 'adminPlayer', 'Export'));
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('adminPlayer') as unknown as { id: string }).id);
+    expect(await shown()).toBe(first);
+    await page.evaluate((id) => { (window.__game.scene.getScene('adminPlayer') as unknown as { scene: { start(key: string, data: object): void } }).scene.start('adminPlayer', { id }); }, other!);
+    await expect.poll(shown).toBe(other);
+    await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+    await letGameRun(page, 5);
+    expect(await shown()).toBe(other);
+    expect(await sceneTexts(page, 'adminPlayer')).not.toContain('Saved to a file.');
+    expectNoErrors(errors);
+  });
+
   test('ft_0_07.AC4 the piano switch on EZ-220 plays the notes of the game on the attached keyboard, on channel 1 (0-based)', async ({ page }) => {
     const errors = await openGame(page);
     await openProfiles(page);
