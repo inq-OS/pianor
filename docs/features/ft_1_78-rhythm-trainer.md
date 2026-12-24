@@ -4,7 +4,7 @@ title: "The rhythm trainer: a bar heard, read, tapped, then played"
 scope: "A five-minute trainer of rhythm on its own: a short made bar is heard and tapped back on any key, the next bar is read and tapped with nothing heard first, and a last one is played with its notes on the staff; the click keeps going, each press is drawn where it came and as long as it was held, and the note values grow along the values ladder (core_22)"
 effort: "large"
 status: "all six slices built: the rules (src/core/rhythm), the screen from the stand (src/game/RhythmScene.ts) with the teacher's switches, the simulated players that go through every bar and level, rhythms of two and four bars in 4/4, 3/4, 2/4 and 6/8, both hands at once, and the rhythms of the piece in hand; not yet played on the real keyboard"
-completeness: 98
+completeness: 100
 depends_on: ["core_01", "core_21", "core_22", "ft_0_10", "ft_1_49"]
 ---
 # ft_1_78: The rhythm trainer
