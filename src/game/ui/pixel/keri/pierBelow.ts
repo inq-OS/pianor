@@ -8,6 +8,7 @@ import { along, blockAt, bend, cut, inside, limb, off, plait, plane, set, type B
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { brushOn } from './kit/kit.ts';
 import { armBelow, BOWL, bowlAt, headBelow, wreathBelow } from './pierBelowHer.ts';
+import { chiselled } from './pierChisel.ts';
 import { F, of, R, SHARED } from './pierInks.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
@@ -177,14 +178,15 @@ const rimAt = (x: number): number => { const i = Math.max(1, RIM.findIndex((q) =
 function carved(): { b: Block; stone: number } {
   const b = blockAt(0, 0, W, H);
   panBelow(b);
-  armBelow(b, 1, 0); armBelow(b, -1, 0.24);
-  const { throat, hair, face } = headBelow(b); void throat; void hair; void face;
+  const skin = new Set([armBelow(b, 1, 0), armBelow(b, -1, 0.24)]);
+  headBelow(b);
   clothes(b); rope(b);
   plait(b, [[362, 352, 10], [370, 384, 11], [375, 424, 11.4], [374, 466, 11], [372, 504, 10.6], [377, 548, 9.6], [383, 584, 7], [385, 604, 4]], -0.1, 21);
   plait(b, [[289, 350, 10.6], [290, 382, 11.6], [295, 414, 11.8], [298, 444, 11.4], [299, 470, 11]], 0.02, 21, true);
-  const again = blockAt(0, 0, W, H, b.parts); headBelow(again); b.parts = again.parts; for (const p of again.low) b.low.add(p);
+  const again = blockAt(0, 0, W, H, b.parts), { throat, face } = headBelow(again); b.parts = again.parts; skin.add(throat).add(face); for (const p of again.low) b.low.add(p);
   again.part.forEach((p, i) => { if (p > again.parts - 2) { b.part[i] = p; b.tone[i] = again.tone[i]!; b.iron[i] = 0; } });
   wreathBelow(b);
+  chiselled(b, skin);
   const raw = blockAt(0, 0, W, H, b.parts);
   boulder(raw); b.parts = raw.parts;
   for (let i = 0; i < b.part.length; i++) {
@@ -203,7 +205,7 @@ function paintHer(put: Put): void {
     if (!own) continue;
     const beside = [x ? b.part[i - 1]! : own, x < W - 1 ? b.part[i + 1]! : own, y ? b.part[i - W]! : own, y < H - 1 ? b.part[i + W]! : own], iron = b.iron[i], ink = iron ? F.iron[0]! : F.crag[0]!;
     if (beside.includes(0) && y < 890) { put(x, y, ink); continue; }
-    if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 9, y / 9, 342) > 0.5)) { put(x, y, iron ? ink : of(F.crag, 0.1)); continue; }
+    if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 9, y / 9, 342) > 0.5)) { put(x, y, iron ? ink : of(F.crag, own === stone ? 0.1 : 0.17 + 0.16 * noise2(x / 6, y / 6, 344))); continue; }
     const t = b.tone[i]!;
     put(x, y, iron === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : of(iron ? F.iron : F.crag, clamp01(t)));
   }

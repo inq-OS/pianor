@@ -45,13 +45,15 @@ export function headBelow(b: Block): { face: number; hair: number; throat: numbe
   // the features, cut in lines: places on her face, laid a little out from the skin
   const at = (l: number, u: number): Point => { let f = 1.5; while (f > 0 && FEATURES(l, u, f) > 0.004) f -= 0.004; const [x, y] = spot(onHead(l, u, f)); return [x, y]; };
   const line = (tone: number, places: readonly Point[], thick = 1): void => { const run = places.map(([l, u]) => at(l, u)); for (let k = 0; k < thick; k++) cut(b, run.map(([x, y]): Point => [x, y + k]), tone); };
+  // closed lids and lips are cut into the stone, not inked on it: the bed of the cut in shade, the lip under it in the light
+  const groove = (places: readonly Point[]): void => { const run = places.map(([l, u]) => at(l, u)); for (const [k, tone] of [0.3, 0.2, 0.96].entries()) cut(b, run.map(([x, y]): Point => [x, y + k]), tone); };
   for (const g of [-1, 1]) {
     line(0.4, [[g * 0.13, 0.36], [g * 0.24, 0.43], [g * 0.38, 0.43], [g * 0.54, 0.34]], 2);
     line(0.54, [[g * 0.14, 0.1], [g * 0.22, 0.2], [g * 0.36, 0.21], [g * 0.49, 0.1]]);
-    line(0.14, [[g * 0.13, 0.06], [g * 0.22, -0.01], [g * 0.35, -0.015], [g * 0.52, 0.09]], 2);
+    groove([[g * 0.13, 0.06], [g * 0.22, -0.01], [g * 0.35, -0.015], [g * 0.52, 0.09]]);
     line(0.18, [[g * 0.05, -0.36], [g * 0.11, -0.355]], 2);
   }
-  line(0.14, [[-0.22, -0.585], [-0.12, -0.65], [0, -0.635], [0.12, -0.645], [0.25, -0.55]], 2);
+  groove([[-0.22, -0.585], [-0.12, -0.65], [0, -0.635], [0.12, -0.645], [0.25, -0.55]]);
   line(0.5, [[-0.12, -0.82], [0, -0.84], [0.12, -0.82]]);
   return { face, hair, throat };
 }
@@ -62,10 +64,11 @@ export function headBelow(b: Block): { face: number; hair: number; throat: numbe
 export const BOWL = { x: 0.15, z: 0.1, rim: 15.85, wide: 3.08 } as const;
 export const bowlAt = (r: number): number => 15.55 - 1.43 * Math.max(0, 1 - (r / 2.93) ** 2.3) ** 0.72;
 /** Her arm from the wrist down into the sleeve, and the hand on it. `g`: -1 her right, 1 her left. */
-export function armBelow(b: Block, g: number, lift: number): void {
+export function armBelow(b: Block, g: number, lift: number): number {
   const part = ++b.parts, wrist: V3 = g < 0 ? [-1.22, 13.86, 0.62] : [1.53, 13.93, -0.53], heel: V3 = g < 0 ? [-1.3, 14.06, 0.68] : [1.68, 14.08, -0.5], elbow = her(g * 2.06, 11.85, 0.42), swell = mix(elbow, wrist, 0.35), { x, y, rows } = g < 0 ? NEAR_HAND : FAR_HAND;
   sculpt(b, melt(0.2, bar(heel, wrist, 0.19, 0.21), bar(wrist, swell, 0.2, 0.34), bar(swell, elbow, 0.35, 0.37), bar(elbow, her(g * 1.15, 10.7, 0.1), 0.38, 0.46)), g < 0 ? [170, 230, 330, 460] : [330, 230, 470, 460], part, lift, 0.09);
   hand(b, rows, x, y, part);
+  return part;
 }
 
 // ---- her wreath

@@ -42,4 +42,9 @@ describe('the look up at the statue from the platform', () => {
     }
     expect(specks).toEqual([]);
   });
+
+  it('shows her as carved stone: no part of her face, throat or sleeve is one even tone', () => {
+    const tones = ([x0, y0, x1, y1]: readonly [number, number, number, number]): number => { const seen = new Set<number>(); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) seen.add(picture.pixels[y * W + x]!); return seen.size; };
+    for (const box of [[302, 340, 318, 356], [316, 395, 336, 415], [226, 330, 246, 350]] as const) expect(tones(box)).toBeGreaterThanOrEqual(4);
+  });
 });
