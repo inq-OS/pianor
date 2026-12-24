@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "accordionist",
-  "start": "band-joins",
+  "start": "tune-whole",
   "recalls": {
     "mine": [
       "talk.accordionist.recall.mine"
@@ -17,6 +17,12 @@
     ],
     "unfinished": [
       "talk.accordionist.recall.unfinished"
+    ],
+    "tugWon": [
+      "talk.accordionist.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.accordionist.recall.tugLost"
     ],
     "away": [
       "talk.accordionist.recall.away"
@@ -54,6 +60,32 @@
     ]
   },
   "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.accordionist.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.accordionist.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
     "band-joins": {
       "speaker": "character",
       "line": "talk.accordionist.band.joins",
@@ -151,6 +183,28 @@
         },
         {
           "leave": true
+        }
+      ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.accordionist.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.accordionist.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
         }
       ],
       "next": "band-dance"
@@ -585,6 +639,15 @@
       "effects": [
         {
           "band": "play"
+        }
+      ]
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.accordionist.listening",
+      "effects": [
+        {
+          "playTune": true
         }
       ]
     }
