@@ -46,7 +46,7 @@ export function castMembers(): CastMember[] {
 }
 
 /**
- * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the left page, the chosen
+ * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the page, the chosen
  * one ringed; then a ruled line a setting, its value at the left page's edge and its buttons in inked boxes on the right
  * page (as `TeacherTestsScene`). Every press changes the page's draft and shows it; Save on the toolbar keeps the whole
  * draft and stays here (several of the cast are set in one visit). A name whose settings are not saved yet has an ink dot
@@ -177,7 +177,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     else this.drawForm(book, draft, member);
   }
 
-  /** The cast along the head of the left page, as many lines as they take, the chosen one ringed: the row under them. */
+  /** The cast along the head of the page, as many lines as they take, the chosen one ringed: the row under them. */
   private drawMembers(top: number, page: { x: number; w: number }): number {
     const all = castMembers();
     const changed = this.changed();
@@ -228,7 +228,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   private drawForm(book: RegisterLayout, draft: T, member: CastMember): void {
     const { left, right } = book;
     const facts = this.factLines(member);
-    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), left) + 2 : this.registerTitle(left, book.top, member.name) + 2;
+    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), { x: left.x, w: right.x + right.w - left.x }) + 2 : this.registerTitle(left, book.top, member.name) + 2;
     facts.forEach((fact, row) => this.valueLine(left, under + row * REGISTER.row, fact.name, C.umberDark, fact.value, C.ink));
     const first = under + facts.length * REGISTER.row;
     const today = dayString(new Date());
