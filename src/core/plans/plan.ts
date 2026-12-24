@@ -11,8 +11,8 @@ import { findLoop, type TopicId } from '../knowledge/topics';
 export const NODE_KINDS = ['lesson', 'piece', 'test', 'review', 'milestone', 'group', 'helper', 'trainer'] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
 
-/** The trainers a plan may ask rounds of (core_16 rule 1): First sight (ft_1_49), its rounds the counted passages, and the ear trainer (ft_1_10), its rounds the sessions kept. */
-export const PLAN_TRAINERS = ['sight', 'ear'] as const;
+/** The trainers a plan may ask rounds of (core_16 rule 1), by their picture's id on the stand: First sight (ft_1_49), its rounds the counted passages; the ear trainer (ft_1_10), its rounds the sessions kept; and the rhythm trainer (ft_1_78), its rounds those played to the end. */
+export const PLAN_TRAINERS = ['sight', 'ear', 'rhythm'] as const;
 export type PlanTrainer = (typeof PLAN_TRAINERS)[number];
 /** The most rounds a trainer node may ask: a profile always keeps this many of each trainer's newest (`TRAINER_SESSIONS_EACH`), so a node done stays done. */
 export const PLAN_ROUNDS_MAX = 10;

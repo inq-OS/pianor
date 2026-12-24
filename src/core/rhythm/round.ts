@@ -157,14 +157,18 @@ export class RhythmRound {
     return this.heardAnswers.splice(0);
   }
 
-  /** The round as an answer to its level, the item that pays (rule 10, ft_0_10.AC17): worth the share right at the first try. */
+  /**
+   * The round as an answer to its level, the item that pays (rule 10, ft_0_10.AC17): a bar right at the first try is worth a whole
+   * one, one right on its return a half, and a round with none right still half a bar.
+   */
   payAnswer(again: boolean): ExerciseAnswer {
-    return { how: this.counted ? 'right' : 'missed', full: EXERCISE_PAY.step, share: this.firstTries / this.results.length, counts: again && this.clean ? EXERCISE_PAY.run.length - 1 : 1 };
+    const worth = this.results.reduce((sum, r) => sum + (r?.first ? 1 : r?.again ? 0.5 : 0), 0);
+    return { how: this.counted ? 'right' : 'missed', full: EXERCISE_PAY.step, share: Math.max(0.5, worth) / this.results.length, counts: again && this.clean ? EXERCISE_PAY.run.length - 1 : 1 };
   }
 
   /** The round for the round log (core_24 rule 6). */
   logged(): Pick<Round, 'kind' | 'step' | 'asked' | 'of' | 'right' | 'wrong' | 'counted'> {
-    return { kind: 'rhythm', step: String(this.ask.level), asked: `${this.runNow.question.chart.tempoMap[0]!.bpm}; ${this.told.join('; ')}`, ...this.sums, counted: this.counted };
+    return { kind: 'rhythm', step: String(this.ask.level), asked: this.told.join('; '), ...this.sums, counted: this.counted };
   }
 
   /** Something was played in it, so one left is kept as left. */

@@ -134,6 +134,132 @@
      { "at": 6.5, "length": 1.5, "step": 0, "level": 0.36 }
     ]
    ]
+  },
+  {
+   "character": "accordionist",
+   "tunes": "accordionist",
+   "instrument": "accordion",
+   "home": 67,
+   "steps": "scale",
+   "figures": [
+    [
+     { "at": 0, "length": 0.95, "step": 0, "level": 0.5 },
+     { "at": 1.0, "length": 0.45, "step": 1, "level": 0.42 },
+     { "at": 1.5, "length": 0.45, "step": 2, "level": 0.44 },
+     { "at": 2.0, "length": 0.95, "step": 4, "level": 0.52 },
+     { "at": 3.0, "length": 0.95, "step": 2, "level": 0.44, "slur": true },
+     { "at": 4.0, "length": 2.0, "step": 0, "level": 0.46 }
+    ],
+    [
+     { "at": 0, "length": 0.95, "step": 4, "level": 0.52 },
+     { "at": 1.0, "length": 0.45, "step": 3, "level": 0.44, "slur": true },
+     { "at": 1.5, "length": 0.45, "step": 2, "level": 0.44, "slur": true },
+     { "at": 2.0, "length": 0.95, "step": 1, "level": 0.48 },
+     { "at": 3.0, "length": 0.95, "step": -1, "level": 0.42, "slur": true },
+     { "at": 4.0, "length": 2.0, "step": 0, "level": 0.46 }
+    ]
+   ]
+  },
+  {
+   "character": "scholar",
+   "tunes": "scholar",
+   "instrument": "clarinet",
+   "home": 70,
+   "steps": "scale",
+   "figures": [
+    [
+     { "at": 0, "length": 0.7, "step": 0, "level": 0.46 },
+     { "at": 0.75, "length": 0.35, "step": 1, "level": 0.42, "slur": true },
+     { "at": 1.1, "length": 0.35, "step": 2, "level": 0.44, "slur": true },
+     { "at": 1.5, "length": 0.7, "step": 3, "level": 0.48, "slur": true },
+     { "at": 2.25, "length": 0.7, "step": 1, "level": 0.42, "slur": true },
+     { "at": 3.0, "length": 0.7, "step": 2, "level": 0.46 },
+     { "at": 3.8, "length": 2.0, "step": 0, "level": 0.44, "slur": true }
+    ],
+    [
+     { "at": 0, "length": 0.4, "step": 4, "level": 0.48 },
+     { "at": 0.45, "length": 0.4, "step": 3, "level": 0.44, "slur": true },
+     { "at": 0.9, "length": 0.4, "step": 2, "level": 0.44, "slur": true },
+     { "at": 1.35, "length": 1.1, "step": 4, "level": 0.5, "slur": true },
+     { "at": 2.6, "length": 0.7, "step": 1, "level": 0.42 },
+     { "at": 3.35, "length": 0.4, "step": 2, "level": 0.42, "slur": true },
+     { "at": 3.8, "length": 2.0, "step": 0, "level": 0.44, "slur": true }
+    ]
+   ]
+  },
+  {
+   "character": "birdwatcher",
+   "tunes": "birdwatcher",
+   "instrument": "flute",
+   "home": 79,
+   "steps": "scale",
+   "figures": [
+    [
+     { "at": 0, "length": 0.4, "step": 2, "level": 0.4 },
+     { "at": 0.5, "length": 1.2, "step": 0, "level": 0.38 },
+     { "at": 2.4, "length": 0.4, "step": 2, "level": 0.4 },
+     { "at": 2.9, "length": 1.2, "step": 0, "level": 0.36 },
+     { "at": 4.4, "length": 0.5, "step": 1, "level": 0.34 },
+     { "at": 4.9, "length": 1.6, "step": 0, "level": 0.34, "slur": true }
+    ],
+    [
+     { "at": 0, "length": 0.3, "step": 4, "level": 0.4 },
+     { "at": 0.35, "length": 0.3, "step": 3, "level": 0.36, "slur": true },
+     { "at": 0.7, "length": 1.4, "step": 4, "level": 0.42, "slur": true },
+     { "at": 3.0, "length": 0.5, "step": 2, "level": 0.36 },
+     { "at": 3.5, "length": 0.5, "step": 1, "level": 0.34, "slur": true },
+     { "at": 4.0, "length": 2.0, "step": 0, "level": 0.36, "slur": true }
+    ]
+   ]
+  },
+  {
+   "character": "fiddler",
+   "tunes": "fiddler",
+   "instrument": "fiddle",
+   "home": 67,
+   "steps": "scale",
+   "figures": [
+    [
+     { "at": 0, "length": 0.7, "step": 0, "level": 0.54 },
+     { "at": 0.75, "length": 0.35, "step": 2, "level": 0.5 },
+     { "at": 1.1, "length": 0.7, "step": 4, "level": 0.56, "slur": true },
+     { "at": 1.85, "length": 0.7, "step": 2, "level": 0.5 },
+     { "at": 2.6, "length": 0.35, "step": 1, "level": 0.46, "slur": true },
+     { "at": 3.0, "length": 0.7, "step": 2, "level": 0.5, "slur": true },
+     { "at": 3.8, "length": 2.0, "step": 0, "level": 0.52 }
+    ],
+    [
+     { "at": 0, "length": 1.1, "step": 4, "level": 0.56 },
+     { "at": 1.15, "length": 0.35, "step": 5, "level": 0.5, "slur": true },
+     { "at": 1.5, "length": 0.7, "step": 4, "level": 0.52, "slur": true },
+     { "at": 2.25, "length": 0.35, "step": 2, "level": 0.48 },
+     { "at": 2.6, "length": 0.35, "step": 1, "level": 0.46, "slur": true },
+     { "at": 3.0, "length": 0.7, "step": -1, "level": 0.48, "slur": true },
+     { "at": 3.8, "length": 2.0, "step": 0, "level": 0.52, "slur": true }
+    ]
+   ]
+  },
+  {
+   "character": "technician",
+   "tunes": "technician",
+   "instrument": "trumpet",
+   "home": 67,
+   "steps": "scale",
+   "figures": [
+    [
+     { "at": 0, "length": 1.6, "step": 0, "level": 0.4 },
+     { "at": 1.7, "length": 0.8, "step": 1, "level": 0.38, "slur": true },
+     { "at": 2.5, "length": 1.9, "step": 2, "level": 0.42, "slur": true },
+     { "at": 4.6, "length": 1.8, "step": 0, "level": 0.36 }
+    ],
+    [
+     { "at": 0, "length": 1.2, "step": 4, "level": 0.42 },
+     { "at": 1.2, "length": 0.6, "step": 3, "level": 0.38, "slur": true },
+     { "at": 1.8, "length": 1.7, "step": 2, "level": 0.4, "slur": true },
+     { "at": 3.8, "length": 0.7, "step": 1, "level": 0.36 },
+     { "at": 4.5, "length": 1.9, "step": 0, "level": 0.36, "slur": true }
+    ]
+   ]
   }
  ]
 }

@@ -21,7 +21,7 @@ One total hides what was trained. AX-2: six bars of their own give the student s
    | Skill | Fed by |
    |---|---|
    | Reading | note names, First sight, exchanges on a reading or steps and leaps ladder |
-   | Rhythm | the steady beat, the rhythm trainer once built ([ft_1_78](ft_1_78-rhythm-trainer.md)), half of a piece played in Tempo mode, exchanges on note values |
+   | Rhythm | the steady beat, the rhythm trainer ([ft_1_78](ft_1_78-rhythm-trainer.md)), half of a piece played in Tempo mode, exchanges on note values |
    | Technique | scales, triads and the scale switcher, touch |
    | Ear | the ear trainer, and Learn's quests played from hearing (a wrong note found, notes put back) |
    | Theory | chords and the changes between them, transposing, endings, major and minor, the test, lessons and Kiur's questions |
