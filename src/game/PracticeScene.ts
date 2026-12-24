@@ -17,7 +17,7 @@ import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudge
 import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
-import { PressSettle } from '../core/learn/pressSettle';
+import { PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -310,6 +310,8 @@ export interface PracticeData {
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
   /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet. */
   layerChanged?: true;
+  /** When the last piano key of the run before was struck (ft_1_64.AC13). */
+  lastKeyMs?: number;
   /** The Pulse run that ended had note names shown: this one hides them (ft_1_64 rule 17). */
   pulseNamesOff?: true;
   /** The uneven bars of the Pulse run that ended (ft_1_64 rule 12): marked until the first key of this run. */
@@ -607,6 +609,9 @@ export class PracticeScene extends PixelScene {
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
   private learnedGoOn: (() => void) | null = null;
+  /** When the last piano key was struck, and the keys that go on from the run that learned the piece: they are no answer to it. */
+  private lastKeyMs = -Infinity;
+  private playingOn: PlayingOn | null = null;
   /** The learned piece's clef on its way to the book (ft_1_32.AC22): set at the learned moment, flown when the screen goes on. */
   private clefFlight: Omit<ClefFlight, 'then'> | null = null;
   /** Lifts the prize just won again after the staff is drawn again (another window size), so it stands by the new column. */
@@ -748,6 +753,9 @@ export class PracticeScene extends PixelScene {
     this.startData = data;
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
+    this.playingOn = null;
+    this.lastKeyMs = data.lastKeyMs ?? -Infinity;
+    delete this.startData.lastKeyMs;
     this.clefFlight = null;
     this.relift = null;
     this.introLearning = null;
@@ -1290,8 +1298,11 @@ export class PracticeScene extends PixelScene {
         this.answerForTeacher();
         return;
       }
-      if (this.learnedGoOn) this.learnedGoOn();
-      else if (this.grindWaits) this.startGrindLap();
+      const playingOn = this.playingOn?.has(e.timeMs) === true;
+      this.lastKeyMs = e.timeMs;
+      if (this.learnedGoOn) {
+        if (!playingOn) this.learnedGoOn();
+      } else if (this.grindWaits) this.startGrindLap();
       else if (this.bubbleIsOpen || this.settingIsOpen !== null || this.versionsOpen) this.closeMenu();
     });
     // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
@@ -2369,11 +2380,12 @@ export class PracticeScene extends PixelScene {
           const next = this.layerAfter(learn);
           const names = { pulseNamesOff: learn instanceof PulseSession && learn.hidesNamesNext ? true as const : undefined };
           // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
-          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, layer: next === 'pulse' ? next : undefined });
+          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, lastKeyMs: this.lastKeyMs, layer: next === 'pulse' ? next : undefined });
           else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
+        this.playingOn = new PlayingOn(this.lastKeyMs);
         this.learnedGoOn = () => {
           this.learnedGoOn = null;
           this.afterLearned();
@@ -4067,7 +4079,11 @@ export class PracticeScene extends PixelScene {
       this.rewardsData = rewards;
       this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
     }
-    if (this.signArrives) this.playSession.arriveSign();
+    if (this.signArrives) {
+      this.playSession.arriveSign();
+      // while the hands play on the sign stays, so the student sees why those keys start nothing
+      this.guarded.dropPlayingOn(this.lastKeyMs, () => this.playSession.arriveSign());
+    }
     this.signArrives = false;
   }
 
