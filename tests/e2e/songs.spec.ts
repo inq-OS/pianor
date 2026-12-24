@@ -310,7 +310,7 @@ test.describe('songs made of pieces', () => {
     const drawer = await drawerOf('Morning Song');
     expect(drawer).not.toBeNull();
     // the drawer may be on a later page of the cabinet
-    for (let turn = 0; turn < 20 && !(await sceneTexts(page, 'pieces')).includes(drawer!.label); turn++) {
+    for (let turn = 0; turn < 200 && !(await sceneTexts(page, 'pieces')).includes(drawer!.label); turn++) {
       await clickButton(page, 'pieces', await sceneButton(page, 'pieces', 'Next'));
     }
     await clickButton(page, 'pieces', await sceneButton(page, 'pieces', drawer!.label));

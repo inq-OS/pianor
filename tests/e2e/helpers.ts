@@ -811,18 +811,8 @@ export async function menuLabels(page: Page): Promise<string[]> {
 /** True for a piece card's label, false for the menu's own buttons (a picture button such as the Back door shows no text). */
 export const isPieceLabel = (label: string) => label !== '' && !['Previous', 'Next', 'Back', 'Settings', '+ New piece', 'Order', 'All pieces', 'Composer'].includes(label);
 
-/** Go back to the first page of the menu, clicking Previous as a player would. */
-/** The menu's Previous or Next in either language (the band leaves fewer cards on a page, so Estonian runs turn pages too). */
+/** The menu's Next in either language. */
 const NEXT_WORDS = ['Next', 'Järgmine', 'JÄRGMINE'];
-
-async function pagerButton(page: Page, which: 'Previous' | 'Next'): Promise<number> {
-  const words = which === 'Next' ? NEXT_WORDS : ['Previous', 'Eelmine', 'EELMINE'];
-  for (const word of words) {
-    const index = await menuButton(page, word);
-    if (index >= 0) return index;
-  }
-  return -1;
-}
 
 /**
  * Turn the menu's page with a real click on its Previous or Next and wait for the new page. A page turn draws the menu
@@ -834,32 +824,29 @@ export async function turnMenuPage(page: Page, index: number): Promise<void> {
   await waitForScene(page, 'menu');
 }
 
-/** Open the menu at its first page, at once and not by pressing Previous a page at a time: ft_1_12.AC12 tests the turning itself. */
-async function rewindMenu(page: Page): Promise<void> {
-  const previous = await pagerButton(page, 'Previous');
-  if (previous < 0) return;
-  await page.evaluate(() => {
-    const menu = window.__game.scene.getScene('menu') as unknown as { page: number; redraw(): void };
-    if (menu.page === 0) return;
-    menu.page = 0;
-    menu.redraw();
-  });
-  await waitForScene(page, 'menu');
-}
-
-/** Turn to the page of the menu that has a button with this label (from the first page, clicking Next) and return its index. */
+/**
+ * Open the page of the menu that has a button with this label and return its index: read page by page in one call to the
+ * game, as `menuTitles` does, however many pages the book has by now. The turning itself is tested in `practice.spec.ts`.
+ */
 export async function showMenuPageWith(page: Page, label: string): Promise<number> {
-  await rewindMenu(page);
-  for (let turn = 0; turn < 20; turn++) {
-    const index = await menuButton(page, label);
-    if (index >= 0) return index;
-    const next = await pagerButton(page, 'Next');
-    expect(next, `"${label}" is in the menu`).toBeGreaterThanOrEqual(0);
-    // the last page's Next is disabled and redraws nothing: `turnMenuPage` would wait for the test's timeout
-    if (await page.evaluate((i) => (window.__game.scene.getScene('menu').buttons[i] as { disabled: boolean }).disabled, next)) break;
-    await turnMenuPage(page, next);
-  }
-  throw new Error(`"${label}" is not on any page of the menu`);
+  await page.evaluate(({ t, nextWords }) => {
+    const menu = window.__game.scene.getScene('menu') as unknown as { page: number; redraw(): void; buttons: { disabled: boolean; objects: { text?: string }[]; options: { label: string } }[] };
+    const same = (drawn: string | undefined) => drawn === t || (drawn !== undefined && drawn.length > 4 && drawn.endsWith('…') && t.startsWith(drawn.slice(0, -1)));
+    for (let at = 0; ; at++) {
+      if (menu.page !== at) {
+        menu.page = at;
+        menu.redraw();
+      }
+      if (menu.buttons.some((b) => b.objects.some((o) => same(o.text)) || same(b.options.label))) return;
+      // the last page's Next is disabled; a short or an empty book has none
+      if (!menu.buttons.some((b) => !b.disabled && nextWords.includes(b.options.label))) return;
+    }
+  }, { t: label, nextWords: NEXT_WORDS });
+  await waitForScene(page, 'menu');
+  const index = await menuButton(page, label);
+  expect(index, `"${label}" is in the menu`).toBeGreaterThanOrEqual(0);
+  await buttonDrawn(page, 'menu', index);
+  return index;
 }
 
 /** Open a piece from the menu with a real click, turning to the page it is on first. */
