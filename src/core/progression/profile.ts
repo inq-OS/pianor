@@ -7,6 +7,7 @@ import { joinedProgressSchema } from '../joined/progress';
 import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
+import { studentLookSchema } from '../character/studentLook';
 import { DEFAULT_BAR_NUMBER_SETTINGS, barNumberSettingsSchema } from '../layout/barNumbers';
 import { DEFAULT_EAR_TRAINER_SETTINGS, earTrainerSettingsSchema } from '../trainer/earSettings';
 import { earSessionSchema } from '../trainer/earSession';
@@ -257,6 +258,8 @@ export const profileSettingsSchema = z.object({
   effects: z.int().min(0).max(3).optional(),
   /** The language and the letter case of the game's texts (ft_0_18). Optional, no version bump (d069.3): absent reads as the page's language and its own case. */
   text: textSettingsSchema.optional(),
+  /** How the player's student looks (ft_1_07.AC18). Optional, no version bump (d069.3): absent reads as `DEFAULT_STUDENT_LOOK`. */
+  look: studentLookSchema.optional(),
 });
 
 export const profileSchema = z

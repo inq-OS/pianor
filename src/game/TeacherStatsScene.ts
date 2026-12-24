@@ -16,7 +16,9 @@ import { dayAndMonth } from './teacher/dayAndMonth';
 import { handsLine } from './teacher/handsLine';
 import { TeacherPage } from './TeacherPage';
 import { C } from './ui/pixel/palette';
-import { CHART_MARGIN, paintChartKey, paintHistogram, paintScoreChart, SCORE_CHART_PALETTE } from './ui/pixel/paint/scoreChart';
+import { BAND_ALPHA, bandShape, CHART_MARGIN, chartKeyShape, histogramShape, scoreChartShape } from './ui/sharp/scoreShapes';
+import type { SharpIcon } from './ui/sharp/shapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 
 /** Whose piece, and the page of the Homework list it was opened from. */
 export interface TeacherStatsData {
@@ -29,7 +31,8 @@ export interface TeacherStatsData {
 const CHART = { scale: 20, dates: 10, under: 5 * REGISTER.row } as const;
 /** The histogram's height and width (cells), and the gap between its bars in fine pixels. */
 const HISTOGRAM = { h: 26, w: 126, gap: 4 } as const;
-const KEY_WIDTH = 16;
+/** A sign of the key: its box, in cells. */
+const SIGN = { w: 11, h: 7 } as const;
 const DAY_MS = 86_400_000;
 
 /** The day a `dayNumber` stands for, as she reads it. */
@@ -115,6 +118,13 @@ export class TeacherStatsScene extends TeacherPage {
     this.drawChoices(this.choice, { x: from, w: end - from }, under + 2 * REGISTER.row);
   }
 
+  /** A drawing in ink with its corner at (`x`, `y`), at the screen's own sharpness (d338). */
+  private drawing(x: number, y: number, shape: SharpIcon): SharpImage {
+    const image = new SharpImage(this, x, y, shape, new Map(), this.root.scaleX);
+    this.root.add(image);
+    return image;
+  }
+
   /** What the lines and the dots are, each beside its sign, with the goal's and the trend's numbers. */
   private drawKey(stats: PieceStatistics, x: number, end: number, y: number): void {
     const { expected, predicted, spread } = stats.status;
@@ -124,10 +134,10 @@ export class TeacherStatsScene extends TeacherPage {
       { what: 'counted', words: t('teacher.stats.counted') },
       ...(stats.plays.some((p) => !p.counted) ? [{ what: 'other', words: t('teacher.stats.other') } as const] : []),
     ] as const;
-    const gap = 10, sign = KEY_WIDTH / 2 + 4;
+    const gap = 10, sign = SIGN.w + 3;
     const scale = fitScale(signs.reduce((sum, s) => sum + this.textWidth(s.words), 0), end - x - signs.length * (sign + gap), SMALLEST_BUTTON_SCALE);
     for (const { what, words } of signs) {
-      this.fineImage(Math.round(x * 2), y * 2 + 1, paintChartKey(what, KEY_WIDTH), SCORE_CHART_PALETTE);
+      this.drawing(x, y, chartKeyShape(what, SIGN.w, SIGN.h));
       this.scaled(x + sign, y, words, C.umberDark, scale);
       x += sign + this.textWidth(words) * scale + gap;
     }
@@ -137,7 +147,9 @@ export class TeacherStatsScene extends TeacherPage {
     const x = line.x + CHART.scale;
     const plot = { x: x * 2, y: top * 2, w: (line.end - x) * 2, h: (bottom - top) * 2 };
     const chart = scoreChart(stats, stats.status.expected, plot);
-    this.fineImage(plot.x - CHART_MARGIN, plot.y - CHART_MARGIN, paintScoreChart(chart, plot), SCORE_CHART_PALETTE);
+    const corner = { x: x - CHART_MARGIN, y: top - CHART_MARGIN };
+    if (chart.band.length > 1) this.drawing(corner.x, corner.y, bandShape(chart, plot)).setAlpha(BAND_ALPHA);
+    this.drawing(corner.x, corner.y, scoreChartShape(chart, plot));
     for (const { value, y } of chart.guides) {
       const text = String(value);
       this.scaled(x - 4 - this.textWidth(text) * SMALLEST_BUTTON_SCALE, y / 2 - 3.5, text, C.umberDark, SMALLEST_BUTTON_SCALE);
@@ -174,7 +186,7 @@ export class TeacherStatsScene extends TeacherPage {
     const height = HISTOGRAM.h * 2 - 22;
     this.scaled(x, top - 5, t('teacher.stats.histogram'), C.umberDark, small);
     const bars = histogramBars(stats.stats.histogram, HISTOGRAM.w * 2, height, HISTOGRAM.gap);
-    this.fineImage(x * 2, base * 2 - height, paintHistogram(bars, height), SCORE_CHART_PALETTE);
+    this.drawing(x, base - height / 2, histogramShape(bars, height));
     bars.forEach((bar, i) => {
       const middle = x + (bar.x + bar.w / 2) / 2;
       if (bar.count > 0) this.scaled(middle - (this.textWidth(String(bar.count)) * small) / 2, base - bar.h / 2 - 8, String(bar.count), C.ink, small);

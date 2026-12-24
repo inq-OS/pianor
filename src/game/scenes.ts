@@ -10,6 +10,7 @@ import type { StoryPuzzleData } from './StoryPuzzleScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
+import type { LookData } from './LookScene';
 import type { NameData } from './NameScene';
 import type { SongData } from './SongScene';
 import type { SongsData } from './SongsScene';
@@ -142,6 +143,7 @@ export interface SceneData {
   'teacherPassword': { player?: string } | undefined;
   'teacherHome': PowerUserData | undefined;
   'name': NameData;
+  'look': LookData | undefined;
   'song': SongData;
   'songs': SongsData | undefined;
   'credits': undefined;

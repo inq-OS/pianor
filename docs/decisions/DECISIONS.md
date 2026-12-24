@@ -116,7 +116,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d151](workflow.md#d151) | Docs say only what is relevant: the current state, what is planned or partly built, and future or shelved ideas still wanted; anything else is deleted with no trace |  |
 | [d152](workflow.md#d152) | Decisions are kept as one short entry each in seven ledgers by area, not one file each |  |
 | [d153](workflow.md#d153) | One project builds everything, raising whichever area of the game lags most in play; the painter is called in for artwork only, and nothing waits on it |  |
-| [d154](art.md#d154) | The student is drawn as a child of about three heads on the template | ft_1_24, ft_1_22 |
+| [d154](art.md#d154) | The student is drawn as a child in the proportions of the boy at the end of the 1991 game | ft_1_24, ft_1_22 |
 | [d156](art.md#d156) | What is organic in a painted place moves live, seeded by the day, on one wind, and scenery moves smoothly, never stepped | ft_1_19, ft_1_18, ft_1_07 |
 | [d157](game.md#d157) | Difficulty is 0 to 100 points in five grades of 20 (Beginner, Intermediate, Advanced, Expert, Master), each shown as five stars of 4 points that fill partly; a confirmed `difficulty` counts half stars, 1 to 50 | core_08, core_05 |
 | [d158](saves.md#d158) | A damaged save never hides a player without a word | core_11 |

@@ -34,6 +34,7 @@ import { addItems, emptyKind, emptyRecord, keepAnswers, type PracticeRecord } fr
 import type { ItemAnswer } from '../../core/trainer/noteBook';
 
 import { knowledgeSkillChart, skillChart, type SkillChart } from '../../core/progression/skillChart';
+import { DEFAULT_STUDENT_LOOK, studentLookSchema, type StudentLook } from '../../core/character/studentLook';
 import { playSettingsSchema, type PlaySettings } from '../../core/judge/playSettings';
 import { barNumberSettingsSchema, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { keyboardSettingsSchema, type KeyboardSettings } from '../../core/layout/keyboardSettings';
@@ -574,6 +575,17 @@ export class ProfileService {
   /** How loud the place sounds are for the active player (ft_1_40). */
   get ambienceVolume(): AmbienceVolume {
     return (this.active.settings.ambience ?? DEFAULT_AMBIENCE_VOLUME) as AmbienceVolume;
+  }
+
+  /** How the active player's student looks (ft_1_07.AC18). */
+  get studentLook(): StudentLook {
+    return this.active.settings.look ?? DEFAULT_STUDENT_LOOK;
+  }
+
+  /** Dress the active player's student and save; like `updateNoteNaming`. */
+  async updateStudentLook(look: StudentLook): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, look: studentLookSchema.parse(look) } };
+    return this.persist();
   }
 
   /** Change how loud the place sounds are and save; like `updateNoteNaming`. */
