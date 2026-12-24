@@ -9,8 +9,8 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third by its half steps; and on a chord its kind. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'major', 'minor'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
@@ -33,8 +33,20 @@ const namesSchema = z.string().refine((names) => {
 }, { message: 'not note names on the keyboard' });
 /** A key signature: sharps above 0, flats below. */
 const fifthsSchema = z.number().int().min(-7).max(7);
-/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp) and the key signature. */
-export const staffWriting = { names: namesSchema.exactOptional(), fifths: fifthsSchema.exactOptional() };
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, and `chords`, how many of the notes each strike holds. */
+export const staffWriting = {
+  names: namesSchema.exactOptional(),
+  fifths: fifthsSchema.exactOptional(),
+  fingers: z.array(z.number().int().min(1).max(5)).exactOptional(),
+  chords: z.array(z.number().int().min(1).max(5)).exactOptional(),
+};
+/** What `staffWriting` may say, read from a staff. */
+export interface StaffWriting {
+  names?: string;
+  fifths?: number;
+  fingers?: number[];
+  chords?: number[];
+}
 
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
 export const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
@@ -47,6 +59,12 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) }),
   /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
   z.object({ kind: z.literal('interval'), numbers: z.array(z.number().int().min(2).max(8)).min(1), direction: z.enum(['up', 'down', 'both']) }),
+  /** The key another finger lies on, the hand resting on five neighbouring white keys: the note shown carries its finger's number, the item's sign the one asked. */
+  z.object({ kind: z.literal('finger'), hands: z.array(z.enum(['R', 'L'])).min(1) }),
+  /** The major (4 half steps) or minor (3) third over a white key. */
+  z.object({ kind: z.literal('third') }),
+  /** The major or minor triad on the white key shown, its three notes in any order: the item's sign is the chord's symbol. */
+  z.object({ kind: z.literal('triad') }),
 ]);
 
 /** Why the pitfall's notes are the classic mistake (a wrong note's reason, CLAUDE.md's music conventions). */
@@ -56,7 +74,7 @@ export const PITFALL_REASONS = ['wrong-octave', 'neighbour-key', 'wrong-letter']
  * What the keyboard under the staff shows beside the lit keys (ft_1_39 rule 5): `groups`, the black keys numbered by their
  * groups of 2 and 3.
  */
-export const keyboardSchema = z.enum(['groups']);
+export const keyboardSchema = z.enum(['groups', 'hands']);
 /**
  * Whether the notes on the staff carry their letters: `all`, in every step, when the lesson asks where a named key lies and not
  * what the note is called; `taught`, while it is shown, copied and met as the pitfall, and no longer in Try and after.

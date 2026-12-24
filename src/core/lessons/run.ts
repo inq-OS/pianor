@@ -8,6 +8,7 @@
  * The scene draws it and plays Kiur's show; this decides. Time is the injected clock's, in ms. Pure: no DOM, no engine.
  * Never saved.
  */
+import { midiToSpelling } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { NoteEvent, WrongReason } from '../judge/types';
 import type { Evidence } from '../knowledge/evidence';
@@ -17,6 +18,8 @@ import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
+import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
+import type { StaffWriting } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -29,7 +32,7 @@ export interface PlayedStep {
   ref: string;
   /** The first words said (a string key in a shipped lesson, the teacher's own words otherwise, d326). */
   say: string | null;
-  staff: { notes: number[]; marks: LessonMark[]; names?: string; fifths?: number } | null;
+  staff: ({ notes: number[]; marks: LessonMark[] } & StaffWriting) | null;
   /** True when the staff is the step's own, not the one before it. */
   ownStaff: boolean;
   keys: number[];
@@ -62,14 +65,24 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths } = staff;
+  const { notes, names, fifths, fingers, chords } = staff;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }) };
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
-/** Whether the asked item begins with the note it shows (a scale's tonic) and that is still to be played: the cursor waits on it. */
-export function awaitsShown(item: { shown: readonly number[]; answer: readonly number[]; played: number }): boolean {
-  return item.played === 0 && item.answer[0] === item.shown[0];
+/** Several staves as one item to play, one after another: each written its own way, under the first one's key signature. */
+export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]): LessonItem {
+  if (staffs.length === 1) return staffItem(staffs[0]!);
+  const notes = staffs.flatMap((s) => s.notes);
+  const written = staffs.flatMap((s) => spellingsOf(s.notes, s.names) ?? s.notes.map((midi) => midiToSpelling(midi)));
+  const chords = staffs.flatMap((s) => strikesOf(s.notes.length, s.chords).map((strike) => strike.length));
+  const fifths = staffs[0]?.fifths;
+  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(fifths === undefined ? {} : { fifths }) };
+}
+
+/** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
+export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number }): boolean {
+  return item.played === 0 && !item.chords && item.answer[0] === item.shown[0];
 }
 
 export const LESSON_RULES = {
@@ -277,20 +290,21 @@ export class LessonRun {
    */
   lit(): number[] {
     const keys = this.playing()?.keys ?? [];
-    const help = this.help();
-    return help === null || keys.includes(help) ? keys : [...keys, help];
+    return [...keys, ...this.help().filter((key) => !keys.includes(key))];
   }
 
-  private help(): number | null {
-    const awaited = this.items[this.itemIndex]?.answer[this.played];
-    if (awaited === undefined) return null;
+  /** The keys the student is helped to: a chord's all together. */
+  private help(): number[] {
+    const item = this.items[this.itemIndex];
+    if (!item) return [];
+    const awaited = strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!);
     const step = this.step();
     if (step === 'copy' || step === 'pitfall') return awaited;
-    if (step !== 'try') return null;
+    if (step !== 'try') return [];
     const { litUntil, afterWrongUntil, afterWrong, stuck } = LESSON_RULES.fade;
     if (this.finishedInStep < litUntil || this.wrongOnItem >= stuck) return awaited;
     if (this.finishedInStep < afterWrongUntil && this.wrongOnItem >= afterWrong) return awaited;
-    return null;
+    return [];
   }
 
   /**
@@ -305,21 +319,22 @@ export class LessonRun {
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.itemIndex];
-    const awaited = item?.answer[this.played];
-    if (!item || awaited === undefined) return { verdict: 'ignored' };
-    if (event.midi !== awaited) {
+    if (!item || this.played >= item.answer.length) return { verdict: 'ignored' };
+    const taken = takeKey(item, this.played, event.midi);
+    if (!taken) {
       this.wrongOnItem += 1;
       this.tally?.miss();
       if (this.untilRun()) this.run = 0;
-      const { reason } = classifyWrongNote(event.midi, [awaited]);
+      const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
       // the card shows a step, so it comes back only where steps are what is asked
       const kind = this.itemsKind();
       return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale') && reason === this.pitfallReason };
     }
+    this.items[this.itemIndex] = taken;
     this.played += 1;
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
-    this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
+    this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
 
