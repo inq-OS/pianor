@@ -96,4 +96,3 @@ Slice 4:
 - TODO(R2): the landing line of Add and Move shows while the pointer rests on a choice; a tablet and the keyboard need it too (on focus, or a first tap that shows and a second that picks), as every drop-down's preview (d286).
 - TODO(R2): a part's name, tempo and bracket run through a beam or a high note that reaches over the staff in the part's first bar (the Fantaisie-Impromptu's Presto): `markY` in `src/game/ui/staff/StaffView.ts` steps clear of the beat lane only; let it clear the bar's ink too where the line has the room.
 - IDEA(Later): play any song transposed at play time into a key the player picks, from its written key; the song and its pieces keep their own key, nothing is rewritten.
-- TODO(R2): the provisional numbers and choices of rules 1, 5, 9, 12 and 16 (four levels, on and off per player, the song's stars only with every part on, the new song's defaults, the label list) after the first songs are written and played.

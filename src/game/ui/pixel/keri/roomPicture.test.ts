@@ -5,7 +5,10 @@ import { SKY_PHASES } from '../../../../core/sky/skyPhase';
 import type { Bitmap } from '../bitmap';
 import { C, PALETTE } from '../palette';
 import { paletteFor } from '../sky/skyLooks';
+import { PERCHES, PERCH_IDS } from '../../../../core/room/kiurPerches';
+import { drawKiur, KIUR_BOX, roomPlace } from '../kiur/kiurInRoom';
 import { roomArt } from './roomLife';
+import { ROOM_DEPTH } from './roomLight';
 import { packRoom, unpackRoom } from './roomPack';
 import type { Overlay } from '../pack';
 import { FIRE_LOOKS, FLAME_FRAMES, HOVER_COLOURS, ROOM_RUNS, paintRoom, poolStep, roomPalette, type RoomPicture } from './roomPicture';
@@ -68,22 +71,45 @@ describe('the painted warden\'s room (ft_1_18.AC3)', () => {
     }
   });
 
-  it('ft_1_66.AC4 Kiur sits on the sill of the lighthouse window, up the wall from the bed', () => {
-    const sill = rooms.day.kiurSill, bed = rooms.day.kiur;
-    expect(sill.frames).toHaveLength(1);
-    expect(sill.frames[0]!.pixels.some((p) => p !== 0)).toBe(true);
-    // the sill is up the wall from the bed, on its left side, and the pointer's box on him is his picture's
-    expect(sill.y).toBeLessThan(bed.y);
-    expect(sill.x + sill.frames[0]!.width).toBeLessThan(W / 2);
+  it('ft_1_66.AC3 the window\'s open look travels from the build to the game', () => {
+    const back = unpackRoom(packRoom(rooms.day));
+    expect(back.windowOpen.frames).toHaveLength(rooms.day.windowOpen.frames.length);
+    expect(back.windowOpen.x).toBe(rooms.day.windowOpen.x);
+    expect(Array.from(back.windowOpen.frames[0]!.pixels)).toEqual(Array.from(rooms.day.windowOpen.frames[0]!.pixels));
   });
 
-  it('ft_1_66.AC3 the window\'s open look and Kiur on the sill travel from the build to the game', () => {
-    const back = unpackRoom(packRoom(rooms.day));
-    for (const name of ['windowOpen', 'kiurSill'] as const) {
-      expect(back[name].frames).toHaveLength(rooms.day[name].frames.length);
-      expect(back[name].x).toBe(rooms.day[name].x);
-      expect(Array.from(back[name].frames[0]!.pixels)).toEqual(Array.from(rooms.day[name].frames[0]!.pixels));
+  it('ft_1_66.AC7 every perch of Kiur\'s stands on something painted there, and nothing stands before him', () => {
+    const depth = rooms.day.depth.frames[0]!;
+    const at = (x: number, y: number) => depth.pixels[y * W + x]! * ROOM_DEPTH.step;
+    for (const id of PERCH_IDS) {
+      const perch = PERCHES[id], p = roomPlace(plan.camera, perch), x = Math.round(p.x), y = Math.round(p.y);
+      const away = Math.hypot(perch.x - plan.camera.x, perch.z - plan.camera.z);
+      // just under his feet the room is as far off as he is; over them, where his body shows, it is no nearer
+      expect(Math.min(...[1, 2, 3, 4].map((row) => Math.abs(at(x, y + row) - away))), `${id}: what he sits on`).toBeLessThan(0.2);
+      for (const row of [4, 10, 16]) expect(at(x, Math.max(0, y - row)), `${id}: over his feet`).toBeGreaterThan(away - 0.16);
     }
+  });
+
+  it('ft_1_66.AC7 Kiur is cut off by what stands nearer than he is, and by nothing else', () => {
+    const p = roomPlace(plan.camera, { x: 1.34, y: 0.75, z: 0.3 });
+    const count = (z: number) => {
+      const spot = { x: 1.34, y: 0.75, z }, out = new Uint8Array(KIUR_BOX.w * KIUR_BOX.h);
+      drawKiur({ doing: 'attend', from: 0, until: 1000, start: spot, end: spot, perch: 'easel', yaw: 0, toYaw: 0, seed: 1 }, 500, plan.camera, rooms.day, out);
+      return out.reduce((n, v) => n + (v ? 1 : 0), 0);
+    };
+    expect(p.y).toBeGreaterThan(0);
+    // the note board hides most of him behind it, and nothing of him before it
+    expect(count(0.25)).toBeLessThan(0.45 * count(1.2));
+  });
+
+  it('ft_1_66.AC6 Kiur is drawn in the light of where he is: darker by night in the room\'s corner than by day', () => {
+    const seen = (room: RoomPicture) => {
+      const out = new Uint8Array(KIUR_BOX.w * KIUR_BOX.h), { x, y, z } = PERCHES.post, spot = { x, y, z };
+      drawKiur({ doing: 'attend', from: 0, until: 1000, start: spot, end: spot, perch: 'post', yaw: 0, toYaw: 0, seed: 1 }, 500, plan.camera, room, out);
+      const lit = [...out].filter((v) => v !== 0).map((v) => lchOf(room.palette[v]!).l);
+      return lit.reduce((sum, l) => sum + l, 0) / lit.length;
+    };
+    expect(seen(rooms.day)).toBeGreaterThan(seen(rooms.night) + 5);
   });
 
   it('ft_Y_17 the desk at work is an overlay on the left of the room by day, its steam over it; after dark, with the desk lamp lit, it reaches further', () => {

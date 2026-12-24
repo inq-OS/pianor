@@ -24,7 +24,6 @@ What is open in the structure of the code, and the ideas for it that wait. The l
 
 Not planned; listed so they are not lost.
 
-- IDEA: `baseBite` in `src/core/scoring/xpBank.ts` returns at least 1 even when `bitePercentByLevel` says 0, which the content schema allows, so content cannot switch the bite off: `min(1)` in the schema, or 0 from the code.
 - IDEA: a section is known by its id (`isSection` looks for `#bars-` in the chart id), and that decides whether XP is paid. A field on the chart, or `sliceChart` returning `{ chart, section }`, would be sturdier; it touches the chart schema.
 - IDEA: a canonical chart fixture for each of rests, eighths, dotted half notes and chords (there are two charts), so the golden and replay tests reach further.
 - IDEA: a small table test of the rooms above the staff (`staffRooms` in `src/core/layout/staff.ts`) for each clef and range; swapping the treble and bass room failed no unit test, only a screenshot would tell.
