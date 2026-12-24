@@ -23,6 +23,8 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   const home = await him(page);
   expect(home).toMatchObject({ x: 400, y: 296, walking: false });
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  // he walks by his own nature, not as is usual (ft_1_24.AC13)
+  expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { bearingNow(id: string): { home: number } }).bearingNow('fisherman').home)).toBeGreaterThan(1.1);
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;

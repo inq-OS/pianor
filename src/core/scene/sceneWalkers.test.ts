@@ -202,6 +202,20 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
     expect(comes(knoll)).toBeGreaterThan(1.2 * comes(standing));
   });
 
+  it('ft_1_24.AC13 a slow one takes longer over the same way, and rests longer before its first walk of a visit', () => {
+    const times = (pace: number) => {
+      const coming = new SceneWalkers(plaza, 'same', () => bearingOf({ pace, talk: 0.5, wander: 0.5 })), standing = new SceneWalkers(plaza, 'same', () => bearingOf({ pace, talk: 0.5, wander: 0.5 }));
+      coming.stand('a', walkedPlaces(plaza)[0]!, plaza.ground.outs[0]!.exit);
+      standing.stand('a', walkedPlaces(plaza)[0]!);
+      const until = (walkers: SceneWalkers, walking: boolean) => { let ms = 0; while (walkers.stance('a')!.walking !== walking && ms < 200_000) { walkers.tick(FRAME); ms += FRAME; } return ms; };
+      return { way: until(coming, false), rest: until(standing, true) };
+    };
+    const slow = times(0.2), quick = times(0.8);
+    // 0.76 and 1.24 of the usual pace; 1.42 and 0.58 of the usual rest
+    expect(slow.way / quick.way).toBeCloseTo(1.24 / 0.76, 1);
+    expect(slow.rest / quick.rest).toBeCloseTo(1.42 / 0.58, 1);
+  });
+
   it('ft_1_24.AC13 a quick one that goes its own way is seen on more walks and away from its place more than a slow one that keeps to it', () => {
     const hour = (dials: Parameters<typeof bearingOf>[0]) => {
       const seen = { walks: 0, away: 0, home: 0 };

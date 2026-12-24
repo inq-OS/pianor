@@ -67,7 +67,7 @@ export class SceneWalkers {
       return;
     }
     const random = Random.derive(this.seed, id), free = this.freeNear(id, place);
-    const walker: Walker = { home: place, random, place: free, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to), look: { facing: free.facing, seen: 'side', since: 0 } };
+    const walker: Walker = { home: place, random, place: free, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to) * this.bearing(id).rest, look: { facing: free.facing, seen: 'side', since: 0 } };
     this.walkers.set(id, walker);
     const out = exit === undefined ? undefined : this.out(exit, random);
     if (out && this.walked.includes(free)) this.setOff(walker, out, free);
