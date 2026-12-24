@@ -6,7 +6,7 @@ import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
-import { sceneDataSchema } from '../../core/scene/scene';
+import { sceneDataSchema, SEATS } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -70,6 +70,15 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     // and the listening and playing frames, so nobody stands still for one who turns to another (ft_1_24.AC12)
     expect(cast).toBe(3 * villager.states.walk!.frames + villager.states.listen!.frames + villager.states.play!.frames);
     expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
+  });
+
+  it('seats a template on a place with a seat, near or far: a lower frame whose anchor is the seat, its legs under a ledge', () => {
+    const villager = templates.find((a) => a.id === 'villager')!;
+    for (const cast of [1, 1.5, 2]) for (const seat of SEATS) {
+      const sits = actorPose(villager, 'talk', 'day', 0, cast, 'side', seat)!, stands = actorPose(villager, 'talk', 'day', 0, cast)!;
+      expect(sits.anchor.y, `${seat} ${cast}`).toBeLessThan(stands.anchor.y);
+      if (seat === 'ledge') expect(sits.art.height - sits.anchor.y).toBeGreaterThan(15 * cast);
+    }
   });
 
   it('draws a sheet actor from its sheet and an actor with no art as nothing (its box)', () => {

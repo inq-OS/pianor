@@ -1,0 +1,43 @@
+{
+  "id": "girls-and-boys",
+  "title": "Girls and Boys Come Out to Play",
+  "titles": {
+    "et": "Tüdrukud ja poisid"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Come out",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Leave your supper",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "six-eight",
+    "d-major",
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Traditional English nursery tune (18th century; in the T. J. Dixon manuscript, Lincolnshire, 1798), public domain; the setting for the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

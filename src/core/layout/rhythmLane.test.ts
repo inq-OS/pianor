@@ -31,9 +31,31 @@ describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   it('every note and rest stands at its beat, a whole note too, so the lane under it is the bar in time', () => {
     for (const q of questions) {
       const layout = lay(q);
-      layout.notes.forEach((n) => expect(n.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart.notes[n.index]!.tick)));
-      layout.rests.forEach((r) => expect(r.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart.rests[r.index]!.tick)));
+      layout.notes.forEach((n) => expect(n.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart, q.chart.notes[n.index]!.tick)));
+      layout.rests.forEach((r) => expect(r.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart, q.chart.rests[r.index]!.tick)));
     }
+  });
+});
+
+describe('a bar of several measures (ft_1_39.AC13)', () => {
+  const texts = ['4 4 4 4~ + 4 4 2', '3/4: 4 4 4 + 2 4', '2/4: 4 4 + 2', '4 4 4 4 + (4 4 4 4) + (4 4 4 4)'];
+  const drawn = texts.map((text) => { const { chart } = rhythmQuestion(rhythmItems(text)[0]!, 60); return { text, chart, layout: layoutStaff(chart, { viewport, oneLine: true }) }; });
+
+  it('stands on one system, every note over its beat, the count from 1 in each measure', () => {
+    for (const { text, chart, layout } of drawn) {
+      expect([layout.fits, layout.systems.length], text).toEqual([true, 1]);
+      layout.notes.forEach((n) => expect(n.x, text).toBeCloseTo(rhythmX(layout, chart, chart.notes[n.index]!.tick)));
+      expect(beatMarks(layout, chart)).toHaveLength(chart.bars.at(-1)!.endTick / 480 + 1);
+    }
+    expect(drawn.map(({ chart, layout }) => countSigns(layout, chart).map((s) => s.text).join(''))).toEqual(['12341234', '123123', '1212', '123412341234']);
+  });
+
+  it('a box ends at the bar line before it, and a tie over the line is one box', () => {
+    const { chart, layout } = drawn[0]!, line = layout.barlines.find((b) => b.kind === 'single')!.x;
+    const [last, over] = askedBoxes(layout, chart, [{ from: 960, to: 1920 }, { from: 1440, to: 2400 }]);
+    expect(last!.x + last!.w).toBeLessThan(line);
+    expect(over!.x).toBeLessThan(line);
+    expect(over!.x + over!.w).toBeGreaterThan(line);
   });
 });
 
@@ -47,19 +69,19 @@ describe('a tie on the one line', () => {
 });
 
 describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
-  const layout = lay(questions[0]!), beat = rhythmX(layout, 480) - rhythmX(layout, 0);
+  const { chart } = questions[0]!, layout = lay(questions[0]!), beat = rhythmX(layout, chart, 480) - rhythmX(layout, chart, 0);
 
   it('an empty box for each sound, a gap between two', () => {
-    const [a, b] = askedBoxes(layout, [{ from: 0, to: 480 }, { from: 480, to: 1920 }]);
+    const [a, b] = askedBoxes(layout, chart, [{ from: 0, to: 480 }, { from: 480, to: 1920 }]);
     expect(a!.x + a!.w).toBeLessThan(b!.x);
     expect(b!.w).toBeGreaterThan(2.8 * beat);
   });
 
   it('a press is as long as the key was down, grows while it is, and points back when early and on when late', () => {
-    const at = (from: number, to: number | null, mark: 'right' | 'early' | 'late', now = 1000) => pressBoxes(layout, [{ from, to, mark }], now)[0]!;
+    const at = (from: number, to: number | null, mark: 'right' | 'early' | 'late', now = 1000) => pressBoxes(layout, chart, [{ from, to, mark }], now)[0]!;
     expect(at(0, 480, 'right').w).toBeCloseTo(beat);
     expect(at(0, null, 'right', 240).w).toBeCloseTo(beat / 2);
-    expect(at(0, null, 'right', 9999).x + at(0, null, 'right', 9999).w).toBeCloseTo(beatMarks(layout)[4]!);
+    expect(at(0, null, 'right', 9999).x + at(0, null, 'right', 9999).w).toBeCloseTo(beatMarks(layout, chart)[4]!);
     expect([at(0, 1, 'early').arrow, at(0, 1, 'late').arrow, at(0, 1, 'right').arrow]).toEqual([-1, 1, 0]);
     expect(at(0, 1, 'right').w).toBeGreaterThan(5);
   });
@@ -75,10 +97,10 @@ describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
   });
 
   it('a key let go too soon leaves the rest of its box, any other press nothing', () => {
-    const [box] = askedBoxes(layout, [{ from: 0, to: 960 }]);
-    const [short, right] = pressBoxes(layout, [{ from: 0, to: 480, mark: 'short' }, { from: 0, to: 480, mark: 'right' }], 960);
+    const [box] = askedBoxes(layout, chart, [{ from: 0, to: 960 }]);
+    const [short, right] = pressBoxes(layout, chart, [{ from: 0, to: 480, mark: 'short' }, { from: 0, to: 480, mark: 'right' }], 960);
     const lack = lackOf(box!, short!)!;
-    expect(lack.x).toBeCloseTo(rhythmX(layout, 480));
+    expect(lack.x).toBeCloseTo(rhythmX(layout, chart, 480));
     expect(lack.x + lack.w).toBeCloseTo(box!.x + box!.w);
     expect(lackOf(box!, right!)).toBeNull();
   });

@@ -77,6 +77,14 @@ describe('where a character is drawn to (ft_1_25.AC7)', () => {
   });
 });
 
+describe('where a wanderer stands', () => {
+  it('is never a place seen through the picture', () => {
+    const far = { id: 'a', x: 1, y: 1, facing: 'left', beyond: true } as const, near = { id: 'b', x: 1, y: 1, facing: 'left', scale: 0.5 } as const;
+    expect(wandererPlace({ places: [far, near] })).toBe(near);
+    expect(wandererPlace({ places: [far] })).toBeUndefined();
+  });
+});
+
 describe('the characters as content (ft_1_25.AC7)', () => {
   it('ft_1_25.AC7 every scene says what kind of place it is, and every place a character has in one is there', () => {
     for (const s of all) expect(s.kinds, s.id).toBeDefined();

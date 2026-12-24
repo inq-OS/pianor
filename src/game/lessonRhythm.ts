@@ -92,7 +92,7 @@ export class LessonBar {
     const { run, audio } = this;
     if (!run.transport.started) return;
     if (!this.clicking) {
-      const plan = run.transport.metronome();
+      const plan = run.metronome();
       if (plan) audio.metronome.start(plan);
       this.clicking = true;
     }
