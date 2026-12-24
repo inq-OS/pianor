@@ -19,7 +19,7 @@ import { melodiesOf, referenceWindows, sharesWindow } from '../generate/similari
 import { keyAlters } from '../chart/key';
 import { parseTemplates, type MakingRepository, type PoolContext } from '../templates';
 import { focusId } from './focus';
-import { composePassage, passageLevel, pieceTraits, type SightFocus } from './passage';
+import { composePassage, passageLevel, pieceTraits, type Passage, type SightFocus } from './passage';
 import type { Frame } from './staircase';
 
 const { levels } = levelsFileSchema.parse(levelsJson);
@@ -124,23 +124,60 @@ describe('composing a First sight passage', () => {
     }
   });
 
-  it('ft_1_58.AC14 a style passage plays a figure of its style, marked swing, with eighths to swing and a note off the scale more often than not', () => {
-    for (const style of ['manouche', 'cool'] as const) {
-      let eighths = 0, off = 0;
-      for (let s = 0; s < 12; s++) {
-        const p = composePassage({ seed: `st-${s}`, frame: frame(6, s % 2 ? 8 : 4, 90), focus: { kind: 'style', style } }, context);
-        expect(p.chart.swing, p.abc).toBe(true);
-        expect(p.chart.tempoMap[0]!.bpm).toBe(90);
-        expect(p.derivation.style).toBe(style);
+  describe.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style', (style) => {
+    const made = Array.from({ length: 24 }, (_, s) => composePassage({ seed: `st-${s}`, frame: frame([5, 6, 7][s % 3]!, s % 2 ? 8 : 4, 90), focus: { kind: 'style', style } }, context));
+    /** The tune's notes, by bar: the made hand's, never the left hand held under it. */
+    const tuneOf = ({ chart, derivation }: Passage) => {
+      const play = chart.tracks.filter((t) => t.role === 'play');
+      const ids = new Set(derivation.texture === 'hands-by-turns' ? play.map((t) => t.id) : play.filter((t) => t.hand === derivation.hand).map((t) => t.id));
+      const bar = chart.meterMap[0]!.num * chart.ppq;
+      const notes = chart.notes.filter((n) => ids.has(n.track)).sort((x, y) => x.tick - y.tick);
+      return Array.from({ length: chart.bars.length }, (_, i) => notes.filter((n) => Math.floor(n.tick / bar) === i));
+    };
+
+    it('plays a figure of the style, is marked swing at the tempo asked, has an eighth to swing and no sixteenth', () => {
+      for (const p of made) {
+        expect([p.chart.swing, p.chart.tempoMap[0]!.bpm, p.derivation.style], p.abc).toEqual([true, 90, style]);
         expect(p.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), p.abc).toBe(true);
-        if (p.chart.notes.some((n) => n.tick % p.chart.ppq === p.chart.ppq / 2)) eighths++;
-        if (p.chart.notes.some((n) => !inKey(n, p.chart.keyMap[0]!.fifths))) off++;
+        expect(p.chart.notes.some((n) => n.tick % p.chart.ppq === p.chart.ppq / 2), p.abc).toBe(true);
+        expect(p.chart.notes.every((n) => n.dur >= p.chart.ppq / 3), p.abc).toBe(true);
       }
-      expect([style, eighths, off]).toEqual([style, 12, expect.any(Number)]);
-      expect(off).toBeGreaterThan(6);
-    }
+    });
+
+    it('has a note off the scale, never a flat or sharp for a pitch the key writes on another letter', () => {
+      for (const p of made) {
+        const { fifths } = p.chart.keyMap[0]!;
+        const written = new Set('CDEFGAB'.split('').map((step, i) => ([0, 2, 4, 5, 7, 9, 11][i]! + keyAlters(fifths)[step as 'C'] + 12) % 12));
+        const off = p.chart.notes.filter((n) => !inKey(n, fifths));
+        expect(off.length, p.abc).toBeGreaterThan(0);
+        // the raised seventh of a harmonic minor is no pitch of the signature either
+        expect(off.filter((n) => written.has(n.midi % 12)), p.abc).toEqual([]);
+      }
+    });
+
+    it('is a tune: no note three times running, no bar rocking on two notes, no broken chord played twice, more than four notes in the answer, both phrases ending on two beats or more', () => {
+      for (const p of made) {
+        const bars = tuneOf(p), half = bars.length / 2, all = bars.flat().map((n) => n.midi);
+        expect(all.some((m, i) => i > 1 && all[i - 1] === m && all[i - 2] === m), p.abc).toBe(false);
+        expect(bars.some((b) => b.length >= 4 && new Set(b.map((n) => n.midi)).size <= 2), p.abc).toBe(false);
+        expect(bars.some((b) => {
+          const m = b.map((n) => n.midi), at = m.length / 2;
+          return at >= 3 && Number.isInteger(at) && m.slice(at).join() === m.slice(0, at).join() && m.slice(1, at).every((x, i) => Math.abs(x - m[i]!) > 2);
+        }), p.abc).toBe(false);
+        expect(bars.slice(half).flat().length, p.abc).toBeGreaterThan(4);
+        for (const last of [bars[half - 1]!.at(-1)!, bars.at(-1)!.at(-1)!]) expect(last.dur, p.abc).toBeGreaterThanOrEqual(2 * p.chart.ppq);
+      }
+    });
+  });
+
+  it('ft_1_58.AC14 no passage of a style is without an eighth to swing, also where one is hard to make', () => {
+    const { chart } = composePassage({ seed: 'rv-338', frame: frame(7, 4, 90), focus: { kind: 'style', style: 'cool' } }, context);
+    expect(chart.notes.some((n) => n.tick % chart.ppq === chart.ppq / 2)).toBe(true);
+  });
+
+  it('ft_1_58.AC14 a passage of any other focus is not swung', () => {
     expect(composePassage({ seed: 'plain', frame: frame(6), focus: { kind: 'any' } }, context).chart.swing).toBeUndefined();
-  }, 60_000);
+  });
 
   it('every key gives a passage at the first level and at a wide one, with its chromatic neighbours a half step from their note', () => {
     for (let fifths = -7; fifths <= 7; fifths++) {

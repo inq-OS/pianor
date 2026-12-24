@@ -692,6 +692,11 @@ describe('style figures (ft_1_58)', () => {
     expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, { ...context, selfBand: false }).pairs.map((p) => p.abc));
   }, 90_000);
 
+  it('ft_1_58.AC4 a style\'s pair is written in swing at the style\'s tempo where none is asked; one without a style is even', () => {
+    const made = (style?: 'manouche' | 'cool') => poolFor({ ladder: 'values', level: 8, levels: company, count: 1, seed: 'bpm', ...(style ? { style } : {}) }, { ...styled, selfBand: false }).pairs[0]!.chart;
+    expect(['manouche', 'cool', undefined].map((s) => { const c = made(s as 'cool'); return [c.swing, c.tempoMap[0]!.bpm]; })).toEqual([[true, 120], [true, 84], [undefined, 72]]);
+  });
+
   it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
     for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
       // the style's span is checked, not the load: drawn unheld, a third of the work

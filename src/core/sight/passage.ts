@@ -471,7 +471,7 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
     };
     const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}`, ...(wish.style ? { style: wish.style } : {}) }, made);
     const pair = wish.chromatic ? withNeighbours(drawn.pairs, { ...made, ladders: sightLadders(context.ladders, { ...reading, neighbours: true }) }) : drawn.pairs[0];
-    if (pair && wish.style && stage < 2 && !swings(pair.chart)) {
+    if (pair && wish.style && !swings(pair.chart)) {
       reasons.set('no eighth to swing', (reasons.get('no eighth to swing') ?? 0) + 1);
       continue;
     }

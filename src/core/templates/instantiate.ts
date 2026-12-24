@@ -1667,7 +1667,7 @@ function brokenTwice(notes: readonly number[]): boolean {
 /** A close that lies in one chord other than home's: the tune is not heard to come home. */
 function closesElsewhere(bars: readonly PlacedBar[], allowed: Allowed): boolean {
   const degrees = new Set(soundedIn(bars).map(({ d }) => allowed.degree(d)));
-  return degrees.size >= 2 && [4, 6].some((root) => [...degrees].every((x) => [0, 2, 4].includes((x - root + 7) % 7)));
+  return [...degrees].some((x) => ![1, 3, 5].includes(x)) && [4, 6].some((root) => [...degrees].every((x) => [0, 2, 4].includes((x - root + 7) % 7)));
 }
 
 /**
@@ -1679,12 +1679,13 @@ function styleProblem(drawn: Draw, allowed: Allowed, style: StyleName): string |
   const { bars, form } = drawn;
   if (bars.some((b) => brokenTwice(soundedIn([b]).map(({ d }) => d)))) return 'a broken chord played twice in place of a tune';
   const notes = soundedIn(bars);
-  if (notes.some(({ d }, i) => i > 1 && notes[i - 1]!.d === d && notes[i - 2]!.d === d)) return 'a note struck three times running';
+  const pitch = ({ d, alter }: { d: number; alter: number }) => semitoneIn(d, allowed) + alter;
+  if (notes.some((n, i) => i > 1 && pitch(notes[i - 1]!) === pitch(n) && pitch(notes[i - 2]!) === pitch(n))) return 'a note struck three times running';
   const few = bars.map((b) => soundedIn([b]).length <= 2);
   if (few.some((f, i) => i > 1 && f && few[i - 1] && few[i - 2]) || notes.length < (style === 'cool' ? 2 : 3) * bars.length) return 'a tune that hardly moves';
   const answer = bars.slice(form.bars);
   if (soundedIn(answer).length <= 4) return 'an answer of four notes';
-  if (bars.some((b) => { const own = soundedIn([b]); return own.length >= 4 && new Set(own.map(({ d }) => d)).size <= 2; })) return 'a bar that rocks on two notes';
+  if (bars.some((b) => { const own = soundedIn([b]); return own.length >= 4 && new Set(own.map(pitch)).size <= 2; })) return 'a bar that rocks on two notes';
   if (closesElsewhere(bars.slice(-2), allowed)) return 'a close outside the home chord';
   const heard = (phrase: readonly PlacedBar[]) =>
     phrase.some((b) => b.figures.some((f) => f.startsWith('sty-'))) || soundedIn(phrase).some(({ d, alter }) => alter !== 0 || (allowed.harmonic && allowed.degree(d) === 7));

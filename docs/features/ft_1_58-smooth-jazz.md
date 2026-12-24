@@ -49,6 +49,7 @@ AX-0: a style is learned by reading and playing its notes; the idioms join the r
 
 - TODO(R2): slices 6 to 9 of program-jazz section 5; text tabs in the tab reader (rule 7).
 - NEEDS-HUMAN: a by-ear board per style (AC6): read as notes by reader agents, 17 of 28 fine, 9 weak, 2 refused; nobody has heard them.
+- TODO(R2): ergonomics: a style raises an easier level to 5 with no sign of it; show the level a passage is written at beside the focus picture, and start the styles on a row of their own.
 - TODO(R2): from those readings: cap one figure's share of the openings; the raised seventh going home more often than the half step from above; a cool pair with a late start or a turn beside its half steps; an answer that repeats bar 1 and then only stops.
 - TODO(R2): more standards of program-jazz section 1, each once a scan of its print can be read.
 - NEEDS-HUMAN: how the fourteen arrangements and the eight studies sound and lie under the hands on the EZ-220.
