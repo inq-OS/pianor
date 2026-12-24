@@ -1,3 +1,4 @@
+import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn } from './directions.ts';
 import { dynamicsBefore } from './dynamics.ts';
 import { markLeft } from './loudness.ts';
@@ -47,6 +48,8 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     // the written chords (ft_1_81 rule 7) name the whole piece's bars
     chords: undefined,
     dynamicsBefore: before.length > 0 ? before : undefined,
+    // the section starts in the clef its staff is in there (core_09.AC90)
+    ...(chart.clefChanges ? withClefs(chart.tracks, clefsIn(chart, offset, end, -offset)) : {}),
     notes,
     rests: chart.rests.filter((r) => inside(r.bar)).map((r) => ({ ...r, tick: r.tick - offset, bar: r.bar - firstBar })),
     bars: chart.bars.slice(firstBar, lastBar + 1).map((b, i) => ({ index: i, startTick: b.startTick - offset, endTick: b.endTick - offset })),

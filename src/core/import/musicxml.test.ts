@@ -386,7 +386,7 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(warnings).toContain('staves past the second read as the left hand');
   });
 
-  it('notes what it simplified: microtones, clef changes, C clefs, a fifth voice, a backup past the start', () => {
+  it('notes what it simplified: microtones, C clefs, a fifth voice, a backup past the start', () => {
     const voices = [1, 2, 3, 4, 5].map((v) => `${n('C', 4, 4, `<voice>${v}</voice>`)}<backup><duration>4</duration></backup>`).join('');
     const { chart, warnings } = read(
       score([`${attrs('<clef><sign>C</sign></clef>')}${voices}<backup><duration>9</duration></backup>${n('D', 4, 4, '<alter>0.5</alter>')}`, `<attributes><clef><sign>F</sign></clef></attributes>${n('E', 3, 4)}`]),
@@ -398,7 +398,6 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
         'voices past the fourth in a staff merged into the fourth',
         'a backup past the start of a measure clamped',
         'microtones rounded to the nearest semitone',
-        'clef changes inside a staff not kept (the staff keeps its first clef)',
       ]),
     );
   });

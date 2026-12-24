@@ -39,7 +39,7 @@ export function oneHand(chart: Chart, hand: 'RH' | 'LH'): Chart {
     ...chart, notes: its(chart.notes), rests: its(chart.rests),
     ...(chart.slurs ? { slurs: its(chart.slurs) } : {}), ...(chart.tuplets ? { tuplets: its(chart.tuplets) } : {}),
     ...(chart.graces ? { graces: its(chart.graces) } : {}), ...(chart.ornaments ? { ornaments: its(chart.ornaments) } : {}),
-    ...(chart.directions ? { directions: its(chart.directions) } : {}),
+    ...(chart.directions ? { directions: its(chart.directions) } : {}), ...(chart.clefChanges ? { clefChanges: its(chart.clefChanges) } : {}),
   };
 }
 

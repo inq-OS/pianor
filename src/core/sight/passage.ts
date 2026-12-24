@@ -6,7 +6,7 @@
  * thing asked, and for a piece or a rhythm passage the rhythm cells it may use. The same seed, frame and focus always give
  * the same passage. A passage is an exercise: never saved as a piece, never approved. Pure.
  */
-import type { Chart, LevelDefinition } from '../chart';
+import { clefsOf, type Chart, type LevelDefinition } from '../chart';
 import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
 import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
@@ -115,7 +115,7 @@ export function pieceTraits(chart: Chart, ladders: readonly Ladder[]): PieceTrai
     return midis.length === 0 ? [] : [{ hand, low: Math.min(...midis), high: Math.max(...midis) }];
   });
   const { demand } = profileOf(chart, ladders.filter(isMade));
-  const clefs = new Set(play.filter((t) => chart.notes.some((n) => n.track === t.id)).map((t) => t.clef));
+  const clefOf = clefsOf(chart), clefs = new Set(chart.notes.filter((n) => play.some((t) => t.id === n.track)).map((n) => clefOf(n.track, n.tick)));
   const staff = clefs.size === 1 ? { staff: [...clefs][0]! } : {};
   return { id: chart.id, level: chart.level, ...staff, fifths: chart.keyMap[0]!.fifths, meter: { num: meter.num, den: meter.den }, hands, cells: [...new Set(barShapes(chart).map((s) => s.cell))], demand: { ...demand } };
 }

@@ -17,6 +17,7 @@ import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { isDynamic, isSudden } from '../chart/dynamics.ts';
+import { withClefs, type ClefChange } from '../chart/clefs.ts';
 import type { Direction, Hairpin } from '../chart/directions.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
@@ -378,6 +379,8 @@ class ScoreReader {
   readonly staves = new Map<number, number>();
   /** Each staff's clef where the reading has got to (`clefs` keeps the first). */
   readonly clefNow = new Map<string, 'treble' | 'bass'>();
+  /** Every clef after a staff's first, where it stands (core_09.AC90). */
+  readonly clefChanges: { track: string; measure: number; at: number; clef: 'treble' | 'bass' }[] = [];
   /** Each measure's printed width in tenths, where the first part gives it. */
   readonly widths = new Map<number, number>();
   /** Content length per measure, in ticks, over every part. */
@@ -539,7 +542,7 @@ class ScoreReader {
     const first = this.clefs.get(track);
     this.clefNow.set(track, kind);
     if (first === undefined) this.clefs.set(track, kind);
-    else if (first !== kind) this.warn.add('clef changes inside a staff not kept (the staff keeps its first clef)');
+    else this.clefChanges.push({ track, measure: this.measure, at: this.place(this.cursor), clef: kind });
   }
 
   private readTime(time: XmlElement): void {
@@ -1435,7 +1438,7 @@ function latePart(r: ScoreReader, offsets: readonly number[]): void {
     const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
     const into = `${pianoPart}:${staff}`;
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.clefChanges]) for (const x of list) if (partOf(x.track) === p) x.track = into;
     r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
     r.lateParts.add(from);
     r.warn.add('a part that starts late, where the piano part rests, put into the piano part');
@@ -1473,7 +1476,7 @@ function joinSplitSystems(r: ScoreReader): void {
     };
     // the piano part's fillers go; the two parts' notes and rests take its staves
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics]) list.forEach(move);
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.clefChanges]) list.forEach(move);
     joined++;
   }
   if (joined === 0) return;
@@ -1596,6 +1599,14 @@ function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at
   }
   if (open.size > 0) r.warn.add('hairpins that never end left out');
   return out.sort((a, b) => a.startTick - b.startTick);
+}
+
+/** The clefs a staff changes to (core_09.AC90), in time order; one after the last note changes nothing. */
+function chartClefs(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): ClefChange[] {
+  return r.clefChanges.flatMap((c) => {
+    const track = ids.get(c.track), tick = at(c);
+    return track === undefined || tick >= end ? [] : [{ track, tick, clef: c.clef }];
+  });
 }
 
 /** The words of the reading (core_09.AC88) on their staff; one that every staff or part repeats at a place is kept once. */
@@ -1809,7 +1820,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       (a, b) => a.num === b.num && a.den === b.den,
     ),
     keyMap,
-    tracks,
+    ...withClefs(tracks, chartClefs(r, ids, bars.at(-1)!.endTick, at)),
     notes,
     rests,
     bars,

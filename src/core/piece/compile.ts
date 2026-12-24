@@ -1,5 +1,5 @@
 import { tempoMapWith } from '../chart/words.ts';
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
@@ -167,7 +167,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, repeats),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
-    tracks: voices.map((v) => v.track),
+    ...withClefs(voices.map((v) => v.track), voices.flatMap(({ voice, track }) => voice.clefChanges.filter((c) => c.tick < bars.at(-1)!.endTick).map((c) => ({ track: track.id, ...c })))),
     notes,
     rests,
     bars,

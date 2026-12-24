@@ -34,6 +34,11 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - Middle C (C4) sits on the first ledger line above the staff (position 10).
 - Used for the left hand in the grand staff, and for lower notes.
 
+### Clef changes inside a staff (core_09.AC90)
+
+- A clef that changes inside the music is drawn at about three quarters of the size of the one at the line's start (Gould, section 0), before the accidentals and graces of the note it stands before; at a bar line it stands before the line. At a line's end it warns of the next line's clef.
+- An accidental holds for its pitch to the end of the bar also after the clef has changed.
+
 ## 4. Accidentals
 
 - Spelling is stored as a step (`C` to `B`) plus an alteration: `-2` double flat, `-1` flat, `0` natural, `+1` sharp, `+2` double sharp (`pitch.ts`). The same pitch can be spelled two ways (C# or Db); the spelling is part of the data.

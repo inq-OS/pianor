@@ -4,8 +4,9 @@
  * same way (core_21 rule 30); a phrase of a book has a chart and no derivation, so it is moved note by note. Pure.
  */
 import type { ChartNote } from '../chart';
+import { clefsOf } from '../chart/clefs.ts';
 import { keyAt, tonicStep } from '../chart/key.ts';
-import { diatonicIndex, isBlackKey, spellingToMidi, staffPosition, STEPS, type Clef, type Spelling } from '../chart/pitch.ts';
+import { diatonicIndex, isBlackKey, spellingToMidi, staffPosition, STEPS, type Spelling } from '../chart/pitch.ts';
 import type { Change, Hand, KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
 import { handFor, lettersAway, rebuilt, refuse, tracksOf, type Changed } from './parts.ts';
@@ -143,9 +144,9 @@ function leftPosition(phrase: KnownPhrase): Hand | null {
 
 /** How many of the notes a move takes past the first ledger line of their staff (middle C on the treble staff) that stood within it. */
 function offStaff(phrase: KnownPhrase, notes: readonly ChartNote[], to: (s: Spelling) => Spelling): number {
-  const clefOf = new Map<string, Clef>(phrase.chart.tracks.map((t) => [t.id, t.clef]));
+  const clefOf = clefsOf(phrase.chart);
   const past = (n: ChartNote, s: Spelling) => {
-    const position = staffPosition(s, clefOf.get(n.track) ?? 'treble');
+    const position = staffPosition(s, clefOf(n.track, n.tick));
     return position < -2 || position > 10;
   };
   return notes.filter((n) => past(n, to(n.spelling)) && !past(n, n.spelling)).length;

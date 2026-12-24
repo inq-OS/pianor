@@ -15,7 +15,7 @@
 import { bpmAt, tempoMapWith, wordKind } from '../chart/words.ts';
 import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
-import { abcPitch } from '../chart/pitch';
+import { abcPitch, type Clef } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
 import { tupletOf } from '../chart/tuplets';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
@@ -82,6 +82,8 @@ interface Onset {
   ornament?: NonNullable<Chart['ornaments']>[number];
   /** The words over it (core_09.AC88). */
   words?: string[];
+  /** The clef its staff changes to here (core_09.AC90). */
+  clef?: Clef;
   /** The hairpins that start before it and end after it, as ABC (core_09.AC86). */
   spans?: { open: string; close: string };
   opens: boolean;
@@ -355,8 +357,8 @@ interface HandLines {
   one: Onset[];
   two: Onset[];
   split: ReadonlySet<number>;
-  /** The words over the rests of the first line (core_09.AC88). */
-  restWords: { tick: number; text: string }[];
+  /** What is written before the rests of the first line: words (core_09.AC88) and clefs (core_09.AC90). */
+  restMarks: { tick: number; mark: string }[];
 }
 
 /** The chart voice of the track that sounds highest on average: it is written as voice 1, stems up. */
@@ -634,7 +636,7 @@ function handLines(chart: Chart, frame: Frame, hand: EditorHand, place: Place, p
     one: bars.flatMap((b) => written.get(b)!.one),
     two: bars.flatMap((b) => written.get(b)!.two ?? []),
     split: new Set(bars.filter((b) => written.get(b)!.two)),
-    restWords: [],
+    restMarks: [],
   };
 }
 
@@ -709,6 +711,22 @@ function wordTick(frame: Frame, onsets: readonly Onset[], tick: number): number 
   return (tick - bar.start) % THIRTY_SECOND === 0 ? tick : onsets.find((o) => o.tick > tick)?.tick;
 }
 
+const clefField = (clef: Clef): string => `[K:clef=${clef}]`;
+
+/** The clefs a hand's staff changes to (core_09.AC90), each before the note or rest at its place, else before what comes next. */
+function placeClefs(chart: Chart, frame: Frame, track: string, lines: HandLines, warnings: string[]): void {
+  const all = [...lines.one, ...lines.two];
+  for (const change of chart.clefChanges ?? []) {
+    if (change.track !== track) continue;
+    const tick = all.some((o) => o.tick === change.tick) ? change.tick : wordTick(frame, lines.one, change.tick);
+    if (tick !== change.tick) warnings.push(`the change to the ${change.clef} clef ${tick === undefined ? 'after the hand\'s last note left out' : 'moved to the next note'}`);
+    if (tick === undefined) continue;
+    const o = all.find((x) => x.tick === tick);
+    if (o) o.clef = change.clef;
+    else lines.restMarks.push({ tick, mark: clefField(change.clef) });
+  }
+}
+
 /**
  * The words of a hand (core_09.AC88), over the note or the rest at their place, else over what comes next; a tempo word goes in a
  * Q: line. Returns them where they stand now, for the tempo that follows them, and puts those over a rest in `lines`.
@@ -732,7 +750,7 @@ function placeWords(chart: Chart, frame: Frame, track: string, lines: HandLines,
     out.push({ ...d, startTick: tick, endTick: tick });
     const o = all.find((x) => x.tick === tick);
     if (o) o.words = [...(o.words ?? []), text];
-    else lines.restWords.push({ tick, text });
+    else lines.restMarks.push({ tick, mark: `"^${text}"` });
   }
   return out;
 }
@@ -850,18 +868,18 @@ function onsetText(o: Onset, marks: () => string): string {
   const loud = o.notes.find((n) => n.dynamic ?? n.sudden);
   const dynamic = loud?.dynamic ?? loud?.sudden;
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
-function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => string, words: HandLines['restWords'] = []): string {
+function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => string, before: HandLines['restMarks'] = []): string {
   const bar = frame.bars[b]!;
   const tokens: string[] = [];
-  const said = words.filter((w) => w.tick >= bar.start && w.tick < bar.end).map((w) => ({ at: offsetIn(frame, b, w.tick), text: w.text }));
-  // the rests from one place of the bar to another, with the words over them
+  const said = before.filter((w) => w.tick >= bar.start && w.tick < bar.end).map((w) => ({ at: offsetIn(frame, b, w.tick), mark: w.mark }));
+  // the rests from one place of the bar to another, with what is written before them
   const restsTo = (from: number, to: number) => {
     const cuts = [...new Set([from, ...said.map((w) => w.at).filter((w) => w >= from && w < to), to])].sort((x, y) => x - y);
-    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => `"^${w.text}"`), ...restsFor(cuts[i + 1]! - cut)]);
+    return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...restsFor(cuts[i + 1]! - cut)]);
   };
   let at = 0;
   for (const o of inBar) {
@@ -910,9 +928,9 @@ function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], 
   const marksTwo = counter(lines.two);
   const bars = frame.bars.map((bar, b) => {
     const one = lines.one.filter((o) => o.bar === b);
-    if (lines.split.has(b)) return `${barText(frame, b, one, marksOne, lines.restWords)} & ${barText(frame, b, lines.two.filter((o) => o.bar === b), marksTwo)}`;
-    if (one.length === 0 && bar.length === frame.fullOf[b] && bar.lead === 0 && !lines.restWords.some((w) => w.tick >= bar.start && w.tick < bar.end)) return 'Z';
-    return barText(frame, b, one, marksOne, lines.restWords);
+    if (lines.split.has(b)) return `${barText(frame, b, one, marksOne, lines.restMarks)} & ${barText(frame, b, lines.two.filter((o) => o.bar === b), marksTwo)}`;
+    if (one.length === 0 && bar.length === frame.fullOf[b] && bar.lead === 0 && !lines.restMarks.some((w) => w.tick >= bar.start && w.tick < bar.end)) return 'Z';
+    return barText(frame, b, one, marksOne, lines.restMarks);
   });
   const n = bars.length;
   const parts: string[] = [];
@@ -950,6 +968,7 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
     const lines = written.get(hand)!;
     placeMarks(chart, frame, hand, lines.one, place, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
+    placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
     placeMarks(chart, frame, hand, lines.two, place, warnings);
     slursAcross(chart, frame, hand, lines, place, warnings);

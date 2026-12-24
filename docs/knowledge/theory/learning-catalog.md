@@ -41,7 +41,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | B7 | Reading by steps and skips | drawn | |
 | B8 | Reading chords on the staff | drawn | |
 | B9 | Two voices in one hand | drawn | |
-| B10 | Clef changes inside a piece | needs drawing | |
+| B10 | Clef changes inside a piece | drawn | |
 | B11 | Octave signs 8va, 8vb, 15ma | needs drawing | |
 | B12 | Alto and tenor clefs | idea | |
 

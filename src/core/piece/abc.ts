@@ -1,4 +1,4 @@
-import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Meter, type Spelling } from '../chart/index.ts';
+import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Clef, type Meter, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
@@ -100,6 +100,8 @@ export interface AbcVoice {
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
   /** Directions along the staff: hairpins, from `!<(!` to where the note before `!<)!` ends (core_09.AC86), and words, `"^dolce"` (core_09.AC88). */
   directions: Omit<Direction, 'track'>[];
+  /** The clefs written inside the music, `[K:clef=bass]` or a K: line, from where they stand on (core_09.AC90). */
+  clefChanges: { tick: number; clef: Clef }[];
   /** Where the V: line was written. */
   line: number;
 }
@@ -257,6 +259,8 @@ interface MusicHost {
   /** The length of a whole bar where `voice` stands, in the meter it is in (core_09.AC78). */
   barTicks(voice: VoiceState): number;
   startOverlay(voice: VoiceState, line: number, column: number): void;
+  /** A clef written inside the music, `[K:clef=bass]` (core_09.AC90). */
+  changeClef(value: string, line: number, column: number): void;
 }
 
 /** Scans one line of music into a voice: a position in the line and the fingering waiting for its note. */
@@ -418,7 +422,7 @@ class MusicLine {
     else if (ch === '[' && /[0-9]/.test(s[i + 1] ?? '')) this.i = this.readEnding(i);
     else if (ch === ':') this.readRepeatEnd();
     else if (ch === '!') return this.readDecoration();
-    else if (ch === '[') return this.readChord();
+    else if (ch === '[') return this.readClefField() || this.readChord();
     else if (ch === '{') this.readGrace();
     else if (ch === 'z' || ch === 'Z') this.readRest();
     else if (/[A-Ga-g^_=]/.test(ch)) this.readNote();
@@ -610,6 +614,15 @@ class MusicLine {
   }
 
   /** `[CEG]2`: notes struck together, with their fingerings inside the brackets. False when the chord never closes. */
+  /** `[K:clef=bass]`: the voice's clef from here on. Any other inline field is `readChord`'s to refuse. */
+  private readClefField(): boolean {
+    const field = /^\[K:\s*((?:clef=\S*?|treble|bass))\s*\]/.exec(this.s.slice(this.i));
+    if (!field) return false;
+    this.host.changeClef(field[1]!, this.line, this.i + 1);
+    this.i += field[0].length;
+    return true;
+  }
+
   private readChord(): boolean {
     const { s } = this;
     const column = this.i + 1;
@@ -922,7 +935,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -947,7 +960,9 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       error(line, column, `clef "${value}" is not supported (use treble or bass)`);
       return undefined;
     }
-    if (voice) voice.clef = value;
+    // once the voice has music, a clef holds from where it stands
+    if (voice && (voice.tick > 0 || voice.layer === 2)) voice.clefChanges.push({ tick: voice.tick, clef: value });
+    else if (voice) voice.clef = value;
     return value;
   };
 
@@ -1020,11 +1035,19 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   /**
    * A K: line in the music (core_09.AC56): the key changes from the bar line the voice stands at. Every voice writes it at
-   * the same bar (checked at the end), so each hand reads its own notes in the key it is in, as a written score does.
+   * the same bar (checked at the end), so each hand reads its own notes in the key it is in, as a written score does. A
+   * clef on it (`K:clef=bass`, or after the key) is this voice's alone (core_09.AC90).
    */
   const readKeyChange = (value: string, line: number, column: number): void => {
-    const [key, ...rest] = value.split(/\s+/);
-    if (rest.length > 0) return error(line, column, `"${rest[0]}": a clef or other setting is not supported in a key change (write only the key, e.g. K:G)`);
+    const words = value.split(/\s+/), clef = /^(?:clef=)?(treble|bass)$|^clef=(\S+)$/.exec(words.at(-1)!);
+    if (clef) {
+      if (!current || current.tick === 0) return error(line, column, 'the first clef goes in the header: write it in the V: line, e.g. V:LH clef=bass');
+      setClef(current, clef[1] ?? clef[2]!, line, column);
+      words.pop();
+      if (words.length === 0) return;
+    }
+    const [key, ...rest] = words;
+    if (rest.length > 0) return error(line, column, `"${rest[0]}" is not supported in a key change (write only the key and a clef, e.g. K:G clef=bass)`);
     const named = readKey(key ?? '');
     if (!named) return error(line, column, `key "${key ?? ''}" is not supported yet (use a major or minor key such as C, G, F#m or Bb)`);
     const voice = current;
@@ -1298,7 +1321,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
       current = newVoice('', lineNo);
       voices.set('', current);
     }
-    new MusicLine({ error, closeBar, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay }, current, noComment.trimEnd(), lineNo).scan();
+    new MusicLine({ error, closeBar, readLength, spellNote, addItem, barTicks: barTicksOf, startOverlay, changeClef: (value, line, column) => readKeyChange(value, line, column) }, current, noComment.trimEnd(), lineNo).scan();
   }
 
   if (!keySeen) error(lines.length, 1, 'missing K:C line');
@@ -1331,7 +1354,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const meterChanges = checkMeterChanges([...voices.values()], error);
   const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;

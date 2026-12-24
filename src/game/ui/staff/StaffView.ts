@@ -1821,14 +1821,7 @@ export class StaffView {
       });
       g.strokePath();
     }
-    for (const clef of here(layout.clefs)) {
-      if (clef.clef === 'treble') this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3);
-      else {
-        this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32);
-        g.fillStyle(theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
-        for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
-      }
-    }
+    for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
@@ -1878,8 +1871,16 @@ export class StaffView {
   }
 
   /** Stroke a glyph path given in staff spaces from the box origin (x0, y0). */
-  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number): void {
-    const S = this.layout.staffSpace;
+  /** A clef from its top left corner; one written inside the music is smaller (core_09.AC90). */
+  private drawClef(g: Phaser.GameObjects.Graphics, clef: StaffLayout['clefs'][number] & { scale?: number }): void {
+    const S = this.layout.staffSpace * (clef.scale ?? 1);
+    if (clef.clef === 'treble') return this.stroke(g, TREBLE_CLEF_STROKE, clef.x, clef.y, S * 0.3, S);
+    this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32, S);
+    g.fillStyle(this.theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
+    for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
+  }
+
+  private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number, S = this.layout.staffSpace): void {
     g.lineStyle(width, this.theme.ink, 1).beginPath();
     path.forEach((p, i) => (i === 0 ? g.moveTo(x0 + p.x * S, y0 + p.y * S) : g.lineTo(x0 + p.x * S, y0 + p.y * S)));
     g.strokePath();
@@ -2527,7 +2528,7 @@ function firstWindow(layout: StaffLayout): StaffLayout {
   const lines = (system: number) => system < layout.linesPerPage;
   return {
     ...layout, height: layout.scroll?.view ?? layout.height, systems: layout.systems.filter((s) => lines(s.index)),
-    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), braces: layout.braces.filter((b) => lines(b.system)),
+    staffLines: layout.staffLines.filter((l) => lines(l.system)), clefs: layout.clefs.filter((c) => lines(c.system)), ...(layout.clefChanges ? { clefChanges: layout.clefChanges.filter((c) => lines(c.system)) } : {}), braces: layout.braces.filter((b) => lines(b.system)),
   };
 }
 

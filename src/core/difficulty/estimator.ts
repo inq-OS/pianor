@@ -6,7 +6,7 @@
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { barIndexAtTick, clefsOf, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -334,7 +334,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     .map((b) => b.index)
     .sort((a, b) => a - b);
 
-  const steps = pressed.map((n) => diatonicIndex(n.spelling));
+  const steps = pressed.map((n) => diatonicIndex(n.spelling)), clefOf = clefsOf(chart);
   const piece: PieceFeatures = {
     bars: chart.bars.length,
     meterChanges: chart.meterMap.length - 1,
@@ -342,7 +342,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     tempoChanges: tempoChanges(chart.tempoMap),
     keySignature: Math.abs(chart.keyMap[0]!.fifths),
     range: steps.length > 0 ? Math.max(...steps) - Math.min(...steps) : 0,
-    bothClefs: new Set([...play.values()].map((t) => t.clef)).size > 1 && new Set(pressed.map((n) => play.get(n.track)!.clef)).size > 1,
+    bothClefs: new Set(pressed.map((n) => clefOf(n.track, n.tick))).size > 1,
   };
   const parts = noParts();
   for (const d of DIMENSIONS) parts[d] = meanParts[d] + w.piece.peak * ((peakBar?.raw[d] ?? 0) - meanParts[d]);

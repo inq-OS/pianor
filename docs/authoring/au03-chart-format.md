@@ -36,6 +36,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   swing?: true
   tuplets?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0, actual: int>=2, normal: int>=1 }]
   directions?: [{ track: string, kind: "crescendo" | "diminuendo" | "words", startTick: int>=0, endTick: int>=0, text?: string }]
+  clefChanges?: [{ track: string, tick: int>=0, clef: "treble" | "bass" }]
   range: { low: int>=0, high: int>=0 }
 }
 ```

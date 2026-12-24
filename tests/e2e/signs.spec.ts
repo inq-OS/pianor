@@ -63,4 +63,17 @@ test.describe('signs on the staff (core_09)', () => {
     expect(drawn).toEqual(expect.arrayContaining(['Allegro', 'dolce', 'm.s.', 'poco rit.', 'a tempo']));
     expectNoErrors(errors);
   });
+
+  test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Clef Sampler');
+    const { clefs, last } = await page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      const ink = layout.clefChanges as { system: number; staff: number; clef: string }[];
+      return { clefs: ink.filter((c) => c.system === 0).map((c) => [c.staff, c.clef]), last: layout.systems[1].staves.map((s: { clef: string }) => s.clef) };
+    });
+    expect(clefs).toEqual([[0, 'bass'], [1, 'treble']]);
+    expect(last).toEqual(['bass', 'treble']);
+    expectNoErrors(errors);
+  });
 });

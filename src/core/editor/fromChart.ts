@@ -260,6 +260,12 @@ class Taker {
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 
+  /** The piece maker keeps each hand in one clef (core_09.AC90): the notes stay as they sound. */
+  clefs(): void {
+    const n = this.chart.clefChanges?.length ?? 0;
+    if (n > 0) this.warnings.push(`${plural(n, 'clef change', 'clef changes')} inside a staff the piece maker cannot write yet left out`);
+  }
+
   slurs(): void {
     const onset = (tick: number) => ({ bar: this.barAt(tick), start: this.startIn(this.barAt(tick), tick) });
     for (const s of this.chart.slurs ?? []) {
@@ -295,6 +301,7 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.graces();
   taker.ornaments();
   taker.loudness();
+  taker.clefs();
   taker.slurs();
   taker.repeats();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));

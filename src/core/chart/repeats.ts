@@ -1,3 +1,4 @@
+import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn, type Direction } from './directions.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
@@ -176,6 +177,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.graces ? { graces } : {}),
     ...(chart.ornaments ? { ornaments } : {}),
     ...(chart.tuplets ? { tuplets } : {}),
+    ...(chart.clefChanges ? withClefs(chart.tracks, segments.flatMap((s) => clefsIn(chart, s.writtenStart, s.writtenEnd, s.playStart - s.writtenStart))) : {}),
     ...(chart.directions ? { directions: playedDirections(chart.directions, segments) } : {}),
   };
   return { chart: play, writtenNote, writtenBar, segments };

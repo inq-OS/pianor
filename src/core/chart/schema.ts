@@ -162,6 +162,8 @@ export const chartSchema = z
     tuplets: z.array(tupletSchema).optional(),
     /** Directions along the staves (core_09.AC86): hairpins and words. Absent means none; no schema version change. */
     directions: z.array(directionSchema).optional(),
+    /** Clef changes inside a staff (core_09.AC90, `clefs.ts`), in time order. Absent means none; no schema version change. */
+    clefChanges: z.array(z.object({ track: z.string(), tick, clef: trackSchema.shape.clef })).optional(),
     range: z.object({ low: midi, high: midi }),
   })
   .superRefine((chart, ctx) => {
@@ -261,6 +263,15 @@ export const chartSchema = z
       if (d.kind === 'words') {
         if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
       } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
+    });
+    const clefNow = new Map(chart.tracks.map((t) => [t.id, t.clef]));
+    const lastChange = new Map<string, number>();
+    (chart.clefChanges ?? []).forEach((c, i) => {
+      if (!trackIds.has(c.track)) issue(`unknown track "${c.track}"`, ['clefChanges', i, 'track']);
+      if (c.tick <= (lastChange.get(c.track) ?? 0) || c.tick >= total) issue('a clef changes inside the piece, after the change before it', ['clefChanges', i, 'tick']);
+      if (clefNow.get(c.track) === c.clef) issue('a clef change must change the clef', ['clefChanges', i, 'clef']);
+      clefNow.set(c.track, c.clef);
+      lastChange.set(c.track, c.tick);
     });
     const tuplets = chart.tuplets ?? [];
     tuplets.forEach((t, i) => {

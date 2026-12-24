@@ -180,7 +180,7 @@ export function melodyOnly(chart: Chart): Chart {
     ...chart, tracks: chart.tracks.filter((t) => t.id === melody), notes: keep(chart.notes), rests: keep(chart.rests),
     ...(chart.slurs ? { slurs: keep(chart.slurs) } : {}), ...(chart.graces ? { graces: keep(chart.graces) } : {}),
     ...(chart.ornaments ? { ornaments: keep(chart.ornaments) } : {}), ...(chart.tuplets ? { tuplets: keep(chart.tuplets) } : {}),
-    ...(chart.directions ? { directions: keep(chart.directions) } : {}),
+    ...(chart.directions ? { directions: keep(chart.directions) } : {}), ...(chart.clefChanges ? { clefChanges: keep(chart.clefChanges) } : {}),
   };
 }
 

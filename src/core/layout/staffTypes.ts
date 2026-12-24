@@ -414,7 +414,10 @@ export interface StaffInfo {
   trackId: string;
   /** A track drawn for reading only, not played (`restingTracks`): the view draws its notes grey. */
   resting?: true;
+  /** The clef at the start of this line. */
   clef: Clef;
+  /** Where the staff goes on in another clef inside this line, left to right (core_09.AC90); read it with `staffClefAt`. */
+  clefChanges?: { tick: number; x: number; clef: Clef }[];
   topLineY: number;
   bottomLineY: number;
   /**
@@ -423,6 +426,9 @@ export interface StaffInfo {
    */
   arrow: { tipY: number; direction: 'up' | 'down' };
 }
+
+/** The clef a staff of one line is read in at `x`. */
+export const staffClefAt = (staff: Pick<StaffInfo, 'clef' | 'clefChanges'>, x: number): Clef => staff.clefChanges?.filter((c) => c.x <= x).at(-1)?.clef ?? staff.clef;
 
 export interface SystemLayout {
   index: number;
@@ -516,6 +522,8 @@ export interface StaffLayout {
   /** The brace that joins the two staves of a grand staff, one per system; empty for a single staff. */
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
+  /** The clefs written inside the music (core_09.AC90), `scale` the size of the clef at a line's start; absent when there are none. */
+  clefChanges?: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number; scale: number }[];
   /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
   percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */
