@@ -4,7 +4,7 @@ import tunesJson from '../../../content/music/tunes.json';
 import voicesJson from '../../../content/music/voices.json';
 import { mulberry32 } from '../random';
 import { tunesFileSchema, type Tune } from './music';
-import { VOICE_SAMPLES, phraseSeconds, planVoices, scaleOver, startVoices, voicesFileSchema, type VoiceTurn } from './sceneVoices';
+import { VOICE_SAMPLES, phraseSeconds, planVoices, scaleOver, startVoices, voicesFileSchema, type Hum, type HumRequest, type VoiceTurn } from './sceneVoices';
 
 const { tunes } = tunesFileSchema.parse(tunesJson);
 const { voices } = voicesFileSchema.parse(voicesJson);
@@ -114,5 +114,27 @@ describe('the voices of those present (ft_1_41)', () => {
 
   it('refuses a file with two voices for one character', () => {
     expect(voicesFileSchema.safeParse({ ...voicesJson, voices: [voices[0], voices[0]] }).success).toBe(false);
+  });
+
+  it('ft_1_82.AC12 only the phrase just played by one who is still there is offered for an answer', () => {
+    const offered: (HumRequest['answers'])[] = [];
+    const note = { at: 0, length: 1, midi: 72, level: 0.4, slur: false };
+    const hum: Hum = (_voice, { answers }) => {
+      offered.push(answers);
+      return { phrase: [{ at: 0, len: 1, midi: 72 }], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [note] };
+    };
+    const [a, b] = voices.map((v) => v.character) as [string, string];
+    const play = (steps: readonly (readonly [number, readonly string[]])[], pause = 0) => {
+      offered.length = 0;
+      const state = startVoices(), rng = mulberry32(1);
+      let at = 0;
+      for (const [played, present] of steps) at += pause + planVoices(tunes[0]!, played, at, present, voices, state, rng, { hum }).seconds;
+      return offered.map((o) => o !== undefined);
+    };
+    expect(play([[1, [a, b]], [2, [a, b]], [3, [a, b]], [4, [a, b]]])).toEqual([false, false, true, false]);
+    // it left, a new tune began, or the music paused
+    expect(play([[1, [a]], [2, [a]], [3, [b]]])).toEqual([false, false, false]);
+    expect(play([[1, [a, b]], [2, [a, b]], [0, [a, b]], [1, [a, b]]])).toEqual([false, false, false]);
+    expect(play([[1, [a, b]], [2, [a, b]], [3, [a, b]]], 5)).toEqual([false, false, false]);
   });
 });

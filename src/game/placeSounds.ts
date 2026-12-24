@@ -69,7 +69,7 @@ export class PlaceSounds {
     const look = this.options.look();
     this.sound.play(this.place ? ambienceOf(this.place, look.wind, look.phase) : SILENCE);
     // the hour is read as each tune begins, so a long stay on one screen hears the next hour's tunes
-    this.options.music?.play(this.place ? () => this.options.look().phase : null);
+    this.options.music?.play(this.place ? this.options.look : null);
     this.apply();
   }
 

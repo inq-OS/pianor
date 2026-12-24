@@ -47,9 +47,11 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Ear levels | `content/trainer/ear-levels.json` | 1 | `earLevelsSchema` in `src/core/trainer/earLevels.ts` | none yet | none yet |
 | Backing progressions | `content/backing/progressions.json` | 1 | `progressionsSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Backing track | the player's profile (`backings`) | 1 | `backingTrackSchema` in `src/core/backing/track.ts` | none yet | none yet |
+| Band tune meta | `content/band/*/tune.meta.json` | 1 | `bandTuneMetaSchema` in `src/core/band/tune.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |
 | World model of Keri | `content/world/keri.json` | 1 | `worldSchema` in `src/core/world/world.ts` | none yet | none yet |
 | Scene | `content/scenes/*.json` | 1 | `sceneDataSchema` in `src/core/scene/scene.ts` | none yet | none yet |
+| Part of the story | `content/story/*.story` | 1 | `STORY_VERSION` in `src/core/story/model.ts` | none yet | none yet |
 | Actor | `content/actors/*.json` | 1 | `actorDefSchema` in `src/core/scene/actor.ts` | none yet | none yet |
 | Script | `content/scripts/*.json` | 1 | `scriptSchema` in `src/core/scene/script.ts` | none yet | none yet |
 | Character | `content/characters/*.json` | 1 | `characterDefSchema` in `src/core/character/character.ts` | none yet | none yet |

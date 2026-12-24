@@ -40,7 +40,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (hour: (() => string) | null) => tunes.push(hour ? hour() : null), setLevel: () => undefined, setPresent: () => undefined };
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined, sing: () => () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -138,12 +138,12 @@ describe('where the quiet music plays (ft_1_41)', () => {
   function withMusic(step: 0 | 1 | 2 | 3 = 2) {
     const phases: (string | null)[] = [];
     let look = LOOK;
-    const readers: ((() => string) | null)[] = [];
+    const readers: ((() => { phase: string; wind: number }) | null)[] = [];
     const levels: number[] = [];
     const heard: { present: () => readonly string[] | null } = { present: () => [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined, sing: () => () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (hour) => { readers.push(hour); phases.push(hour?.() ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; } },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; } },
     });
     return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
@@ -156,11 +156,11 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(phases).toEqual(['day', 'day', null]);
   });
 
-  it('ft_1_41.AC2 a long stay on one screen hears the next hour: the music reads the hour as each tune begins', () => {
+  it('ft_1_41.AC2 a long stay on one screen hears the next hour and the wind rise: the music reads them as it goes', () => {
     const { sounds, readers, setLook } = withMusic();
     sounds.enter('knoll');
-    setLook({ ...LOOK, phase: 'dusk' });
-    expect(readers.at(-1)!()).toBe('dusk');
+    setLook({ ...LOOK, phase: 'dusk', wind: 3 });
+    expect(readers.at(-1)!()).toMatchObject({ phase: 'dusk', wind: 3 });
   });
 
   it('ft_1_41.AC3 a note silences the music, and it creeps back once the playing has stopped', () => {

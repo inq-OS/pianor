@@ -9,12 +9,12 @@ import { voicedContext, voicedPool, voicedSource, VOICE_MARKS, VOICE_RULES } fro
 import { generatorContext, SHIPPED_VOICES } from '../../src/game/generatorContent';
 import { loadRepository } from '../../tools/analysis/madePairSheet';
 import { buildVoices } from '../../tools/voices/build';
-import { voiceIds, voiceTunes } from '../../tools/voices/files';
+import { askingIds, voiceTunes } from '../../tools/voices/files';
 import { learnVoices, stretchesOf, wordsOf } from '../../tools/voices/tell';
 
 const root = join(import.meta.dirname, '../..');
 const read = (path: string): unknown => JSON.parse(readFileSync(join(root, path), 'utf8'));
-const tunes = new Map(voiceIds().map((id) => [id, voiceTunes(id)]));
+const tunes = new Map(askingIds().map((id) => [id, voiceTunes(id)]));
 const context = generatorContext();
 /** A student who reads a hand and a half in eighth notes, asked a fourth: one of three `voices:measure` tries. */
 const levels = { 'reading-c4': 7, 'reading-g4': 2, 'reading-c5': 2, values: 8, intervals: 4, hands: 1 };
@@ -28,7 +28,7 @@ const load = (pairs: readonly MadePair[]) => pairs.reduce((sum, p) => sum + p.lo
 describe('the shipped voices (ft_1_70)', () => {
   it('ft_1_70 rule 3 every pack is what its tunes give (npm run voices:build)', () => {
     for (const pack of buildVoices(tunes, loadRepository('content/templates'))) expect(read(`content/voices/${pack.id}.json`), pack.id).toEqual(pack);
-    expect([...SHIPPED_VOICES.keys()].sort()).toEqual(voiceIds());
+    expect([...SHIPPED_VOICES.keys()].sort()).toEqual(askingIds());
   });
 
   it('a character\'s voice is a pack the game ships', () => {
