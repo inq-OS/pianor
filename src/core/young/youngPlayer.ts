@@ -45,6 +45,10 @@ export interface YoungPlayer {
   readonly kiur?: false;
   /** The game plays each phrase of a song first, and the whole song at its end (rule 12); `false` leaves every phrase to the student. Absent: on. */
   readonly hear?: false;
+  /** Each note of the songs and of the colour staff drags a stripe of its colour as long as it lasts (rule 16); `true` shows them. Absent: off, as lengths come after the notes. */
+  readonly stripes?: true;
+  /** A phrase played right and in time earns a star (rule 16); `false` judges no time. Absent: on. */
+  readonly steady?: false;
 }
 
 /** The stages a young player can start at, a ladder (rules 7 and 14): the row, its songs on the big staff, the colour staff of the pieces. */
@@ -57,15 +61,15 @@ export const songsOnStaff = (young: YoungPlayer | undefined): boolean => young?.
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'shine' | 'shimmer' | 'marks' | 'kiur' | 'hear';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'shine' | 'shimmer' | 'marks' | 'kiur' | 'hear' | 'stripes' | 'steady';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur', 'hear'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'letters', 'shine', 'shimmer', 'marks', 'stripes', 'holds', 'steady', 'kiur', 'hear'];
 /**
- * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): holding a note's
- * length comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.
+ * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): a note's length,
+ * seen (its stripe) or held, comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.
  */
-export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks'];
+export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks', 'stripes'];
 
 /** The tint of the staff's lines and spaces (rule 10): those the piece uses, every one, or none (`false`). */
 export type StaffTint = 'used' | 'all' | false;

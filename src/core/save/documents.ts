@@ -305,6 +305,8 @@ const curriculumSchema = z.object({
     kiur: z.literal(false).exactOptional(),
     // ft_1_61 rule 12: absent, the game plays each phrase of a song first
     hear: z.literal(false).exactOptional(),
+    stripes: z.literal(true).exactOptional(),
+    steady: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

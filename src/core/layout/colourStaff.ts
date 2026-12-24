@@ -4,8 +4,10 @@
  * (a tick, a ring, a cross) stands. The letter is the written one (the line or space), so a sharp keeps its letter's colour.
  * Pure: the staff view draws it.
  */
+import type { Chart } from '../chart/schema';
 import { naturalAtPosition } from '../chart/pitch';
 import type { Letter } from '../young/colours';
+import { durationMarks } from './durationHelp';
 import type { StaffLayout } from './staffTypes';
 
 /**
@@ -73,6 +75,14 @@ export function noteBubbles(layout: StaffLayout): NoteBubble[] {
     const r = Math.min(full, ...gaps.map((gap) => gap / 2));
     return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
   });
+}
+
+/**
+ * Where each note's stripe begins and ends (rule 16), by chart note: the reach of the duration helper's band (ft_1_11), so a
+ * tied note runs on into the next head and a note ends just before the next one. `layout` is `chart`'s.
+ */
+export function staffStripes(layout: StaffLayout, chart: Chart): Map<number, { x1: number; x2: number }> {
+  return new Map(durationMarks(layout, chart, { RH: 'band', LH: 'band' }).bands.map(({ note, x1, x2 }) => [note, { x1, x2 }]));
 }
 
 /**

@@ -25,8 +25,8 @@ export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIV
   if (!young) return [{ group: 'main', lines: ['young'] }];
   const groups: YoungPage[] = [
     { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
-    { group: 'songs', lines: ['hear', 'kiur', 'holds', 'shine', 'shimmer', 'marks', 'rowColours'] },
-    { group: 'staff', lines: ['staffColours', 'tint', ...(lights ? YOUNG_SWITCHES : [])] },
+    { group: 'songs', lines: ['hear', 'kiur', 'steady', 'stripes', 'holds', 'marks', 'rowColours'] },
+    { group: 'staff', lines: ['staffColours', 'tint', 'shine', 'shimmer', ...(lights ? YOUNG_SWITCHES : [])] },
   ];
   const per = Math.max(1, fit);
   return groups.flatMap(({ group, lines }) => Array.from({ length: Math.ceil(lines.length / per) || 1 }, (_, i) => ({ group, lines: per === Number.POSITIVE_INFINITY ? lines : lines.slice(i * per, (i + 1) * per) })));

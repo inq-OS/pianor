@@ -104,13 +104,21 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
     for (const line of ['lightAfter', ...YOUNG_SWITCHES] as const) expect(lines).not.toContain(line);
   });
 
+  it('ft_1_61.AC20 and AC21 the star is on to start and the stripes off; each is kept once switched', () => {
+    let c = setYoung(plain, true);
+    c = setHelp(setHelp(c, 'stripes', true), 'steady', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, stripes: true, steady: false });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    expect(youngOf(setHelp(setHelp(c, 'stripes', false), 'steady', true))).toEqual({ lightAfterS: 5 });
+  });
+
   it('ft_1_61.AC18 a player not young has the one question alone', () => {
     expect(youngPages(false, true)).toEqual([{ group: 'main', lines: ['young'] }]);
   });
 
   it('ft_1_61.AC18 a page too short for its group goes on over the next, no line lost', () => {
     const pages = youngPages(true, true, 5);
-    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['songs', 2], ['staff', 5]]);
+    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['songs', 2], ['staff', 5], ['staff', 2]]);
     expect(pages.flatMap((p) => p.lines)).toEqual(youngPages(true, true).flatMap((p) => p.lines));
   });
 

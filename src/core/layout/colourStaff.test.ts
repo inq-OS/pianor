@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { COLOUR_STAFF, markPlace, noteBubbles, tintBands } from './colourStaff';
+import { COLOUR_STAFF, markPlace, noteBubbles, staffStripes, tintBands } from './colourStaff';
 import { layoutStaff } from './staff';
 
 const view = { viewport: { width: 1366, height: 768 } };
@@ -65,5 +65,26 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     const bubbles = noteBubbles(chords);
     for (const a of bubbles) for (const b of bubbles) if (a.slot < b.slot) expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.letter} ${b.letter}`).toBeGreaterThanOrEqual(a.r + b.r - 1e-6);
     expect(bubbles.at(-1)!.r).toBeCloseTo(COLOUR_STAFF.bubble * S);
+  });
+
+  it('ft_1_61.AC21 a note\'s stripe runs from its bubble to just before the next, longer for a longer note', () => {
+    const chart = chartWith([[0, 480, 60], [480, 480, 62], [960, 960, 64]].map(([tick, dur, midi]) => ({ tick: tick!, dur: dur!, midi: midi! })));
+    const layout = layoutStaff(chart, view);
+    const [a, b, c] = layout.notes;
+    const stripes = staffStripes(layout, chart);
+    expect(stripes.get(a!.index)!.x1).toBe(a!.x);
+    expect(stripes.get(a!.index)!.x2).toBeLessThan(b!.x);
+    expect(stripes.get(b!.index)!.x2).toBeLessThan(c!.x);
+    const long = stripes.get(c!.index)!, short = stripes.get(b!.index)!;
+    expect(long.x2 - long.x1).toBeGreaterThan(1.8 * (short.x2 - short.x1));
+  });
+
+  it('ft_1_61.AC21 a note that fills its bar stands at the start of its stripe, not in the middle of the bar', () => {
+    const chart = chartWith([{ tick: 0, dur: 1920, midi: 60 }]);
+    const layout = layoutStaff(chart, { ...view, fullNotesAtStart: true });
+    const [whole] = layout.notes;
+    const plain = layoutStaff(chart, view).notes[0]!;
+    expect(whole!.x).toBeLessThan(plain.x);
+    expect(staffStripes(layout, chart).get(whole!.index)!.x1).toBe(whole!.x);
   });
 });

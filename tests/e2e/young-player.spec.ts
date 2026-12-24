@@ -81,15 +81,15 @@ test.describe('young player (ft_1_61)', () => {
     await page.screenshot({ path: 'test-results/teacher-young-main.png' });
     // the notes' and songs' helps on the second page
     await press('Next');
-    await shows('Notes and songs', 'Hold to fill', 'Colors per tune', '3');
+    await shows('Songs', 'Star for a steady beat', 'Lengths as stripes', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
     await shows('2');
     // the staff's and the light's on the third; ft_1_61.AC6 each help is a switch: the ring off
     await press('Next');
     await shows('Staff and light', 'Colored notes', 'Tinted lines and spaces', 'Wait grows', 'Ring while waiting', 'Lamps and keepsake');
     await press('None');
-    // the coloured notes' No, the growing wait's, then the ring's
-    await pressNth('No', 2);
+    // the No of the coloured notes, the shine, the shimmer and the growing wait, then the ring's
+    await pressNth('No', 4);
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved yet');
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
@@ -496,6 +496,54 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC20 ft_1_61.AC21 with the lengths shown a phrase right but uneven earns a gold bead, one in time a star', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await makeYoung(page, 15, { stage: 'row', hear: false, stripes: true });
+    await openFromStand(page, 'Colors in a row');
+    await openFromShelf(page, 'hot-cross-buns');
+    const turn = (phase: string, phrase: number) => expect.poll(() => rowView(page, (v) => (v.turn ? `${v.turn.phase} ${v.turn.phrase}` : '')), { timeout: 20_000 }).toBe(`${phase} ${phrase}`);
+    await turn('play', 0);
+    // E D C-, E D C-: only the long note drags a stripe
+    expect(await rowView(page, (v) => v.rowView!.layout.dots.map((dot) => dot.end !== undefined))).toEqual([false, false, true, false, false, true]);
+    const play = async (msABeat: number) => {
+      const dots = (await rowView(page, (v) => v.tune))!.dots;
+      let due = Date.now();
+      for (const dot of dots) {
+        await page.waitForTimeout(Math.max(0, due - Date.now()));
+        await playWithVirtualPiano(page, [dot.midi]);
+        due += dot.beats * msABeat;
+      }
+    };
+    // every note alike, the long one too: right, and out of time
+    await play(0);
+    await turn('over', 0);
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'todo', 'todo']);
+    await turn('play', 1);
+    await play(1000);
+    await turn('over', 1);
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'steady', 'todo']);
+    await page.screenshot({ path: 'test-results/colour-song-star.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC21 on a piece each bubble drags its stripe, a note that fills its bar from the bar\'s start', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 15, { stripes: true });
+    await openPiece(page, 'Little Steps');
+    type Staff = { colourShown: { bubbles: number; stripes: number } | null; layout: { notes: { x: number }[] } };
+    const staff = () => page.evaluate(() => { const v = window.__game.scene.getScene('practice').playSession.staffView as unknown as Staff; return { shown: v.colourShown, xs: v.layout.notes.map((n) => n.x) }; });
+    await expect.poll(async () => (await staff()).shown?.stripes ?? 0).toBeGreaterThan(0);
+    const { shown, xs } = await staff();
+    expect(shown!.stripes).toBe(shown!.bubbles);
+    // the last note is a whole one: under the second bar's first note
+    expect(xs.at(-1)!).toBeCloseTo(xs[4]!, 0);
+    await page.screenshot({ path: 'test-results/colour-staff-stripes.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC15 and AC16 from the piano alone: a card lifted, opened, a song learned phrase by phrase in turns, heard whole, and its card marked', async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
@@ -530,7 +578,8 @@ test.describe('young player (ft_1_61)', () => {
     await turn('play', 1);
     await play();
     await turn('over', 1);
-    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'clean']);
+    // its notes are alike in length, so played evenly it may earn the star (AC20)
+    expect(await rowView(page, (v) => v.turn!.beads.map((bead) => bead === 'steady' ? 'clean' : bead))).toEqual(['clean', 'clean']);
     // the whole song sounds, then the shelf comes back by itself with the card marked
     await turn('whole', 1);
     await page.screenshot({ path: 'test-results/colour-song-whole.png' });
@@ -569,7 +618,7 @@ type RowView = {
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[] };
   wrongShown: boolean;
   kiurShown: { dot: number; hopping: boolean; pointsAt: number | null } | null;
-  rowView: { layout: { dots: { y: number }[] }; look: { arrow: boolean } } | null;
+  rowView: { layout: { dots: { x: number; y: number; end?: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>
