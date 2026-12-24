@@ -9,6 +9,7 @@ import type { Dials } from '../character/nature';
 import { pitchClass } from '../chart/pitch';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
+import { habitSchema, HABITS_KEPT } from '../voices/habitNames';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
@@ -41,6 +42,8 @@ const voiceSchema = z.object({
   tunes: z.string().min(1).optional(),
   /** What it makes up is joined out of the phrases of a jazz player (`content/solo/`), not made of its tunes' moves. */
   jazz: z.boolean().optional(),
+  /** What its player does round a tune of its own (ft_1_82 rule 20). */
+  habits: z.array(habitSchema).min(1).optional(),
   instrument: z.enum(Object.keys(VOICE_SAMPLES) as VoiceInstrument[]),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
@@ -112,8 +115,10 @@ export interface VoiceState {
   readonly said: Map<string, string[]>;
   readonly places: Map<string, TunePlace>;
   readonly begun: Map<string, string[]>;
+  /** Which habits were in each of its last phrases (ft_1_82 rule 20). */
+  readonly done: Map<string, (readonly string[])[]>;
 }
-export const startVoices = (): VoiceState => ({ last: null, row: 0, phrase: undefined, played: new Map(), said: new Map(), places: new Map(), begun: new Map() });
+export const startVoices = (): VoiceState => ({ last: null, row: 0, phrase: undefined, played: new Map(), said: new Map(), places: new Map(), begun: new Map(), done: new Map() });
 
 /** The hour and the wind of the place while a character plays: they turn its nature a little. */
 export interface PlaceNow {
@@ -136,11 +141,15 @@ export interface HumRequest {
   /** That phrase is the student's. */
   readonly asked?: boolean | undefined;
   readonly now: PlaceNow | undefined;
+  /** The habits in its last phrases, the latest last: one it has just had rests. */
+  readonly done?: readonly (readonly string[])[] | undefined;
   /** The dials to play by in place of the character's (a grown-up trying them, ft_1_82 rule 3). */
   readonly dials?: Dials | undefined;
 }
+/** A note of a made-up figure: slid up to only where it says so. */
+export type HumNote = Omit<VoiceNote, 'slide'> & { readonly slide?: number };
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly HumNote[]; /** What it plays instead when another joins it (absent: the same). */ readonly beside?: readonly HumNote[]; readonly said: string; readonly phrase: Phrase; /** The habits in it. */ readonly did?: readonly string[]; /** And in `beside` (absent: the same). */ readonly besideDid?: readonly string[]; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
 /** How many made-up figures and tunes taken up are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -203,12 +212,16 @@ function figureOver(voice: SceneVoice, figure: SceneVoice['figures'][number], tu
 export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.chordSeconds / Math.max(1, Math.round(tune.chordSeconds / PHRASE_S));
 
 /** Keeps what a character has just played: its words, where in which tune it is, and the tune where it took it up. */
-function remember({ said, places, begun }: VoiceState, character: string, own: TunePlace & { said: string }): void {
+function remember({ said, places, begun, done }: VoiceState, character: string, own: TunePlace & Pick<NonNullable<ReturnType<Hum>>, 'said' | 'did' | 'besideDid'>, along: unknown): void {
   const after = places.get(character);
+  done.set(character, [...(done.get(character) ?? []).slice(1 - HABITS_KEPT), (along ? own.besideDid : own.did) ?? []]);
   said.set(character, [...(said.get(character) ?? []).slice(1 - SAID_KEPT), own.said]);
   if (!after || own.tune !== after.tune || own.line < after.line) begun.set(character, [...(begun.get(character) ?? []).slice(1 - SAID_KEPT), own.tune]);
   places.set(character, { tune: own.tune, line: own.line, midi: own.midi });
 }
+
+/** What it plays: with another joining, it leaves room. */
+const notesOf = ({ notes, beside = notes }: Pick<NonNullable<ReturnType<Hum>>, 'notes' | 'beside'>, along: unknown): readonly HumNote[] => (along ? beside : notes);
 
 /**
  * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s), and how long that chord
@@ -237,18 +250,19 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const justNow = state.phrase !== undefined && at - state.phrase.until < BREATH_S ? state.phrase.notes : undefined;
   const answers = student ?? (character !== state.last && company.some((v) => v.character === state.last) ? justNow : undefined);
   const before = character === state.last ? justNow : undefined;
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, before, asked: student !== undefined, now, dials }, rng);
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, before, asked: student !== undefined, now, dials, done: state.done.get(character) }, rng);
   state.phrase = own ? { notes: own.phrase, until: at + seconds } : undefined;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
   if (own) {
-    remember(state, character, own);
-    const heard = (notes: readonly Omit<VoiceNote, 'slide'>[]) => notes.map((n) => ({ ...n, at: start + n.at, slide: 0 }));
+    const heard = (notes: readonly HumNote[]) => notes.map((n) => ({ ...n, at: start + n.at, slide: n.slide ?? 0 }));
     const next = here[(here.indexOf(voice) + 1) % here.length]!;
     const along = next !== voice && state.row >= TURN && rng() < TOGETHER ? own.second?.(next) : null;
+    // only what was heard is remembered
+    remember(state, character, own, along);
     return {
       seconds,
-      turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(own.notes) },
+      turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(notesOf(own, along)) },
       answered: own.answered ?? false,
       ...(along ? { joins: { character: next.character, instrument: next.instrument, notes: heard(along) } } : {}),
     };

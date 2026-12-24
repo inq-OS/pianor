@@ -4,7 +4,6 @@
  */
 import { readingBranches, type Ladder } from '../concepts/index.ts';
 import { DEFAULT_COMPANY, MADE_BPM, MADE_LADDERS, type Derivation, type PoolContext, type PoolRequest } from './instantiate.ts';
-import { STYLES } from './schema.ts';
 
 /** What a knob's choices and ranges are read from. */
 export interface KnobContext {
@@ -12,11 +11,11 @@ export interface KnobContext {
 }
 
 /**
- * A knob: a choice among words (`null`, not set, where the field is optional), a whole number in a range, a level on each
+ * A knob: a choice among words, a whole number in a range, a level on each
  * ladder of the company, or a seed (a word, turned by the screen to a new one).
  */
 export type Knob =
-  | { readonly kind: 'choice'; choices(context: KnobContext, request: PoolRequest): readonly (string | null)[] }
+  | { readonly kind: 'choice'; choices(context: KnobContext, request: PoolRequest): readonly string[] }
   | { readonly kind: 'number'; range(context: KnobContext, request: PoolRequest): { readonly min: number; readonly max: number } }
   | { readonly kind: 'levels'; ladders(context: KnobContext, request: PoolRequest): readonly { readonly id: string; readonly min: number; readonly max: number }[] }
   | { readonly kind: 'seed' };
@@ -40,7 +39,6 @@ export const REQUEST_KNOBS = {
     // the company: a level on every other ladder the pair is held to (the asked ladder is the level knob)
     ladders: (context, request) => madeLadders(context).filter((l) => l.id !== request.ladder).map((l) => ({ id: l.id, ...levelRange(l) })),
   },
-  style: { kind: 'choice', choices: () => [null, ...STYLES] },
   count: { kind: 'number', range: () => ({ min: 1, max: MAX_BENCH_COUNT }) },
   seed: { kind: 'seed' },
 } as const satisfies { readonly [K in keyof Required<PoolRequest>]: Knob };
@@ -79,10 +77,9 @@ export function turnKnob(request: PoolRequest, name: KnobName, by: number, conte
     case 'choice': {
       const choices = knob.choices(context, request);
       if (choices.length === 0) return request;
-      const at = choices.indexOf((request[name] as string | undefined) ?? null);
-      const next = choices[(((at + by) % choices.length) + choices.length) % choices.length] ?? null;
-      const rest = Object.fromEntries(Object.entries(request).filter(([k]) => k !== name));
-      const turned = (next === null ? rest : { ...rest, [name]: next }) as unknown as PoolRequest;
+      const at = choices.indexOf(request[name] as string);
+      const next = choices[(((at + by) % choices.length) + choices.length) % choices.length]!;
+      const turned = { ...request, [name]: next };
       return name === 'ladder' ? { ...turned, level: levelRange(context.ladders.find((l) => l.id === next)).min } : turned;
     }
     case 'number': {

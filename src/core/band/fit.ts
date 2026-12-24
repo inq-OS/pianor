@@ -23,10 +23,10 @@ function sounding(chart: Chart): Sounding[] {
   return chart.notes.filter((_, i) => !continuations.has(i)).map((n) => ({ from: n.tick, to: held(n), midi: n.midi }));
 }
 
-interface Span { readonly chord: KeyedChord; readonly from: number; readonly to: number }
+export interface Span { readonly chord: KeyedChord; readonly from: number; readonly to: number }
 
 /** The written chords on the chart's ticks; null when they cannot be read or are not one entry a whole bar. */
-function chordSpans(chart: Chart, chords: string): Span[] | null {
+export function chordSpans(chart: Chart, chords: string): Span[] | null {
   const meter = meterAt(chart.meterMap, 0), key = chart.keyMap[0]!, beat = pulseTicks(meter);
   const bars = writtenBars(key, chords, pulsesPerBar(meter));
   const pickup = chart.bars[0]!.endTick - chart.bars[0]!.startTick < beat * pulsesPerBar(meter) ? 1 : 0;
