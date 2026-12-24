@@ -135,7 +135,7 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
   test('ft_1_21.AC16 the tug opens from the conversation; ft_1_21.AC5 three won phrases win it; ft_1_21.AC15 the plain oak leaf, the first rung of its ladder (ft_1_21.AC18), is given and stands in the band', async ({ page }) => {
     const errors = await openTug(page);
     expect(await tug(page)).toMatchObject({ who: 'character', standing: 0 });
-    expect(await loudnessesOf(page, knoll, 'tug')).toBeGreaterThan(1); // by his nature (ft_1_82.AC14)
+    expect(await loudnessesOf(page, knoll, 'tug')).toBeGreaterThan(1); // by his nature (ft_1_82.AC15)
     const first = await round(page, PHRASE);
     // ft_1_21.AC7 the fact after the phrase: the notes right first try
     expect(first).toMatchObject({ standing: 1, saying: '5/5' });

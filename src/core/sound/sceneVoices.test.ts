@@ -138,7 +138,7 @@ describe('the voices of those present (ft_1_41)', () => {
     expect(play([[1, [a, b]], [2, [a, b]], [3, [a, b]]], 5)).toEqual([false, false, false]);
   });
 
-  it('ft_1_82.AC15 the one whose turn is next often plays along with the last phrase before it, never alone, over the first of a turn, or with one that has nothing under it', () => {
+  it('ft_1_82.AC16 the one whose turn is next often plays along with the last phrase before it, never alone, over the first of a turn, or with one that has nothing under it', () => {
     const note = { length: 1, level: 0.4, slur: false };
     const asked: [string, string][] = [];
     const hum = (fits: boolean): Hum => (voice) => ({

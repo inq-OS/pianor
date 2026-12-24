@@ -348,7 +348,7 @@ export class ExchangeView {
     });
     this.draw();
     this.handlers.playing(true);
-    // Kiur shows both sides plainly; the visitor asks by its own nature (ft_1_82.AC14)
+    // Kiur shows both sides plainly; the visitor asks by its own nature (ft_1_82.AC15)
     const { notes, lengthMs } = (this.showing ? playsPlainly : this.plays)(turn.question);
     let hopped = false;
     this.player.start(notes, lengthMs, () => this.afterVisitor());

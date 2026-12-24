@@ -275,6 +275,8 @@ export const learnSettingsSchema = z.object({
   modes: z.boolean().optional(),
   /** The steady-beat trainer on the stand (ft_1_77 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   steady: z.boolean().optional(),
+  /** The backing tracks and the band under a song (ft_1_81 rule 17), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  backing: z.boolean().optional(),
   /**
    * The laps in a row of a section (core_03 rule 11): the count and the slower tempo offered, each switched off for the player by
    * the teacher, and their numbers over the System config values. Absent: both on, as configured. An optional field, no version bump (d069.3).
@@ -359,6 +361,11 @@ export function endingOn(settings: { readonly ending?: boolean | undefined }): b
 /** Whether the major and minor trainer stands among the stand's pictures (ft_1_76 rule 7): on unless the teacher switched it off. */
 export function modesOn(settings: { readonly modes?: boolean | undefined }): boolean {
   return settings.modes !== false;
+}
+
+/** Whether the player has backing tracks, their own and a song's, and a song's band (ft_1_81 rule 17): unless the teacher switched them off. */
+export function backingOn(settings: { readonly backing?: boolean | undefined }): boolean {
+  return settings.backing !== false;
 }
 
 /** Whether the steady-beat trainer stands among the stand's pictures (ft_1_77 rule 7): on unless the teacher switched it off. */

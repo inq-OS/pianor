@@ -34,15 +34,20 @@ export interface KeyboardProfile {
   readonly soundChannel: number;
   /** The voice to pick before the first note, or null to keep the one chosen on the keyboard's panel. */
   readonly voice: KeyboardVoice | null;
+  /** The channel (0-based) of its drums, for the click (ft_0_07.AC7), or null where it is not known to have any. */
+  readonly drumChannel: number | null;
+  /** True when the game's notes and click go to it by themselves (`auto`, ft_0_07.AC6): only where its sound is verified. */
+  readonly autoSound: boolean;
 }
 
 /**
  * Yamaha EZ-220. Port "Digital Keyboard" on Windows (verified). Channel 0 lights keys and its velocity is the lit note's
  * volume: velocity 1 lights a key with no sound, velocity 0 is a release and lights nothing (verified by the maintainer); the game's own notes go on channel 1, the
- * plain piano. Grand Piano 1 is bank 0/112, program 1 per Yamaha's manual (`docs/hardware/ez-220-reference.md`), unverified.
+ * plain piano. Grand Piano 1 is bank 0/112, program 1 per Yamaha's manual (`docs/hardware/ez-220-reference.md`); channel 9
+ * plays drums (verified).
  */
 export const EZ220_PROFILE: KeyboardProfile = {
-  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 },
+  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 }, drumChannel: 9, autoSound: true,
 };
 
 /**
@@ -50,10 +55,10 @@ export const EZ220_PROFILE: KeyboardProfile = {
  * Yamaha's other digital pianos ("Digital Piano") or carries the model; channel 0 plays the panel's voice. No voice is sent,
  * because its bank numbers are not checked against its MIDI reference: whatever voice is set on the panel plays.
  */
-export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, light: null, soundChannel: 0, voice: null };
+export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, light: null, soundChannel: 0, voice: null, drumChannel: null, autoSound: false };
 
 /** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 1 (0-based) all the same, and no voice is sent, since its bank numbers are unknown. */
-export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, light: null, soundChannel: 1, voice: null };
+export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, light: null, soundChannel: 1, voice: null, drumChannel: null, autoSound: false };
 
 const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
   [/EZ-?220|^Digital Keyboard/i, EZ220_PROFILE],

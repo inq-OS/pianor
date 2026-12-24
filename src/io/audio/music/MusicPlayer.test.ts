@@ -118,7 +118,7 @@ describe('the music player (ft_1_41)', () => {
     for (const s of late) expect(s.startedAt).toBeGreaterThan(90);
   });
 
-  it('ft_1_82.AC15 nobody plays along with a phrase that came too late to be played', async () => {
+  it('ft_1_82.AC16 nobody plays along with a phrase that came too late to be played', async () => {
     const note = { length: 1, level: 0.4, slur: false };
     const { context, player, runTo } = setup((voice) => ({
       phrase: [], said: voice.character, tune: 'own', line: 0, midi: 72, notes: [{ ...note, at: 0, midi: 72 }], second: () => [{ ...note, at: 1, midi: 66 }],
@@ -204,7 +204,7 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tuneOf('fisherman')).toBeNull();
   });
 
-  it('ft_1_82.AC15 one who plays along takes no tune from the one it goes along with', async () => {
+  it('ft_1_82.AC16 one who plays along takes no tune from the one it goes along with', async () => {
     const heard: string[] = [];
     const { context, player, runTo } = setup((voice, { seconds }) => ({
       phrase: [], said: voice.character, tune: voice.character, line: 0, midi: 72, quotes: true, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }],

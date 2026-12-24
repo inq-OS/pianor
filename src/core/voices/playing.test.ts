@@ -10,7 +10,7 @@ const phrase = (): Chart =>
 const loud = (chart: Chart, plays = playsPlainly) => plays(chart).notes.map((n) => n.velocity);
 const mean = (of: number[]) => of.reduce((a, b) => a + b, 0) / of.length;
 
-describe('a character playing written music by its nature (ft_1_82.AC14)', () => {
+describe('a character playing written music by its nature (ft_1_82.AC15)', () => {
   it('plays the written notes, none left out, none changed, each lit as before', () => {
     const { notes } = playsAs({ pace: 0.2, firm: 0.9 })(phrase());
     const plain = playbackNotes(phrase());
