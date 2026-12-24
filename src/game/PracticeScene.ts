@@ -765,13 +765,7 @@ export class PracticeScene extends PixelScene {
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
     this.readLesson(data);
-    if (data.chart) {
-      this.fullChart = data.chart;
-    } else {
-      const piece = this.pieceToPlay(data.chartId ?? '');
-      if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
-      this.fullChart = piece.chart;
-    }
+    this.fullChart = this.wholeChart(data);
     this.takeLearning(data);
     data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
@@ -851,6 +845,14 @@ export class PracticeScene extends PixelScene {
     this.takeResume(data);
     // any other restart (a tempo change, the mode, a section) ends the listening
     delete this.startData.listen;
+  }
+
+  /** The whole piece as it was given, or found by its id. */
+  private wholeChart({ chart, chartId }: PracticeData): Chart {
+    if (chart) return chart;
+    const piece = this.pieceToPlay(chartId ?? '');
+    if (!piece) throw new Error(`Unknown piece: ${chartId}`);
+    return piece.chart;
   }
 
   private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
