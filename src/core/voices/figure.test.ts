@@ -103,6 +103,17 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(figures().some((f) => f.tune.startsWith('yours:'))).toBe(false);
   });
 
+  it('ft_1_82.AC18 a tune it took up rests while others have their turn, the call shorter, and half of them where there are few', () => {
+    const many = parseSayings({ schemaVersion: 1, id: 'many', lines: ['call', ...'abcdefghijkl'].map((tune, i) => line(tune, 0, [[0, 0], [2, 1], [4, 2], [i % 2 ? 7 : 5, i % 2 ? 4 : 3], [4, 2], [0, 0]], [1, 1, i % 3 ? 1 : 0.5, 1, 1, 2])) });
+    const next = (begun: string[], of = many) => new Set(figures({ sayings: of, begun }, 80).map((f) => f.tune));
+    for (const tune of [...'abcdef']) expect(next([...'abcdef']).has(tune), tune).toBe(false);
+    expect(next(['a', ...'bcdefg']).has('a')).toBe(true);
+    expect(next(['call', 'a', 'b', 'c']).has('call')).toBe(false);
+    expect(next(['call', 'a', 'b', 'c', 'd']).has('call')).toBe(true);
+    // of two tunes one rests
+    expect([...next(['walk', 'call'], sayings)]).toEqual(['walk']);
+  });
+
   it('ft_1_82.AC4 each dial moves what it names', () => {
     const gap = (all: readonly Figure[]) => mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)));
     const size = (all: readonly Figure[]) => mean(all.map((f) => f.notes.length));

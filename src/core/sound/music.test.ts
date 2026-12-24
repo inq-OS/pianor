@@ -56,8 +56,8 @@ describe('a tune planned (ft_1_41)', () => {
     const events = [...planTune(tune, state, 40, rng), ...planTune(tune, state, 1000, rng)];
     expect(tuneDone(tune, state)).toBe(true);
     const hums = events.filter((e) => e.kind === 'hum');
-    expect(hums).toHaveLength(tune.chords.length * 2);
-    expect(hums.map((h) => h.midi)).toEqual([...tune.chords, ...tune.chords].map((c) => c.bass));
+    expect(hums).toHaveLength(tune.chords.length);
+    expect(hums.map((h) => h.midi)).toEqual(tune.chords.map((c) => c.bass));
     for (const e of events) {
       if (e.kind !== 'note') continue;
       const chord = tune.chords[Math.floor((e.at - 10) / tune.chordSeconds) % tune.chords.length]!;

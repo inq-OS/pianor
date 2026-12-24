@@ -50,11 +50,14 @@ describe('the characters\' humming (ft_1_82)', () => {
     for (const id of voiceIds()) {
       const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: id !== 'fisherman', seconds: 7 };
       const notes = [true, false].map((alone) => {
-        const heard: string[] = [];
+        const heard: string[] = [], begun: string[] = [];
+        let after: Figure | undefined;
         const sizes = tunes.flatMap((tune) => tune.chords.map((chord, i) => {
-          const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard }, new Random(`${id} ${tune.id} ${i}`));
+          const figure = makeFigure({ ...humming, moment: { alone }, chord, chords: tune.chords, heard, begun, after }, new Random(`${id} ${tune.id} ${i}`));
           expect(figure, `${id} over ${tune.id} ${i}`).not.toBeNull();
           heard.push(figure!.said);
+          if (figure!.tune !== after?.tune) begun.push(figure!.tune);
+          after = figure!;
           // the notes of the tune, without what strings pick under it
           return figure!.said.split(' ').length;
         }));
@@ -97,7 +100,7 @@ describe('the characters\' humming (ft_1_82)', () => {
       if (lead === other) continue;
       let phrases = 0, seconds = 0;
       for (const tune of tunes) for (const chord of tune.chords) {
-        const own = hum(lead, { chord, chords: tune.chords, alone: false, seconds: 6.5, heard: [], after: undefined, answers: undefined, now: undefined }, () => random.next());
+        const own = hum(lead, { chord, chords: tune.chords, alone: false, seconds: 6.5, heard: [], begun: [], after: undefined, answers: undefined, now: undefined }, () => random.next());
         if (!own) continue;
         phrases++;
         const second = own.second!(other);

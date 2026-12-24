@@ -20,7 +20,7 @@ export const tuneSchema = z.object({
   id: z.string().min(1),
   /** The time of day it is played at. */
   phase: z.enum(SKY_PHASES as [SkyPhase, ...SkyPhase[]]),
-  /** The harmony, one chord after another and round again: the bass hums `bass`, the piano picks from `notes`. */
+  /** The harmony, one chord after another and round again, a first part and one that leaves it and leads back: the bass hums `bass`, the piano picks from `notes`. */
   chords: z.array(z.object({ bass: midi, notes: z.array(midi).min(2) })).min(2),
   /** Seconds each chord lasts. */
   chordSeconds: z.number().min(4).max(60),
@@ -51,14 +51,12 @@ export const tunesFileSchema = z.object({
   tunes: z.array(tuneSchema).min(1),
 }).refine((file) => new Set(file.tunes.map((t) => t.id)).size === file.tunes.length, { message: 'tune ids must be unique' });
 
-/** Every tune twice round its chords: about two minutes. AX-3 provisional, like every length here. */
-export const TUNE_ROUNDS = 2;
-/** Seconds of quiet between two tunes, at least and at most: the place's own sounds have the room to themselves a while. */
+/** Seconds of quiet between two tunes, at least and at most: the place's own sounds have the room to themselves a while. AX-3 provisional, like every length here. */
 export const REST_S = { least: 20, most: 60 } as const;
 
-/** How long tune `tune` plays, in seconds. */
+/** How long tune `tune` plays, in seconds: once through its chords, about two minutes. */
 export function tuneSeconds(tune: Tune): number {
-  return tune.chords.length * tune.chordSeconds * TUNE_ROUNDS;
+  return tune.chords.length * tune.chordSeconds;
 }
 
 /**

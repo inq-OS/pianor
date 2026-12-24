@@ -41,6 +41,8 @@ export interface FigureRequest {
   readonly seconds: number;
   /** What it played before in this place, the latest last (`Figure.said`). */
   readonly heard: readonly string[];
+  /** The tunes it took up in this place, the latest last: one does not come again so soon. */
+  readonly begun?: readonly string[] | undefined;
   /** The line it played last: the tune goes on from there. */
   readonly after?: TunePlace | undefined;
   /** The phrase another has just played, for it to answer. */
@@ -99,6 +101,9 @@ export const FIGURE_RULES = {
   borrows: 0.25,
   /** How often a new tune is the call's; one that does not fit the chord gives way to another. */
   call: 0.3,
+  /** A tune does not come again before so many others have been taken up, the call sooner; half of its tunes where it has fewer. */
+  rests: 6,
+  callRests: 4,
   /** The most lines of a tune played before another. */
   verse: 6,
   /** How much quicker and slower than its nature it plays a line to fill its time. */
@@ -394,18 +399,21 @@ function ringing(notes: FigureNote[], { rings, chord, range, seconds }: FigureRe
 const TRIES = 200;
 
 /** The lines to try, the best first: the tune's next, the one after it, how other tunes begin, and at last any line. */
-function* tries({ sayings: { lines }, heardFrom = [], manner, after }: FigureRequest, random: Random): Generator<Line> {
+function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after }: FigureRequest, random: Random): Generator<Line> {
   const known = [...lines, ...heardFrom];
   for (const on of [1, 2]) {
     const next = after && after.line + on < FIGURE_RULES.verse ? known.find((l) => l.tune === after.tune && l.line === after.line + on) : undefined;
     for (let i = 0; next && i < TRIES / 16; i++) yield next;
   }
-  const openings = lines.filter((l) => l.line === 0);
+  const first = lines.filter((l) => l.line === 0);
+  const rests = Math.min(FIGURE_RULES.rests, Math.floor(first.length / 2));
+  const rested = ({ tune }: Line) => !begun.slice(-Math.min(rests, tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
+  const openings = first.filter(rested), any = lines.filter(rested);
   const call = openings.filter((l) => l.tune === manner.call);
-  const borrowed = heardFrom.filter((l) => l.line === 0);
+  const borrowed = heardFrom.filter((l) => l.line === 0 && rested(l));
   // asked once for each figure: another try would make every tune that hardly fits rarer still
   if (borrowed.length > 0 && random.chance(FIGURE_RULES.borrows)) for (let i = 0; i < TRIES / 16; i++) yield random.pick(borrowed);
-  for (let i = 0; i < TRIES; i++) yield random.pick(i > TRIES / 2 ? lines : call.length > 0 && random.chance(FIGURE_RULES.call) ? call : openings);
+  for (let i = 0; i < TRIES; i++) yield random.pick(i > TRIES / 2 ? any : call.length > 0 && random.chance(FIGURE_RULES.call) ? call : openings);
 }
 
 /**
