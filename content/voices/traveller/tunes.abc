@@ -1,6 +1,7 @@
 X:1
 T:The Water Is Wide
 R:water-is-wide
+N:chords D | G | D | D A7 | Bm | Bm | Em | A7 | D | D | Bm | G | D | A7 G | D | D
 S:traditional, collected by Cecil Sharp (died 1924); published 1906; an open score file from the PDMX dataset (QmNrJgW7f23Kc8GQ56yz11fz3bz7M6pXytbr3jY8y78pxN)
 Z:public-domain
 M:4/4
@@ -18,6 +19,7 @@ D2 |]
 X:2
 T:Londonderry Air
 R:londonderry-air
+N:chords Eb | Ab | Eb Cm | Bb7 | Eb | Ab | Eb Bb7 | Eb | Ab Eb | Cm | Ab Eb | Bb7 | Eb Ab | Eb | Eb Bb7 | Eb
 S:traditional, collected by Jane Ross (died 1879), arranged by George Petrie (died 1866); published 1855; an open score file from the PDMX dataset (Qma9xkQp11BkiQSWfPXmM4k6KAD2w1NuNCzVkQy55Vs7DQ)
 Z:public-domain
 M:4/4
@@ -35,6 +37,7 @@ E4- E |]
 X:3
 T:Loch Lomond
 R:loch-lomond
+N:chords G Em | Am C | G | C G | C G | Am C | G Em | D7 G | G Em | C G | G | C G | C G | Am C | G Em | D7 G
 S:traditional, arranged by Finlay Dun (died 1853) and John Thomson (died 1841); published 1841; an open score file from the PDMX dataset (QmQuZjSETz1DXFsRJjJFtkP2ZjAvRwr7WAkYRnJFfNBxTA)
 Z:public-domain
 M:4/4
@@ -52,6 +55,7 @@ A4 G2 |]
 X:4
 T:The Skye Boat Song
 R:skye-boat-song
+N:chords G | G | D | G | Em | C | G | D | Em | Em | Am | Am | C | C | Em | Em | Em | Em | Am | Am | Em | Em | C | D | G | G | D | G | Em | C | G | G
 S:traditional, set down by Anne MacLeod (died 1921), arranged by Malcolm Lawson (died 1918) for Harold Boulton (died 1935); published 1884; an open score file from the PDMX dataset (QmcJ9So4BxsqxGNgWwhnGrnaXpWeRHMPtgDGgUyifuhGAk)
 Z:public-domain
 M:3/4
@@ -72,6 +76,7 @@ B3 A B2 | E4 E2 | D6- | D6 |]
 X:5
 T:The Parting Glass
 R:parting-glass
+N:chords Em | G D | Em | G D | Em | G D | Em D | Em | G | Bm | C G | G D | Em | G D | Em D | Em
 S:traditional, collected by Patrick Weston Joyce (died 1914); published 1909; an open score file from the PDMX dataset (QmbZgcKKHcXHDpDZUzyxtYDfWyrXAaa2PzxkTCveomvFeK)
 Z:public-domain
 M:4/4
@@ -123,6 +128,7 @@ C6 |]
 X:8
 T:Hard Times Come Again No More
 R:hard-times
+N:chords D | D:3 G:1 | D A7 | D | D | D:3 G:1 | D A7 | D | D | G D | D:3 G:1 | D A7 | D | D:3 G:1 | D A7 | D
 S:Stephen Foster (died 1864); published 1854; an open score file from the PDMX dataset (QmPrD3rXN8kBY8rW2fo5jhdbpeou4JerCWECag3WforXYB)
 Z:public-domain
 M:4/4
@@ -176,6 +182,7 @@ e2 e2 f2 e2 | d2 A2 d4 | c2 B2 A2 B2 | c8 |]
 X:11
 T:Sometimes I Feel Like a Motherless Child
 R:motherless-child
+N:chords Dm | Dm | Gm | Dm | Dm | Dm | Dm | A7 Dm | Dm A7 | Dm | Gm Dm | Bb Dm | A7 Dm | Dm A7 | Dm
 S:a spiritual, collected by William E. Barton (died 1930), published 1899; arranged by Harry Burleigh (died 1949), published 1918; an open score file from the PDMX dataset (QmaSjRY8wYDW7bCnCBs8xPxvWGeaFtKPv8Tw21najzzuLB)
 Z:public-domain
 M:4/4
@@ -242,6 +249,7 @@ D3 E F2 A2 | E3 D F2 E2 | D3 E F2 A2 | E2 (G F) D4 |]
 X:15
 T:The Last Rose of Summer
 R:last-rose-of-summer
+N:chords G | D | G | G | Em | D7 | G | G | G | C | G | G | Em | D7 | G | G | Em | C | G | G | Em | B7 | Em | D | Em | C | G | Em | G | D7 | G | G
 S:traditional, collected by Edward Bunting (died 1843), arranged by John Stevenson (died 1833); published 1813; an open score file from the PDMX dataset (QmY9mJru5wCVXXGitXamoGTGMWma3FnGqX9CNVxcp4FC5q)
 Z:public-domain
 M:3/4
@@ -284,6 +292,7 @@ D4 |]
 X:17
 T:Down by the Salley Gardens
 R:sally-gardens
+N:chords D A | G D | G A7 | D | D A | G D | G A7 | D | D G | F#m | G A7 | D | D A | G D | G A7 | D
 S:traditional, arranged by Herbert Hughes (died 1937); published 1909; an open score file from the PDMX dataset (QmcqzVG4xCxWfU3WmpXnJ62RfneFqw8ntqxdkGrM5qquiF)
 Z:public-domain
 M:4/4
@@ -301,6 +310,7 @@ D4 z2 |]
 X:18
 T:Ye Banks and Braes
 R:banks-of-doon
+N:chords G | D | G | D | G | C | G | D | G | D | G | D | Em | C | D7 | G | G | Em | G | Em | G | Em | C | D | G | D | G | D | Em | C | D7 | G
 S:James Miller (death not known), in the collection of Niel Gow (died 1807); published 1788; an open score file from the PDMX dataset (QmNoNrVZsDNUX7vV2V2WuGWgns48twR7EsRuaE129a5jvq)
 Z:public-domain
 M:3/4

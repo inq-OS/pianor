@@ -115,6 +115,10 @@ export interface MeetingTune {
   readonly stretches: readonly Stretch[];
   /** How many such tunes they play before a quiet one has its turn; one when absent. */
   readonly row?: number;
+  /** Seconds between two of them; a few when absent. */
+  readonly rest?: number;
+  /** A tune of whoever leads, known by its id in the tunebook, and not one of the band's; then one may play alone. */
+  readonly own?: boolean;
 }
 
 /**

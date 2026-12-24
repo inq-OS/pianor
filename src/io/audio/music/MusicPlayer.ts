@@ -423,8 +423,8 @@ export class MusicPlayer implements MusicSound {
         this.current = null;
       } else if (this.current instanceof TogetherVoice && this.current.done && this.bandRow < this.current.row && this.present() !== null && now >= this.current.end) {
         // the next of theirs follows, with no quiet between
+        this.waitUntil = now + (this.current.rest ?? ROW_REST_S);
         this.current = null;
-        this.waitUntil = now + ROW_REST_S;
       } else if (this.current.done && now >= this.current.end + RING_S) {
         this.current.dispose();
         this.current = null;
