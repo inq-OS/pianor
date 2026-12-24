@@ -208,6 +208,8 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     const row = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.includes('♪1-2')));
     await clickButton(page, 'teacherHelper', row);
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('These bars are homework already');
+    // the pieces fill the right page, however much stands over them on the left
+    expect(await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as unknown[]).length)).toBeGreaterThan(10);
     expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('♪1-2');
     if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/helper-again-refused.png` });
     const due = await page.evaluate(async (id) => ((await window.__game.registry.get('context').profiles.curriculumOf(id)) as { assignments: { due: string }[] }).assignments[0]!.due, player);

@@ -227,20 +227,22 @@ export class TeacherHelperScene extends PixelScene {
       first += this.home.length * REGISTER.row + 4;
     }
     const all = pieces.list();
-    const fit = registerRows(first, book.bottom, REGISTER.row);
-    const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
-    const lines = slice.paged ? fit.paged : fit.single;
-    all.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
-      const page = i < lines ? book.left : book.right;
-      const y = first + (i % lines) * REGISTER.row;
-      this.button({
-        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
+    // the pieces go on under what stands on the left page, where a line of them still fits, and down the whole right page
+    const fits = (top: number, room: 'single' | 'paged') => (book.bottom - top < REGISTER.row + REGISTER.pager ? 0 : registerRows(top, book.bottom, REGISTER.row)[room]);
+    const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: fits(first, 'single') + fits(book.top, 'single'), perPage: fits(first, 'paged') + fits(book.top, 'paged') });
+    const room = slice.paged ? 'paged' : 'single';
+    const shown = all.slice(slice.first, slice.first + slice.count);
+    const under = fits(first, room);
+    for (const { page, top, from, lines } of [{ page: book.left, top: first, from: 0, lines: under }, { page: book.right, top: book.top, from: under, lines: fits(book.top, room) }]) {
+      if (lines === 0) continue;
+      shown.slice(from, from + lines).forEach((piece, i) => this.button({
+        x: page.x + page.w / 2, y: top + i * REGISTER.row + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: names.fit(piece.chart.id, page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => { this.draft = newHelperDraft(piece.chart.id, piece.chart.bars.length, this.handsOf(piece.chart.id)); this.staffPage = 0; this.go('bars'); },
-      });
-    });
-    const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
+      }));
+      const end = page.x + page.w;
+      this.ruling({ ...book, left: page, right: { x: end, w: 0 } }, Array.from({ length: lines + 1 }, (_, i) => top + i * REGISTER.row - 2), [], top, top);
+    }
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacherHelper', { player: this.start.player, page }));
   }
 
