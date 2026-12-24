@@ -6,7 +6,7 @@ import type { PulseProgress } from './pulse';
 
 /**
  * How many runs in a row a step of Learn did not count, per step (ft_1_64 rule 18): what tells the teacher where a student is
- * stuck, and real play how long a student goes on trying (ft_1_71 rule 13). Notes keeps its rows as it is played (`withRow`),
+ * stuck, and real play how long a student goes on trying (ft_1_71 rule 13). Notes keeps its rows as it is played (`rowsAfter`),
  * since its save has only the current step's misses, and those not in a row; Pulse's are read from the runs it keeps. Pure.
  *
  * Imports from `progress.ts` and `pulse.ts` are types only: the progress keeps the rows in its schema.

@@ -214,13 +214,14 @@ export class TeacherPieceScene extends TeacherPage {
    */
   private drawTries({ left, right }: RegisterLayout, y: number, layer: (typeof LAYERS)[number], { rows, chart }: { rows: LearnRows; chart: Chart }): void {
     const steps = hardestSteps(rows[layer]);
-    const said = ({ first, last, hand, most, now }: StepRow, i: number) => {
-      const range = formatBarList([{ first, last }], chart);
-      const bars = i === 0 ? t(last > first ? 'teacher.tries.bars' : 'teacher.tries.bar', { bars: range }) : range;
+    // the one the student is at now first; a longest row that has ended is told as before
+    const isNow = ({ most, now }: StepRow) => now > 0 && now === most;
+    const said = (step: StepRow) => {
+      const { first, last, hand, most } = step;
       const alone = hand ? ` ${t(hand === 'RH' ? 'homework.hand.right' : 'homework.hand.left')}` : '';
-      return `${bars}${alone} ${timesMark(most)}${now > 0 ? ` ${t('teacher.tries.now')}` : ''}`;
+      return `${t(isNow(step) ? 'teacher.tries.now' : 'teacher.tries.before', { bars: formatBarList([{ first, last }], chart) })}${alone} ${timesMark(most)}`;
     };
-    const value = steps.length === 0 ? '-' : steps.map(said).join(', ');
+    const value = steps.length === 0 ? '-' : [...steps].sort((a, b) => Number(isNow(b)) - Number(isNow(a))).map(said).join(', ');
     const scale = fitScale(this.textWidth(value), right.w, SMALLEST_BUTTON_SCALE);
     this.scaled(right.x, y, clipToWidth(value, right.w / scale + 1e-6, (v) => this.textWidth(v)), steps.some((r) => isStuck(r.now)) ? C.redDark : C.ink, scale);
     const sign = { width: SIGN_H * SYMBOL_WIDTH, height: SIGN_H, parts: stageSymbol(layer, 0, 0, SIGN_H, chart.meterMap[0]!) };

@@ -44,7 +44,7 @@ const marks = (page: Page) => page.evaluate(() => {
 const shoot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
-const VIEWS = { en: ['Homework', 'stuck now', 'More', ['Missed in a row', 'bars 1-2 ×15, 1-3 ×12 now', 'bars 1-4 ×4 now']], et: ['Kodutöö', 'praegu kinni', 'Veel', ['Järjest ebaõnnestunud', 'taktid 1-2 ×15, 1-3 ×12 praegu', 'taktid 1-4 ×4 praegu']] } as const;
+const VIEWS = { en: ['Homework', 'stuck now', 'More', ['Missed in a row', 'now 1-3 ×12, before 1-2 ×15', 'now 1-4 ×4']], et: ['Kodutöö', 'praegu kinni', 'Veel', ['Järjest ebaõnnestunud', 'praegu 1-3 ×12, varem 1-2 ×15', 'praegu 1-4 ×4']] } as const;
 
 for (const language of ['en', 'et'] as const) for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
   test(`ft_1_64.AC15 the teacher finds the pieces a student is stuck in, and on the piece's page the steps, ${language} at ${width}`, async ({ page }) => {
