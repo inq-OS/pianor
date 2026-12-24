@@ -302,6 +302,7 @@ export const TUNABLES: readonly Tunable[] = [
     minNotes: { feature: 'ft_1_61', note: 'Fewest notes in a colour-row tune taken from a piece', unit: 'count', min: 2, max: 40, step: 1 },
     maxNotes: { feature: 'ft_1_61', note: 'Most notes in a colour-row tune', unit: 'count', min: 3, max: 60, step: 1 },
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
+    widest: { feature: 'ft_1_61', note: 'The lowest and highest note of a colour-row tune are at most this far apart, in half steps', unit: 'count', min: 7, max: 24, step: 1 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
   ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {

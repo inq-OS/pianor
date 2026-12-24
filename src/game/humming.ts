@@ -1,8 +1,10 @@
 /** What the characters hum and play with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
 import tunesJson from '../../content/music/tunes.json';
 import voicesJson from '../../content/music/voices.json';
+import jazzCellsJson from '../../content/solo/jazz-cells.json';
 import { dialsOf, type Dials, type Nature } from '../core/character/nature';
 import { BAND_TUNE } from '../core/band/meeting';
+import { loadCells } from '../core/solo/cells';
 import { AUDITION, soundsAlike } from '../core/sound/audition';
 import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
@@ -63,7 +65,7 @@ export const SCENE_VOICES = voicesFileSchema.parse(voicesJson).voices;
 
 /** `natureOf`: the dials the admin turned for a character (ft_1_50), over its own; `yours`: the lines of the student's own tunes now, which every one of them picks up (rule 13). */
 export function shippedHum(natureOf?: (character: string) => Nature | undefined, yours?: () => readonly HeardLine[]): Hum {
-  return humFrom(repertoires, natureOf, yours);
+  return humFrom(repertoires, natureOf, yours, loadCells(jazzCellsJson));
 }
 
 /** The dials a character has of its own (`manner.json`); none for one who makes no music of its own. */

@@ -59,8 +59,8 @@ describe('the shipped lessons', () => {
         expect(key >= range.low && key <= range.high, `${key} on the keyboard`).toBe(true);
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
-      // five modes do not fit on one staff: they are shown and copied in two rounds
-      const rounds = source.id === 'modes' ? 2 : 1;
+      // what does not fit on one staff is shown and copied in two rounds
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns'].includes(source.id) ? 2 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }
