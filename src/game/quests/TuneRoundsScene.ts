@@ -157,6 +157,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get percent(): number {
     return 100;
   }
+  /** What is asked sounds again this long after a wrong key, unless another comes (ms). */
+  protected get againAfterMissMs(): number {
+    return REMIND.afterMs;
+  }
   /** What the step asks beside its number: the clock. */
   protected get stepSign(): Bitmap | null {
     return null;
@@ -311,10 +315,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** Nothing sounds and no key comes: what is asked again, a few times. */
-  private remind(): void {
+  private remind(afterMs: number = REMIND.afterMs): void {
     if (this.phase !== 'play' || this.reminded >= REMIND.times) return;
     this.reminded += 1;
-    this.hearSoon(REMIND.afterMs);
+    this.hearSoon(afterMs);
   }
 
   /** A key for the note asked now: the right one writes it; a wrong one stands in its place with the sign of what it missed. */
@@ -333,7 +337,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     if (this.inTime) return;
     this.stopSound(event.midi);
     this.reminded = 0;
-    this.remind();
+    this.remind(event.verdict === 'correct' ? undefined : this.againAfterMissMs);
   }
 
   /** A note went wrong in a round that counted `before`: if it does not now, leaving the round does not save the row. */

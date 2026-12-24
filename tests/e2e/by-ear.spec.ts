@@ -82,6 +82,8 @@ test.describe('Notes by ear (ft_1_92)', () => {
     await playWithVirtualPiano(page, [right + 5]);
     await expect.poll(() => snap(page).then((s) => s.marks)).toEqual(['gap:0:next', 'roundMark:direction']);
     await shot(page, '4-way');
+    // with no key it soon sounds again, the arrow standing
+    await expect.poll(() => snap(page).then((s) => [s.playing, s.marks.at(-1)])).toEqual(['asked', 'roundMark:direction']);
     await playWithVirtualPiano(page, [right]);
     await expect.poll(() => snap(page).then((s) => [s.phase, s.row])).toEqual(['over', 0]);
     expect(await kept(page)).toMatchObject({ cleared: ['way'], row: 0 });

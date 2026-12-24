@@ -14,6 +14,9 @@ import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { wayMark, type MissMark } from './ui/sharp/transposeShapes';
 
+/** With no key for so long after a wrong one the tune sounds again (ms). `AX-3 provisional.` */
+const AGAIN_MS = 3500;
+
 /**
  * Notes by ear (ft_1_92): four bars of a tune the student knows sound whole while notes are missing on the staff, each place an
  * empty box that lights up as its note sounds; the student finds the notes and plays them, and a right key writes its note back.
@@ -68,6 +71,11 @@ export class ByEarScene extends TuneRoundsScene<ByEarStepId, ByEarStep, ByEarRou
 
   protected counts(): boolean {
     return transposeCounts(this.round.missing.map((_, i) => i), this.missed, BY_EAR_RULES);
+  }
+
+  /** What a wrong key was wrong against is heard again soon, with the hands still on the keys. */
+  protected override get againAfterMissMs(): number {
+    return AGAIN_MS;
   }
 
   /** The tune sounds whole, before and after. */

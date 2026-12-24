@@ -48,6 +48,12 @@ describe('a round of notes by ear (ft_1_92 rules 2 to 4)', () => {
     expect([60, 62, 63, 64, 67].map((key) => wayFrom({ written }, 0, key))).toEqual([{ up: true, far: true }, { up: true, far: false }, { up: true, far: false }, null, { up: false, far: true }]);
   });
 
+  it('ft_1_92.AC3 the way is told from the melody, not from a second voice that enters between', () => {
+    const { written } = rounds(way, [{ chart: chart('c2 A2 & z F3 | G2 c2 | A2 F2 | G4 |]', 'two-voices'), learned: true, level: 1 }])[0]!;
+    const missing = written.notes.findIndex((n) => n.tick === 960 && n.midi === 69);
+    expect(wayTo({ written }, missing)).toEqual({ up: false, far: true });
+  });
+
   it('ft_1_92.AC4 a round of one or two notes counts when each is right at the first key, a bar of four lets one off; three in a row clear a step', () => {
     const counts = (asked: number, missed: number) => transposeCounts(Array.from({ length: asked }, (_, i) => i), new Set(Array.from({ length: missed }, (_, i) => i)), BY_EAR_RULES);
     expect([counts(1, 0), counts(1, 1), counts(2, 1), counts(3, 1), counts(4, 1), counts(4, 2)]).toEqual([true, false, false, false, true, false]);

@@ -7,6 +7,7 @@ import type { Chart } from '../chart';
 import { diatonicIndex } from '../chart/pitch.ts';
 import { gapBars, mendRound } from '../learn/mendQuest.ts';
 import { roundFromTunes, type RoundFor, type TransposeTune } from '../transpose/choose.ts';
+import { lineOf } from '../variation';
 import type { ByEarStep } from './steps.ts';
 
 export interface ByEarRound {
@@ -29,10 +30,11 @@ export function nextByEarRound(tunes: readonly TransposeTune[], who: RoundFor, s
 /** Which way a note lies, and whether that is more than a step. */
 export interface Way { readonly up: boolean; readonly far: boolean }
 
-/** The way from the note before the missing one `index` to it, both of one hand's line. */
+/** The way from the melody's note before the missing one `index` to it; a second voice under the melody is not the line. */
 export function wayTo({ written }: Pick<ByEarRound, 'written'>, index: number): Way {
   const note = written.notes[index]!;
-  const before = written.notes.filter((n) => n.tick < note.tick).reduce((a, b) => (b.tick >= a.tick ? b : a));
+  const line = lineOf({ chart: written, bars: { from: 0, to: written.bars.length - 1 } }, new Set(written.tracks.map((t) => t.id)));
+  const before = line[line.findIndex((at) => at.note === note) - 1]!.note;
   return { up: note.midi > before.midi, far: Math.abs(diatonicIndex(note.spelling) - diatonicIndex(before.spelling)) > 1 };
 }
 

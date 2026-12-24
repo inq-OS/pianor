@@ -16,14 +16,14 @@ AX-0: a student who can find on the keys what they hear, and sees it written, re
 ## Rules
 
 1. **Beside the ear trainer and Learn's Mend quest, not in place of them.** The ear trainer asks two notes apart from any tune; Mend takes the one piece in hand and offers fallen notes to choose from. This is a boxed exercise on tunes already known, with nothing to choose from; nothing of it is written to a piece's record.
-2. **A round** is four bars of the melody's hand alone, notes missing, each place an empty box. The tune sounds whole, and a box lights up as its note sounds. Then the student plays the missing notes in their order, at any pace; a right key writes its note, and at the end the tune sounds whole again. With no key for a while it sounds again by itself.
+2. **A round** is four bars of the melody's hand alone, notes missing, each place an empty box. The tune sounds whole, and a box lights up as its note sounds. Then the student plays the missing notes in their order, at any pace; a right key writes its note, and at the end the tune sounds whole again. With no key for a while it sounds again by itself, sooner after a wrong key.
 3. **The steps** (`BY_EAR_STEPS`): 1 `way`, one note, an arrow over its box telling which way it lies from the note before and whether that is more than a step; 2 `one`, one note and no arrow; 3 `two`, two notes in one bar or in bars side by side; 4 `bar`, a whole bar.
 4. **Which tunes:** drawn as transposing draws them (ft_1_72 rule 4): learned ones first, never the piece in hand, never the same bars twice running where there are others.
 5. **A wrong key** stands red in the box and changes nothing else; after `help` of them for one note an arrow shows the way from the last. A round counts when `firstTry` of its missing notes were right at the first key: all of one, two or three, and all but one of four or more.
 6. **The count:** three counted rounds in a row clear a step; a round not counted starts the row again and takes no step away.
 7. **Where it is met:** a boxed trainer on the stand with a technical symbol (an empty place with sound coming out of it), and no character or story; a teacher can switch it off per player on the Learn help page (`byEar` in the learning settings, absent reads as on).
 
-`AX-3 provisional:` the order of the steps, and the numbers of `BY_EAR_RULES` (the Learn group of the System config page).
+`AX-3 provisional:` the order of the steps, the numbers of `BY_EAR_RULES` (the Learn group of the System config page), and how soon the tune sounds again (`AGAIN_MS` in `ByEarScene.ts`).
 
 ## Slices
 
