@@ -33,8 +33,14 @@ describe('the auto-player check reads pieces as the game gets them (ft_1_57 rule
     expect(shares.map((s) => s.pieces.length + s.refused.length)).toEqual([2, 2, 2]);
   });
 
+  it('ft_1_57.AC8 reads a tune of the band as the eight pieces its parts are', () => {
+    const read = readCheckInputs(['content/band/up-she-rises']);
+    expect(read.refused).toEqual([]);
+    expect(read.pieces.map((p) => p.id)).toEqual(['tune', 'tune-full', 'second', 'second-full', 'chords', 'chords-full', 'bass', 'bass-full'].map((part) => `up-she-rises-${part}`));
+  });
+
   it('ft_1_57.AC15 finds the piece folders a change touches, for the check in npm run check', () => {
-    const changed = ['content/pieces/ode/piece.abc', 'content/pieces/ode/piece.meta.json', 'content/corpus/czerny-op599/no-12/score.chart.json', 'src/core/judge/wait.ts', 'content/pieces/README.md', 'content/corpus/czerny-op599/book.json'];
-    expect(pieceFoldersOf(changed)).toEqual(['content/corpus/czerny-op599/no-12', 'content/pieces/ode']);
+    const changed = ['content/pieces/ode/piece.abc', 'content/pieces/ode/piece.meta.json', 'content/corpus/czerny-op599/no-12/score.chart.json', 'src/core/judge/wait.ts', 'content/band/up-she-rises/tune.abc', 'content/pieces/README.md', 'content/corpus/czerny-op599/book.json'];
+    expect(pieceFoldersOf(changed)).toEqual(['content/band/up-she-rises', 'content/corpus/czerny-op599/no-12', 'content/pieces/ode']);
   });
 });
