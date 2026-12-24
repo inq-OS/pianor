@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import student from '../../../../../content/actors/student.json';
 import { FEATURE_SET, lookFromFeatures } from './features';
 import { figureFrames, type FigureFrame, type FigureOptions } from './figure';
 import { STUDENT_HATS } from './hats';
@@ -26,6 +27,10 @@ describe('the student\'s hats and stripes (d154)', () => {
       const f = cast({ headwear, hair: style }, view);
       expect(top(f, accent), `${headwear} ${style} ${view.facing ?? 'side'}`).toBeLessThan(top(f, hair));
     }
+  });
+
+  it('gives the student light skin', () => {
+    expect(student.template.features.skin).toBe('fair');
   });
 
   it('runs the stripes down the sleeves to the wrists', () => {

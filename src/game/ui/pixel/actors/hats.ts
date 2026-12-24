@@ -2,11 +2,11 @@ import type { Look, Mat, P, Shape } from './figureModel';
 
 /**
  * The student's hats (d154): one red hat in several shapes, for the student to choose. Each is told from the outline alone,
- * from the side, from the front and from behind, and sits down on the hair with the brow under it. Points are shares of the
+ * from the side, from the front and from behind, and sits down on the hair with the brow under it. No cap with a stiff peak: in red it is a famous plumber's. Points are shares of the
  * head: x of its half width from its middle (forward is right from the side), y of its half height, up.
  */
-export type StudentHat = 'stocking' | 'bobble' | 'beret' | 'peaked' | 'souwester' | 'sunhat' | 'kerchief' | 'tricorn';
-export const STUDENT_HATS: readonly StudentHat[] = ['stocking', 'bobble', 'beret', 'peaked', 'souwester', 'sunhat', 'kerchief', 'tricorn'];
+export type StudentHat = 'stocking' | 'bobble' | 'beret' | 'souwester' | 'sunhat' | 'kerchief' | 'tricorn';
+export const STUDENT_HATS: readonly StudentHat[] = ['stocking', 'bobble', 'beret', 'souwester', 'sunhat', 'kerchief', 'tricorn'];
 
 /** The head a hat is put on: its middle and half sizes, in fine pixels. */
 export interface HatHead { readonly c: P; readonly w: number; readonly h: number }
@@ -39,12 +39,6 @@ const HATS: Readonly<Record<Exclude<StudentHat, 'stocking'>, Readonly<Record<Hat
     side: ({ ball, roll }) => { roll(6.95, 'accent', [-0.95, 0.34], [0.8, 0.46], 0.12, 0.12, 1); ball(7, 'accent', [-0.24, 0.82], 1.28, 0.44); ball(7.02, 'accent', [-0.98, 0.52], 0.6, 0.36); roll(7.1, 'accent', [-0.3, 1.22], [-0.22, 1.4], 0.09, 0.08, 1); },
     toward: ({ ball, roll }) => { roll(6.95, 'accent', [-0.9, 0.46], [0.9, 0.46], 0.12, 0.12, 1); ball(7, 'accent', [0.18, 0.84], 1.26, 0.42); ball(7.02, 'accent', [0.92, 0.58], 0.56, 0.34); roll(7.1, 'accent', [0.2, 1.22], [0.26, 1.4], 0.09, 0.08, 1); },
     away: ({ ball, roll }) => { ball(7, 'accent', [-0.18, 0.74], 1.28, 0.54); ball(7.02, 'accent', [-0.8, 0.44], 0.62, 0.42); roll(7.1, 'accent', [-0.1, 1.22], [-0.16, 1.4], 0.09, 0.08, 1); },
-  },
-  // a cap with a stiff peak
-  peaked: {
-    side: ({ ball, cut, roll }) => { ball(7, 'accent', [-0.08, 0.5], 1.08, 0.76, { over: () => 0.24 }); cut(7.1, 'accent', [[0.5, 0.46], [1.2, 0.42], [1.86, 0.2], [1.8, 0.1], [1.1, 0.2], [0.5, 0.24]], 1); roll(7.1, 'accent', [-0.1, 1.28], [0, 1.28], 0.08, 0.08, 1); },
-    toward: ({ ball, cut, roll }) => { ball(7, 'accent', [0, 0.52], 1.1, 0.74, { over: () => 0.34 }); cut(7.1, 'accent', [[-0.84, 0.5], [0.84, 0.5], [1, 0.26], [0.6, 0.16], [-0.6, 0.16], [-1, 0.26]], 1); roll(7.1, 'accent', [-0.05, 1.28], [0.05, 1.28], 0.08, 0.08, 1); },
-    away: ({ ball, cut, roll }) => { ball(7, 'accent', [0, 0.46], 1.1, 0.80, { over: () => 0.04 }); cut(7.1, 'hair', [[-0.34, 0.04], [0.34, 0.04], [0.24, 0.3], [-0.24, 0.3]]); roll(7.1, 'accent', [-0.05, 1.28], [0.05, 1.28], 0.08, 0.08, 1); },
   },
   // a fisher's rain hat: a short brim in front, a long one down the neck
   souwester: {

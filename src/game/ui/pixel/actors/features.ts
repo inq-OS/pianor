@@ -11,7 +11,7 @@ export const FEATURE_SET = {
   skin: Object.keys(SKINS) as (keyof typeof SKINS)[],
   hair: ['none', 'short', 'bun', 'long', 'bald', 'curly', 'plaits'],
   hairColour: ['black', 'dark-brown', 'chestnut', 'auburn', 'ash', 'grey', 'blond'],
-  headwear: ['none', 'cap', 'brimhat', 'beanie', 'stocking', 'papercap', 'bobble', 'beret', 'peaked', 'souwester', 'sunhat', 'kerchief', 'tricorn'],
+  headwear: ['none', 'cap', 'brimhat', 'beanie', 'stocking', 'papercap', 'bobble', 'beret', 'souwester', 'sunhat', 'kerchief', 'tricorn'],
   beard: ['none', 'full', 'moustache'],
   nose: ['button', 'long', 'bulb'],
   face: ['plain', 'lips'],
