@@ -42,6 +42,9 @@ export function stepAfter(rounds: readonly { readonly kind: string; readonly ste
   return LAST_WORD_STEPS[at]!;
 }
 
+/** Whether the next song is the left hand's, where it can play one: every other song, never the first. */
+export const leftsTurn = (rounds: readonly { readonly kind: string }[]): boolean => rounds.filter(({ kind }) => kind === LAST_WORD).length % 2 === 1;
+
 /** The cards dealt for one of the student's lines. */
 export interface Deal { readonly cards: readonly Line[]; readonly right: number }
 

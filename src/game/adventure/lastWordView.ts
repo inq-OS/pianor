@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
-import { chartAfter, deal, isFound, LAST_WORD_RULES, linesChart, playWord, startFind, stepOf, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
+import { chartAfter, deal, isFound, keyOf, LAST_WORD_RULES, linesChart, playWord, startFind, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
 import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
@@ -196,7 +196,7 @@ export class LastWordView {
   }
 
   private lineChart(at = this.at): Chart {
-    return linesChart([this.input.song.lines[at]!], at, this.input.ask.rhythm);
+    return linesChart([this.input.song.lines[at]!], at, this.input.ask);
   }
 
   private halt(): void {
@@ -275,7 +275,7 @@ export class LastWordView {
       if (event.kind !== 'on' || event.velocity === 0 || !this.find || this.held || this.done) return;
       this.hush();
       const before = this.find;
-      this.find = playWord(before, stepOf(event.midi));
+      this.find = playWord(before, keyOf(event.midi, this.input.ask));
       if (isFound(this.find)) return this.found();
       this.showFind();
       if (this.find.slips > before.slips) {
@@ -426,7 +426,7 @@ export class LastWordView {
     overlayCatcher(this.scene, (o) => this.art.add(o), this.input.place.area, this.input.door, () => this.press());
     const { table, cards } = this.plan;
     const { sheet, staff } = this.phase === 'find' ? this.plan : this.plan.alone;
-    const papers = this.phase === 'find' && this.find ? this.find.deal.cards.map((line) => linesChart([line], this.at, this.input.ask.rhythm)) : [];
+    const papers = this.phase === 'find' && this.find ? this.find.deal.cards.map((line) => linesChart([line], this.at, this.input.ask)) : [];
     this.under = this.scene.add.graphics().setName('lastWordTable');
     this.under.fillStyle(LOOK.table, 1).fillRect(table.x, table.y, table.w, table.h);
     // on the sheet stands the character's line until the student's is found
