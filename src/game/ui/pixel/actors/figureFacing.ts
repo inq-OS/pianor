@@ -1,7 +1,7 @@
 import { hatOn, underHat } from './hats';
 import {
-  bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf, smile,
-  type Body, type Figure, type Fine, type Look, type Mat, type P, type Pose, type Put, type Rig,
+  bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, onlyPart, paint, rigOf, smile,
+  type Body, type Figure, type FigurePart, type Fine, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
 /**
@@ -352,7 +352,7 @@ function face(r: Rig & { fine?: Fine }, put: Put): void {
 }
 
 /** One frame of a person seen from the front or from behind, cast as `castFigure` casts the side view. */
-export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose = {}, g = 2): Figure {
+export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose = {}, g = 2, part?: FigurePart): Figure {
   const away = facing === 'away';
   const r = rigOf(B0, k, { ...pose, lean: 0 }, g);
   legs(r, pose, away);
@@ -360,8 +360,11 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   head(r, away);
   wear(r, away);
   held(r, arms(r, pose, away), away);
-  const { rgba, put } = paint(r);
-  if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
+  const shown = onlyPart(r, part);
+  // a shirt with nobody in it is open at the neck on its own dark inside
+  if (part === 'shirt') shown.shapes.push({ kind: 'ell', z: 5, mat: 'trim', band: 0, c: [X(0), r.shY - 0.6], rx: r.sh * 0.26, ry: 1.3 });
+  const { rgba, put } = paint(shown);
+  if (!away && !part) { const hand = byHand(r, put); face(hand.r, hand.put); }
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }

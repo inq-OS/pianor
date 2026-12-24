@@ -48,7 +48,7 @@ test('a name typed on the name screen is written as stars (ft_Y_15.AC3)', async 
   await waitForScene(page, 'name');
   await page.keyboard.type('Kzx');
   await page.keyboard.press('Enter');
-  await waitForScene(page, 'profile');
+  await waitForScene(page, 'look');
   const text = await downloadLog(page);
   expect(text).toContain(' scene name');
   expect(text).toContain(' key *');

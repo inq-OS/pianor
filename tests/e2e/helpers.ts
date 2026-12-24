@@ -750,10 +750,17 @@ export async function pickUnderGear(page: Page, label: string): Promise<void> {
   await clickButton(page, 'profiles', await profileButton(page, label));
 }
 
-/** From the profiles screen: New player (the outlined "+" in the next free place), a name typed on the name box (ft_1_07.AC10), and the new player's room. */
+/** From the profiles screen: New player (the outlined "+" in the next free place), a name typed on the name box (ft_1_07.AC10), the page of the look left as it is (ft_1_07.AC18), and the new player's room. */
 export async function addPlayer(page: Page, name: string): Promise<void> {
   await clickButton(page, 'profiles', await profileButton(page, 'New player'));
   await typeName(page, name);
+  await lookDone(page);
+}
+
+/** On the page of the student's look (ft_1_07.AC18): Done, and the new player's room. */
+export async function lookDone(page: Page): Promise<void> {
+  await waitForScene(page, 'look');
+  await clickButton(page, 'look', await sceneButton(page, 'look', 'DONE'));
   await waitForScene(page, 'profile');
 }
 

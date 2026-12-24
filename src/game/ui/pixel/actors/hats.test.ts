@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import student from '../../../../../content/actors/student.json';
 import { FEATURE_SET, lookFromFeatures } from './features';
 import { figureFrames, type FigureFrame, type FigureOptions } from './figure';
-import { STUDENT_HATS } from './hats';
+import { STUDENT_HATS } from '../../../../core/character/studentLook';
 
 const STUDENT = { age: 'child', top: 'striped', topColour: 'sail', trimColour: 'moss', accentColour: 'cherry', hairColour: 'blond' };
 const VIEWS: readonly FigureOptions[] = [{}, { facing: 'toward' }, { facing: 'away' }];

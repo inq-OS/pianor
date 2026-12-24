@@ -11,7 +11,8 @@
  * characters.md); change one and look at the sheet: `npm run art:render -- figures`.
  */
 import { isSmall, nearTone } from './nearFigure';
-import { hatOn, underHat, type StudentHat } from './hats';
+import type { StudentHat } from '../../../../core/character/studentLook';
+import { hatOn, underHat } from './hats';
 
 /** A point in fine pixels: x toward where the figure faces, y up, the feet on y = 0. */
 export type P = [number, number];
@@ -823,8 +824,17 @@ export function fade(r: Rig, rgba: Uint8Array): void {
   }
 }
 
+/** One thing of a figure shown by itself: the hat alone or the striped shirt alone. */
+export type FigurePart = 'hat' | 'shirt';
+const PARTS: Readonly<Record<FigurePart, (s: Shape) => boolean>> = {
+  hat: (s) => s.z >= 6.9 && s.z < 7.5 && (s.mat === 'accent' || s.mat === 'pale' || s.mat === 'trim'),
+  shirt: (s) => s.mat === 'top' && (s.z === 4 || (s.kind === 'cap' && s.run !== undefined)),
+};
+/** The figure with only one of its things left on it, or as it is. */
+export const onlyPart = (r: Rig, part?: FigurePart): Rig => (part ? { ...r, shapes: r.shapes.filter(PARTS[part]) } : r);
+
 /** One frame of a person, cast on a grid of `g` x `g` fine pixels (MI2's grid is 2); pixels are in grid units. */
-export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
+export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2, part?: FigurePart): Figure {
   const r = rigOf(B0, k, pose, g);
   legShapes(r);
   bodyShapes(r);
@@ -834,9 +844,9 @@ export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   wearShapes(r);
   const handN = armShapes(r);
   heldShapes(r, handN);
-  const { rgba, put } = paint(r);
+  const { rgba, put } = paint(onlyPart(r, part));
   const hand = byHand(r, put);
-  profile(hand.r, hand.put);
+  if (!part) profile(hand.r, hand.put);
   if (k.held === 'fish') fishOnStick(hand.r, hand.put, handN);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };

@@ -1,3 +1,4 @@
+import { type StudentHat } from '../../../../core/character/studentLook';
 import type { Look, Mat, P, Shape } from './figureModel';
 
 /**
@@ -5,8 +6,6 @@ import type { Look, Mat, P, Shape } from './figureModel';
  * from the side, from the front and from behind, and sits down on the hair with the brow under it. No cap with a stiff peak: in red it is a famous plumber's. Points are shares of the
  * head: x of its half width from its middle (forward is right from the side), y of its half height, up.
  */
-export type StudentHat = 'stocking' | 'bobble' | 'beret' | 'souwester' | 'sunhat' | 'kerchief' | 'tricorn';
-export const STUDENT_HATS: readonly StudentHat[] = ['stocking', 'bobble', 'beret', 'souwester', 'sunhat', 'kerchief', 'tricorn'];
 
 /** The head a hat is put on: its middle and half sizes, in fine pixels. */
 export interface HatHead { readonly c: P; readonly w: number; readonly h: number }
