@@ -47,6 +47,8 @@ export interface FigureRequest {
   readonly after?: TunePlace | undefined;
   /** The phrase another has just played, for it to answer. */
   readonly answers?: Phrase | undefined;
+  /** It is the student's, so it is answered wherever that fits, not now and then. */
+  readonly asked?: boolean | undefined;
 }
 
 /** One note, in seconds from the figure's start; `level` 0 to 1; `slur`: joined to the note before without a new breath. */
@@ -422,10 +424,10 @@ function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after 
  * as this one's tunes do, or null where that does not fit. Its own tune is only put off: the next phrase goes on from where it was.
  */
 function answer(request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
-  const { answers, after, manner } = request;
-  if (!answers || answers.length < FIGURE_RULES.fewest || !random.chance(FIGURE_RULES.answer)) return null;
+  const { answers, asked = false, after, manner } = request;
+  if (!answers || answers.length < FIGURE_RULES.fewest || !(asked || random.chance(FIGURE_RULES.answer))) return null;
   const line: Line = { tune: after?.tune ?? manner.call, line: after?.line ?? -1, notes: answers.map(({ at, len, midi }) => ({ at, len, half: midi, step: 0 })) };
-  for (let i = 0; i < TRIES / 16; i++) {
+  for (let i = 0; i < TRIES / (asked ? 4 : 16); i++) {
     const figure = say(line, 'answer', request, scale, random);
     if (figure) return figure;
   }

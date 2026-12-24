@@ -278,6 +278,26 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC13 a bar of several measures is tapped to its end, and a struck-out metronome says where its click is silent', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pulse' }); });
+    await waitForScene(page, 'lesson');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { run: { startAt(index: number): void }; redraw(): void };
+      scene.run.startAt(2);
+      scene.redraw();
+    });
+    const now = () => page.evaluate(() => {
+      const { bar } = window.__game.scene.getScene('lesson') as unknown as { bar: { run: { silentAt(tick: number): boolean; question: { chart: { bars: { startTick: number }[] } } }; view: { clicks: { name: string }[] } } };
+      return { silent: bar.run.question.chart.bars.map((b) => bar.run.silentAt(b.startTick)), signs: bar.view.clicks.filter((c) => c.name.startsWith('click:')).length };
+    });
+    expect(await now()).toEqual({ silent: [false, false, true], signs: 3 });
+    await tapBar(page);
+    expect((await run(page)).step).toBe('try');
+    expectNoErrors(errors);
+  });
+
   test('a teacher\'s lesson goes on past its bars to a step read and to notes played, and a medal won is kept when the student leaves at once', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => {

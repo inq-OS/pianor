@@ -30,7 +30,7 @@ describe('the village plaza: its plan (ft_1_19)', () => {
   });
 
   it('ft_1_24.AC9 the plaza and the crossroads lead to each other, and every way and place lies inside the picture', () => {
-    expect(scene.exits.map((e) => e.to).sort()).toEqual(['crossroads', 'knoll', 'room']);
+    expect(scene.exits.map((e) => e.to).sort()).toEqual(['crossroads', 'knoll', 'lighthouse-back', 'room']);
     expect(sceneDataSchema.parse(crossroadsJson).exits.some((e) => e.to === 'plaza')).toBe(true);
     for (const { area } of scene.exits) {
       expect(area.x + area.w).toBeLessThanOrEqual(plan.fine.w);

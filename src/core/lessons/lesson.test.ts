@@ -126,6 +126,45 @@ describe('lessonItems', () => {
     expect([...written]).toEqual(expect.arrayContaining(['G: I G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
   });
 
+  it('asks the seven chords of a key by their numerals, each as its place in the major scale makes it, none over C6', () => {
+    const chords = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const, all = lessonItems({ kind: 'numeral', chords: [...chords] }, 's', 400);
+    const in_ = (key: string) => Object.fromEntries(all.filter((q) => q.sign!.startsWith(`${key}: `)).map((q) => [q.sign!.split(' ')[1]!.replace('▲', ''), q.spelled!.answer.map(noteName).join(' ')]));
+    expect(in_('C')).toEqual({ I: 'C4 E4 G4', ii: 'D4 F4 A4', iii: 'E4 G4 B4', IV: 'F4 A4 C5', V: 'G4 B4 D5', vi: 'A4 C5 E5', 'vii°': 'B4 D5 F5' });
+    expect(in_('D')).toMatchObject({ ii: 'E4 G4 B4', iii: 'F#4 A4 C#5', 'vii°': 'C#5 E5 G5' });
+    expect(in_('E♭')).toMatchObject({ ii: 'F4 Ab4 C5', 'vii°': 'D5 F5 Ab5' });
+    expect(in_('A')['vii°']).toBeUndefined();
+    expect(Math.max(...all.flatMap((q) => q.answer))).toBeLessThanOrEqual(84);
+    for (let seed = 0; seed < 30; seed++) expect(new Set(lessonItems({ kind: 'numeral', chords: ['two', 'three', 'six', 'seven'] }, `${seed}`, 4).map((q) => q.sign!.split(' ')[1])).size).toBe(4);
+  });
+
+  it('a numeral\'s mark stands on the chord its place makes and no other', () => {
+    const names = 'D4 F4 A4 D4 F#4 A4 B4 D5 F5', notes = [62, 65, 69, 62, 66, 69, 71, 74, 77];
+    const marks = (['two', 'two', 'seven'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ notes, names, marks })).toEqual([marks[0], marks[2]]);
+    expect(standingMarks({ notes, names, marks, fifths: 1 })).toEqual([]);
+  });
+
+  it('asks the melodic minor up with its sixth and seventh raised and down without', () => {
+    const all = new Map(lessonItems({ kind: 'minorScale', form: 'melodic' }, 's', 40).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(all.get('Am▲▼')).toBe('A4 B4 C5 D5 E5 F#5 G#5 A5 G5 F5 E5 D5 C5 B4 A4');
+    expect(all.get('Cm▲▼')).toBe('C4 D4 Eb4 F4 G4 A4 B4 C5 Bb4 Ab4 G4 F4 Eb4 D4 C4');
+    expect(all.size).toBe(5);
+  });
+
+  it('asks the half-diminished and the diminished seventh, no sign on a white key', () => {
+    const all = new Map(lessonItems({ kind: 'seventh', kinds: ['halfDiminishedSeventh', 'diminishedSeventh'] }, 's', 400).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(Object.fromEntries(all)).toEqual({
+      'Cm7♭5': 'C4 Eb4 Gb4 Bb4', 'Dm7♭5': 'D4 F4 Ab4 C5', 'Em7♭5': 'E4 G4 Bb4 D5', 'Gm7♭5': 'G4 Bb4 Db5 F5', 'Am7♭5': 'A4 C5 Eb5 G5',
+      'C♯dim7': 'C#4 E4 G4 Bb4', 'D♯dim7': 'D#4 F#4 A4 C5', Edim7: 'E4 G4 Bb4 Db5', 'F♯dim7': 'F#4 A4 C5 Eb5', 'G♯dim7': 'G#4 B4 D5 F5', Adim7: 'A4 C5 Eb5 Gb5',
+    });
+  });
+
+  it('writes a chord\'s root in the letters the player reads', () => {
+    const written = ['B4', 'D5', 'F5'].map(parseNoteName);
+    expect(['B', 'H'].map((naming) => chordSymbol(written, 'diminished', naming as 'B' | 'H')!.symbol)).toEqual(['Bdim', 'Hdim']);
+    expect(chordSymbol(['Bb4', 'D5', 'F5'].map(parseNoteName), 'major', 'H')!.symbol).toBe('B');
+  });
+
   it('asks seventh chords by their symbol, each kind as often as the other, or each root once when there is one kind', () => {
     const all = new Map(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh', 'majorSeventh', 'minorSeventh'] }, 's', 200).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
     expect([all.get('C7'), all.get('Cmaj7'), all.get('Cm7'), all.get('A7'), all.get('Dm7')]).toEqual(['C4 E4 G4 Bb4', 'C4 E4 G4 B4', 'C4 Eb4 G4 Bb4', 'A4 C#5 E5 G5', 'D4 F4 A4 C5']);

@@ -336,6 +336,12 @@ export class LessonRun {
     return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
+  /** Whether a scale is asked up and down, whose steps are more than the card's one. */
+  private bothWays(): boolean {
+    const items = this.playing()?.task?.items;
+    return items?.kind === 'minorScale' && items.form === 'melodic';
+  }
+
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.itemIndex];
@@ -348,7 +354,7 @@ export class LessonRun {
       const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
       // the card shows a step, so it comes back only where steps are what is asked
       const kind = this.itemsKind();
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || kind === 'minorScale') && reason === this.pitfallReason };
+      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
     }
     this.items[this.itemIndex] = taken;
     this.played += 1;
@@ -369,7 +375,8 @@ export class LessonRun {
       return { verdict: 'missed' };
     }
     this.played = item.answer.length;
-    const name = item.rhythm.lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`).join('-');
+    const { lengths, beats, clicked } = item.rhythm;
+    const name = [...(beats === undefined ? [] : [`${beats}b`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
     this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
