@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
-import { ringsOn, voicesFileSchema } from '../../src/core/sound/sceneVoices';
+import { ringsOn, voicesFileSchema, type VoiceInstrument } from '../../src/core/sound/sceneVoices';
 import { DIALS, humFrom, makeFigure, movesIn, sceneScale, type Dial, type Figure } from '../../src/core/voices';
 import { buildSayings } from '../../tools/voices/build';
 import { askingIds, loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
@@ -17,6 +17,8 @@ const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
 const ASKS = new Set(askingIds());
 /** The quarters of a dial (1 to 4) that add little in a book of short lines, which has no more to say there; the two halves of the way still move. */
 const SMALL = new Set(['accordionist pace 1', 'scholar talk 4', 'birdwatcher talk 4']);
+/** The harmonica's lowest note is above most of what the traveler plays, and above much of what the accordion, the clarinet and the trumpet do: the share of their phrases it still finds a second voice to. */
+const LOW: Partial<Record<VoiceInstrument, number>> = { nylon: 0.1, accordion: 0.4, clarinet: 0.4, trumpet: 0.4 };
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
@@ -118,8 +120,7 @@ describe('the characters\' humming (ft_1_82)', () => {
           if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.31) expect([1, 11], `${lead.character} and ${other.character}, ${tune.id}`).not.toContain(Math.abs(n.midi - m.midi) % 12);
         }
       }
-      // the harmonica's lowest note is above most of what the traveler plays, and above much of what the other low instruments do
-      const room = other.instrument !== 'harmonica' ? 0.7 : lead.instrument === 'nylon' ? 0.1 : 0.4;
+      const room = (other.instrument === 'harmonica' && LOW[lead.instrument]) || 0.7;
       expect(seconds / phrases, `${other.character} under ${lead.character}`).toBeGreaterThan(room);
     }
   });
