@@ -6,6 +6,7 @@ import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
 import { addPieceSight, EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { unseenPiece, type PieceSight } from '../../core/sight/firstPlay';
+import { learnedPiece } from '../../core/sight/round';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import { betterMark, type SongMark } from '../../core/young/songRun';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -1015,6 +1016,12 @@ export class ProfileService {
   async practiceLogOf(id: string): Promise<PracticeLog | null> {
     if (id === this.active.id) return this.active.practice;
     return (await this.keeper.read(id))?.practice ?? null;
+  }
+
+  /** Any player's First sight log and the piece they are learning, read only (ft_1_49 rule 13); null when their save cannot be read. */
+  async sightOf(id: string): Promise<{ log: SightLog; learned: string | null } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    return profile ? { log: profile.sight ?? EMPTY_SIGHT_LOG, learned: learnedPiece(profile.learning) } : null;
   }
 
   /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */

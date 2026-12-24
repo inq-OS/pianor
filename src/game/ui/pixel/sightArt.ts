@@ -1,3 +1,4 @@
+import type { BarMark } from '../../../core/sight/round';
 import { createBitmap, fromAscii, type Bitmap } from './bitmap';
 import { C } from './palette';
 import { nameIcons } from './iconId';
@@ -70,4 +71,18 @@ export function eyeOverStaff(): Bitmap {
   }
   pen(cx - 2, cy - 3, C.white);
   return b;
+}
+
+/** A bar of the strip, in art pixels, and the gap between bars. */
+const STRIP_BAR = { w: 10, h: 4, gap: 2 };
+const STRIP_COLOUR: Readonly<Record<BarMark, (typeof C)[keyof typeof C]>> = { good: C.green, mid: C.gold, low: C.red };
+
+/** The strip of a passage's bars (ft_1_49 rule 8), each tinted by its share of notes right on time. */
+export function barStrip(marks: readonly BarMark[]): Bitmap {
+  const width = Math.max(0, marks.length * (STRIP_BAR.w + STRIP_BAR.gap) - STRIP_BAR.gap);
+  const strip = createBitmap(width, STRIP_BAR.h);
+  marks.forEach((mark, i) => {
+    for (let y = 0; y < STRIP_BAR.h; y++) for (let x = 0; x < STRIP_BAR.w; x++) strip.pixels[y * width + i * (STRIP_BAR.w + STRIP_BAR.gap) + x] = STRIP_COLOUR[mark];
+  });
+  return strip;
 }

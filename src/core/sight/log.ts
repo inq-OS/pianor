@@ -44,6 +44,10 @@ export const sightRecordSchema = z.object({
   ms: count.optional(),
   /** Part of a baseline set (the reading baseline of ft_1_49). */
   baseline: z.boolean().optional(),
+  /** A mark of the passage's notes (`passagePrint`): the teacher is shown it again only when its seed still gives them; absent in older saves. */
+  print: count.optional(),
+  /** The notes right on time in each bar that has notes, for the teacher's look at it; absent in older saves. */
+  barsRight: z.array(count).optional(),
 });
 
 export const baselineSchema = z.object({
@@ -78,12 +82,13 @@ export const rightShare = (r: Pick<SightRecord, 'notes' | 'rightOnTime'>) => (r.
 export const pulseShare = (r: Pick<SightRecord, 'beats' | 'beatsKept'>) => (r.beats === 0 ? 1 : r.beatsKept / r.beats);
 
 /** The record of a counted passage. */
-export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; ms?: number; baseline?: boolean }): SightRecord {
+export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; ms?: number; baseline?: boolean; print?: number }): SightRecord {
   const { measures: m } = input;
   return {
     at: input.at.toISOString(), day: input.day, seed: input.seed, frame: input.frame, focus: input.focus, level: input.level, cover: input.cover,
     notes: m.notes, rightOnTime: m.rightOnTime, beats: m.beats, beatsKept: m.beatsKept, slips: m.slips, recovered: m.recovered,
     xp: Math.max(0, Math.round(input.xp)), ...(input.ms === undefined ? {} : { ms: Math.max(0, Math.round(input.ms)) }), ...(input.baseline ? { baseline: true } : {}),
+    ...(input.print === undefined ? {} : { print: input.print }), barsRight: m.bars.map((b) => b.rightOnTime),
   };
 }
 

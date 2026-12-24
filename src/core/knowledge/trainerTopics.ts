@@ -10,7 +10,8 @@ import type { EarMode } from '../trainer/earTrainer';
 import type { Shape, ShapeHand } from '../trainer/shapeTrainer';
 import type { KeyMode } from '../editor/key';
 import type { TopicId } from './topics';
-import { focusId, type SightFocus } from '../sight/passage';
+import { focusId } from '../sight/focus';
+import type { SightFocus } from '../sight/passage';
 
 const ids = z.array(z.string().min(1)).min(1);
 export const trainerTopicsSchema = z.object({

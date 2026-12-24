@@ -3,8 +3,8 @@ id: "ft_1_49"
 title: "First sight: reading new music without stopping"
 scope: "A trainer of sight-reading: a short passage the student has never seen, composed on the spot from the level table and a chosen focus (intervals, rhythm cells, a key, both staves), looked at as long as wanted, then played once in Tempo mode on the strict clock, which never waits and never stops; a cover over the beat or bar being played trains reading ahead; true numbers after each passage (notes right on time, pulse kept, recovery after a mistake, the shape read right); only the first sight counts for evidence and XP; a staircase raises the next passage's difficulty"
 effort: "large"
-status: "in progress: slices 1 to 3 built (the passages from the phrase generator of core_21 in every focus and a piece's own; the measures, the staircase and the XP; the screen with the cover, the numbers, the per-player log and the baseline set, reached from the stand; a book piece's first play kept as its first sight, the skill chart's axis); slice 4, the teacher's side, next"
-completeness: 80
+status: "built, all four slices (the passages from the phrase generator of core_21 in every focus and a piece's own; the measures, the staircase and the XP; the screen with the cover, the numbers, the per-player log and the baseline set, reached from the stand; a book piece's first play kept as its first sight, the skill chart's axis; the teacher's focus, passages a day and look at a passage again); a baseline from a real student and the stand's painted picture are open"
+completeness: 95
 depends_on: ["core_01", "core_21", "ft_0_15", "core_14"]
 ---
 # ft_1_49: First sight
@@ -34,7 +34,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 10. **The staircase** (AX-1). After each counted passage, when 3 of the latest 5 since the student came to this frame had at least 90 % right on time and 95 % pulse kept (the calibration line), the next passage is one step harder: the tempo by 5, then 8 bars for 4, then the next level's frame at 4 bars; when 3 of the latest 5 were under 60 % right on time, one step easier. In passages like a piece the piece sets the music, so the level stays and only the tempo and the length move: the tempo by 5, then 8 bars, then 4 bars at the next tempo. `TODO(R2)` a tempo reached on an easy piece is kept when the focus changes to any music; give each its own frame if that proves too fast. The student or the teacher may set any frame and tempo at any time. `AX-3 provisional:` the shares and the order of steps, in a content table.
 11. **Evidence** ([core_14](core_14-knowledge-and-evidence.md) rule 2): each counted passage writes one record to `Q3` and to the topics of its focus (an interval of area F, a rhythm topic, the key's topic), with its notes, the right-on-time notes, the pulse and the recovery. A piece's first sight writes one to `Q3` alone. The skill chart ([ft_1_47](ft_1_47-skill-chart.md)) has a **sight-reading** axis by content only (program-curriculum choice 7): the right share of `Q3` over passages and pieces, grown by the notes read up to 300. `AX-3 provisional:` a share as every other axis has it, not a median scaled by the level. The results are also kept in an optional per-player log (`sight`, the latest 200, d069.3).
 12. **XP** (see [ft_0_10](ft_0_10-progression.md), reward signals): a counted passage pays the player XP by its frame's level (a passage like a piece by the level its own music is worth, measured on the pay ruler against the levels' own passages) times its length (4 bars as one, 8 as two) times right on time times pulse kept, at least 1. **Gain:** when the median of the latest 10 counted passages at a level is above the best such median before, a bonus once per new best (improvement in reading unfamiliar music, from evidence, AX-2.2). **Days:** the first 5 counted passages of a day pay in full, later ones half (consistency across days counts more than one long sitting; AX-1, nothing taken away). `AX-3 provisional:` the numbers, in `content/curriculum/progression.json`.
-13. **Where.** The trainer panel of the stand in the room gets a new picture, an eye over a staff (`AX-3 provisional`). The teacher can assign a focus and a number of passages a day through the curriculum plan ([core_16](core_16-curriculum-plans.md)).
+13. **Where.** The trainer panel of the stand in the room gets a new picture, an eye over a staff (`AX-3 provisional`). The teacher asks a focus and a number of passages a day on the player's First sight page (Setup, [ft_1_26](ft_1_26-teachers-screen.md)): the trainer then opens at that focus and shows the day's count beside Back, and the stand shows it under the eye. Only passages in the asked focus count; nothing is locked, and the count is dim while the student reads something else. `AX-3 provisional:` a setting in the player's curriculum document (`sight`) and no plan node, since it comes back every day; a plan can ask for a number of rounds once ([core_16](core_16-curriculum-plans.md)). The same page lists the passages read, and a press shows the very passage again with its numbers, its bars and Listen; one the generator would write otherwise by now is said to be gone, never replaced by another.
 
 ## Slices
 
@@ -43,7 +43,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 | 1 | Core, test first: the generators in `src/core` with the focus options, which they lack today ([au06](../authoring/au06-generators.md): key of C only, one hand at a time, no rhythm cells): every key signature, both hands together, rhythm cells; the measures of rule 7 from judge events; the staircase; the XP of rule 12 | medium |
 | 2 | The screen: a passage per round on the practice screen's staff in Tempo mode on the strict clock, the cover, the numbers and strip after it, the two pictures; the stand's picture | medium |
 | 3 | A book piece's first play as a first sight, the skill chart's axis (built) | medium |
-| 4 | The teacher: a focus and a count assigned in a plan, a passage replayed by its seed on the teacher's screen | simple |
+| 4 | The teacher: a focus and a count a day, a passage looked at again by its seed (built) | simple |
 
 ## Acceptance criteria
 
@@ -57,6 +57,8 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 - **ft_1_49.AC8** After a passage, only symbols and numbers stand by the staff; no sentence is shown while the student plays (d312).
 - **ft_1_49.AC9** A counted passage writes one evidence record to `Q3` and to its focus topics (with core_14), and the skill chart shows a sight-reading axis from content alone.
 - **ft_1_49.AC10** The first whole play of a book piece never played, learned or heard is kept once as its first sight, shown on the score screen and in the piece's details; a second play, a section, one hand or a play with the notes' names adds none.
+- **ft_1_49.AC11** The teacher asks a focus and passages a day, or nothing; the student's trainer opens at that focus and counts the day's passages read in it, and any other focus stays open to the student.
+- **ft_1_49.AC12** The teacher sees a passage read note for note as it was, or is told that it cannot be shown any more; never another passage in its place.
 
 ## Where it is built
 
@@ -64,6 +66,7 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 - `src/core/sight/round.ts`: a passage played, counted on its first play only (its record, the staircase's next frame, the XP, a baseline set closed), the frame the student sets, the piece being learned for the default focus, and the strip's marks. `src/core/layout/sightCover.ts` the cover's spans over the staff, which `StaffView.cover` lays as the sheet itself.
 - `src/game/FirstSightScene.ts`: the screen on the stand (picture `eyeOverStaff`, symbols in `ui/pixel/sightArt.ts`). The strip: the focus (any music, like my piece, intervals up to 2 to 8, rhythm patterns, one key from the circle of fifths with a switch for chromatic neighbours, both hands), the cover, the level, bars and tempo of the frame, the click, the baseline set, the same passage again and a new passage (also any key after a passage). The log is the optional `sight` of the profile (d069).
 - `src/core/sight/firstPlay.ts`: when a piece is still unseen and what its first play gives; `PracticeScene` hands it over at the end of the play, `ProfileService.keepPieceSight` keeps it (`pieces` in the log) with its evidence, and `ResultsScene` shows it as an eye with its numbers.
+- The teacher's side: `src/core/sight/assigned.ts` (the task and the day's count), `focus.ts` (a focus read back from its name in the log), `replay.ts` (the passage again, held to the record's `print` of its notes); `src/game/TeacherSightScene.ts` with `teacher/sightForm.ts`.
 - The topics of each focus are the `sight` table of `content/curriculum/trainer-topics.json`.
 - The baseline set: ten counted passages at the frame it starts at, any music, no cover; its medians go to the log's `baselines`, and the ruler on the strip is lit again 28 days after the latest.
 - A key passage at a low level keeps the level's range: the hand's place takes the key's alterations (C D E F# G in G major at level 1), and reaches down to the key's home note and to a note the signature alters where it holds none.
@@ -71,7 +74,6 @@ AX-0: the student reads more new music, and reads it ahead of the hands. AX-1: a
 ## TODO
 
 - TODO(painter, R2): the stand's eye picture (`eyeOverStaff` in `sightArt.ts`), a first sketch.
-- TODO(R3): slice 4.
 - TODO(R2): a side measure, never the game's goal (d335): once slice 2 is built, the student's first playtest of it records a baseline (10 counted passages at the student's level, no cover), asked again after four weeks of ordinary use; with it, whether new pieces are learned in fewer runs (ft_1_32's records). Notes stay in the gitignored playtest notes (d165); only a rule comes into the repo.
 - TODO(R3): of 5,000 passages in every key, focus and level half took under 0.05 s to compose on the build machine, one in a hundred over 0.7 s, the slowest (level 7, 8 bars, chromatic neighbours) 2.7 s, on the page itself: where a slow laptop shows it, compose in the workbench's worker (ft_1_69) or ahead, while the numbers of the last passage are read.
 - The staircase (rule 10) is held against play as `sight.staircase` ([core_24](core_24-real-play.md)).
