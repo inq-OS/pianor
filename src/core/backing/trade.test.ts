@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import progressionsJson from '../../../content/backing/progressions.json';
+import soloJson from '../../../content/solo/jazz-cells.json';
 import tonalJson from '../../../content/bank/tonal-model.json';
 import { pitchClass } from '../chart/pitch';
 import { swungTick } from '../chart/swing';
 import { PPQ, ticksPerBar } from '../chart/time';
 import { Random } from '../random';
+import { loadCells } from '../solo/cells';
+import { riffLengths } from '../solo/riffTrade';
 import { parseTemplates, type RhythmCell } from '../templates';
 import { chordInKey, numeralOf, parseNumeral } from './degree';
 import { trackFrom } from './edit';
@@ -161,6 +164,75 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(ask(trade, round, 0, 8)).toEqual([4, 4, 4, 4, 0, 0, 0, 0]);
     expect(line(trade, 'game', 1).slice(0, 5)).toEqual([0, 1, 2, 3, 4].map((i) => [62 + i, i * PPQ, PPQ]));
     expect(soundingAt(trade.written(trade.now(1).game!), 500)).toEqual([1]);
+  });
+
+  it('ft_1_81.AC20 on a saxophone says the very notes the line shows, and leaves a turn that lies too high for it to the piano or guitar', () => {
+    const { trade } = trading();
+    const track: BackingTrack = { ...four, swing: true };
+    const round = roundOf(track, null, trade);
+    trade.blown = true;
+    const bars = (from: number) => Array.from({ length: 4 }, (_, i) => trade.notesAt(from + i, (from + i) % round.bars, round)).flat();
+    const said = bars(0);
+    expect(said.map((n) => n.midi)).toEqual(line(trade, 'game', 1).map(([midi]) => midi));
+    expect(said.every((n) => n.blown !== undefined)).toBe(true);
+    expect(bars(4)).toEqual([]);
+    trade.tune = { key: track, notes: Array.from({ length: round.bars * 4 }, (_, i) => ({ tick: i * PPQ, end: (i + 1) * PPQ, midi: 80 + (i % 5) })) };
+    const high = bars(8);
+    expect(high.map((n) => n.midi).slice(0, 5)).toEqual([80, 81, 82, 83, 84]);
+    expect(high.every((n) => n.blown === undefined)).toBe(true);
+  });
+
+  it('ft_1_81.AC20 on a saxophone opens with a riff the student reads, then takes up the player\'s rhythm, then has a riff of another rhythm', () => {
+    const riffs = loadCells(soloJson).filter((c) => c.role !== 'line' && riffLengths(c));
+    const track: BackingTrack = { ...four, swing: true };
+    const played = (blown: boolean, reads: PhraseContent = { ...content, riffs }) => {
+      const trade = new Trade(reads, 'seed', 'eighth');
+      trade.blown = blown;
+      const round = roundOf(track, null, trade);
+      const lines = [0, 8, 16].map((from) => {
+        ask(trade, round, from, from + 4);
+        const said = line(trade, 'game', from + 1);
+        ask(trade, round, from + 4, from + 8);
+        // the answer: a half note and two quarters
+        for (const [at, long] of [[0, 0.5], [0.5, 0.25], [0.75, 0.25]] as const) { trade.press(67, from + 4 + at); trade.release(67, from + 4 + at + long * 0.95); }
+        return said;
+      });
+      return lines.map((said) => [0, 2].map((bar) => said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).map(([, tick, dur]) => `${tick! % FULL}:${dur}`).join(' ')));
+    };
+    const [first, second, third] = played(true);
+    expect(first![0]).toBe(first![1]);
+    expect(second![0]).toBe('0:960 960:480 1440:480');
+    expect(third![0]).toBe(third![1]);
+    expect(third![0]).not.toBe(first![0]);
+    // the guitar or piano, and a student who reads none of the riffs, keep the made phrase
+    expect(played(false)[0]).toEqual(played(true, content)[0]);
+    expect(played(false)[0]).not.toEqual(first);
+  });
+
+  it('ft_1_81.AC20 trades riffs with a student who reads no more than a third, over the chords that sound, from any bar of a form and round its end', () => {
+    const easy = loadCells(soloJson).filter((c) => c.role === 'easy' || (c.role === 'close' && c.notes.every((n) => n.len >= PPQ)));
+    for (const id of ['round-of-four', 'home-and-fifth', 'stairs', 'blues', 'minor-swing']) {
+      const track: BackingTrack = { ...named(id), swing: true };
+      const all = playedBars(track);
+      let riffs = 0, begun = 0;
+      for (let place = 0; place < all.length; place++) for (let seed = 0; seed < 6; seed++) {
+        const trade = new Trade({ ...content, widest: 2, riffs: easy }, `${id}-${seed}`, 'eighth');
+        trade.blown = true;
+        ask(trade, roundOf(track, null, trade), 0, 4, place);
+        const said = line(trade, 'game', 1);
+        begun++;
+        // the made phrase begins on the beat and fills its bars; a riff's rhythm comes again in the third bar, and its last bar is short
+        const rhythm = (bar: number) => said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).map(([, tick, dur]) => `${tick! % FULL}:${dur}`).join(' ');
+        if (rhythm(0) !== rhythm(2) || said.at(-1)![1]! + said.at(-1)![2]! > 3 * FULL + 3 * PPQ) continue;
+        riffs++;
+        for (let bar = 0; bar < TRADE_BARS; bar++) {
+          const { tones } = chordInKey(track, all[(place + bar) % all.length]!.chords[0]!.chord);
+          const sixth = pitchClass(tones[0]! + 9), seventh = pitchClass(tones[0]! + 10);
+          expect(said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).some(([midi]) => [...tones, sixth, seventh].includes(pitchClass(midi!))), `${id} from ${place}, bar ${bar}`).toBe(true);
+        }
+      }
+      expect(riffs / begun, id).toBeGreaterThan(0.6);
+    }
   });
 
   it('stays on a turn\'s last bar when the next turn is asked for late, as after a stutter', () => {

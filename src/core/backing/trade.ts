@@ -20,7 +20,10 @@ import { canSwing } from './feel.ts';
 import { chordSpellings } from './fittingNotes.ts';
 import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase.ts';
 import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from './round.ts';
-import { playedBars, type BackingTrack, type PlayedBar } from './track.ts';
+import { makeRiffs } from '../solo/riffTrade.ts';
+import { SAX_RANGE, canSolo, oneAtATime, soloChords, speak, spokenBar, type Spoken } from '../solo/saxLead.ts';
+import type { SoloChord } from '../solo/solo.ts';
+import { chordsShape, playedBars, type BackingTrack, type PlayedBar } from './track.ts';
 
 /** The game's own voice over the band. `AX-3 provisional:` */
 const VELOCITY = 88;
@@ -31,6 +34,11 @@ const LINE_STEP = TAKE_GRID_TICKS[LINE_GRID];
 const ONE_STAFF_LOW = 55;
 /** A rhythm of the player's the game can take up: notes enough to know it again, few enough to sing. */
 const TAKEN_UP = { least: 2, most: 8 } as const;
+
+/** `AX-3 provisional:` where its riffs lie: middle C to the E at the top of the treble staff, so that they are read without ledger lines over it. */
+const RIFF_RANGE = { low: 60, high: 76 } as const;
+/** How many riffs of its last turns a new one does not take the rhythm of. */
+const REMEMBERS = 4;
 
 /** Four bars of one side. */
 export interface TradeTurn {
@@ -68,8 +76,6 @@ export interface TradeNow {
 export const canTrade = (track: BackingTrack, content: PhraseContent): boolean => tradeCells(content.cells, track.meter).length > 0;
 
 const swings = (track: BackingTrack) => track.swing && canSwing(track);
-/** What a phrase is made over: a change of anything else (tempo, way of playing, sound) leaves the turn as it is. */
-const shapeOf = ({ fifths, mode, meter, sections, form }: BackingTrack) => JSON.stringify([fifths, mode, meter, sections.map((s) => [s.name, s.bars]), form]);
 
 /** In a major key the notes from outside it: a raised first and fourth, a lowered third, sixth and seventh, as letters over the home note. */
 const OUTSIDE: Readonly<Record<number, number>> = { 1: 0, 3: 2, 6: 3, 8: 5, 10: 6 };
@@ -105,6 +111,12 @@ function pageOf(track: BackingTrack, hands: 'RH' | 'both'): EditorPiece {
 /** A line of the trade before anybody has played it. */
 export const blankLine = (track: BackingTrack): Chart => toChart(pageOf(track, 'RH'), { id: 'trade-blank' });
 
+/** The chords of `ticks` from `from` on, round the form of `whole` ticks, counted from 0. */
+function chordsFrom(chords: readonly SoloChord[], from: number, ticks: number, whole: number): SoloChord[] {
+  return Array.from({ length: Math.ceil((from + ticks) / whole) }, (_, lap) => chords.map((c) => ({ ...c, tick: c.tick + lap * whole - from }))).flat()
+    .filter((c) => c.tick + c.ticks > 0 && c.tick < ticks);
+}
+
 export class Trade implements Lead {
   private turns: TradeTurn[] = [];
   private keys: Pressed[] = [];
@@ -112,18 +124,24 @@ export class Trade implements Lead {
   private next: { bar: number; place: number; shape: string } | null = null;
   /** Whether each bar of the play is heard swung: a switch may be pressed in the middle of a turn. */
   private readonly swung = new Map<number, boolean>();
+  /** The game's bars as a saxophone says them, once for each turn. */
+  private readonly spoken = new WeakMap<TradeTurn, readonly Spoken[] | null>();
+  /** The rhythms of its last riffs, and whether its last turn was one: the next then takes up the player's rhythm. */
+  private riffs: readonly string[] = [];
+  private riffed = false;
   private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
 
-  /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars. */
-  constructor(private readonly content: PhraseContent, private readonly seed: string, private readonly grid: TakeGrid, public tune: BackingTune | null = null) {}
+  /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars; `blown`, a saxophone says them. */
+  constructor(private readonly content: PhraseContent, private readonly seed: string, private readonly grid: TakeGrid, public tune: BackingTune | null = null, public blown = false) {}
 
   /** What the game plays in bar `bar` of the play, which is bar `place` of the round: asked once for each bar, in order. */
   notesAt(bar: number, place: number, round: Round): readonly LeadNote[] {
     const { track } = round;
-    const shape = shapeOf(track);
+    const shape = chordsShape(track);
     let turn = this.turns.at(-1);
     // other chords or a jump: what was begun fits no more, and the game begins again
     const broken = !turn || this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
+    if (broken) this.riffed = false;
     if (broken || bar >= turn!.from + TRADE_BARS) {
       turn = this.begin(broken || turn!.who === 'player' ? 'game' : 'player', bar, place, track);
       this.turns = [...this.turns.slice(-3), turn];
@@ -136,15 +154,27 @@ export class Trade implements Lead {
     const full = ticksPerBar(track.meter, PPQ);
     const start = (bar - turn!.from) * full;
     const msPerTick = msPerBeat(track.bpm) / PPQ;
+    const said = this.blown && canSolo(track) ? this.said(turn!) : null;
+    if (said) return spokenBar(said, start, full, msPerTick);
     const heard = (tick: number) => (swings(track) ? swungTick(tick) : tick);
     return turn!.notes.filter((n) => n.down >= start && n.down < start + full)
       .map((n) => ({ midi: n.midi, velocity: VELOCITY, startMs: (heard(n.down) - start) * msPerTick, endMs: (heard(n.up!) - start) * msPerTick }));
   }
 
+  /** The turn on the saxophone, at the pitches the line shows; null where they lie outside its range, and the guitar or piano plays them. */
+  private said(turn: TradeTurn): readonly Spoken[] | null {
+    const known = this.spoken.get(turn);
+    if (known !== undefined) return known;
+    const reaches = turn.notes.every((n) => n.midi >= SAX_RANGE.low && n.midi <= SAX_RANGE.top);
+    const spoken = !reaches ? null : speak(oneAtATime(turn.notes.map((n) => ({ midi: n.midi, tick: n.down, dur: n.up! - n.down }))), Random.derive(this.seed, `said-${turn.from}`));
+    this.spoken.set(turn, spoken);
+    return spoken;
+  }
+
   private begin(who: TradeTurn['who'], from: number, place: number, track: BackingTrack): TradeTurn {
     const all = playedBars(track);
     const bars = Array.from({ length: TRADE_BARS }, (_, i) => all[(place + i) % all.length]!);
-    const notes = who === 'player' ? [] : this.tuneOver(track, place, all.length) ?? this.phraseOver(track, bars, from);
+    const notes = who === 'player' ? [] : this.tuneOver(track, place, all.length) ?? this.phraseOver(track, bars, place, from);
     return { who, from, track, bars, notes, then: all[(place + TRADE_BARS) % all.length]!.chords[0]!.chord };
   }
 
@@ -161,9 +191,31 @@ export class Trade implements Lead {
     return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0) ? own : null;
   }
 
-  private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], from: number): TakeKey[] {
-    const phrase = makePhrase(track, bars.map((b) => b.chords), this.content, Random.derive(this.seed, from), this.takenUp(track));
+  private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] {
+    const takenUp = this.takenUp(track);
+    const riffs = this.riffed && takenUp ? null : this.riffsOver(track, bars, place, from);
+    this.riffed = riffs !== null;
+    if (riffs) return riffs;
+    const phrase = makePhrase(track, bars.map((b) => b.chords), this.content, Random.derive(this.seed, from), takenUp);
     return (phrase ?? []).map((n) => ({ midi: n.midi, down: n.tick, up: n.tick + n.dur }));
+  }
+
+  /** The saxophone's own bars: a riff the student reads, said over each chord; null where none fits, and a phrase is made. */
+  private riffsOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] | null {
+    if (!this.blown || !canSolo(track) || !this.content.riffs?.length) return null;
+    const full = ticksPerBar(track.meter, PPQ);
+    const letters = (n: { tick: number; midi: number }) => {
+      const s = spellOver(track, chordAtTick(bars.map((b) => b.chords), track.meter, n.tick), n.midi);
+      return s.octave * STEPS.length + STEPS.indexOf(s.step);
+    };
+    const made = makeRiffs({
+      chords: chordsFrom(soloChords(track), place * full, TRADE_BARS * full, playedBars(track).length * full), cells: this.content.riffs, range: RIFF_RANGE,
+      home: chordInKey(track, { degree: 1, alter: 0, suffix: '' }).tones[0]!, key: STEPS.map((step) => pitchClass(STEP_SEMITONES[step] + keyAlters(track.fifths)[step])), heard: this.riffs,
+      reads: (notes) => notes.every((n, i) => i === 0 || Math.abs(letters(n) - letters(notes[i - 1]!)) <= this.content.widest),
+    }, Random.derive(this.seed, `riff-${from}`));
+    if (!made) return null;
+    this.riffs = [made.rhythm, ...this.riffs].slice(0, REMEMBERS);
+    return made.notes.map((n) => ({ midi: n.midi, down: n.tick, up: n.tick + n.dur }));
   }
 
   /** The rhythm of the first bar of the player's last answer, where it is one the game can play. */

@@ -1,3 +1,4 @@
+import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
@@ -259,6 +260,8 @@ export class AdventureScene extends PixelScene {
   private coming = new Map<string, string>();
   /** Who is drawn here, back to front, and what shows each at a time, given who may walk. */
   private figureStage: FigureStage | null = null;
+  /** The layer under what stands before the sky, for who is seen through it (a place `beyond`). */
+  private beyond: Phaser.GameObjects.Container | null = null;
   private readonly people = new Map<string, (time: number, going: boolean) => void>();
   /** Their press areas, and the order these lie in: whoever stands in front takes the press. */
   private readonly presses = new Map<string, PixelButton>();
@@ -581,6 +584,7 @@ export class AdventureScene extends PixelScene {
     this.figures.clear();
     this.characterSpots.clear();
     this.figureStage = null;
+    this.beyond = null;
     this.people.clear();
     this.presses.clear();
     this.pressOrder = '';
@@ -646,6 +650,8 @@ export class AdventureScene extends PixelScene {
     const courses = cloudCourses(painted, width, wind, daySky(now, wind), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
     this.flight(picture, origin, air, seed);
+    this.beyond = this.add.container();
+    this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     const behind = this.layers(this.life.layers(picture, this.look, seed), laid, origin, palette, air);
     this.living(picture, origin, air, seed);
@@ -1354,8 +1360,9 @@ export class AdventureScene extends PixelScene {
   private person(who: Ailing, actor: ActorDef, place: StandingPlace, { area, here = true, talking, thinks, label, press }: {
     area: Rect; here?: boolean; talking: () => boolean; thinks: () => boolean; label: string; press: (() => void) | null;
   }): { head: () => { x: number; y: number }; show: (time: number) => void } | null {
-    const { id } = who, stage = this.figureStage, from = this.coming.get(id);
-    if (!stage) return null;
+    const { id } = who, near = this.figureStage, from = this.coming.get(id);
+    if (!near) return null;
+    const stage = place.beyond && this.beyond ? { ...near, layer: this.beyond } : near;
     this.coming.delete(id);
     // one unwell stands where it asks for help, its thought over it
     const ails = this.ailmentNow(who) !== null;
@@ -1676,6 +1683,7 @@ export class AdventureScene extends PixelScene {
     this.talkLayer ??= this.overlayLayer();
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
+    context.audio.band.setVolume(bandGain(context.profiles.backings));
     this.evening = BandView.open(this, this.talkLayer, {
       ...band, place: { area: this.lineArea(), head: spot() }, keyboard: context.keyboard, audio: context.audio,
       staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),

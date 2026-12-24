@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Bitmap } from '../bitmap.ts';
-import { INSIDE_H, INSIDE_W, paintHutInside } from './hutInside.ts';
+import { seen, type V3 } from '../paint/stage.ts';
+import { BOULDER, docksProject } from '../../../../core/layout/docks.ts';
+import insideScene from '../../../../../content/scenes/docks-hut-inside.json';
+import docksScene from '../../../../../content/scenes/docks.json';
+import { INSIDE_H, INSIDE_W, insideView, paintHutInside } from './hutInside.ts';
+import { inOutcrop, OUTCROP, OUTCROP_SEAT } from './hutTimber.ts';
 import { layerSigns, LAYERS, runeDepth, runeStrokes, SPIRAL } from './hutRunes.ts';
 import { hutStill } from './hutLayers.ts';
 import { hutRuns } from './hutScene.ts';
@@ -54,5 +59,26 @@ describe('the hut from inside', () => {
     expect(count(runs['crag']!, 200, 440, 200, 340)).toBeGreaterThan(0.95);
     expect(count(runs['crag']!, 552, 580, 56, 86)).toBeGreaterThan(0.4);
     expect(count(runs['sky']!, 500, 550, 30, 70)).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the outcrop the fisherman sits on', () => {
+  const [x, y, z] = OUTCROP_SEAT, turn = (OUTCROP.faces * Math.PI) / 180, to = (out: number, down: number): V3 => [x + out * Math.cos(turn), y - down, z + out * Math.sin(turn)];
+  const shore = ([a, b, c]: V3) => docksProject(BOULDER.x + a, b, BOULDER.z + c), tall = 1.65 / 82; // his height in metres and at size 1
+
+  it('is one seat in metres: his places inside and from the shore are where each view sees it, at the size it has there', () => {
+    const inside = insideScene.places.find((p) => p.id === 'by-the-opening')!, far = docksScene.places.find((p) => p.id === 'in-the-hut')!;
+    const near = seen(insideView(), OUTCROP_SEAT), up = seen(insideView(), [x, y + 1, z]), off = shore(OUTCROP_SEAT);
+    expect(Math.hypot(inside.x - near[0], inside.y - near[1])).toBeLessThan(2);
+    expect(Math.hypot(far.x - off.x, far.y - off.y)).toBeLessThan(1);
+    expect(Math.abs(inside.scale / ((near[1] - up[1]) * tall) - 1)).toBeLessThan(0.1);
+    expect(Math.abs(far.scale! / ((off.y - shore([x, y + 1, z]).y) * tall) - 1)).toBeLessThan(0.1);
+  });
+
+  it('carries him, and has open air where his shins and boots hang, which no rim hides from inside', () => {
+    expect(inOutcrop(x, y - 0.1, z)).toBe(true);
+    for (const down of [0.1, 0.25, 0.45]) expect(inOutcrop(...to(0.42, down))).toBe(false);
+    const [bx, by] = seen(insideView(), to(0.42, 0.45)), stone = new Set(hutRuns().crag);
+    expect(stone.has(picture.pixels[Math.round(by) * INSIDE_W + Math.round(bx) - 6]!)).toBe(false);
   });
 });
