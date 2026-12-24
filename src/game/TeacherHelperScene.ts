@@ -199,8 +199,6 @@ export class TeacherHelperScene extends PixelScene {
       this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.right.x + book.right.w - book.left.x), C.umberDark);
       first += REGISTER.row;
     }
-    // what came of the last press on a helper gone home
-    if (this.status) first += this.ruledText(book.left, first, this.status, this.sentAgain ? C.ink : C.redDark) * REGISTER.row;
     this.proposals.forEach((p, i) => {
       const chart = this.chartOf(p.piece);
       if (!chart) return;
@@ -214,8 +212,9 @@ export class TeacherHelperScene extends PixelScene {
       });
     });
     first += Math.max(1, this.proposals.length) * REGISTER.row + 4;
-    if (this.home.length > 0) {
-      first += this.ruledText(book.left, first, t('teacher.helper.home'), C.umberDark) * REGISTER.row;
+    // what came of the last press on a helper gone home stands in the place of the line that asked for it
+    if (this.home.length > 0 || this.status) {
+      first += this.ruledText(book.left, first, this.status || t('teacher.helper.home'), !this.status ? C.umberDark : this.sentAgain ? C.ink : C.redDark) * REGISTER.row;
       this.home.forEach((h, i) => {
         const chart = this.chartOf(h.piece);
         if (!chart) return;

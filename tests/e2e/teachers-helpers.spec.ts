@@ -169,6 +169,7 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Helpers open: 1 of 2');
     expect((await sceneTexts(page, 'teacherHelper')).join(' ')).not.toContain('Gone home');
     expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Sent again');
+    if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/helper-again.png` });
     const kept = await page.evaluate(async (id) => {
       const { profiles } = window.__game.registry.get('context');
       const c = await profiles.curriculumOf(id) as { helpers: Record<string, { clean: number }>; assignments: { due: string }[] };
@@ -207,7 +208,7 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     const row = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.includes('♪1-2')));
     await clickButton(page, 'teacherHelper', row);
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('These bars are homework already');
-    expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Gone home');
+    expect((await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('♪1-2');
     if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/helper-again-refused.png` });
     const due = await page.evaluate(async (id) => ((await window.__game.registry.get('context').profiles.curriculumOf(id)) as { assignments: { due: string }[] }).assignments[0]!.due, player);
     expect(new Date(due).getTime()).toBeLessThan(Date.now());
