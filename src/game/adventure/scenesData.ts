@@ -81,3 +81,8 @@ export const ITEMS: ReadonlyMap<string, ItemDef> = parseItems(itemsJson);
 
 /** The wanderers the teacher can send, their keepsakes and share (ft_1_37, content/world/wanderers.json), validated once. */
 export const WANDERER_RULES: WandererRules = parseWandererRules(wanderersJson);
+
+/** How a character or a wanderer looks and moves. */
+export function actorOf(id: string): ActorDef | undefined {
+  return ACTORS.get(CHARACTERS.get(id)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === id)?.actor ?? '');
+}
