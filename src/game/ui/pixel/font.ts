@@ -1,4 +1,4 @@
-import { defaultLetterCase, displayText, language } from '../../../core/text/language';
+import { displayText, letterCase, type LetterCase } from '../../../core/text/language';
 import { fitToWidth, plateLabel, wrapToWidth } from '../../../core/text/clip';
 import { sharpLineWidth } from '../../../core/text/sharpText';
 import { createBitmap, inkBounds, type Bitmap } from './bitmap';
@@ -161,6 +161,13 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   'Ü': g('.#.#.', '.....', '#...#', '#...#', '#...#', '#...#', '.###.'),
   'Š': g('.#.#.', '..#..', '.####', '#....', '.###.', '....#', '####.'),
   'Ž': g('.#.#.', '..#..', '#####', '...#.', '..#..', '.#...', '#####'),
+  // the same letters as written, for a player who reads small letters: the lowercase letter with its mark over it
+  'õ': g('.###.', '.....', '.###.', '#...#', '#...#', '#...#', '.###.'),
+  'ä': g('.#.#.', '.....', '.###.', '....#', '.####', '#...#', '.####'),
+  'ö': g('.#.#.', '.....', '.###.', '#...#', '#...#', '#...#', '.###.'),
+  'ü': g('.#.#.', '.....', '#...#', '#...#', '#...#', '#...#', '.####'),
+  'š': g('.#.#.', '..#..', '.####', '#....', '.###.', '....#', '####.'),
+  'ž': g('.#.#.', '..#..', '#####', '...#.', '..#..', '.#...', '#####'),
   // a solid block for a missing character
   '\u0000': g('#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'),
 };
@@ -201,7 +208,7 @@ const padTop = Array.from({ length: CAP_HEIGHT - SMALL_HEIGHT }, () => '.....');
 const SMALL_GLYPHS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
   Object.entries(SMALL).map(([capital, rows]) => [smallChar(capital), [...padTop, ...rows]]),
 );
-/** The letters with a mark: one glyph, the small capital with its mark, for both cases. */
+/** The letters with a mark: in small capitals one glyph, the small capital with its mark, for both cases. */
 const MARKED = new Set(['Õ', 'Ä', 'Ö', 'Ü', 'Š', 'Ž']);
 
 /**
@@ -224,18 +231,12 @@ function smallCaps(text: string): string {
  * `measure` when a width must fit the drawn text. `keepCase` draws the text as written.
  */
 export function drawnText(text: string, keepCase = false): string {
-  const letterCase = keepCase ? 'normal' : defaultLetterCase(language());
-  return letterCase === 'smallCaps' ? smallCaps(text) : markedAsOne(displayText(text, letterCase));
+  return casedText(text, keepCase ? 'normal' : letterCase());
 }
 
-/** Õ Ä Ö Ü Š Ž have one glyph for both cases, so a lowercase one (a German title in English) draws as that glyph. */
-function markedAsOne(text: string): string {
-  let out = '';
-  for (const ch of text) {
-    const upper = ch.toLocaleUpperCase('et');
-    out += MARKED.has(upper) ? upper : ch;
-  }
-  return out;
+/** The characters a text is drawn with in a given case, whatever is on. */
+export function casedText(text: string, shown: LetterCase): string {
+  return shown === 'smallCaps' ? smallCaps(text) : displayText(text, shown);
 }
 
 export interface Glyph {

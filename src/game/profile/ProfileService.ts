@@ -67,6 +67,7 @@ import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../co
 import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
+import { defaultLetterCase, pageLanguage, type Language, type LetterCaseChoice, type TextChoice } from '../../core/text/language';
 import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
@@ -115,6 +116,8 @@ export interface ProfileServiceOptions {
    * unsaved stand-in and `needsFirstPlayer` is true until `createPlayer` makes the first one. Without it (tests, dev pages) the repository makes "Player 1" or its seeds.
    */
   askFirstPlayer?: boolean;
+  /** Hears the open player at the start, at every change and at every switch: the game shows its texts as they chose (ft_0_18). */
+  onChanged?: (profile: ProfileData) => void;
 }
 
 
@@ -146,7 +149,7 @@ export class ProfileService {
   private readonly keyboardListeners: (() => void)[] = [];
   private readonly activeListeners: ((id: string) => void)[] = [];
   private constructor(private readonly options: ProfileServiceOptions, active: ProfileData, standIn: boolean, summaries: ProfileSummary[], damaged: readonly { id: string; name: string }[]) {
-    this.keeper = new PlayerKeeper({ repository: options.repository, lock: options.lock, onOpened: (profile) => this.adopt(profile) }, active, standIn);
+    this.keeper = new PlayerKeeper({ repository: options.repository, lock: options.lock, onOpened: (profile) => this.adopt(profile), onChanged: options.onChanged }, active, standIn);
     this.summaries = summaries;
     this.damagedSummaries = damaged;
     this.derived = deriveProgress(active, options.config);
@@ -254,6 +257,18 @@ export class ProfileService {
   async updateChordLabels(mode: ChordLabels): Promise<boolean> {
     const value = profileSettingsSchema.shape.chordLabels.parse(mode);
     this.active = { ...this.active, settings: { ...this.active.settings, chordLabels: value } };
+    return this.persist();
+  }
+
+  /** How the game's texts look for the active player (ft_0_18.AC8): what they chose, else the page's language and its own case. */
+  get textChoice(): { language: Language; letterCase: LetterCaseChoice } {
+    const { language = pageLanguage(), letterCase } = this.active.settings.text ?? {};
+    return { language, letterCase: letterCase ?? (defaultLetterCase(language) === 'normal' ? 'normal' : 'smallCaps') };
+  }
+
+  /** Save the language or the letter case of the texts. False when the storage refused; it still holds for this session. */
+  async updateText(changes: TextChoice): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, text: { ...this.active.settings.text, ...changes } } };
     return this.persist();
   }
 

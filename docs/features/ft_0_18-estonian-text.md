@@ -4,7 +4,7 @@ title: "Estonian text in capitals"
 scope: "Every word the student sees is Estonian and in capitals: a catalog per language, the letter case applied at the render boundary, the Estonian capitals Õ Ä Ö Ü Š Ž in the pixel font, Estonian piece titles where given; the English game stays behind a URL switch for the tests"
 effort: "medium"
 status: "in progress: built, human checks and content names open"
-completeness: 50
+completeness: 65
 ---
 # ft_0_18: Estonian text in capitals
 
@@ -13,7 +13,7 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 ## Rules
 
 1. Catalogs keep normal sentence case (`src/core/text/strings.et.ts`, typed, every English key has an Estonian entry with the same placeholders). The case is applied once where text is drawn (`displayText`, `PixelText`): a capital is a full capital, every other letter a small capital (d086).
-2. Language: `?lang=en` gives the English game (default Estonian, `src/core/text/language.ts`); end-to-end tests open with it (`tests/e2e/helpers.ts`).
+2. Language: the page's is Estonian, and `?lang=en` gives the English game (`src/core/text/language.ts`); end-to-end tests open with it (`tests/e2e/helpers.ts`). A player may choose their own (rule 10).
 3. Õ Ä Ö Ü Š Ž have their marks inside the capital height in the pixel font (`src/game/ui/pixel/font.ts`).
 4. Estonian piece titles: optional `titles.et` in piece meta and chart (`src/core/text/pieceTitle.ts`; about two pieces in three; generated pieces get one too). Content names are not done yet.
 5. A new Estonian player defaults to letter naming `H` (`defaultNoteNaming`).
@@ -21,6 +21,8 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 7. Label fit is measured (`labelFit`, `tests/e2e/button-fit.spec.ts`) over menu, settings, pieces, profiles, room, admin, credits, editor, practice and the stats screen with no saved play; results, rundown and the stats numbers need saved play and are not checked.
 8. A key with a name is named in the language shown, through a string key: the space bar is `tühik` in Estonian (`key.space`, `hotkeyLabel`); letters, Shift, Enter, Esc, Tab and Ctrl are printed so on the keys and stay.
 9. Labels changed for the student to check: settings `1. takt`, editor `Tühista` (undo) and `Uuesti` (redo).
+
+10. **Each player's own texts** (AC8; `settings.text`, optional, no save bump, d069): on the settings' third page, Sound and text, the language (Estonian or English) and the letters of the characters' talk (capitals, or capitals and small letters as written). What a player has not chosen is as the page has it. The choice shows at once, holds from the start of the game for the player who was last open, and changes with the player (`showTextOf`, told by `ProfileService`'s `onChanged`). The language's row is named in both languages, so either reader finds the way back. The application's own screens are sharp text (d338) and always as written, so the letters change only the pixel text of the adventure. The first player of a new install, and every new one, starts from the page's language. `AX-3 provisional:` the row stands beside the sound, for the other two pages are full.
 
 ## Acceptance criteria
 
@@ -31,6 +33,7 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 - **ft_0_18.AC5** `?lang=en` gives the English game; the end-to-end tests open with it (`tests/e2e/helpers.ts`).
 - **ft_0_18.AC6** No text overflows its button or panel in Estonian capitals. [human] checked on screenshots.
 - **ft_0_18.AC7** Note-name hints, finger numbers and section marks are unchanged. [human]
+- **ft_0_18.AC8** A player chooses Estonian or English, and capitals or small letters for the characters' talk, in the settings; both show at once, are saved, hold after a restart and are that player's alone; lowercase õ ä ö ü š ž are drawn with their marks (`src/core/text/language.test.ts`, `src/game/ui/pixel/estonianFont.test.ts`, `tests/progression/profile-service.test.ts`, `tests/e2e/estonian.spec.ts`).
 
 ## TODO
 
@@ -38,4 +41,3 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the visual check of the screens (AC6), the native-speaker check of the wording and the font sheet (AC3), and the changed labels in rule 8.
 - TODO(R2): content names in Estonian (AC4).
-- TODO(R2): per-player text settings: capitals or normal text, Estonian or English (`settings.text: { letterCase, language }`, defaults upper and et), two rows on Settings each drawn in its own case and language, lowercase õ ä ö ü š ž in the pixel font, boot and player switch set the language; joins the next shared save bump with fixed migration values (d064, d069).
