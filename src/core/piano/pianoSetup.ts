@@ -23,6 +23,8 @@ const setupSchema = z.object({
   sound: z.object({ channel }).nullable(),
   /** The metronome's click sounds on its drums. */
   drums: z.boolean(),
+  /** How late its keys come against the click, from the tap test, and where that click sounded; null: not measured. */
+  delay: z.object({ click: z.enum(['piano', 'computer']), lateMs: z.number().int().min(-200).max(400) }).nullable().default(null),
 }).refine((s) => s.low < s.high && s.light?.channel !== DRUMS && (s.light === null || s.light.channel !== s.sound?.channel));
 
 export type PianoSetup = z.infer<typeof setupSchema>;

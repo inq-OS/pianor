@@ -6,7 +6,7 @@ import type { Piece } from '../../src/game/pieceList';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
 import { planVoices, startVoices, type SceneVoice } from '../../src/core/sound/sceneVoices';
-import { SCENE_VOICES, shippedDials, shippedHum, toldOf, yourLines } from '../../src/game/humming';
+import { SCENE_VOICES, shippedDials, shippedHum, toldOf, yourLines, comingLines } from '../../src/game/humming';
 import { checkPieceFolder } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
@@ -47,6 +47,27 @@ describe('the student\'s tunes on the island (ft_1_82.AC17)', () => {
   it('ft_1_82.AC17 each of them goes round', () => {
     expect(theirsBy.size, 'the characters heard in the tests above').toBe(tuneful.length);
     expect(new Set([...theirsBy.values()].flat()).size).toBe(FIRST_TUNES.length);
+  });
+
+  it('ft_1_82.AC20 the piece a student is about to learn is heard from every character now and then, its notes always the piece\'s own', () => {
+    for (const piece of pieces.slice(0, 2)) {
+      const lines = comingLines([piece.chart], pieces, []), ship = shippedHum(undefined, () => lines);
+      for (const voice of SCENE_VOICES.filter((v) => v.tunes !== undefined)) {
+        const said: { line: number; words: string }[] = [];
+        const heard = phrases(voice, (who, request, rng) => {
+          const own = ship(who, request, rng);
+          if (own?.tune.startsWith('next:')) said.push({ line: own.line, words: own.said });
+          return own;
+        });
+        const theirs = heard.filter((tune) => tune.startsWith('next:')).length / heard.length;
+        expect(theirs, `${voice.character} ${piece.chart.id}`).toBeGreaterThan(0.02);
+        expect(theirs, `${voice.character} ${piece.chart.id}`).toBeLessThan(0.45);
+        for (const { line, words } of said) {
+          const { notes } = lines.find((l) => l.line === line)!;
+          expect(notes.map((n) => `${n.half - notes[0]!.half}:${n.len}`).join(' ').startsWith(words)).toBe(true);
+        }
+      }
+    }
   });
 
   it('ft_1_82.AC17 a character tried by its dials (ft_1_82.AC14) plays its own only', () => {

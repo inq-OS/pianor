@@ -78,6 +78,8 @@ export interface AttachedPiano {
   readonly manufacturer: string;
   /** False when the computer cannot send to it: no lights, no sound. */
   readonly canSend: boolean;
+  /** What its player found the last time, or null. */
+  readonly setup: PianoSetup | null;
   /** The channel (0-based) known by its name to light its keys, so the game's notes are never tried there; null: none known. */
   readonly lightChannel: number | null;
   /** The game does not know it and nobody answered "not now" since the game started: the main menu offers the setup. */

@@ -1,10 +1,13 @@
 import type Phaser from 'phaser';
+import type { NoteEvent } from '../core/judge/types';
 import { midiToSpelling } from '../core/chart/pitch';
 import { noteLabel } from '../core/text/noteName';
 import { pianoPicture } from '../core/layout/pianoPicture';
 import type { Rect } from '../core/layout/rect';
 import { readEnds, type PianoSetup } from '../core/piano/pianoSetup';
-import { checkKey, EchoEar, lightKeys, likelyChannels, PIANO_SETUP_RULES, setupOf, soundChannels, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
+import { checkKey, EchoEar, lightKeys, likelyChannels, PIANO_SETUP_RULES, setupOf, soundChannels, reviewWalk, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
+import { readTaps, TAP_EVERY_MS, TAP_TEST_RULES, tapClicks, tapMarks, type TapMark } from '../core/piano/tapTest';
+import { keyArrivedAt } from '../core/transport/latency';
 import { KEYBOARD_CLICK } from '../core/sound/keyboardClick';
 import { t, type StringKey } from '../core/text/strings';
 import { MIDI_SOURCE, VIRTUAL_SOURCE, type AttachedPiano } from '../io/keyboard';
@@ -28,7 +31,7 @@ const HINT_Y = 102;
 /** The question's letters over the plain ones; a long one is written smaller, so it keeps one line. */
 const QUESTION_SCALE = 1.5;
 const ANSWER = { y: 136, h: 18, gap: 8, side: 12 };
-const ROW = 13;
+const ROW = 12;
 
 /** A key's name with its octave (C4 is middle C). */
 const keyName = (midi: number) => `${noteLabel(midiToSpelling(midi), 'B')}${Math.floor(midi / 12) - 1}`;
@@ -44,7 +47,18 @@ const CLICKS = { count: 4, everyMs: 450, heldMs: 50 };
 const AHEAD_MS = 800;
 
 /** The walk's pages, for the count beside the title. */
-const PAGES: readonly (readonly SetupStep[])[] = [['low'], ['high', 'ends'], ['hasLights', 'lights', 'lightsCheck'], ['sound'], ['click'], ['review']];
+const PAGES: readonly (readonly SetupStep[])[] = [['low'], ['high', 'ends'], ['hasLights', 'lights', 'lightsCheck'], ['sound'], ['click'], ['tap'], ['review']];
+/** The pages of a piano the computer cannot send to. */
+const PAGES_NO_OUTPUT = PAGES.filter(([step]) => step === 'low' || step === 'high' || step === 'tap' || step === 'review');
+/** The tap test's marks, one a click: size and distance. The last tap may come this long after the last click. */
+const TAP_MARKS = { y: 120, size: 7, every: 11 };
+const TAP_END_MS = 500;
+const TAP_DRAWN_MS = 30;
+const TAP_COLORS = { listen: C.silver, heard: C.orangeLight, missed: C.red, ahead: C.ink } as const;
+/** Keys do not start the test this soon after its page came: a key too many of the run before, or of the question before. */
+const TAP_QUIET_MS = 1500;
+/** The clicks on the piano's drums are handed over this long before they sound: messages sent cannot be taken back. */
+const CLICK_LEAD_MS = 200;
 
 interface Answer {
   key: StringKey;
@@ -80,6 +94,12 @@ export class PianoSetupScene extends PixelScene {
   private ear = new EchoEar();
   /** Notes lit on the piano now, to be darkened. */
   private lit: { midi: number; channel: number }[] = [];
+  /** The tap test running: when its clicks sound and when keys came, both on the song's clock; null: not running. */
+  private taps: { clicks: number[]; heard: number[]; timers: number[] } | null = null;
+  /** Until when (DOM time) a key does not start the tap test. */
+  private quietUntil = 0;
+  /** The setup opened at what was found before, so its questions can still be asked for. */
+  private openedAtReview = false;
   private failed = false;
   private saving = false;
 
@@ -110,13 +130,14 @@ export class PianoSetupScene extends PixelScene {
         if (this.ear.proven) this.tell({ kind: 'echo' });
         return;
       }
+      if (this.walk.step === 'tap' && this.connected) return this.tap(event);
       this.tell({ kind: 'key', midi: event.midi });
     });
     const offPiano = pianos?.onChange(() => {
       this.pianoChanged(pianos.attached());
       this.redraw();
     });
-    this.events.once('shutdown', () => { offNotes(); offPiano?.(); this.darken(); });
+    this.events.once('shutdown', () => { offNotes(); offPiano?.(); this.stopTaps(); this.darken(); });
   }
 
   /**
@@ -127,14 +148,15 @@ export class PianoSetupScene extends PixelScene {
     if (now && (now.key !== this.piano?.key || (now.canSend && !this.walk.canSend))) return this.begin();
     const was = this.connected;
     this.connected = now !== null && now.canSend === this.walk.canSend;
-    if (!this.connected) this.backWanted = false;
+    if (!this.connected) { this.backWanted = false; this.stopTaps(); }
     if (!this.connected || was) return;
     this.darken();
     this.ask();
   }
 
   /** The walk from its first question, for the piano attached now. */
-  private begin(): void {
+  private begin(again = false): void {
+    this.stopTaps();
     this.darken();
     this.piano = contextOf(this).pianos?.attached() ?? null;
     this.ear = new EchoEar();
@@ -144,7 +166,10 @@ export class PianoSetupScene extends PixelScene {
     this.backWanted = false;
     this.connected = this.piano !== null;
     const { piano } = this;
-    this.walk = startWalk({ canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano) } : {}) });
+    const options = { canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano) } : {}) };
+    // a piano set up before shows what was found then; its questions only when asked for
+    this.openedAtReview = Boolean(piano?.setup) && !again;
+    this.walk = piano?.setup && !again ? reviewWalk(options, piano.setup) : startWalk(options);
   }
 
   /** One question back, to answer it again; from the first question, out. */
@@ -177,7 +202,9 @@ export class PianoSetupScene extends PixelScene {
   }
 
   private show(walk: SetupWalk): void {
+    this.stopTaps();
     this.darken();
+    if (walk.step === 'tap') this.quietUntil = performance.now() + TAP_QUIET_MS;
     this.walk = walk;
     this.failed = false;
     this.ask();
@@ -229,12 +256,15 @@ export class PianoSetupScene extends PixelScene {
   private playClicks(): void {
     const start = performance.now() + AHEAD_MS;
     for (let i = 0; i < CLICKS.count; i++) {
-      const note = i === 0 ? KEYBOARD_CLICK.accentNote : KEYBOARD_CLICK.beatNote;
-      const at = start + i * CLICKS.everyMs;
-      this.send([DRUM_ON, note, i === 0 ? KEYBOARD_CLICK.accentVelocity : KEYBOARD_CLICK.beatVelocity], at);
-      this.send([DRUM_OFF, note, 0], at + CLICKS.heldMs);
+      this.drum(i === 0, start + i * CLICKS.everyMs);
     }
     this.soundsFor(AHEAD_MS + (CLICKS.count - 1) * CLICKS.everyMs + CLICKS.heldMs);
+  }
+
+  private drum(accent: boolean, at: number): void {
+    const note = accent ? KEYBOARD_CLICK.accentNote : KEYBOARD_CLICK.beatNote;
+    this.send([DRUM_ON, note, accent ? KEYBOARD_CLICK.accentVelocity : KEYBOARD_CLICK.beatVelocity], at);
+    this.send([DRUM_OFF, note, 0], at + CLICKS.heldMs);
   }
 
   /** The answers wait until everything sent has been heard. */
@@ -247,6 +277,51 @@ export class PianoSetupScene extends PixelScene {
       if (this.backWanted) this.back();
       else this.redraw();
     });
+  }
+
+  /** A key in the tap test: the first starts the clicks, so the hands stay at the piano; the others are the taps. */
+  private tap(event: NoteEvent): void {
+    if (!this.taps) {
+      if (performance.now() >= this.quietUntil) this.startTaps();
+      return;
+    }
+    // the delay used now is already off a real keyboard's key: the test measures all of it
+    this.taps.heard.push(keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE));
+    this.redraw();
+  }
+
+  /** The clicks sound where the game's click will: on the piano's drums if it has them, else from the computer. */
+  private startTaps(): void {
+    const { audio } = contextOf(this);
+    this.stopTaps();
+    const onPiano = this.walk.drums;
+    const domStart = performance.now() + AHEAD_MS;
+    const clicks = tapClicks(onPiano ? audio.clock.fromDomTime(domStart) : audio.clock.nowMs() + AHEAD_MS);
+    // the browser's own timers: the game's stand still while the page is hidden, and may fall behind on a slow computer
+    const timers: number[] = [];
+    const at = (domMs: number, act: () => void) => timers.push(window.setTimeout(act, domMs - performance.now()));
+    const end = (lateMs: number | null) => { if (this.taps) this.tell({ kind: 'taps', lateMs }); };
+    if (!onPiano) audio.metronome.start({ bpm: TAP_TEST_RULES.bpm, beatsPerBar: 4, beats: TAP_TEST_RULES.clicks, startAtMs: clicks[0]!, onComputer: true });
+    clicks.forEach((_, i) => {
+      const click = domStart + i * TAP_EVERY_MS;
+      at(click - CLICK_LEAD_MS, () => {
+        // the page was hidden or stood still: this click would sound late, and the taps along with it give a false delay
+        if (performance.now() > click) return end(null);
+        if (onPiano) this.drum(i % 4 === 0, click);
+      });
+      // a little after the click: the audio clock moves in steps and may still read just before it
+      at(click + TAP_DRAWN_MS, () => this.redraw());
+    });
+    at(domStart + (clicks.length - 1) * TAP_EVERY_MS + TAP_END_MS, () => { if (this.taps) end(readTaps(this.taps.clicks, this.taps.heard)); });
+    this.taps = { clicks, heard: [], timers };
+    this.redraw();
+  }
+
+  private stopTaps(): void {
+    if (!this.taps) return;
+    for (const timer of this.taps.timers) window.clearTimeout(timer);
+    this.taps = null;
+    contextOf(this).audio.metronome.stop();
   }
 
   private send(data: number[], atMs?: number): void {
@@ -264,7 +339,7 @@ export class PianoSetupScene extends PixelScene {
     const name = this.piano.name || t('pianoSetup.unnamed');
     const { walk } = this;
     // which page of how many, after the piano's name
-    const pages = walk.canSend ? PAGES : PAGES.filter((steps) => steps.some((s) => s === 'low' || s === 'high' || s === 'review'));
+    const pages = walk.canSend ? PAGES : PAGES_NO_OUTPUT;
     const page = `${pages.findIndex((steps) => steps.includes(walk.step)) + 1}/${pages.length}`;
     const corner = `${name}  ${page}`;
     this.label(width - MARGIN - this.textWidth(corner), TITLE_Y, corner, C.dim);
@@ -295,7 +370,24 @@ export class PianoSetupScene extends PixelScene {
       case 'lightsCheck': return this.question(t('pianoSetup.lightsCheck'), '', [dark]);
       case 'sound': return this.question(t('pianoSetup.sound'), t('pianoSetup.soundHint', { n: walk.tried + 1, of: soundChannels(walk).length }), [yes, no, again]);
       case 'click': return this.question(t('pianoSetup.click'), t('pianoSetup.clickHint'), [yes, no, again]);
+      case 'tap': {
+        const start = { key: walk.wrongKey ? 'pianoSetup.again' : 'pianoSetup.tapStart', onClick: () => this.startTaps() } as const;
+        const skip = { key: walk.delay ? 'pianoSetup.tapKeep' : 'pianoSetup.skip', onClick: no.onClick } as const;
+        this.question(t('pianoSetup.tap'), t(this.taps ? 'pianoSetup.tapRunning' : walk.wrongKey ? 'pianoSetup.tapUneven' : 'pianoSetup.tapHint'), this.taps ? [skip] : [start, skip]);
+        if (this.taps) this.drawTaps(tapMarks(this.taps.clicks, this.taps.heard, contextOf(this).audio.clock.nowMs()));
+        return;
+      }
       case 'review': return;
+    }
+  }
+
+  /** One mark a click: listened to, played along with, gone by, or still to come. */
+  private drawTaps(marks: readonly TapMark[]): void {
+    const g = this.add.graphics();
+    this.root.add(g);
+    for (const [i, mark] of marks.entries()) {
+      const x = MARGIN + i * TAP_MARKS.every;
+      g.fillStyle(PALETTE[TAP_COLORS[mark]] ?? 0, 1).fillRect(x, TAP_MARKS.y, TAP_MARKS.size, TAP_MARKS.size);
     }
   }
 
@@ -324,6 +416,7 @@ export class PianoSetupScene extends PixelScene {
       ['pianoSetup.rowLights', t(setup.light ? 'pianoSetup.yes' : 'pianoSetup.no')],
       ['pianoSetup.rowSound', place(setup.sound !== null)],
       ['pianoSetup.rowClick', place(setup.drums)],
+      ['pianoSetup.rowDelay', setup.delay ? t('pianoSetup.delay', { ms: setup.delay.lateMs }) : t('pianoSetup.notMeasured')],
     ];
     const top = PICTURE.y + PICTURE.h + 6;
     const names = Math.max(...rows.map(([key]) => this.textWidth(t(key)))) + 10;
@@ -333,7 +426,11 @@ export class PianoSetupScene extends PixelScene {
     });
     const note = this.failed ? t('admin.failed') : this.walk.echo ? t('pianoSetup.echo') : '';
     if (note) this.label(MARGIN, ANSWER.y + ANSWER.h + 6, note, C.orangeLight, { maxWidth: this.px.width - 2 * MARGIN });
-    this.answers([{ key: 'pianoSetup.save', onClick: () => void this.save(setup) }]);
+    this.answers([
+      { key: 'pianoSetup.save', onClick: () => void this.save(setup) },
+      { key: 'pianoSetup.tapAgain', onClick: () => this.tell({ kind: 'tapAgain' }) },
+      ...(this.openedAtReview ? [{ key: 'pianoSetup.restart', onClick: () => { this.begin(true); this.redraw(); } } as const] : []),
+    ]);
   }
 
   private async save(setup: PianoSetup): Promise<void> {
