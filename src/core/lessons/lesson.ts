@@ -130,6 +130,12 @@ function markRight(mark: LessonMark, notes: readonly number[], written: readonly
   }
 }
 
+/** A staff's marks that still say what is there: a teacher who changes the notes leaves the marks behind, and a false one must not stand. */
+export function standingMarks(staff: { notes: readonly number[]; names?: string; fifths?: number; marks: readonly LessonMark[] }): LessonMark[] {
+  const written = spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi));
+  return staff.marks.filter((mark) => written[mark.from] !== undefined && written[mark.to] !== undefined && markRight(mark, staff.notes, written, staff.fifths ?? 0));
+}
+
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
  * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with

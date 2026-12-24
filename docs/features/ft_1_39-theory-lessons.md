@@ -113,7 +113,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - **ft_1_39.AC9** A lesson's notes are written as they are spelled: a whole step as the next letter, a staff by its names under its key signature.
 - **ft_1_39.AC10** A phrase to read is shown whole and played note by note from the staff, with the cursor on the awaited note.
 - **ft_1_39.AC11** The keyboard under the staff lights the keys to play in Show, Copy, the pitfall and Try as its help fades, and is gone in the play-along and the check.
-- **ft_1_39.AC12** Notes struck together are drawn on one stem and taken in any order; a finger, third or triad item shows the note given and asks by its number, half steps or chord symbol alone.
+- **ft_1_39.AC12** Notes struck together are drawn on one stem and taken in any order; a finger, third or triad item shows the note given and asks by its number, half steps or chord symbol alone. A chord asked by its place in the key (I, IV, V) is taken in any inversion from the key's first note up. A mark that no longer fits the notes under it, changed by a teacher, is not shown.
 - **ft_1_39.AC13** A lesson on rhythm shows, hears and asks whole bars in time, any key a tap; a bar that does not count is asked again and empties Try's run; its end offers the rhythm trainer.
 
 ## TODO

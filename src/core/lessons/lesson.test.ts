@@ -7,7 +7,7 @@ import wholeStep from '../../../tests/fixtures/lessons-v1/whole-step.json';
 import { diatonicIndex, midiToSpelling, noteName, parseNoteName, type Spelling } from '../chart/pitch.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
-import { chordSymbol, lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, type LessonItems } from './lesson.ts';
+import { chordSymbol, lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, standingMarks, type LessonItems } from './lesson.ts';
 
 const catalog = loadCatalog(catalogJson);
 const known = (key: string) => key in strings;
@@ -133,6 +133,15 @@ describe('lessonItems', () => {
       expect(lessonItems({ kind: 'seventh', kinds: ['majorSeventh', 'dominantSeventh'] }, `${seed}`, 8).filter((q) => q.sign!.includes('maj'))).toHaveLength(4);
       expect(new Set(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh'] }, `${seed}`, 6).map((q) => q.sign)).size).toBe(6);
     }
+  });
+
+  it('ft_1_39.AC12 a mark falls away once the teacher has changed the notes under it, and the marks still true stand', () => {
+    const chords = { notes: [60, 64, 67, 67, 71, 74, 60, 64, 67], names: 'C4 E4 G4 G4 B4 D5 C4 E4 G4' };
+    const numerals = (['one', 'four', 'five', 'one'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ ...chords, marks: numerals })).toEqual([numerals[0]]);
+    const places = (['tonic', 'supertonic', 'mediant'] as const).map((kind, i) => ({ from: i, to: i, kind }));
+    expect(standingMarks({ notes: [60, 64, 65], marks: places })).toEqual([places[0]]);
+    expect(standingMarks({ notes: [60, 62, 64], marks: places })).toEqual(places);
   });
 
   it('writes a chord\'s symbol from its notes, with the lowest after a stroke when it is not the root', () => {
