@@ -1763,7 +1763,7 @@ export const strings = {
   'results.xp': '+{xp} XP',
   'results.newBest': 'New best!',
   'results.saveFailed': 'Could not save your progress on this device.',
-  'results.level': 'Rank {level}',
+  'results.level': 'Level {level}',
   'results.again': 'Play again',
   'results.play': 'Play',
   'results.pieces': 'More pieces',

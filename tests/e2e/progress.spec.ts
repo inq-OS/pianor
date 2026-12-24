@@ -34,7 +34,7 @@ test.describe('earning XP and levels', () => {
     expect(await progress(page)).toMatchObject({ xp: 0, level: 1, name: 'TUVI' });
     await finish(page, 'Little Steps', LITTLE_STEPS);
     const texts = await sceneTexts(page, 'results');
-    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Rank 2   20 / 100 XP']));
+    expect(texts).toEqual(expect.arrayContaining(['+70 XP', 'Level 2   20 / 100 XP']));
     expect(texts).not.toContain('First time bonus'); // no breakdown of the XP
     const after = await progress(page);
     expect(after).toMatchObject({ level: 1, attempts: 1, pieceXp: 70 });
