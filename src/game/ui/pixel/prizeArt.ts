@@ -447,6 +447,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'silver-coin': () => coinPicture('silver'),
   'glass-bead': glassBead,
   'brass-button': brassButton,
+  'pearl-button': pearlButton,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -458,6 +459,13 @@ function glassBead(): Bitmap {
   blob(out, { x: 28, y: 22 }, { x: 11, y: 10 }, C.blueDark, (u, v) => (u + v < -0.8 ? C.blueLight : u + v > 0.7 ? C.blueDark : C.blue));
   blob(out, { x: 29, y: 23 }, { x: 3.5, y: 3 }, C.blueDark, () => C.night);
   for (const [x, y] of [[22, 16], [23, 16], [22, 17]] as const) out.pixels[y * out.width + x] = C.white;
+  return out;
+}
+
+/** A button off the accordionist's accordion (`pearl-button`): a domed disc of mother-of-pearl with a pink and a blue shimmer, in its brass ring. */
+function pearlButton(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
   return out;
 }
 

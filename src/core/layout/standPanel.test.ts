@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAND_GAP, STAND_ROW, STAND_PICTURE, WORDED_GAP, standPanel } from './standPanel';
+import { clearOfWords, STAND_GAP, STAND_ROW, STAND_PICTURE, WORDED_GAP, standPanel } from './standPanel';
 import type { Rect } from './rect';
 
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
@@ -70,5 +70,29 @@ describe("the stand's panel of pictures (ft_1_08.AC11)", () => {
       for (const cell of cells) expect(cell.y).toBeGreaterThanOrEqual(buttonsFoot);
       expect(cells.filter((c) => c.y === cells[0]!.y).length).toBe(n <= 12 ? Math.min(n, 3) : 4);
     }
+  });
+});
+
+describe('a board that answers a spoken line (ft_1_37.AC6)', () => {
+  const area: Rect = { x: 27, y: 15, w: 266, h: 150 }, panel: Rect = { x: 113, y: 72, w: 94, h: 46 };
+  const at = (words: Rect) => ({ ...panel, y: panel.y + clearOfWords(panel, words, area) });
+
+  it('stays in the middle where the words are clear of it', () => {
+    expect(at({ x: 60, y: 30, w: 170, h: 18 })).toEqual(panel);
+    expect(at({ x: 30, y: 80, w: 60, h: 18 })).toEqual(panel);
+  });
+
+  it('never covers the words, wherever they stand, and stays on the picture', () => {
+    for (let y = area.y; y <= area.y + area.h - 18; y++) {
+      const words = { x: 60, y, w: 170, h: 18 }, placed = at(words);
+      expect(overlap(placed, words), `words at ${y}`).toBe(false);
+      expect(inside(placed, area), `words at ${y}`).toBe(true);
+    }
+  });
+
+  it('with no room over or under the words it covers as little of them as it can', () => {
+    const low: Rect = { ...area, h: 60 }, words = { x: 60, y: 24, w: 170, h: 18 }, middle = { ...panel, y: 22 };
+    // 13 rows of the words from the picture's foot, all 18 from its middle or its top
+    expect(middle.y + clearOfWords(middle, words, low)).toBe(low.y + low.h - panel.h);
   });
 });

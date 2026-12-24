@@ -41,7 +41,11 @@ export interface CharacterDef {
   /** d169: the lines (string keys it says in its talk) that teach something of its specialty; at least one. */
   readonly lessons?: readonly StringKey[];
   /** d132: meeting counted in practice minutes, the cool-down after a lost tug in clean plays of that piece (3; ft_1_21.AC13, ft_1_25.AC3), never in hours. */
-  readonly meet: { readonly practiceMinutes: number; readonly cooldownCleanPlays: number };
+  readonly meet: {
+    readonly practiceMinutes: number; readonly cooldownCleanPlays: number;
+    /** It heard the student's band and came for that (ft_1_83): met only once they have played the evening of this musician. */
+    readonly evening?: CharacterId;
+  };
   /** What it may be unwell with (ft_1_73), one on a day: the musical need and its own picture of it; its name and cause are in its talk. */
   readonly ailments?: readonly Ailment[];
   /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
@@ -77,7 +81,7 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   phrases: z.partialRecord(z.enum(['1', '2', '3']), z.array(pieceIdSchema)),
   prizes: z.exactOptional(z.array(idSchema).min(1)),
   lessons: z.exactOptional(z.array(stringKeySchema).min(1)),
-  meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0) }),
+  meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0), evening: z.exactOptional(idSchema) }),
   ailments: z.exactOptional(ailmentsSchema),
   voice: z.exactOptional(idSchema),
   scenes: z.exactOptional(z.array(idSchema)),

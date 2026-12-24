@@ -7,6 +7,7 @@ import type { MarkKind } from './parts';
 /** The catalog topic that teaches each mark's term. */
 const TAUGHT_BY: Readonly<Record<MarkKind, string>> = {
   half: 'D1', whole: 'D2', second: 'B7', third: 'B7', octave: 'A3', fourth: 'F1', fifth: 'F1', sixth: 'F1', seventh: 'F1', sharp: 'D3', flat: 'D3', majorThird: 'F2', minorThird: 'F2', perfectFourth: 'F3', perfectFifth: 'F3', major: 'G1', minor: 'G1', diminished: 'G2', augmented: 'G2', same: 'D5', augmentedSecond: 'E10',
+  dominantSeventh: 'G5', majorSeventh: 'G6', minorSeventh: 'G7', tonic: 'E6', supertonic: 'E6', mediant: 'E6', subdominant: 'E6', dominant: 'E6', submediant: 'E6', leading: 'E6', one: 'H2', four: 'H2', five: 'H2',
 };
 
 export function knownMarks(lessons: readonly { id: string; topic: string }[], medals: Readonly<Record<string, unknown>>): ReadonlySet<MarkKind> {
