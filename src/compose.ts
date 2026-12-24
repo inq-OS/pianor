@@ -1,6 +1,8 @@
 import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
 import { tunesFileSchema } from './core/sound/music';
+import { MS_PER_SECOND } from './core/chart';
+import { RELEASES } from './core/judge/timing';
 import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
@@ -52,8 +54,16 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
       if (midiLog.on) midiLog.midi(data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, stampMs, performance.now(), clock.fromDomTime(stampMs));
     },
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
-    microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
+    microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate,
+      speakersLateMs: () => ((system.context.baseLatency || 0) + (system.context.outputLatency || 0)) * MS_PER_SECOND },
   });
+  // in Tempo mode: its keys come later than a keyboard's and tell no release, and it knows its own delay by the clicks (ft_Y_25 rules 4, 5 and 7)
+  const { microphone } = inputs;
+  if (microphone) {
+    clock.heardUntilMs = () => microphone.heardUntilMs();
+    system.metronome.clicked = (atMs, hz) => microphone.clicked(atMs, hz);
+    microphone.onState((state) => { RELEASES.told = state !== 'on'; });
+  }
   const toDomTime = (songMs: number) => clock.toDomTime(songMs);
   const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
   system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);

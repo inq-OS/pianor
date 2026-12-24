@@ -1,0 +1,62 @@
+{
+  "id": "libiamo",
+  "title": "Libiamo",
+  "titles": {
+    "et": "Libiamo"
+  },
+  "composer": "Giuseppe Verdi",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Low and high",
+      "bars": [
+        0,
+        10
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        11,
+        20
+      ]
+    },
+    {
+      "name": "Softly",
+      "bars": [
+        21,
+        28
+      ]
+    },
+    {
+      "name": "Everybody sings",
+      "bars": [
+        29,
+        38
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "b-flat-major",
+    "three-eight",
+    "grace-notes",
+    "sixteenths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Giuseppe Verdi (1813-1901), the Brindisi (Libiamo ne' lieti calici) from La Traviata (1853), its first tunes, public domain; the left hand after the piano score as typeset by the Mutopia Project (public domain), made easier; the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

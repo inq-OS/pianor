@@ -46,8 +46,8 @@ export interface TalkFacts {
   readonly recallSeed?: string;
 }
 
-/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `help`, `playTune`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { ember: true } | { halves: true } | { help: true } | { playTune: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `band`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true | 'sung' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -91,7 +91,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'help' in e || 'playTune' in e || 'band' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'trade' in e || 'help' in e || 'playTune' in e || 'band' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {

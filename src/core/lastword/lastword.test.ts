@@ -5,7 +5,7 @@ import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { Random } from '../random';
 import { parseVoicePack } from '../voices';
 import {
-  atFirstTry, chartAfter, deal, isChain, isFound, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  askedSong, atFirstTry, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
 } from '.';
 
@@ -47,10 +47,10 @@ describe('the song (ft_1_85.AC1)', () => {
 
   it('is a chart the game can read and play, line by line and whole', () => {
     for (const { ask, song } of songs) {
-      const whole = chartSchema.parse(linesChart(song.lines, 0, ask.rhythm));
+      const whole = chartSchema.parse(linesChart(song.lines, 0, ask));
       expect(whole.notes).toHaveLength(song.lines.flat().length);
       song.lines.forEach((line, i) => {
-        const chart = chartSchema.parse(linesChart([line], i, ask.rhythm));
+        const chart = chartSchema.parse(linesChart([line], i, ask));
         expect(chart.notes.map((n) => stepOf(n.midi))).toEqual([...line]);
         expect(chart.notes.reduce((sum, n) => sum + n.dur, 0)).toBe(chart.bars.at(-1)!.endTick);
         expect(chartAfter(chart, WORD).notes[0]).toEqual(chart.notes[WORD]);
@@ -77,6 +77,27 @@ describe('the song suits the student (ft_1_85.AC2)', () => {
     expect(far.every((a) => a.high === 9 && a.widest === 4)).toBe(true);
     // the home note is D or A
     expect(new Set(far.map((a) => a.home))).toEqual(new Set([1, 5]));
+  });
+});
+
+describe('a song for the left hand (ft_1_85.AC10)', () => {
+  const both = { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 8, hands: 2 };
+  const ask = songRequest(LADDERS, both, moves, 8, Random.derive('ask', 1), true), { lines } = songs[0]!.song;
+
+  it('stands an octave lower on the bass staff, no higher than it is read there, and its keys are heard as its own', () => {
+    expect(ask).toMatchObject({ left: true, low: 0, high: 7 });
+    const right = linesChart(lines, 0, first), left = linesChart(lines, 0, { ...first, left: true });
+    expect(left.tracks).toMatchObject([{ hand: 'LH', clef: 'bass' }]);
+    expect(left.notes.map((n) => n.midi + 12)).toEqual(right.notes.map((n) => n.midi));
+    expect(left.notes.slice(0, lines[0]!.length).map((n) => keyOf(n.midi, { left: true }))).toEqual([...lines[0]!]);
+    expect([keyOf(48, { left: true }), keyOf(60, {}), keyOf(60, { left: true }), keyOf(49, { left: true })]).toEqual([0, 0, 7, null]);
+  });
+
+  it('comes every other time, never first', () => {
+    const song = { kind: LAST_WORD, asked: askedSong('a|b', {}) }, left = { kind: LAST_WORD, asked: askedSong('a|b', { left: true }) }, other = { kind: 'boat-round', asked: 'x' };
+    expect([[], [other], [song, other], [song, left, other], [left, song], [{ kind: LAST_WORD }]].map(leftsTurn)).toEqual([false, false, true, false, true, true]);
+    // the log keeps only so many songs, so it is not their number that tells
+    expect([299, 300].map((n) => leftsTurn([...Array.from({ length: n }, () => left), song]))).toEqual([true, true]);
   });
 });
 

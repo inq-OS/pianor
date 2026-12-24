@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
+import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from '@playwright/test/reporter';
 import { failureFileName, firstLine, historyLine, runFolderName, summaryMarkdown, type RunRecord, type TestRecord, type TestStatus } from './runLog.ts';
 
 /** Where runs are logged (gitignored); the newest `KEEP_RUNS` run folders are kept, `history.jsonl` grows by one line a run. */
@@ -21,11 +21,16 @@ export default class RunLogReporter implements Reporter {
   private config?: FullConfig;
   private suite?: Suite;
   private readonly started = new Date();
+  private readonly errors: string[] = [];
   private readonly results = new Map<TestCase, { record: TestRecord; detail: string }>();
 
   onBegin(config: FullConfig, suite: Suite): void {
     this.config = config;
     this.suite = suite;
+  }
+
+  onError(error: TestError): void {
+    this.errors.push(firstLine(error.message ?? error.value));
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
@@ -69,6 +74,7 @@ export default class RunLogReporter implements Reporter {
       areas,
       selection: process.env.E2E_SELECTION ? (JSON.parse(process.env.E2E_SELECTION) as string[]) : undefined,
       workers: this.config?.workers,
+      errors: this.errors.length > 0 ? this.errors : undefined,
       tests: [...this.results.values()].map((r) => r.record),
     };
     const runsDir = join(LOG_DIR, 'runs');

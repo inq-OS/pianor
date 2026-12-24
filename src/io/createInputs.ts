@@ -1,8 +1,8 @@
 import { VIRTUAL_SOURCE } from './keyboard';
 import { keyFor } from '../core/piano/standIn';
-import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
+import { MicrophoneKeyboard, type MicrophoneKeyboardOptions } from './audio/mic/MicrophoneKeyboard';
 import { Emitter } from './emitter';
-import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from './keyboard';
+import type { KeyboardInput, KeyLightOutput, Unsubscribe } from './keyboard';
 import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
 import type { PianoSetupRecord } from './midi/PianoSetups';
@@ -36,7 +36,7 @@ export interface KeyboardInputs {
   /** Resolves when the attempt to open MIDI has finished, whether or not it worked. Never rejects. */
   ready: Promise<void>;
   /** The microphone that hears an acoustic piano (ft_Y_25), off until the admin page's keyboard turns it on; null without one. */
-  microphone: MicrophoneInput | null;
+  microphone: MicrophoneKeyboard | null;
   /** The auto-player (ft_1_57): presses the awaited keys itself while a grade is on. Its keys come through `keyboard`. */
   autoPlay: AutoPlay;
   /**
@@ -67,7 +67,7 @@ export interface CreateInputsOptions {
   /** The pianos set up on this computer (ft_1_89): each one's profile, and told which keyboard is played. */
   pianos?: PianoSetupRecord;
   /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
-  microphone?: { open: OpenCapture; sampleRate: number };
+  microphone?: MicrophoneKeyboardOptions;
 }
 
 /**

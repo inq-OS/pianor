@@ -9,7 +9,7 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
 import { pointedKey, RowPlay, rowKeys, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
-import { mixTuneForHand } from '../core/young/songs';
+import { mixForHand } from '../core/young/songs';
 import { rowGoesOn, rowNotes, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
 import { playedSteady } from '../core/young/steady';
 import { songKey, songMark } from '../core/young/songRun';
@@ -187,7 +187,7 @@ export class ColourRowScene extends PixelScene {
         return;
       }
       const pieces = tunePieces(contextOf(this).pieces.list()).filter((p) => p.status === 'approved');
-      this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young)).map((tune) => mixTuneForHand(tune, this.hand));
+      this.tunes = mixForHand(rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young)), this.hand);
       this.startTune();
     });
   }
