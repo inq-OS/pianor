@@ -58,7 +58,7 @@ export class EndingScene extends TuneRoundsScene<EndingStepId, EndingStep, Chose
       done: missing.slice(0, from).map((i) => place[i]!),
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
-      awaitedKeys: (step) => contextOf(this).awaited?.(step),
+      awaitedKeys: (step) => contextOf(this).awaited?.(step && { ...step, others: this.rightMidis() }),
       callbacks: { onJudged: (event, state) => { this.session?.feedback(event, state); this.answered(event); }, onCompleted: () => this.finish() },
     });
   }
@@ -67,6 +67,11 @@ export class EndingScene extends TuneRoundsScene<EndingStepId, EndingStep, Chose
   protected override beforeJudged(event: NoteEvent): void {
     const answer = event.kind === 'on' && event.velocity > 0 ? endingAnswer(this.round, this.placed, event.midi) : null;
     if (answer?.right) this.await(answer.spelling);
+  }
+
+  /** Every note that ends the tune right from here, for the keys of a short piano. */
+  private rightMidis(): number[] {
+    return this.placed.length < this.stand.length ? openSpellings(this.round, this.placed).map(spellingToMidi) : [];
   }
 
   /** A note stands once the judge took it. */

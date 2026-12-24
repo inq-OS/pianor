@@ -3,7 +3,7 @@ import type { NoteEvent, WrongNoteJudged } from '../core/judge';
 import { reachBands } from '../core/layout/reachBand';
 import type { StepRow } from '../core/learn/rowQuest';
 import { melodyOf } from '../core/phrases';
-import { meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_STEPS, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
+import { firstAsked, meantNote, missedIn, movedBy, nextTransposeRound, outOfReach, startedAt, transposeCounts, transposePage, TRANSPOSE_STEPS, TRANSPOSE_RULES, type ChosenRound, type RoundFor, type TransposeStep, type TransposeStepId, type TransposeTune } from '../core/transpose';
 import { contextOf } from './context';
 import { STAFF_TOP } from './quests/FourBarsScene';
 import type { TrainerKind } from './quests/TuneRoundsScene';
@@ -83,6 +83,10 @@ export class TransposeScene extends TwoLineRoundsScene<TransposeStepId, Transpos
       }
     }
     super.beforeJudged(event);
+  }
+
+  protected override rightStarts(): number[] {
+    return this.round.starts.flatMap(({ moved }) => firstAsked(this.round).map((i) => moved.notes[i]!.midi));
   }
 
   protected counts(): boolean {

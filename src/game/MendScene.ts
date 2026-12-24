@@ -65,7 +65,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     const { judged, shown, place } = gapCharts(written, missing);
     this.place = place;
     this.show({
-      chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true, noCursor: true,
+      chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true, noCursor: true, asWritten: true,
       keyboard: this.open ? this.heardKeys() : NO_KEYS,
       ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),
       callbacks: { onJudged: (event, state) => this.answered(event, state), onCompleted: () => this.putRight() },
