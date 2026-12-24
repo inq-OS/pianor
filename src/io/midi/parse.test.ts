@@ -1,7 +1,7 @@
 // Covers ft_0_06.AC2.
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { ACTIVE_SENSING, DATA_MASK, NOTE_OFF, NOTE_ON, STATUS_BIT, TYPE_MASK } from './bytes';
+import { ACTIVE_SENSING, DATA_MASK, DRUM_CHANNEL, NOTE_OFF, NOTE_ON, STATUS_BIT, TYPE_MASK } from './bytes';
 import { parseMidiMessage } from './parse';
 
 const parse = (bytes: number[], t = 5) => parseMidiMessage(bytes, t, 'test');
@@ -19,8 +19,9 @@ describe('parseMidiMessage', () => {
     expect(parse([0x80, 60, 64])).toEqual({ kind: 'off', midi: 60, velocity: 0, timeMs: 5, source: 'test' });
   });
 
-  it('accepts every channel', () => {
+  it('accepts every channel but the drums\'', () => {
     for (let channel = 0; channel < 16; channel++) {
+      if (channel === DRUM_CHANNEL) continue;
       expect(parse([0x90 | channel, 64, 70])).toMatchObject({ kind: 'on', midi: 64 });
       expect(parse([0x80 | channel, 64, 0])).toMatchObject({ kind: 'off', midi: 64 });
     }
@@ -53,6 +54,14 @@ describe('parseMidiMessage', () => {
         }
       }),
     );
+  });
+});
+
+describe('the drum channel', () => {
+  it('ft_0_07.AC7 a click a keyboard sends back is no key press', () => {
+    expect(parseMidiMessage([0x99, 38, 80], 0, 'x')).toBeNull();
+    expect(parseMidiMessage([0x89, 38, 0], 0, 'x')).toBeNull();
+    expect(parseMidiMessage([0x98, 38, 80], 0, 'x')).toMatchObject({ kind: 'on', midi: 38 });
   });
 });
 

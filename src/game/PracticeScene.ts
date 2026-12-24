@@ -10,7 +10,7 @@ import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '..
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { PressSettle } from '../core/learn/pressSettle';
@@ -1937,7 +1937,11 @@ export class PracticeScene extends PixelScene {
   /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || hasBacking(this.fullChart));
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || this.backingOffered);
+  }
+
+  private get backingOffered(): boolean {
+    return hasBacking(this.fullChart) && backingOn(contextOf(this).profiles.learnSettings);
   }
 
   private get bandOn(): boolean {
@@ -3047,7 +3051,7 @@ export class PracticeScene extends PixelScene {
     const tools: MenuItem[] = this.preview ? [] : [
       { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
       { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
-      ...(hasBacking(this.fullChart) ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
+      ...(this.backingOffered ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },

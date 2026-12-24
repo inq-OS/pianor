@@ -1,6 +1,6 @@
 import { bandMembers } from '../core/band/persuade';
 import { STUDENT, jobAt, keepRoom, seat, seatsOf, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
-import { JOBS, partPieceId, type Job, type PartId } from '../core/band/tune';
+import { jobOf, partPieceId, type Job, type PartId } from '../core/band/tune';
 import { characterKnown } from '../core/character/character';
 import type { Chart } from '../core/chart';
 import type { WorldState } from '../core/island/worldState';
@@ -13,11 +13,11 @@ import { t } from '../core/text/strings';
 import { Transport } from '../core/transport';
 import { bandPace } from './adventure/bandTalk';
 import { CHARACTERS, MUSICIANS } from './adventure/scenesData';
+import { lineText } from './adventure/sceneScript';
 import type { BandPlayer } from './band/BandPlayer';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { contextOf } from './context';
 import { startScene } from './scenes';
-import { lineText } from './lineText';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { talkColour } from './ui/pixel/talkArt';
@@ -215,7 +215,7 @@ export class BandScene extends PixelScene {
     const { left, right } = this.cornerStrip;
     this.topBarTitle(this.titleOf(this.tune), right - left - 4).x = left + 2;
     this.lines = layout.lines;
-    const parts = new Map<Job, PartId>(this.taken.map(({ part }) => [part.replace(/-full$/, '') as Job, part]));
+    const parts = new Map<Job, PartId>(this.taken.map(({ part }) => [jobOf(part), part]));
     const ink = this.add.graphics();
     this.root.add(ink);
     for (const { job, who, roll } of layout.lines) {
@@ -230,7 +230,11 @@ export class BandScene extends PixelScene {
       if (!chart) continue;
       const colour = own || sitter === null ? C.ink : talkColour('character', sitter);
       ink.fillStyle(PALETTE[colour]!, sitter === null ? NOBODY_ALPHA : 1);
-      for (const dash of rollDashes(chart, job, roll)) ink.fillRect(dash.x, dash.y, dash.w, dash.h);
+      for (const dash of rollDashes(chart, roll)) {
+        ink.fillRect(dash.x, dash.y, dash.w, dash.h);
+        // a musician's color is light, made for the night of a talk: an ink rim holds it on the parchment
+        if (!own && sitter !== null) ink.lineStyle(0.6, PALETTE[C.ink]!, 1).strokeRect(dash.x, dash.y, dash.w, dash.h);
+      }
     }
     this.now = this.add.graphics();
     this.root.add(this.now);
@@ -263,6 +267,3 @@ export class BandScene extends PixelScene {
     }
   }
 }
-
-/** The jobs of the band, for the page's picture on the stand. */
-export const BAND_JOBS = JOBS;

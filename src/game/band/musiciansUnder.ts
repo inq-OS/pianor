@@ -1,14 +1,18 @@
-import type { Seats } from '../../core/band/seats';
 import { breathsOf } from '../../core/band/playing';
-import { STUDENT } from '../../core/band/seats';
+import type { BandNote } from '../../core/band/score';
+import { STUDENT, type Seats } from '../../core/band/seats';
 import { JOBS, partPieceId, type PartId } from '../../core/band/tune';
-import { sliceChart, type Chart } from '../../core/chart';
+import { playbackNotes, sliceChart, type Chart } from '../../core/chart';
 import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import type { Transport } from '../../core/transport';
 import type { GameAudio } from '../../io/audio';
 import { MUSICIANS } from '../adventure/scenesData';
 import { contextOf } from '../context';
 import { BandPlayer } from './BandPlayer';
+import { handNote } from './handNote';
+
+/** How loud the student's part is played to them. */
+const PIANO_VELOCITY = 72;
 
 /** What a musician plays of a tune, on its instrument. */
 export interface PartTaken {
@@ -34,13 +38,36 @@ export async function loadMusicians(parts: readonly PartTaken[], audio: Pick<Gam
   await Promise.all(parts.map(({ instrument }) => audio.musicians.load(instrument)));
 }
 
+/** A part on the piano, its tied notes held on. */
+const pianoNotes = (chart: Chart): BandNote[] => playbackNotes(chart).flatMap(({ midi, noteIndexes }) => {
+  const first = chart.notes[noteIndexes[0] ?? -1], last = chart.notes[noteIndexes.at(-1) ?? -1];
+  return first && last ? [{ job: 'tune', midi, velocity: PIANO_VELOCITY, tick: first.tick, end: last.tick + last.dur }] : [];
+});
+
+export interface Together {
+  readonly parts: readonly PartTaken[];
+  /** The bars played; the whole tune when left out. */
+  readonly section?: { readonly first: number; readonly last: number } | undefined;
+  readonly percent: number;
+  readonly loops: boolean;
+  /** The student's part, played on the piano too: for a tune only listened to. */
+  readonly own?: Chart;
+}
+
 /** The musicians on their parts under the student's play on `transport` (ft_1_83, slice 2), going on from the lap `before`. */
-export function playTogether({ parts, section, percent, loops }: { readonly parts: readonly PartTaken[]; readonly section?: { readonly first: number; readonly last: number } | undefined; readonly percent: number; readonly loops: boolean }, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock'>, before: BandPlayer | null): BandPlayer {
-  const score = parts.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent)).sort((a, b) => a.tick - b.tick);
+export function playTogether({ parts, section, percent, loops, own }: Together, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock' | 'piano'>, before: BandPlayer | null): BandPlayer {
+  const breaths = parts.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent));
+  const score = [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
   void loadMusicians(parts, audio);
   const player = before ?? new BandPlayer({
-    give: (breath, startMs) => { if ('notes' in breath) audio.musicians.play(breath.instrument, breath.notes, startMs); },
-    silence: () => audio.musicians.stop(),
+    give: (what, startMs, endMs) => {
+      if ('notes' in what) audio.musicians.play(what.instrument, what.notes, startMs);
+      else handNote(audio.piano, what, startMs, endMs);
+    },
+    silence: () => {
+      audio.musicians.stop();
+      if (own) audio.piano.allNotesOff();
+    },
   }, audio.clock);
   player.play(score, transport, loops);
   return player;

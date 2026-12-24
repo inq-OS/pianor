@@ -256,6 +256,28 @@ export function guitar(): Bitmap {
 }
 
 /**
+ * The student's band (ft_1_83): a page with four lines of notes under each other, each musician's in its own colour. AX-3
+ * provisional: a first sketch from shapes; the painter draws the real one (the TODO in the feature file).
+ */
+export function bandPage(): Bitmap {
+  const { bitmap, pen } = canvas();
+  const { w, h } = STAND_ART;
+  for (let y = 3; y < h - 3; y++) for (let x = 4; x < w - 4; x++) pen(x, y, x > w - 8 || y > h - 7 ? C.downShade : C.down);
+  rimmed(bitmap, () => C.brownLight);
+  // each note a bar: how far in, how long, how far up its line
+  const lines: readonly [number, readonly (readonly [number, number, number])[]][] = [
+    [C.ink, [[9, 8, 1], [19, 6, 3], [27, 8, 2], [37, 6, 3], [45, 9, 1]]],
+    [C.blue, [[9, 16, 0], [27, 8, 1], [37, 16, 0]]],
+    [C.orangeDark, [[9, 9, 2], [9, 9, 0], [27, 9, 2], [27, 9, 0], [45, 9, 2], [45, 9, 0]]],
+    [C.green, [[9, 16, 1], [27, 26, 0]]],
+  ];
+  lines.forEach(([colour, notes], i) => {
+    for (const [x, long, up] of notes) for (let dx = 0; dx < long; dx++) for (let dy = 0; dy < 2; dy++) pen(x + dx, 13 + i * 9 - up * 2 + dy, colour);
+  });
+  return bitmap;
+}
+
+/**
  * Kiur's Learn (ft_1_32 rule 14): an open music book, a staff on its right page with a row of notes growing bar by bar
  * (one note, then two, then three). AX-3 provisional: a first sketch from shapes; the painter draws the real one (the
  * TODO in ft_1_32).

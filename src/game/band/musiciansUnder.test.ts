@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chartFromAbc } from '../../../tests/helpers/charts';
+import { FakeTimers } from '../../../tests/helpers/fakeAudio';
+import { Transport } from '../../core/transport';
+import { playTogether, type PartTaken } from './musiciansUnder';
+
+/** Two bars of 4/4 at 60: a beat is a second, a bar four. */
+const chart = { ...chartFromAbc('C D E F | G4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] };
+const second = { ...chartFromAbc('E4 | B,4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] };
+const PARTS: PartTaken[] = [{ part: 'second', instrument: 'harmonica', chart: second }];
+
+function rig() {
+  const timers = new FakeTimers(), blown: [midi: number, at: number][] = [], pressed: [midi: number, at: number][] = [];
+  vi.stubGlobal('setInterval', (tick: () => void, ms: number) => timers.setInterval(tick, ms));
+  vi.stubGlobal('clearInterval', (handle: unknown) => timers.clearInterval(handle));
+  const stopped = { musicians: 0, piano: 0 };
+  const audio = {
+    clock: { nowMs: () => timers.now },
+    musicians: { load: () => Promise.resolve(), play: (_: string, notes: readonly { midi: number; at: number }[], at: number) => { for (const n of notes) blown.push([n.midi, Math.round(at + n.at * 1000)]); }, stop: () => { stopped.musicians++; } },
+    piano: { noteOn: (midi: number, _velocity: number, at?: number) => { pressed.push([midi, Math.round(at!)]); }, noteOff: () => undefined, allNotesOff: () => { stopped.piano++; } },
+  };
+  return { audio: audio as unknown as Parameters<typeof playTogether>[2], blown, pressed, stopped, timers };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('the musicians under the student (ft_1_83, slice 2)', () => {
+  it('ft_1_83.AC2 come in on the first beat after the count, on their own part, and the piano is the student\'s', () => {
+    const { audio, blown, pressed, timers } = rig(), transport = new Transport(chart, { countInBars: 1, tempoPercent: 100 });
+    playTogether({ parts: PARTS, percent: 100, loops: false }, transport, audio, null);
+    transport.start(1000);
+    timers.advance(15_000);
+    expect(blown.map(([, at]) => at)).toEqual([5000, 9000]);
+    expect(pressed).toEqual([]);
+  });
+
+  it('ft_1_83.AC2 play only the bars practiced, from their first beat', () => {
+    // as the practice screen plays a section: the bar by itself
+    const { audio, blown, timers } = rig(), section = { first: 1, last: 1 }, bar = { ...chartFromAbc('G4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] };
+    const transport = new Transport(bar, { countInBars: 0, tempoPercent: 100 });
+    playTogether({ parts: PARTS, section, percent: 100, loops: false }, transport, audio, null);
+    transport.start(0);
+    timers.advance(6000);
+    expect(blown).toHaveLength(1);
+    expect(blown[0]![1]).toBeLessThan(100);
+  });
+
+  it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {
+    const { audio, blown, pressed, stopped, timers } = rig(), transport = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
+    const player = playTogether({ parts: PARTS, own: chart, percent: 100, loops: false }, transport, audio, null);
+    transport.start(0);
+    timers.advance(2500);
+    expect(pressed.map(([midi]) => midi)).toEqual([60, 62, 64]);
+    expect(blown).toHaveLength(1);
+    player.stop();
+    timers.advance(10_000);
+    expect(pressed).toHaveLength(3);
+    expect(stopped).toEqual({ musicians: 1, piano: 1 });
+  });
+});

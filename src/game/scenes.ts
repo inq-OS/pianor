@@ -4,6 +4,7 @@ import type { ColourRowData } from './ColourRowScene';
 import type { ColourShelfData } from './ColourShelfScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
+import type { BandData } from './BandScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
@@ -86,6 +87,7 @@ export interface SceneData {
   'modes': AskData | undefined;
   'steady': AskData | undefined;
   'backing': BackingData | undefined;
+  'band': BandData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;
@@ -200,7 +202,7 @@ const SHUT_DOWN = 8;
  * Whether `scene` is on its way out or closed. A screen that waited for a save may ask for its move after the student
  * opened another one; Phaser would start the new screen over that one, and both would take keys and clicks.
  */
-function hasLeft(scene: Phaser.Scene): boolean {
+export function hasLeft(scene: Phaser.Scene): boolean {
   return leaving.has(scene) || scene.sys.getStatus() === SHUT_DOWN;
 }
 

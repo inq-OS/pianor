@@ -687,6 +687,7 @@ export class PixelButton {
     const maxWidth = this.options.labelWidth ?? this.box.width - 8;
     const align = this.options.align ?? 'center';
     if (this.disabled) return { color: C.lock, maxWidth, align };
+    if (this.filled()) return { color: C.cream, maxWidth, align };
     if (this.active) return { color: C.ink, maxWidth, align };
     // written on parchment, the button's own ink: the plates' dim buff is lost on it
     return { color: this.options.look === 'ink' ? this.inkColour() : C.dim, maxWidth, align };

@@ -3,7 +3,7 @@
  * with who does it at its left and its notes beside it. Pure, in layout cells of the main area.
  */
 import type { Chart } from '../chart/schema.ts';
-import { JOBS, JOB_PLACE, type Job } from '../band/tune.ts';
+import { JOBS, type Job } from '../band/tune.ts';
 import type { Rect } from './rect.ts';
 
 const CARD = { x: 6, foot: 4 } as const;
@@ -12,7 +12,9 @@ const GAP = 4;
 /** The button that says who does the job. */
 const WHO = { w: 104, most: 26 } as const;
 /** Room between a line's notes and its edge. */
-const ROLL_PAD = 3;
+const ROLL_PAD = 4;
+/** Fewest keys a line shows, so a part of three notes does not leap over its whole height. */
+const FEWEST_KEYS = 12;
 
 export interface BandLine {
   readonly job: Job;
@@ -39,12 +41,13 @@ export function bandPageLayout(area: { readonly width: number; readonly rows: nu
   };
 }
 
-/** The notes of a part as dashes on its line: along it by time, up and down by pitch within the keys of its job. */
-export function rollDashes(chart: Chart, job: Job, roll: Rect): Rect[] {
-  const { low, high } = JOB_PLACE[job], end = chart.bars.at(-1)!.endTick;
-  const across = (roll.w - 2 * ROLL_PAD) / end, up = (roll.h - 2 * ROLL_PAD) / (high - low + 1), h = Math.max(1, Math.min(2.5, up));
+/** The notes of a part as dashes on its line: along it by time, up and down by pitch, its own keys in the middle. */
+export function rollDashes(chart: Chart, roll: Rect): Rect[] {
+  const keys = chart.notes.map((n) => n.midi), least = Math.min(...keys), most = Math.max(...keys);
+  const span = Math.max(FEWEST_KEYS, most - least + 1), low = (least + most + 1 - span) / 2, end = chart.bars.at(-1)!.endTick;
+  const across = (roll.w - 2 * ROLL_PAD) / end, up = (roll.h - 2 * ROLL_PAD) / span, h = Math.min(3, up);
   return chart.notes.map((n) => ({
-    x: roll.x + ROLL_PAD + n.tick * across, y: roll.y + roll.h - ROLL_PAD - (Math.max(low, Math.min(high, n.midi)) - low + 0.5) * up - h / 2,
+    x: roll.x + ROLL_PAD + n.tick * across, y: roll.y + roll.h - ROLL_PAD - (n.midi - low + 0.5) * up - h / 2,
     // a hair between two notes on one key
     w: Math.max(0.8, n.dur * across - 0.6), h,
   }));
