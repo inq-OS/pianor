@@ -27,6 +27,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 7. **The screen:** the ones who play stay seen by the fire, and whoever has the bar moves. The ember lies over the bar that sounds and flies on with it; a clean bar of the student's makes it glow brighter, another dimmer, and it never goes out. A bar gone by shows how it went for one bar more and is then drawn as the next round has it, so what lies ahead is read as it will be played; the last bar three times is there one bar early. The next note is lit only in its bar or while the beats of the bar before are counted over it, large and in the student's ink; the bar counted in at the start is counted over the first note. On the page to be read by ear an ear stands beside the sign to begin. Seven rings are the rounds and the end: a clean one holds a coin. At the end the coins stand together, with a pennant where five reach, and the count (`5/7`); no sentence (d312).
 8. **On to the next step** with five coins of seven; no round moves back.
 9. **Pay:** a note right at the first key pays as in a lesson, also in a game left early, which never counts for a step.
+   **Once more** as in the boat round (ft_1_86 rule 7): the same page is there again after the end.
 10. **Where:** pressing the fire on the knoll while somebody well is there. With nobody there the fire is only looked at.
 
 `AX-3 provisional:` the numbers in `EMBER_RULES`, the ember's picture and flight, how strongly the others play. When Kiur comes to the door the round is begun again; what was right before is paid, but not twice.
@@ -40,7 +41,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 | 3 | A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | The left hand's turn: every other round on the bass staff | medium |
 | 5 | The numbers on System config | simple |
-| 6 | A small face over each of the others' bars, and once more from the end without going to the fire again | medium |
+| 6 | A small face over each of the others' bars | simple |
 
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
 - NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast.
@@ -51,6 +52,6 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 - **ft_1_87.AC2** The end is the last bar three times, the others an octave under the student.
 - **ft_1_87.AC3** A clean round goes faster, one with more than one bar amiss slower, never under the first pace; the ember never goes out; five coins of seven move on one step, never back; a game left early does not count.
 - **ft_1_87.AC4** From the menu, by the room, the map and the knoll, a press on the fire gets the student to the game; with nobody there it is only looked at.
-- **ft_1_87.AC5** The game is played to its end: a wrong key costs its round the coin, the clean ones go faster, and the game is kept with its count and pays.
+- **ft_1_87.AC5** The game is played to its end: a wrong key costs its round the coin, the clean ones go faster, the game is kept with its count and pays, and its page is there once more for any key.
 - **ft_1_87.AC6** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_87.AC7** The clock waits for nobody: with no key pressed the notes are missed, the ember dims, and the next round comes on time.

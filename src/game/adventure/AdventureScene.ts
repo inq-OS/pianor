@@ -81,7 +81,7 @@ import { madeQuestionsHere } from './madeQuestions';
 import { emberGame, emberStepAfter, emberTuneInSteps } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, tuneInSteps, tuneRequest, type RoundTune } from '../../core/boatround';
+import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
 import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { LastWordView } from './lastWordView';
@@ -2390,13 +2390,16 @@ export class AdventureScene extends PixelScene {
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
-    const { roundMaker: maker, talkLayer } = this;
-    if (!maker || !talkLayer) return false;
+    const { roundMaker: maker } = this;
+    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: boatStepAfter(contextOf(this).profiles.profile.rounds ?? []) }, maker.seed);
+  }
+
+  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
-    this.exchange = BoatRoundView.open(this, talkLayer, {
-      tune: maker.tune.made(), step: boatStepAfter(profiles.profile.rounds ?? []),
+    this.exchange = BoatRoundView.open(this, (this.talkLayer ??= this.overlayLayer()), {
+      ...game, again,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
@@ -2404,12 +2407,13 @@ export class AdventureScene extends PixelScene {
       ...(door ? { door } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      ended: ({ round, firstTry }) => {
+      ended: ({ round, firstTry, again }) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, maker.seed, firstTry, startedMs);
+        if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, seed, firstTry, startedMs);
+        if (again && this.sys.isActive() && !isLeaving(this)) this.playBoatRound(def, head, game, seed, true);
       },
     });
     return true;
@@ -2429,19 +2433,17 @@ export class AdventureScene extends PixelScene {
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
     const tune = held?.tune ?? this.roundMaker?.tune.made();
     // a half just learned: it says whose the other one is
-    const learned = (counted: boolean) => { if (counted && this.free) void this.openTalk(def, head, `${def.id}-half`); };
+    const learned = () => { if (this.free) void this.openTalk(def, head, `${def.id}-half`); };
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? halvesStepAfter(rounds)), [def.id], tuneText(tune), learned);
   }
 
-  /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. */
-  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, after?: (counted: boolean) => void): boolean {
-    const { talkLayer } = this;
-    if (!talkLayer) return false;
+  /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. A counted one leads to what is `next`; else its page comes once more. */
+  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, next?: () => void, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
-    this.exchange = TurnsView.open(this, talkLayer, {
-      game,
+    this.exchange = TurnsView.open(this, (this.talkLayer ??= this.overlayLayer()), {
+      game, again,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
@@ -2449,13 +2451,15 @@ export class AdventureScene extends PixelScene {
       ...(door ? { door } : {}),
     }, {
       playing: (who) => others.forEach((id, i) => this.figures.get(id)?.(i === who ? 'talk' : 'idle')),
-      ended: ({ round, firstTry }) => {
+      ended: ({ round, firstTry, again }) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, asked, firstTry, startedMs);
-        if (this.sys.isActive() && !isLeaving(this)) after?.(round.counted);
+        if (!this.sys.isActive() || isLeaving(this)) return;
+        if (round.counted && next) next();
+        else if (again) this.openTurns(def, head, game, others, asked, next, true);
       },
     });
     return true;

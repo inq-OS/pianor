@@ -10,7 +10,7 @@ import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
-import { AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
+import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
 /** The next round is made ready this long before it begins, so its first note may come early; its clicks a moment before. */
 const READY_MS = 420;
@@ -23,7 +23,8 @@ const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The ember over its bar: staff spaces over the staff, its size, how long it flies to the next bar. AX-3 provisional. */
 const FLY = { over: 2.4, times: 1, ms: 220 } as const;
 
-export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number }
+/** What was played, and whether the student went to the end and did not press to leave there: then the page comes once more. */
+export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number; readonly again: boolean }
 
 export interface TurnsHandlers {
   /** Which of the others plays, by their place in the circle; null: none. */
@@ -125,7 +126,7 @@ export class TurnsView extends SheetGame {
   }
 
   leave(): void {
-    this.finish(this.phase !== 'over');
+    this.finish(this.phase !== 'over', false);
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): all falls silent, and the round is begun again after. */
@@ -166,6 +167,7 @@ export class TurnsView extends SheetGame {
       if (event.kind === 'on' && event.velocity > 0 && !this.held && !this.done) this.begin(0);
     });
     this.draw();
+    if (this.input.again) this.after(AGAIN_MS, () => { if (this.phase === 'ready') this.finish(true); });
   }
 
   /** Round `round` from its first bar, one bar counted in. */
@@ -339,13 +341,13 @@ export class TurnsView extends SheetGame {
     this.after(END_MS, () => this.finish(false));
   }
 
-  private finish(left: boolean): void {
+  private finish(left: boolean, again = !left): void {
     if (this.done) return;
     this.done = true;
     this.halt();
     this.clear();
     this.tellWho(null);
-    this.handlers.ended({ round: turnsRoundOf(this.input.game, this.clean, this.wrong, left), firstTry: this.right.reduce((sum, n) => sum + n, 0) });
+    this.handlers.ended({ round: turnsRoundOf(this.input.game, this.clean, this.wrong, left), firstTry: this.right.reduce((sum, n) => sum + n, 0), again });
   }
 
   /** The round whose page is wanted now, and the one whose page is on the sheet. */

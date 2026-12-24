@@ -8,7 +8,7 @@ import { clickTimeMs, Transport } from '../../core/transport';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK } from './exchangeView';
-import { AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type RightNote, type SheetInput } from './sheetGame';
+import { AGAIN_MS, AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type RightNote, type SheetInput } from './sheetGame';
 
 /** From the page played alone to the round, and at the end (ms). */
 const NEXT_MS = 900;
@@ -22,6 +22,8 @@ export interface BoatRoundEnd {
   readonly round: ReturnType<typeof boatRoundOf>;
   /** Notes right at the first key, those of the page alone too. */
   readonly firstTry: number;
+  /** Played to its end and not pressed away: the page comes once more. */
+  readonly again: boolean;
 }
 
 export interface BoatRoundHandlers {
@@ -112,7 +114,7 @@ export class BoatRoundView extends SheetGame {
   }
 
   leave(): void {
-    this.finish(this.phase !== 'over');
+    this.finish(this.phase !== 'over', false);
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): all falls silent, and the page or the round is begun again after. */
@@ -162,6 +164,7 @@ export class BoatRoundView extends SheetGame {
       this.after(NEXT_MS, () => this.playRound());
     });
     this.draw();
+    if (this.input.again) this.after(AGAIN_MS, () => { if (this.phase === 'alone' && this.presses.length === 0) this.finish(true); });
   }
 
   /** The round: the student's laps on the round's clock, the boat's voice beside them. */
@@ -247,7 +250,7 @@ export class BoatRoundView extends SheetGame {
     this.after(END_MS, () => this.finish(false));
   }
 
-  private finish(left: boolean): void {
+  private finish(left: boolean, again = !left): void {
     if (this.done) return;
     this.done = true;
     const { tune, step } = this.input, first = this.state?.awaiting[0], all = roundPhrases(tune);
@@ -256,7 +259,7 @@ export class BoatRoundView extends SheetGame {
     this.halt();
     this.clear();
     this.handlers.playing(false);
-    this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound) });
+    this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound), again });
   }
 
   protected draw(): void {

@@ -35,7 +35,9 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');
     const whole = await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');
+    await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)?.kind).toBe('two-halves');
     const [first, last] = (await rounds(page)).slice(-2) as [Awaited<ReturnType<typeof rounds>>[number], Awaited<ReturnType<typeof rounds>>[number]];
     expect(last).toMatchObject({ kind: 'two-halves', step: 'half-bars', of: 12, right: 12, wrong: 0, counted: true, by: 'fisherman', xp: whole, asked: first.asked });
     // the two parts, then all of it
