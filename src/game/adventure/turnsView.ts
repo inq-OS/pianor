@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { BoatVoice } from '../../core/boatround';
-import type { Chart } from '../../core/chart';
+import { PPQ, type Chart } from '../../core/chart';
 import { EMBER_RULES, glowAfter } from '../../core/ember';
 import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
@@ -66,6 +66,8 @@ export class TurnsView extends SheetGame {
   private now: Turn | null = null;
   private next: Turn | null = null;
   private bar = 0;
+  /** The beat that sounds, from the round's start; before it negative. */
+  private beat = 0;
   private readonly clean: boolean[] = [];
   private readonly right: number[] = [];
   private wrong = 0;
@@ -83,7 +85,9 @@ export class TurnsView extends SheetGame {
 
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: TurnsHandlers) {
     super(scene, layer, input);
-    this.plan = boatRoundPlan(input.area, allCoins(input.game));
+    // the coins of a round stand together, with a gap to the next round's
+    const aRound = Math.ceil(input.game.rounds[0]!.bars / input.game.coinBars), coins = allCoins(input.game);
+    this.plan = boatRoundPlan(input.area, coins, aRound > 1 ? aRound : coins);
     this.bpm = input.game.pace;
     this.start = { bpm: this.bpm, glow: this.glow, wrong: 0 };
   }
@@ -173,6 +177,7 @@ export class TurnsView extends SheetGame {
     this.bar = 0;
     this.count = null;
     this.counted = false;
+    this.beat = -5;
     this.phase = 'round';
     this.now = this.turn(round, this.input.devices.clock.nowMs() + LEAD_MS, 1);
     this.click(this.now);
@@ -239,10 +244,11 @@ export class TurnsView extends SheetGame {
       const bar = Math.floor(turn.transport.tickAt(now)! / TURN_BAR);
       this.goTo(Math.min(turn.chart.bars.length - 1, Math.max(0, bar)));
     }
-    if (!this.counted && this.now!.transport.tickAt(now)! >= 0) {
-      this.counted = true;
-      this.showNotes();
-    }
+    const beat = Math.floor(this.now!.transport.tickAt(now)! / PPQ), begun = !this.counted && beat >= 0;
+    const moved = beat !== this.beat && this.input.game.lead === 'beat';
+    this.beat = beat;
+    if (begun) this.counted = true;
+    if (begun || moved) this.showNotes();
     this.countIn(this.now!, now);
   }
 
@@ -375,6 +381,16 @@ export class TurnsView extends SheetGame {
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'emberFact');
   }
 
+  /**
+   * Whether a note looked for is lit yet, so that a lit note is never too early to play: from the bar before its own, where
+   * the beats are counted over it, or from the beat before, where the student counts rests.
+   */
+  private soon(turn: Turn, note: { readonly tick: number; readonly bar: number }): boolean {
+    const bars = turn === this.now ? 0 : this.input.game.rounds[this.now!.round]!.bars;
+    if (this.input.game.lead === 'beat') return bars * TURN_BAR + note.tick <= (this.beat + 1) * PPQ;
+    return bars + note.bar <= (this.counted ? this.bar + 1 : 0);
+  }
+
   /** Whose bars they are, what was played of the student's, and the note looked for. */
   private showNotes(): void {
     if (!this.sheet) return;
@@ -397,15 +413,15 @@ export class TurnsView extends SheetGame {
         progress[i] = turn.state!.noteProgress[k]!;
         retried[i] = turn.state!.retried?.[k] ?? false;
       });
-      // the note looked for is lit in its bar and in the one before, where the beats are counted, so a lit note is never too early to play
-      const soon = turn === this.now ? (this.counted ? this.bar + 1 : 0) : this.bar + 1 - game.rounds[this.now!.round]!.bars;
-      if (turn === this.heard && this.phase !== 'over') lit.push(...turn.state.awaiting.filter((k) => turn.chart.notes[k]!.bar <= soon).map((k) => turn.onPage[k]!));
+      if (turn === this.heard && this.phase !== 'over') lit.push(...turn.state.awaiting.filter((k) => this.soon(turn, turn.chart.notes[k]!)).map((k) => turn.onPage[k]!));
     }
     // while somebody else ends the round, the note the next one begins with, if the student begins it
     const { now } = this;
-    if (now && !this.next && now.state?.done && this.phase === 'round' && now.round + 1 < game.rounds.length && this.bar === game.rounds[now.round]!.bars - 1 && playsIn(game, now.round + 1, 0)) lit.push(studentNotes(game, now.round + 1)[0]!);
+    if (game.lead === 'bar' && now && !this.next && now.state?.done && this.phase === 'round' && now.round + 1 < game.rounds.length && this.bar === game.rounds[now.round]!.bars - 1 && playsIn(game, now.round + 1, 0)) lit.push(studentNotes(game, now.round + 1)[0]!);
     view.setInks(inks);
     view.setHidden(hidden);
+    const { rests = [] } = game.rounds[round]!;
+    view.setHiddenRests(rests.flatMap((rest, i) => (rest.part === game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!.part ? [] : [i])));
     view.applyProgress(progress, game.guided ? lit : [], retried);
   }
 

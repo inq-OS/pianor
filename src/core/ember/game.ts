@@ -66,7 +66,7 @@ export function emberGame(tune: RoundTune, step: EmberStep, characters: number):
     page: 'end', notes: end, bars: EMBER_RULES.together, velocity: EMBER_RULES.velocity.together, whose: () => null, others: soundOf(end, OCTAVE),
     whoSounds: (bar) => whoPlays(bar, EMBER_RULES.rounds, characters),
   });
-  return { kind: EMBER, step: step.id, rounds, coinBars: EMBER_BARS, toMoveOn: EMBER_RULES.toMoveOn, pace: EMBER_RULES.pace, guided: step.ember, whole: step.page === 'whole', ember: step.ember };
+  return { kind: EMBER, step: step.id, rounds, coinBars: EMBER_BARS, toMoveOn: EMBER_RULES.toMoveOn, pace: EMBER_RULES.pace, guided: step.ember, whole: step.page === 'whole', ember: step.ember, lead: 'bar' };
 }
 /** In white keys. */
 const OCTAVE = 7;
@@ -84,11 +84,12 @@ export function suitsEmber(tune: RoundTune): boolean {
   return last.length >= 3 && new Set(last).size > 1;
 }
 
-/** How many tunes are made at most until one suits. */
-const TRIES = 4;
+/** How many tunes are made at most until one suits; the first nearly always does. */
+const TRIES = 3;
 
 /** The tune of the game: one of the boat round's (its phrases stand on the same chords, so a bar may follow from any seat) that suits. */
-export function* emberTuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
+export function* emberTuneInSteps(asked: TuneRequest, random: Random): Generator<undefined, RoundTune> {
+  const ask: TuneRequest = { ...asked, lively: true };
   let tune = yield* tuneInSteps(ask, random);
   for (let i = 1; i < TRIES && !suitsEmber(tune); i++) tune = yield* tuneInSteps(ask, random);
   return tune;

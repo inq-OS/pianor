@@ -28,6 +28,10 @@ test.describe('a tune in two halves (ft_1_88)', () => {
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/8');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'first-half', step: 'half-bars', of: 8, right: 7, counted: true, by: 'puuvaim', xp: half - 1 });
+    // he says who has the other half
+    await expect.poll(async () => (await talkState(page))?.node).toBe('go');
+    await page.keyboard.press('Space');
+    await expect.poll(() => talkState(page)).toBeNull();
     expect(await askHalves(page, 'fisherman')).toBe('halves-other');
     const whole = await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');

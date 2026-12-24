@@ -327,8 +327,10 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(continueTalk(puuvaim, playOf({ ...ready, exchange: false })!, 0)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
   });
 
-  it('ft_1_85.AC7 ft_1_88.AC4 "Let\'s play something!" offers the song and the tune in two halves to everyone', () => {
-    const games = playOf({ ...facts, flags: ['met-puuvaim', 'known-puuvaim'] })!;
+  it('ft_1_85.AC7 ft_1_88.AC4 "Let\'s play something!" offers the song and the tune in two halves to everyone; leaving is in the list before', () => {
+    const known = { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] };
+    expect(startTalk(puuvaim, known)!.choices.map((c) => c.text)).toContain('talk.puuvaim.askLater');
+    const games = playOf(known)!;
     expect(games.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
     expect(continueTalk(puuvaim, games, 0)).toMatchObject({ node: 'song', end: true, outcome: { lastWord: true } });
     expect(continueTalk(puuvaim, games, 1)).toMatchObject({ node: 'halves-first', outcome: { halves: true } });

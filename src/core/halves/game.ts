@@ -59,9 +59,9 @@ const NOBODY = { others: [], whoSounds: () => null, velocity: 0 } as const;
 /** The first half, with the character who knows it: twice through from its own page, the character with the student an octave lower, then the student alone. */
 export function firstHalfGame(tune: TurnTune, step: HalvesStep): TurnGame {
   const all = pageNotes(tune), halves = halvesOf(all, step), notes = all.filter((_, i) => halves[i] === 0);
-  const page = { page: 'half', notes, bars: BARS, rests: restsOf(notes, BARS), whose: () => null } as const;
+  const page = { page: 'half', notes, bars: BARS, rests: restsOf(notes, BARS).map((rest) => ({ ...rest, part: 0 })), part: 0, whose: () => null } as const;
   return {
-    kind: FIRST_HALF, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.holds, pace: HALVES_RULES.pace, guided: true, whole: true, ember: false,
+    kind: FIRST_HALF, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.holds, pace: HALVES_RULES.pace, guided: true, whole: true, ember: false, lead: 'beat',
     rounds: [{ ...page, others: soundOf(notes, OCTAVE), whoSounds: () => 0, velocity: HALVES_RULES.velocity.with }, { ...page, ...NOBODY }],
   };
 }
@@ -69,13 +69,15 @@ export function firstHalfGame(tune: TurnTune, step: HalvesStep): TurnGame {
 /** Both halves, with the character who knows the other: the student has the first half, then the other one, then all of it with the character an octave lower. */
 export function twoHalvesGame(tune: TurnTune, step: HalvesStep): TurnGame {
   const notes = pageNotes(tune), halves = halvesOf(notes, step);
+  // a part read alone has its rests
+  const rests = step.whole ? [] : [0, 1].flatMap((part) => restsOf(notes.filter((_, i) => halves[i] === part), BARS).map((rest) => ({ ...rest, part })));
   const part = (mine: 0 | 1): TurnRound => ({
-    page: 'tune', notes, bars: BARS, whose: (i) => (halves[i] === mine ? null : 0),
+    page: 'tune', notes, bars: BARS, rests, part: mine, whose: (i) => (halves[i] === mine ? null : 0),
     others: soundOf(notes.filter((_, i) => halves[i] !== mine)), whoSounds: () => 0, velocity: HALVES_RULES.velocity.other,
   });
   return {
-    kind: TWO_HALVES, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.toMoveOn, pace: HALVES_RULES.pace, guided: true, whole: step.whole, ember: false,
-    rounds: [part(0), part(1), { page: 'tune', notes, bars: BARS, whose: () => null, others: soundOf(notes, OCTAVE), whoSounds: () => 0, velocity: HALVES_RULES.velocity.with }],
+    kind: TWO_HALVES, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.toMoveOn, pace: HALVES_RULES.pace, guided: true, whole: step.whole, ember: false, lead: 'beat',
+    rounds: [part(0), part(1), { page: 'tune', notes, bars: BARS, rests, whose: () => null, others: soundOf(notes, OCTAVE), whoSounds: () => 0, velocity: HALVES_RULES.velocity.with }],
   };
 }
 
@@ -96,9 +98,9 @@ type Kept = { readonly kind: string; readonly step: string; readonly counted: bo
 /** The half the student carries: whose it is, the tune and its step. */
 export interface HeldHalf { readonly by: string; readonly tune: TurnTune; readonly text: string; readonly step: HalvesStep }
 
-/** The half carried now, from the rounds kept: the last one learned, until the tune was whole once; a game left early keeps it. */
+/** The half carried now, from the rounds kept: the last one learned, until the tune was made whole with enough coins; a game lost or left keeps it. */
 export function heldHalf(rounds: readonly Kept[]): HeldHalf | null {
-  const last = rounds.filter((r) => (r.kind === FIRST_HALF && r.counted) || (r.kind === TWO_HALVES && !r.left)).at(-1);
+  const last = rounds.filter((r) => (r.kind === FIRST_HALF && r.counted) || (r.kind === TWO_HALVES && r.counted)).at(-1);
   if (last?.kind !== FIRST_HALF || last.by === undefined || last.asked === undefined) return null;
   const tune = tuneOfText(last.asked), step = HALVES_STEPS.find((s) => s.id === last.step);
   return tune && step ? { by: last.by, tune, text: last.asked, step } : null;

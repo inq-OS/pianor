@@ -29,8 +29,8 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
     }
   });
 
-  it('shows the bars behind the ember as the next round has them, but in the last round as they were played', () => {
-    expect([0, 1, 2, 3].map((bar) => shownRound(game, 0, bar, 2))).toEqual([1, 1, 0, 0]);
+  it('shows the bars behind the ember as the next round has them, the last one a bar longer as it went, but in the last round as they were played', () => {
+    expect([0, 1, 2, 3].map((bar) => shownRound(game, 0, bar, 2))).toEqual([1, 0, 0, 0]);
     expect(shownRound(game, END - 1, 0, 5)).toBe(END - 1);
   });
 

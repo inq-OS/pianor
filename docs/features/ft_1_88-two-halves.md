@@ -17,13 +17,13 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 
 1. **The tune** is one of the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rule 1), eight bars made for the student. The round log keeps the tune itself, so the other character goes on with the same one, whatever the student has learned meanwhile.
 2. **The halves:** every note belongs to one of them, eighths on one beat together; neither has less than a third of the notes.
-3. **The first half** is learned with the character asked first, from a page of its own with its rests written: once with the character an octave lower, once alone with the click. Five coins of eight hold it; a half not held can be learned again at once.
-4. **The other character** then puts its half to it on the whole page: the student plays the half they carry, then the other one, then the whole tune with the character an octave lower. The half is carried until the tune was whole once, also past a game left early; the character who gave it plays it once more on asking.
-5. **Three steps,** kept as rounds in the log (core_24), never a level that locks: the parts change **at half bars**; **at every beat** a note begins on; the same, but where the halves meet **only the student's own part** is written. On to the next with eight coins of twelve.
-6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 7 and 9) without the ember: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss.
+3. **The first half** is learned with the character asked first, from a page of its own with its rests written: once with the character an octave lower, once alone with the click. Five coins of eight hold it; a half not held can be learned again at once. Once it is held, the character says who has the other.
+4. **The other character** then puts its half to it on the whole page: the student plays the half they carry, then the other one, then the whole tune with the character an octave lower. The half is carried until the tune was made whole with enough coins, past a game lost or left; the character who gave it plays it once more on asking.
+5. **Three steps,** kept as rounds in the log (core_24), never a level that locks: the parts change **at half bars**; **at every beat** a note begins on; the same, but where the halves meet **only the student's own part** is written, with its rests. On to the next with eight coins of twelve.
+6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 7 and 9) without the ember: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss; the coins of a round stand together. The note looked for is lit one beat ahead only, so the rests before it are counted, not waited through.
 7. **Where:** "Let's play something!" with the oak spirit or the fisherman, in either order; each says who has the other half.
 
-`AX-3 provisional:` the numbers in `HALVES_RULES`; only these two characters know halves.
+`AX-3 provisional:` the numbers in `HALVES_RULES`; only these two characters know halves. Their list of games holds three, as a list of lines may, so leaving is in the list before it, or Esc.
 
 ## Slices
 
@@ -41,7 +41,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 
 - **ft_1_88.AC1** Each note is one half's, neither half has less than a third, and a half's page fills every bar with rests the staff can draw.
 - **ft_1_88.AC2** The first half is played with the character and alone; then the student has the first half, the other one and the whole, the character always the rest or the octave under.
-- **ft_1_88.AC3** The half is met again with the other character as the same tune, until it was whole once; eight coins of twelve move on one step, never back.
+- **ft_1_88.AC3** The half is met again with the other character as the same tune, until it was made whole; eight coins of twelve move on one step, never back.
 - **ft_1_88.AC4** Both characters offer it to everyone, and say what fits: learn mine, mine is carried already, or here is the other one.
 - **ft_1_88.AC5** From the menu, by the room, the map and the knoll, the student learns the oak spirit's half and finds it again with the fisherman, plays the tune whole, and both are kept and pay.
 - **ft_1_88.AC6** Escape leaves at any moment, what was played is paid, and a half carried is still carried.

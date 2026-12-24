@@ -388,6 +388,7 @@ export class StaffView {
   private teacherPlays = false;
   /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
   private hidden: ReadonlySet<number> = new Set();
+  private hiddenRests: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -1677,6 +1678,7 @@ export class StaffView {
       this.drawNumber(g, ts.den, ts.x, ts.yDen, ts.digitHeight);
     }
     for (const rest of here(layout.rests)) {
+      if (this.hiddenRests.has(rest.index)) continue;
       g.lineStyle(this.lineWidth(), this.theme.ink, 1);
       for (const ledger of rest.ledgerLines ?? []) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
       this.drawRest(g, rest.value, rest.x, rest.y);
@@ -1793,6 +1795,14 @@ export class StaffView {
   setHidden(notes: Iterable<number>): void {
     this.hidden = new Set(notes);
     this.drawNotes();
+  }
+
+  /** The rests not drawn, by their place in the chart: those of a part somebody else reads. */
+  setHiddenRests(rests: Iterable<number>): void {
+    const next = new Set(rests);
+    if (next.size === this.hiddenRests.size && [...next].every((r) => this.hiddenRests.has(r))) return;
+    this.hiddenRests = next;
+    this.drawStaff();
   }
 
   /** The teacher plays (ft_1_26.AC13): the academic hat in place of the cursor's first arrow, so the staff says that nothing is judged. */

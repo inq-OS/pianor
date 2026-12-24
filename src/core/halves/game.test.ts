@@ -59,6 +59,11 @@ describe('the rounds (ft_1_88.AC2)', () => {
     expect(all).toHaveLength(count);
     expect([0, 1].map((round) => game.rounds[round]!.others.length + studentNotes(game, round).length)).toEqual([count, count]);
     expect(a.map((i) => game.rounds[0]!.notes[i]!.tick)).toEqual(firstHalfGame(tune, beats).rounds[0]!.notes.map((n) => n.tick));
+    // read alone, each part has its own rests
+    const parts = twoHalvesGame(tune, own).rounds.map(({ rests, part }) => rests!.filter((r) => r.part === part).length);
+    expect(parts[0]).toBe(firstHalfGame(tune, own).rounds[0]!.rests!.length);
+    expect(parts[1]).toBeGreaterThan(0);
+    expect([parts[2], game.rounds[0]!.rests]).toEqual([0, []]);
     expect([twoHalvesGame(tune, beats).whole, twoHalvesGame(tune, own).whole]).toEqual([true, false]);
   });
 
@@ -80,8 +85,8 @@ describe('the half carried over the island (ft_1_88.AC3)', () => {
     for (const text of ['', '1:2', 'a:b|1:16|1:16|1:16', '1:16|1:16|1:16|1:15']) expect(tuneOfText(text)).toBeNull();
   });
 
-  it('is carried until the tune was whole once: a half not held, or a game left early, changes nothing', () => {
-    expect([[], [learned], [learned, whole], [learned, { ...whole, left: true as const, counted: false }], [{ ...learned, counted: false }]].map((r) => heldHalf(r) !== null)).toEqual([false, true, false, true, false]);
+  it('is carried until the tune was made whole: a half not held, or a game lost or left, changes nothing', () => {
+    expect([[], [learned], [learned, whole], [learned, { ...whole, left: true as const, counted: false }], [learned, { ...whole, right: 0, counted: false }], [{ ...learned, counted: false }]].map((r) => heldHalf(r) !== null)).toEqual([false, true, false, true, true, false]);
     expect(['puuvaim', 'fisherman'].map((who) => halfHeldFor([learned], who))).toEqual(['mine', 'other']);
     expect(halfHeldFor([], 'puuvaim')).toBe('none');
   });

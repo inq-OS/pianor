@@ -1329,15 +1329,11 @@ export class AdventureScene extends PixelScene {
       // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
       ended: (outcome) => {
         this.talk = null;
-        if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
-        if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
-        if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
-        if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
-        if (outcome && 'boatRound' in outcome && this.openBoatRound(def, head)) return;
-        if (outcome && 'ember' in outcome && this.openEmber(def, head)) return;
-        if (outcome && 'halves' in outcome && this.openHalves(def, head)) return;
-        if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
-        if (outcome && 'band' in outcome && this.openBand(def.id, outcome.band)) return;
+        const opened = this.openOutcome(def, head, outcome);
+        // what was made meanwhile for a game not chosen must not go on working under the one that was
+        this.songMaker?.song.stop();
+        this.roundMaker?.tune.stop();
+        if (opened) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
       },
@@ -1351,6 +1347,20 @@ export class AdventureScene extends PixelScene {
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
     save();
     return true;
+  }
+
+  /** Opens what a talk ended with; false: it only ended, or that cannot be opened. */
+  private openOutcome(def: CharacterDef, head: { x: number; y: number }, outcome: Outcome | undefined): boolean {
+    if (!outcome) return false;
+    if ('tug' in outcome) return this.openTug(def, head, outcome);
+    if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
+    if ('exchange' in outcome) return this.openExchange(def, head);
+    if ('lastWord' in outcome) return this.openLastWord(def, head);
+    if ('boatRound' in outcome) return this.openBoatRound(def, head);
+    if ('ember' in outcome) return this.openEmber(def, head);
+    if ('halves' in outcome) return this.openHalves(def, head);
+    if ('help' in outcome) return this.openHelp(def.id);
+    return 'band' in outcome && this.openBand(def.id, outcome.band);
   }
 
   /** The characters who can pass the ember round (ft_1_87): those here and well. */
@@ -2328,11 +2338,13 @@ export class AdventureScene extends PixelScene {
     const rounds = contextOf(this).profiles.profile.rounds ?? [], held = heldHalf(rounds);
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
     const tune = held?.tune ?? this.roundMaker?.tune.made();
-    return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? halvesStepAfter(rounds)), [def.id], tuneText(tune));
+    // a half just learned: it says whose the other one is
+    const learned = (counted: boolean) => { if (counted && this.free) void this.openTalk(def, head, `${def.id}-half`); };
+    return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? halvesStepAfter(rounds)), [def.id], tuneText(tune), learned);
   }
 
   /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. */
-  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string): boolean {
+  private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, after?: (counted: boolean) => void): boolean {
     const { talkLayer } = this;
     if (!talkLayer) return false;
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
@@ -2353,6 +2365,7 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, asked, firstTry, startedMs);
+        if (this.sys.isActive() && !isLeaving(this)) after?.(round.counted);
       },
     });
     return true;
