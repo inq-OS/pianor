@@ -1013,7 +1013,7 @@ export const strings = {
   'pianoSetup.micWrong': 'Play one key alone, in a quiet room.',
   'pianoSetup.micHeard': 'Heard {key}. Is that the key you played?',
   'pianoSetup.micShown': 'The picture shows it.',
-  'pianoSetup.micSaved': 'The piano is heard through the microphone. Play with the metronome off: its click may be heard as a key.',
+  'pianoSetup.micSaved': 'The piano is heard through the microphone.',
   'pianoSetup.micMissingHint': 'Connect a microphone, or close other programs that use it, then press Again.',
   'pianoSetup.micSave': 'Yes, save',
   'pianoSetup.start': 'Set it up',

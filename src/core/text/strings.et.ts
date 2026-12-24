@@ -995,7 +995,7 @@ export const stringsEt: Record<StringKey, string> = {
   'pianoSetup.micWrong': 'Vajuta ainult üht klahvi, vaikses toas.',
   'pianoSetup.micHeard': 'Kuulsin: {key}. Kas vajutasid seda klahvi?',
   'pianoSetup.micShown': 'See on pildil märgitud.',
-  'pianoSetup.micSaved': 'Klaverit kuulatakse mikrofoniga. Mängi ilma metronoomita: selle klõpsu võib mäng klahviks pidada.',
+  'pianoSetup.micSaved': 'Klaverit kuulatakse mikrofoniga.',
   'pianoSetup.micMissingHint': 'Ühenda mikrofon või sulge teised programmid, mis seda kasutavad, ja vajuta Uuesti.',
   'pianoSetup.micSave': 'Jah, salvesta',
   'pianoSetup.start': 'Seadista',
