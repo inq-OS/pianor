@@ -433,6 +433,18 @@ export function pointsWithin(score: number, limits: PointLimits): number {
   return 2 * step - (within >= 0.5 ? 0 : 1);
 }
 
+/**
+ * `pointsWithin` before it is rounded to whole points: it climbs evenly through the middle of each point, so a hair's breadth of
+ * score is a hair's breadth of points. At least 1.
+ */
+export function evenPointsWithin(score: number, limits: PointLimits): number {
+  if (score >= limits.beginnerEnd) return Math.max(20.5, 20 + 80 * (1 - Math.exp(-(score - limits.beginnerEnd) / limits.tail)));
+  const starts = [0, ...limits.scaleStarts, limits.beginnerEnd];
+  const step = 1 + limits.scaleStarts.filter((start) => score >= start).length;
+  const within = (score - starts[step - 1]!) / (starts[step]! - starts[step - 1]!);
+  return Math.max(1, 2 * step - 1.5 + 2 * within);
+}
+
 /** A stretch of written bars, 0-based and inclusive. */
 export interface BarRange {
   first: number;
