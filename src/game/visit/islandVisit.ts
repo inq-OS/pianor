@@ -42,6 +42,8 @@ export interface VisitData {
   band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: true };
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
+  /** Back from a tune of the phrase book (ft_1_22.AC18): the book opens again at these pages. */
+  book?: number;
 }
 
 /** The scene of Keri whose characters stand in scene `id` (`castSceneOf`). */

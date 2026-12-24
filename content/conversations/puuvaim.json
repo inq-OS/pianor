@@ -432,6 +432,12 @@
       "talk.puuvaim.recall.unfinished1",
       "talk.puuvaim.recall.unfinished2"
     ],
+    "tugWon": [
+      "talk.puuvaim.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.puuvaim.recall.tugLost"
+    ],
     "away": [
       "talk.puuvaim.recall.away1",
       "talk.puuvaim.recall.away2"

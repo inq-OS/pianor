@@ -932,6 +932,12 @@
       "talk.fisherman.recall.unfinished1",
       "talk.fisherman.recall.unfinished2"
     ],
+    "tugWon": [
+      "talk.fisherman.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.fisherman.recall.tugLost"
+    ],
     "away": [
       "talk.fisherman.recall.away"
     ],

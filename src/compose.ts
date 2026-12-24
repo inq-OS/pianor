@@ -1,7 +1,7 @@
 import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
 import { tunesFileSchema } from './core/sound/music';
-import type { Line } from './core/voices';
+import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
@@ -32,7 +32,7 @@ export interface SoundAndInputOptions {
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
   // what the game tells the characters' music: the dials the admin turned for one (ft_1_50) and the student's own tunes (ft_1_82.AC17); neither until it has read them
-  const cast: { natureOf: (character: string) => Nature | undefined; tunes: () => readonly Line[] } = { natureOf: () => undefined, tunes: () => [] };
+  const cast: { natureOf: (character: string) => Nature | undefined; tunes: () => readonly HeardLine[] } = { natureOf: () => undefined, tunes: () => [] };
   const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), () => cast.tunes()) });
   system.unlock(window);
   const { clock } = system;

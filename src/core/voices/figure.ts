@@ -10,7 +10,7 @@ import type { Random } from '../random.ts';
 import { scaleOver, type Phrase, type TunePlace } from '../sound/sceneVoices.ts';
 import { ExactChain, leapGoesOn, type ChainModel } from '../templates/index.ts';
 import type { Manner } from './manner.ts';
-import type { Line, LineNote, Sayings } from './sayings.ts';
+import type { HeardLine, Line, LineNote, Sayings } from './sayings.ts';
 
 export interface Moment {
   /** Nobody else plays: it has the music to itself and says more. */
@@ -25,7 +25,7 @@ export interface SceneChord {
 export interface FigureRequest {
   readonly sayings: Sayings;
   /** Lines it has from somebody else, the student: hummed now and then as they are, so that they are known again. */
-  readonly heardFrom?: readonly Line[] | undefined;
+  readonly heardFrom?: readonly HeardLine[] | undefined;
   /** How often each degree goes to each other in its tunes (`movesIn`). */
   readonly moves: readonly (readonly number[])[];
   readonly manner: Manner;
@@ -101,6 +101,8 @@ export const FIGURE_RULES = {
   company: 0.4,
   /** How often a new tune is one it has from the student, before its call or another of its own. */
   borrows: 0.25,
+  /** And how often it is the piece the student is about to learn, which fits fewer chords as it is never bent to one. */
+  comes: 0.5,
   /** How often a new tune is the call's; one that does not fit the chord gives way to another. */
   call: 0.3,
   /** A tune does not come again before so many others have been taken up, the call sooner; half of its tunes where it has fewer. */
@@ -212,6 +214,8 @@ function wrong({ notes, beat, borrowed }: Sung, midis: readonly number[], { chor
 interface Sung {
   /** A tune of somebody else's, played as it is. */
   readonly borrowed: boolean;
+  /** Never bent to the chord. */
+  readonly exact: boolean;
   readonly notes: readonly LineNote[];
   readonly beat: number;
 }
@@ -250,7 +254,7 @@ function places(sung: Sung, request: FigureRequest, scale: readonly number[]): (
   };
   const spread = Array.from({ length: range.high - range.low + 1 }, (_, i) => range.low + i);
   const exact = spread.flatMap((t) => weigh(notes.map((n) => t + n.half - notes[0]!.half)));
-  if (exact.length > 0) return exact;
+  if (exact.length > 0 || sung.exact) return exact;
   // moved along the scale its steps stay and some of them change size: the same tune in another colour
   return scale.flatMap((_, from) => weigh(notes.map((n) => scale[from + n.step - notes[0]!.step]!)));
 }
@@ -311,7 +315,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   const natural = between(FIGURE_RULES.beat, manner.pace) / (line.notes.at(-1)!.at / (line.notes.length - 1)) ** FIGURE_RULES.even;
   const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
   const beats = room / natural / FIGURE_RULES.fill[0];
-  const borrowed = request.heardFrom?.includes(line) === true;
+  const lent = request.heardFrom?.find((l) => l === line), borrowed = lent !== undefined;
   // how much of what there is time for it says, all of a tune it has from the student; an answer is as long as what it answers, however few words this one has
   const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
   const fitting = Math.min(FIGURE_RULES.most, (way === 'twice' ? twice(line.notes, 1) : line.notes).filter((n) => n.at <= beats).length);
@@ -326,7 +330,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   if (notes.at(-1)!.at > beats) return null;
   // as quick as its nature, a little slower or quicker so that the last note comes just before the next phrase
   const beat = Math.min(natural * FIGURE_RULES.fill[1], room / notes.at(-1)!.at);
-  const sung = { notes, beat, borrowed };
+  const sung = { notes, beat, borrowed, exact: lent?.exact === true };
   let midis: number[] | null;
   if (way === 'new') midis = fresh(sung, request, scale, random);
   else if (way === 'answer') {
@@ -410,11 +414,15 @@ function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after 
   const first = lines.filter((l) => l.line === 0);
   const rests = Math.min(FIGURE_RULES.rests, Math.floor(first.length / 2));
   const lately = [...begun].reverse();
-  const rested = ({ tune }: Line) => !lately.slice(0, Math.min(rests, tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
+  const rested = ({ tune, exact = false }: HeardLine) => !lately.slice(0, Math.min(rests, exact || tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
   const openings = first.filter(rested), any = lines.filter(rested);
   const call = openings.filter((l) => l.tune === manner.call);
-  const borrowed = heardFrom.filter((l) => l.line === 0 && rested(l));
+  const lent = heardFrom.filter(rested), coming = lent.filter((l) => l.exact === true), borrowed = lent.filter((l) => l.line === 0 && l.exact !== true);
   // asked once for each figure: another try would make every tune that hardly fits rarer still
+  if (coming.length > 0 && random.chance(FIGURE_RULES.comes)) {
+    // where its beginning does not fit the chord, another of its lines may
+    for (let i = 0; i < TRIES / 16; i++) yield i < 2 ? coming.find((l) => l.line === 0) ?? coming[0]! : random.pick(coming);
+  }
   if (borrowed.length > 0 && random.chance(FIGURE_RULES.borrows)) for (let i = 0; i < TRIES / 16; i++) yield random.pick(borrowed);
   for (let i = 0; i < TRIES; i++) yield random.pick(i > TRIES / 2 ? any : call.length > 0 && random.chance(FIGURE_RULES.call) ? call : openings);
 }
