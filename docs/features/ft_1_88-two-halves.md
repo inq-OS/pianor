@@ -30,7 +30,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The halves, both talks, three steps on the ember's screen | medium |
-| 2 | The half carried is seen: a torn page in the backpack with its owner's sign, whole once both are found | medium |
+| 2 | The half carried shows in the backpack as half a page, and as a whole page after the second half | medium |
 | 3 | The traveler and later characters know halves too, and the character asked says where the other one stands now | medium |
 | 4 | The left hand has the other half: the student alone plays both parts | medium |
 | 5 | The numbers on System config | simple |
