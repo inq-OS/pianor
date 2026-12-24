@@ -587,7 +587,7 @@ const CROSSING_RANGE = { R: { low: 60, high: 81 }, L: { low: 41, high: 57 } } as
 /** A crossing and one more finger, from each white key where all three keys are in the hand's range. */
 function crossingQuestions(hand: 'R' | 'L', { up, under }: (typeof CROSSINGS)['R' | 'L'][number]): LessonItem[] {
   const { low, high } = CROSSING_RANGE[hand], white = Array.from({ length: high - low + 1 }, (_, i) => low + i).filter(isWhiteKey), way = up ? 1 : -1;
-  return ([3, 4] as const).flatMap((other) => (under ? [2, 3, 4, 5] : [other - 1, 1].filter((finger, i, all) => all.indexOf(finger) === i)).flatMap((last) => white.flatMap((midi, at): LessonItem[] => {
+  return ([3, 4] as const).flatMap((other) => (under ? [2, 3, 4, 5] : [other - 1, 1]).flatMap((last) => white.flatMap((midi, at): LessonItem[] => {
     // the new place: the fingers after the thumb once it is under, or those before the one that crossed over
     const next = white[at + way], then = white[at + way * (1 + (under ? last - 1 : other - last))];
     if (next === undefined || then === undefined) return [];

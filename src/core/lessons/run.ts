@@ -55,7 +55,8 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
       // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs and a new key that are not over them
       const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
       const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
-      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...arcs, ...moved, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+      // the marks go by the signs that are left
+      staff = { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
     }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');

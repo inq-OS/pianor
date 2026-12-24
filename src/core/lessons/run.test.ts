@@ -17,7 +17,7 @@ import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons, type Lesson } from './lesson.ts';
 import { lessonSourceSchema } from './source.ts';
-import { awaitsShown, LESSON_RULES, LessonRun, staffsItem, type LessonPress } from './run.ts';
+import { awaitsShown, LESSON_RULES, LessonRun, staffItem, staffsItem, type LessonPress } from './run.ts';
 
 const [lesson] = loadLessons([halfStep], loadCatalog(catalogJson), (k) => k in strings) as [Lesson];
 const source = lessonSourceSchema.parse(halfStep);
@@ -299,6 +299,15 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
     expect(new LessonRun(over([60, 62, 64]), 's').playing()!.staff).toMatchObject({ ties: [2], slurs: [[0, 1]] });
     const left = new LessonRun(over([60, 62]), 's').playing()!.staff!;
     expect([left.ties, left.slurs]).toEqual([undefined, undefined]);
+  });
+
+  it('ft_1_39.AC12 writes a new key where a bar starts, and leaves it out with its marks where the staff changed under it', () => {
+    const over = (more: object) => lessonSourceSchema.parse({ ...mine, steps: [{ kind: 'explain', blocks: [{ type: 'staff', notes: [67, 66, 69, 67, 65, 69, 70, 65], names: 'G4 F#4 A4 G4 F4 A4 Bb4 F4', fifths: 1, change: [4, -1], marks: [{ from: 1, to: 1, kind: 'sharp' }, { from: 6, to: 6, kind: 'flat' }], ...more }] }] });
+    const staff = new LessonRun(over({}), 's').playing()!.staff!;
+    expect(staff.marks).toHaveLength(2);
+    expect(lessonChart({ ...staffItem(staff), played: 0 }, false).keyMap).toMatchObject([{ fifths: 1 }, { tick: 1920, fifths: -1 }]);
+    const left = new LessonRun(over({ chords: [2, 2, 2, 2] }), 's').playing()!.staff!;
+    expect([left.change, left.marks.map((mark) => mark.kind)]).toEqual([undefined, ['sharp']]);
   });
 
   it('ft_1_43.AC2 goes through its own steps in order, the watched one by next', () => {

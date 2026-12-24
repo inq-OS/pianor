@@ -93,7 +93,6 @@ export const SECONDARY = {
   fiveOfSix: { of: 'six', sign: 'V/vi', tells: '3 5▲½ 7' },
 } as const satisfies Partial<Record<MarkKind, { of: NumeralKind; sign: string; tells: string }>>;
 export type SecondaryKind = keyof typeof SECONDARY;
-export const SECONDARY_KINDS = Object.keys(SECONDARY) as SecondaryKind[];
 export const isSecondary = (kind: MarkKind): kind is SecondaryKind => kind in SECONDARY;
 /** A mark over a figure, a tone out of the chord, a slash chord, a place on the staff or one of the hand. */
 export type FigureKind = PatternKind | ToneKind | 'slash' | 'line' | 'space' | 'position' | 'tie' | 'slur' | Harmony | SecondaryKind | 'thumbUnder' | 'crossOver';

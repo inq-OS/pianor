@@ -25,6 +25,11 @@ describe('the written lessons', () => {
     expect(lessonChart({ ...item, played: 1 }, true)).toMatchObject({ notes: [{ tieNext: true }, { tick: 480 }] });
   });
 
+  it('ft_1_39.AC12 the short form of the lesson on key changes is drawn with both key signatures', () => {
+    const item = shortFormItem(card('key-changes#check'))!;
+    expect(lessonChart({ ...item, played: item.answer.length }, true).keyMap).toMatchObject([{ fifths: 1 }, { fifths: -1 }]);
+  });
+
   it('stand in the order of the lesson book', () => {
     expect(LESSONS.map((l) => l.id)).toEqual(LESSON_BOOK_PLAN.nodes.filter((n) => n.kind === 'lesson').map((n) => n.id));
   });
