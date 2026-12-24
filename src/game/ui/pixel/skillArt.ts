@@ -18,6 +18,8 @@ import { TOOL_ICONS } from './toolArt';
 /** The symbol of each axis: note names, the running note (Tempo), a hand, an ear, an open book, a song book. */
 const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> & Readonly<Record<string, (() => Bitmap) | undefined>> = {
   reading: () => TOOL_ICONS.noteNames,
+  // reading music never seen (ft_1_49), an axis the content adds: the eye
+  sight: () => SIGHT_ICONS.eye,
   rhythm: () => TOOL_ICONS.tempo,
   technique: () => TOOL_ICONS.handRight,
   ear: () => ICONS.ear,
