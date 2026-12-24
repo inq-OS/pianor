@@ -14,7 +14,9 @@ describe('the small things on the piece map (ft_1_62)', () => {
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(same(a, b)).toBe(false)));
     for (const counter of all) {
       expect(counter.width).toBeLessThanOrEqual(QUEST.size * ART_DETAIL);
-      expect(counter.height).toBeLessThanOrEqual(QUEST.size * ART_DETAIL);
+      expect(counter.height).toBeLessThanOrEqual(QUEST.tall * ART_DETAIL);
+      // the outline closes over the top and under the foot, with no lone pixel standing out
+      for (const y of [0, counter.height - 1]) expect(painted({ ...counter, pixels: counter.pixels.slice(y * counter.width, (y + 1) * counter.width) })).toBeGreaterThan(5);
     }
   });
 

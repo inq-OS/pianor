@@ -1,4 +1,4 @@
-import { builtLayers, stageLayers, type Gate, type LayerId, type SideQuest } from '../core/learn/pieceMap';
+import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
 import { barMeter, barPips, pinPlace, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { RoomPictureScene } from './room/RoomPictureScene';
@@ -33,7 +33,7 @@ import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { dayLeaf, PAPER } from './ui/sharp/pieceMapShapes';
-import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
+import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
 const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
@@ -42,7 +42,6 @@ const TITLE = { xHeight: 5.5, least: 4, baseline: ROOM_MAP.title.baseline } as c
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc (Performance's final barline until slice 3 of ft_1_67). */
 const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', ear: 'disc', mend: 'disc', none: 'disc' };
 
-/** Each side quest's mark on its seal (ft_1_68 rule 1). */
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
   if (!gate) return { ...at, look: 'circle', prize: 'disc', totem: false, ahead: true };

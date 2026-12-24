@@ -48,5 +48,5 @@ One total hides what was trained. AX-2: six bars of their own give the student s
 ## TODO
 
 - TODO(painter, R2): Kiur's head on the train button when it opens his questions.
-- TODO(painter, R2): the six symbols, large enough to tell apart at a glance on the card and in a level reached (reading's is a note, as is rhythm's).
+- TODO(painter, R2): the six symbols, large enough to tell apart at a glance on the card and in a level reached (reading's is a note on the staff; rhythm's running note and the two books are left).
 - NEEDS-HUMAN: whether the first levels come at a good pace for a student who plays most days, once some weeks of play are kept.

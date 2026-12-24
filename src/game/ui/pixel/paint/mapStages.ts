@@ -50,7 +50,7 @@ export interface StagePlace {
  * across and down one cell of a prize's hand grid takes (taller than wide: the table's view squashes the sheet's rows);
  * how far the totem stands left of the hill's top and the prize right of it on the stage worked on.
  */
-export const STAGE_INK = { hill: 30, rise: 16, foot: 14, dash: 5, gap: 3, zig: 7, leg: 22, circle: 16, cell: { x: 2, y: 2.6 }, beside: { totem: 16, prize: 7 } } as const;
+export const STAGE_INK = { hill: 30, rise: 16, foot: 14, dash: 5, gap: 3, zig: 7, leg: 22, circle: 16, cell: { x: 2, y: 2.6 }, beside: { totem: 18, prize: 10 } } as const;
 
 /** Where a stage's hill top lies for its mark `box` (layout cells): the middle of the box, a little lower. */
 export function hillTop(box: Rect): { x: number; y: number } {
@@ -151,15 +151,13 @@ export const MARK = [
 ] as const;
 
 /**
- * Performance's prize (ft_1_67 rule 8), the piece's final double barline as a score ends: the staff's five lines run into a
- * thin post and a thick one standing on the hill, both capped, lit at their left. A hand grid as the beacon's.
+ * Performance's prize (ft_1_67 rule 8), the piece's final double barline as a score ends: the staff's five lines run through a
+ * thin bar into a thick one, both standing on the hill, paper between them. A hand grid as the beacon's.
  */
 export const BARLINE = [
-  '...loddlwwlooddd',
-  '...loddllllooddd',
-  ...Array.from({ length: 17 }, (_, row) => (row % 4 === 0 ? '----lod.llooodd-' : '....lod.llooodd.')),
-  '...loddllllooddd',
-  '..looddllooooddd',
+  '....ld...lloodd',
+  ...Array.from({ length: 17 }, (_, row) => (row % 4 === 0 ? '----ld---lloodd' : '....ld...lloodd')),
+  '....ld...lloodd',
 ] as const;
 
 export interface Pen {

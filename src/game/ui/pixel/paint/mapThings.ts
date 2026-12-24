@@ -60,7 +60,7 @@ function outline(out: Canvas): void {
 
 /** Lays rows of letters on `out` with their first letter at (`x`, `y`), each letter the place `legend` gives it. */
 function letters(out: Canvas, rows: readonly string[], legend: Readonly<Record<string, number>>, x: number, y: number): void {
-  rows.forEach((row, dy) => [...row].forEach((ch, dx) => { if (legend[ch] !== undefined) put(out, x + dx, y + dy, legend[ch]!); }));
+  rows.forEach((row, dy) => [...row].forEach((ch, dx) => { if (legend[ch] !== undefined) put(out, x + dx, y + dy, legend[ch]); }));
 }
 
 /** A counter's size in fine pixels: its round face seen at a slant, and the edge under it. */
@@ -91,6 +91,7 @@ const FACES: Readonly<Partial<Record<LayerId, { readonly open: readonly string[]
       '................',
       '.##....##....##.',
       '................',
+      '#..............#',
       '.##..........##.',
       '...##########...',
     ],
@@ -155,9 +156,10 @@ function once(key: string, paint: () => Bitmap): Bitmap {
  */
 export function paintCounter(quest: LayerId, won: boolean): Bitmap {
   return once(`counter:${quest}:${won}`, () => {
-    const { w, face, edge } = COUNTER, out = createBitmap(w, face + edge + 1);
+    const { w, face, edge } = COUNTER, out = createBitmap(w, face + edge + 2);
     const run: Run = won ? 'gold' : 'bone';
-    const cx = w / 2, cy = face / 2, rx = w / 2 - 1, ry = face / 2 - 0.5;
+    // a row of its own over the face for the outline; the radii a little short of whole pixels, so no tip stands out alone
+    const cx = w / 2, cy = face / 2 + 1, rx = w / 2 - 1.2, ry = face / 2 - 0.2;
     // the edge, then the face over it: a lit rim round the upper left, a shaded one at the lower right, a flat field
     for (let y = 0; y < out.height; y++) for (let x = 0; x < w; x++) {
       const u = (x + 0.5 - cx) / rx;
@@ -178,7 +180,7 @@ export function paintCounter(quest: LayerId, won: boolean): Bitmap {
       f: tone('fur', 1), c: tone('cream', 1),
       g: tone('thread', 1),
     };
-    letters(out, rows, legend, Math.round((w - Math.max(...rows.map((r) => r.length))) / 2), Math.round((face - rows.length) / 2));
+    letters(out, rows, legend, Math.round((w - Math.max(...rows.map((r) => r.length))) / 2), Math.round((face - rows.length) / 2) + 1);
     return out;
   });
 }
@@ -203,7 +205,7 @@ function tubes(out: Canvas, x: number, y: number, turn: number, parts: readonly 
 
 /** First sight's trinket: a brass spyglass drawn out, its thick end bound in leather, the glass catching the light. */
 function spyglass(): Bitmap {
-  const out = createBitmap(34, 20), turn = -0.38, x = 3, y = 15.5;
+  const out = createBitmap(34, 20), turn = -0.38, x = 2.5, y = 15.5;
   tubes(out, x, y, turn, [
     { a: 0, b: 2.5, r0: 3, r1: 3, run: 'gold' },
     { a: 2.5, b: 10, r0: 2.2, r1: 2.2, run: 'gold' },
@@ -213,13 +215,13 @@ function spyglass(): Bitmap {
     { a: 21, b: 28, r0: 3.9, r1: 4.3, run: 'leather' },
     { a: 28, b: 30.5, r0: 4.9, r1: 4.9, run: 'gold' },
   ]);
-  outline(out);
   // the big glass, seen a little from its side
   const c = Math.cos(turn), s = Math.sin(turn), gx = x + 30.6 * c, gy = y + 30.6 * s;
   for (let py = 0; py < out.height; py++) for (let px = 0; px < out.width; px++) {
     const dx = px + 0.5 - gx, dy = py + 0.5 - gy, u = (dx * c + dy * s) / 1.7, v = (-dx * s + dy * c) / 4;
     if (u * u + v * v <= 1) put(out, px, py, tone('glass', v < -0.35 ? 2 : v < 0.35 ? 1 : 0));
   }
+  outline(out);
   return out;
 }
 

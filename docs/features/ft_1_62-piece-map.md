@@ -2,7 +2,7 @@
 id: "ft_1_62"
 title: "The piece map: the piece in hand and its gates"
 scope: "The student's piece in hand lies as a flat strip at the foot of the warden's room with its title and a packed roadmap of gates, one per built Learn layer; the lit next gate starts its layer for the piece in one press, any other press pulls the piece's map out over the room: the gates with their state, medal and own numbers, each stage showing its prize, and a swap to another piece. Nothing is locked; the map is a torn paper laid flat as on a table, tucked at the room's lower left and swung open across the room's lower part"
-effort: "large"
+effort: "done"
 status: "slices 0 to 6 built: the rules, the gates from data, the piece in hand kept per player; the map tucked in the room and swung open, painted flat as on a table, with the stages, the totem and the legend; Pulse, Tempo, Performance and the side quests playable from their gates; the prizes on the book's cards; the map read only for the teacher and a power user; the days practised on it; the trinkets of the side quests won, the counters, the pins and every stage's prize painted; the road painted on the map belongs to ft_1_45, the planning room waits for the maintainer"
 completeness: 100
 depends_on: ["ft_1_32", "ft_1_18"]
