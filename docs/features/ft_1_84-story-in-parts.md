@@ -3,8 +3,8 @@ id: "ft_1_84"
 title: "The adventure's story in parts: puzzles, tools and bottlenecks"
 scope: "The maintainer writes the adventure part by part as small text files: puzzles that are solved by reading and playing, and bottlenecks where the story waits for its next part; each trained skill is a tool that helps with a puzzle and grows with the skill; a check says where a student could get stuck and draws the chart of the puzzles"
 effort: "large"
-status: "slices 1 and 2 built: the text format, the check with its chart (`npm run story:check`), who meets what when; in the game a puzzle opens from its place in a scene, the reading lamp lights its bars, and a rhythm knocked on any key or notes played from the staff open it. The only part is a trial of the machinery on the plaza, met by power users alone. Not verified: on the real keyboard, and by the student"
-completeness: 40
+status: "slices 1 to 3 built: the text format, the check with its chart (`npm run story:check`), who meets what when; in the game a puzzle opens from its place in a scene, the reading lamp lights its bars, the mallet knocks its beat, the shell sounds its notes, and a rhythm knocked on any key or notes played from the staff open it; the three tools lie in the backpack as far as they have grown. The only part is a trial of the machinery on the plaza, met by power users alone. Not verified: on the real keyboard, and by the student"
+completeness: 55
 depends_on: ["ft_1_24", "ft_1_38", "ft_1_79"]
 ---
 # ft_1_84: The adventure's story in parts
@@ -27,6 +27,8 @@ All rules are `AX-3 provisional:` until the maintainer has written a part with t
 7. **What opens it.** A rhythm is tapped on any key, two keys at once are one tap, at any pace the student likes: each tap within three tenths of a beat of its place on the student's own beat, found and followed by the clock of a steady beat ([ft_1_77](ft_1_77-steady-beat.md) rule 5). The dots over the staff tell which taps came early or late. Notes open it with as few wrong keys as a silver run in Learn may have. Before the first key of a rhythm a row of keys with a dot on each says that any will do. Played to its end and not opened, all of it stands lit with its dots for two and a half seconds, in which no key counts; then it waits for its first note again, a loop over it, and the dots stay until that note.
 8. **In the scene** a puzzle shows two joined notes on its place as the visit opens, under the pointer, and always on a touch screen, as the ways out show their arrows ([ft_1_24](ft_1_24-scene-runtime-and-map-walkers.md)). A press opens it; Back returns. Solved, the student is brought back and its `done` line is said. A wait and a solved thing say their line when pressed.
 9. **The chart** of what comes after what is printed and drawn by the same command (`test-logs/story.svg`); no player ever sees it.
+10. **Tools that sound.** The mallet helps with a rhythm: a small one knocks the beat of one bar, a grown one goes on under the whole rhythm after it, and it never knocks the rhythm itself, which is the student's to read. The shell helps with notes: a small one sounds the first bar, a grown one all of them. Each sounds once by itself as the puzzle opens and again at its button on the strip, which bears the sign the student knows (the metronome, the ear); its own mark stands over the bars it helps with. The shell falls silent at the student's first key, the beat goes on under the taps. A mallet named for notes or a shell for a rhythm is a mistake the check tells.
+11. **In the backpack** lie the tools that do something so far (lamp, mallet, shell), each with three studs, one lit for every step it has grown, the same in its tooltip. They are there once a part is open to the student; pressing one does nothing, since a puzzle takes out the one it needs.
 
 ## Slices
 
@@ -34,8 +36,9 @@ All rules are `AX-3 provisional:` until the maintainer has written a part with t
 |---|---|---|
 | 1 | The text format, the check, the chart, who meets what when (built) | medium |
 | 2 | In the game: the trial on the plaza for power users, the staff lit by the lamp, a played rhythm opens the shed (built) | medium |
-| 3 | The other five tools, each with what it does for a puzzle, and the tools in the backpack | large |
-| 4 | A character with a role in a puzzle, and a note left where one stands who is switched off | medium |
+| 3 | The mallet and the shell, and the tools in the backpack (built) | medium |
+| 4 | The rope, the signal flags and the tune book: each needs something new to play (long reaches, chords, a whole piece) | large |
+| 5 | A character with a role in a puzzle, and a note left where one stands who is switched off | medium |
 
 ## Acceptance criteria
 
@@ -51,11 +54,13 @@ All rules are `AX-3 provisional:` until the maintainer has written a part with t
 - **ft_1_84.AC11** A small lamp lights the bar being played and, from its last note, the next; before the first key it goes from bar to bar and stays where the student puts it; a grown one lights all.
 - **ft_1_84.AC12** A scene has what is open now, and the line of what is done until something new is on its spot.
 - **ft_1_84.AC13** A power user finds the trial on the plaza, opens it, is brought back to its line and to what comes next, and it stays solved; a student meets nothing of a part that is not open.
+- **ft_1_84.AC14** The mallet knocks one bar of the beat, a grown one the whole rhythm's; the shell sounds the first bar, a grown one all; the shell stops at the student's first key.
+- **ft_1_84.AC15** The backpack holds the tools once a part is open to the student, each as far as its skill has grown it.
 - **ft_1_84.AC9** Can the maintainer write a part from the guide alone? [human]
 
 ## TODO
 
-- TODO(R2): slice 3, the other five tools and the tools in the backpack; until then a puzzle that names one of them is lit in full and the tool does nothing.
+- TODO(R2): slice 4, the rope, the signal flags and the tune book; until then a puzzle that names one of them is lit in full and the tool does nothing.
 - TODO(painter, R2): a solved puzzle changes nothing in the picture of its place (the shed stays shut); it needs a second state there before a part is open to students.
 - TODO(R2): ergonomics: a way out of a puzzle with the hands on the piano; today it is the mouse or Esc.
-- TODO(painter, R2): the lamp, the dark and the row of keys (`src/game/ui/sharp/lampShapes.ts`) and the sign of the joined notes (`PLAY_SIGN`, `src/game/ui/pixel/exitArrowArt.ts`) are plain sketches.
+- TODO(painter, R2): the lamp, the mallet, the shell, the dark and the row of keys (`src/game/ui/sharp/lampShapes.ts`), the tools in the backpack (`src/game/ui/pixel/toolPictures.ts`) and the sign of the joined notes (`PLAY_SIGN`, `src/game/ui/pixel/exitArrowArt.ts`) are plain sketches.

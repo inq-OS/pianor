@@ -27,6 +27,34 @@ export function lampMark(step: number, size: number): SharpIcon {
   };
 }
 
+/** The mallet (ft_1_84 rule 10), `size` cells tall, over the bars while it knocks. */
+export function malletMark(size: number): SharpIcon {
+  const s = (n: number) => n * size;
+  return {
+    width: s(1.2), height: size,
+    parts: [
+      line([pt(s(0.12), s(0.92)), pt(s(0.72), s(0.38))], s(0.13), C.umberDark, 'round'),
+      line([pt(s(0.5), s(0.14)), pt(s(0.94), s(0.62))], s(0.36), C.umberDark, 'butt'),
+      line([pt(s(0.53), s(0.18)), pt(s(0.91), s(0.58))], s(0.26), C.brownLight, 'butt'),
+    ],
+  };
+}
+
+/** The shell (ft_1_84 rule 10), `size` cells tall, over the bars it sounds: its cone, its whorls and its mouth. */
+export function shellMark(size: number): SharpIcon {
+  const s = (n: number) => n * size;
+  return {
+    width: s(1.2), height: size,
+    parts: [
+      polygon([pt(s(1.14), s(0.06)), pt(s(0.68), s(0.94)), pt(s(0.1), s(0.42))], C.umberDark),
+      polygon([pt(s(1.04), s(0.17)), pt(s(0.67), s(0.84)), pt(s(0.23), s(0.43))], C.buff),
+      line([pt(s(0.53), s(0.33)), pt(s(0.8), s(0.61))], s(0.05), C.umberDark),
+      line([pt(s(0.78), s(0.25)), pt(s(0.92), s(0.4))], s(0.05), C.umberDark),
+      ellipse(s(0.36), s(0.7), s(0.3), s(0.22), { fill: C.umber, stroke: C.umberDark, width: s(0.06) }),
+    ],
+  };
+}
+
 /** The dark a small lamp leaves over a bar, `w` by `h` cells: its staff lines at the heights `lines` are still made out, its notes are not. */
 export const darkBar = (w: number, h: number, lines: readonly number[]): SharpIcon => ({
   width: w, height: h,

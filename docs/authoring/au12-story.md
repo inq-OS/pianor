@@ -33,7 +33,7 @@ clue.en = There is fog on the sea.
 
 - **`at`**: the scenes are those of `content/world/keri.json`; every picture is 640 wide and 360 high, counted from its upper left corner. Two things may share a spot (a door and what is behind it) when one names the other in its `after`.
 - **`after`**: one name or several with spaces between; all of them must be behind the student. Without it the thing is there from the start. A name may stand in another file.
-- **`tool`** (may be left out): `lamp` (reading), `mallet` (rhythm), `rope` (technique), `shell` (ear), `flags` (theory), `tune-book` (pieces), then the step 1, 2 or 3, reached at that skill's level 2, 4 or 7. Below the step the puzzle is harder, never closed. In the game so far only the lamp does something.
+- **`tool`** (may be left out): `lamp` (reading), `mallet` (rhythm), `rope` (technique), `shell` (ear), `flags` (theory), `tune-book` (pieces), then the step 1, 2 or 3, reached at that skill's level 2, 4 or 7. Below the step the puzzle is harder, never closed. In the game so far the lamp (rhythm or notes), the mallet (rhythm only: it knocks the beat) and the shell (notes only: it sounds them) do something.
 - **`play`**, bars between `|`, lengths in quarter notes (0.5, 1, 1.5, 2, 3, 4), `r1` a rest of one:
   - `rhythm 1 1 2`: the lengths, on any key; three notes at least;
   - `notes C4 F#4:2 Bb3`: the keys, middle C is C4; a note without `:2` is one quarter note long; the lowest is C2, the highest C7.

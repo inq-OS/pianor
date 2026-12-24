@@ -12,8 +12,24 @@ clue.en = There are marks here.
 done.et = See avanes.
 done.en = It opened.
 
-[wait trial-end]
+[puzzle shed-knock]
 at      = plaza 170 228 62 38
 after   = shed-marks
+tool    = mallet 1
+play    = rhythm 2 1 1 | 1 1 2
+clue.et = Siin koputatakse.
+clue.en = Something is knocking here.
+
+[puzzle shed-sound]
+at      = plaza 170 228 62 38
+after   = shed-marks shed-knock
+tool    = shell 1
+play    = notes C4 D4 E4 C4 | E4 D4 C4:2
+clue.et = Siin kõliseb midagi.
+clue.en = Something is ringing here.
+
+[wait trial-end]
+at      = plaza 170 228 62 38
+after   = shed-marks shed-knock shed-sound
 clue.et = Siit edasi pole veel midagi.
 clue.en = There is nothing further on yet.

@@ -72,7 +72,7 @@ import { bandKeeper, bandWith, persuasionOf, startBandAsk, type BandAsk } from '
 import { BandView } from './bandView';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
-import { backpackOf, keptEntries } from './backpack';
+import { backpackOf, keptEntries, toolsCarried } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
@@ -95,7 +95,7 @@ import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '..
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
 import type { StorySpot } from '../../core/story';
-import { storyLine, storyPuzzle, storySpots } from './storyData';
+import { storyBegun, storyLine, storyPuzzle, storySpots } from './storyData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
@@ -1958,7 +1958,8 @@ export class AdventureScene extends PixelScene {
     const book: ToolbarItem[] = this.bookEntries().length > 0
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
-    return [...book, ...backpackOf(this.world)];
+    const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
+    return [...book, ...tools, ...backpackOf(this.world)];
   }
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */

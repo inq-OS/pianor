@@ -1,20 +1,22 @@
 import type { JudgeEvent, NoteEvent } from '../core/judge';
-import type { Chart } from '../core/chart';
+import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../core/chart';
 import { defaultLaneLook, type LaneMark } from '../core/layout/beatLane';
-import { lampLightsAll, litBars, opens, playChart, solvedFlag, tappedRun, Taps, toolStep, type Puzzle } from '../core/story';
+import { barsHeard, barsHelped, beatsKnocked, lampLightsAll, litBars, opens, playChart, solvedFlag, tappedRun, Taps, TOOLS, toolStep, type Puzzle, type ToolId } from '../core/story';
 import { displayText } from '../core/text/language';
-import { t } from '../core/text/strings';
+import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { storyLine, storyPuzzle } from './adventure/storyData';
 import { watchKeyBash } from './practice/bashDoor';
 import { PlaySession } from './practice/PlaySession';
+import { ChartPlayer } from './preview/ChartPlayer';
 import { MARK, NO_KEYS, SHEET_EDGE, STAFF_TOP } from './quests/FourBarsScene';
 import { isLeaving, startScene } from './scenes';
-import { createBitmap } from './ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import { ICONS } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { anyKeyMark, darkBar, lampMark, startArrow } from './ui/sharp/lampShapes';
+import { anyKeyMark, darkBar, lampMark, malletMark, shellMark, startArrow } from './ui/sharp/lampShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { slipMark } from './ui/sharp/slipShapes';
@@ -28,6 +30,12 @@ const REACH = 4;
 const ARROW = 6;
 /** With no key pressed the small lamp goes on to the next bar by itself after so long, until the student moves it (ms). */
 const LAMP_MS = 3000;
+/** The tool sounds once by itself so long after the screen opens (ms). */
+const FIRST_HELP_MS = 600;
+/** The tools that sound, each with its button. */
+const SOUNDS: Partial<Record<ToolId, { label: StringKey; icon: Bitmap }>> = { mallet: { label: 'story.knock', icon: TOOL_ICONS.click }, shell: { label: 'story.hear', icon: ICONS.ear } };
+/** The tools' marks over the staff, by size and by how far they have grown. */
+const TOOL_MARKS: Partial<Record<ToolId, (size: number, step: number) => SharpIcon>> = { lamp: (size, step) => lampMark(step, size), mallet: malletMark, shell: shellMark };
 /** Played to its end and not opened, all of it stands lit with what the taps met for so long, and no key is judged (ms). */
 const SHUT_MS = 2500;
 /** The opened puzzle is seen for so long before the place comes back (ms). */
@@ -57,13 +65,15 @@ export class StoryPuzzleScene extends PixelScene {
   private toJudge: ((event: NoteEvent) => void) | null = null;
   private taps = new Taps();
   /** How far the reading lamp has grown, and the bar the student or the wait moved a small one to before the first key. */
-  private lampStep = 0;
+  /** How far the tool that helps here has grown; 0 also without one. */
+  private toolStep = 0;
   private lampAt = 0;
   private lampWalks: Phaser.Time.TimerEvent | null = null;
   /** It was played to its end and stayed shut: how the taps met the beat stands until the next one. */
   private again = false;
   private marks: ReadonlyMap<number, LaneMark> = new Map();
   private quarterMs: number | null = null;
+  private player: ChartPlayer | null = null;
   private shutEnds: Phaser.Time.TimerEvent | null = null;
   private keeping: Promise<unknown> = Promise.resolve();
 
@@ -76,7 +86,7 @@ export class StoryPuzzleScene extends PixelScene {
   }
 
   override create(): void {
-    const { keyboard, profiles } = contextOf(this);
+    const { keyboard, profiles, audio } = contextOf(this);
     const puzzle = storyPuzzle(this.startData.puzzle);
     if (!puzzle) {
       this.leave();
@@ -84,25 +94,31 @@ export class StoryPuzzleScene extends PixelScene {
     }
     this.puzzle = puzzle;
     this.chart = playChart(puzzle.id, puzzle.play);
-    this.lampStep = toolStep(profiles.progress.skills.reading.level);
+    this.toolStep = puzzle.tool ? toolStep(profiles.progress.skills[TOOLS[puzzle.tool.id]].level) : 0;
     this.phase = 'play';
     this.again = false;
     this.marks = new Map();
     this.keeping = Promise.resolve();
+    const player = this.player = new ChartPlayer(audio.piano, audio.clock);
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave());
     const unsubscribe = keyboard.onNote((event) => {
       if (!this.scene.isActive() || this.phase !== 'play') return;
+      // the student's turn: the shell falls silent, the beat goes on under the taps
+      if (event.kind === 'on' && player.isPlaying) this.hush(event.midi);
       for (const heard of puzzle.play.kind === 'rhythm' ? this.taps.heard(event) : [event]) this.toJudge?.(heard);
     });
     this.events.once('shutdown', () => {
       unsubscribe();
+      player.stop();
+      audio.metronome.stop();
       this.session?.destroy();
       this.session = null;
     });
     this.show();
     this.fromStart();
     super.create();
+    this.time.delayedCall(FIRST_HELP_MS, () => this.useTool());
   }
 
   private show(): void {
@@ -134,6 +150,23 @@ export class StoryPuzzleScene extends PixelScene {
     this.lampWalks = this.lampAll ? null : this.time.addEvent({ delay: LAMP_MS, loop: true, callback: () => this.moveLamp((this.lampAt + 1) % this.chart.bars.length) });
   }
 
+  /** What a press on the tool sounds: the mallet knocks the beat, the shell plays the notes at the same pace (rule 10). */
+  private useTool(): void {
+    if (this.phase !== 'play') return;
+    const { metronome } = contextOf(this).audio, beats = beatsKnocked(this.puzzle, this.toolStep), bars = barsHeard(this.puzzle, this.toolStep);
+    if (beats > 0) metronome.start({ bpm: this.chart.tempoMap[0]!.bpm, beatsPerBar: this.puzzle.play.beatsPerBar, beats });
+    if (bars === 0) return;
+    const heard = sliceChart(this.chart, 0, bars - 1);
+    this.player?.start(playbackNotes(heard), playbackLengthMs(heard), () => this.redraw());
+    this.redraw();
+  }
+
+  /** The shell stops, but for the key the student has just struck. */
+  private hush(keep?: number): void {
+    this.player?.stop(keep);
+    this.redraw();
+  }
+
   private heardBy(events: readonly JudgeEvent[]): void {
     this.lampWalks?.remove();
     this.lampWalks = null;
@@ -147,6 +180,7 @@ export class StoryPuzzleScene extends PixelScene {
 
   /** The last note was played: the puzzle opens, or it is played again from its first note. */
   private playedOut(): void {
+    contextOf(this).audio.metronome.stop();
     if (opens(this.puzzle.play, this.chart, this.judged)) {
       this.phase = 'open';
       this.session?.stop();
@@ -179,7 +213,7 @@ export class StoryPuzzleScene extends PixelScene {
   }
 
   private get lampAll(): boolean {
-    return this.phase !== 'play' || lampLightsAll(this.puzzle, this.lampStep);
+    return this.phase !== 'play' || lampLightsAll(this.puzzle, this.toolStep);
   }
 
   /** The bars that can be read now. */
@@ -235,20 +269,21 @@ export class StoryPuzzleScene extends PixelScene {
     if (!this.lit.includes(0)) image(x - ARROW / 2, TOP + (bottomLineY + 2.5 * layout.staffSpace) / scale, startArrow(ARROW), 'puzzleMark:start');
   }
 
-  /** The lamp as far as it has grown, over the bars it lights, and the dark over the others; before the first key a press on a dark bar moves it there. */
+  /** The tool over the bars it helps with: a lamp with the dark over the others, where before the first key a press on a dark bar moves it; the mallet and the shell over those they sound. */
   private drawLight(image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
-    const { layout } = this.session!, { scale } = this.px, lit = new Set(this.lit);
-    if (!layout || this.puzzle.tool?.id !== 'lamp') return;
+    const { layout } = this.session!, { scale } = this.px, tool = this.puzzle.tool?.id, mark = tool && TOOL_MARKS[tool];
+    if (!layout || !mark) return;
+    const lit = new Set(this.lit), helped = tool === 'lamp' ? lit : new Set(this.chart.bars.map((bar) => bar.index).slice(0, barsHelped(this.puzzle, this.toolStep)));
     const boxes = layout.bars.map(({ index, system, x, width }) => {
       const { topLineY, bottomLineY } = layout.systems[system]!, reach = REACH * layout.staffSpace;
       const y = Math.max(TOP + SHEET_EDGE + MARK, TOP + (topLineY - reach) / scale);
       const lines = Array.from({ length: 5 }, (_, i) => TOP + (topLineY + i * layout.staffSpace) / scale - y);
       return { index, system, x: x / scale, y, w: width / scale, h: TOP + (bottomLineY + reach) / scale - y, lines };
     });
-    const [first, ...more] = boxes.filter((box) => lit.has(box.index));
+    const [first, ...more] = boxes.filter((box) => helped.has(box.index));
     if (first && this.phase === 'play') {
-      const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), lamp = lampMark(this.lampStep, MARK);
-      image((first.x + right - lamp.width) / 2, first.y - MARK, lamp, 'puzzleLamp');
+      const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), picture = mark(MARK, this.toolStep);
+      image((first.x + right - picture.width) / 2, first.y - MARK, picture, 'puzzleTool');
     }
     for (const { index, x, y, w, h, lines } of boxes) {
       if (lit.has(index)) continue;
@@ -262,8 +297,11 @@ export class StoryPuzzleScene extends PixelScene {
   }
 
   protected override stripActions(): ToolbarItem[] {
-    const label = t('story.fromStart');
-    return [{ label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase === 'open' || this.judged.length === 0, onClick: () => this.startOver() }];
+    const label = t('story.fromStart'), sounds = this.puzzle?.tool && SOUNDS[this.puzzle.tool.id];
+    return [
+      { label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase === 'open' || this.judged.length === 0, onClick: () => this.startOver() },
+      ...(sounds ? [{ label: displayText(t(sounds.label)), icon: sounds.icon, iconOnly: true, tooltip: t(sounds.label), disabled: this.phase !== 'play', onClick: () => this.useTool() }] : []),
+    ];
   }
 
   /** Back to the place; a solved puzzle is kept first, and its line is said there. */

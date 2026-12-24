@@ -45,6 +45,16 @@ export function opens({ kind }: StoryPlay, chart: Chart, events: readonly JudgeE
 /** Whether the lamp, grown so many steps, lights all of the puzzle; a puzzle another tool helps with is always lit. */
 export const lampLightsAll = ({ tool }: Puzzle, step: number): boolean => tool?.id !== 'lamp' || step >= tool.step;
 
+/** How many bars, from the first on, a tool that sounds helps with (ft_1_84 rule 10): a small one with one, a grown one with all. */
+export const barsHelped = ({ tool, play }: Puzzle, step: number): number => (tool && step >= tool.step ? play.bars.length : 1);
+
+/** How many beats a press on the mallet knocks: one bar counted in, and from a grown one the rhythm's bars after it too; 0 without a mallet. */
+export const beatsKnocked = ({ tool, play }: Puzzle, step: number): number =>
+  tool?.id === 'mallet' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
+
+/** How many bars a press on the shell sounds; 0 without a shell. */
+export const barsHeard = (puzzle: Puzzle, step: number): number => (puzzle.tool?.id === 'shell' ? barsHelped(puzzle, step) : 0);
+
 /** The bars a small lamp lights while the note `next` is awaited: its own, and once that is the bar's last the one after, so a steady hand can read on. */
 export function litBars(chart: Chart, next: number): number[] {
   const { tick, bar } = chart.notes[next]!;

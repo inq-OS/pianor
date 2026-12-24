@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WaitMode, type JudgeEvent, type NoteEvent } from '../judge';
-import { lampLightsAll, litBars, opens, parseStory, playChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
+import { barsHeard, beatsKnocked, lampLightsAll, litBars, opens, parseStory, playChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
 
 const HINTS = { noteNames: false, fingers: false };
 const storyOf = (play: string, more = ''): Story => parseStory([['a.story', `[part a]
@@ -84,5 +84,19 @@ clue.en = F`;
     expect(now('plaza 5 5 9 9', ['door'])).toEqual([['fog', false, 'F']]);
     expect(now('plaza 60 0 9 9', [], 'knoll')).toEqual([]);
     expect(solvedFlag('door')).toBe('story.door');
+  });
+
+  it('ft_1_84.AC14 a small mallet knocks the beat of one bar, a grown one goes on to the last; no other tool knocks', () => {
+    const puzzle = puzzleOf('rhythm 1 1 2 | 1 1 1 r1', 'tool = mallet 2');
+    expect([0, 1, 2, 3].map((step) => beatsKnocked(puzzle, step))).toEqual([4, 4, 12, 12]);
+    expect(beatsKnocked(puzzleOf('rhythm 1 1 1 | 1 2', 'tool = mallet 1\nmeter = 3/4'), 1)).toBe(9);
+    expect(beatsKnocked(puzzleOf('rhythm 1 1 2', 'tool = lamp 1'), 3)).toBe(0);
+    expect(beatsKnocked(KNOCK, 3)).toBe(0);
+  });
+
+  it('ft_1_84.AC14 a small shell sounds the first bar, a grown one all of them; no other tool sounds the notes', () => {
+    const puzzle = puzzleOf('notes C4 D4 E4:2 | F4 E4 D4:2', 'tool = shell 1');
+    expect([0, 1, 3].map((step) => barsHeard(puzzle, step))).toEqual([1, 2, 2]);
+    expect(barsHeard(puzzleOf('notes C4 D4 E4:2', 'tool = lamp 1'), 3)).toBe(0);
   });
 });

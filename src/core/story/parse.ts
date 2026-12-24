@@ -117,6 +117,8 @@ function thingOf(section: Section, part: string, file: string, wrong: Wrong): Th
   const beats = METERS[meter?.value ?? '4/4'] ?? wrong(meter!.line, `the meter is one of ${Object.keys(METERS).join(', ')}`);
   const play = written && beats !== null ? playOf(written.value, beats, written.line, wrong) : null;
   const helped = values.get('tool'), tool = helped ? toolOf(helped.value, helped.line, wrong) : undefined;
+  if (tool?.id === 'mallet' && play?.kind === 'notes') return wrong(helped!.line, 'the mallet helps with a rhythm, not with notes');
+  if (tool?.id === 'shell' && play?.kind === 'rhythm') return wrong(helped!.line, 'the shell helps with notes, not with a rhythm');
   return place && clue && play && tool !== null ? { kind: 'puzzle', ...base, ...place, clue, play, ...(tool ? { tool } : {}) } satisfies Puzzle : null;
 }
 
