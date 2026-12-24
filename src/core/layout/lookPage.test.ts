@@ -19,4 +19,9 @@ describe('the page of the student\'s look (ft_1_07.AC18)', () => {
       for (const other of [...boxes.slice(i + 1), ...layout.rules]) expect(apart(box, other)).toBe(true);
     }
   });
+
+  it('stands every choice in one of four columns, so the arrow keys step from row to row past none', () => {
+    const { choices } = lookPage(bookPages({ x: 3, y: 17, w: 314, h: 156 }));
+    expect(new Set(Object.values(choices).flat().map((box) => box.x)).size).toBe(4);
+  });
 });

@@ -40,8 +40,8 @@ export function lookPage(pages: { readonly left: Rect; readonly right: Rect }): 
     const n = LOOK_CHOICES[part].length, rows = Math.ceil(n / perRow);
     const h = Math.floor((free * share) / whole / rows), w = Math.floor(right.w / perRow);
     choices[part] = Array.from({ length: n }, (_, i) => {
-      const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow);
-      return { x: right.x + Math.floor((right.w - inRow * w) / 2) + (i % perRow) * w, y: y + row * h, w, h };
+      // a row that is not full keeps the columns: between two columns the arrow keys would step over it
+      return { x: right.x + Math.floor((right.w - perRow * w) / 2) + (i % perRow) * w, y: y + Math.floor(i / perRow) * h, w, h };
     });
     y += rows * h;
     if (line) {

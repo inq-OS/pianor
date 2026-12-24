@@ -197,7 +197,7 @@ const CARD_NUMBER_WIDTH = 12;
 /** The room the backpack takes over the card's top right corner. */
 const CARD_CORNER = 20;
 /** The player's face on the card: the room it stands in and the gap to the name, in cells, and how much of the head shows, in fine pixels. */
-const CARD_FACE = { w: 26, gap: 4, rows: 46 } as const;
+const CARD_FACE = { w: 29, gap: 4, rows: 52 } as const;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -2941,11 +2941,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    // the player's own face, in the student's hat (d154), left of the name: a press opens the page where the look is chosen
+    // a button with the player's own face on it, in the student's hat (d154), left of the name: a press opens the page where the look is chosen
     const headRows = CARD_LINE + barBlock, left = x + CARD_PAD + CARD_FACE.w + CARD_FACE.gap;
     const face = studentFace(profiles.studentLook, Math.min(CARD_FACE.rows, headRows * ART_DETAIL));
-    const picture = this.fineImage((x + CARD_PAD) * ART_DETAIL + Math.round((CARD_FACE.w * ART_DETAIL - face.width) / 2), (y + CARD_PAD + headRows) * ART_DETAIL - face.height, face).setName('card:face');
-    const look = this.button({ ...rectCentre({ x: x + CARD_PAD, y: y + CARD_PAD - 2, w: CARD_FACE.w, h: headRows + 2 }), label: t('look.open'), tooltip: t('look.open'), sharp: true, picture: createBitmap(CARD_FACE.w, headRows + 2), onClick: () => startScene(this, 'look', { returnTo: { key: 'profile' } }) });
+    const look = this.button({ ...rectCentre({ x: x + CARD_PAD, y: y + CARD_PAD - 2, w: CARD_FACE.w, h: headRows + 2 }), label: t('look.open'), tooltip: t('look.open'), sharp: true, icon: createBitmap(1, 1), iconOnly: true, onClick: () => startScene(this, 'look', { returnTo: { key: 'profile' } }) });
+    const picture = this.fineImage((x + CARD_PAD) * ART_DETAIL + Math.round((CARD_FACE.w * ART_DETAIL - face.width) / 2), (y + CARD_PAD + headRows - 1) * ART_DETAIL - face.height, face).setName('card:face');
     look.attach(picture);
     const name = this.label(left, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
     const rank = this.label(name.x + name.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });

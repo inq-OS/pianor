@@ -302,6 +302,8 @@ export const strings = {
   'name.delete': 'DELETE',
   'name.done': 'DONE',
   'look.open': 'Change my look',
+  'look.refused': 'Not with the bobble hat',
+  'look.refusedHat': 'Not with orange stripes',
   'look.hat.stocking': 'Stocking cap',
   'look.hat.bobble': 'Bobble hat',
   'look.hat.beret': 'Beret',

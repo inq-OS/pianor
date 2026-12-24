@@ -39,3 +39,24 @@ test('ft_1_07.AC18 the face on the player\'s card opens the page again, and Back
   await waitForScene(page, 'profile');
   expectNoErrors(errors);
 });
+
+test('ft_1_07.AC18 the arrow keys reach every hat, shirt and hair, and Enter puts one on', async ({ page }) => {
+  const errors = await openGame(page);
+  await goToMainMenu(page);
+  await clickButton(page, 'profiles', await profileButton(page, 'New player'));
+  await typeName(page, 'KAI');
+  await waitForScene(page, 'look');
+  const focus = () => page.evaluate(() => (window.__game.scene.getScene('look').buttons as { focused: boolean; labelText: string }[]).find((b) => b.focused)?.labelText ?? null);
+  const rows = [['Stocking cap', 'Bobble hat', 'Beret', 'Rain hat'], ['Sun hat', 'Kerchief', 'Three-cornered hat']];
+  for (let i = 0; i < 12 && (await focus()) !== 'Stocking cap'; i++) await page.keyboard.press(i < 1 ? 'ArrowDown' : i % 2 ? 'ArrowUp' : 'ArrowLeft');
+  for (const row of rows) for (const [i, hat] of row.entries()) {
+    if (i === 0 && row !== rows[0]) { for (const _ of rows[0]!.slice(1)) await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); }
+    else if (i > 0) await page.keyboard.press('ArrowRight');
+    await expect.poll(focus).toBe(hat);
+  }
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await saved(page)).hat).toBe('tricorn');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(focus).toBe('Green stripes');
+  expectNoErrors(errors);
+});

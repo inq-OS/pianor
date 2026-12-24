@@ -111,7 +111,8 @@ export class LookScene extends PixelScene {
     const ring = this.fineImage(box.x * ART_DETAIL, box.y * ART_DETAIL, penRing(w, h)).setAlpha(worn ? 1 : RING_HOVER).setVisible(worn);
     const label = t(`look.${part}.${value}` as StringKey);
     const button = this.button({
-      ...rectCentre(box), label, tooltip: label, picture: createBitmap(box.w, box.h), disabled: next === null,
+      // the one pair not worn together (`lookAllowed`) says why it is off
+      ...rectCentre(box), label, tooltip: next ? label : t(part === 'hat' ? 'look.refusedHat' : 'look.refused'), picture: createBitmap(box.w, box.h), disabled: next === null,
       onHover: (over) => { if (!worn && next && ring.active) ring.setVisible(over); },
       onClick: () => { if (next && !worn) void this.wear(next); },
     });

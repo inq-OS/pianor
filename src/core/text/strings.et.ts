@@ -284,6 +284,8 @@ export const stringsEt: Record<StringKey, string> = {
   'name.delete': 'KUSTUTA',
   'name.done': 'VALMIS',
   'look.open': 'Muuda oma välimust',
+  'look.refused': 'Ei sobi tutimütsiga',
+  'look.refusedHat': 'Ei sobi oranžide triipudega',
   'look.hat.stocking': 'Sokkmüts',
   'look.hat.bobble': 'Tutimüts',
   'look.hat.beret': 'Barett',
