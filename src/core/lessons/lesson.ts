@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
-import { CADENCE_KINDS, CADENCES, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
+import { CADENCE_KINDS, CADENCES, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, type SYMBOL_KINDS, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -55,9 +55,9 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues';
-  /** The bar of the blues asked. */
-  bar?: number;
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space';
+  /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
+  number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
   helped?: string;
   /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
@@ -185,11 +185,19 @@ function isTurned([low, high, below, top, ...more]: readonly Spelling[]): boolea
   return diatonicIndex(high) > diatonicIndex(low) && again(high, below, 0) && again(low, top, 1);
 }
 
+/** The line or the space of the staff a note stands on, counted from the bottom, `among` the notes of its staff (the bass one when all are under middle C); null when it is off its five lines. */
+export function staffPlaceOf(note: Spelling, among: readonly Spelling[]): { kind: 'line' | 'space'; number: number } | null {
+  const at = staffPosition(note, among.every((other) => spellingToMidi(other) < 60) ? 'bass' : 'treble');
+  return at < 0 || at > 8 ? null : { kind: at % 2 === 0 ? 'line' : 'space', number: Math.floor(at / 2) + 1 };
+}
+
 /**
  * Whether the notes under a mark are the figure, the slash chord or the tone out of the chord it names. A tone's mark is on
  * that tone alone: a passing or a neighbour one is told by the notes beside it, a held one by the triads before and after it.
  */
 function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[]): boolean {
+  if (kind === 'line' || kind === 'space') return from === to && staffPlaceOf(written[from]!, written)?.kind === kind;
+  if (kind === 'position') return to === from + 4 && written.slice(from, to + 1).every((note, i) => diatonicIndex(note) === diatonicIndex(written[from]!) + i);
   if (kind === 'slash') return slashSymbol(written.slice(from, to + 1)) !== null;
   if (isPattern(kind)) return patternChord(written.slice(from, to + 1), kind) !== null;
   const [held, before, after] = [written[from]!, written[from - 3], written[from + 3]];
@@ -442,8 +450,80 @@ function majorScales(keys: Extract<LessonItems, { kind: 'majorScale' }>['keys'])
   });
 }
 
+/** The kinds asked by a name or a symbol of their own: figures, slash chords, the blues, tones out of the chord, places on the staff and of the hand, chord symbols of every kind. */
+const NAMED_KINDS = ['pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol'] as const;
+type NamedItems = Extract<LessonItems, { kind: (typeof NAMED_KINDS)[number] }>;
+const isNamed = (items: LessonItems): items is NamedItems => (NAMED_KINDS as readonly string[]).includes(items.kind);
+
+/** `AX-3 provisional:` the places of a hand asked by the letter under its lowest finger, by that key, white ones all. */
+const HAND_PLACES = { R: [60, 62, 65, 67, 69], L: [48, 50, 41, 43, 45] } as const;
+/** The key each finger lies on, in a hand on five neighbouring letters from `low` up. */
+const placeOf = (hand: 'R' | 'L', finger: number): number => (hand === 'R' ? finger - 1 : 5 - finger);
+
+/** One finger's key in a hand place told by its letter, over middle C or the C under it: not a key that is black in the major key there, which a place alone does not say, nor the C shown. */
+function positionQuestions(hand: 'R' | 'L'): LessonItem[] {
+  const shown = hand === 'R' ? 60 : 48;
+  return HAND_PLACES[hand].flatMap((low) => {
+    const root = midiToSpelling(low);
+    return FIVE.flatMap((finger): LessonItem[] => {
+      const at = placeOf(hand, finger), key = above(root, at, MAJOR_SCALE[at]!), midi = spellingToMidi(key);
+      if (key.alter !== 0 || midi === shown) return [];
+      return [{ shown: [shown], answer: [midi], chords: [1], turns: 'anywhere', fingers: { shown: [], answer: [finger] }, hand, named: 'position', number: finger, sign: letterOf(root), helped: `(${hand === 'R' ? 1 : 5} = ${letterOf(root)})` }];
+    });
+  });
+}
+
+/** A line or a space of the treble staff by its number from the bottom, over the lowest line's E, which is shown. */
+const staffPlaces = (named: 'line' | 'space'): LessonItem[] => (named === 'line' ? [2, 3, 4, 5] : [1, 2, 3, 4]).map((number) => {
+  const note: Spelling = { ...naturalAtPosition(2 * (number - 1) + (named === 'space' ? 1 : 0), 'treble'), alter: 0 };
+  return { shown: [spellingToMidi({ step: 'E', alter: 0, octave: 4 })], answer: [spellingToMidi(note)], named, number, sign: '' };
+});
+
+/** What each symbol says of the major key on its root: the places of its notes. */
+const SYMBOL_TELLS: Readonly<Partial<Record<ChordKind, string>>> = {
+  major: '1 3 5', minor: `1 3${MARK.down}${MARK.half} 5`, diminished: `1 3${MARK.down}${MARK.half} 5${MARK.down}${MARK.half}`, augmented: `1 3 5${MARK.up}${MARK.half}`, suspendedFourth: '1 4 5',
+  dominantSeventh: `1 3 5 7${MARK.down}${MARK.half}`, majorSeventh: '1 3 5 7', minorSeventh: `1 3${MARK.down}${MARK.half} 5 7${MARK.down}${MARK.half}`,
+};
+
+/** The chords of one kind by their symbol, told by the places of their notes while Try helps. */
+function symbolQuestions(kind: (typeof SYMBOL_KINDS)[number]): LessonItem[] {
+  const asked = kind === 'dominantSeventh' || kind === 'majorSeventh' || kind === 'minorSeventh' ? questions({ kind: 'seventh', kinds: [kind] }) : questions({ kind: 'triad', kinds: [kind] });
+  return asked.map((q) => ({ ...q, helped: `${q.sign} = ${SYMBOL_TELLS[kind]}` }));
+}
+
+/** The questions of a kind asked by a name or a symbol. */
+function namedQuestions(items: NamedItems): LessonItem[] {
+  switch (items.kind) {
+    case 'pattern':
+      return items.patterns.flatMap((named) => (['major', 'minor'] as const).flatMap((mode) => PATTERN_ROOTS[named].map((midi): LessonItem => {
+        const root = midiToSpelling(midi), strikes = patternOn(root, mode, named), written = strikes.flat();
+        return { shown: [spellingToMidi(written[0]!)], answer: written.map(spellingToMidi), spelled: { shown: written.slice(0, 1), answer: written }, chords: strikes.map((strike) => strike.length), ...(named === 'waltz' ? { measure: 'three' } : {}), named, sign: `${letterOf(root)}${CHORD_SYMBOL[mode]}`, helped: PATTERNS[named].says };
+      })));
+    case 'slash':
+      return SLASH_GROUPS.flatMap((group) => SLASHES[group].map(([letter, kind, low]): LessonItem => {
+        const [root, bass] = spelledNotes(`${letter}4 ${low}`) as [Spelling, Spelling], written = [bass, root, ...CHORDS[kind].map((keys, i) => above(root, 2 * (i + 1), keys))];
+        const symbol = slashSymbol(written)!;
+        return { shown: [spellingToMidi(root)], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], turns: 'overBass', sign: symbol, helped: `${symbol}: ${letterOf(bass)}${MARK.down} + ${symbol.split('/')[0]}` };
+      }));
+    case 'blues':
+      return BLUES_ASKED.flat().flatMap((bar) => KEYS_NAMED.map((fifths): LessonItem => {
+        const tonic = scaleSpellings(fifths, 'major')[0]!, numeral = TWELVE_BARS[bar - 1]!, written = chordOfKey(tonic, numeral);
+        return { shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3], turns: 'anywhere', fifths, named: 'blues', number: bar, sign: letterOf(tonic), helped: `= ${NUMERALS[numeral]}` };
+      }));
+    case 'tone':
+      return TONE_KINDS.flatMap(toneQuestions);
+    case 'staffPlace':
+      return [...staffPlaces('line'), ...staffPlaces('space')];
+    case 'position':
+      return items.hands.flatMap(positionQuestions);
+    case 'symbol':
+      return items.kinds.flatMap(symbolQuestions);
+  }
+}
+
 /** Every question a generator can ask. */
 function questions(items: LessonItems): LessonItem[] {
+  if (isNamed(items)) return namedQuestions(items);
   switch (items.kind) {
     case 'step': {
       const { low, high } = STEP_STARTS[items.direction];
@@ -518,24 +598,6 @@ function questions(items: LessonItems): LessonItem[] {
         if (written.some((note) => spellingToMidi(note) > HIGHEST_READ)) return [];
         return [{ shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3, 3], turns: true, fifths, cadence, sign: `${letterOf(tonic)}:` }];
       }));
-    case 'pattern':
-      return items.patterns.flatMap((named) => (['major', 'minor'] as const).flatMap((mode) => PATTERN_ROOTS[named].map((midi): LessonItem => {
-        const root = midiToSpelling(midi), strikes = patternOn(root, mode, named), written = strikes.flat();
-        return { shown: [spellingToMidi(written[0]!)], answer: written.map(spellingToMidi), spelled: { shown: written.slice(0, 1), answer: written }, chords: strikes.map((strike) => strike.length), ...(named === 'waltz' ? { measure: 'three' } : {}), named, sign: `${letterOf(root)}${CHORD_SYMBOL[mode]}`, helped: PATTERNS[named].says };
-      })));
-    case 'slash':
-      return SLASH_GROUPS.flatMap((group) => SLASHES[group].map(([letter, kind, low]): LessonItem => {
-        const [root, bass] = spelledNotes(`${letter}4 ${low}`) as [Spelling, Spelling], written = [bass, root, ...CHORDS[kind].map((keys, i) => above(root, 2 * (i + 1), keys))];
-        const symbol = slashSymbol(written)!;
-        return { shown: [spellingToMidi(root)], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], turns: 'overBass', sign: symbol, helped: `${symbol}: ${letterOf(bass)}${MARK.down} + ${symbol.split('/')[0]}` };
-      }));
-    case 'blues':
-      return BLUES_ASKED.flat().flatMap((bar) => KEYS_NAMED.map((fifths): LessonItem => {
-        const tonic = scaleSpellings(fifths, 'major')[0]!, numeral = TWELVE_BARS[bar - 1]!, written = chordOfKey(tonic, numeral);
-        return { shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3], turns: 'anywhere', fifths, named: 'blues', bar, sign: letterOf(tonic), helped: `= ${NUMERALS[numeral]}` };
-      }));
-    case 'tone':
-      return TONE_KINDS.flatMap(toneQuestions);
     case 'progression':
       return items.of.flatMap((numerals) => KEYS_NAMED.flatMap((fifths) => {
         const tonic = scaleSpellings(fifths, 'major')[0]!, written = numerals.flatMap((numeral) => chordOfKey(tonic, numeral));
@@ -560,7 +622,7 @@ function questions(items: LessonItems): LessonItem[] {
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
         const notes = written.map(spellingToMidi);
-        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -620,8 +682,11 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
   if (items.kind === 'pattern') return items.patterns.flatMap((named) => ['', CHORD_SYMBOL.minor].map((mode) => questions({ kind: 'pattern', patterns: [named] }).filter((q) => q.sign!.slice(1) === mode)));
   if (items.kind === 'slash') return SLASH_GROUPS.map((group) => questions(items).filter((q) => SLASHES[group].some(([letter, kind, low]) => q.sign === `${letter}${CHORD_SYMBOL[kind]}/${letterOf(parseNoteName(low))}`)));
-  if (items.kind === 'blues') return BLUES_ASKED.map((bars) => questions(items).filter((q) => (bars as readonly number[]).includes(q.bar!)));
+  if (items.kind === 'blues') return BLUES_ASKED.map((bars) => questions(items).filter((q) => (bars as readonly number[]).includes(q.number!)));
   if (items.kind === 'tone') return TONE_KINDS.map(toneQuestions);
+  if (items.kind === 'staffPlace') return [staffPlaces('line'), staffPlaces('space')];
+  if (items.kind === 'position') return items.hands.map(positionQuestions);
+  if (items.kind === 'symbol') return items.kinds.map(symbolQuestions);
   if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
   if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));
   if (items.kind === 'tritone') return ['4+', '5°', '4', '5'].map((sign) => questions(items).filter((q) => q.sign === `${sign}${MARK.up}`));
@@ -641,7 +706,7 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
 
 /** `count` items, one of each group in its turn, in a new order each time round, so a check leaves none out; no item twice in a row, nor again while its group has another. */
 function groupDraw(groups: readonly LessonItem[][], random: Random, count: number, after: LessonItem | null): LessonItem[] {
-  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.bar, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.bar, b.rhythm]);
+  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.number, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.number, b.rhythm]);
   const out: LessonItem[] = [], fresh = groups.map((group) => [...group]);
   let left: number[] = [], previous = after;
   while (out.length < count) {

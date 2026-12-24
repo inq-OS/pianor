@@ -55,7 +55,7 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - IDEA: in turns, the student picks or holds a step of the left hand; a long song swaps at every section.
 - IDEA: a chord's bass after a slash (F/A) played by the double bass, and suspended chords (G7sus4).
 - TODO(painter, R2): the guitar on the stand (`guitar` in `ui/pixel/standArt.ts`) and in the tools (`TOOL_ICONS.guitar`; `TOOL_ICONS.band`, the same guitar sounding, hard to make out on the lit Beat button) painted.
-- NEEDS-HUMAN: the band on the real EZ-220: section 13 of the [hardware checklist](../hardware-test-checklist.md).
+- NEEDS-HUMAN: the band on the real EZ-220: step `band` of the [sitting at the keyboard](../hardware-test-checklist.md).
 - NEEDS-HUMAN: listen to the saxophone over a swing track and say whether it pleases, and whether it is too loud or too busy beside the student's own playing.
 - TODO(painter, R2): the saxophone on the strip (`saxophone` in `TOOL_ICONS`) painted.
 - NEEDS-HUMAN: how the guitar, the bass and their loudness against the EZ-220's own sound seem while playing along.
