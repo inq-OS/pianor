@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "suspended-chords",
+  "version": 1,
+  "topic": "G10",
+  "needs": ["G1", "F3"],
+  "encompasses": [{"from": "G10", "to": "G1", "weight": 0.5}, {"from": "G10", "to": "F3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 65, 67, 60, 64, 67, 60, 62, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "suspendedFourth"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 8, "kind": "suspendedSecond"}, {"from": 9, "to": 11, "kind": "major"}], "names": "C4 F4 G4 C4 E4 G4 C4 D4 G4 C4 E4 G4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.suspended.pitfall"},
+      {"type": "staff", "notes": [65, 69, 72, 65, 70, 72], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "suspendedFourth"}], "names": "F4 A4 C5 F4 Bb4 C5", "chords": [3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "say", "text": "lessons.suspended.try"},
+      {"type": "task", "items": {"kind": "triad", "kinds": ["suspendedFourth", "suspendedSecond", "major"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 67, 72, 65, 69, 72, 67, 72, 74, 67, 71, 74, 60, 65, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "suspendedSecond"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "suspendedFourth"}, {"from": 12, "to": 14, "kind": "major"}, {"from": 15, "to": 17, "kind": "suspendedFourth"}, {"from": 18, "to": 20, "kind": "major"}], "names": "C4 E4 G4 F4 G4 C5 F4 A4 C5 G4 C5 D5 G4 B4 D5 C4 F4 G4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "say", "text": "lessons.suspended.try"},
+      {"type": "task", "items": {"kind": "triad", "kinds": ["suspendedFourth", "suspendedSecond", "major"]}, "count": 9}
+    ] }
+  ]
+}
