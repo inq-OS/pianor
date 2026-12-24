@@ -1,6 +1,7 @@
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
 import { noteWasRead } from '../../core/young/fading';
+import { HeldKeys, stripeFills } from '../../core/young/heldStripes';
 import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
@@ -18,7 +19,7 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type NoteProgress, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -313,6 +314,9 @@ export class PlaySession {
   private keysOfPass: NoteEvent[] = [];
   /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
   private touchWatch!: TouchWatch;
+  /** The keys the notes were played with, for the colour staff's stripes (ft_1_61 rule 16), and the frame's time and beat (ms). */
+  private heldKeys = new HeldKeys();
+  private stripeClock: { nowMs: number; beatMs: number | null } = { nowMs: 0, beatMs: null };
   private touchAsked: PieceTouch | null = null;
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
@@ -417,6 +421,7 @@ export class PlaySession {
     const { callbacks } = this.options;
     this.keysOfPass = [];
     this.touchWatch = new TouchWatch(this.chart);
+    this.heldKeys = new HeldKeys();
     this.touchLive = new Map();
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
@@ -447,6 +452,7 @@ export class PlaySession {
         else if (event.kind === 'on' && event.velocity > 0) this.keysOfRun.push({ midi: event.midi, timeMs: event.timeMs });
         // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
         const held = this.touchWatch.key(event);
+        this.heldKeys.key(event);
         listener(event);
         if (held) this.drawTouch();
       }),
@@ -480,6 +486,7 @@ export class PlaySession {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
         this.touchWatch.judged(events);
+        this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
         for (const event of events) {
           this.notesRead.judged(event);
@@ -812,6 +819,7 @@ export class PlaySession {
     const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
     this.colourLook = look;
     this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
+    this.paintStripes(this.progressShown);
     return moved;
   }
 
@@ -929,15 +937,39 @@ export class PlaySession {
     const shown = this.toWritten(state);
     const { done } = this.options;
     const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
+    this.paintStripes(progress);
     this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
     if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
+  }
+
+  /** Every frame: with holding on, the stripe of a note whose key is down is painted along, at `beatMs` a quarter or else the set beat (ft_1_61 rule 16). */
+  tickStripes(nowMs: number, beatMs: number | null): void {
+    this.stripeClock = { nowMs, beatMs };
+    if (this.colourLook?.stripes && this.colourLook.holds) this.paintStripes(this.progressShown);
+  }
+
+  /** The written notes' stripes as far as they are painted (`stripeFills`). */
+  private paintStripes(progress: readonly NoteProgress[]): void {
+    this.progressShown = progress;
+    const look = this.colourLook;
+    if (!look?.stripes || !this.view) return;
+    const { drawn, options: { done } } = this;
+    const plays = this.play.chart === this.written ? null : this.shownPlays(this.controllerNow.getState());
+    const key = (note: number) => (done?.includes(note) ? undefined : this.heldKeys.of(plays ? plays[note] ?? -1 : note));
+    this.view.setStripeFills(stripeFills(drawn, progress, look.holds ? { key, ...this.stripeClock } : null));
+  }
+  private progressShown: readonly NoteProgress[] = [];
+
+  /** The play note each written note stands for now: the pass that is on (core_09.AC18). */
+  private shownPlays(state: PlayState): number[] {
+    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
+    return writtenView(this.play, this.written.notes.length, position);
   }
 
   /** The judge's state (play notes) as the written notes the staff draws: the pass that is on (core_09.AC18). */
   private toWritten(state: PlayState): Pick<PlayState, 'noteProgress' | 'awaiting' | 'timings' | 'retried'> {
     if (this.play.chart === this.written) return state;
-    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
-    const shown = writtenView(this.play, this.written.notes.length, position);
+    const shown = this.shownPlays(state);
     const timings = state.timings;
     const retried = state.retried;
     return {

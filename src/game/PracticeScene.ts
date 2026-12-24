@@ -2023,6 +2023,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.tickLights(this.studentClock(now));
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
     if (!this.leaving) this.playSession.tickTouch(now, this.touchBeatMs);
+    // a young player's stripe is painted along with the held key (ft_1_61 rule 16)
+    if (!this.leaving) this.playSession.tickStripes(now, this.touchBeatMs);
     // a note left waiting shows the colours it had lost again (ft_1_61 rule 17)
     if (!this.leaving && this.lightWait) this.playSession.tickColours(this.studentClock(now), helpBackSeconds(this.lightWait) * 1000);
     // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)

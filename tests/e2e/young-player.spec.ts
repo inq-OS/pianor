@@ -48,6 +48,9 @@ async function countEffects(page: Page): Promise<void> {
 }
 const effectsPlayed = (page: Page) => page.evaluate(() => (window as unknown as { __effects: number[] }).__effects);
 
+/** How much of each note's stripe is painted on the pieces' staff, 0 to 1 (rule 16). */
+const stripesPainted = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { stripesPainted: readonly number[] }).stripesPainted);
+
 /** The notes counted so far for the growing wait (rule 4), 1 for one that beat the light; null when none was. */
 const keptWait = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? null);
 
@@ -806,7 +809,33 @@ test.describe('young player (ft_1_61)', () => {
     expect(shown!.stripes).toBe(shown!.bubbles);
     // the last note is a whole one: under the second bar's first note
     expect(xs.at(-1)!).toBeCloseTo(xs[4]!, 0);
+    // pale until played (ft_1_61.AC29), then painted at once, holding off
+    expect(await stripesPainted(page)).toEqual(xs.map(() => 0));
+    await playWithVirtualPiano(page, [LITTLE_STEPS[0]!]);
+    await expect.poll(() => stripesPainted(page)).toEqual(xs.map((_, i) => (i === 0 ? 1 : 0)));
     await page.screenshot({ path: 'test-results/colour-staff-stripes.png' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC29 with holding on a stripe on a piece is painted while its key is held and stays where the key came up', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 15, { stripes: true, holds: true });
+    await openPiece(page, 'Little Steps');
+    await expect.poll(async () => (await stripesPainted(page)).length).toBeGreaterThan(0);
+    const press = (midi: number) => page.evaluate((k) => window.__virtualDevice!.press(k, 80), midi);
+    const release = (midi: number) => page.evaluate((k) => window.__virtualDevice!.release(k), midi);
+    // let go half way through: the next note comes all the same, the stripe stays as it was
+    await page.evaluate((k) => new Promise<void>((done) => { window.__virtualDevice!.press(k, 80); setTimeout(() => { window.__virtualDevice!.release(k); done(); }, 300); }), LITTLE_STEPS[0]!);
+    await press(LITTLE_STEPS[1]!);
+    await expect.poll(async () => (await stripesPainted(page))[1]).toBe(1);
+    await release(LITTLE_STEPS[1]!);
+    const painted = await stripesPainted(page);
+    expect(painted[0]).toBeGreaterThan(0.3);
+    expect(painted[0]).toBeLessThan(1);
+    expect(painted.slice(2).every((f) => f === 0)).toBe(true);
+    await page.screenshot({ path: 'test-results/colour-staff-held.png' });
+    await page.waitForTimeout(500);
+    expect((await stripesPainted(page))[0]).toBe(painted[0]);
     expectNoErrors(errors);
   });
 
