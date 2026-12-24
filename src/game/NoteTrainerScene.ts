@@ -191,7 +191,7 @@ export class NoteTrainerScene extends PixelScene {
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
     const asked = this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` };
     contextOf(this).awaited?.(asked);
-    this.light.ask(asked);
+    this.light.ask(asked, keyFor);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     this.staff.setStandIns([(keyFor(this.round.target) - this.round.target) / 12]);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
