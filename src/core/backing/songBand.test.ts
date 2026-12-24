@@ -63,6 +63,11 @@ describe('the band under a song (ft_1_81 rule 16)', () => {
   it('ft_1_81.AC15 goes on to the end of a song longer than the backing\'s screen, and is none where the meter changes', () => {
     const long = chartFromAbc(Array.from({ length: 70 }, () => 'C E G E |').join(' ')), played = whole(long);
     expect(inBar(bandScore(songBand(long, null)!, played, ['bass']), played, 69).length).toBeGreaterThan(0);
+    // a chord the player set on the screen's bars is heard, and the bars after them are the song's
+    const own = songBacking(long)!.track;
+    const kept = { ...own, sections: own.sections.map((s) => ({ ...s, bars: s.bars.replace(/^\S+/, 'IV') })) };
+    const roots = bandScore(songBand(long, kept)!, played, ['bass']);
+    expect([0, 1, 69].map((bar) => inBar(roots, played, bar)[0]!.midi % 12)).toEqual([5, 0, 0]);
     expect(songBand({ ...long, meterMap: [...long.meterMap, { tick: 1920, num: 3, den: 4 }] }, null)).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { PPQ, ticksPerBar } from '../chart/time.ts';
 import { toKey } from './edit.ts';
 import { roundOf, type Round, type RoundNote } from './round.ts';
 import { firstBar, openSong, shapeOf, songBacking, type SongBacking } from './songBacking.ts';
-import type { BackingTrack } from './track.ts';
+import { barsText, playedBars, type BackingTrack } from './track.ts';
 
 export interface SongBand extends Pick<SongBacking, 'track' | 'tune'> {
   /** The written bar its first bar is (1 after a pick-up). */
@@ -33,11 +33,18 @@ export interface PlayedOf {
 export function songBand(chart: Chart, kept: BackingTrack | null): SongBand | null {
   const own = songBacking(chart, Infinity);
   if (!own) return null;
-  const { track } = openSong(chart, kept)!;
+  const { track, own: shown } = openSong(chart, kept)!;
   const first = firstBar(chart)!;
-  // a form the player changed no longer has the piece's bars, and one cut short for the screen not all of them
-  const { sections, form } = shapeOf(track) === shapeOf(own.track) ? toKey(track, own.track) : own.track;
+  // a form the player changed no longer has the piece's bars
+  const { sections, form } = shapeOf(track) === shapeOf(shown.track) ? throughout(toKey(track, own.track), own.track) : own.track;
   return { track: { ...own.track, sections, form, feel: track.feel, sound: track.sound, guitar: track.guitar }, tune: own.tune, first, pickUp: first === 0 ? 0 : chart.bars[0]!.endTick - chart.bars[0]!.startTick };
+}
+
+/** The song's `track`, which the screen shows no more of than it has room for, with the bars after those as the `whole` song has them. */
+function throughout(track: BackingTrack, whole: BackingTrack): Pick<BackingTrack, 'sections' | 'form'> {
+  const [mine, all] = [playedBars(track), playedBars(whole)];
+  if (mine.length === all.length) return track;
+  return { sections: [{ name: 'A', bars: barsText([...mine, ...all.slice(mine.length)].map((bar) => bar.chords)) }], form: ['A'] };
 }
 
 /** The score of `jobs` under `played`, at `percent` of the song's tempo (the strings of a strum are crossed as fast at any). */

@@ -2323,7 +2323,9 @@ export class PracticeScene extends PixelScene {
       });
       return;
     }
-    this.stopMetronome();
+    // the band plays its last bars out, also while the next pass is drawn; Back and all that leaves the piece stop it
+    this.stopClick();
+    this.wrapping = true;
     if (this.preview) {
       // A play-along of a draft earns nothing and is not saved: back to the preview with what happened.
       this.time.delayedCall(RESULTS_DELAY_MS, () => (this.returnTo === 'editor' ? startScene(this, 'editor', {}) : startScene(this, 'preview', { result })));

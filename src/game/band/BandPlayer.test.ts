@@ -67,6 +67,20 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(bass.silenced).toBe(0);
   });
 
+  it('ft_1_81.AC15 plays a lap to the end of its bars when the next one is handed over beats before', () => {
+    const { band, bass, chords, transport, run } = rig(0);
+    transport.start(0);
+    band.play(score, transport, true);
+    // nothing more to judge in the second bar: the screen is on the next lap already
+    run(4400);
+    const lap = new Transport(chart, { countInBars: 0 });
+    lap.start(8000);
+    band.play(score, lap, true);
+    run(8000);
+    expect(bass.ons).toEqual([[36, 0], [37, 4000], [36, 8000], [37, 12000]]);
+    expect(chords.ons).toEqual([[60, 2000], [61, 6000], [60, 10000]]);
+  });
+
   it('ft_1_81.AC15 joins a play under way at its next note, and leaves out what a held-up screen missed', () => {
     const { band, bass, chords, transport, run, stall } = rig(0);
     transport.start(0);
