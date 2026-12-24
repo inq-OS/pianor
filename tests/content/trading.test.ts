@@ -1,9 +1,11 @@
 // Covers ft_1_93.AC1 to AC3: the tunes the characters trade bars over, and what stands on the student's line all through a trade.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import musiciansJson from '../../content/band/musicians.json';
 import cellsJson from '../../content/templates/rhythm-cells.json';
 import tonalJson from '../../content/bank/tonal-model.json';
 import { playedPart } from '../../src/core/band/playing';
+import { chordInKey } from '../../src/core/backing/degree';
 import { TRADE_BARS } from '../../src/core/backing/phrase';
 import { roundOf } from '../../src/core/backing/round';
 import { playedBars } from '../../src/core/backing/track';
@@ -45,6 +47,20 @@ describe('bars traded with a character (ft_1_93)', () => {
     expect(told).toHaveLength(TRADING.answers);
     expect(told[2]).toBe(told[0]);
     expect(new Set([told[0], told[1], told[3]]).size).toBe(3);
+  });
+
+  it.each(songs)('ft_1_93.AC3 the last chord of $character\'s trade is the home of the tune, whatever its mode', ({ song, chart }) => {
+    const trade = new Trade(content, 'seed', 'eighth', song.tune), round = roundOf(song.track, null, trade);
+    for (let bar = 0; bar < TRADING_BARS; bar++) trade.notesAt(bar, bar % round.bars, round);
+    const { tones } = chordInKey(song.track, trade.now(TRADING_BARS - 1).player!.then);
+    expect(tones[0]).toBe(chart.notes.at(-1)!.midi % 12);
+  });
+
+  it.each(songs)('ft_1_93.AC4 $character is asked for it in the talk', ({ character }) => {
+    const { nodes } = JSON.parse(readFileSync(`content/conversations/${character}.json`, 'utf8')) as { nodes: Record<string, { choices?: { next: string }[]; effects?: object[] }> };
+    const trade = Object.keys(nodes).filter((id) => nodes[id]!.effects?.some((e) => 'trade' in e));
+    expect(trade).toHaveLength(1);
+    expect(Object.values(nodes).some((n) => n.choices?.some((c) => c.next === trade[0]))).toBe(true);
   });
 
   it('ft_1_93.AC2 the student reads the chords two bars ahead at least, and the answer stays while it is taken up', () => {
