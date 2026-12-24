@@ -834,9 +834,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return new Date(this.opened.at + Date.now() - this.opened.real);
   }
 
-  /** A young player the teacher starts on the colour row plays it at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
-  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourRow' {
-    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourRow' : target;
+  /** A young player the teacher starts on the colour row finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourShelf' {
+    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourShelf' : target;
   }
 
   /**
