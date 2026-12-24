@@ -369,7 +369,8 @@ export class LessonRun {
       return { verdict: 'missed' };
     }
     this.played = item.answer.length;
-    const name = item.rhythm.lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`).join('-');
+    const { lengths, beats, clicked } = item.rhythm;
+    const name = [...(beats === undefined ? [] : [`${beats}b`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
     this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
