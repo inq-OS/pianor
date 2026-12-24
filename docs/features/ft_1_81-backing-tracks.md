@@ -61,7 +61,6 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - NEEDS-HUMAN: how the guitar, the bass and their loudness against the EZ-220's own sound seem while playing along.
 - IDEA: a manouche guitar (Selmer), once somebody records one for the game: no free recording was found, and the paid ones may not be passed on.
 - IDEA: an answer kept as a piece of the player's own, in the piece maker.
-- IDEA: a character of the island as the partner who trades bars.
 
 ## Acceptance criteria
 

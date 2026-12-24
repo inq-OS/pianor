@@ -401,8 +401,8 @@
           "next": "teach"
         },
         {
-          "text": "talk.scholar.askTug",
-          "next": "exchange",
+          "text": "talk.scholar.askPlay",
+          "next": "games",
           "when": {
             "any": [
               {
@@ -429,8 +429,8 @@
           "next": "teach"
         },
         {
-          "text": "talk.scholar.askTug",
-          "next": "exchange",
+          "text": "talk.scholar.askPlay",
+          "next": "games",
           "when": {
             "any": [
               {
@@ -448,6 +448,33 @@
         }
       ],
       "recall": true
+    },
+    "games": {
+      "speaker": "character",
+      "line": "talk.scholar.games",
+      "choices": [
+        {
+          "text": "talk.scholar.askTug",
+          "next": "exchange"
+        },
+        {
+          "text": "talk.scholar.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "trade": {
+      "speaker": "character",
+      "line": "talk.scholar.trade",
+      "effects": [
+        {
+          "trade": true
+        }
+      ]
     },
     "teach": {
       "speaker": "character",

@@ -47,8 +47,8 @@ export type LeadNote = Omit<RoundNote, 'part'> & {
 
 /** A voice that plays something new each time round (the game when it trades bars): asked once for every bar, in order. */
 export interface Lead {
-  /** `bar` counts from the start of the play, `place` is that bar in the round. */
-  notesAt(bar: number, place: number, round: Round): readonly LeadNote[];
+  /** `bar` counts from the start of the play, `place` is that bar in the round; it begins at `atMs` of the song clock, for a voice that plays its notes itself. */
+  notesAt(bar: number, place: number, round: Round, atMs: number): readonly LeadNote[];
 }
 
 export interface Round {

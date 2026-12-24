@@ -15,7 +15,7 @@ import { trackFrom } from './edit';
 import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase';
 import { roundOf, type Round } from './round';
 import { loadProgressions, playedBars, type BackingTrack } from './track';
-import { Trade, canTrade, soundingAt, spellOver } from './trade';
+import { Trade, canTrade, emptyTurn, soundingAt, spellOver } from './trade';
 
 const PROGRESSIONS = loadProgressions(progressionsJson);
 const named = (id: string) => trackFrom(PROGRESSIONS.find((p) => p.id === id)!);
@@ -287,5 +287,63 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(name({ ...named('minor-three'), fifths: -1 }, 'V', 61)).toBe('C14');
     expect([61, 63, 66, 68, 70].map((midi) => name(four, 'I', midi))).toEqual(['C14', 'E-14', 'F14', 'A-14', 'B-14']);
     expect(name({ ...four, fifths: 7 }, 'I', 60)).toBe('B13');
+  });
+});
+
+describe('a trade with a character (ft_1_91)', () => {
+  const tune = { key: four, notes: [60, 62, 64, 65, 67, 65, 64, 62].flatMap((midi, i) => [{ midi, tick: i * FULL / 2, end: (i + 1) * FULL / 2 }]) };
+  const track: BackingTrack = { ...four, swing: false };
+  const play = (trade: Trade, bars: number, upTo?: (bar: number) => void) => {
+    const round = roundOf(track, null, trade);
+    for (let bar = 0; bar < bars; bar++) {
+      trade.notesAt(bar, bar % round.bars, round);
+      upTo?.(bar);
+    }
+  };
+  const made = () => Object.assign(new Trade(content, 'partner', 'eighth', tune), { alternates: true });
+
+  it('ft_1_91.AC1 plays the tune, then takes up the rhythm of the answer, by turns', () => {
+    const trade = made(), told: { notes: readonly { midi: number; down: number }[] }[] = [];
+    play(trade, 24, (bar) => {
+      if (bar % 8 === 0) told.push(trade.now(bar).game!);
+      // an answer of a half and two quarters in each of its bars
+      if (bar % 8 >= 4) for (const [at, up] of [[0, 0.45], [0.5, 0.7], [0.75, 0.95]] as const) {
+        trade.press(64, bar + at);
+        trade.release(64, bar + up);
+      }
+    });
+    expect(told[0]!.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 67, 65, 64, 62]);
+    expect(told[1]!.notes.filter((n) => n.down < FULL).map((n) => n.down)).toEqual([0, FULL / 2, (FULL * 3) / 4]);
+    expect(told[2]!.notes).toEqual(told[0]!.notes);
+  });
+
+  it('ft_1_91.AC2 shows the notes of the chords where nothing is played yet, and what is played in their place', () => {
+    const trade = made();
+    play(trade, 5);
+    const turn = trade.now(4).player!, tones = turn.bars.map((b) => chordInKey(track, b.chords[0]!.chord).tones);
+    const before = trade.guided(turn, 4);
+    expect(before.hints).toHaveLength(before.chart.notes.length);
+    before.chart.bars.forEach((bar) => {
+      const own = before.chart.notes.filter((n) => n.bar === bar.index);
+      expect(new Set(own.map((n) => pitchClass(n.midi)))).toEqual(new Set(tones[bar.index]));
+      expect(own.every((n) => n.midi >= 60 && n.midi < 72 && n.tick === bar.startTick && n.dur === FULL)).toBe(true);
+    });
+    trade.press(76, 4);
+    trade.release(76, 4.2);
+    const after = trade.guided(turn, 4.3), first = after.chart.notes.filter((n) => n.bar === 0);
+    expect(first[0]).toMatchObject({ midi: 76, tick: 0 });
+    expect(after.hints).not.toContain(0);
+    expect(first.slice(1).map((n) => n.tick)).toEqual(tones[0]!.map(() => 2 * PPQ));
+    // a bar gone by in silence is empty: nothing in it was the player's
+    expect(trade.guided(turn, 5.1).chart.notes.some((n) => n.bar === 0 && n.midi !== 76)).toBe(false);
+    expect(trade.guided(turn, 8).hints).toEqual([]);
+  });
+
+  it('knows the bars ahead of a turn before it begins', () => {
+    const trade = made();
+    play(trade, 1);
+    const ahead = emptyTurn(track, 4, 4 % playedBars(track).length);
+    play(trade, 5);
+    expect(trade.now(4).player).toEqual(ahead);
   });
 });

@@ -57,11 +57,11 @@ export const E2E_AREAS: E2eArea[] = [
     sources: ['src/game/PreviewScene.ts', 'src/game/preview/', 'tools/piece/', 'tools/vite-pieces.ts', 'src/core/import/'],
   },
   {
-    // Games of music traditions played from one page over a scene (ft_1_86 to ft_1_88).
+    // Games of music traditions played from one page over a scene (ft_1_86 to ft_1_88), and bars traded there (ft_1_91).
     name: 'games',
-    specs: ['boat-round', 'pass-the-ember', 'two-halves'],
+    specs: ['boat-round', 'pass-the-ember', 'two-halves', 'trading-bars'],
     sources: [
-      'src/core/boatround/', 'src/core/ember/', 'src/core/halves/', 'src/core/turns/', 'src/core/lastword/', 'src/core/dialogue/', 'src/game/adventure/', 'src/game/ui/staff/', 'content/scenes/', 'content/conversations/',
+      'src/core/boatround/', 'src/core/ember/', 'src/core/halves/', 'src/core/turns/', 'src/core/trading/', 'src/core/lastword/', 'src/core/dialogue/', 'src/game/adventure/', 'src/game/ui/staff/', 'content/scenes/', 'content/conversations/',
     ],
   },
   {
