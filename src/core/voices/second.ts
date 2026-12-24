@@ -85,9 +85,9 @@ export function makeSecond(request: SecondRequest): FigureNote[] | null {
     const length = (places[i + 1] ? moments[places[i + 1]!.on]!.at : end) - at;
     // a string rings on until its own line goes on by step, or a note of the tune would rub against it
     const own = places.slice(i + 1).filter((p) => Math.abs(p.midi - midi) <= 2).map((p) => moments[p.on]!.at);
-    const theirs = request.sounding.filter((n) => n.at >= at + length && besides(n.midi, midi)).map((n) => n.at);
+    const theirs = request.sounding.filter((n) => n.at > at && besides(n.midi, midi)).map((n) => n.at);
     const free = Math.min(seconds, ...own, ...theirs) - at;
-    return { at, length: rings ? Math.min(free, Math.max(length, SECOND_RULES.ring)) : length, midi, level, slur: !rings && before !== undefined && before.midi !== midi };
+    return { at, length: rings ? Math.max(length, Math.min(free, SECOND_RULES.ring)) : length, midi, level, slur: !rings && before !== undefined && before.midi !== midi };
   });
 }
 

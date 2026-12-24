@@ -181,6 +181,24 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tuneOf('fisherman')).toBeNull();
   });
 
+  it('ft_1_82.AC15 one who plays along takes no tune from the one it goes along with', async () => {
+    const heard: string[] = [];
+    const { context, player, runTo } = setup((voice, { seconds }) => ({
+      phrase: [], said: voice.character, tune: voice.character, line: 0, midi: 72, quotes: true, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }],
+      second: (other) => { heard.push(other.character); return [{ at: 1, length: 1, midi: 64, level: 0.2, slur: false }]; },
+    }));
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    // once they have both been fetched the turns go round
+    for (const until = context.currentTime + 90; heard.length === 0 && context.currentTime < until;) await runTo(context.currentTime + 0.5);
+    await runTo(context.currentTime + 2.5);
+    const [along] = heard, leads = along === 'puuvaim' ? 'fisherman' : 'puuvaim';
+    expect(player.tuneOf(leads)).toBe(leads);
+    expect([null, along]).toContain(player.tuneOf(along!));
+  });
+
   it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {
     const { player, runTo } = setup();
     player.setPresent(() => null);
