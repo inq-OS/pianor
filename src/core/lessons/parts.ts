@@ -10,13 +10,13 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence', 'suspendedFourth', 'suspendedSecond', 'signature', 'turned'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
-/** The triads a chord's mark and the triad items know. */
-export const TRIAD_KINDS = ['major', 'minor', 'diminished', 'augmented'] as const;
+/** The chords of three notes a chord's mark and the triad items know; a suspended one has a fourth or a second in place of its third. */
+export const TRIAD_KINDS = ['major', 'minor', 'diminished', 'augmented', 'suspendedFourth', 'suspendedSecond'] as const;
 export type TriadKind = (typeof TRIAD_KINDS)[number];
 /** The seventh chords, four notes: a triad and a third on top. */
 export const SEVENTH_KINDS = ['dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh'] as const;
@@ -37,7 +37,7 @@ export type CadenceKind = keyof typeof CADENCES;
 export const CADENCE_KINDS = Object.keys(CADENCES) as CadenceKind[];
 export const isCadence = (kind: MarkKind): kind is CadenceKind => kind in CADENCES;
 /** What a chord's symbol writes after its root's letter. */
-export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7' };
+export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', suspendedFourth: 'sus4', suspendedSecond: 'sus2', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7' };
 
 /** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
@@ -107,6 +107,14 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('seventh'), kinds: z.array(z.enum(SEVENTH_KINDS)).min(1) }),
   /** The note at a place in a major key (2 to 7) over the key's first note, which is shown after its key signature ("G: 5▲"). */
   z.object({ kind: z.literal('place'), places: z.array(z.number().int().min(2).max(7)).min(2) }),
+  /** The third or the sixth note of a major or a minor scale over its first note ("Cm: 3▲"), the two in which the minor scale on the same note always differs. */
+  z.object({ kind: z.literal('parallel') }),
+  /** The circle of fifths, asked two ways: the first note of a major key from its signature ("?→1▲"), the last sharp written (its seventh note) or the last flat (its fourth) shown; and from a key's first note the one of the next key, a sharp or a flat more ("+♯▲", "+♭▼"). */
+  z.object({ kind: z.literal('signature') }),
+  /** An interval of two white keys (2 to 7) turned over ("3→?▲"): its lower note goes up an octave, and both notes are played. */
+  z.object({ kind: z.literal('invert') }),
+  /** Where the seventh or the third of a major key's V7 goes in I, by its place in the key ("4→?"): the chord is shown, then the one note asked for. */
+  z.object({ kind: z.literal('resolve') }),
   /** The chord I, IV or V of a major key, or the `chords` named, over the key's first note, shown after its key signature ("G: IV▲"), its three notes in any order and any inversion from that note up. */
   z.object({ kind: z.literal('numeral'), chords: z.array(z.enum(NUMERAL_KINDS)).min(2).exactOptional() }),
   /** The two chords of a cadence, asked by its name over the key's first note, shown after its key signature; each in any order and any inversion from that note up. */
