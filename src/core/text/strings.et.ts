@@ -1829,7 +1829,7 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.notYet': '{right} {right|noot|nooti} {notes}-st {right|õige|õiged} esimese korraga. Mängid mulle veel kord?',
   'wanderer.again': '{right} {right|noot|nooti} {notes}-st {right|õige|õiged} esimese korraga. Andsin sulle täna juba midagi.',
   'wanderer.passing': 'Tore sind näha. Olen siin ainult läbisõidul.',
-  'wanderer.hummed': 'See oli "{tune}". Laul ei kaalu midagi.',
+  'wanderer.hummed': 'See oli "{tune}". Ma oskan neid palju.',
   'wanderer.hummedBook': 'See oli "{tune}". See on su raamatus.',
   'wanderer.thanks': 'Andsin sulle täna juba midagi. Tule mõni teine päev jälle.',
   'piece.fisherman-1.about': 'See on "Sõua, sõua paati", Ameerika ringlaul, esimest korda trükitud 1881. aastal. Ringlaulus laulavad kõik sama viisi, igaüks alustab natuke hiljem, nagu aerud, mis üksteise järel vette lähevad.',

@@ -103,7 +103,8 @@ import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
-import { tuneTitle } from '../humming';
+import { asInBook, tuneTitle } from '../humming';
+import { piecesThatAreOn } from '../pieceList';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
@@ -1295,10 +1296,8 @@ export class AdventureScene extends PixelScene {
 
   /** The tune `id` was humming just now, unless it told of one on this visit already (ft_1_82.AC13): its title, as the student's book has it when it is there. */
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
-    const { placeSounds, pieces } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id), title = tune ? tuneTitle(tune) : null;
-    if (title === null) return null;
-    const own = pieces.list().find(({ chart }) => chart.title === title)?.chart;
-    return { title: own ? pieceTitle(own) : title, inBook: own !== undefined };
+    const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id), title = tune ? tuneTitle(tune) : null;
+    return title === null ? null : asInBook(title, piecesThatAreOn(pieces.list(), profiles.hiddenPieces).map((p) => p.chart));
   }
 
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */

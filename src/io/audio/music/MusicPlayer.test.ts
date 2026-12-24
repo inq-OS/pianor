@@ -172,7 +172,7 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tuneOf('puuvaim')).toBeNull();
     await until(2);
     await runTo(context.currentTime + 2.5);
-    expect(player.tuneOf('fisherman')).toBe('tune-0');
+    expect(player.tuneOf('fisherman')).toBeNull();
     await until(3);
     here = [];
     await runTo(context.currentTime + 2.5);

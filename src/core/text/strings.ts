@@ -1852,7 +1852,7 @@ export const strings = {
   'wanderer.notYet': '{right} of {notes} {notes|note|notes} right the first time. Play it for me again?',
   'wanderer.again': '{right} of {notes} {notes|note|notes} right the first time. I gave you something already today.',
   'wanderer.passing': 'Good to see you. I am only passing by.',
-  'wanderer.hummed': 'That was "{tune}". It travels light.',
+  'wanderer.hummed': 'That was "{tune}". I know many more.',
   'wanderer.hummedBook': 'That was "{tune}". It is in your book.',
   'wanderer.thanks': 'I gave you something already today. Come again another day.',
   'piece.fisherman-1.about': 'This is "Row, Row, Row Your Boat", a round from America, first printed in 1881. In a round everyone sings the same tune, each starting a little later, like oars dipping one after another.',

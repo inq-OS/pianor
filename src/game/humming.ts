@@ -1,4 +1,5 @@
 /** What the characters hum with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
+import { pieceTitle } from '../core/text/pieceTitle';
 import type { Hum } from '../core/sound/sceneVoices';
 import { humFrom, parseManner, parseSayings } from '../core/voices';
 
@@ -21,4 +22,10 @@ export function tuneTitle(tune: string): string | null {
     if (title !== undefined) return title;
   }
   return null;
+}
+
+/** A tune by its title as the student knows it: `book` is the charts of the pieces its book shows, and one that is there goes by the title written there. */
+export function asInBook(title: string, book: readonly { title: string; titles?: { et?: string | undefined } | undefined }[]): { title: string; inBook: boolean } {
+  const own = book.find((chart) => chart.title === title);
+  return own ? { title: pieceTitle(own), inBook: true } : { title, inBook: false };
 }
