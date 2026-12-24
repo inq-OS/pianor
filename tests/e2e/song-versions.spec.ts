@@ -112,10 +112,11 @@ test('ft_1_80.AC13 Shift+V opens the versions, the arrows walk them, Esc closes 
   await expect.poll(focused).toBeNull();
   await waitForScene(page, 'practice');
   expect(await playing(page)).toBe(VERSIONS[0]);
-  // opened with the mouse, the arrows walk it too
+  // opened with the mouse, the arrows walk it from the version played, and Space does not start the play over under it
   await openVersions(page);
   expect(await focused()).toBe(-1);
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Space');
+  expect(await focused()).toBe(-1);
   await page.keyboard.press('ArrowDown');
   await expect.poll(focused).toBe(1);
   await page.keyboard.press('Enter');

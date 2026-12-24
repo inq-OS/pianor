@@ -440,7 +440,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
   /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; /** Of a menu the arrows walk: the choice in use, where they start. */ inUse?: PixelButton; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1336,10 +1336,11 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk ? { ring: buttons } : {}) };
+    const inUse = buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))];
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk && inUse ? { ring: buttons, inUse } : {}) };
     options.shows?.(true);
     this.buttons.push(...buttons);
-    if (options.walk === 'keyboard') this.focusOn(buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))]);
+    if (options.walk === 'keyboard') this.focusOn(inUse);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
       this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
@@ -2328,17 +2329,19 @@ export abstract class PixelScene extends Phaser.Scene {
     const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
     const ring = outer.length > 0 ? outer : this.menu?.ring?.filter((b) => !b.disabled) ?? [];
     const walk = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    // Enter or Space picks the focused option before the screen under the menu hears the key
-    if (this.menu?.ring && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
+    // Enter or Space picks the focused option before the screen under the menu hears the key; with nothing
+    // focused a menu the arrows walk takes them all the same, so Space never starts the play over under it
+    if ((e.key === 'Enter' || e.key === ' ') && this.menu?.ring && (this.focusedButton || this.menu.inUse)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat) this.focusedButton.press();
+      if (!e.repeat) this.focusedButton?.press();
       return true;
     }
     if (walk !== undefined && ring.length > 0) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const at = this.focusedButton ? ring.indexOf(this.focusedButton) : -1;
+      const from = this.focusedButton ?? this.menu?.inUse;
+      const at = from ? ring.indexOf(from) : -1;
       this.focusOn(ring[at < 0 ? 0 : (at + walk + ring.length) % ring.length]);
       return true;
     }
