@@ -2,6 +2,7 @@
 import { pieceTitle } from '../core/text/pieceTitle';
 import type { Hum } from '../core/sound/sceneVoices';
 import { humFrom, parseManner, parseSayings } from '../core/voices';
+import { piecesThatAreOn, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
 const mannerFiles = import.meta.glob<unknown>('../../content/voices/*/manner.json', { eager: true, import: 'default' });
@@ -24,8 +25,8 @@ export function tuneTitle(tune: string): string | null {
   return null;
 }
 
-/** A tune by its title as the student knows it: `book` is the charts of the pieces its book shows, and one that is there goes by the title written there. */
-export function asInBook(title: string, book: readonly { title: string; titles?: { et?: string | undefined } | undefined }[]): { title: string; inBook: boolean } {
-  const own = book.find((chart) => chart.title === title);
+/** A tune by its title as the student knows it: one of the `pieces` its book shows (none of `hidden`) goes by the title written there. */
+export function asInBook(title: string, pieces: readonly Piece[], hidden: readonly string[]): { title: string; inBook: boolean } {
+  const own = piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.title === title)?.chart;
   return own ? { title: pieceTitle(own), inBook: true } : { title, inBook: false };
 }
