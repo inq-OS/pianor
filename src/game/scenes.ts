@@ -3,6 +3,7 @@ import type { ChordTrainerData } from './ChordTrainerScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
+import type { StoryPuzzleData } from './StoryPuzzleScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
 import type { EditorData } from './EditorScene';
@@ -83,6 +84,7 @@ export interface SceneData {
   'modes': AskData | undefined;
   'steady': AskData | undefined;
   'backing': BackingData | undefined;
+  'storyPuzzle': StoryPuzzleData;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;

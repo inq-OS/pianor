@@ -2655,6 +2655,8 @@ export const stringsEt: Record<StringKey, string> = {
   'slip.listenWritten': 'Kuula takti nii, nagu see on kirjas',
   'slip.stop': 'Peata',
   'slip.bar': '{n}. takt: vale noot on siin',
+  'story.light': 'Hoia lampi selle takti kohal',
+  'story.fromStart': 'Uuesti esimesest noodist',
   'slip.next': 'Järgmine voor (või mis tahes klahv)',
   'room.transpose': 'Transponeeri: nihuta viisi',
   'transpose.stepTip': 'Aste',

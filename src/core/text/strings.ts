@@ -2682,6 +2682,8 @@ export const strings = {
   'slip.listenWritten': 'Listen to the bar as written',
   'slip.stop': 'Stop',
   'slip.bar': 'Bar {n}: the wrong note is here',
+  'story.light': 'Hold the lamp over this bar',
+  'story.fromStart': 'From the first note again',
   'slip.next': 'Next round (or any key)',
   'room.transpose': 'Transpose: move the tune',
   'transpose.stepTip': 'Step',

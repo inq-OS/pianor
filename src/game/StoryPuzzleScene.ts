@@ -1,0 +1,252 @@
+import type { JudgeEvent, NoteEvent } from '../core/judge';
+import type { Chart } from '../core/chart';
+import { defaultLaneLook, type LaneMark } from '../core/layout/beatLane';
+import { lampLightsAll, litBars, opens, playChart, solvedFlag, tappedRun, Taps, toolStep, type Puzzle } from '../core/story';
+import { displayText } from '../core/text/language';
+import { t } from '../core/text/strings';
+import { contextOf } from './context';
+import { storyLine, storyPuzzle } from './adventure/storyData';
+import { watchKeyBash } from './practice/bashDoor';
+import { PlaySession } from './practice/PlaySession';
+import { MARK, NO_KEYS, SHEET_EDGE, STAFF_TOP } from './quests/FourBarsScene';
+import { isLeaving, startScene } from './scenes';
+import { createBitmap } from './ui/pixel/bitmap';
+import { C } from './ui/pixel/palette';
+import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { darkBar, lampMark } from './ui/sharp/lampShapes';
+import type { SharpIcon } from './ui/sharp/shapes';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { slipMark } from './ui/sharp/slipShapes';
+import type { KeriScreen } from './visit/islandVisit';
+
+/** The clue's line under the buttons of the top corners and the staff's sheet under it, in art pixels, and how far the dark reaches past the staff (staff spaces). */
+const CLUE_Y = STAFF_TOP + 6;
+const TOP = STAFF_TOP + 16;
+const REACH = 4;
+/** With no key pressed the small lamp goes on to the next bar by itself after so long, until the student moves it (ms). */
+const LAMP_MS = 3000;
+/** The opened puzzle is seen for so long before the place comes back (ms). */
+const OPEN_MS = 1600;
+
+/** Opened from the puzzle's place in a scene, where Back and a solved puzzle return. */
+export interface StoryPuzzleData {
+  readonly puzzle: string;
+  readonly scene: KeriScreen;
+}
+
+/**
+ * A puzzle of the adventure up close (ft_1_84 rules 1 and 2): its clue in words, its notes on the staff as far as the lamp lights
+ * them, and the keys that open it. No time runs out and no try is lost. The rules are in `core/story/`; this draws and forwards.
+ */
+export class StoryPuzzleScene extends PixelScene {
+  /** A screen of the application layer (d338). */
+  protected override sharpText = true;
+  protected override autoPlayHere = true;
+
+  private startData!: StoryPuzzleData;
+  private puzzle!: Puzzle;
+  private chart!: Chart;
+  private session: PlaySession | null = null;
+  private phase: 'play' | 'open' = 'play';
+  private judged: JudgeEvent[] = [];
+  private toJudge: ((event: NoteEvent) => void) | null = null;
+  private taps = new Taps();
+  /** How far the reading lamp has grown, and the bar the student or the wait moved a small one to before the first key. */
+  private lampStep = 0;
+  private lampAt = 0;
+  private lampWalks: Phaser.Time.TimerEvent | null = null;
+  /** It was played to its end and stayed shut: how the taps met the beat stands until the next one. */
+  private again = false;
+  private marks: ReadonlyMap<number, LaneMark> = new Map();
+  private quarterMs: number | null = null;
+  private keeping: Promise<unknown> = Promise.resolve();
+
+  constructor() {
+    super('storyPuzzle');
+  }
+
+  init(data: StoryPuzzleData): void {
+    this.startData = data;
+  }
+
+  override create(): void {
+    const { keyboard, profiles } = contextOf(this);
+    const puzzle = storyPuzzle(this.startData.puzzle);
+    if (!puzzle) {
+      this.leave();
+      return;
+    }
+    this.puzzle = puzzle;
+    this.chart = playChart(puzzle.id, puzzle.play);
+    this.lampStep = toolStep(profiles.progress.skills.reading.level);
+    this.phase = 'play';
+    this.keeping = Promise.resolve();
+    this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    watchKeyBash(this, keyboard, () => this.leave());
+    const unsubscribe = keyboard.onNote((event) => {
+      if (!this.scene.isActive() || this.phase !== 'play') return;
+      for (const heard of puzzle.play.kind === 'rhythm' ? this.taps.heard(event) : [event]) this.toJudge?.(heard);
+    });
+    this.events.once('shutdown', () => {
+      unsubscribe();
+      this.session?.destroy();
+      this.session = null;
+    });
+    this.show();
+    this.fromStart();
+    super.create();
+  }
+
+  private show(): void {
+    const context = contextOf(this), rhythm = this.puzzle.play.kind === 'rhythm';
+    this.session?.destroy();
+    this.session = new PlaySession(this, {
+      chart: this.chart,
+      hints: { noteNames: false, fingers: false },
+      keyboard: { ...NO_KEYS, onNote: (listener) => { this.toJudge = listener; return () => { if (this.toJudge === listener) this.toJudge = null; }; } },
+      awaitedKeys: (step) => context.awaited?.(step),
+      // a tapped rhythm says nothing of the note it is written on
+      ...(rhythm ? {} : { answers: (answers) => void context.profiles.keepAnswers(answers, false) }),
+      callbacks: {
+        onEvents: (events) => this.heardBy(events),
+        onJudged: (event, state) => { this.session?.feedback(event, state); this.redraw(); },
+        onCompleted: () => this.playedOut(),
+      },
+    });
+    if (rhythm) this.session.setLanes([defaultLaneLook('above')]);
+  }
+
+  /** The puzzle waits for its first key; the lamp shows its bars in turn. */
+  private fromStart(): void {
+    this.judged = [];
+    this.taps = new Taps();
+    this.quarterMs = null;
+    this.lampAt = 0;
+    this.lampWalks?.remove();
+    this.lampWalks = this.lampAll ? null : this.time.addEvent({ delay: LAMP_MS, loop: true, callback: () => this.moveLamp((this.lampAt + 1) % this.chart.bars.length) });
+  }
+
+  private heardBy(events: readonly JudgeEvent[]): void {
+    this.lampWalks?.remove();
+    this.lampWalks = null;
+    this.again = false;
+    this.judged.push(...events);
+    if (this.puzzle.play.kind !== 'rhythm') return;
+    const { notes, quarterMs } = tappedRun(this.chart, this.judged);
+    this.quarterMs = quarterMs;
+    this.marks = new Map(notes.map(({ tick, side, far }) => [tick, { side, far, arrow: true }]));
+  }
+
+  /** The last note was played: the puzzle opens, or it is played again from its first note. */
+  private playedOut(): void {
+    if (opens(this.puzzle.play, this.chart, this.judged)) {
+      this.phase = 'open';
+      this.session?.stop();
+      this.keeping = this.keep();
+      this.time.delayedCall(OPEN_MS, () => this.leave());
+      this.redraw();
+      return;
+    }
+    // not inside the judge's own call
+    this.time.delayedCall(0, () => { if (this.phase === 'play') this.startOver(); });
+  }
+
+  private startOver(): void {
+    this.again = true;
+    this.session?.clearWrongKey();
+    this.session?.restart();
+    this.fromStart();
+    this.redraw();
+  }
+
+  /** The solved puzzle is kept in the player's world. */
+  private async keep(): Promise<void> {
+    const { profiles } = contextOf(this), player = profiles.profile.id, flag = solvedFlag(this.puzzle.id);
+    const world = await profiles.worldOf(player).catch(() => null);
+    // a save that cannot be read is never written over
+    if (world && !world.flags.includes(flag)) await this.watchSave(`world:${player}`, profiles.saveWorld(player, { ...world, flags: [...world.flags, flag] }));
+  }
+
+  private get lampAll(): boolean {
+    return this.phase === 'open' || lampLightsAll(this.puzzle, this.lampStep);
+  }
+
+  /** The bars that can be read now. */
+  get lit(): readonly number[] {
+    if (this.lampAll) return this.chart.bars.map((bar) => bar.index);
+    const next = this.session?.controller.getState().awaiting[0];
+    return this.judged.length === 0 || next === undefined ? [this.lampAt] : litBars(this.chart, next);
+  }
+
+  private moveLamp(bar: number): void {
+    this.lampAt = bar;
+    this.redraw();
+  }
+
+  protected override back(): void {
+    this.leave();
+  }
+
+  protected override clear(): void {
+    this.session?.clearView();
+  }
+
+  override update(): void {
+    if (this.puzzle?.play.kind === 'rhythm') this.session?.moveLane(contextOf(this).audio.clock.nowMs(), this.phase === 'play' ? this.quarterMs : null, this.marks);
+  }
+
+  protected draw(): void {
+    this.sky();
+    const { session } = this, { scale, width } = this.px;
+    if (!session) return;
+    const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = contextOf(this).profiles;
+    session.drawStaff({ top: this.mainTop + TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - TOP - 2) * scale) }, {
+      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels,
+    });
+    this.markLine(width / 2, CLUE_Y, [displayText(storyLine(this.puzzle.clue))], C.white);
+    const layer = this.overStaff().setName('puzzleMarks');
+    const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
+    this.drawLight(image);
+    if (this.phase === 'open') image(width / 2 - MARK, TOP + SHEET_EDGE, slipMark('tick', MARK * 2), 'puzzleMark:tick');
+    else if (this.again) image(MARK, TOP + SHEET_EDGE * 2, slipMark('again', MARK * 1.5), 'puzzleMark:again');
+  }
+
+  /** The lamp as far as it has grown, over the bars it lights, and the dark over the others; before the first key a press on a dark bar moves it there. */
+  private drawLight(image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
+    const { layout } = this.session!, { scale } = this.px, lit = new Set(this.lit);
+    if (!layout || this.puzzle.tool?.id !== 'lamp') return;
+    const boxes = layout.bars.map(({ index, system, x, width }) => {
+      const { topLineY, bottomLineY } = layout.systems[system]!, reach = REACH * layout.staffSpace;
+      const y = Math.max(TOP + SHEET_EDGE + MARK, TOP + (topLineY - reach) / scale);
+      return { index, system, x: x / scale, y, w: width / scale, h: TOP + (bottomLineY + reach) / scale - y };
+    });
+    const [first, ...more] = boxes.filter((box) => lit.has(box.index));
+    if (first && this.phase === 'play') {
+      const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), lamp = lampMark(this.lampStep, MARK);
+      image((first.x + right - lamp.width) / 2, first.y - MARK, lamp, 'puzzleLamp');
+    }
+    for (const { index, x, y, w, h } of boxes) {
+      if (lit.has(index)) continue;
+      image(x, y, darkBar(w, h), `dark:${index}`);
+      if (this.judged.length > 0) continue;
+      this.button({
+        x: x + w / 2, y: y + h / 2, width: w, height: h, label: t('story.light'), picture: createBitmap(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))),
+        onClick: () => { this.lampWalks?.remove(); this.lampWalks = null; this.moveLamp(index); },
+      });
+    }
+  }
+
+  protected override stripActions(): ToolbarItem[] {
+    const label = t('story.fromStart');
+    return [{ label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase !== 'play' || this.judged.length === 0, onClick: () => this.startOver() }];
+  }
+
+  /** Back to the place; a solved puzzle is kept first, and its line is said there. */
+  private leave(): void {
+    const { scene, puzzle } = this.startData, solved = this.phase === 'open';
+    void this.keeping.then(() => {
+      if (!isLeaving(this)) startScene(this, scene, solved ? { solved: puzzle } : undefined);
+    });
+  }
+}
