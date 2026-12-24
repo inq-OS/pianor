@@ -265,6 +265,15 @@ export interface TempoProbe {
   going: boolean;
 }
 
+/** One pass of the whole piece that somebody asked to hear, and who. */
+interface Checkup {
+  since: string;
+  wanderer?: { id: string; scene: KeriScreen };
+  /** A musician of the student's band hears its own part (ft_1_83.AC1), in the scene it stands in. */
+  musician?: { id: string; scene: KeriScreen };
+  errand?: string;
+}
+
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
   chartId?: string;
@@ -278,9 +287,10 @@ export interface PracticeData {
    * tempo buttons; at the end of the first pass (saved as any pass) back to the room, which hears the play from the log
    * after `since` (an ISO time, when she asked for it). Back returns to the room with nothing heard. With `wanderer` it is
    * a wanderer's ask (ft_1_37.AC7): the same one pass, heard back in the wanderer's scene instead of the room.
+   * With `musician` a character hears its part of a band's tune (ft_1_83.AC1), in its scene too.
    * With `errand` (a list id) it is the carrier of errands from home asking (ft_Y_17.AC3), heard back in the room.
    */
-  checkup?: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string };
+  checkup?: Checkup;
   /** Learning bar by bar (ft_1_32): this start is the next run after one that ended; Kiur says nothing between runs. */
   learnNext?: true;
   /** The key-light sanctuary's wrong presses so far in this visit (ft_Y_06 rule 6), carried from one run to the next. */
@@ -507,7 +517,7 @@ export class PracticeScene extends PixelScene {
   private preview = false;
   private returnTo: 'preview' | 'editor' = 'preview';
   /** `PracticeData.checkup` of this start; null for any other play. */
-  private checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string } | null = null;
+  private checkup: Checkup | null = null;
   /**
    * Learning the piece bar by bar (ft_1_32 slice 2): a new piece is learned before it is practised. The staff shows only the
    * run's bars in Wait mode, the first wrong key ends the run and the same step starts again; null for any other play.
@@ -1611,9 +1621,10 @@ export class PracticeScene extends PixelScene {
     return this.playSession.transport;
   }
 
-  /** The check-up's pass is kept: the teacher hears it in the room, a wanderer in its scene (ft_1_27.AC2, ft_1_37.AC7). */
-  private heardBack(checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string }): void {
+  /** The check-up's pass is kept: the teacher hears it in the room, a wanderer or a musician in its scene (ft_1_27.AC2, ft_1_37.AC7, ft_1_83.AC1). */
+  private heardBack(checkup: Checkup): void {
     if (checkup.wanderer) startScene(this, checkup.wanderer.scene, { wanderer: { id: checkup.wanderer.id, piece: this.fullChart.id, since: checkup.since } });
+    else if (checkup.musician) startScene(this, checkup.musician.scene, { band: { character: checkup.musician.id, played: true } });
     // a carrier of errands from home hears it in the room's doorway (ft_Y_17.AC3)
     else if (checkup.errand !== undefined) startScene(this, 'profile', { errand: { list: checkup.errand, piece: this.fullChart.id, since: checkup.since } });
     else startScene(this, 'profile', { checkup: { piece: this.fullChart.id, since: checkup.since } });
@@ -1765,7 +1776,8 @@ export class PracticeScene extends PixelScene {
       // bars are kept; before that the teacher still waits for the piece
       const pending = this.pendingPass;
       if (pending === null && this.lastResult === null) {
-        if (checkup.wanderer) startScene(this, checkup.wanderer.scene, {});
+        const asked = checkup.wanderer ?? checkup.musician;
+        if (asked) startScene(this, asked.scene, {});
         else startScene(this, 'profile');
         return;
       }
