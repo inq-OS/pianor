@@ -838,6 +838,8 @@ export const strings = {
   'teacher.young.line.holds': 'Hold to fill',
   'teacher.young.line.kiur': 'Kiur shows the way',
   'teacher.young.line.hear': 'Songs played first',
+  'teacher.young.line.steady': 'Star for a steady beat',
+  'teacher.young.line.stripes': 'Lengths as stripes',
   'teacher.young.line.rowColours': 'Colors per tune',
   'teacher.young.line.staffColours': 'Colored notes',
   'teacher.young.line.tint': 'Tinted lines and spaces',
@@ -858,8 +860,9 @@ export const strings = {
   'teacher.young.line.songs': 'Songs on the row',
   'teacher.young.line.staffSongs': 'Songs on the big staff',
   'teacher.young.line.stickers': 'Key stickers',
-  'teacher.young.group.songs': 'Notes and songs',
-  'teacher.young.group.staff': 'Staff and light',
+  'teacher.young.group.songs': 'Songs',
+  'teacher.young.group.notes': 'Notes',
+  'teacher.young.group.light': 'Key light',
   'teacher.young.progress': '{played} of {of}, {clean} with no mistakes',
   'teacher.young.progress.none': 'none of {of} yet',
   'teacher.young.light.now': 'now {n} s',
@@ -1388,7 +1391,7 @@ export const strings = {
   'homework.full': 'Two are open already: one must be done or run out first',
   'homework.same': 'These bars are homework already',
   'homework.close': 'Put the card away',
-  'settings.pageSound': 'Sound',
+  'settings.pageSound': 'Sound and text',
   'settings.passwordOff': 'My password: none',
   'settings.admin': 'Admin',
   'settings.passwordOn': 'My password: on',
@@ -1456,6 +1459,12 @@ export const strings = {
   'settings.effectsQuiet': 'Sound effects quiet',
   'settings.effectsMiddle': 'Sound effects medium',
   'settings.effectsLoud': 'Sound effects louder',
+  'settings.language': 'Language / Keel',
+  'settings.languageEt': 'Eesti keel',
+  'settings.languageEn': 'English',
+  'settings.letters': 'Talk letters',
+  'settings.lettersCapital': 'Capital letters',
+  'settings.lettersSmall': 'Capital and small letters',
   'settings.learnHandsApart': 'Each hand alone, then both, every bar',
   'settings.learnHandsLine': 'Each hand alone, then both, every line',
   'settings.learnHandsPiece': 'Each hand alone through the whole piece, then both',
@@ -2917,6 +2926,9 @@ export function t(key: StringKey, params: Record<string, string | number> = {}):
     .replace(/\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g, (match, name: string, one: string, other: string) => (name in params ? (Number(params[name]) === 1 ? one : other) : match))
     .replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
 }
+
+/** A text in every language, as written in the catalogs: to know a text the game wrote itself before the player changed the language (ft_0_18.AC8). */
+export const inEveryLanguage = (key: StringKey): readonly string[] => [strings[key], stringsEt[key]];
 
 /** True when `key` is a string key (content names its lines by key, checked when it loads). */
 export const isStringKey = (key: string): key is StringKey => key in strings;

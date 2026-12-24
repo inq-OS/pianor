@@ -1,13 +1,14 @@
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
-import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage } from '../core/layout/colourRow';
+import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage, stripesOf } from '../core/layout/colourRow';
 import { bigStaffLayout, staffNeeds } from '../core/layout/bigStaff';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
-import { RowPlay, ROW_KEYS, rowKeyOf, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { pointedKey, RowPlay, ROW_KEYS, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
 import { rowGoesOn, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
+import { playedSteady } from '../core/young/steady';
 import { songKey, songMark } from '../core/young/songRun';
 import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
 import { lightSettingsFor, rowColoursOf, songsOnStaff, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
@@ -195,6 +196,16 @@ export class ColourRowScene extends PixelScene {
     return this.turns ? this.turns.song.phrases.flatMap((p) => p.dots) : tune.dots;
   }
 
+  /** Each note drags a stripe as long as it lasts (rule 16). */
+  private get stripes(): boolean {
+    return this.young !== undefined && youngHelpOn(this.young, 'stripes');
+  }
+
+  /** Whether the phrase just played was in time at the student's own pace (rule 16), where the teacher lets it be judged. */
+  private steady(turns: SongTurns, play: RowPlay): boolean {
+    return (!this.young || youngHelpOn(this.young, 'steady')) && playedSteady(play.tune, play.pressedMs, turns.song.bpm);
+  }
+
   private get letters(): boolean {
     return !this.young || youngHelpOn(this.young, 'letters');
   }
@@ -232,9 +243,10 @@ export class ColourRowScene extends PixelScene {
     const under = beads ? height * BEADS_SHARE : 0;
     // the counts under the notes only where the teacher asked for them
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
+    const stripes = this.stripes ? stripesOf(at.tune.dots, (this.turns ? this.turns.song.phrases : [at.tune]).map((p) => p.dots)) : undefined;
     const layout = this.onStaff
-      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds(this.songDots(at.tune)), room, staffTintOf(this.young!))
-      : colourRowLayout(at.tune.dots.length, at.dot, room);
+      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds(this.songDots(at.tune)), room, staffTintOf(this.young!), stripes)
+      : colourRowLayout(at.tune.dots.length, at.dot, room, stripes);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
     this.showRow(now);
@@ -356,8 +368,7 @@ export class ColourRowScene extends PixelScene {
     const place = this.awaitedAt;
     if (!kiur || kiur.dot === null || !on || !place) { kiur?.clearPoint(); return; }
     const dot = on.tune.dots[on.dot]!;
-    // on the big staff the note's own key, as its height says it
-    const key = this.onStaff ? dot.midi : rowKeyOf(dot.midi);
+    const key = pointedKey(dot.midi, this.onStaff);
     const rect = contextOf(this).keyboardSwitch.keyRect?.(key) ?? null;
     const width = this.scale.width;
     const x = rect ? Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width))) : 0;
@@ -430,7 +441,8 @@ export class ColourRowScene extends PixelScene {
       if (this.feedback.shine) this.sweepAtMs = now;
       if (this.feedback.shimmer && contextOf(this).soundEffects?.playNotes(EFFECTS[CLEAN_TUNE], -SPARKLE_AFTER_S, true)) this.sounded.push('clean');
     }
-    this.turns?.played(this.result !== null && tuneClean(this.result), now);
+    const clean = this.result !== null && tuneClean(this.result);
+    if (this.turns && this.play) this.turns.played(clean, clean && this.steady(this.turns, this.play), now);
     contextOf(this).lights.setLitKeys([]);
     this.keepWait();
     this.redraw();

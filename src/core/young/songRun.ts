@@ -16,10 +16,13 @@ export const SONG_RULES: { tries: number; phraseOnMs: number; listenHoldMs: numb
   tries: 3, phraseOnMs: 2000, listenHoldMs: 1500, turnMs: 600, againAfterMs: 10_000, leaveAfterMs: 45_000,
 };
 
-/** A phrase's bead over the row: not yet, played (after a slip), or played right at every first try. */
+/** A phrase's bead over the row: not yet, played (after a slip), played right at every first try, or so and in time (rule 16). */
 export type Bead = 'todo' | SongMark;
 /** How a finished song stands on its card. */
-export type SongMark = 'played' | 'clean';
+export type SongMark = 'played' | 'clean' | 'steady';
+const MARKS: readonly SongMark[] = ['played', 'clean', 'steady'];
+/** Every note right at first try, in time or not. */
+export const isClean = (mark: Bead | null | undefined): boolean => mark === 'clean' || mark === 'steady';
 
 /** Whose turn it is: the game's (`listen`), the student's (`play`), a phrase just over (`over`), the whole song (`whole`), the end. */
 export type SongPhase = 'listen' | 'play' | 'over' | 'whole' | 'done';
@@ -44,12 +47,12 @@ export const heardPhrase = (run: SongRun): SongRun => (run.phase === 'listen' ? 
 /** The student asks to hear the phrase (again): the game's turn, whatever the teacher's switch. */
 export const hearAgain = (run: SongRun): SongRun => (run.phase === 'play' || run.phase === 'listen' ? { ...run, phase: 'listen' } : run);
 
-/** The phrase was played to its end, `clean` with every dot right at first try (and every bubble full where holding is on). */
-export function phrasePlayed(run: SongRun, clean: boolean): SongRun {
+/** The phrase was played to its end, `clean` with every dot right at first try (and every bubble full where holding is on), `steady` in time too. Time never holds a phrase back. */
+export function phrasePlayed(run: SongRun, clean: boolean, steady = false): SongRun {
   if (run.phase !== 'play') return run;
   const tries = run.tries + 1;
   const passed = clean || tries >= SONG_RULES.tries;
-  const bead: Bead = clean ? 'clean' : passed ? 'played' : run.beads[run.phrase]!;
+  const bead: Bead = clean ? (steady ? 'steady' : 'clean') : passed ? 'played' : run.beads[run.phrase]!;
   return { ...run, phase: 'over', tries, beads: run.beads.map((b, i) => (i === run.phrase ? bead : b)) };
 }
 
@@ -70,10 +73,10 @@ function after(run: SongRun): SongRun {
 /** On to the next phrase at any time (the toolbar): one never played to its end keeps its empty bead. */
 export const skipPhrase = (run: SongRun): SongRun => (run.phase === 'whole' || run.phase === 'done' ? { ...run, phase: 'done' } : after(run));
 
-/** How a finished song stands on its card: `clean` when every phrase was; null while a phrase was skipped. */
-export const songMark = (run: Pick<SongRun, 'beads'>): SongMark | null => (run.beads.includes('todo') ? null : run.beads.every((b) => b === 'clean') ? 'clean' : 'played');
-/** The better of two marks a card has earned: a song once clean stays so. */
-export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a === 'clean' ? 'clean' : b);
+/** How a finished song stands on its card: the lowest of its phrases' beads; null while a phrase was skipped. */
+export const songMark = (run: Pick<SongRun, 'beads'>): SongMark | null => (run.beads.includes('todo') ? null : MARKS.find((mark) => run.beads.includes(mark)) ?? null);
+/** The better of two marks a card has earned: a song once clean, or steady, stays so. */
+export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a && MARKS.indexOf(a) > MARKS.indexOf(b) ? a : b);
 
 /** What a song's mark is kept under (`youngSongs`): on the big staff (rule 14) it is learned anew, so it keeps a mark of its own. */
 export const songKey = (id: string, onStaff: boolean): string => (onStaff ? `${id}/staff` : id);
@@ -81,5 +84,5 @@ export const songKey = (id: string, onStaff: boolean): string => (onStaff ? `${i
 /** How many of the songs the student has played to their end, and how many of those with every phrase right at first try, on the row or on the big staff. */
 export function songCounts(ids: readonly string[], marks: Readonly<Record<string, SongMark>>, onStaff: boolean): { played: number; clean: number; of: number } {
   const found = ids.map((id) => marks[songKey(id, onStaff)]);
-  return { played: found.filter(Boolean).length, clean: found.filter((m) => m === 'clean').length, of: ids.length };
+  return { played: found.filter(Boolean).length, clean: found.filter(isClean).length, of: ids.length };
 }
