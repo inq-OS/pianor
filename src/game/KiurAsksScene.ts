@@ -7,7 +7,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
-import { strikeLeft, strikesOf } from '../core/lessons/strikes';
+import { strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
@@ -170,7 +170,7 @@ export class KiurAsksScene extends PixelScene {
     else if (asked) {
       const given = now.item.shown.length;
       drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-      this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }));
+      this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }));
     } else {
       const at = (this.playing ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
@@ -250,7 +250,7 @@ export class KiurAsksScene extends PixelScene {
     const now = this.run.current();
     if (!now) return;
     // a phrase read from the staff sounds only as far as it was played: hearing it would answer it
-    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown, now.item.chords);
+    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown, now.phase === 'ask' && !now.item.read ? now.item.given : now.item.chords);
   }
 
   protected override toolbarItems(): ToolbarItem[] {

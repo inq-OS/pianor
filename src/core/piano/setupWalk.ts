@@ -1,12 +1,12 @@
 /**
  * The setup of an unknown piano (ft_1_89), one question at a time: its two end keys, its key lights, where the game's notes
- * sound, and the click. A pure state machine: the screen draws `step`, sends the MIDI notes it asks for and hands back keys
+ * sound, the click, and how late its keys are. A pure state machine: the screen draws `step`, sends the MIDI notes it asks for and hands back keys
  * and answers. Channels count from 0.
  */
 import { isWhiteKey } from '../chart/pitch';
 import { DRUMS, readEnds, type PianoSetup } from './pianoSetup';
 
-export type SetupStep = 'low' | 'high' | 'ends' | 'hasLights' | 'lights' | 'lightsCheck' | 'sound' | 'click' | 'review';
+export type SetupStep = 'low' | 'high' | 'ends' | 'hasLights' | 'lights' | 'lightsCheck' | 'sound' | 'click' | 'tap' | 'review';
 
 export interface SetupWalk {
   readonly step: SetupStep;
@@ -16,7 +16,7 @@ export interface SetupWalk {
   readonly channels: readonly number[];
   readonly low: number | null;
   readonly high: number | null;
-  /** The last key pressed cannot be the answer (the highest key lies under the lowest or beside it; a key that was not lit). */
+  /** The last key pressed cannot be the answer (the highest key lies under the lowest or beside it; a key that was not lit; uneven taps). */
   readonly wrongKey: boolean;
   /** The velocity the lights are tried at now. */
   readonly lightVelocity: number;
@@ -25,11 +25,16 @@ export interface SetupWalk {
   readonly tried: number;
   readonly sound: PianoSetup['sound'];
   readonly drums: boolean;
+  readonly delay: PianoSetup['delay'];
   /** The piano sends back what it is sent, which would read as the student's keys: nothing may be sent to it. */
   readonly echo: boolean;
 }
 
-export type SetupEvent = { kind: 'key'; midi: number } | { kind: 'yes' } | { kind: 'no' } | { kind: 'echo' };
+export type SetupEvent = { kind: 'key'; midi: number } | { kind: 'yes' } | { kind: 'no' } | { kind: 'echo' }
+  /** The tap test ended: how late the keys are, or null when the taps were too few or uneven. */
+  | { kind: 'taps'; lateMs: number | null }
+  /** The tap test again, from the review. */
+  | { kind: 'tapAgain' };
 
 /**
  * How the lights are looked for. Velocity 1 lights the EZ-220 without a sound (verified); a piano that shows nothing is tried
@@ -53,8 +58,13 @@ export function likelyChannels(port: { name: string; manufacturer: string; light
 export function startWalk(options: { canSend: boolean; channels?: readonly number[] }): SetupWalk {
   return {
     step: 'low', canSend: options.canSend, channels: options.channels ?? [0, 1, 3], low: null, high: null, wrongKey: false,
-    lightVelocity: PIANO_SETUP_RULES.lightSoft, light: null, tried: 0, sound: null, drums: false, echo: false,
+    lightVelocity: PIANO_SETUP_RULES.lightSoft, light: null, tried: 0, sound: null, drums: false, delay: null, echo: false,
   };
+}
+
+/** A piano set up before, at its review: its tap test can be done again without the other questions. */
+export function reviewWalk(options: Parameters<typeof startWalk>[0], setup: PianoSetup): SetupWalk {
+  return { ...startWalk(options), ...setup, step: 'review' };
 }
 
 /** The channels the game's notes are tried on: never the one that lights keys, which would give answers away (AX-0). */
@@ -85,7 +95,9 @@ export function checkKey(walk: SetupWalk): number | null {
 }
 
 const afterLights = (walk: SetupWalk): SetupWalk => ({ ...walk, step: 'sound', tried: 0, wrongKey: false });
-const afterEnds = (walk: SetupWalk): SetupWalk => ({ ...walk, step: walk.canSend ? 'hasLights' : 'review' });
+/** Where the click sounds is known now; a delay measured on another click no longer holds. */
+const toTap = (walk: SetupWalk): SetupWalk => ({ ...walk, step: 'tap', delay: null, wrongKey: false });
+const afterEnds = (walk: SetupWalk): SetupWalk => (walk.canSend ? { ...walk, step: 'hasLights' } : toTap(walk));
 /** No light seen: the louder try, then none. */
 const noLight = (walk: SetupWalk): SetupWalk => (walk.lightVelocity === PIANO_SETUP_RULES.lightSoft
   ? { ...walk, step: 'lights', light: null, wrongKey: false, lightVelocity: PIANO_SETUP_RULES.lightLoud }
@@ -122,18 +134,26 @@ const STEPS: Readonly<Record<SetupStep, StepAnswers>> = {
   lightsCheck: { key: (walk, midi) => (midi === checkKey(walk) ? afterLights(walk) : { ...walk, step: 'lights', light: null, wrongKey: true }), no: noLight },
   sound: {
     yes: (walk) => ({ ...walk, step: 'click', sound: { channel: soundChannels(walk)[walk.tried]! } }),
-    no: (walk) => (walk.tried + 1 < soundChannels(walk).length ? { ...walk, tried: walk.tried + 1 } : { ...walk, step: 'review', sound: null }),
+    no: (walk) => (walk.tried + 1 < soundChannels(walk).length ? { ...walk, tried: walk.tried + 1 } : toTap({ ...walk, sound: null, drums: false })),
   },
-  click: { yes: (walk) => ({ ...walk, step: 'review', drums: true }), no: (walk) => ({ ...walk, step: 'review', drums: false }) },
+  click: { yes: (walk) => toTap({ ...walk, drums: true }), no: (walk) => toTap({ ...walk, drums: false }) },
+  tap: { no: (walk) => ({ ...walk, step: 'review', wrongKey: false }) },
   review: {},
 };
+
+/** What the taps gave: a delay for the click they were played along with, or the same question again. */
+const tapped = (walk: SetupWalk, lateMs: number | null): SetupWalk => (lateMs === null
+  ? { ...walk, wrongKey: true }
+  : { ...walk, step: 'review', wrongKey: false, delay: { click: walk.drums ? 'piano' : 'computer', lateMs } });
 
 /** The steps at which something was sent to the piano, so an echo may come. */
 const SENDING: ReadonlySet<SetupStep> = new Set(['lights', 'lightsCheck', 'sound', 'click']);
 
 /** The walk after `event`; an event its step does not ask for changes nothing. */
 export function walkOn(walk: SetupWalk, event: SetupEvent): SetupWalk {
-  if (event.kind === 'echo') return SENDING.has(walk.step) ? { ...walk, step: 'review', light: null, sound: null, drums: false, echo: true } : walk;
+  if (event.kind === 'echo') return SENDING.has(walk.step) ? { ...walk, step: 'review', light: null, sound: null, drums: false, delay: null, echo: true } : walk;
+  if (event.kind === 'tapAgain') return walk.step === 'review' ? { ...walk, step: 'tap', wrongKey: false } : walk;
+  if (event.kind === 'taps') return walk.step === 'tap' ? tapped(walk, event.lateMs) : walk;
   const answers = STEPS[walk.step];
   if (event.kind === 'key') return answers.key?.(walk, event.midi) ?? walk;
   return answers[event.kind]?.(walk) ?? walk;
@@ -142,7 +162,7 @@ export function walkOn(walk: SetupWalk, event: SetupEvent): SetupWalk {
 /** What the finished walk found, or null before its end. */
 export function setupOf(walk: SetupWalk): PianoSetup | null {
   if (walk.step !== 'review' || walk.low === null || walk.high === null) return null;
-  return { low: walk.low, high: walk.high, light: walk.light, sound: walk.sound, drums: walk.drums };
+  return { low: walk.low, high: walk.high, light: walk.light, sound: walk.sound, drums: walk.drums, delay: walk.delay };
 }
 
 /**
