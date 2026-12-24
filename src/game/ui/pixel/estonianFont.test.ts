@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setLanguage } from '../../../core/text/language';
+import { setLanguage, showTextOf } from '../../../core/text/language';
 import { stringsEt } from '../../../core/text/strings.et';
 import { inkBounds } from './bitmap';
 import { CAP_HEIGHT, drawnText, glyphFor, hasGlyph, LINE_GAP, LINE_HEIGHT, measure, renderText } from './font';
@@ -53,10 +53,23 @@ describe('the pixel font for Estonian letters (ft_0_18, d086)', () => {
     expect(drawnText('Back')).toBe('Back');
   });
 
-  it('draws a title with ä, ö, ü, õ, å, à, è, é or ì in English with the marked letter, never a missing-glyph block', () => {
+  it('ft_0_18.AC8 for a player who reads small letters Estonian is drawn as written, õ ä ö ü š ž as lowercase letters with their marks', () => {
+    setLanguage('et');
+    showTextOf({ letterCase: 'normal' });
+    expect(drawnText('Mängi õues šaakaliga')).toBe('Mängi õues šaakaliga');
+    for (const ch of 'õäöüšž') {
+      expect(hasGlyph(ch), ch).toBe(true);
+      expect(glyphFor(ch).rows.length, ch).toBe(CAP_HEIGHT);
+    }
+    // the body under the mark is the plain letter's
+    for (const [marked, plain] of [['ä', 'a'], ['ö', 'o'], ['ü', 'u'], ['š', 's'], ['ž', 'z']] as const) expect(glyphFor(marked).rows.slice(2), marked).toEqual(glyphFor(plain).rows.slice(2));
+    expect(glyphFor('õ').rows[0]).not.toBe(glyphFor('ö').rows[0]);
+  });
+
+  it('draws a title with ä, ö, ü, õ, å, à, è, é or ì in English as written, never a missing-glyph block', () => {
     for (const title of ['Ständchen', 'Flüsternd schlanke Wipfel', 'Vahemäng', 'Hörst', 'õhtu', 'šokk', 'žürii', 'Flickorna de små', 'Funiculì, funiculà', 'La donna è mobile', 'Gymnopédie']) {
       for (const keepCase of [false, true]) expect([...drawnText(title, keepCase)].filter((ch) => !hasGlyph(ch)), title).toEqual([]);
     }
-    expect(drawnText('Ständchen')).toBe('StÄndchen');
+    expect(drawnText('Ständchen')).toBe('Ständchen');
   });
 });

@@ -1,0 +1,60 @@
+{
+  "id": "surprise-symphony-theme",
+  "title": "Surprise Symphony Theme",
+  "titles": {
+    "et": "Üllatussümfoonia teema"
+  },
+  "composer": "Joseph Haydn",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Softly",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Surprise",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Softly again",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "two-four",
+    "g-major",
+    "eighths",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "Joseph Haydn (1732-1809), Symphony No. 94, second movement, theme, bars 1 to 8 (1791), in G major, public domain; the left hand, the close (bars 9 to 16) and the easier setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

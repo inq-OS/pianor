@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
 import { ringsOn, voicesFileSchema } from '../../src/core/sound/sceneVoices';
-import { DIALS, makeFigure, movesIn, sceneScale, type Dial, type Figure } from '../../src/core/voices';
+import { DIALS, humFrom, makeFigure, movesIn, sceneScale, type Dial, type Figure } from '../../src/core/voices';
 import { buildSayings } from '../../tools/voices/build';
 import { askingIds, loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
 
@@ -97,6 +97,30 @@ describe('the characters\' humming (ft_1_82)', () => {
         if (!SMALL.has(`${id} ${dial} ${i + 1}`)) expect.soft(x - at[i]!, all).toBeGreaterThan(step);
       });
       at.slice(2).forEach((x, i) => expect.soft(x - at[i]!, all).toBeGreaterThan(2 * step));
+    }
+  });
+
+  it.each(voices.map((lead) => [lead.character, lead] as const))('ft_1_82.AC16 every other character finds a second voice to the phrases of %s over the shipped music, but where the tune lies too low, and it never rubs', (_, lead) => {
+    const hum = humFrom(new Map(voiceIds().map((id) => [id, loadHumming(id)])));
+    const random = new Random('duets');
+    for (const other of voices) {
+      if (lead === other) continue;
+      let phrases = 0, seconds = 0;
+      for (const tune of tunes) for (const chord of tune.chords) {
+        const own = hum(lead, { chord, chords: tune.chords, alone: false, seconds: 6.5, heard: [], after: undefined, answers: undefined, now: undefined }, () => random.next());
+        if (!own) continue;
+        phrases++;
+        const second = own.second!(other);
+        if (!second) continue;
+        seconds++;
+        expect(chord.notes.map((n) => n % 12), `the end over ${tune.id}`).toContain(second.at(-1)!.midi % 12);
+        for (const n of second) for (const m of own.notes) {
+          if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.31) expect([1, 11], `${lead.character} and ${other.character}, ${tune.id}`).not.toContain(Math.abs(n.midi - m.midi) % 12);
+        }
+      }
+      // the harmonica's lowest note is above most of what the traveler plays, and above much of what the other low instruments do
+      const room = other.instrument !== 'harmonica' ? 0.7 : lead.instrument === 'nylon' ? 0.1 : 0.4;
+      expect(seconds / phrases, `${other.character} under ${lead.character}`).toBeGreaterThan(room);
     }
   });
 });
