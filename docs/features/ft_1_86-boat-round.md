@@ -1,10 +1,10 @@
 ---
 id: "ft_1_86"
 title: "The boat round: one page played by two, the fisherman two bars behind"
-scope: "The student plays a tune of eight bars from the staff alone, then twice round with the fisherman, who plays the same page two bars behind and an octave lower while his boat sails under the notes he plays. The tune is made anew each time so that it is good with itself. First the boat waits for the student, then it sails on, then it sails first and the student comes in behind it"
+scope: "The student plays a tune of eight bars from the staff alone, then twice round with the fisherman, who plays the same page two bars behind and an octave lower while his boat sails under the notes he plays. The tune is made anew each time so that it is good with itself. First the boat waits for the student, then it sails on, then it sails first and the student comes in behind it, and at last the student plays both voices, one in each hand"
 effort: "medium"
-status: "built: from the fisherman's talk to the end of the round, three steps, tunes that blind readers find well made; left: a third voice, rounds people sing, the left hand, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 65
+status: "built: from the fisherman's talk to the end of the round, four steps, the last with a voice in each hand, tunes that blind readers find well made; left: a third voice, rounds people sing, the numbers on System config; nobody has played it on the real keyboard"
+completeness: 73
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_85"]
 ---
 # ft_1_86: The boat round
@@ -18,11 +18,12 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 1. **The tune** has eight bars of four beats, four phrases of two bars, and is made for the student each time (`src/core/boatround/tune.ts`), a little in every frame while they still talk. Every phrase stands on the same chords, so each fits the one before it, and each pair that sounds together is weighed note against note: thirds and sixths are liked, a second or a seventh never falls on a strong beat, the voices never run in octaves or fifths, one moves while the other holds. It ends on C.
 2. **It suits the student** by the concept ladders (core_22): the white keys of the treble staff they read, C4 to A4 at least and E5 at most, and eighths only for who reads them.
 3. **First alone:** the student plays the page in Wait mode. The middle of their gaps between notes is the boat's pace, from 50 to 88 beats a minute.
-4. **Then the round:** the page twice through, the other voice one phrase behind, so it ends alone. Three steps, kept as rounds in the log (core_24), never a level that locks:
+4. **Then the round:** the page twice through, the other voice one phrase behind, so it ends alone. Four steps, kept as rounds in the log (core_24), never a level that locks:
    - **the boat waits:** the student's first note starts it, and the clock follows the student (core_01.AC12). While a note is looked for the boat stands still and holds its note; nothing of it sounds before the student's note is found.
    - **the boat sails on:** one bar is counted in, and the clock never waits.
    - **the boat sails first:** the fisherman begins, an octave higher so the same notes meet, and the student comes in two bars behind, counted in over the bar before.
-5. **The screen:** the fisherman stays seen; under him one sheet with the whole page, four bars a line. Water runs under each line, and the boat on it stands under the note he plays; before its turn it lies left of the first note. It lies at its anchor while it waits, and carries a sail where it never waits. The student's next note is lit only while keys count, and the count-in stands over it. Repeat signs say that the page is gone through twice. A row of eight rings is the round, one a phrase: a phrase with no wrong key while a note is due (a key pressed in the middle of a long note is no answer to anything), no note missed and the boat not kept waiting holds a coin, one gone by without it is an empty ring; at the end the coins stand together, with a pennant where six reach. While the student plays there is no sentence (d312); at the end the count is shown (`6/8`).
+   - **both hands,** for who reads both staves and whose hands move apart (core_22's ladders): the fisherman listens, and the student has both voices, the left hand an octave lower. The page alone is the left hand's, with its sign beside the rings; then come two pages on both staves, the right hand leading by a phrase on the first, the left on the second, each ending with its page. The clock follows the student, the boat goes with them, and the first note of the second page may be looked for as long as they like. The tune goes no higher than B4, so the hands never want one key.
+5. **The screen:** the fisherman stays seen; under him one sheet with the whole page, four bars a line. Water runs under each line, and the boat on it stands under the note he plays; before its turn it lies left of the first note. It lies at its anchor while it waits, and carries a sail where it never waits. The student's next note is lit only while keys count, and the count-in stands over it. Repeat signs say that the page is gone through twice; both hands have two pages instead. A row of eight rings is the round, one a phrase: a phrase with no wrong key while a note is due (a key pressed in the middle of a long note is no answer to anything), no note missed and the boat not kept waiting holds a coin, one gone by without it is an empty ring; at the end the coins stand together, with a pennant where six reach. While the student plays there is no sentence (d312); at the end the count is shown (`6/8`).
 6. **On to the next step** with six phrases of eight; no round moves back.
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
    **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
@@ -53,7 +54,7 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 | 1 | (built) The tune, the three steps, the screen, the way in from the talk | medium |
 | 2 | Rounds people sing, public domain, found in the piece list, beside the made ones | medium |
 | 3 | A third voice, another character two bars behind the boat | medium |
-| 4 | The student alone in both hands: the left hand two bars behind the right | medium |
+| 4 | (built) The student alone in both hands, one two bars behind the other | medium |
 | 5 | The numbers on System config | simple |
 
 - NEEDS-HUMAN: play one round on the EZ-220 and say whether the boat that waits feels like company, and whether both voices are heard apart.
@@ -61,7 +62,7 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 ## Acceptance criteria
 
 - **ft_1_86.AC1** A made tune has four phrases of two bars in its keys, ends on C, and never rubs with itself on a strong beat one phrase behind and an octave lower; one seed gives one tune.
-- **ft_1_86.AC2** Both play the same page twice, one phrase apart and an octave apart; in the last step the boat leads.
+- **ft_1_86.AC2** Both play the same page twice, one phrase apart and an octave apart; in the third step the boat leads.
 - **ft_1_86.AC3** While the student looks for a note the boat strikes nothing at or after it and holds what sounds.
 - **ft_1_86.AC4** The pace is the student's own within its bounds; six phrases of eight with nothing amiss move on one step, never back; a round left early does not count.
 - **ft_1_86.AC5** A beginner gets quarters and halves on C4 to A4; the keys and eighths grow with the levels.
@@ -70,3 +71,4 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC8** The page is played alone and the round to its end: a wrong key and a wait cost their phrase its coin, the boat stands still in the wait, and the round is kept with its count and pays; then its page comes once more, and goes by itself.
 - **ft_1_86.AC9** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_86.AC10** Once the boat sails on, a student who stops is not waited for: the notes are missed, and the round ends by itself.
+- **ft_1_86.AC11** After the three steps, who reads both staves and whose hands move apart plays both voices, the right hand leading on one page and the left on the other; nobody else is asked for it.

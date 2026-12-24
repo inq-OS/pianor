@@ -1,4 +1,5 @@
-# The browser jobs, called by CI (a push to a labelled pull request, the nightly and manual runs) and by "PR labels and
+# The browser jobs, called by CI (a push to a labelled pull request, the nightly and manual runs), by the runs on
+# main through the day (main-browser.yml) and by "PR labels and
 # edits" (adding a ci: label). One file, so both run the same jobs (d090).
 name: browser tests
 
@@ -14,6 +15,9 @@ on:
       full: # every area instead of the areas the pull request touches
         type: boolean
         default: false
+      machines: # how many of the ten shards run at once
+        type: number
+        default: 10
 
 permissions:
   contents: read
@@ -35,6 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90 # the slowest shard of a full run takes 40 to 45 minutes on a slow runner; a hung test has its own limit
     strategy:
+      max-parallel: ${{ inputs.machines }}
       fail-fast: false # a failure in one shard still lets the others finish, so the report lists every failure
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -60,7 +65,8 @@ jobs:
         if: ${{ !inputs.full }}
         env:
           BASE: origin/${{ github.base_ref }}
-        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests
+        # red on main too: it does not count here, unless this pull request changes the test (tools/e2e/redOnMain.ts)
+        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
       - name: End-to-end tests, every area
         if: inputs.full
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
@@ -142,6 +148,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # a failure is held against main's list and what the pull request changes
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -151,7 +159,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # One test at a time with a long limit, as measured on the 2-core hosted runner.
       - name: Screenshot tests and the label check, the visual area
-        run: npx playwright test --project=visual --workers=1 --timeout=240000
+        env:
+          BASE: ${{ !inputs.full && format('origin/{0}', github.base_ref) || '' }}
+        run: npx playwright test --project=visual --workers=1 --timeout=240000 || { [ -n "$BASE" ] && npx tsx tools/e2e/redOnMain-cli.ts "$BASE"; }
       - name: Keep the run log
         if: always()
         uses: actions/upload-artifact@v7

@@ -55,13 +55,10 @@ function cut(value: string): string {
   return value.length > BUG_REPORT_MAX_FIELD ? `${value.slice(0, BUG_REPORT_MAX_FIELD)}…` : value;
 }
 
-/**
- * The text of the issue. The questions are for the grown-up who submits it, so they are English like every issue; the
- * facts under "Where" come from the game. Reads `data` of the screen loosely, since every screen has its own.
- */
-export function bugReportBody(context: BugReportContext): string {
-  const where = [
-    `- Screen: \`${cut(context.screen)}\``,
+/** Where a report was made, a line a fact: only what the report may say (no player, no time). */
+export function whereLines(context: Omit<BugReportContext, 'screen'> & { screen?: string }): string[] {
+  return [
+    ...(context.screen ? [`- Screen: \`${cut(context.screen)}\``] : []),
     ...(context.pieceId ? [`- Piece: \`${cut(context.pieceId)}\``] : []),
     ...(context.section ? [`- Section: bars ${context.section.first} to ${context.section.last}`] : []),
     `- Page: \`${cut(context.page)}\``,
@@ -70,6 +67,14 @@ export function bugReportBody(context: BugReportContext): string {
     `- Window: ${context.window.width} x ${context.window.height}`,
     `- Browser: ${browserName(context.browser)}`,
   ];
+}
+
+/**
+ * The text of the issue. The questions are for the grown-up who submits it, so they are English like every issue; the
+ * facts under "Where" come from the game. Reads `data` of the screen loosely, since every screen has its own.
+ */
+export function bugReportBody(context: BugReportContext): string {
+  const where = whereLines(context);
   return [
     '## What happened',
     '',
