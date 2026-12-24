@@ -2859,5 +2859,8 @@ export function t(key: StringKey, params: Record<string, string | number> = {}):
     .replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
 }
 
+/** A text in every language, as written in the catalogs: to know a text the game wrote itself before the player changed the language (ft_0_18.AC8). */
+export const inEveryLanguage = (key: StringKey): readonly string[] => [strings[key], stringsEt[key]];
+
 /** True when `key` is a string key (content names its lines by key, checked when it loads). */
 export const isStringKey = (key: string): key is StringKey => key in strings;

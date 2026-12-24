@@ -1,7 +1,7 @@
 ---
 id: "ft_0_18"
 title: "Estonian text in capitals"
-scope: "Every word the student sees is Estonian and in capitals: a catalog per language, the letter case applied at the render boundary, the Estonian capitals Õ Ä Ö Ü Š Ž in the pixel font, Estonian piece titles where given; the English game stays behind a URL switch for the tests"
+scope: "Every word the student sees is Estonian and in capitals: a catalog per language, the letter case applied at the render boundary, the Estonian capitals Õ Ä Ö Ü Š Ž in the pixel font, Estonian piece titles where given; a player may choose English, and small letters in the characters' talk; the tests open the English game with a URL switch"
 effort: "medium"
 status: "in progress: built, human checks and content names open"
 completeness: 65

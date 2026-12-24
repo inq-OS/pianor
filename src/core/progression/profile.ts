@@ -204,14 +204,14 @@ export const exchangeRecordSchema = z.object({
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
 
+/** The player's own choice of how the game's texts look (ft_0_18.AC8); each absent until chosen. */
+const textSettingsSchema = z.object({ language: z.enum(['et', 'en']).optional(), letterCase: z.enum(LETTER_CASES).optional() });
+
 /**
  * The player's preferences: the staff (version 2 on), how to play (version 4 on), which pieces are turned off (version 6 on),
  * whether the on-screen keyboard is shown (version 9 on),
  * which bars carry a number (version 10 on), the letter names, the staff spacing and the key lights (version 11 on).
  */
-/** The player's own choice of how the game's texts look (ft_0_18.AC8); each absent until chosen. */
-const textSettingsSchema = z.object({ language: z.enum(['et', 'en']).optional(), letterCase: z.enum(LETTER_CASES).optional() });
-
 export const profileSettingsSchema = z.object({
   staff: staffSettingsSchema,
   play: playSettingsSchema,
