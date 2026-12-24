@@ -102,5 +102,6 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - IDEA: the row moving a student on to holding by evidence (clean tunes of notes alone) rather than by the teacher's switch alone.
 - `AX-3 provisional:` the colour staff's sizes (rule 10); its bubbles stay at the player's staff size (no bigger notes of their own yet).
 - TODO(R2): in Tempo mode the colour staff's bubbles show no timing colours or numbers, so the student does not see early from late.
+- TODO(R2): a stripe runs under a bubble when the next chord holds a second whose head stands left of its column (two Burgmüller studies): choose the next bubbles by tick in `staffStripes`, not by place.
 - TODO(painter, R2): the stand's picture (`colourDots` in `standArt.ts`) was drawn from shapes with no pack; paint it.
 - `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) are the defaults, tunable on the admin's system settings (`LIGHT_WAIT_RULE`, `young` group); the run's numbers count only the last visit to the practice screen; the teacher's page icon is a small figure. TODO(painter, R2): that icon.
