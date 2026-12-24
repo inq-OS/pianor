@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
-import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from '../../../core/layout/rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
 import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
@@ -62,7 +62,7 @@ export class RhythmBarView {
     const { chart, step } = run.question, { top, width, height, zoom, scale, noteNaming } = place;
     const options = { viewport: { width, height: height * SHARES.staff }, ...staffSpaceLimits(zoom), noteNaming };
     // the sheet goes on under the staff, for the lanes
-    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...(step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) }), height };
+    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...rhythmStaff(run.question) }), height };
     this.staff = new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const S = layout.staffSpace;
     this.lane = { game: height * SHARES.game, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2), height: Math.min(LANE * S, height * 0.09) };
@@ -106,7 +106,7 @@ export class RhythmBarView {
       this.shownMarks = key;
       staff.setPaceColours(new Map(marks.flatMap((colour, i) => (colour === null ? [] : [[i, colour] as const]))));
     }
-    const beat = running ? run.transport.countIn(now) : null, plays = step === 'hear' && beat !== null && beat.beat !== beat.inBar;
+    const beat = running ? run.transport.countIn(now) : null, plays = running && run.playing(now);
     const count = beat === null || plays ? null : beat.inBar + 1;
     if (count !== this.shownCount) {
       this.shownCount = count;

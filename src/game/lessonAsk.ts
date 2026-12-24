@@ -1,4 +1,5 @@
 import type { LessonItem, LessonItems } from '../core/lessons/lesson';
+import { t } from '../core/text/strings';
 import { strikeLeft } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -14,12 +15,12 @@ export const keysWaiting = (item: Asked): number => strikeLeft(item.answer.lengt
 export const LESSON_FINGERS = { fingers: true, chordFingers: true } as const;
 
 /**
- * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲") or
+ * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name) or
  * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff.
  */
-export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'hand'> | undefined): (string | Bitmap)[] {
-  const icon = kind === 'majorScale' || kind === 'minorScale' || kind === 'place' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' || kind === 'seventh' || kind === 'numeral' ? [TOOL_ICONS.triad] : kind === 'rhythm' ? [TOOL_ICONS.click] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.sign ?? line;
+export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'hand' | 'cadence'> | undefined): (string | Bitmap)[] {
+  const icon = kind === 'majorScale' || kind === 'minorScale' || kind === 'place' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' || kind === 'seventh' || kind === 'numeral' || kind === 'cadence' ? [TOOL_ICONS.triad] : kind === 'rhythm' ? [TOOL_ICONS.click] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+  const said = item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}` : item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 

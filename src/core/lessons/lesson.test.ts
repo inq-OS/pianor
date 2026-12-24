@@ -351,3 +351,36 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([shown({ names: 'Gb4 G4', marks: [{ from: 0, to: 1, kind: 'third' }] })], catalog, known)).toThrow(/third mark/);
   });
 });
+
+describe('the tritone and the cadences (ft_1_39.AC12)', () => {
+  it('asks the augmented fourth and the diminished fifth over white keys, six half steps both, none on a white key with a sign', () => {
+    const items = lessonItems({ kind: 'tritone' }, 'seed', 80);
+    expect(new Set(items.map((q) => q.sign))).toEqual(new Set(['4+▲', '5°▲']));
+    expect(items.every((q) => q.answer[0]! - q.shown[0]! === 6)).toBe(true);
+    const written = new Map(items.map((q) => [`${noteName(q.spelled!.shown[0]!)} ${q.sign}`, noteName(q.spelled!.answer[0]!)]));
+    expect([written.get('F4 4+▲'), written.get('C4 4+▲'), written.get('C4 5°▲'), written.has('F4 5°▲')]).toEqual(['B4', 'F#4', 'Gb4', false]);
+  });
+
+  it('asks every cadence by name in a check, its two chords in the key shown, none over C6', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const items = lessonItems({ kind: 'cadence' }, `${seed}`, 6);
+      expect(new Set(items.map((q) => q.cadence)).size).toBe(4);
+      expect(items.every((q) => q.answer.length === 6 && Math.max(...q.answer) <= 84)).toBe(true);
+    }
+    const inG = lessonItems({ kind: 'cadence' }, 'seed', 200).filter((q) => q.sign === 'G:');
+    const notes = new Map(inG.map((q) => [q.cadence, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(notes).toEqual(new Map([
+      ['perfectCadence', 'D5 F#5 A5 G4 B4 D5'], ['plagalCadence', 'C5 E5 G5 G4 B4 D5'], ['imperfectCadence', 'G4 B4 D5 D5 F#5 A5'], ['interruptedCadence', 'D5 F#5 A5 E5 G5 B5'],
+    ]));
+  });
+
+  it('a cadence\'s mark stands over its own two chords only', () => {
+    const load = (kind: string, notes: number[], to = 5) => () => loadLessons([{ ...halfStep, show: { notes, marks: [{ from: 0, to, kind }] } }], catalog, known);
+    const five = [67, 71, 74], one = [60, 64, 67], six = [69, 72, 76];
+    expect(load('perfectCadence', [...five, ...one])).not.toThrow();
+    expect(load('interruptedCadence', [...five, ...six])).not.toThrow();
+    expect(load('perfectCadence', [...five, ...six])).toThrow(/perfectCadence mark/);
+    expect(load('imperfectCadence', [...five, ...one])).toThrow(/imperfectCadence mark/);
+    expect(load('perfectCadence', [...five, ...one], 4)).toThrow(/perfectCadence mark/);
+  });
+});
