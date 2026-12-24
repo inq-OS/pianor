@@ -262,9 +262,6 @@ export class AdventureScene extends PixelScene {
   private bandBack: AdventureData['band'] | null = null;
   private bandTold = false;
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
-  private get guest(): CharacterId | null {
-    return this.stays ?? this.bandBack?.character ?? null;
-  }
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
   private wandererLine: { id: string; text: string; ask: boolean } | null = null;
@@ -1345,6 +1342,11 @@ export class AdventureScene extends PixelScene {
   private healthFacts(id: CharacterId): { unwell: boolean; helped: boolean; ails?: Ailment['picture'] } {
     const ailment = this.ailmentNow(CHARACTERS.get(id) ?? { id });
     return { unwell: this.unwell?.id === id, helped: this.helped === id, ...(ailment ? { ails: ailment.picture } : {}) };
+  }
+
+  /** Who stays for this visit, its hours over or not. */
+  private get guest(): CharacterId | null {
+    return this.stays ?? this.bandBack?.character ?? null;
   }
 
   /** What a talk knows of the character as a musician (ft_1_83.AC1); one whose part has just been played clean joins the band here, before it says so. */

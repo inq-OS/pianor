@@ -71,8 +71,8 @@ export type Effect =
   | { readonly exchange: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, playing that part to it. */
-  | { readonly band: 'beat' | Job | 'play' }
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character. */
+  | { readonly band: 'beat' | Job | 'resume' | 'practice' | 'play' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
   /** Opens a knowledge topic. */
@@ -108,7 +108,7 @@ const effectSchema = z.union([
   z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
-  z.strictObject({ band: z.enum(['beat', ...JOBS, 'play']) }),
+  z.strictObject({ band: z.enum(['beat', ...JOBS, 'resume', 'practice', 'play']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),
   z.strictObject({ leave: z.literal(true) }),

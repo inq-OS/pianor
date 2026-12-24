@@ -67,12 +67,15 @@ const haul = (page: Page) => page.evaluate(() => {
 
 /** The notes of the piece on the practice screen, in their order. */
 const pieceKeys = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').pieces.find(id)!.chart.notes.map((n: { midi: number }) => n.midi), PART);
+const barKeys = (page: Page, bar: number) => page.evaluate(({ id, at }) => window.__game.registry.get('context').pieces.find(id)!.chart.notes.filter((n: { bar: number }) => n.bar === at).map((n: { midi: number }) => n.midi), { id: PART, at: bar });
 const learnedLongAgo = (page: Page) => page.evaluate((id) => window.__game.registry.get('context').profiles.saveLearnProgress(id, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-20', learnedAt: '1998-11-20T10:00:00.000Z' }), PART);
 
 test.describe('The first musician of the band (ft_1_83)', () => {
   test('ft_1_83.AC1 the fisherman asks for his beat, offers his part once it holds, and leaving Learn comes back to him', async ({ page }) => {
+    test.slow();
     const errors = await walkToKnoll(page);
     expect(await band(page)).toBeNull();
+    await page.evaluate(() => window.__game.registry.get('context').profiles.saveSteady({ cleared: ['beats'], row: 2, rowOf: 'waits', rounds: 5 }));
     await meet(page);
     expect(await talk(page)).toMatchObject({ node: 'band-beat' });
     await shot(page, 'band-1-asks-beat');
@@ -93,8 +96,32 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     await choose(page, 1, 'practice');
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe(PART);
     await shot(page, 'band-5-learns');
+    // the first bar played and the rest left: he keeps the place, and going on asks nothing more
+    await playWithVirtualPiano(page, await barKeys(page, 0));
     await clickToolbar(page, 'back');
     await waitForScene(page, 'knoll');
+    await expect.poll(async () => (await talk(page))?.node).toBe('band-begun');
+    // the student's own row of the steady beat, on a step his bass cannot ask, is as it was
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.steadyProgress)).toMatchObject({ cleared: ['beats'], row: 2, rowOf: 'waits' });
+    await shot(page, 'band-5b-begun');
+    await choose(page, 1, 'practice');
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).not.toContain('learnResume');
+    // one run from learned, then played: he says at once that it rests until another day
+    await page.evaluate(async (id) => {
+      const { plan } = (window.__game.scene.getScene('practice') as unknown as { learn: { plan: { runs: number }[] } }).learn, { profiles } = window.__game.registry.get('context');
+      await profiles.saveLearnProgress(id, { ...profiles.learnProgressOf(id), step: plan.length - 1, wholeStreak: plan.at(-1)!.runs - 1, recall: false, confirm: false, bpm: [100] });
+      window.__game.scene.stop('practice');
+      window.__game.scene.start('knoll');
+    }, PART);
+    await waitForScene(page, 'knoll');
+    await meet(page);
+    await choose(page, 1, 'practice');
+    await playAtPace(page, await page.evaluate((id) => window.__game.registry.get('context').pieces.find(id)!.chart.notes.map(({ midi, tick }: { midi: number; tick: number }) => ({ midi, tick })), PART), 600);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'knoll');
+    await expect.poll(async () => (await talk(page))?.node).toBe('band-waits');
+    await shot(page, 'band-5c-waits');
     expect(await band(page)).not.toHaveProperty('joinedOn');
     expectNoErrors(errors);
   });
@@ -119,6 +146,11 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     await waitForScene(page, 'knoll');
     await expect.poll(async () => (await talk(page))?.node).toBe('band-again');
     await shot(page, 'band-8-again');
+    // practice first: the part opens as any learned piece, and leaving it comes back to him
+    await choose(page, 2, 'practice');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'knoll');
+    await expect.poll(async () => (await talk(page))?.node).toBe('band-play');
     await choose(page, 1, 'practice');
     await playWithVirtualPiano(page, keys);
     await waitForScene(page, 'knoll');

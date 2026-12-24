@@ -334,9 +334,10 @@ export interface PracticeData {
   tempoOpened?: true;
   /**
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
-   * back to the character's scene of Keri, which keeps the learned piece as taught.
+   * back to the character's scene of Keri, which keeps the learned piece as taught. A `musician` of the student's band shows
+   * its own part so (ft_1_83.AC1), and speaks of it as the student comes back.
    */
-  teacher?: { scene: KeriScreen; character?: string };
+  teacher?: { scene: KeriScreen; character?: string; musician?: true };
   /**
    * One play of the first-run intro (ft_1_31.AC3, AC4): the lesson's bars as a section in Wait mode, with only Listen and
    * Start over; Kiur's spotlight shows the screen before the first lap (`shown` once it was); after `passes` laps back to
@@ -1787,7 +1788,7 @@ export class PracticeScene extends PixelScene {
     const teacher = this.startData.teacher;
     if (teacher) {
       // a character's teaching: back to its scene once the run's bars and a whole run's pass are kept (ft_1_32.AC15)
-      void allSettled([this.pendingPass, this.barsSaved]).then(() => startScene(this, teacher.scene, {}));
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => this.backToTeacher(teacher));
       return;
     }
     if (this.learn || this.hearing) {
@@ -2159,10 +2160,15 @@ export class PracticeScene extends PixelScene {
     const teacher = this.startData.teacher;
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character or the room
     const then = teacher ? teacher.scene : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
-    if (this.clefFlight) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
-    else if (teacher) startScene(this, teacher.scene, {});
+    // a musician's part has no card in the book to drop the clef onto
+    if (this.clefFlight && !teacher?.musician) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
+    else if (teacher) this.backToTeacher(teacher);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true });
+  }
+
+  private backToTeacher({ scene, character, musician }: NonNullable<PracticeData['teacher']>): void {
+    startScene(this, scene, musician && character !== undefined ? { band: { character } } : {});
   }
 
   /** With the following clock a pass counts at the pace really played (core_01.AC14), else at the tempo chosen. */

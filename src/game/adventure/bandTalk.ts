@@ -22,13 +22,13 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
   return persuasion(musician, world, day, (part) => {
     const { chart } = pieces.find(part)!, kept = profiles.learnProgressOf(part);
     const learnedOn = !pieceLearned(chart, kept, learnSettings) ? null : kept.learnedAt !== undefined ? dayOf(kept.learnedAt) : (kept.lastDay ?? day);
-    return { learnedOn, cleanOn: cleanPlayDays(profile.practice, part, chart.bars.length, dayOf) };
+    return { learnedOn, cleanOn: cleanPlayDays(profile.practice, part, chart.bars.length, dayOf), lastOn: kept.lastDay };
   }, !steadyOn(learnSettings));
 }
 
 export type BandAsk = Extract<Outcome, { band: string }>['band'];
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning its part, or playing that part to it. */
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;
@@ -36,12 +36,12 @@ export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day
     startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
     return true;
   }
+  const job = ask === 'resume' || ask === 'practice' || ask === 'play' ? persuasionOf(scene, world, id, day)?.job : ask;
+  if (job === undefined) return false;
   if (ask !== 'play') {
-    startScene(scene, 'practice', { chartId: musicianPart(musician, ask), learn: true, teacher: { scene: back, character: id } });
+    startScene(scene, 'practice', { chartId: musicianPart(musician, job), ...(ask === 'practice' ? {} : { learn: true }), ...(ask === 'resume' ? { resumeAsked: true } : {}), teacher: { scene: back, character: id, musician: true } });
     return true;
   }
-  const job = persuasionOf(scene, world, id, day)?.job;
-  if (job === undefined) return false;
   startScene(scene, 'practice', { chartId: musicianPart(musician, job), checkup: { since: new Date().toISOString(), musician: { id, scene: back } } });
   return true;
 }

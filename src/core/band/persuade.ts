@@ -40,21 +40,22 @@ export const parseMusicians = (json: unknown): ReadonlyMap<CharacterId, Musician
 export const PERSUADE_RULES = { rounds: 3 };
 
 /**
- * Where the student stands with a musician: it asks for its `beat`; it offers its `part`; the part was learned today and
- * `waits` for another day; it asks to hear it `play`ed; it was, clean, so it `joins`; it is a `member`.
+ * Where the student stands with a musician: it asks for its `beat`; it offers its `part`; one is `begun` but not learned yet; it
+ * was learned today and `waits` for another day; it asks to hear it `play`ed; it was, clean, so it `joins`; it is a `member`.
  */
-export const BAND_STAGES = ['beat', 'part', 'waits', 'play', 'joins', 'member'] as const;
+export const BAND_STAGES = ['beat', 'part', 'begun', 'waits', 'play', 'joins', 'member'] as const;
 export type BandStage = (typeof BAND_STAGES)[number];
 
-/** What the student has done with a piece: the day it was learned (null: not yet), and the days it was played whole and clean. */
+/** What the student has done with a piece: the day it was learned (null: not yet), the days it was played whole and clean, and the day it was last learned at (null: never). */
 export interface PartPlay {
   readonly learnedOn: DayString | null;
   readonly cleanOn: readonly DayString[];
+  readonly lastOn: DayString | null;
 }
 
 export interface Persuasion {
   readonly stage: BandStage;
-  /** The job whose part the stage is about: the one to play or played, a member's own; none while no part is learned. */
+  /** The job whose part the stage is about: the one begun, to play or played, a member's own; none while no part is begun. */
   readonly job?: Job;
 }
 
@@ -78,7 +79,10 @@ export function persuasion(musician: Musician, world: WorldState, day: DayString
   if (ready) return { stage: 'joins', job: ready.job };
   const rested = learned.find((p) => p.learnedOn < day);
   if (rested) return { stage: 'play', job: rested.job };
-  return learned[0] ? { stage: 'waits', job: learned[0].job } : { stage: 'part' };
+  if (learned[0]) return { stage: 'waits', job: learned[0].job };
+  const begun = musician.jobs.flatMap((job) => { const { lastOn } = play(musicianPart(musician, job)); return lastOn === null ? [] : [{ job, lastOn }]; })
+    .reduce<{ job: Job; lastOn: DayString } | null>((last, part) => (last === null || part.lastOn > last.lastOn ? part : last), null);
+  return begun ? { stage: 'begun', job: begun.job } : { stage: 'part' };
 }
 
 type MusicianRecord = NonNullable<WorldState['band']>['musicians'][string];

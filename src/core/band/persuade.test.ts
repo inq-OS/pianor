@@ -6,7 +6,7 @@ import { PERSUADE_RULES, askedRound, askedRounds, bandMembers, joinBand, parseMu
 
 const him = parseMusicians({ schemaVersion: 1, musicians: [{ character: 'fisherman', instrument: 'harmonica', jobs: ['tune', 'second'], tune: 'shanty', asks: 'beat' }] }).get('fisherman')!;
 const met = (taught: string[]): WorldState => ({ flags: [], items: [], teacherVisits: [], met: { fisherman: { firstDay: '2000-01-01', lastDay: '2000-01-01', taught, tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
-const NEVER: PartPlay = { learnedOn: null, cleanOn: [] };
+const NEVER: PartPlay = { learnedOn: null, cleanOn: [], lastOn: null };
 const plays = (of: Record<string, PartPlay>) => (part: string) => of[part] ?? NEVER;
 const hauled = (rounds: number, day = '2000-01-02') => Array.from({ length: rounds }).reduce<WorldState>((world) => askedRound(world, 'fisherman', day), met(['fisherman-1']));
 
@@ -28,17 +28,23 @@ describe('winning a musician', () => {
     expect(persuasion(him, met(['fisherman-1']), '2000-01-02', plays({}), true)).toEqual({ stage: 'part' });
   });
 
+  it('ft_1_83.AC1 a part begun and left is the one it speaks of, the one of the later day where both were', () => {
+    const world = hauled(PERSUADE_RULES.rounds), begun = (lastOn: string): PartPlay => ({ ...NEVER, lastOn });
+    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-second': begun('2000-01-03') }))).toEqual({ stage: 'begun', job: 'second' });
+    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-second': begun('2000-01-04'), 'shanty-tune': begun('2000-01-03') }))).toEqual({ stage: 'begun', job: 'second' });
+  });
+
   it('ft_1_83.AC1 it joins only once its part was played clean on a later day than it was learned', () => {
-    const world = hauled(PERSUADE_RULES.rounds), on = (day: string, cleanOn: string[]) => persuasion(him, world, day, plays({ 'shanty-second': { learnedOn: '2000-01-03', cleanOn } }));
+    const world = hauled(PERSUADE_RULES.rounds), on = (day: string, cleanOn: string[]) => persuasion(him, world, day, plays({ 'shanty-second': { learnedOn: '2000-01-03', cleanOn, lastOn: '2000-01-03' } }));
     expect(on('2000-01-03', ['2000-01-02', '2000-01-03'])).toEqual({ stage: 'waits', job: 'second' });
     expect(on('2000-01-04', ['2000-01-03'])).toEqual({ stage: 'play', job: 'second' });
     expect(on('2000-01-04', ['2000-01-03', '2000-01-04'])).toEqual({ stage: 'joins', job: 'second' });
   });
 
   it('ft_1_83.AC1 of two parts the one played clean counts, else the one learned on an earlier day', () => {
-    const world = hauled(PERSUADE_RULES.rounds), tune: PartPlay = { learnedOn: '2000-01-05', cleanOn: [] };
-    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-tune': tune, 'shanty-second': { learnedOn: '2000-01-03', cleanOn: [] } }))).toEqual({ stage: 'play', job: 'second' });
-    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-tune': tune, 'shanty-second': { learnedOn: '2000-01-03', cleanOn: ['2000-01-04'] } }))).toEqual({ stage: 'joins', job: 'second' });
+    const world = hauled(PERSUADE_RULES.rounds), tune: PartPlay = { learnedOn: '2000-01-05', cleanOn: [], lastOn: '2000-01-05' };
+    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-tune': tune, 'shanty-second': { learnedOn: '2000-01-03', cleanOn: [], lastOn: '2000-01-03' } }))).toEqual({ stage: 'play', job: 'second' });
+    expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-tune': tune, 'shanty-second': { learnedOn: '2000-01-03', cleanOn: ['2000-01-04'], lastOn: '2000-01-04' } }))).toEqual({ stage: 'joins', job: 'second' });
   });
 
   it('ft_1_83.AC1 one who joined stays, on the job it joined with, whatever is played after, and the save holds it', () => {
