@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { askOf, RHYTHM_BARS, tap, VALUES, type Tapping } from '../../../tests/helpers/rhythm';
 import { chartSchema, meterName, pulseTicks, ticksPerBar } from '../chart';
+import { RELEASES } from '../judge/timing';
 import { itemOfThing } from '../concepts';
 import { ExerciseSitting } from '../progression/exercisePay';
 import { roundSchema } from '../progression/roundLog';
@@ -284,6 +285,18 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
     const held = tapped(bar(rested.id), { held: () => 1.9 });
     expect([held.counts, held.marks()]).toEqual([false, ['long', 'long']]);
     expect(held.answers().filter((a) => a.item.startsWith('rest:')).map((a) => a.firstTry)).toEqual([false, false]);
+  });
+
+  it('ft_Y_25.AC5 a piano heard through a microphone tells no release, so no sound is too short or too long', () => {
+    const rested = RHYTHM_BARS.find((b) => b.lengths.map((l) => (l.rest ? 'r' : 'n') + l.ticks).join() === 'n480,r480,n480,r480')!;
+    const runs = () => [tapped(bar(HALVES), { held: () => 0.3 }), tapped(bar(rested.id), { held: () => 1.9 })];
+    expect(runs().map((run) => run.counts)).toEqual([false, false]);
+    RELEASES.told = false;
+    try {
+      expect(runs().map((run) => run.counts)).toEqual([true, true]);
+    } finally {
+      RELEASES.told = true;
+    }
   });
 
   it('ft_1_78.AC2 a tap where nothing stands is one too many, and it ends the note it falls in', () => {

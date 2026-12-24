@@ -34,13 +34,15 @@ async function week(page: Page) {
     await profiles.recordBarPlays([1, 2, 5].flatMap((ago) => [0, 1, 2, 3].map((bar) => ({
       at: new Date(now - ago * 86_400_000 + bar * 30_000).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [],
     }))));
-    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'little-steps', deadline: '1999-12-15', priority: 5 }] });
+    await profiles.saveCurriculum(profiles.profile.id, { base: 85, calendar: [], pieces: [{ piece: 'little-steps', deadline: '1999-12-15', priority: 5 }], assignments: [{ plan: 'lesson-book', players: [profiles.profile.id], due: '1999-12-22', priority: 5, grading: 'medal' }] });
     await teacher.lock.check('pianor');
     const scenes = window.__game.scene;
     for (const scene of scenes.getScenes(true)) scenes.stop(scene.scene.key);
     scenes.start('teacher', { player: profiles.profile.id, view: 'week' });
   });
   await waitForScene(page, 'teacher');
+  // the lines of the week move the buttons' numbers when they come
+  await page.waitForFunction(() => (window.__game.scene.getScene('teacher') as unknown as { curriculum: unknown }).curriculum !== null);
 }
 
 test.describe("the teacher's calendar (ft_1_26.AC4)", () => {
@@ -59,6 +61,7 @@ test.describe("the teacher's calendar (ft_1_26.AC4)", () => {
     await expect.poll(() => saved(page)).toEqual([{ day: '1999-12-15', kind: 'lesson', text: 'Left hand alone, bars 1 to 4; next time both hands slowly' }]);
     // a note on another day
     await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '22 Dec'));
+    await expect.poll(() => sceneTexts(page, 'teacherCalendar')).toContain('Due: Theory book');
     await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Note'));
     await page.keyboard.type('No lesson');
     await page.keyboard.press('Enter');

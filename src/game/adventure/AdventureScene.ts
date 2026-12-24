@@ -91,7 +91,8 @@ import { madeQuestionsHere } from './madeQuestions';
 import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
+import roundsJson from '../../../content/music/rounds.json';
+import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundPage, type RoundTune } from '../../core/boatround';
 import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { TradeView } from './tradeView';
@@ -1616,7 +1617,7 @@ export class AdventureScene extends PixelScene {
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
     if ('exchange' in outcome) return this.openExchange(def, head);
     if ('lastWord' in outcome) return this.openLastWord(def, head);
-    if ('boatRound' in outcome) return this.openBoatRound(def, head);
+    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound === 'sung');
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('trade' in outcome) return this.openTrade(def, head);
@@ -2739,12 +2740,14 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
-  private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
-    const { roundMaker: maker } = this;
-    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: this.boatAsk() }, maker.seed);
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, always: boolean): boolean {
+    const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
+    if (!maker) return false;
+    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, always);
+    return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
   }
 
-  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {
+  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundPage; readonly step: BoatStep }, seed: string, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
