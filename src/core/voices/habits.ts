@@ -20,7 +20,7 @@ export const HABIT_RULES = {
   long: 1.2,
   drone: { strings: [55, 62, 69, 76], under: 3, furthest: 17, level: 0.42 },
   turn: { least: 0.45, grace: 0.09, most: 2 },
-  thirds: { level: 0.6, apart: [3, 4, 8, 9] },
+  thirds: { rests: 0.6, level: 0.6, apart: [3, 4, 8, 9] },
   /** A chord beneath a held note: so far apart at least, so long, so loud. */
   beats: { apart: 0.34, waits: 1.1, most: 6 },
   dance: { length: 0.2, level: 0.42 },
@@ -51,6 +51,8 @@ export interface Round {
   readonly beats: readonly number[];
   /** The tune is somebody else's and played as it is: nothing is put into it, only under and after it. */
   readonly borrowed: boolean;
+  /** Thirds go along from the beginning, not only toward the end. */
+  readonly whole?: boolean;
 }
 
 const between = ([a, b]: readonly [number, number], share: number) => a + (b - a) * share;
@@ -93,13 +95,24 @@ export function dressed(melody: readonly FigureNote[], round: Round, random: Ran
   }
   // two at most: the tune in two voices, or the dance under it, not both at once
   const inThirds = does('thirds');
+  const under = (habit: Under) => underTune(habit, line, round, random);
   return [
     ...line,
-    ...(inThirds ? clearOf(line, thirds(line, round, random)) : []),
-    ...(does('drone') ? clearOf(line, drone(line, round)) : []),
-    ...(!inThirds && does('dance') ? clearOf(line, dance(line, round)) : []),
-    ...(does('vamp') ? clearOf(line, vamp(line, round)) : []),
+    ...(inThirds ? under('thirds') : []),
+    ...(does('drone') ? under('drone') : []),
+    ...(!inThirds && does('dance') ? under('dance') : []),
+    ...(does('vamp') ? under('vamp') : []),
   ];
+}
+
+/** The habits heard under a tune. */
+export const UNDER = ['thirds', 'drone', 'dance', 'vamp'] as const;
+export type Under = (typeof UNDER)[number];
+
+/** What such a habit puts under `line`, a tune or a part of one over one chord; `random` is only asked where thirds begin. */
+export function underTune(habit: Under, line: readonly FigureNote[], round: Round, random: Random): FigureNote[] {
+  const added = { thirds: () => thirds(line, round, random), drone: () => drone(line, round), dance: () => dance(line, round), vamp: () => vamp(line, round) }[habit]();
+  return clearOf(line, added);
 }
 
 /** The tune with its last note cut short at `at`, and `then` after it. */
@@ -154,7 +167,7 @@ function echoed(line: FigureNote[], melody: readonly FigureNote[], { seconds }: 
 }
 
 /** One or two of the tune's longer notes with a quick touch of the note above. */
-function turned(line: FigureNote[], melody: readonly FigureNote[], { scale }: Round, random: Random): FigureNote[] {
+export function turned(line: FigureNote[], melody: readonly FigureNote[], { scale }: Round, random: Random): FigureNote[] {
   const { least, grace, most } = HABIT_RULES.turn;
   let left: number = most;
   return line.flatMap((n, i) => {
@@ -166,19 +179,20 @@ function turned(line: FigureNote[], melody: readonly FigureNote[], { scale }: Ro
 }
 
 /** The first long note struck three times, as a signal is. */
-function tongued(line: FigureNote[]): FigureNote[] {
+export function tongued(line: FigureNote[]): FigureNote[] {
   const { least, stroke } = HABIT_RULES.tongue;
   const on = line.findIndex((n) => n.length >= least);
   return line.flatMap((n, i) => (i !== on ? [n] : [0, 1, 2].map((k) => ({ ...n, at: n.at + k * stroke, length: k < 2 ? stroke * 0.8 : n.length - 2 * stroke, level: n.level * (k < 2 ? 0.8 : 1), slur: k === 0 && n.slur }))));
 }
 
 /** The end of the tune in two voices: a third below it, or a sixth. */
-function thirds(line: readonly FigureNote[], { scale, held }: Round, random: Random): FigureNote[] {
-  const from = random.int(0, Math.floor(line.length / 2));
+function thirds(line: readonly FigureNote[], { scale, held, whole }: Round, random: Random): FigureNote[] {
+  const from = whole ? 0 : random.int(0, Math.floor(line.length / 2));
   let before = { on: -1, midi: 0 };
   return line.flatMap((n, i) => {
     if (i < from) return [];
-    const fits = n.length >= HABIT_RULES.long ? held : scale;
+    // under a tune's resting note a third from outside the chord would turn it into another
+    const fits = n.length >= (whole ? HABIT_RULES.thirds.rests : HABIT_RULES.long) || (whole && i === line.length - 1) ? held : scale;
     const by = HABIT_RULES.thirds.apart.find((d) => fits.includes(n.midi - d));
     if (by === undefined) return [];
     const midi = n.midi - by, slur = n.slur && before.on === i - 1 && before.midi !== midi;
