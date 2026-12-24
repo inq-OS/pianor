@@ -1,20 +1,13 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { Guitar } from '../../core/backing/track';
-import type { BandInstrument, HornSound, PianoSound, SongClock } from '../../io/audio';
+import type { BandInstrument, HornSound, SongClock } from '../../io/audio';
+import { LOOKAHEAD_MS, SAME_MS, TICK_MS, handNote, type Instrument } from '../band/handNote';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
-/** How far ahead notes are handed to the instruments, and how often: a main thread held up for less than this is never heard. */
-const LOOKAHEAD_MS = 300;
-const TICK_MS = 50;
 /** How soon before its time a note is handed over at the latest. */
 const SEND_MARGIN_MS = 20;
-/** A note lets go this much before its end at most (a tenth of a short one), so the same string can sound again. */
-const RELEASE_MS = 60;
-/** Times this close are one: a bar line reached by adding bars and one reached by multiplying them differ in the last digits. */
-const SAME_MS = 0.01;
 
-type Struck = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
-type Strings = Readonly<Record<'piano' | 'bass', Struck> & Record<Guitar, Struck & Pick<BandInstrument, 'playable'>>>;
+type Strings = Readonly<Record<'piano' | 'bass', Instrument> & Record<Guitar, Instrument & Pick<BandInstrument, 'playable'>>>;
 export type Players = Strings & { readonly sax: Pick<HornSound, 'playable' | 'blow' | 'allNotesOff'> };
 
 const instrumentOf = (part: BackingPart, round: Round): keyof Strings => (part === 'tune' ? 'piano' : part === 'bass' ? 'bass' : round.sound === 'piano' ? 'piano' : round.guitar);
@@ -190,8 +183,6 @@ export class BackingPlayer {
   }
 
   private hand(instrument: keyof Strings, note: LeadNote, base: number): void {
-    const player = this.players[this.playing(instrument)];
-    player.noteOn(note.midi, note.velocity, base + note.startMs);
-    player.noteOff(note.midi, base + note.endMs - Math.min(RELEASE_MS, (note.endMs - note.startMs) * 0.1));
+    handNote(this.players[this.playing(instrument)], note, base + note.startMs, base + note.endMs);
   }
 }

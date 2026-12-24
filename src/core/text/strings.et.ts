@@ -864,6 +864,8 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.studentPlays': 'Tagasi õpilase juurde',
   'practice.listenStop': 'Peata',
   'practice.click': 'Klõps',
+  'practice.band': 'Bänd',
+  'practice.bandTip': 'Loo akordid sinu mängu all; muusika ei oota',
   // the click button's tooltip adds why the click keys do nothing now (d312: a tooltip, not a line in play)
   'practice.clickTempoMode': 'Tempo režiimis käib klõps muusika järgi.',
   'practice.clickFollow': 'Klõpsu ei ole, kui tempo käib sinu järgi.',
