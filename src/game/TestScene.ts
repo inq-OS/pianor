@@ -7,7 +7,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
-import { strikeBegun } from '../core/lessons/strikes';
+import { strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
@@ -144,7 +144,7 @@ export class TestScene extends PixelScene {
     const run = this.run;
     if (!run) return;
     const awaited = run.awaited();
-    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], id: `${this.runMark}:${awaited.id}` } : null);
+    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], others: strikeOthers({ ...run.current()!.item, played: run.current()!.played }), id: `${this.runMark}:${awaited.id}` } : null);
     this.drawDots(run.dots());
     if (this.result) {
       this.drawResult(this.result);

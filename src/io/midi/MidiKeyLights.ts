@@ -67,13 +67,22 @@ export class MidiKeyLights implements KeyLightOutput {
   }
 }
 
-/** Both at once: the on-screen keyboard and the real keyboard show the same lit keys; a note a short piano lacks lights on its stand-in (ft_1_89 rule 7). */
+/** Both at once: the on-screen keyboard and the real keyboard show the same lit keys, with a layer over them (`showOver`); a note a short piano lacks lights on its stand-in (ft_1_89 rule 7). */
 export function bothKeyLights(screen: KeyLightOutput, device: MidiKeyLights): KeyLightOutput {
+  let under: readonly number[] = [], over: readonly number[] | null = null;
+  const show = () => {
+    screen.setLitKeys(over ?? under);
+    device.setLitKeys([...new Set((over ?? under).map((midi) => keyFor(midi)))]);
+  };
   return {
     supported: screen.supported || device.supported,
     setLitKeys(midis) {
-      screen.setLitKeys(midis);
-      device.setLitKeys([...new Set(midis.map((midi) => keyFor(midi)))]);
+      under = midis;
+      if (!over) show();
+    },
+    showOver(midis) {
+      over = midis;
+      show();
     },
     onDevice: () => device.onDevice(),
   };

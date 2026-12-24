@@ -233,8 +233,8 @@ const RUN_FRAME_GAP = 0.7;
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
-const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
+const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6, half: 1.3 };
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -797,7 +797,7 @@ export class StaffView {
         // past the cursor's arrow, which stands under or over the column when the note is awaited
         const { tipY, direction } = this.layout.systems[n.system]!.staves[n.staff]!.arrow, way = direction === 'up' ? 1 : -1;
         const onArrow = way === side && Math.abs(y - (tipY - (way * 0.45) * S)) < (STAND_IN.tag / 2 + 0.5) * S;
-        this.drawStandIn(n.system, n.x - n.headRx, onArrow ? tipY + way * (STAND_IN.tag / 2 + 0.2) * S : y, off);
+        this.drawStandIn(n.system, n.x - STAND_IN.half * S, onArrow ? tipY + way * (STAND_IN.tag / 2 + 0.2) * S : y, off);
       }
     }
     for (const o of this.standInObjects) o.object.setVisible(this.onPage(o.system));
@@ -1956,6 +1956,14 @@ export class StaffView {
   private hatScale = 1;
   private nod: Phaser.Time.TimerEvent | null = null;
 
+  /** Labels stand over the staves (a lesson's marks): the upper staff's arrow would stand on them, so its cursor is the box alone. */
+  setLabelled(on: boolean): void {
+    if (this.labelled === on) return;
+    this.labelled = on;
+    this.drawNotes();
+  }
+  private labelled = false;
+
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
     this.cursorInk = ink;
@@ -2185,7 +2193,7 @@ export class StaffView {
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : 'arrow');
+        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : this.labelled && layout.systems[n.system]!.staves[n.staff]!.arrow.direction === 'down' ? 'none' : 'arrow');
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);

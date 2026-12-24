@@ -8,7 +8,9 @@
 import { pitchClass } from '../chart/pitch.ts';
 import type { Random } from '../random.ts';
 import { scaleOver, type Phrase, type TunePlace } from '../sound/sceneVoices.ts';
+import type { Cell } from '../solo/cells.ts';
 import { ExactChain, leapGoesOn, type ChainModel } from '../templates/index.ts';
+import { colourOver, jazzLine } from './jazz.ts';
 import type { Manner } from './manner.ts';
 import type { HeardLine, Line, LineNote, Sayings } from './sayings.ts';
 
@@ -30,6 +32,8 @@ export interface FigureRequest {
   readonly moves: readonly (readonly number[])[];
   readonly manner: Manner;
   readonly moment: Moment;
+  /** The phrases of a jazz player: with them it makes up its new lines, not from its tunes' moves (`jazz.ts`). */
+  readonly cells?: readonly Cell[] | undefined;
   /** The chord sounding now, and all of the tune's, from which its scale is read. */
   readonly chord: SceneChord;
   readonly chords: readonly SceneChord[];
@@ -47,6 +51,8 @@ export interface FigureRequest {
   readonly after?: TunePlace | undefined;
   /** The phrase another has just played, for it to answer. */
   readonly answers?: Phrase | undefined;
+  /** Its own phrase just before this one: a jazz player goes on from it. */
+  readonly before?: Phrase | undefined;
   /** It is the student's, so it is answered wherever that fits, not now and then. */
   readonly asked?: boolean | undefined;
 }
@@ -81,6 +87,14 @@ export interface Figure extends TunePlace {
 export const FIGURE_RULES = {
   /** Seconds a beat of its tunes lasts. */
   beat: [0.9, 0.3],
+  /** And a beat of the lines a jazz player makes up, whose eighths swing. */
+  swung: [0.72, 0.42],
+  /** How much of its time is played before its last note, where it can. */
+  filled: 0.6,
+  /** How much louder its notes off the beat are. */
+  offBeat: 1.12,
+  /** Half steps such a line goes from the middle of its range, up and down. */
+  reach: 11,
   /** How far a tune in long notes and one in short notes are played equally quick: 0 as written, 1 alike. */
   even: 0.8,
   /** The fewest and the most notes that make a phrase. */
@@ -93,6 +107,8 @@ export const FIGURE_RULES = {
   develop: [0.1, 0.9],
   /** Of what it develops, how much gets new notes. */
   fresh: 0.4,
+  /** The same of a jazz player, where its tune would have fitted as it is. */
+  improvises: 0.75,
   /** How often it answers the phrase another has just played, when it is its turn. */
   answer: 0.5,
   /** How much likelier such an answer's notes go the way the other's went (or all the other way about) than against it. */
@@ -343,9 +359,48 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   }
   if (!midis || wrong(sung, midis, request, new Set(scale))) return null;
   const melody = timed(notes, midis, beat, request, random);
-  const played = ringing(melody, request, beat).map((n) => ({ ...n, length: Math.min(n.length, seconds - n.at) }));
+  return figureOf(line, way, notes, midis, melody, beat, request);
+}
+
+/** The figure these notes make, `melody` as they are timed. */
+function figureOf({ tune, line }: Line, way: Way, notes: readonly LineNote[], midis: readonly number[], melody: FigureNote[], beat: number, request: FigureRequest): Figure {
+  const played = ringing(melody, request, beat).map((n) => ({ ...n, length: Math.min(n.length, request.seconds - n.at) }));
   const said = notes.map((n, i) => `${midis[i]! - midis[0]!}:${n.len}`).join(' ');
-  return { notes: played, melody, tune: line.tune, line: line.line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+  return { notes: played, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+}
+
+/** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there. */
+function improvised(cells: readonly Cell[], line: Line, request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
+  const { manner, moment, chord, seconds } = request;
+  const beat = between(FIGURE_RULES.swung, manner.pace);
+  const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
+  const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
+  const middle = middleOf(request), { low, high } = singing(request);
+  const range = { low: Math.max(low, Math.round(middle) - FIGURE_RULES.reach), high: Math.min(high, Math.round(middle) + FIGURE_RULES.reach) };
+  const over = { root: pitchClass(chord.bass), colour: colourOver(chord.bass, chord.notes, scale) };
+  const inScale = new Set(scale);
+  let spare: Figure | null = null;
+  for (let i = 0; i < TRIES / 16; i++) {
+    const made = jazzLine(cells, over, room / beat, range, talk, random, request.before);
+    if (!made) continue;
+    // it comes to rest on the last note that can be held over this chord
+    const end = made.map(({ midi, len }, k) => rests(midi, chord) && clear(midi, chord) && (len > 0.5 || k === made.length - 1)).lastIndexOf(true);
+    const kept = made.slice(0, end + 1);
+    if (kept.length < FIGURE_RULES.fewest) continue;
+    const midis = kept.map((n) => n.midi);
+    // where a phrase ends its last note is held through the breath, as in a slow song
+    const notes = kept.map(({ at, len, midi }, k) => {
+      const wait = (kept[k + 1]?.at ?? at + len) - at;
+      return { at, len: wait - len > 0.5 && rests(midi, chord) && clear(midi, chord) ? wait - FIGURE_RULES.breath / beat : len, half: midi, step: 0 };
+    });
+    if (wrong({ notes, beat, borrowed: false, exact: false }, midis, request, inScale)) continue;
+    // leaning on the notes off the beat, no two alike
+    const melody = timed(notes, midis, beat, request, random).map((n, k) => ({ ...n, level: n.level * (notes[k]!.at % 1 > 0.4 ? FIGURE_RULES.offBeat : 1) * (0.92 + random.next() * 0.16) }));
+    const figure = figureOf(line, 'new', notes, midis, melody, beat, request);
+    if (melody.at(-1)!.at >= room * FIGURE_RULES.filled) return figure;
+    spare ??= figure;
+  }
+  return spare;
 }
 
 /** Beats made seconds, as a person would: no two alike, slower into the last note, which is held on toward the next phrase; louder toward the top. */
@@ -458,8 +513,8 @@ export function makeFigure(request: FigureRequest, random: Random): Figure | nul
     const borrowed = request.heardFrom?.includes(line) === true;
     const develop = unfit.has(line) || (!borrowed && random.chance(between(FIGURE_RULES.develop, request.manner.wander)));
     // somebody else's tune is known again by its beginning, never by its rhythm with other notes
-    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(FIGURE_RULES.fresh) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
-    const figure = say(line, way, request, scale, random);
+    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(request.cells && !unfit.has(line) ? FIGURE_RULES.improvises : FIGURE_RULES.fresh) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
+    const figure = way === 'new' && request.cells ? improvised(request.cells, line, request, scale, random) : say(line, way, request, scale, random);
     if (figure && !recent.has(figure.said)) {
       if (runsOn(figure)) return figure;
       spare ??= figure;

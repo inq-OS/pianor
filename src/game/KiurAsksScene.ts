@@ -8,7 +8,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
-import { strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
+import { strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
@@ -146,7 +146,7 @@ export class KiurAsksScene extends PixelScene {
     const now = this.run.current();
     // the key awaited, for the power user's auto-player (ft_1_57.AC5); a key while Kiur plays stops him and counts, as a student's does
     const key = now?.item.answer[now.played];
-    contextOf(this).awaited?.(now && key !== undefined ? { keys: [key], id: `${this.cardsBegun}:${now.phase}:${now.played}` } : null);
+    contextOf(this).awaited?.(now && key !== undefined ? { keys: [key], others: strikeOthers({ ...now.item, played: now.played }), id: `${this.cardsBegun}:${now.phase}:${now.played}` } : null);
     const shownNotes = now ? (now.phase === 'copy' ? now.item.answer : now.item.shown) : [];
     lights.setLitKeys(this.playing === null ? this.run.lit() : this.playing.map((i) => shownNotes[i]!));
     // Kiur at the left, by the card's mark

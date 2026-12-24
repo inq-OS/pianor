@@ -29,15 +29,15 @@ export function tellAwaited(scene: Phaser.Scene, step: AwaitedStep | null, chart
  */
 export function markStandIns(view: StaffView, phrases: readonly { readonly chart: Chart; readonly onStaff?: readonly number[] }[]): void {
   const octaves: (number | undefined)[] = [];
-  let whole = true;
-  for (const { chart, onStaff } of phrases) {
-    const plan = keyPlanOf(chart);
-    if (!plan) continue;
-    whole &&= plan.move !== 0;
+  const plans = phrases.map(({ chart }) => keyPlanOf(chart)), move = plans[0]?.move ?? 0;
+  // said once by the clef only where all of it moves the same way
+  const whole = move !== 0 && plans.every((plan) => plan?.move === move);
+  phrases.forEach(({ chart, onStaff }, phrase) => {
+    const plan = plans[phrase]!;
     octavesOff(chart, plan).forEach((off, i) => {
       const at = onStaff ? onStaff[i]! : i;
       if (at >= 0) octaves[at] = off;
     });
-  }
+  });
   view.setStandIns(Array.from(octaves, (off) => off ?? 0), whole);
 }

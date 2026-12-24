@@ -392,7 +392,9 @@ export class PlaySession {
   /** What the piano attached asks of the hands: the octave of the notes it lacks, and its Transpose to put right. */
   private drawPianoSigns(drawn: Chart): void {
     const { asWritten, restingTracks } = this.options, plan = asWritten ? asWrittenPlan() : this.keyPlan;
-    this.view?.setStandIns(octavesOff(drawn, plan, restingTracks), plan !== null && plan.move !== 0);
+    // a quest's missing notes are the student's to find by ear: a mark would tell where they lie, and the others are not played
+    const octaves = asWritten && this.options.gaps ? [] : octavesOff(drawn, plan, restingTracks), { faint = [] } = this.options.shown ?? {};
+    this.view?.setStandIns(octaves.map((off, i) => (asWritten && faint.some(({ from, to }) => drawn.notes[i]!.bar >= from && drawn.notes[i]!.bar <= to) ? 0 : off)), plan !== null && plan.move !== 0);
     if (!asWritten) this.view?.setPianoShift(PIANO_SHIFT.shift);
   }
 

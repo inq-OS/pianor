@@ -1,9 +1,9 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
-import { midiToSpelling } from '../core/chart/pitch';
-import { CADENCES, intervalOf, isCadence, isChord, isNumeral, isPlace, isScale, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
+import { midiToSpelling, type Spelling } from '../core/chart/pitch';
+import { CADENCES, intervalOf, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isTone, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
+import { strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
 import { askLine, cadenceSign, scaleName, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
@@ -14,10 +14,10 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { chordSymbol, isMode, letterOf, scaleTells, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { chordSymbol, isMode, letterOf, patternChord, scaleTells, slashSymbol, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
-import { layoutForSettings } from '../core/layout/staffSettings';
+import { layoutOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { lessonTrack, lineMiddle } from '../core/layout/lessonTrack';
@@ -213,6 +213,8 @@ export class LessonScene extends PixelScene {
     this.events.once('shutdown', () => this.stop());
     this.runMark = ++lessonRuns;
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.dropBar(), back: () => this.takeUp() });
+    // in a rhythm bar that runs every key is a tap, the low ones too: heard at once, and no call (ft_1_90 rule 11)
+    this.playsPiano({ when: () => !this.bar?.running || this.bar.waits, held: () => this.dropBar(), back: () => this.takeUp() });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       // a piano key under the question stays in the lesson, and is not an answer to it
@@ -331,6 +333,8 @@ export class LessonScene extends PixelScene {
   /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
   private takeUp(): void {
     this.redraw();
+    // under the question whether to leave nothing plays; its No comes here again
+    if (this.asking) return;
     if (this.watched() || this.toEnter) this.enterStep();
   }
 
@@ -447,8 +451,8 @@ export class LessonScene extends PixelScene {
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source) };
-    const layout = layoutForSettings(chart, options, profiles.staffSettings);
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true };
+    const layout = layoutOnPaper(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
@@ -460,8 +464,10 @@ export class LessonScene extends PixelScene {
     } else {
       const at = this.showing ?? strikeLeft(chart.notes.length, now.chords, now.played);
       for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, !watched && i < now.played ? 'correct' : 'pending');
+      this.staff.setLabelled(now.marks.length > 0);
       this.staff.setCursor(at.length > 0 ? at : null);
       if (wrong) this.staff.flashWrong(at);
+      if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
       this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);
     }
     if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
@@ -618,24 +624,33 @@ export class LessonScene extends PixelScene {
     return kind === 'augmentedFourth' || kind === 'diminishedFifth' ? [{ text: signOf(kind), from, to }] : [];
   }
 
+  /** The names of the notes on the step's staff: as they are written there, else sharps for the black keys. */
+  private staffNames(): readonly Spelling[] {
+    const { notes, names } = this.run.playing()!.staff!;
+    return spellingsOf(notes, names) ?? notes.map((midi) => midiToSpelling(midi));
+  }
+
+  /** What a mark over a figure, a slash chord or a tone out of the chord says: its name, with the chord's symbol where the notes tell it. */
+  private figureText(kind: FigureKind, from: number, to: number): string {
+    if (isTone(kind)) return t(`lessons.mark.${kind}`);
+    const naming = contextOf(this).profiles.noteNaming;
+    const written = this.staffNames().slice(from, to + 1);
+    return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
+  }
+
   /** What a mark says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
   private markText({ kind, from, to }: LessonMark, words: boolean): string {
-    if (kind === 'turned') {
-      const { notes, names } = this.run.playing()!.staff!;
-      return turnedNumbers((spellingsOf(notes, names) ?? notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1));
-    }
+    if (kind === 'turned') return turnedNumbers(this.staffNames().slice(from, to + 1));
+    if (isFigure(kind)) return this.figureText(kind, from, to);
     if (isScale(kind)) {
-      const { notes, names } = this.run.playing()!.staff!, first = letterOf(spellingsOf(notes, names)?.[from] ?? midiToSpelling(notes[from]!), contextOf(this).profiles.noteNaming);
+      const first = letterOf(this.staffNames()[from]!, contextOf(this).profiles.noteNaming);
       const name = scaleName(kind, kind === 'minorPentatonic' ? first.toLowerCase() : first);
       return isMode(kind) ? `${name} ${scaleTells(kind, first)}` : name;
     }
-    if (kind === 'signature') {
-      const { notes, names } = this.run.playing()!.staff!;
-      return signsOfKey(spellingsOf(notes, names)?.[from] ?? midiToSpelling(notes[from]!)) ?? '';
-    }
+    if (kind === 'signature') return signsOfKey(this.staffNames()[from]!) ?? '';
     if (isChord(kind) || isNumeral(kind)) {
       const staff = this.run.playing()!.staff!;
-      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? numeralKind(kind) : kind, contextOf(this).profiles.noteNaming);
+      const found = chordSymbol(this.staffNames().slice(from, to + 1), isNumeral(kind) ? numeralKind(kind) : kind, contextOf(this).profiles.noteNaming);
       // a teacher may have changed the notes under the mark: then it says nothing
       if (!found) return '';
       const { root, symbol } = found;
@@ -652,6 +667,17 @@ export class LessonScene extends PixelScene {
     return words && !isPlace(kind) && kind !== 'sharp' && kind !== 'flat' && kind !== 'flatFifth' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
+  /** The number of each bar over its beginning, where the bars are counted (the twelve-bar blues): small and dim, beside the chords' signs. */
+  private drawBarNumbers(layout: StaffLayout, top: number, first: number): void {
+    const k = 1 / this.px.scale;
+    for (const bar of layout.bars) {
+      const line = layout.systems[bar.system]!;
+      if (line.page !== this.staff!.currentPage) continue;
+      const number = this.sceneText(0, 0, String(first + bar.index), { color: C.lock });
+      this.overStaff().add(number.setPosition(Math.round((bar.system > 0 || bar.index > 0 ? bar.x : line.left) * k) + 2, Math.round((line.topLineY + top - this.mainTop) * k) - number.height - 2));
+    }
+  }
+
   /** The marks above the staff: a bracket over the two notes and its name over it, in the mark's colour (on the layer over the staff); `now`, the notes that sound or are awaited; `floor`, where the paper ends. */
   private drawMarks(layout: StaffLayout, top: number, marks: readonly LessonMark[], words: boolean, now: readonly number[], floor: number): void {
     if (marks.length === 0) return;
@@ -663,13 +689,15 @@ export class LessonScene extends PixelScene {
     // each line of music has its own staff lines and its own cursor's arrow to keep clear of
     const lines = layout.systems.map((sys) => {
       const ys = layout.staffLines.filter((l) => l.system === sys.index).map((l) => (l.y + top - this.mainTop) * k);
-      return { topLine: Math.min(...ys), bottomLine: Math.max(...ys), arrow: (sys.cursorTipY + top - this.mainTop) * k };
+      // both staves together have an arrow over them too: a label stands over it
+      const over = sys.staves[0]!.arrow;
+      return { page: sys.page, topLine: Math.min(...ys), bottomLine: Math.max(...ys), above: over.direction === 'down' ? (over.tipY + top - this.mainTop) * k - S : Infinity, arrow: (sys.cursorTipY + top - this.mainTop) * k };
     });
     const scaled = marks.some((mark) => isScale(mark.kind));
     // brackets stop short of a shared note so two never meet; a crowded label goes under the staff (`markSides`)
     const placed = marks.flatMap((mark) => {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
-      if (!a || !b) return [];
+      if (!a || !b || lines[a.system]!.page !== this.staff!.currentPage) return [];
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
       // a cadence's in every step that marks it: Try asks it by that name
       const inWords = (words || isCadence(mark.kind)) && saysTerm(mark.kind, marks, this.known);
@@ -684,7 +712,7 @@ export class LessonScene extends PixelScene {
     // the two notes of a second struck together stand side by side: that is one place, with nothing to tie
     const apart = (a: { x: number }, b: { x: number }) => Math.abs(a.x - b.x) > 2 * layout.staffSpace;
     placed.forEach((p, i) => {
-      const { mark, a, b, label, beneath } = p, { topLine, bottomLine, arrow } = lines[p.line]!;
+      const { mark, a, b, label, beneath } = p, { page, topLine, bottomLine, above, arrow } = lines[p.line]!;
       const x1 = p.from, x2 = p.to, labelX = markLabelX(p);
       const below = sides[i] === 'below';
       const leg = Math.max(2, Math.round(S * 0.6));
@@ -703,10 +731,11 @@ export class LessonScene extends PixelScene {
       } else {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         // over every note between its ends, not these two alone: a cadence's first chord may stand higher
-        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => n.index > mark.from && n.index < mark.to).map(tip));
+        // and a chord's stem may stand on another of its notes
+        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > mark.from && n.index < mark.to) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip));
         // nor on the cursor's arrow of the line of music before
-        const ceiling = p.line > 0 ? lines[p.line - 1]!.arrow + label.height + 3 : STAFF_TOP + label.height + 8;
-        const y = Math.max(ceiling, Math.round(Math.min(topLine, (highest + top - this.mainTop) * k) - 1.2 * S));
+        const ceiling = lines[p.line - 1]?.page === page ? lines[p.line - 1]!.arrow + label.height + 3 : STAFF_TOP + label.height + 8;
+        const y = Math.max(ceiling, Math.round(Math.min(above, Math.min(topLine, (highest + top - this.mainTop) * k) - 1.2 * S)));
         // a sign over one note, or the name of a chord, has nothing to tie together, so no bracket
         if (apart(a, b)) {
           g.fillRect(x1, y, x2 - x1 + 1, 1);
@@ -715,6 +744,8 @@ export class LessonScene extends PixelScene {
         }
         label.setPosition(labelX, y - label.height - 2);
       }
+      // a name is wider than its note: a ring says which one it names
+      if (isTone(mark.kind)) g.lineStyle(1, MARK_INK[inkOf(mark.kind)], 1).strokeCircle(a.x * k, (a.y + top - this.mainTop) * k, S);
       layer.add(label);
       for (const { text, from, to } of beneath) {
         const sign = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] }), xs = [from, to].map((at) => layout.notes.find((n) => n.index === at)!.x * k);
@@ -1039,7 +1070,7 @@ export class LessonScene extends PixelScene {
     // a bar in time tells its own, frame by frame (`update`)
     if (this.bar && !this.asking && this.showing === null && !this.watched()) return;
     if (this.asking || this.showing !== null || step === 'done') awaited(null);
-    else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
+    else if (now) awaited({ keys: [now.key], others: strikeOthers(this.run.current()!), id: `${this.runMark}:${now.id}` });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
     else awaited(null);
   }

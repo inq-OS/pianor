@@ -3,6 +3,7 @@ import { AUTOPLAY_SOURCE, type NoteEvent } from '../core/judge/types';
 import { PIANO_KEYS } from '../core/piano/standIn';
 import { Emitter } from './emitter';
 import type { KeyboardInput } from './keyboard';
+import type { KeyWatch } from './KeyGate';
 import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { StandInKeyboard } from './StandInKeyboard';
 
@@ -14,7 +15,7 @@ describe('ft_1_89.AC12 the keyboard as the screens hear it on a short piano', ()
   it('every listener hears the note awaited for its stand-in key; the auto-player and the keyboard under it are untouched', () => {
     PIANO_KEYS.now = { low: 48, high: 72 };
     const notes = new Emitter<NoteEvent>(), raw: number[] = [];
-    const source: KeyboardInput = { id: 'x', getStatus: () => ({ state: 'connected', name: 'x' }), onNote: (l) => notes.on(l), onStatus: () => () => undefined, dispose: () => undefined };
+    const source: KeyboardInput & KeyWatch = { id: 'x', getStatus: () => ({ state: 'connected', name: 'x' }), onNote: (l) => notes.on(l), onStatus: () => () => undefined, dispose: () => undefined, onEveryKey: () => () => undefined, shut: () => undefined };
     source.onNote((e) => raw.push(e.midi));
     const played = new StandInKeyboard(source), first: number[] = [], second: number[] = [];
     played.onNote((e) => first.push(e.midi));

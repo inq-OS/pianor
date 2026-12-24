@@ -33,7 +33,7 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - IDEA: a press on the music or place sounds setting plays a moment of it at the new step, so the change is heard (ergonomics review).
 - IDEA: a tune of its own for the main menu, heard as the game opens.
 - IDEA: a tune of its own for a place.
-- TODO(R2): a voice for each character who comes to the island, all of the instruments tried so far, which the maintainer wants: left are the border guard's tenor saxophone and a group of cellos (who plays them: [band-cast.md](../architect/band-cast.md)). An instrument's recordings are added with its character, never before. How to play them (scoops, slurs, breath) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
+- TODO(R2): a voice for each character who comes to the island, all of the instruments tried so far, which the maintainer wants: the border guard's tenor saxophone waits for him to come to the island ([ft_1_82](ft_1_82-characters-hum.md) rule 18); left is a group of cellos (who plays them: [band-cast.md](../architect/band-cast.md)). An instrument's recordings are added with its character, never before. How to play them (scoops, slurs, breath) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
 
 ## How the soundtrack grows
 
