@@ -5,7 +5,7 @@
  * day and a plan's node is done once. Pure.
  */
 import { z } from 'zod';
-import { STYLES } from '../templates';
+import { STYLES } from '../solo/chorus';
 import { focusId } from './focus';
 import type { SightLog, SightRecord } from './log';
 

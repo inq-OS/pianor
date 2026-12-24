@@ -1,4 +1,4 @@
-/** The styles' cells and chords as the game ships them (ft_1_58 rule 4), for tests that make passages. */
+/** The styles' cells and chords as the game ships them (ft_1_58 rule 1), for tests that make passages. */
 import coolJson from '../../content/solo/cool-cells.json';
 import manoucheJson from '../../content/solo/manouche-cells.json';
 import formsJson from '../../content/solo/style-forms.json';

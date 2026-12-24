@@ -8,7 +8,6 @@ import cellsJson from '../../content/templates/rhythm-cells.json';
 import handCellsJson from '../../content/templates/rhythm-cells-by-hand.json';
 import figuresJson from '../../content/templates/figures.json';
 import beatJson from '../../content/templates/beat-figures.json';
-import styleFiguresJson from '../../content/templates/style-figures.json';
 import formsJson from '../../content/templates/forms.json';
 import cadencesJson from '../../content/templates/cadences.json';
 import manoucheJson from '../../content/solo/manouche-cells.json';
@@ -44,7 +43,7 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
   const read = (json: unknown) => parseTemplates(json).templates;
   const repo = {
     cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson),
-    styleFigures: read(styleFiguresJson), forms: read(formsJson), cadences: read(cadencesJson),
+    forms: read(formsJson), cadences: read(cadencesJson),
   } as unknown as MakingRepository;
   const found = parseFoundLoads(foundJson);
   const tonal = parseTonalModel(tonalJson);
@@ -54,7 +53,7 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
   };
 }
 
-/** The styles' cells and chords (ft_1_58 rule 4). */
+/** The styles' cells and chords (ft_1_58 rule 1). */
 const styleBook = () => ({ cells: { manouche: loadCells(manoucheJson), cool: loadCells(coolJson) }, forms: loadForms(styleFormsJson) });
 
 /** A First sight passage's content (ft_1_49 rule 1): the generator's and the styles', with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */

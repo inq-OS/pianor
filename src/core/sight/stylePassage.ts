@@ -1,5 +1,5 @@
 /**
- * A First sight passage in a style of jazz (ft_1_58 rule 4a): a tune over chords (`solo/chorus.ts`) written on the staff in
+ * A First sight passage in a style of jazz (ft_1_58 rule 4): a tune over chords (`solo/chorus.ts`) written on the staff in
  * swing, for one hand, or for the right hand over a left hand that plays the chords' own notes. Pure.
  */
 import type { BackingKey } from '../backing/degree.ts';
@@ -12,9 +12,9 @@ import { abcKey } from '../editor/key.ts';
 import { checkPiece } from '../piece/check.ts';
 import type { Random } from '../random.ts';
 import { COLOUR_SCALES, type Cell } from '../solo/cells.ts';
-import { BAR, chordsOf, makeChorus, type ChorusChord, type ChorusForm } from '../solo/chorus.ts';
+import { BAR, chordsOf, makeChorus, type ChorusChord, type ChorusForm, type StyleName } from '../solo/chorus.ts';
 import { chordAt, type SoloNote } from '../solo/solo.ts';
-import type { PoolContext, StyleName } from '../templates';
+import type { PoolContext } from '../templates';
 
 /** What a style's tunes are made of: its riffs, lines and closes, and the chords they go over. */
 export interface StyleBook {

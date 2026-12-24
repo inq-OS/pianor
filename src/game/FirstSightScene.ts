@@ -20,7 +20,7 @@ import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
 import { heldFrame, type Frame } from '../core/sight/staircase';
-import { STYLES, type StyleName } from '../core/templates';
+import { STYLES, type StyleName } from '../core/solo/chorus';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { trainerRound } from '../core/knowledge/trainerTopics';

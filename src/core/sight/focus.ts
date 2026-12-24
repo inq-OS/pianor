@@ -1,5 +1,5 @@
 /** The short name the First sight log keeps of a focus, and the focus read back from it (ft_1_49 rules 1 and 6). Pure. */
-import { STYLES } from '../templates';
+import { STYLES } from '../solo/chorus';
 import type { SightFocus } from './passage';
 
 /** A short name of the focus for the log: `any`, `intervals-4`, `key-2s-chromatic`, `piece-<id>`. */

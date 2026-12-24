@@ -9,10 +9,11 @@
 import type { Chart, LevelDefinition } from '../chart';
 import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
-import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext, type StyleName } from '../templates';
+import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
 import { Random } from '../random';
 import { focusId } from './focus';
 import type { Frame } from './staircase';
+import type { StyleName } from '../solo/chorus';
 import { stylePassage, type StyleBook } from './stylePassage';
 
 type Hand = 'RH' | 'LH';

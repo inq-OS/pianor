@@ -1,5 +1,5 @@
 /**
- * A tune in a style of jazz for reading (ft_1_58 rule 4): a question and its answer over chords. A riff is said over the
+ * A tune in a style of jazz for reading (ft_1_58 rule 1): a question and its answer over chords. A riff is said over the
  * first chord and said again over a later one, lines run between, and each phrase closes on a long note: the question away
  * from home, the answer at home. Riffs, lines and closes are the style's own cells (`cells.ts`), written as half steps over
  * a chord's root. Many drafts are made and the one that reads best is kept. Pure: one seed gives one tune.
@@ -9,10 +9,13 @@ import { chordInKey, parseNumeral, type BackingKey, type DegreeChord, type Keyed
 import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { Random } from '../random.ts';
-import { STYLES, type StyleName } from '../templates/index.ts';
 import { COLOUR_SCALES, colourOf, type Cell } from './cells.ts';
 import { spells } from './riffTrade.ts';
 import { chordAt, movedOver, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
+
+/** The styles of jazz a tune can be made in (ft_1_58). */
+export const STYLES = ['manouche', 'cool'] as const;
+export type StyleName = (typeof STYLES)[number];
 
 export const BAR = 4 * PPQ;
 const HALF = BAR / 2;

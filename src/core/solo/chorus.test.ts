@@ -5,9 +5,8 @@ import type { BackingKey } from '../backing/degree.ts';
 import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import { Random } from '../random.ts';
-import { STYLES } from '../templates';
 import { COLOUR_SCALES, loadCells } from './cells.ts';
-import { BAR, chordsOf, loadForms, makeChorus } from './chorus.ts';
+import { BAR, chordsOf, loadForms, makeChorus, STYLES } from './chorus.ts';
 import { spells } from './riffTrade.ts';
 import { chordAt, rhythmOf } from './solo.ts';
 

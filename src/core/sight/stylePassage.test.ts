@@ -10,7 +10,7 @@ import { melodiesOf, referenceWindows } from '../generate/similarity';
 import { parseStyleList } from '../properties/styles';
 import { Random } from '../random';
 import { chordsOf, loadForms } from '../solo/chorus.ts';
-import { STYLES } from '../templates';
+import { STYLES } from '../solo/chorus';
 import { spellTune, stylePassage } from './stylePassage';
 
 const { levels } = levelsFileSchema.parse(levelsJson);

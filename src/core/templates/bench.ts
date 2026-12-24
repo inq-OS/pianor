@@ -205,7 +205,7 @@ export function remakeCandidates(pair: MadePair, kind: RemakeKind, bar: number, 
     }
     case 'figure': {
       const own = d.bars[bar]?.figures[0];
-      const ids = [...context.repo.figures, ...context.repo.beatFigures, ...(context.repo.styleFigures ?? [])].map((f) => f.id).filter((id) => id.startsWith('fig-') && id !== own);
+      const ids = [...context.repo.figures, ...context.repo.beatFigures].map((f) => f.id).filter((id) => id.startsWith('fig-') && id !== own);
       return [...new Set(ids)].map((figure) => ({ kind: 'figure', bar, figure }));
     }
     case 'neighbours':

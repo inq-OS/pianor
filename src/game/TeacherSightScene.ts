@@ -6,7 +6,7 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { PASSAGES_A_DAY, sightToday } from '../core/sight/assigned';
-import { STYLES } from '../core/templates';
+import { STYLES } from '../core/solo/chorus';
 import { focusOfId } from '../core/sight/focus';
 import { localDay, pulseShare, type SightLog, type SightRecord } from '../core/sight/log';
 import type { Passage } from '../core/sight/passage';
