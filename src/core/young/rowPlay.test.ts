@@ -194,6 +194,14 @@ describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
       expect(quick.press(60, 400).verdict).toBe('right');
     });
 
+    it('ft_1_61.AC24 on the on-screen keys a mouse, with its one finger, has time to find the second key', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      play.press(64, 100);
+      play.release(64, 200, true);
+      expect(play.press(60, 4000).verdict).toBe('right');
+      expect(play.rightAtFirst(0)).toBe(true);
+    });
+
     it('ft_1_61.AC24 a wrong key is a slip, and the key held still counts; the same key again changes nothing', () => {
       const play = new RowPlay(pair, false, 0, rules);
       play.press(64, 100);

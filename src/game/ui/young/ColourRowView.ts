@@ -136,7 +136,7 @@ export class ColourRowView {
       const foot = bubbles.at(-1)!.y - y;
       if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(x - r * 1.35, y - r * 1.35, r * 2.7, r * 3.15 + foot);
       for (const bubble of bubbles) this.drawBubble(bubble, fillOf(i, bubble.letter), mark === 'await', shine[i] ?? null, first);
-      if (mark !== 'await' || this.look.arrow) this.drawMark(mark, x, this.layout.markY, r);
+      if (mark !== 'await' || this.look.arrow) this.drawMark(mark, x, this.layout.markY + (this.layout.staff ? 0 : foot), r);
     });
     if (wrong) {
       const at = marks.indexOf('await');

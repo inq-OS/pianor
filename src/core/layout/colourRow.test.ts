@@ -110,8 +110,8 @@ describe('Kiur points at the key (ft_1_61.AC14)', () => {
       expect(dots.map((d) => d.y)).toEqual(dots.map(() => lineY));
       expect(dots.map((d) => d.under)).toEqual(dots.map((_, i) => (i === 1 ? lineY + 2 * radius : undefined)));
       expect(lineY - 2.2 * radius).toBeGreaterThan(area.y);
-      expect(markY - lineY).toBeGreaterThan(3 * radius);
-      expect(markY + 0.5 * radius).toBeLessThan(area.y + area.height * 0.9);
+      // a pair's tick goes one bubble lower
+      expect(markY + 2.5 * radius).toBeLessThan(area.y + area.height * 0.9);
     }
   });
 });

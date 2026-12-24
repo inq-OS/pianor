@@ -98,8 +98,8 @@ describe('the songs of the colour row (ft_1_61)', () => {
       expect(unders.length, song.id).toBeGreaterThan(0);
       for (const { midi, beats, under } of unders) {
         expect(own.has(under!.midi), song.id).toBe(true);
-        // a third to a fifth under the tune, in reach of a small hand
-        expect([3, 4, 5, 7], song.id).toContain(midi - under!.midi);
+        // a third under the tune: in reach of a small hand, never a hollow fourth
+        expect([3, 4], song.id).toContain(midi - under!.midi);
         expect(beats).toBeGreaterThanOrEqual(1);
       }
       // the tune itself is untouched

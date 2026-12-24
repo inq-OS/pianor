@@ -285,6 +285,7 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
   ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {
     keepMs: { feature: 'ft_1_61', note: 'Of two notes at once, the first key still counts this long after it is let go', unit: 'ms', min: 0, max: 3000, step: 100 },
+    onScreenKeepMs: { feature: 'ft_1_61', note: 'The same on the on-screen keys, where a mouse presses one key after the other', unit: 'ms', min: 500, max: 30000, step: 500 },
   }, { context: ['ROW_RULES', 'DEFAULT_TOGETHER_WINDOW_MS'] }),
   ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
     tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },

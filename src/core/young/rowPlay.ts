@@ -16,10 +16,11 @@ export type RowVerdict = 'right' | 'half' | 'wrong' | 'splash' | 'ignored';
 export const SPLASH = { keys: 3, withinMs: 150 } as const;
 
 /**
- * `AX-3 provisional:` the first key of a pair counts while it is down and this long after it is let go, for a small hand that
- * slips off and a mouse, which has one finger. Read at call time (the admin's system settings).
+ * `AX-3 provisional:` the first key of a pair counts while it is down and this long after it is let go: a moment for a small hand
+ * that slips off the piano, longer for the on-screen keys, where a mouse has one finger and must find the other key. Read at call
+ * time (the admin's system settings).
  */
-export const PAIR_PRESS: { keepMs: number } = { keepMs: 500 };
+export const PAIR_PRESS: { keepMs: number; onScreenKeepMs: number } = { keepMs: 500, onScreenKeepMs: 8000 };
 
 export interface RowPress {
   readonly verdict: RowVerdict;
@@ -56,7 +57,7 @@ export class RowPlay {
   wrong: { letter: Letter | null } | null = null;
 
   /** The first key of the awaited pair. */
-  private first: { readonly midi: number; readonly letter: Letter; releaseMs: number | null } | null = null;
+  private first: { readonly midi: number; readonly letter: Letter; releaseMs: number | null; keepMs: number } | null = null;
 
   constructor(readonly tune: RowTune, readonly holds: boolean, startMs: number, private readonly rules: HoldRules = HOLD_RULES) {
     this.awaitedAtMs = startMs;
@@ -89,7 +90,7 @@ export class RowPlay {
     const before = this.half(atMs);
     const midis = before === null ? [midi] : [this.first!.midi, midi];
     if (want.under && (before === null || before === letter)) {
-      this.first = { midi, letter, releaseMs: null };
+      this.first = { midi, letter, releaseMs: null, keepMs: 0 };
       this.wrong = null;
       return { verdict: 'half', dot, reachMs: null };
     }
@@ -106,12 +107,16 @@ export class RowPlay {
   /** The letter of the awaited pair's key already played, while it counts; null when there is none. */
   half(nowMs: number): Letter | null {
     const { first } = this;
-    return first && (first.releaseMs === null || nowMs - first.releaseMs <= PAIR_PRESS.keepMs) ? first.letter : null;
+    return first && (first.releaseMs === null || nowMs - first.releaseMs <= first.keepMs) ? first.letter : null;
   }
 
-  /** A key let go: it ends the hold of the latest dot played on it that is still held. */
-  release(midi: number, atMs: number): void {
-    if (this.first?.midi === midi) { this.first.releaseMs ??= atMs; return; }
+  /** A key let go: it ends the hold of the latest dot played on it that is still held. The first key of a pair counts a while longer, longest on the on-screen keys. */
+  release(midi: number, atMs: number, onScreen = false): void {
+    if (this.first?.midi === midi && this.first.releaseMs === null) {
+      this.first.releaseMs = atMs;
+      this.first.keepMs = onScreen ? PAIR_PRESS.onScreenKeepMs : PAIR_PRESS.keepMs;
+      return;
+    }
     for (let i = this.held.length - 1; i >= 0; i--) {
       const h = this.held[i];
       if (h && h.midis.includes(midi) && h.releaseMs === null) {

@@ -355,7 +355,7 @@ export class ColourRowScene extends PixelScene {
   /** The song's turns move on; true when the row was drawn anew or left. */
   private stepTurns(turns: SongTurns, play: RowPlay, now: number): boolean {
     if (turns.alone(now)) { this.leave(); return true; }
-    if (turns.update(now, play.awaiting === 0)) { this.newTurn(turns); return true; }
+    if (turns.update(now, play.awaiting === 0 && play.half(now) === null)) { this.newTurn(turns); return true; }
     const at = this.onDot()!;
     const dot = at.sounding ? `${at.sounding.phrase}:${at.sounding.dot}` : '';
     if (dot !== this.drawnDot) { this.drawnDot = dot; this.redraw(); return true; }
@@ -429,7 +429,7 @@ export class ColourRowScene extends PixelScene {
       if (!this.scene.isActive() || !this.play) return;
       const now = performance.now();
       const on = event.kind === 'on' && event.velocity > 0;
-      if (!on) { this.play.release(event.midi, now); return; }
+      if (!on) { this.play.release(event.midi, now, event.source === 'on-screen'); return; }
       if (this.turns) {
         const listening = this.turns.run.phase === 'listen';
         const does = this.turns.key(event.midi, now);

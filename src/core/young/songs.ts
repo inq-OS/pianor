@@ -112,15 +112,15 @@ export function mixTuneForHand(tune: RowTune, hand: Hand): RowTune {
 export const songForHand = (song: YoungSong, hand: Hand): YoungSong => ({ ...song, hand, phrases: song.phrases.map((p) => tuneForHand(p, hand)) });
 
 /**
- * `AX-3 provisional:` a pair (rule 19) stands on a note of at least a beat, its second note a third to a fifth under it
- * (semitones), in reach of a small hand.
+ * `AX-3 provisional:` a pair (rule 19) stands on a note of at least a beat, its second note a third under it (semitones): in
+ * reach of a small hand, and full where a bare fourth sounds hollow.
  */
-const PAIRS = { leastBeats: 1, nearest: 3, widest: 7 } as const;
+const PAIRS = { leastBeats: 1, third: [3, 4] } as const;
 
 /**
- * The song with two notes at once (rule 19): in each bar the longest note that belongs to its chord, the earliest of equals,
- * gets the nearest other note of the chord under it, among the song's own notes, so the tune stays on top and no key is new. A bar
- * with none stays as it is.
+ * The song with two notes at once (rule 19): in each bar the longest note that has another note of its chord a third under it, both
+ * among the song's own notes, the earliest of equals, gets that second note, so the tune stays on top and no key is new. A bar with none
+ * stays as it is.
  */
 export function songWithPairs(song: YoungSong): YoungSong {
   const own = [...new Map(rowNotes(song.phrases.flatMap((p) => p.dots)).map(({ letter, midi }) => [midi, { letter, midi }])).values()].sort((a, b) => b.midi - a.midi);
@@ -130,7 +130,7 @@ export function songWithPairs(song: YoungSong): YoungSong {
     const { chord } = chords[bar]!.find(({ beats }) => (from += beats) > beat)!;
     const tones = new Set(chordInKey(HOME, chord).tones.map((pc) => ((pc % 12) + 12) % 12));
     if (dot.beats < PAIRS.leastBeats || !tones.has(dot.midi % 12)) return undefined;
-    return own.find(({ midi }) => dot.midi - midi >= PAIRS.nearest && dot.midi - midi <= PAIRS.widest && tones.has(midi % 12));
+    return own.find(({ midi }) => PAIRS.third.some((third) => dot.midi - midi === third) && tones.has(midi % 12));
   };
   return {
     ...song,

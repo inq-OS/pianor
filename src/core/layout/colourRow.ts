@@ -32,7 +32,7 @@ export interface ColourRowLayout {
   readonly count: number;
   /** Places of the page's dots, `first` onwards. */
   readonly dots: readonly RowDotPlace[];
-  /** The line the dots sit on, and where the ticks go under them. */
+  /** The line the dots sit on, and where the ticks go under them (under a pair, one bubble lower). */
   readonly lineY: number;
   readonly markY: number;
   readonly left: number;
@@ -88,7 +88,7 @@ export function colourRowLayout(dots: number, focus: number, area: { x: number; 
   const left = area.x + (area.width - width) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
-    radius, first, count, lineY, markY: lineY + radius * (pairs ? 3.45 : 1.45), left: left + cell * 0.2, right: left + width - cell * 0.2,
+    radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + width - cell * 0.2,
     dots: onLine(places, stripes !== undefined, left, width, radius).map((place, i) => ({ ...place, y: lineY, ...(pairs?.[first + i] ? { under: lineY + 2 * radius } : {}) })),
   };
 }
