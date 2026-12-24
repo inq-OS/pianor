@@ -5,6 +5,7 @@
  * key each, through `KeyValueStore`. Pure: no storage here.
  */
 import { z } from 'zod';
+import { natureSchema } from '../character/nature';
 import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
@@ -254,6 +255,8 @@ export const castSettingSchema = z.object({
   // ft_1_50.AC8, AC9: added without a version step (d069.3); absent, the whole of each of its days, no variance
   hours: z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([z.int().min(0).max(23), z.int().min(1).max(24)]).refine(([from, to]) => from < to))).exactOptional(),
   jitter: z.int().min(0).max(180).exactOptional(),
+  // ft_1_82 rule 3: added without a version step (d069.3); absent, the content's own dials
+  nature: natureSchema.exactOptional(),
 });
 
 const curriculumSchema = z.object({

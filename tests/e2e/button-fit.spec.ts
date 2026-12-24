@@ -209,6 +209,14 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         found.push(...(await show(page, key, data)));
         found.push(...(await overlapping(page, key)));
       }
+      // a character's dials on the dashboard (ft_1_82.AC14), under words of any length
+      await show(page, 'adminCast');
+      await page.evaluate(() => {
+        const cast = window.__game.scene.getScene('adminCast') as unknown as { chosen: string; table: boolean; openNature: () => void };
+        Object.assign(cast, { chosen: 'fisherman', table: false });
+        cast.openNature();
+      });
+      found.push(...(await overflowing(page, 'adminCast')), ...(await offScreen(page, 'adminCast')), ...(await crossedBoxes(page, 'adminCast')), ...(await overlapping(page, 'adminCast')));
       // the teacher's page of the placing round at its fullest (ft_1_74.AC10): the tunes wait, a round was played, every ladder rose
       await page.evaluate((player) => {
         const levels = { 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 11, 'reading-g2': 4, 'reading-c2': 6, 'reading-c6': 9, 'reading-across': 8, values: 17, intervals: 15 };
