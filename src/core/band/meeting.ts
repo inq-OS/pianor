@@ -5,32 +5,38 @@
  */
 import { tickToMs, MS_PER_SECOND, type Chart } from '../chart';
 import type { CharacterId } from '../contracts';
+import type { WorldState } from '../island/worldState';
 import type { Rng } from '../sound/music';
 import type { VoiceInstrument, VoiceNote } from '../sound/sceneVoices';
 import { moveOf, playedPart, type Touch } from './playing.ts';
-import { restsIn, ROUNDS, type Rests } from './rounds.ts';
+import { bandMembers, type Musician } from './persuade.ts';
+import { ROUNDS } from './rounds.ts';
 import { jobAt, type Member, type Seats } from './seats.ts';
-import { JOBS, type Job } from './tune.ts';
+import { JOBS, PARTS, partPieceId, type Job } from './tune.ts';
 
 /** `AX-3 provisional:` so many make a band, the bars of a stretch, the seconds after which no further round is begun, and how loud they play beside their parts in the student's room: it is still the quiet music. */
 export const MEETING_RULES = { least: 2, stretchBars: 4, longest: 75, level: 0.7 } as const;
 
 /**
  * The job of each of `members`, those of the band who stand here: the one the student gave it in the room (`kept`), else the one it
- * joined with, else the next one free. Somebody always has the tune; who finds no job listens. Null where no two of them have one.
+ * joined with, else the next one free. Somebody always has the tune, whoever leaves work for most of the others; who finds no job listens. Null where no two of them have one.
  */
 export function meetingSeats(members: readonly Member[], kept: Seats = {}): Seats | null {
-  const inRoom = (m: Member) => jobAt(kept, m.character), can = (job: Job) => members.filter((m) => m.jobs.includes(job));
-  const leads = can('tune'), leader = leads.find((m) => inRoom(m) === 'tune') ?? leads.find((m) => m.job === 'tune') ?? leads[0];
-  if (!leader) return null;
-  const seats: Partial<Record<Job, CharacterId>> = { tune: leader.character };
-  const others = members.filter((m) => m !== leader), sit = (m: Member, job: Job | null | undefined) => {
+  const led = members.filter((m) => m.jobs.includes('tune')), rank = (m: Member) => (jobAt(kept, m.character) === 'tune' ? 0 : m.job === 'tune' ? 1 : 2);
+  const tried = [...led].sort((a, b) => rank(a) - rank(b)).map((leader) => seatedUnder(leader, members, kept));
+  const most = Math.max(0, ...tried.map((seats) => Object.keys(seats).length));
+  return most >= MEETING_RULES.least ? tried.find((seats) => Object.keys(seats).length === most)! : null;
+}
+
+function seatedUnder(leader: Member, members: readonly Member[], kept: Seats): Seats {
+  const seats: Partial<Record<Job, CharacterId>> = { tune: leader.character }, others = members.filter((m) => m !== leader);
+  const sit = (m: Member, job: Job | null | undefined) => {
     if (job != null && seats[job] === undefined && m.jobs.includes(job) && jobAt(seats, m.character) === null) seats[job] = m.character;
   };
-  for (const m of others) sit(m, inRoom(m));
+  for (const m of others) sit(m, jobAt(kept, m.character));
   for (const m of others) sit(m, m.job);
   for (const m of others) for (const job of JOBS) sit(m, job);
-  return Object.keys(seats).length >= MEETING_RULES.least ? seats : null;
+  return seats;
 }
 
 /** The next of `tunes`, one not heard or heard longest ago; null when there is none. `heard` are the ids played already, oldest first. */
@@ -39,13 +45,45 @@ export function nextMeetingTune(tunes: readonly string[], heard: readonly string
   return left[Math.floor(rng() * left.length)] ?? null;
 }
 
-/** What one of them plays: its job's part, on its instrument, by its nature. */
+/** What there is to play and who may: the band's tunes, the musicians there are, and whether the student has learned a part. */
+export interface MeetingBook {
+  readonly musicians: ReadonlyMap<CharacterId, Pick<Musician, 'jobs' | 'tune'>>;
+  readonly tunes: readonly string[];
+  readonly learned: (part: string) => boolean;
+}
+
+/** What they play, who does which job, and the rounds in which each rests. */
+export interface MeetingPlan {
+  readonly tune: string;
+  readonly seats: Seats;
+  readonly rests: Readonly<Record<CharacterId, readonly number[]>>;
+}
+
+/**
+ * What the musicians of the student's band among those `present` play together; null with fewer than two, and nobody plays who was
+ * not won (d380). A tune one of them was won with, the one set in the room, or one the student has learned a part of; the rounds the student set in the room go with the musician, whatever its job is here.
+ */
+export function meetingPlan(world: Pick<WorldState, 'band'>, present: readonly CharacterId[], { musicians, tunes, learned }: MeetingBook, heard: readonly string[], rng: Rng): MeetingPlan | null {
+  const members = bandMembers(world).flatMap(({ character, job }) => {
+    const musician = musicians.get(character);
+    return musician && present.includes(character) ? [{ character, jobs: musician.jobs, job }] : [];
+  });
+  const { room } = world.band ?? {}, kept = room?.seats ?? {}, seats = meetingSeats(members, kept);
+  if (!seats) return null;
+  const playing = Object.values(seats), own = new Set([...playing.map((id) => musicians.get(id)?.tune), room?.tune]);
+  const tune = nextMeetingTune(tunes.filter((id) => own.has(id) || PARTS.some((part) => learned(partPieceId(id, part)))), heard, rng);
+  if (tune === null) return null;
+  return { tune, seats, rests: Object.fromEntries(playing.map((id) => { const job = jobAt(kept, id); return [id, (job && room?.rests?.[job]) ?? []]; })) };
+}
+
+/** What one of them plays: its job's part, on its instrument, by its nature, and the rounds in which it rests. */
 export interface MeetingPart {
   readonly job: Job;
   readonly character: CharacterId;
   readonly instrument: VoiceInstrument;
   readonly chart: Chart;
   readonly touch?: Touch | undefined;
+  readonly rests?: readonly number[] | undefined;
 }
 
 /** What a tune the band played is known by among the tunes heard in a scene, before its id. */
@@ -59,32 +97,37 @@ export interface Stretch {
 
 export interface MeetingTune {
   readonly id: string;
+  /** Who has the tune: without them it ends. */
+  readonly leads: CharacterId;
   /** Everybody who has a part in it. */
   readonly who: readonly CharacterId[];
   readonly stretches: readonly Stretch[];
 }
 
-/** Without rounds of the student's own one begins the tune, and the others join in the second time round. */
-const joinIn = (job: Job, round: number): boolean => job === 'tune' || round > 0;
-
-/** The tune `id` as its musicians play it, going round as the student set it in the room (`rests`), or else each joining the one who begins. */
-export function meetingTune(id: string, parts: readonly MeetingPart[], rests: Rests = {}): MeetingTune {
-  const { bars, tempoMap, ppq } = parts[0]!.chart, set = parts.some(({ job }) => (rests[job]?.length ?? 0) > 0);
+/**
+ * The tune `id` as its musicians play it: each in the rounds the student left it in the room, or, where none were set or too few
+ * would play in them, one begins and the others join in the second time round.
+ */
+export function meetingTune(id: string, parts: readonly MeetingPart[]): MeetingTune {
+  const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
+  const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && parts.filter(({ rests }) => every.some((r) => !rests?.includes(r))).length >= MEETING_RULES.least;
+  const plays = ({ job, rests }: MeetingPart, r: number) => (set ? !rests?.includes(r) : job === 'tune' || r > 0);
   const seconds = (tick: number) => tickToMs(tempoMap, tick, ppq) / MS_PER_SECOND;
   const { stretchBars, longest, level } = MEETING_RULES;
   // a bar left over at the end belongs to the stretch before it
   const cuts = [...bars.filter((_, i) => i % stretchBars === 0 && (i === 0 || bars.length - i > 1)).map((b) => seconds(b.startTick)), seconds(bars.at(-1)!.endTick)], round = cuts.at(-1)! - cuts[0]!;
   const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch) }));
-  const rounds = Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
+  // the student's own three are kept, however long the tune
+  const rounds = set ? ROUNDS : Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
   const all = Array.from({ length: rounds }, (_, r) => cuts.slice(1).map((to, i): Stretch => {
     const from = cuts[i]!;
-    const plays = played.filter(({ part: { job } }) => (set ? !restsIn(rests, job, r) : joinIn(job, r))).flatMap(({ part: { character, instrument }, notes }) => {
+    const here = played.filter(({ part }) => plays(part, r)).flatMap(({ part: { character, instrument }, notes }) => {
       // a hair's breadth, as the two times are reckoned by different ways
-      const here = notes.filter(({ at }) => at >= from - 0.001 && at < to - 0.001).map((n) => ({ ...n, at: Math.max(0, n.at - from), level: n.level * level }));
-      return here.length > 0 ? [{ character, instrument, notes: here }] : [];
+      const own = notes.filter(({ at }) => at >= from - 0.001 && at < to - 0.001).map((n) => ({ ...n, at: Math.max(0, n.at - from), level: n.level * level }));
+      return own.length > 0 ? [{ character, instrument, notes: own }] : [];
     });
-    return { seconds: to - from, plays };
+    return { seconds: to - from, plays: here };
   }));
   // a round in which only the student would play is not waited through; a rest inside one is
-  return { id, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some(({ plays }) => plays.length > 0)).flat() };
+  return { id, leads: parts.find((p) => p.job === 'tune')!.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
 }

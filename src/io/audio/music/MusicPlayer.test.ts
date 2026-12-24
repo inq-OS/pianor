@@ -433,7 +433,7 @@ describe('the music player (ft_1_41)', () => {
     /** One begins alone for four seconds, then both play for three times four. */
     const tune = (id: string): MeetingTune => {
       const [one, other] = (['fisherman', 'accordionist'] as const).map((character) => ({ character, instrument: character === 'fisherman' ? 'harmonica' as const : 'accordion' as const, notes: [0, 1, 2, 3].map((at) => ({ ...note, at })) }));
-      return { id, who: ['fisherman', 'accordionist'], stretches: [{ seconds: 4, plays: [one!] }, ...Array.from({ length: 3 }, () => ({ seconds: 4, plays: [one!, other!] }))] };
+      return { id, leads: 'fisherman', who: ['fisherman', 'accordionist'], stretches: [{ seconds: 4, plays: [one!] }, ...Array.from({ length: 3 }, () => ({ seconds: 4, plays: [one!, other!] }))] };
     };
     const meet = async () => {
       const rig = setup(), asked: (readonly string[])[] = [], here: { now: string[] | null } = { now: ['fisherman', 'accordionist'] };
@@ -472,9 +472,14 @@ describe('the music player (ft_1_41)', () => {
       left.here.now = ['fisherman'];
       await left.runTo(left.context.currentTime + 5);
       expect(left.player.plays('fisherman')).toBe(false);
+      // nor does anybody go on without the one who has the tune
+      const lead = await meet();
+      lead.here.now = ['accordionist', 'puuvaim', 'traveller'];
+      await lead.runTo(lead.context.currentTime + 7);
+      expect(lead.player.plays('accordionist')).toBe(false);
       const answered = await meet();
       answered.player.answer([{ midi: 60, beats: 1 }, { midi: 62, beats: 1 }, { midi: 64, beats: 1 }, { midi: 65, beats: 1 }] as unknown as Parameters<MusicPlayer['answer']>[0]);
-      await answered.runTo(answered.context.currentTime + 7);
+      await answered.runTo(answered.context.currentTime + 1);
       expect(TUNES.map((t) => t.id)).toContain(answered.player.tune);
     });
 

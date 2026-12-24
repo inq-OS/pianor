@@ -19,12 +19,13 @@ export class TogetherVoice {
     return this.next >= this.tune.stretches.length;
   }
 
-  /** Places the stretches that begin before `until` for those `present`; with one of them gone and nobody to play with the tune ends there. Returns who begins to play what, and when. */
+  /** Places the stretches that begin before `until` for those `present`; without the one who has the tune, or with nobody to play with, it ends there. Returns who begins to play what, and when. */
   schedule(until: number, present: readonly string[]): { readonly character: string; readonly tune: string; readonly at: number }[] {
     const begun: { character: string; tune: string; at: number }[] = [];
     while (!this.done && this.end < until) {
-      if (this.tune.who.filter((id) => present.includes(id)).length < 2) {
-        this.leave();
+      if (!present.includes(this.tune.leads) || this.tune.who.filter((id) => present.includes(id)).length < 2) {
+        // they end with the stretch they are in
+        this.next = this.tune.stretches.length;
         break;
       }
       const { plays, seconds } = this.tune.stretches[this.next]!;
@@ -37,11 +38,6 @@ export class TogetherVoice {
       this.next++;
     }
     return begun;
-  }
-
-  /** They end with the stretch they are in. */
-  leave(): void {
-    this.next = this.tune.stretches.length;
   }
 
   fadeOut(seconds: number): void {

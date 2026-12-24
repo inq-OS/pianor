@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { mulberry32 } from '../random';
-import { MEETING_RULES, meetingSeats, meetingTune, nextMeetingTune, type MeetingPart } from './meeting';
+import type { BandState } from '../island/worldState';
+import { MEETING_RULES, meetingPlan, meetingSeats, meetingTune, nextMeetingTune, type MeetingBook, type MeetingPart, type MeetingTune } from './meeting';
+import type { Job } from './tune';
 import type { Member } from './seats';
 
 const fisherman: Member = { character: 'fisherman', jobs: ['tune', 'second'], job: 'tune' };
@@ -24,11 +26,51 @@ describe('who does which job when musicians of the band meet (ft_1_82 rule 17)',
     expect(meetingSeats([{ ...fisherman, jobs: ['tune'] }, { ...fisherman, character: 'other', jobs: ['tune'] }])).toBeNull();
   });
 
+  it('ft_1_82.AC21 the tune goes to whoever leaves the others work, whatever the room says', () => {
+    const singer: Member = { character: 'singer', jobs: ['tune'], job: 'tune' };
+    expect(meetingSeats([singer, fisherman], { tune: 'fisherman' })).toEqual({ tune: 'singer', second: 'fisherman' });
+  });
+
   it('ft_1_82.AC21 the tunes take turns', () => {
     const heard: string[] = [], rng = mulberry32(3);
     for (let i = 0; i < 9; i++) heard.push(nextMeetingTune(['a', 'b', 'c'], heard, rng)!);
     for (const i of [0, 3, 6]) expect(new Set(heard.slice(i, i + 3)).size).toBe(3);
     expect(nextMeetingTune([], heard, rng)).toBeNull();
+  });
+});
+
+describe('what the musicians who meet play (ft_1_82 rule 17)', () => {
+  const book = {
+    musicians: new Map([['fisherman', { jobs: fisherman.jobs, tune: 'haul' }], ['accordionist', { jobs: accordionist.jobs, tune: 'waltz' }], ['bassist', { jobs: bassist.jobs, tune: 'jig' }]]),
+    tunes: ['haul', 'waltz', 'jig', 'carol'], learned: () => false,
+  };
+  const won = (job: Job) => ({ joinedOn: '2000-01-02', job }), both = { fisherman: won('tune'), accordionist: won('chords') };
+  const all = ['fisherman', 'accordionist', 'bassist', 'oak'];
+  /** Every tune they come to play, one after another. */
+  const tunesOf = (band: BandState, more: Partial<MeetingBook> = {}) => {
+    const heard: string[] = [];
+    for (let i = 0; i < 8; i++) heard.push(meetingPlan({ band }, all, { ...book, ...more }, heard, mulberry32(i))!.tune);
+    return new Set(heard);
+  };
+
+  it('ft_1_82.AC21 only those the student has won play, and only where two of them stand', () => {
+    const plan = (musicians: BandState['musicians'], present = all) => meetingPlan({ band: { musicians } }, present, book, [], mulberry32(1));
+    expect(plan(both)?.seats).toEqual({ tune: 'fisherman', chords: 'accordionist' });
+    // the accordionist asks, but was not won yet
+    expect(plan({ fisherman: won('tune'), accordionist: { rounds: 3, provenOn: '2000-01-02' } })).toBeNull();
+    expect(plan(both, ['fisherman', 'bassist', 'oak'])).toBeNull();
+    expect(meetingPlan({}, all, book, [], mulberry32(1))).toBeNull();
+  });
+
+  it('ft_1_82.AC21 they play what they were won with, the tune set in the room, and those the student has learned a part of', () => {
+    expect(tunesOf({ musicians: both })).toEqual(new Set(['haul', 'waltz']));
+    expect(tunesOf({ musicians: both, room: { tune: 'jig', seats: {} } })).toEqual(new Set(['haul', 'waltz', 'jig']));
+    expect(tunesOf({ musicians: both }, { learned: (part) => part === 'carol-second-full' })).toEqual(new Set(['haul', 'waltz', 'carol']));
+  });
+
+  it('ft_1_82.AC21 the rounds set in the room go with the musician, also on another job, and never with the student\'s', () => {
+    const room = { tune: 'haul', seats: { tune: 'student', second: 'fisherman', chords: 'accordionist' }, rests: { tune: [2], second: [0], chords: [1] } };
+    expect(meetingPlan({ band: { musicians: both, room } }, all, book, [], mulberry32(1))).toMatchObject({ seats: { tune: 'fisherman', chords: 'accordionist' }, rests: { fisherman: [0], accordionist: [1] } });
   });
 });
 
@@ -51,14 +93,22 @@ describe('a tune of the band played in a scene (ft_1_82 rule 17)', () => {
     expect(stretches[0]!.plays[0]!.notes.length + stretches[1]!.plays[0]!.notes.length).toBe(tune.chart.notes.length);
   });
 
+  const names = ({ stretches }: MeetingTune) => stretches.map((s) => s.plays.map((p) => p.character).join());
+
   it('ft_1_82.AC21 the rounds the student set in the room are kept, but for one in which nobody would play', () => {
-    const { stretches } = meetingTune('x', [tune, chords], { tune: [0, 1], chords: [1] });
-    expect(stretches.map((s) => s.plays.map((p) => p.character).join())).toEqual(['accordionist', 'accordionist', 'fisherman,accordionist', 'fisherman,accordionist']);
+    expect(names(meetingTune('x', [{ ...tune, rests: [0, 1] }, { ...chords, rests: [1] }]))).toEqual(['accordionist', 'accordionist', 'fisherman,accordionist', 'fisherman,accordionist']);
   });
 
-  it('ft_1_82.AC21 a long tune goes round twice, and they play softer than in the room', () => {
-    const long = { ...tune, chart: { ...tune.chart, tempoMap: [{ tick: 0, bpm: 24 }] } };
-    expect(meetingTune('x', [long, { ...chords, chart: { ...chords.chart, tempoMap: [{ tick: 0, bpm: 24 }] } }]).stretches).toHaveLength(4);
+  it('ft_1_82.AC21 rounds in which only one of them would ever play, or nobody, are no meeting: they play as if none were set', () => {
+    const plain = names(meetingTune('x', [tune, chords]));
+    expect(names(meetingTune('x', [{ ...tune, rests: [0, 1, 2] }, { ...chords, rests: [0, 1, 2] }]))).toEqual(plain);
+    expect(names(meetingTune('x', [tune, { ...chords, rests: [0, 1, 2] }]))).toEqual(plain);
+  });
+
+  it('ft_1_82.AC21 a long tune goes round twice, or all three rounds the student set, and they play softer than in the room', () => {
+    const slow = (part: MeetingPart): MeetingPart => ({ ...part, chart: { ...part.chart, tempoMap: [{ tick: 0, bpm: 24 }] } });
+    expect(meetingTune('x', [slow(tune), slow(chords)]).stretches).toHaveLength(4);
+    expect(names(meetingTune('x', [slow(tune), { ...slow(chords), rests: [0, 1] }])).at(-1)).toBe('fisherman,accordionist');
     expect(Math.max(...meetingTune('x', [tune, chords]).stretches.flatMap((s) => s.plays.flatMap((p) => p.notes.map((n) => n.level))))).toBeLessThanOrEqual(MEETING_RULES.level);
   });
 });

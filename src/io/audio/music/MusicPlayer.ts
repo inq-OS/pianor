@@ -355,6 +355,11 @@ export class MusicPlayer implements MusicSound {
     if (this.place === null) return;
     this.players.hush(this.present() === null);
     this.notice(now);
+    // the student has just played something: they leave their tune, unheard still, and one of them answers
+    if (this.current instanceof TogetherVoice && this.owes(now)) {
+      this.current.fadeOut(LEVEL_S);
+      this.current = null;
+    }
     if (this.current) {
       this.goOn(this.current, now);
       if (this.current.done && now >= this.current.end && this.awaited(now)) {
@@ -409,8 +414,6 @@ export class MusicPlayer implements MusicSound {
 
   private goOn(voice: TuneVoice | TogetherVoice, now: number): void {
     if (voice instanceof TogetherVoice) {
-      // the student has played something: they end where they are, and one of them answers
-      if (this.owes(now)) voice.leave();
       const present = this.present() ?? this.lastPresent;
       this.lastPresent = present;
       for (const { character, tune, at } of voice.schedule(now + AHEAD_S, present)) this.noteTune(character, tune, at);
