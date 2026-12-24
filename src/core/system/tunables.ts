@@ -275,7 +275,7 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['ROW_RULES', 'SHELF_RULES'] }),
   ...fieldsOf('young', 'SONG_TIME_RULES', 'songTime', SONG_TIME_RULES, {
     band: { feature: 'ft_1_61', note: 'A phrase is in time with every note within this share of a beat of the student\'s own pace', unit: 'beats', min: 0.1, max: 0.45, step: 0.05 },
-  }),
+  }, { context: ['PULSE_RULES', 'SONG_RULES'] }),
   ...fieldsOf('young', 'SHELF_RULES', 'shelf', SHELF_RULES, {
     againFromMs: { feature: 'ft_1_61', note: 'The same key again this soon after lifting a card is one double strike and does not open it', unit: 'ms', min: 0, max: 1500, step: 50 },
     againWithinMs: { feature: 'ft_1_61', note: 'A card lifted on the shelf of songs waits this long for the second press', unit: 'ms', min: 2000, max: 30000, step: 500 },
