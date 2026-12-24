@@ -214,12 +214,17 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
           at: new Date(now - ago * 86_400_000 + bar * 1000).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4 - (ago % 2), timing: 90, mode: 'tempo', tempoPercent: 100, section: null, misses: [],
           hands: { RH: { notes: 2, firstTry: 2, onTime: 2 }, LH: { notes: 2, firstTry: 2 - (ago % 2), onTime: 1 } },
         }))));
+        // a note missed in pieces of long names, in many bars (ft_1_26.AC14)
+        await profiles.recordBarPlays(['little-steps', 'czerny-op599-02', 'czerny-op599-03'].flatMap((pieceId) => Array.from({ length: 8 }, (_, bar) => ({
+          at: new Date(now - 60_000 + bar * 1000).toISOString(), pieceId, bar, notes: 4, firstTry: 3, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [{ tick: 0, track: 'melody', midi: 65 }],
+        }))));
+        await profiles.keepAnswers(Array.from({ length: 4 }, () => ({ item: 'note:65', firstTry: false })), false);
         await profiles.saveCurriculum(player, { base: 85, calendar: [{ day: today, kind: 'lesson', text: 'Left hand alone in bars five to eight, then both hands slowly with the count said aloud' }, { day: today, kind: 'note', text: 'Bring the blue book' }], pieces: [{ piece: 'little-steps', deadline: new Date(now + 20 * 86_400_000).toISOString().slice(0, 10), priority: 5 }] });
       }, id);
       const found: string[] = [];
       const screens: [string, object][] = [
-        ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
-        ['teacher', {}], ['teacher', { player: id, view: 'homework' }], ['teacherStats', { player: id, piece: 'little-steps' }], ['teacherCalendar', { player: id }], ['teacherRequest', { player: id }], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }],
+        ['name', {}], ['look', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
+        ['teacher', {}], ['teacher', { player: id, view: 'homework' }], ['teacherStats', { player: id, piece: 'little-steps' }], ['teacherCalendar', { player: id }], ['teacherRequest', { player: id }], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }], ['teacherNotes', { player: id, midi: 65 }],
         ['teacherSnippet', { player: id }], ['teacherHelper', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
         ['teacherYoung', { player: id }], ['teacherLearnHelp', { player: id }], ['teacherStartLevels', { player: id }], ['teacherSight', { player: id }],
       ];

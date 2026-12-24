@@ -168,7 +168,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, and Back is the song again', async ({ page }) => {
+  test('ft_1_81.AC8 ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, a change is kept, and Back is the song again', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
     await pressPracticeButton(page, 'Chords and backing track');
@@ -191,6 +191,13 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(() => track(page)).toEqual(read);
     await pick(page, 'Chords of section A', 'I  IV  V  I');
     await expect.poll(() => section(page, 'A')).toBe('I | IV | V | I');
+    // the changed chords are there again after leaving, until the song's own are asked for
+    const changed = await track(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'practice');
+    await pressPracticeButton(page, 'Chords and backing track');
+    await waitForScene(page, 'backing');
+    await expect.poll(() => track(page)).toEqual(changed);
     await pick(page, 'Chords of section A', 'The song\'s own chords');
     await expect.poll(() => track(page)).toEqual(read);
     await page.keyboard.press('Escape');

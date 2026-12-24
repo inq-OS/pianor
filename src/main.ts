@@ -74,6 +74,7 @@ import { TeacherStartLevelsScene } from './game/TeacherStartLevelsScene';
 import { AdminScene } from './game/AdminScene';
 import { AdminPlayersScene } from './game/AdminPlayersScene';
 import { AdminPlayerScene } from './game/AdminPlayerScene';
+import { LookScene } from './game/LookScene';
 import { NameScene } from './game/NameScene';
 import { SongScene } from './game/SongScene';
 import { SongsScene } from './game/SongsScene';
@@ -421,6 +422,7 @@ async function startGame(): Promise<void> {
       PowerUserGateScene,
       TeacherPasswordScene,
       NameScene,
+      LookScene,
       SongScene,
       SongsScene,
       CreditsScene,

@@ -2,6 +2,7 @@ import type { Hand } from '../core/contracts';
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
 import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage, stripesOf, type ColourRowLayout } from '../core/layout/colourRow';
+import { octavesTo } from '../core/piano/standIn';
 import { bigStaffLayout, staffNeeds } from '../core/layout/bigStaff';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
@@ -206,6 +207,12 @@ export class ColourRowScene extends PixelScene {
     return this.turns ? this.turns.song.phrases.flatMap((p) => p.dots) : tune.dots;
   }
 
+  /** Where a short piano plays the notes (ft_1_89 rule 7): the height on the big staff names a key the piano may lack. */
+  private standIns(tune: RowTune): { of: (midi: number) => number; song: number } {
+    const [first = 0, ...rest] = octavesTo(rowNotes(this.songDots(tune)).map((note) => note.midi));
+    return { of: (midi) => octavesTo([midi])[0]!, song: rest.every((octaves) => octaves === first) ? first : 0 };
+  }
+
   /** The song has two notes at once somewhere (rule 19), so its row keeps room for a second bubble. */
   private hasPairs(tune: RowTune): boolean {
     return this.songDots(tune).some((dot) => dot.under !== undefined);
@@ -262,8 +269,8 @@ export class ColourRowScene extends PixelScene {
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
     const layout = this.placeDots(at, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
-    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
-    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, 'row');
+    this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
+    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, this.onStaff ? 'staff' : 'row');
     this.showRow(now);
     this.standKiur(kiur, layout, at.dot, play.awaiting !== null || at.sounding !== null);
     // the counts only with the teacher's marks on (rule 11): a clean tune otherwise says so in light and sound

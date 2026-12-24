@@ -9,6 +9,7 @@ import { ROOM_OBJECTS, roomPlan, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
 import { windowButton } from '../core/layout/roomWindow';
 import { PixelBar, PixelButton, PixelImage, PixelText, type RgbaArt } from './ui/pixel/PixelObjects';
+import { studentFace } from './ui/pixel/studentArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -196,6 +197,8 @@ const CARD_MARK_WIDTH = 19;
 const CARD_NUMBER_WIDTH = 12;
 /** The room the backpack takes over the card's top right corner. */
 const CARD_CORNER = 20;
+/** The player's face on the card: the room it stands in and the gap to the name, in cells, and how much of the head shows, in fine pixels. */
+const CARD_FACE = { w: 29, gap: 4, rows: 52 } as const;
 const CLOSE = { width: 22, height: 16 } as const;
 /** The rows Kiur's board grows by for the words under its two pictures. */
 const KIUR_WORD_ROWS = 13;
@@ -2949,13 +2952,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.root.add(shade);
     // the card itself takes its presses, so only a press beside it closes it
     this.root.add(new PixelImage(this, x, y, panelBitmap(CARD_WIDTH, h, 'panel')).setInteractive());
-    const name = this.label(x + CARD_PAD, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
+    // a button with the player's own face on it, in the student's hat (d154), left of the name: a press opens the page where the look is chosen
+    const headRows = CARD_LINE + barBlock, left = x + CARD_PAD + CARD_FACE.w + CARD_FACE.gap;
+    const face = studentFace(profiles.studentLook, Math.min(CARD_FACE.rows, headRows * ART_DETAIL));
+    const look = this.button({ ...rectCentre({ x: x + CARD_PAD, y: y + CARD_PAD - 2, w: CARD_FACE.w, h: headRows + 2 }), label: t('look.open'), tooltip: t('look.open'), sharp: true, icon: createBitmap(1, 1), iconOnly: true, onClick: () => startScene(this, 'look', { returnTo: { key: 'profile' } }) });
+    const picture = this.fineImage((x + CARD_PAD) * ART_DETAIL + Math.round((CARD_FACE.w * ART_DETAIL - face.width) / 2), (y + CARD_PAD + headRows - 1) * ART_DETAIL - face.height, face).setName('card:face');
+    look.attach(picture);
+    const name = this.label(left, y + CARD_PAD, profiles.profile.name, C.gold, { sharp: true });
     const rank = this.label(name.x + name.width + 8, y + CARD_PAD, t('menu.level', { level: stats.level }), C.white, { sharp: true });
     this.label(rank.x + rank.width + 8, y + CARD_PAD, xp, C.white, { sharp: true });
     if (toNext !== null && stats.xpForLevel !== null) {
       const barY = y + CARD_PAD + CARD_LINE + 1;
-      this.root.add(new PixelBar(this, x + CARD_PAD, barY, CARD_WIDTH - 2 * CARD_PAD, 5, stats.xpIntoLevel / stats.xpForLevel));
-      this.label(x + CARD_PAD, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
+      this.root.add(new PixelBar(this, left, barY, x + CARD_WIDTH - CARD_PAD - left, 5, stats.xpIntoLevel / stats.xpForLevel));
+      this.label(left, barY + CARD_BAR_ROWS, toNext, C.white, { sharp: true });
     }
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
@@ -2964,7 +2973,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.cardTrain = feeders.at(-1) ?? null;
     // left of the backpack, which stays over the card's corner and may be opened from here
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
-    return [close, ...skills, ...feeders];
+    return [close, look, ...skills, ...feeders];
   }
 
   /** Shows `skill`'s detail on the card. */

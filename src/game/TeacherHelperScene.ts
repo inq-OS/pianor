@@ -208,7 +208,7 @@ export class TeacherHelperScene extends PixelScene {
       const y = first + i * REGISTER.row;
       const mark = this.markOf(p.piece, { from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
       this.button({
-        x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+        x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row, look: 'ink', align: 'left', inkBox: true,
         label: this.titled(p.piece, mark, book.left.w - 6, `${i + 1} `), labelWidth: book.left.w - 6,
         // a proposal goes straight to its preview on the staff (d286), with Change for the numbers
         onClick: () => { this.draft = draftFromProposal(p, chart.bars.length, this.handsOf(p.piece)); this.staffPage = 0; this.go('preview'); },
@@ -222,7 +222,7 @@ export class TeacherHelperScene extends PixelScene {
         const chart = this.chartOf(h.piece);
         if (!chart) return;
         this.button({
-          x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
+          x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row, look: 'ink', align: 'left', inkBox: true,
           label: this.titled(h.piece, this.markOf(h.piece, h), book.left.w - 6), labelWidth: book.left.w - 6,
           onClick: () => void this.again(h.id),
         });
