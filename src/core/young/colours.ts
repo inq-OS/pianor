@@ -69,12 +69,14 @@ export interface ColourLook {
   readonly marks: boolean;
   /** A note right at first try shines (rule 11). */
   readonly shine: boolean;
+  /** Each note drags a stripe as long as it lasts (rule 16). */
+  readonly stripes: boolean;
 }
 
 /** A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour staff off. */
 export function colourLookOf(young: YoungPlayer | undefined): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine') };
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes') };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */

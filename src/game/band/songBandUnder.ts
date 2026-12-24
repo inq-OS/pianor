@@ -20,6 +20,8 @@ export interface Under {
   readonly hand?: Hand | undefined;
   readonly percent: number;
   readonly loops: boolean;
+  /** Student and band swap their parts each lap (ft_1_81 rule 18). */
+  readonly swaps?: boolean;
 }
 
 /** The last song's band: a looped section asks for the same one every lap. */
@@ -38,18 +40,18 @@ const orPiano = (guitar: BandInstrument, piano: Instrument): Instrument => ({
 });
 
 /** The band of a song under the student's play on `transport` (ft_1_81 rule 16), going on from the lap `before`; null for a piece that has none. */
-export function playUnder({ piece, kept, play, firstBar, hand, percent, loops }: Under, transport: Transport, audio: Pick<GameAudio, 'band' | 'clock'>, before: BandPlayer | null): BandPlayer | null {
+export function playUnder({ piece, kept, play, firstBar, hand, percent, loops, swaps }: Under, transport: Transport, audio: Pick<GameAudio, 'band' | 'clock'>, before: BandPlayer | null): BandPlayer | null {
   if (last?.piece !== piece || last.kept !== kept) last = { piece, kept, band: songBand(piece, kept) };
   const { band } = last;
   if (!band) return null;
   // the student who plays the tune has the band's chords and bass under it; the left hand alone is the ground under the band's tune
-  const jobs = jobsWithout(hand === 'LH' ? 'bass' : 'tune');
-  const score = bandScore(band, { bars: play.chart.bars, written: play.writtenBar.map((bar) => bar + firstBar), loops }, jobs, percent);
+  const scoreFor = (left: boolean) => bandScore(band, { bars: play.chart.bars, written: play.writtenBar.map((bar) => bar + firstBar), loops }, jobsWithout(left ? 'bass' : 'tune'), percent);
+  const score = scoreFor(hand === 'LH');
   loadBand(kept, audio);
   const { piano, bass } = audio.band;
   const guitar = orPiano(audio.band.guitars[guitarOf(band.track)], piano);
   const [chords, tune] = band.track.sound === 'piano' ? [piano, guitar] : [guitar, piano];
   const player = before ?? new BandPlayer({ tune, chords, bass }, audio.clock);
-  player.play(score, transport, loops);
+  player.play(score, transport, loops, swaps ? scoreFor(hand !== 'LH') : score);
   return player;
 }

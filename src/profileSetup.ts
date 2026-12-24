@@ -2,6 +2,7 @@ import { bookPieces } from './core/progression/pieceSwitch';
 import progressionJson from '../content/curriculum/progression.json';
 import modifiersJson from '../content/curriculum/modifiers.json';
 import { loadModifierTable } from './core/progression/modifiers';
+import { language, showTextOf } from './core/text/language';
 import { ProfileRepository, TEST_PLAYER_NAMES, parseProgressionConfig, type ProgressionConfig } from './core/progression';
 import type { PieceCatalogue } from './game/pieceCatalogue';
 import { ProfileService } from './game/profile/ProfileService';
@@ -68,6 +69,11 @@ export async function createProfileService(pieces: PieceCatalogue, testPlayers =
     catalogue: () => bookPieces(pieces.list().map((p) => p.chart.id), inSongs()).map((id) => ({ id })),
     // one player in one window at a time: a second tab cannot write over the first one's progress (d159)
     lock: webPlayerLock(),
+    onChanged: (profile) => {
+      showTextOf(profile.settings.text);
+      // the page says which language it is in, so the browser (a screen reader, its spelling) reads it right
+      document.documentElement.lang = language();
+    },
   });
   return { service, persistent };
 }

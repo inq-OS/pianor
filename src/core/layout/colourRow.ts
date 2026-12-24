@@ -15,6 +15,8 @@ export const ROW_LAYOUT = {
 export interface RowDotPlace {
   readonly x: number;
   readonly y: number;
+  /** Where the note's stripe ends (rule 16); absent with the stripes off, and for the song's shortest note. */
+  readonly end?: number;
 }
 
 export interface ColourRowLayout {
@@ -31,20 +33,57 @@ export interface ColourRowLayout {
   readonly right: number;
 }
 
-/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`. */
-export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }): ColourRowLayout {
+/** The page that holds `focus` (or the last dot): its first dot, how many it has, and how many places it is laid out for. */
+export function rowPage(dots: number, focus: number): { first: number; count: number; shown: number } {
   const per = ROW_LAYOUT.perPage;
-  const at = Math.max(0, Math.min(dots - 1, focus));
-  const first = Math.floor(at / per) * per;
-  const count = Math.max(0, Math.min(per, dots - first));
+  const first = Math.floor(Math.max(0, Math.min(dots - 1, focus)) / per) * per;
+  return { first, count: Math.max(0, Math.min(per, dots - first)), shown: Math.min(per, Math.max(1, dots)) };
+}
+
+/** The notes of a page along a line one wide: where each begins and ends, and the shortest one's share. */
+export interface NoteCells {
+  readonly cells: readonly { readonly from: number; readonly to: number }[];
+  readonly least: number;
+}
+
+/** The places along the line: alike for `shown` notes, or with `beats` (the stripes, rule 16) each as wide as it lasts; `songLeast` the shortest note's share in the whole song. */
+export function noteCells(count: number, shown: number, beats?: readonly number[], songLeast = 1): NoteCells {
+  if (!beats) return { cells: Array.from({ length: count }, (_, i) => ({ from: i / shown, to: (i + 1) / shown })), least: 1 / shown };
+  const total = beats.reduce((a, b) => a + b, 0);
+  let at = 0;
+  return { cells: beats.map((b) => { const from = at; at += b / total; return { from, to: at }; }), least: Math.min(songLeast, Math.min(...beats) / total) };
+}
+
+/** The stripes of a tune (rule 16): every note's length, and the shortest note's share of a page in the whole song, so its phrases keep one size of bubble. */
+export interface Stripes { readonly beats: readonly number[]; readonly least: number }
+
+/** `tune`'s stripes among `phrases`, the tunes shown with it. */
+export function stripesOf(tune: readonly { readonly beats: number }[], phrases: readonly (readonly { readonly beats: number }[])[]): Stripes {
+  const per = ROW_LAYOUT.perPage;
+  const pages = phrases.flatMap((dots) => Array.from({ length: Math.ceil(dots.length / per) }, (_, p) => dots.slice(p * per, (p + 1) * per).map((d) => d.beats)));
+  return { beats: tune.map((d) => d.beats), least: Math.min(...pages.map((beats) => noteCells(beats.length, beats.length, beats).least)) };
+}
+
+/** A note's bubble and stripe on a line `width` wide from `left`: every bubble as far from its note's start as the shortest note's middle. */
+export function onLine({ cells, least }: NoteCells, stripes: boolean, left: number, width: number, r: number): { x: number; end?: number }[] {
+  const half = (least * width) / 2;
+  // the shortest note is its bubble alone: its stripe would end where the bubble does
+  return cells.map(({ from, to }) => ({ x: left + from * width + half, ...(stripes && (to - from) > least * 1.01 ? { end: left + to * width - half + r } : {}) }));
+}
+
+/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`; with `stripes` spaced in time, a stripe to each note. */
+export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }, stripes?: Stripes): ColourRowLayout {
+  const per = ROW_LAYOUT.perPage;
+  const { first, count, shown } = rowPage(dots, focus);
   const cell = area.width / Math.min(per, Math.max(1, dots));
-  const radius = Math.max(4, Math.min((cell * ROW_LAYOUT.dotOfCell) / 2, (area.height * ROW_LAYOUT.dotOfHeight) / 2));
-  const shown = Math.min(per, Math.max(1, dots));
-  const left = area.x + (area.width - cell * shown) / 2;
+  const width = stripes ? area.width : cell * shown;
+  const places = noteCells(count, shown, stripes?.beats.slice(first, first + count), stripes?.least);
+  const radius = Math.max(4, Math.min((places.least * width * ROW_LAYOUT.dotOfCell) / 2, (area.height * ROW_LAYOUT.dotOfHeight) / 2));
+  const left = area.x + (area.width - width) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
-    radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + cell * (shown - 0.2),
-    dots: Array.from({ length: count }, (_, i) => ({ x: left + cell * (i + 0.5), y: lineY })),
+    radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + width - cell * 0.2,
+    dots: onLine(places, stripes !== undefined, left, width, radius).map((place) => ({ ...place, y: lineY })),
   };
 }
 

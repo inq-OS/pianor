@@ -1,0 +1,63 @@
+{
+  "id": "rocking-horse",
+  "title": "Rocking Horse",
+  "titles": {
+    "et": "Kiikhobune"
+  },
+  "level": 7,
+  "unlockLevel": 5,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Rocking",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Faster",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Slowing down",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "six-eight",
+    "d-minor",
+    "two-hands",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "a rocking horse",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
