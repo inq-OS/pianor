@@ -295,12 +295,22 @@ describe('the CI workflows (d042, d090)', () => {
     expect(scan).toContain('security-events: write');
   });
 
-  it('runs every browser test on main by hand, one run at a time, and never writes another branch\'s failures down as main\'s (d090)', () => {
-    expect(triggers('main-browser.yml').trim()).toBe('on:\n  workflow_dispatch:');
-    expect(file('main-browser.yml')).toMatch(/group: main-browser\n {2}cancel-in-progress: false/);
-    expect(job('main-browser.yml', 'browser')).toMatch(/if: github\.ref == 'refs\/heads\/main'[\s\S]*full: true\n {6}e2e: true\n {6}visual: true/);
-    expect(job('main-browser.yml', 'record')).toContain("if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}");
+  it('runs every browser test on main when the last full run began two hours ago or more, one at a time (d090)', () => {
+    const text = file('main-browser.yml');
+    expect(triggers('main-browser.yml')).toContain('branches: [main]');
+    expect(text).toMatch(/group: main-browser\n {2}cancel-in-progress: false/);
+    expect(job('main-browser.yml', 'browser')).toMatch(/if: needs\.due\.outputs\.due == 'true'[\s\S]*full: true\n {6}e2e: true\n {6}visual: true/);
+    // started by hand on another branch it would write that branch's failures down as main's
+    expect(job('main-browser.yml', 'due')).toContain("if: github.ref == 'refs/heads/main'");
     expect(job('main-browser.yml', 'record')).toContain('persist-credentials: false');
+    const clock = shell(job('main-browser.yml', 'due'), 'Two hours since');
+    const due = (runs: string, browserJobs: string, event = 'push') =>
+      runStep(clock, `case "$2" in */main-browser.yml/runs*) ${runs} ;; */runs/7/jobs*) echo ${browserJobs} ;; *) exit 1 ;; esac`, { EVENT: event });
+    expect(due('true', '0').output).toContain('due=true');
+    expect(due('echo 7', '10').output).toContain('due=false');
+    expect(due('echo 7', '0').output).toContain('due=true'); // it waited long and only looked at the clock
+    expect(due('exit 1', '0').status).not.toBe(0);
+    expect(due('exit 1', '0', 'workflow_dispatch').output).toContain('due=true');
   });
 
   it('every job that builds the game keeps Keri\'s paintings between runs, restored after npm ci, which clears them (d090)', () => {
