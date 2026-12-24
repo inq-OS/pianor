@@ -27,6 +27,9 @@
     "hummedBook": [
       "talk.accordionist.recall.hummedBook"
     ],
+    "hummedYours": [
+      "talk.accordionist.recall.hummedYours"
+    ],
     "again": [
       "talk.accordionist.recall.again"
     ],
