@@ -13,7 +13,7 @@ export class GuardedKeyboard implements KeyboardInput {
   private readonly guard: KeyBashGuard;
   private readonly listeners = new Set<(event: NoteEvent) => void>();
   private readonly unsubscribe: Unsubscribe;
-  private playingOn: PlayingOn | null = null;
+  private playingOn: { keys: PlayingOn; onDrop: () => void } | null = null;
 
   constructor(private readonly source: KeyboardInput, options: KeyBashOptions, private readonly onBash: () => void) {
     this.id = `guarded-${source.id}`;
@@ -23,7 +23,10 @@ export class GuardedKeyboard implements KeyboardInput {
 
   /** A key of the player's: from the keyboard, or one the lap before heard and left to this one (`PracticeController.keysAfterEnd`). */
   hear(event: NoteEvent): void {
-    if (event.kind === 'on' && event.velocity > 0 && this.playingOn?.has(event.timeMs)) return;
+    if (event.kind === 'on' && event.velocity > 0 && this.playingOn?.keys.has(event.timeMs)) {
+      this.playingOn.onDrop();
+      return;
+    }
     const out = this.guard.handle(event);
     this.emit(out.pass);
     if (out.bash) this.onBash();
@@ -34,9 +37,9 @@ export class GuardedKeyboard implements KeyboardInput {
     this.guard.setMuted(muted);
   }
 
-  /** Something new is shown until `untilMs`: the keys that go on from the playing before never reach the judge (`PlayingOn`). */
-  dropPlayingOn(untilMs: number): void {
-    this.playingOn = new PlayingOn(untilMs);
+  /** Something new is shown: the keys that go on from the playing before, last heard at `lastMs`, never reach the judge; `onDrop` hears of each. */
+  dropPlayingOn(lastMs: number, onDrop: () => void): void {
+    this.playingOn = { keys: new PlayingOn(lastMs), onDrop };
   }
 
   /** Every frame: the held-back keys whose wait is over go to the judge. */

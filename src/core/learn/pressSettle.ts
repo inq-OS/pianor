@@ -38,13 +38,13 @@ export const PLAYING_ON_MS = 700;
  * nothing. Over with the first key after a pause. Pure: the caller gives the time.
  */
 export class PlayingOn {
-  /** Keys before `untilMs` are of the playing before, whatever came between. */
-  constructor(private untilMs: number) {}
+  /** `lastMs`: when the last key of the playing before was struck. */
+  constructor(private lastMs: number) {}
 
   /** Whether a key struck at `atMs` still belongs to the playing before; each such key moves the wait on. */
   has(atMs: number): boolean {
-    if (atMs >= this.untilMs) return false;
-    this.untilMs = Math.max(this.untilMs, atMs + PLAYING_ON_MS);
+    if (atMs - this.lastMs >= PLAYING_ON_MS) return false;
+    this.lastMs = Math.max(this.lastMs, atMs);
     return true;
   }
 }

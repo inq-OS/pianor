@@ -36,13 +36,13 @@ describe('the press that ended the piece heard first (ft_1_32 rule 25)', () => {
 describe('the keys that go on from the playing before (ft_1_64 rule 17)', () => {
   it('ft_1_64.AC13 are dropped until the hands pause; the first key after a pause starts', () => {
     const before = new PlayingOn(1000);
-    // played on at an even 400 ms past the moment something new came
-    expect([700, 990, 1390, 1790].map((ms) => before.has(ms))).toEqual([true, true, true, true]);
-    expect(before.has(1790 + PLAYING_ON_MS)).toBe(false);
-    expect(before.has(1790 + PLAYING_ON_MS + 100)).toBe(false);
+    expect([1400, 1800, 2200].map((ms) => before.has(ms))).toEqual([true, true, true]);
+    expect(before.has(2200 + PLAYING_ON_MS)).toBe(false);
+    expect(before.has(2200 + PLAYING_ON_MS + 100)).toBe(false);
   });
 
-  it('ft_1_64.AC13 nothing is dropped of a student who waited', () => {
-    expect(new PlayingOn(1000).has(1000)).toBe(false);
+  it('ft_1_64.AC13 nothing is dropped of a student whose hands had paused already', () => {
+    expect(new PlayingOn(1000).has(1000 + PLAYING_ON_MS)).toBe(false);
+    expect(new PlayingOn(-Infinity).has(0)).toBe(false);
   });
 });
