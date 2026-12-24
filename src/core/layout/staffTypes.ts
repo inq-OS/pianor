@@ -392,8 +392,8 @@ export interface SystemLayout {
   topLineY: number;
   /** Bottom line of the last staff. */
   bottomLineY: number;
-  /** Middle of the row of chord names, with `StaffLayoutOptions.chordRoom`. */
-  chordLineY?: number;
+  /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
+  chords?: { y: number; foot: number };
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;

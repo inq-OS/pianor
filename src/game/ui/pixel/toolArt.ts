@@ -242,8 +242,8 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   feelWalk: art(['...ww....ww.', '...ww....ww.', '............', '.........gg.', '......gggg..', '......gg....', '...gg.......', 'gggg........', 'gg..........']),
   /** A chord in two halves (ft_1_81): a bar's box with a line down its middle. */
   halves: art(['wwwwwwwwwwwww', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'wwwwwwwwwwwww']),
-  /** The song's chord names over the staff (ft_1_81 rule 19): a C over staff lines. */
-  chordLine: art(['..www.....', '.w........', '.w........', '.w........', '..www.....', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww', '..........', 'wwwwwwwwww']),
+  /** The song's chord names over the staff (ft_1_81 rule 19): a C7 over staff lines. */
+  chordLine: art(['.wwww.wwwww', 'w.........w', 'w........w.', 'w........w.', 'w.......w..', '.wwww...w..', '...........', 'wwwwwwwwwww', '...........', 'wwwwwwwwwww']),
   /** Trading bars (ft_1_81): one way in gold, the answer back in white. */
   trade: art(['.......g....', '........gg..', 'gggggggggggg', '........gg..', '.......g....', '....w.......', '..ww........', 'wwwwwwwwwwww', '..ww........', '....w.......']),
   /** Start over (practice, the score's Play again, a trainer's new round): a loop with an arrow. */

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { placeChords } from './chordLine';
+import { MARKER_RING, markerRingY } from '../learn/markers';
+import { laneDots } from './beatLane';
+import { markHeight } from './markHeight';
 import { layoutStaff } from './staff';
-import type { StaffLayoutOptions } from './staffTypes';
+import type { StaffLayout, StaffLayoutOptions } from './staffTypes';
 
 const viewport = { width: 1280, height: 600 };
 const GRAND = chartFromAbc('V:RH\nc c g g | a a g2 | f f e e | d d c2 |]\nV:LH\nC4 | F,2 C2 | F,2 C2 | G,2 C2 |]');
@@ -32,24 +35,43 @@ describe('the chords of a song over its staff (ft_1_81 rule 19)', () => {
     });
   });
 
-  it('ft_1_81.AC19 the row lies over everything the staff has above it, inside its line, for one staff, two and an ending', () => {
-    const high = chartFromAbc("c'4 | d'2 e'2 | c4 | c4 |]");
-    const ending = chartFromAbc('|: C E G E |1 F A c A :|2 G B d B | c4 |]');
+  const high = chartFromAbc("c'4 | d'2 e'2 | c4 | c4 | c'4 | c4 |]");
+  const ending = chartFromAbc('|: C E G E |1 F A c A :|2 G B d B | c4 |]');
+  const sizes = { viewport, barsPerLine: 2, staffSpace: 16, chordRoom: true } as const;
+  const inkTop = (layout: StaffLayout, line: number) => Math.min(...layout.notes.filter((n) => n.system === line).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]), layout.systems[line]!.topLineY);
+
+  it('ft_1_81.AC19 the row lies over everything the staff has above it: notes, endings, the arrow, the beat lane, a section\'s letter and the rings over mistakes', () => {
     for (const chart of [GRAND, high, ending]) {
-      const options = { viewport, barsPerLine: 2, staffSpace: 16 };
-      const plain = layoutStaff(chart, options), layout = layoutStaff(chart, { ...options, chordRoom: true });
+      const layout = layoutStaff(chart, sizes);
+      const S = layout.staffSpace;
+      const lane = laneDots(layout, chart, 'above');
       layout.systems.forEach((line, i) => {
-        const S = layout.staffSpace, foot = line.chordLineY! + 0.75 * S;
+        const { y, foot } = line.chords!;
+        expect(y + 0.7 * S).toBeLessThan(foot);
+        const dots = lane.filter((d) => d.system === i).map((d) => d.y / S);
+        const heads = layout.notes.filter((n) => n.system === i && n.staff === 0);
+        const rings = heads.map((n) => markerRingY(line.topLineY, n.y, S, foot) / S);
+        const base = line.topLineY / S - 1.95;
+        const letters = [[], rings].map((by) => markHeight({ base, dots, rings: by, ceiling: foot / S }));
         const ink = [
-          line.topLineY - 1.5 * S,
-          ...layout.notes.filter((n) => n.system === i).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]),
+          inkTop(layout, i), ...dots.map((d) => (d - 0.3) * S), ...letters.map((at) => (at - 0.55) * S), ...rings.map((at) => (at - MARKER_RING.radius) * S),
           ...(layout.endings ?? []).filter((e) => e.system === i).map((e) => e.y),
           ...line.staves.filter((s) => s.arrow.direction === 'down').map((s) => s.arrow.tipY),
         ];
         expect(Math.min(...ink)).toBeGreaterThanOrEqual(foot - 0.01);
-        expect(line.chordLineY! - 0.75 * S).toBeGreaterThan(i === 0 ? 0 : layout.systems[i - 1]!.bottomLineY);
       });
-      expect(plain.systems.every((s) => s.chordLineY === undefined)).toBe(true);
+      expect(layoutStaff(chart, { ...sizes, chordRoom: false }).systems.every((s) => s.chords === undefined)).toBe(true);
+    }
+  });
+
+  it('ft_1_81.AC19 the names stand nearer to their own line than to the one before', () => {
+    for (const chart of [GRAND, high, ending]) {
+      const layout = layoutStaff(chart, sizes);
+      layout.systems.slice(1).forEach((line, i) => {
+        const before = layout.systems[i]!;
+        const lowest = Math.max(before.bottomLineY, ...layout.notes.filter((n) => n.system === i).flatMap((n) => [n.y + n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]));
+        expect(inkTop(layout, i + 1) - line.chords!.y).toBeLessThan(line.chords!.y - lowest);
+      });
     }
   });
 

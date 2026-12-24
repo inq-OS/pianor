@@ -33,8 +33,8 @@ export function placeChords(layout: StaffLayout, chart: Chart, chords: readonly 
   const S = layout.staffSpace;
   const end = chart.bars.at(-1)!.endTick;
   return layout.systems.flatMap((line) => {
-    const { chordLineY: y } = line;
-    if (y === undefined) return [];
+    if (!line.chords) return [];
+    const { y } = line.chords;
     const from = chart.bars[line.firstBar]!.startTick;
     const to = chart.bars[line.firstBar + line.barCount - 1]!.endTick;
     const begun = chords.filter((c, i) => c.tick < to && (chords[i + 1]?.tick ?? end) > from).map((c) => ({ ...c, tick: Math.max(from, c.tick) }));

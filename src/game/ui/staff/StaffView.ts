@@ -53,8 +53,11 @@ type MarkObject = Phaser.GameObjects.Text | Phaser.GameObjects.Image;
 const MARK_CAP = 0.8;
 /** A section's mark (A, its tempo and lap, B) is drawn this much larger than a fold's text. */
 const SECTION_MARK_SIZE = 1.25;
-/** The names of the song's chords over the staff, in staff spaces: a little larger than the words over a bar, for they are read while playing. */
-const CHORD_SIZE = 1.4;
+/**
+ * The names of the song's chords over the staff, in staff spaces: a little larger than the words over a bar, for they are read
+ * while playing; on a small staff up to `most`, as much as their row holds, to reach `least` CSS pixels.
+ */
+const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
 /** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
@@ -652,7 +655,7 @@ export class StaffView {
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -819,7 +822,9 @@ export class StaffView {
   setChordLine(chords: readonly PlacedChord[]): void {
     for (const { text } of this.chordTexts) text.destroy();
     this.chordTexts.length = 0;
-    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(this.layout.staffSpace * CHORD_SIZE)}px`, color: this.theme.sectionInk };
+    const S = this.layout.staffSpace;
+    const size = Math.max(CHORD_SIZE.usual * S, Math.min(CHORD_SIZE.most * S, CHORD_SIZE.least / this.scene.scale.zoom));
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: this.theme.chordName };
     for (const { x, y, room, name, system } of chords) {
       const text = this.own(this.scene.add.text(this.origin.x + x, this.origin.y + y, name, style).setOrigin(0, 0.5));
       text.setScale(Math.min(1, room / text.width)).setVisible(this.onPage(system));
@@ -1002,8 +1007,8 @@ export class StaffView {
       const shade = shades.get(n.index);
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
-      const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
-      this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
+      const { staves, chords } = this.layout.systems[n.system]!;
+      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 ? chords?.foot : undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
