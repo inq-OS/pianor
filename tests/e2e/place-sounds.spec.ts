@@ -1,7 +1,7 @@
 // Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8 (the characters' own figures), ft_1_42.AC4 (the effects' setting).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, openPiece, sceneButton, waitForScene } from './helpers';
 
 /** The set the place sounds play now: what the game asked for, not what reaches the speakers. */
 const playing = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.ambience.set as { fire: string | null; surf: number; wind: number });
@@ -49,6 +49,17 @@ test.describe('place sounds (ft_1_40)', () => {
     // the settings book is a browsing screen: the knoll's sounds go on over it (a play screen's silence is in placeSounds.test.ts)
     await expect.poll(() => playing(page)).toMatchObject({ fire: 'embers' });
     expect((await playing(page)).surf).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_41.AC9 a piece opened from the menu while the music plays is led into by its key, until the first note', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    const music = () => page.evaluate(() => { const { music: m } = window.__game.registry.get('context').audio; return { tune: m.tune as string | null, into: m.ledInto as { tonic: number; mode: string } | null }; });
+    await expect.poll(async () => (await music()).tune, { timeout: 20_000 }).not.toBeNull();
+    await openPiece(page, 'Little Steps');
+    await expect.poll(async () => (await music()).into).toEqual({ tonic: 0, mode: 'major' });
+    await page.evaluate(() => window.__virtualDevice!.press(60, 80));
+    await expect.poll(async () => (await music()).into).toBeNull();
     expectNoErrors(errors);
   });
 

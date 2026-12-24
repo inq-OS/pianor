@@ -6,6 +6,7 @@
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
 import { lastPhrase, PRESSES_KEPT, type Press } from '../core/voices';
 import { musicGain, type MusicVolume } from '../core/sound/music';
+import type { Home } from '../core/sound/leadIn';
 import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
 import type { AmbienceSound, MusicSound, Together } from '../io/audio';
@@ -103,6 +104,11 @@ export class PlaceSounds {
   /** The tune of its own a character of the scene was heard playing just now (ft_1_82.AC13), by id; null when none was, or the music is off. */
   tuneOf(character: string): string | null {
     return this.options.musicVolume?.() ? this.options.music?.tuneOf(character) ?? null : null;
+  }
+
+  /** A piece opens that waits for the student: the music of the place just left leads into its key (ft_1_41.AC9). */
+  leadInto(home: Home | null): void {
+    if (home && !this.quiet) this.options.music?.leadInto(home);
   }
 
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */

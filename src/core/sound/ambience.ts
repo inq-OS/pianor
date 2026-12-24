@@ -51,10 +51,10 @@ export function ambientPlace(sceneKey: string): AmbientPlace | null {
 }
 
 /**
- * Screens the student browses without playing (the piece book, the road, the settings...): the place's sounds go on over
+ * Screens the student browses without playing (the piece list, the piece book, the road, the settings...): the place's sounds go on over
  * them, and fade only when a screen for playing or practising opens (every other screen without a place).
  */
-const BROWSING_SCREENS: ReadonlySet<string> = new Set(['lessonBook', 'pieces', 'pieceMap', 'road', 'settings', 'songs', 'credits', 'learn-stats', 'analyze', 'kiurAsks', 'name', 'beat-lanes']);
+const BROWSING_SCREENS: ReadonlySet<string> = new Set(['menu', 'lessonBook', 'pieces', 'pieceMap', 'road', 'settings', 'songs', 'credits', 'learn-stats', 'analyze', 'kiurAsks', 'name', 'beat-lanes']);
 
 /** Whether the sounds of the place before keep playing over screen `sceneKey`. */
 export function keepsPlaceSounds(sceneKey: string): boolean {

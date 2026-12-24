@@ -124,6 +124,7 @@ import { COUNTS_FROM } from '../core/learn/performance';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { homeOf } from '../core/sound/leadIn';
 import { helpBackSeconds, lightWaitOf, lightWaitSeconds, runLightSummary, youngWaitNote, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
 import { giveLightKeepsake } from './young/lightKeepsake';
 import { colourLookOf } from '../core/young/colours';
@@ -1464,6 +1465,7 @@ export class PracticeScene extends PixelScene {
       this.afterLearned();
       return;
     }
+    this.leadIntoKey();
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
@@ -1474,6 +1476,12 @@ export class PracticeScene extends PixelScene {
       this.openHomework();
     }
     this.resumeAfterCreate();
+  }
+
+  /** Where the piece waits for its first note and nothing sounds yet, the music of the place just left closes on its key (ft_1_41.AC9). */
+  private leadIntoKey(): void {
+    if (this.hearing || this.listening || this.wrap || this.clickOn || this.startData.teacherPlays || this.playSettings().mode === 'tempo') return;
+    contextOf(this).placeSounds?.leadInto(homeOf(this.fullChart));
   }
 
   /** Kuula plays the piece first: Kiur's bubble holds the sound's sign beside the piece's name, and any piano key ends it (ft_1_32 rule 25). */

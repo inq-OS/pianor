@@ -4,6 +4,7 @@
  * quiet between two (`src/core/sound/music.ts`); nothing is recorded, so nothing is downloaded but the piano's samples.
  */
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
+import { leadIn, type Home } from '../../../core/sound/leadIn';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound, Together } from '../../audio';
 import { phraseSeconds, planVoices, startVoices, type Hum, type Phrase, type PlaceNow, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
@@ -34,6 +35,10 @@ const JUST_HEARD_S = 20;
 const ANSWER_S = 60;
 /** Seconds between the moment the band's musicians begin and their first note. */
 const TOGETHER_LEAD_S = 0.3;
+/** Left for a piece, its key is led into within this many seconds or not at all; the tune before is gone after so many, and the first chord begins a little sooner. */
+const LEFT_JUST_NOW_S = 1.5;
+const GIVES_WAY_S = 0.6;
+const LEAD_AFTER_S = 0.4;
 /** While nobody hears the music its chords go by this fast, so that one begins soon after it comes back and the student is not left waiting for an answer. */
 const UNHEARD_S = 2;
 
@@ -81,7 +86,7 @@ export class TuneVoice {
     return tuneDone(this.tune, this.state);
   }
 
-  private play(event: MusicEvent): void {
+  play(event: MusicEvent): void {
     // after the timer was held back a long while (a hidden tab), the missed notes are let go rather than played at once
     if (event.at + (event.kind === 'hum' ? event.length : 0) < this.context.currentTime - LATE_S) return;
     const at = Math.max(event.at, this.context.currentTime);
@@ -176,6 +181,9 @@ export class MusicPlayer implements MusicSound {
   private place: (() => PlaceNow) | null = null;
   private level = 0;
   private current: TuneVoice | TogetherVoice | null = null;
+  /** When the last screen with music was left, and what played there; and the two chords that lead into a piece. */
+  private left: { readonly at: number; readonly voice: TuneVoice | TogetherVoice | null } | null = null;
+  private lead: { readonly voice: TuneVoice; readonly home: Home } | null = null;
   /** The band's tunes played so far, oldest first, and whether the last tune was one: they take turns with the quiet ones. */
   private readonly bandHeard: string[] = [];
   private bandLast = false;
@@ -225,6 +233,11 @@ export class MusicPlayer implements MusicSound {
     return this.present();
   }
 
+  /** The key of the piece it led into last, until the student plays, for the tests. */
+  get ledInto(): Home | null {
+    return this.lead?.home ?? null;
+  }
+
   /** Who is heard at this moment (ft_1_24.AC12). */
   get playingNow(): string | null {
     return this.level === 0 ? null : this.players.sounding;
@@ -258,12 +271,32 @@ export class MusicPlayer implements MusicSound {
   play(place: (() => PlaceNow) | null): void {
     const was = this.place;
     this.place = place;
+    if (place !== null) this.endLead(FADE_S);
     if (place === null) {
+      if (was !== null) this.left = { at: this.context.currentTime, voice: this.current };
       this.current?.fadeOut(FADE_S);
       this.current = null;
       this.players.stop(FADE_S);
     } else if (was === null) this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
     this.follow();
+  }
+
+  leadInto(home: Home): void {
+    const now = this.context.currentTime, { left, samples } = this;
+    this.left = null;
+    // nobody hears it, or nothing of the piano is fetched yet: nothing is waited for
+    if (this.place !== null || !left || now - left.at > LEFT_JUST_NOW_S || this.level === 0 || !samples) return;
+    left.voice?.fadeOut(GIVES_WAY_S);
+    this.players.stop(GIVES_WAY_S);
+    const like = this.options.tunes.find((t) => t.id === this.heard.at(-1)) ?? this.options.tunes[0]!;
+    const voice = new TuneVoice(this.context, like, samples, this.master, now, this.rng);
+    for (const event of leadIn(home, now + LEAD_AFTER_S)) voice.play(event);
+    this.lead = { voice, home };
+  }
+
+  private endLead(seconds: number): void {
+    this.lead?.voice.fadeOut(seconds);
+    this.lead = null;
   }
 
   /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. `together` is asked what those of the band among them play (ft_1_82 rule 17). Set as the student comes to other people: whoever was playing where they were fades out. */
@@ -323,6 +356,8 @@ export class MusicPlayer implements MusicSound {
   /** The overall loudness, 0 to 1, reached smoothly over `seconds`. */
   setLevel(level: number, seconds: number = LEVEL_S): void {
     this.level = Math.max(0, Math.min(1, level));
+    // the student plays: what led into the key is over, and does not come back
+    if (this.level === 0) this.endLead(seconds);
     const now = this.context.currentTime;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(this.master.gain.value, now);

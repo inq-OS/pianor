@@ -497,4 +497,41 @@ describe('the music player (ft_1_41)', () => {
       expect(player.plays('accordionist')).toBe(false);
     });
   });
+
+  it('ft_1_41.AC9 leads into the key of a piece opened from a place with music, and is over for good once the student plays', async () => {
+    const { context, player, runTo } = setup();
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(8);
+    const started = () => context.sources.length;
+    player.play(null);
+    const before = started();
+    player.leadInto({ tonic: 2, mode: 'major' });
+    // two chords of four notes
+    expect(started() - before).toBe(8);
+    // a piece begun again from its own screen, long after the music: nothing
+    player.leadInto({ tonic: 2, mode: 'major' });
+    expect(started() - before).toBe(8);
+    player.setLevel(0, 0.05);
+    expect(context.sources.slice(before).every((s) => s.stoppedAt! <= context.currentTime + 0.11)).toBe(true);
+  });
+
+  it('ft_1_41.AC9 with the music off, or a while after it was left, no key is led into', async () => {
+    const { context, player, runTo } = setup();
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(8);
+    player.setLevel(0);
+    player.play(null);
+    const before = context.sources.length;
+    player.leadInto({ tonic: 0, mode: 'minor' });
+    player.play(at('day'));
+    player.setLevel(1);
+    player.play(null);
+    context.currentTime += 5;
+    player.leadInto({ tonic: 0, mode: 'minor' });
+    expect(context.sources.length).toBe(before);
+  });
 });
