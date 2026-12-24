@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "scholar",
-  "start": "band-joins",
+  "start": "tune-whole",
   "recalls": {
     "mine": [
       "talk.scholar.recall.mine"
@@ -17,6 +17,12 @@
     ],
     "unfinished": [
       "talk.scholar.recall.unfinished"
+    ],
+    "tugWon": [
+      "talk.scholar.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.scholar.recall.tugLost"
     ],
     "away": [
       "talk.scholar.recall.away"
@@ -54,6 +60,32 @@
     ]
   },
   "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
     "band-joins": {
       "speaker": "character",
       "line": "talk.scholar.band.joins",
@@ -115,6 +147,28 @@
         },
         {
           "leave": true
+        }
+      ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
         }
       ],
       "next": "band-sight"
@@ -513,6 +567,15 @@
       "effects": [
         {
           "band": "play"
+        }
+      ]
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.scholar.listening",
+      "effects": [
+        {
+          "playTune": true
         }
       ]
     }
