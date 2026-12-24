@@ -827,6 +827,7 @@ export async function showMenuPageWith(page: Page, label: string): Promise<numbe
   await waitForScene(page, 'menu');
   const index = await menuButton(page, label);
   expect(index, `"${label}" is in the menu`).toBeGreaterThanOrEqual(0);
+  await buttonDrawn(page, 'menu', index);
   return index;
 }
 

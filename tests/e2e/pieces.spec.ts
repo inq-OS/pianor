@@ -26,7 +26,8 @@ async function openDrawerWith(page: Page, title: string): Promise<number> {
   for (const way of ['Previous', 'Next']) {
     for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
       const button = await buttonIndex(page, 'pieces', way);
-      if (button < 0) break;
+      // on the first page Previous is drawn but pressing it does nothing, and so is Next on the last
+      if (button < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('pieces').buttons[i] as { disabled: boolean }).disabled, button))) break;
       await clickButton(page, 'pieces', button);
     }
   }
