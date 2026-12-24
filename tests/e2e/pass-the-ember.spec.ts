@@ -95,7 +95,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     await handsAsked(page);
     await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/7');
-    expect(await handsAsked(page)).toEqual(['RH', 'RH', 'RH', 'LH', 'LH', 'LH']);
+    expect(await handsAsked(page)).toEqual(['RH', 'RH', 'RH', 'LH', 'LH', 'LH', 'LH']);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'own', right: 7, counted: true });
     expectNoErrors(errors);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
-import { allCoins, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
+import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
 import { EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, glowAfter, isStudents, suitsEmber } from './game';
 
 function made(seed: number): RoundTune {
@@ -76,6 +76,8 @@ describe('the left hand (ft_1_87.AC8)', () => {
     expect([isStudents(EMBER_BARS - 1, END / 2 - 1), isStudents(0, END / 2)]).toEqual([false, false]);
     expect(pageRound(both, END / 2 - 1, EMBER_BARS - 1)).toBe(END / 2);
     expect(shownRound(both, END / 2 - 1, 0, 5)).toBe(END / 2 - 1);
+    // the ember waits beside that page until it begins; the end's page begins with the student, counted in under it
+    expect([[0, 3], [END / 2 - 1, EMBER_BARS - 1], [END / 2, 0], [END - 1, EMBER_BARS - 1]].map(([round, bar]) => emberBar(both, round!, bar!))).toEqual([3, null, 0, 0]);
   });
 });
 

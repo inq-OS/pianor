@@ -24,7 +24,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
    - **the whole page:** the others' bars are written too, each in its player's ink, the student's in blue;
    - **the student's own bars:** the others' are empty, so the student counts;
    - **by ear:** there is no ember, count or lit note, so the student keeps the place by listening.
-7. **The left hand:** from the second step on, for who plays with it and reads C3 to A3 on the bass staff, the later three rounds and the end are the left hand's: the same tune an octave lower on the bass staff, every bar as often as in the right hand. Somebody else ends the round before and begins the one after, and the new page is there one bar early, so there are two bars to change in. The tune then goes no higher than the student reads it an octave lower too. At the end the others play over the left hand.
+7. **The left hand:** from the second step on, for who plays with it and reads C3 to A3 on the bass staff, the later three rounds and the end are the left hand's: the same tune an octave lower on the bass staff, every bar as often as in the right hand. Somebody else ends the round before and begins the one after, and the new page is there one bar early, so there are two bars to change in; the ember waits beside that page until its first bar sounds. The tune then goes no higher than the student reads it an octave lower too. At the end the others play over the left hand.
 8. **The screen:** the ones who play stay seen by the fire, and whoever has the bar moves. The ember lies over the bar that sounds and flies on with it; a clean bar of the student's makes it glow brighter, another dimmer, and it never goes out. A bar gone by shows how it went for one bar more and is then drawn as the next round has it, so what lies ahead is read as it will be played; the last bar three times is there one bar early. The next note is lit only in its bar or while the beats of the bar before are counted over it, large and in the student's ink; the bar counted in at the start is counted over the first note. On the page to be read by ear an ear stands beside the sign to begin. Seven rings are the rounds and the end: a clean one holds a coin. At the end the coins stand together, with a pennant where five reach, and the count (`5/7`); no sentence (d312).
 9. **On to the next step** with five coins of seven; no round moves back.
 10. **Pay:** a note right at the first key pays as in a lesson, also in a game left early, which never counts for a step.
@@ -44,6 +44,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 | 5 | The numbers on System config | simple |
 | 6 | A small face over each of the others' bars | simple |
 
+- TODO(R2): a left hand's sign by the staff while the hands change; now only the clef says it. A picture for the maintainer first (d282).
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
 - NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast.
 

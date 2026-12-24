@@ -25,9 +25,9 @@ export function leftHand(ladders: readonly Ladder[], levels: Levels): LeftHand {
   return { alone, byTurns: alone && knows('both staves') && knows('hands by turns') };
 }
 
-/** With a left hand that plays too, the tune stays where it is read an octave lower as well. */
-export function tuneRequest(ladders: readonly Ladder[], levels: Levels): TuneRequest {
+/** `lower`: the left hand plays it too, so it stays where it is read an octave lower as well. */
+export function tuneRequest(ladders: readonly Ladder[], levels: Levels, lower = false): TuneRequest {
   const knows = knower(ladders, levels);
-  const high = Math.min(REACH.most, readsUpTo(knows, 'treble', 0), leftHand(ladders, levels).alone ? readsUpTo(knows, 'bass', -OCTAVE) + OCTAVE : REACH.most);
+  const high = Math.min(REACH.most, readsUpTo(knows, 'treble', 0), lower ? readsUpTo(knows, 'bass', -OCTAVE) + OCTAVE : REACH.most);
   return { low: 0, high: Math.max(REACH.least, high), eighths: knows('note eighth') };
 }

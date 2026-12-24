@@ -129,6 +129,16 @@ export function pageRound(game: TurnGame, round: number, sounds: number): number
   return next && next.page !== page && sounds === bars - 1 && !playsIn(game, round, sounds) ? round + 1 : round;
 }
 
+/**
+ * The bar of the page the ember lies over: the one that sounds, or, over a page that is only shown ahead, its first, where the
+ * student is counted in. null: that first bar is somebody else's, so it waits beside the page and nobody comes in a bar early.
+ */
+export function emberBar(game: TurnGame, round: number, sounds: number): number | null {
+  const shown = pageRound(game, round, sounds);
+  if (shown === round) return sounds;
+  return playsIn(game, shown, 0) ? 0 : null;
+}
+
 /** The coins of a round: one for so many bars, held where nothing was amiss in them. */
 export const coinsOf = ({ rounds, coinBars }: TurnGame, round: number, amiss: ReadonlySet<number>): boolean[] =>
   Array.from({ length: Math.ceil(rounds[round]!.bars / coinBars) }, (_, k) => !Array.from({ length: coinBars }, (_bar, b) => k * coinBars + b).some((bar) => amiss.has(bar)));

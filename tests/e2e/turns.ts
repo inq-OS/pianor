@@ -76,7 +76,7 @@ export const handsAsked = (page: Page) => page.evaluate((k) => {
     const hands: Record<number, string> = (noted.__hands = {});
     setInterval(() => {
       const { exchange, turnsState: now } = window.__game.scene.getScene(k) as unknown as TurnsPlace, phrase = exchange?.studentPhrase;
-      if (phrase && now?.phase === 'round' && now.bar > 2) hands[now.round] ??= phrase.tracks.map((t) => t.hand).join('+');
+      if (phrase && now?.phase === 'round' && now.bar > 0) hands[now.round] ??= phrase.tracks.map((t) => t.hand).join('+');
     }, 5);
   }
   return Object.values(noted.__hands);

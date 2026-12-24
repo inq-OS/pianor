@@ -18,9 +18,9 @@ describe('the tune a student is given (ft_1_86.AC5, ft_1_87.AC8, ft_1_88.AC7)', 
     expect([BOTH, { ...BOTH, hands: 3 }, { ...BOTH, 'reading-c4': 6, hands: 3 }].map((levels) => leftHand(ladders, levels).byTurns)).toEqual([false, true, false]);
   });
 
-  it('then stays where it is read an octave lower too', () => {
+  it('stays where it is read an octave lower too only where the left hand plays it', () => {
     const wide = { ...BOTH, 'reading-c5': 3 };
-    expect(tuneRequest(ladders, wide).high).toBe(7);
-    expect(tuneRequest(ladders, { ...wide, 'reading-across': 2 }).high).toBe(9);
+    expect([tuneRequest(ladders, wide).high, tuneRequest(ladders, wide, true).high]).toEqual([9, 7]);
+    expect(tuneRequest(ladders, { ...wide, 'reading-across': 2 }, true).high).toBe(9);
   });
 });
