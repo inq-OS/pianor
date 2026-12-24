@@ -121,7 +121,7 @@ export class PlacingRun<T extends { readonly chart: Chart }> {
     this.turned = null;
   }
 
-  /** A key was pressed in the tune now: the page before it stays turned. */
+  /** A right key was pressed in the tune now: the page before it stays turned. */
   begun(): void {
     this.turned = null;
   }
