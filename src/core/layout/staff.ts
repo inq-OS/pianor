@@ -11,6 +11,7 @@
  * cannot show faithfully never shows wrongly; the piece linter keeps such pieces out of levels.
  */
 import type { Articulation } from '../chart/articulations.ts';
+import { isHairpin } from '../chart/directions.ts';
 import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
@@ -20,7 +21,7 @@ import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
-import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, placeGapDynamics, type GapInk } from './staffGap.ts';
+import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
@@ -873,7 +874,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
     scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
-    lineGap: lineGap(grand, reserve !== undefined || staves[last]!.notes.some((e) => e.note.dynamic !== undefined)),
+    lineGap: lineGap(grand, reserve !== undefined || staves[last]!.notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => d.track === staves[last]!.track.id)),
   };
   let plan: Plan;
   if (options.spacing) {
@@ -1399,7 +1400,7 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
   // A dynamic mark sits under the hint labels of its note (core_09.AC15; on a grand staff the top staff's go between the
   // staves, `placeGapDynamics`); the chord's mark is on its lowest note only.
   for (const g of notes) {
-    const dynamic = chart.notes[g.index]!.dynamic;
+    const dynamic = chart.notes[g.index]!.dynamic ?? chart.notes[g.index]!.sudden;
     if (dynamic !== undefined) g.dynamic = { text: dynamic, x: g.column, y: g.labelY + ((g.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S };
   }
   return { notes, beams, graces, tuplets };
@@ -1780,6 +1781,11 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     clearNames(ink, (n) => chart.notes[n.index]!.tick);
     placeGapDynamics(ink);
   }
+  const spans = (chart.directions ?? []).flatMap((d, index) => {
+    const staff = staves.findIndex((st) => st.track.id === d.track);
+    return staff >= 0 && isHairpin(d.kind) ? [{ index, staff, kind: d.kind, startTick: d.startTick, endTick: d.endTick }] : [];
+  });
+  const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
 
@@ -1791,6 +1797,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
+    ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,

@@ -1,3 +1,4 @@
+import { directionsIn, type Direction } from './directions.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
 /** One stretch of written bars in play order: the written ticks `writtenStart` to `writtenEnd` played from `playStart`. */
@@ -97,6 +98,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const graces: ChartGrace[] = [];
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
+  const directions: Direction[] = [];
   let playStart = 0;
   for (const [firstBar, lastBar] of ranges) {
     const writtenStart = chart.bars[firstBar]!.startTick;
@@ -129,6 +131,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
     // graces and ornament signs go with their note
     graces.push(...marksIn(chart.graces, writtenStart, writtenEnd, shift));
     ornaments.push(...marksIn(chart.ornaments, writtenStart, writtenEnd, shift));
+    directions.push(...directionsIn(chart.directions, writtenStart, writtenEnd, shift));
     // A tuplet lies inside one bar (core_09.AC49), so each pass that plays its bar plays it.
     for (const t of chart.tuplets ?? []) {
       if (t.startTick >= writtenStart && t.endTick < writtenEnd) tuplets.push({ ...t, startTick: t.startTick + shift, endTick: t.endTick + shift });
@@ -158,6 +161,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.graces ? { graces } : {}),
     ...(chart.ornaments ? { ornaments } : {}),
     ...(chart.tuplets ? { tuplets } : {}),
+    ...(chart.directions ? { directions } : {}),
   };
   return { chart: play, writtenNote, writtenBar, segments };
 }

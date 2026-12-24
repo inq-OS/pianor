@@ -17,6 +17,7 @@ import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
 import { tupletOf } from '../chart/tuplets';
+import { SPAN_DECORATION } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
 import { abcBarLine } from '../editor/repeats';
@@ -78,6 +79,8 @@ interface Onset {
   graces?: NonNullable<Chart['graces']>[number][];
   /** Its ornament sign (core_09.AC66). */
   ornament?: NonNullable<Chart['ornaments']>[number];
+  /** The hairpins that start before it and end after it, as ABC (core_09.AC85). */
+  spans?: { open: string; close: string };
   opens: boolean;
   closes: boolean;
   /** The triplet it is in (au02, d163): where it starts in the bar as written, and its note's played length. */
@@ -429,6 +432,7 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
       if (at !== n.tick) {
         delete part.finger;
         delete part.dynamic;
+        delete part.sudden;
         delete part.articulations;
       }
       parts.push(part);
@@ -686,6 +690,25 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
   }
 }
 
+/** The hairpins of a hand, round the notes of its first line; one that holds no note there or runs into another is left out. */
+function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: string[]): void {
+  let free = 0;
+  let leftOut = 0;
+  for (const d of [...(chart.directions ?? [])].filter((x) => x.track === track).sort((a, b) => a.startTick - b.startTick)) {
+    const inside = onsets.filter((o) => o.tick >= Math.max(d.startTick, free) && o.tick < d.endTick);
+    const first = inside[0], last = inside.at(-1);
+    if (!first || !last) {
+      leftOut++;
+      continue;
+    }
+    const { open, close } = SPAN_DECORATION[d.kind];
+    first.spans = { open, close: first.spans?.close ?? '' };
+    last.spans = { open: last.spans?.open ?? '', close };
+    free = last.tick + 1;
+  }
+  if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
+}
+
 /** A slur from a note of voice 1 to one of voice 2 (or back) is left out, with a warning: the subset slurs within a voice. */
 function slursAcross(chart: Chart, frame: Frame, hand: EditorHand, lines: HandLines, place: Place, warnings: string[]): void {
   if (lines.split.size === 0) return;
@@ -750,9 +773,10 @@ function onsetText(o: Onset, marks: () => string): string {
   const sign = o.ornament ? `!${ORNAMENT_DECORATION[o.ornament.kind]}!` : '';
   const art = sortedMarks(o.notes.flatMap((n) => n.articulations ?? [])).map((a) => ARTICULATION_DECORATION[a]).join('');
   const pitches = o.notes.map((n) => `${n.finger === undefined ? '' : `!${n.finger}!`}${marks()}${abcPitch(n.spelling.step, n.spelling.octave)}${o.tiedKeys?.has(n.midi) ? '-' : ''}`);
-  const dynamic = o.notes.find((n) => n.dynamic !== undefined)?.dynamic;
+  const loud = o.notes.find((n) => n.dynamic ?? n.sudden);
+  const dynamic = loud?.dynamic ?? loud?.sudden;
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}`;
+  return `${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
@@ -843,6 +867,7 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   for (const hand of hands) {
     const lines = written.get(hand)!;
     placeMarks(chart, frame, hand, lines.one, place, warnings);
+    placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
     placeMarks(chart, frame, hand, lines.two, place, warnings);
     slursAcross(chart, frame, hand, lines, place, warnings);
   }

@@ -1,3 +1,4 @@
+import { directionsIn } from './directions.ts';
 import { chartSchema, type Chart } from './schema.ts';
 import { printedBar } from './time.ts';
 
@@ -59,6 +60,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     ...(chart.ornaments ? { ornaments: chart.ornaments.filter((o) => o.tick >= offset && o.tick < end).map((o) => ({ ...o, tick: o.tick - offset })) } : {}),
     // a tuplet lies inside one bar (core_09.AC49): kept and moved when its bar is in the section
     ...(chart.tuplets ? { tuplets: chart.tuplets.filter((t) => t.startTick >= offset && t.endTick < end).map((t) => ({ ...t, startTick: t.startTick - offset, endTick: t.endTick - offset })) } : {}),
+    ...(chart.directions ? { directions: directionsIn(chart.directions, offset, end, -offset) } : {}),
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : chart.range,
   });
 }

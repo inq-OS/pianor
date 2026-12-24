@@ -251,6 +251,12 @@ class Taker {
     }
   }
 
+  /** Hairpins and sudden accents the piece maker cannot write yet (core_09.AC85, AC86). */
+  loudness(): void {
+    const n = (this.chart.directions ?? []).length + this.chart.notes.filter((x) => x.sudden !== undefined).length;
+    if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
+  }
+
   slurs(): void {
     const onset = (tick: number) => ({ bar: this.barAt(tick), start: this.startIn(this.barAt(tick), tick) });
     for (const s of this.chart.slurs ?? []) {
@@ -285,6 +291,7 @@ export function fromChart(chart: Chart, options: { title?: string; pickup?: bool
   taker.ties();
   taker.graces();
   taker.ornaments();
+  taker.loudness();
   taker.slurs();
   taker.repeats();
   const problems = [...taker.problems].sort((a, b) => a.bar - b.bar || a.beat - b.beat || a.hand.localeCompare(b.hand));

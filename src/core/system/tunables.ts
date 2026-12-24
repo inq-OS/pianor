@@ -10,6 +10,8 @@
 import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
+import { DYNAMICS, type Dynamic } from '../chart/dynamics';
+import { LOUDNESS } from '../chart/loudness';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
@@ -168,6 +170,11 @@ export const TUNABLES: readonly Tunable[] = [
     accentVelocity: { feature: 'core_09', note: 'Added to the velocity of an accented note', unit: 'velocity', min: 0, max: 60, step: 1 },
     marcatoVelocity: { feature: 'core_09', note: 'Added to the velocity of a marcato note', unit: 'velocity', min: 0, max: 60, step: 1 },
   }, { context: ['PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'LOUDNESS', 'loudness', LOUDNESS, {
+    ...Object.fromEntries(DYNAMICS.map((mark): [Dynamic, Spec] => [mark, { feature: 'core_09', note: `Added to the velocity of a note at ${mark}`, unit: 'velocity', min: -60, max: 47, step: 1 }])) as Record<Dynamic, Spec>,
+    step: { feature: 'core_09', note: 'How far a hairpin goes when no mark says where it ends', unit: 'velocity', min: 0, max: 40, step: 1 },
+    sudden: { feature: 'core_09', note: 'Added to the velocity of a note under sf or sfz', unit: 'velocity', min: 0, max: 60, step: 1 },
+  }, { context: ['ARTICULATION_PLAYBACK', 'PLAYBACK_VELOCITY'] }),
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },

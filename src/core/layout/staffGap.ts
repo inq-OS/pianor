@@ -4,7 +4,7 @@
  * neither, and moves only what would land on ink.
  */
 import { ACCIDENTAL_BOX, accidentalKind } from './accidentals.ts';
-import type { BarLayout, BeamGlyph, NoteGlyph, SlurGlyph, StaffLayout, SystemLayout } from './staffTypes.ts';
+import type { BarLayout, BeamGlyph, HairpinGlyph, NoteGlyph, SlurGlyph, StaffLayout, SystemLayout } from './staffTypes.ts';
 
 /** Half the height of a hint label, and from one line of a two-line label to the next (core_09.AC59), in staff spaces. */
 export const LABEL_HALF = 0.55;
@@ -145,6 +145,71 @@ export function placeGapDynamics(ink: GapInk): void {
     const ahead = boxes.filter((b) => b.x2 > wordLeft && b.y1 < box.y2 && b.y2 > box.y1).map((b) => b.x1);
     mark.wordRoom = Math.max(0, Math.min(ink.systems[n.system]!.right, ...ahead) - wordLeft);
   }
+}
+
+/** How wide a hairpin opens, and the clear space from its ends to a mark or a note beside them, in staff spaces. */
+export const HAIRPIN = { open: 1.1, clear: 0.4 } as const;
+
+/** The box of a dynamic mark's letters. */
+const dynamicBox = (n: NoteGlyph, S: number): Box[] => {
+  if (!n.dynamic) return [];
+  const half = (n.dynamic.text.length * CHAR * S) / 2;
+  return [{ x1: n.dynamic.x - half, x2: n.dynamic.x + half, y1: n.dynamic.y - LABEL_HALF * S, y2: n.dynamic.y + LABEL_HALF * S }];
+};
+
+/**
+ * The hairpins (core_09.AC85), a part for each line one crosses: from its first note to where its last note ends, short of the
+ * bar line or the note there and clear of a dynamic mark at either end, level with that mark. Under the names of its staff's
+ * notes; the top staff's of two between the staves, at the height with the least ink under it. `drop`: from a name down to it.
+ */
+export function layoutHairpins(
+  ink: Omit<GapInk, 'slurs' | 'marks'>, spans: readonly { index: number; staff: number; kind: HairpinGlyph['kind']; startTick: number; endTick: number }[], tickOf: (n: NoteGlyph) => number, drop: number,
+): HairpinGlyph[] {
+  const S = ink.staffSpace, half = (HAIRPIN.open * S) / 2;
+  const out: HairpinGlyph[] = [];
+  for (const { index, staff, kind, startTick, endTick } of spans) {
+    const own = ink.notes.filter((n) => n.staff === staff);
+    const lines = [...new Set(own.filter((n) => tickOf(n) >= startTick && tickOf(n) < endTick).map((n) => n.system))].sort((a, b) => a - b);
+    const parts = lines.map((system) => {
+      const here = own.filter((n) => n.system === system);
+      const under = here.filter((n) => tickOf(n) >= startTick && tickOf(n) < endTick);
+      const first = under.reduce((a, b) => (b.column < a.column ? b : a)), last = under.reduce((a, b) => (b.column > a.column ? b : a));
+      const next = here.filter((n) => tickOf(n) >= endTick).reduce<NoteGlyph | null>((a, b) => (a && a.column <= b.column ? a : b), null);
+      const bar = ink.bars.find((b) => b.index === last.bar)!;
+      const starts = system === lines[0], ends = system === lines.at(-1);
+      const opening = here.filter((n) => tickOf(n) === tickOf(first)).flatMap((n) => dynamicBox(n, S));
+      const x1 = starts && opening.length > 0 ? Math.max(...opening.map((b) => b.x2)) + HAIRPIN.clear * S : first.column - 0.6 * S;
+      // up to a mark on the note it leads to, else to the bar line, else to that note
+      const closing = next && ends ? here.filter((n) => tickOf(n) === tickOf(next)).flatMap((n) => dynamicBox(n, S)) : [];
+      const right = closing.length > 0 && next!.bar === last.bar ? Math.min(...closing.map((b) => b.x1)) : next?.bar === last.bar && ends ? next.column - next.headRx : bar.x + bar.width;
+      const x2 = Math.max(x1 + 1.5 * S, right - HAIRPIN.clear * S);
+      return { system, x1, x2, marks: [...(starts ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(first)) : []), ...(next && ends ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(next)) : [])], under };
+    });
+    const total = parts.reduce((sum, p) => sum + p.x2 - p.x1, 0);
+    let run = 0;
+    for (const { system, x1, x2, marks, under } of parts) {
+      const share = (at: number) => (kind === 'crescendo' ? at / total : 1 - at / total) * HAIRPIN.open * S;
+      const open1 = share(run);
+      run += x2 - x1;
+      const staves = ink.systems[system]!.staves;
+      const names = under.map((n) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + drop) * S);
+      const gap = staff === 0 && staves.length > 1;
+      let y = gap ? marks[0]?.dynamic?.y ?? (staves[0]!.bottomLineY + staves[1]!.topLineY) / 2 : Math.max(...names, ...marks.map((n) => n.dynamic!.y));
+      if (gap) {
+        const bars = new Set(ink.notes.filter((n) => n.system === system && n.column >= x1 - 2 * S && n.column <= x2 + 2 * S).map((n) => n.bar));
+        const boxes = [...ink.notes.filter((n) => bars.has(n.bar) && n.system === system).flatMap((n) => [...noteBoxes(n, S), ...dynamicBox(n, S)]), ...ink.beams.filter((b) => b.system === system).map(beamBox)];
+        const reach = Math.max(0, (staves[1]!.topLineY - staves[0]!.bottomLineY) / 2 - half);
+        let best = Infinity;
+        const from = y;
+        for (let d = 0; d <= reach + 1e-6; d += MARK_STEP * S) for (const cy of d === 0 ? [from] : [from - d, from + d]) {
+          const hit = boxes.reduce((sum, b) => sum + overlap({ x1, x2, y1: cy - half, y2: cy + half }, b), 0);
+          if (hit < best - 1e-6) [best, y] = [hit, cy];
+        }
+      } else for (const n of marks) n.dynamic!.y = y; // the marks at its ends stand level with it
+      out.push({ index, system, staff, kind, x1, x2, y, open1, open2: share(run) });
+    }
+  }
+  return out;
 }
 
 /** Half the length and half the height of a hand-shift arrow (ft_1_30 rule 4), in staff spaces, as the view draws it. */

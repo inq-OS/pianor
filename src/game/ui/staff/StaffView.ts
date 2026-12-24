@@ -20,7 +20,7 @@ import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type L
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
-import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
+import type { ArticulationGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
@@ -31,7 +31,7 @@ import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
-import type { Dynamic } from '../../../core/chart/dynamics';
+import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -146,6 +146,9 @@ function markerColour(shade: number): number {
 const DYNAMIC_WORD_KEY: Record<Dynamic, 'staff.dyn.pp' | 'staff.dyn.p' | 'staff.dyn.mp' | 'staff.dyn.mf' | 'staff.dyn.f' | 'staff.dyn.ff'> = {
   pp: 'staff.dyn.pp', p: 'staff.dyn.p', mp: 'staff.dyn.mp', mf: 'staff.dyn.mf', f: 'staff.dyn.f', ff: 'staff.dyn.ff',
 };
+
+/** The word beside a dynamic mark while the note names show; a sudden accent has none, its sign is learned as it stands. */
+const wordOf = (mark: Dynamic | Sudden): string => (isSudden(mark) ? '' : t(DYNAMIC_WORD_KEY[mark]));
 
 /** A section being chosen or practised: bars with a soft background, and letters (A, B) over its first and last bar. Bar indexes of the layout. */
 export interface SectionMarks {
@@ -367,6 +370,21 @@ export class StaffView {
     return this.swingDrawn;
   }
 
+  /** A hairpin's two lines (core_09.AC85), in the ink colour, grey once the music has passed its end. */
+  private drawHairpin(pin: HairpinGlyph): void {
+    const S = this.layout.staffSpace;
+    this.notesGfx.lineStyle(Math.max(1.5, S * 0.12), this.isPast(pin.system, pin.x2) ? PAST_GREY : this.theme.ink, 1);
+    for (const side of [-0.5, 0.5]) this.notesGfx.lineBetween(pin.x1, pin.y + side * pin.open1, pin.x2, pin.y + side * pin.open2);
+    this.hairpinsDrawn.push(pin);
+  }
+
+  /** The hairpins drawn on the page shown (for tests). */
+  get hairpinsShown(): readonly HairpinGlyph[] {
+    return this.hairpinsDrawn;
+  }
+
+  private hairpinsDrawn: HairpinGlyph[] = [];
+
   /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
   get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
     return this.articulationsDrawn;
@@ -499,7 +517,7 @@ export class StaffView {
     const fontSize = `${Math.round(layout.staffSpace * 1.1)}px`;
     // a word that would run into the next mark of its staff is not drawn (core_09.AC15)
     const marked = layout.notes.filter((n) => n.dynamic !== null);
-    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: t(DYNAMIC_WORD_KEY[n.dynamic!.text]) })), layout.staffSpace);
+    const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: wordOf(n.dynamic!.text) })), layout.staffSpace);
     let markIndex = 0;
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
     const at = (slot: number) => layout.notes[slot]!;
@@ -515,8 +533,8 @@ export class StaffView {
     for (const n of layout.notes) {
       if (n.dynamic) {
         const mark = this.own(scene.add.text(origin.x + n.dynamic.x, origin.y + n.dynamic.y, n.dynamic.text, { ...style, fontStyle: 'bold italic' }).setOrigin(0.5));
-        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, t(DYNAMIC_WORD_KEY[n.dynamic.text]), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
-        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(t(DYNAMIC_WORD_KEY[n.dynamic.text]), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
+        const word = this.own(scene.add.text(origin.x + n.dynamic.x + 1.2 * layout.staffSpace, origin.y + n.dynamic.y, wordOf(n.dynamic.text), { ...style, fontSize: `${Math.round(layout.staffSpace * 0.9)}px` }).setOrigin(0, 0.5));
+        this.dynamicTexts.push({ mark, word, system: n.system, fits: fits[markIndex++]! && wordWidth(wordOf(n.dynamic.text), layout.staffSpace) <= (n.dynamic.wordRoom ?? Infinity) });
       }
     }
     for (const g of layout.graces) {
@@ -2080,6 +2098,7 @@ export class StaffView {
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system)) this.drawOrnament(sign);
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
+    for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(shown)) this.drawTuplet(tuplet);
@@ -2171,6 +2190,7 @@ export class StaffView {
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
+    this.hairpinsDrawn = [];
     this.swingDrawn = false;
     for (const grace of layout.graces) if (this.onPage(grace.system)) this.drawGrace(grace);
     // a young player's bubbles carry no lengths (ft_1_61 rule 10): no beams, tuplets, slurs or marks of how to play until

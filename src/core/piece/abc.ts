@@ -1,6 +1,7 @@
 import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Meter, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
-import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
+import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
+import { abcSpan, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -48,6 +49,8 @@ export interface AbcNote {
   tieNext?: boolean;
   /** A dynamic mark written before this note (or chord): it holds from here on (core_09.AC14). */
   dynamic?: Dynamic;
+  /** A sudden accent written before this note or chord: sf, sfz or fp (core_09.AC86). */
+  sudden?: Sudden;
   /** The touch, accent and fermata marks written before this note or its chord (core_09.AC79). */
   articulations?: Articulation[];
 }
@@ -94,6 +97,8 @@ export interface AbcVoice {
    * first member's start to the last's (core_09.AC49, AC81, d163); `voice: 2` in an overlay.
    */
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
+  /** Directions along the staff (core_09.AC85): hairpins, from `!<(!` to where the note before `!<)!` ends. */
+  directions: { kind: Hairpin; startTick: number; endTick: number }[];
   /** Where the V: line was written. */
   line: number;
 }
@@ -187,6 +192,8 @@ interface VoiceState extends AbcVoice, Layer {
    * From Layer: `openSlur` is the slur a `(` opened, until its `)` (`startTick` set by the first note after it,
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
+  /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC85). */
+  openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
   tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
@@ -221,7 +228,7 @@ const USUAL_NORMAL: Readonly<Record<number, number>> = { 2: 3, 3: 2, 4: 3, 5: 4,
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 type Finger = { value: number; column: number };
-type DynamicMark = { value: Dynamic; column: number };
+type DynamicMark = { value: Dynamic | Sudden; column: number };
 type GraceMark = { notes: AbcNote[]; slash: boolean; column: number };
 type OrnamentMark = { kind: OrnamentKind; column: number };
 type ArticulationMark = { kinds: Set<Articulation>; column: number };
@@ -376,7 +383,7 @@ class MusicLine {
   }
 
   /** The dynamic written before the next note or chord, if any. */
-  private takeDynamic(): Dynamic | undefined {
+  private takeDynamic(): Dynamic | Sudden | undefined {
     const d = this.dynamic?.value;
     this.dynamic = undefined;
     return d;
@@ -524,14 +531,32 @@ class MusicLine {
     const name = this.s.slice(this.i + 1, close);
     const ornament = ABC_ORNAMENTS[name];
     const mark = ABC_ARTICULATIONS[name];
+    const span = abcSpan(name);
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
-    else if (isDynamic(name)) this.dynamic = { value: name, column: this.i + 1 };
+    else if (span) this.readSpan(span, this.i + 1);
+    else if ((isDynamic(name) || isSudden(name)) && this.dynamic && (isSudden(name) || isSudden(this.dynamic.value))) this.error(this.i + 1, `a note takes one loudness mark, not ${this.dynamic.value} and ${name}`);
+    else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
     this.i = close + 1;
     return true;
+  }
+
+  /** A hairpin's open side before its first note, or its close after its last (core_09.AC85). */
+  private readSpan({ kind, opens }: { kind: Hairpin; opens: boolean }, column: number): void {
+    const v = this.voice;
+    const open = v.openSpan;
+    if (opens) {
+      if (open) this.error(column, 'a hairpin must end before the next one starts');
+      else v.openSpan = { kind, startTick: v.tick, line: this.line, column };
+      return;
+    }
+    if (open?.kind !== kind) return this.error(column, `this ${kind} has no start (write ${kind === 'crescendo' ? '!<(!' : '!>(!'} before its first note)`);
+    v.openSpan = null;
+    if (v.tick <= open.startTick) this.error(column, 'a hairpin needs a note under it (write its end after the last note)');
+    else v.directions.push({ kind, startTick: open.startTick, endTick: v.tick });
   }
 
   /** An optional accidental and a pitch, spelled for this bar, with the fingering written before it. Null when no pitch follows. */
@@ -801,7 +826,7 @@ class MusicLine {
     }
     // A chord carries its dynamic on its lowest note only, so the mark is drawn once.
     const dynamic = this.takeDynamic();
-    if (dynamic !== undefined && notes[0]) notes[0].dynamic = dynamic;
+    if (dynamic !== undefined && notes[0]) Object.assign(notes[0], isSudden(dynamic) ? { sudden: dynamic } : { dynamic });
     // A grace note sits before this note: not on a tie's second note, and the last never with the same pitch (core_09.AC31).
     let before: AbcGrace[] | undefined;
     if (grace && voice.pendingTie) this.error(grace.column, 'a grace note cannot come before the second note of a tie');
@@ -871,7 +896,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1271,13 +1296,14 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     // a second ending nothing closed holds one bar (core_09.AC45)
     if (voice.ending?.n === 2) closeSecond(voice, Math.min(voice.bars - 1, voice.ending.startBar));
     if (voice.openSlur) error(voice.openSlur.line, voice.openSlur.column, 'a slur that starts here is not closed with ")"');
+    if (voice.openSpan) error(voice.openSpan.line, voice.openSpan.column, `a ${voice.openSpan.kind} that starts here has no end`);
     if (voice.items.length === 0 && voice.id !== '') warn(voice.line, 1, `voice ${voice.id} has no music`);
     if (clefFromKey) voice.clef ??= clefFromKey;
   }
   const keyChanges = checkKeyChanges([...voices.values()], error);
   const meterChanges = checkMeterChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, line })), key: keyInfo, ...keyChanges, ...meterChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line })), key: keyInfo, ...keyChanges, ...meterChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;

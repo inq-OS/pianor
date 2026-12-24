@@ -128,6 +128,7 @@ export function compilePiece(input: CompileInput): CompileResult {
                 ...(n.finger === undefined ? {} : { finger: n.finger }),
                 ...(n.tieNext ? { tieNext: true } : {}),
                 ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
+                ...(n.sudden === undefined ? {} : { sudden: n.sudden }),
                 ...(n.articulations ? { articulations: n.articulations } : {}),
               },
             }))
@@ -151,6 +152,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   const slurs = voices.flatMap(({ voice, track }) => voice.slurs.map((s) => ({ track: track.id, voice: s.voice ?? 1, startTick: s.startTick, endTick: s.endTick })));
   // Triplets (core_09.AC49, d163): three in the time of two, from the first member's start to the last's.
   const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
+  const directions = voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))).sort((a, b) => a.startTick - b.startTick);
   const marks = marksOf(voices);
 
   const midis = notes.map((n) => n.midi);
@@ -176,6 +178,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
+    ...(directions.length > 0 ? { directions } : {}),
     ...swingField(parsed),
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };

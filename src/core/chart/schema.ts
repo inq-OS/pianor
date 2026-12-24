@@ -5,7 +5,8 @@ import { MIDI_MAX } from './midi.ts';
 import { crossingParts } from './parts.ts';
 import { ARTICULATIONS } from './articulations.ts';
 import { SWING_METERS } from './swing.ts';
-import { DYNAMICS } from './dynamics.ts';
+import { DYNAMICS, SUDDENS } from './dynamics.ts';
+import { DIRECTION_KINDS } from './directions.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
 /** Canonical format: docs/authoring/au03-chart-format.md. Bars, notes and phrases are 0-based. */
@@ -38,6 +39,8 @@ export const noteSchema = z.object({
   finger: z.int().min(1).max(5).optional(),
   tieNext: z.boolean().optional(),
   dynamic: z.enum(DYNAMICS).optional(),
+  /** A sudden accent, sf, sfz or fp (core_09.AC86); a note takes a dynamic or this. Absent means none; no schema version change. */
+  sudden: z.enum(SUDDENS).optional(),
   /** Staccato, accent and fermata marks on the note (core_09.AC79), each at most once, in `ARTICULATIONS` order. Absent means none. */
   articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
   text: z.string().optional(),
@@ -90,6 +93,9 @@ export const phraseSchema = z.object({
 });
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
+
+/** A direction along a staff (core_09.AC85): a hairpin from `startTick` to `endTick`, where its last note ends. */
+export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick });
 
 /**
  * A tuplet (core_09.AC49, d163): the notes and rests of one track and voice from the one starting at `startTick` to the one
@@ -152,6 +158,8 @@ export const chartSchema = z
     swing: z.literal(true).optional(),
     /** Tuplets (core_09.AC49, d163). Absent means none; no schema version change. */
     tuplets: z.array(tupletSchema).optional(),
+    /** Directions along the staves (core_09.AC85): hairpins. Absent means none; no schema version change. */
+    directions: z.array(directionSchema).optional(),
     range: z.object({ low: midi, high: midi }),
   })
   .superRefine((chart, ctx) => {
@@ -244,6 +252,9 @@ export const chartSchema = z
         if (main && (side === 'upper' ? aux.midi <= main.midi : aux.midi >= main.midi)) issue(`the ${side} note must be ${side === 'upper' ? 'above' : 'below'} the main note`, at(side));
       }
       if (chart.ornaments!.findIndex((p) => p.track === o.track && p.voice === o.voice && p.tick === o.tick) !== i) issue('a note takes one ornament', at('tick'));
+    });
+    (chart.directions ?? []).forEach((d, i) => {
+      if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
     });
     const tuplets = chart.tuplets ?? [];
     tuplets.forEach((t, i) => {

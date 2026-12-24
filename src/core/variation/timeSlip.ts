@@ -108,5 +108,6 @@ export function timeSlipped(chart: Chart, { note, next, durs, late }: TimeSlip):
     ...(chart.slurs ? { slurs: chart.slurs.map((s) => ({ ...s, startTick: at(s.track, s.startTick), endTick: at(s.track, s.endTick) })) } : {}),
     ...(chart.graces ? { graces: later(chart.graces) } : {}), ...(chart.ornaments ? { ornaments: later(chart.ornaments) } : {}),
     ...(chart.tuplets ? { tuplets: chart.tuplets.map((t) => ({ ...t, startTick: on(t.startTick), endTick: on(t.endTick) })) } : {}),
+    ...(chart.directions ? { directions: chart.directions.map((d) => ({ ...d, startTick: on(d.startTick), endTick: on(d.endTick) })) } : {}),
   };
 }

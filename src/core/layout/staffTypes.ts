@@ -1,4 +1,5 @@
-import type { Dynamic } from '../chart/dynamics.ts';
+import type { Dynamic, Sudden } from '../chart/dynamics.ts';
+import type { Hairpin } from '../chart/directions.ts';
 /**
  * The data `layoutStaff` (`staff.ts`) returns and takes: the options, every positioned glyph, the systems, staves and bars.
  * Pure types; units are logical pixels, origin top-left, unless a field says staff spaces.
@@ -174,7 +175,7 @@ export interface NoteGlyph {
   labelLines: number;
   fingerY: number;
   /** A dynamic mark this note starts (core_09.AC15): its letters, and where they sit below the hint labels (between the staves for the top staff of a grand staff, where `wordRoom` is the clear width for its word), or null. */
-  dynamic: { text: Dynamic; x: number; y: number; wordRoom?: number } | null;
+  dynamic: { text: Dynamic | Sudden; x: number; y: number; wordRoom?: number } | null;
   /** Where the tempo score of this note is written (the view's 'number' mode): a chord's scores stack upward, highest note nearest the chord. */
   scoreY: number;
 }
@@ -239,6 +240,23 @@ export interface GraceGlyph {
    * stem to the last; `y` is its top edge, `second` the top edge of the second beam under it.
    */
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
+}
+
+/**
+ * One line's part of a hairpin (core_09.AC85): two lines from `x1` to `x2` round the height `y`, `open1` apart at the left end
+ * and `open2` at the right, so a hairpin over a line break goes on as wide as it was.
+ */
+export interface HairpinGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  kind: Hairpin;
+  x1: number;
+  x2: number;
+  y: number;
+  open1: number;
+  open2: number;
 }
 
 /** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
@@ -496,6 +514,8 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** The hairpins (core_09.AC85); absent when the piece has none. */
+  hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
   swingMark?: { system: number; x: number; y: number };
   rests: RestGlyph[];

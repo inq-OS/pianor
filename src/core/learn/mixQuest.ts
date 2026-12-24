@@ -167,6 +167,8 @@ export function mixedChart(written: Chart, parts: readonly Span[], lies: readonl
     ...(written.slurs ? { slurs: spans(written.slurs.filter((s) => partAt(parts, s.startTick) === partAt(parts, s.endTick))) } : {}),
     ...(written.tuplets ? { tuplets: spans(written.tuplets) } : {}),
     ...(written.graces ? { graces: at(written.graces) } : {}), ...(written.ornaments ? { ornaments: at(written.ornaments) } : {}),
+    // a hairpin from one part into another would point the way too; its end is moved with its last tick
+    ...(written.directions ? { directions: written.directions.filter((d) => partAt(parts, d.startTick) === partAt(parts, d.endTick - 1)).map((d) => ({ ...d, startTick: moved(d.startTick), endTick: moved(d.endTick - 1) + 1 })) } : {}),
   };
 }
 

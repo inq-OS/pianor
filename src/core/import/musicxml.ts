@@ -15,7 +15,8 @@ import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.
 import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '../chart/schema.ts';
-import { isDynamic } from '../chart/dynamics.ts';
+import { isDynamic, isSudden } from '../chart/dynamics.ts';
+import type { Direction, Hairpin } from '../chart/directions.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
@@ -371,6 +372,7 @@ class ScoreReader {
   readonly repeatStarts: number[] = [];
   readonly repeatEnds: number[] = [];
   /** Dynamic marks by staff, for the first note of that staff from their place on. */
+  /** The dynamic marks, and the hairpins' starts and ends among them (`WEDGES`), so both move with their notes. */
   readonly dynamics: { track: string; measure: number; at: number; value: string }[] = [];
   /** Slurs as the indexes of their first and last note. */
   readonly slurs: { start: number; end: number }[] = [];
@@ -598,6 +600,8 @@ class ScoreReader {
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
     for (const type of childrenOf(el, 'direction-type')) {
       for (const marks of childrenOf(type, 'dynamics')) this.addDynamics(marks, track, at);
+      const wedge = child(type, 'wedge')?.attrs.type;
+      if (wedge !== undefined && wedge in WEDGES) this.dynamics.push({ track, measure: this.measure, at, value: WEDGES[wedge]! });
       const shift = child(type, 'octave-shift')?.attrs.type;
       if (shift === 'up' || shift === 'down') this.octaveShifts.add(this.measure);
       const rehearsal = textOf(child(type, 'rehearsal')).trim();
@@ -1594,17 +1598,47 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
   return out;
 }
 
-/** Each dynamic mark goes on the first note of its staff from its place on (the lowest of a chord); pp to ff only. */
+/** MusicXML's wedge types as they stand among the dynamic marks. */
+const WEDGES: Readonly<Record<string, string>> = { crescendo: 'wedge crescendo', diminuendo: 'wedge diminuendo', stop: 'wedge stop' };
+
+/** The hairpins of the reading (core_09.AC85): each from its start to its stop on one staff; one that never stops is left out. */
+function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
+  const out: Direction[] = [];
+  const open = new Map<string, { kind: Hairpin; startTick: number }>();
+  const signs = r.dynamics.filter((d) => d.value.startsWith('wedge ')).map((d) => ({ track: ids.get(d.track), tick: Math.min(at(d), end), kind: d.value.slice('wedge '.length) }));
+  // a stop comes before a start at the same place
+  for (const sign of signs.sort((a, b) => a.tick - b.tick || Number(b.kind === 'stop') - Number(a.kind === 'stop'))) {
+    if (sign.track === undefined) continue;
+    const from = open.get(sign.track);
+    if (sign.kind !== 'stop') {
+      if (from) r.warn.add('hairpins that never end left out');
+      open.set(sign.track, { kind: sign.kind as Hairpin, startTick: sign.tick });
+    } else if (from) {
+      open.delete(sign.track);
+      if (sign.tick > from.startTick) out.push({ track: sign.track, ...from, endTick: sign.tick });
+    }
+  }
+  if (open.size > 0) r.warn.add('hairpins that never end left out');
+  return out.sort((a, b) => a.startTick - b.startTick);
+}
+
+/** Each dynamic mark goes on the first note of its staff from its place on (the lowest of a chord); pp to ff, sf, sfz and fp only. */
 function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, string>, at: (mk: { measure: number; at: number }) => number): void {
-  const marks = r.dynamics.map((d) => ({ ...d, tick: at(d) })).sort((x, y) => x.tick - y.tick);
+  const marks = r.dynamics.filter((d) => !d.value.startsWith('wedge ')).map((d) => ({ ...d, tick: at(d) })).sort((x, y) => x.tick - y.tick);
   for (const mark of marks) {
-    if (!isDynamic(mark.value)) {
-      r.warn.add('dynamic marks other than pp, p, mp, mf, f and ff left out');
+    if (!isDynamic(mark.value) && !isSudden(mark.value)) {
+      r.warn.add('dynamic marks other than pp, p, mp, mf, f, ff, sf, sfz and fp left out');
       continue;
     }
     const track = ids.get(mark.track);
     const note = notes.find((x) => x.track === track && x.tick >= mark.tick);
-    if (note) note.dynamic = mark.value;
+    // a note carries one: the last level written, or a sudden accent where no level is
+    if (note && isDynamic(mark.value)) {
+      note.dynamic = mark.value;
+      delete note.sudden;
+    } else if (note) {
+      if (note.dynamic === undefined && isSudden(mark.value)) note.sudden = mark.value;
+    }
     else r.warn.add('dynamic marks after the last note of their staff left out');
   }
 }
@@ -1733,6 +1767,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   const { keyMap, ornaments } = keysAndOrnaments(r, notes, at);
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
+  const hairpins = chartHairpins(r, ids, bars.at(-1)!.endTick, at);
   const repeats = readRepeats(r);
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {
@@ -1759,6 +1794,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     ...(tuplets.length > 0 ? { tuplets } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...ornaments,
+    ...(hairpins.length > 0 ? { directions: hairpins } : {}),
     range: { low: midis.reduce((a, b) => Math.min(a, b)), high: midis.reduce((a, b) => Math.max(a, b)) },
   };
   const parsed = chartSchema.safeParse(chart);
