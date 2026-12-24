@@ -1,0 +1,136 @@
+/**
+ * One bar the rhythm trainer asks (ft_1_78 rules 1 and 2): a rhythm to tap, all its notes on one line, or one to play with notes
+ * in five neighbouring white keys. Pure.
+ */
+import { midiToSpelling, PPQ, type Chart } from '../chart';
+import { itemOfThing, thingsByPlace } from '../concepts';
+import { TRIPLET_EIGHTH } from '../templates';
+import type { Random } from '../random';
+import { isStruck, type RhythmBar } from './bars.ts';
+
+export const RHYTHM_STEPS = ['hear', 'read', 'play'] as const;
+/** `hear`: the game plays the bar, then the student taps it; `read`: nothing is heard first; `play`: on the staff, with its notes. */
+export type RhythmStep = (typeof RHYTHM_STEPS)[number];
+
+/** The hand of a bar: shown, and in `play` the staff it is written on. */
+export type BarHand = 'RH' | 'LH';
+
+export interface RhythmQuestion {
+  readonly step: RhythmStep;
+  readonly bar: RhythmBar;
+  readonly hand: BarHand;
+  readonly chart: Chart;
+}
+
+/** The key a tapped bar is written and heard on: the middle line of the treble staff, the one line drawn. */
+export const TAP_MIDI = 71;
+const BAR = 4 * PPQ;
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+/** The lowest keys of the five-finger places a bar may be played in, by hand, the first the one everybody can read. */
+const PLACES: Readonly<Record<BarHand, readonly number[]>> = { RH: [60, 67, 65, 72], LH: [48, 43, 53, 41] };
+
+/** The five white keys from `low` up. */
+export function placeFrom(low: number): number[] {
+  const keys: number[] = [];
+  for (let midi = low; keys.length < 5; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
+  return keys;
+}
+
+/** The places of `hand` whose five notes the student reads already; the first place with none. */
+export function placesFor(hand: BarHand, reads: (midi: number) => boolean): number[][] {
+  const all = PLACES[hand].map(placeFrom), known = all.filter((keys) => keys.every(reads));
+  return known.length > 0 ? known : [all[0]!];
+}
+
+/** `AX-3 provisional:` how often a tune goes on the way it went, and how often it stays on its note. */
+const LINE = { on: 0.65, stay: 0.2 } as const;
+/** A tune starts and ends on the first, third or fifth of its place. */
+const RESTING = [0, 2, 4];
+const LINE_TRIES = 40;
+
+/** `count` places among five neighbouring notes, by steps and repeats alone, never three the same in a row, resting on its last. */
+export function lineOf(count: number, random: Random): number[] {
+  let line: number[] = [];
+  for (let tries = 0; tries < LINE_TRIES; tries++) {
+    line = [random.pick(RESTING)];
+    let way = random.chance(0.5) ? 1 : -1;
+    while (line.length < count) {
+      const at = line.at(-1)!, stayed = line.length > 1 && line.at(-2) === at;
+      if (!stayed && random.chance(LINE.stay)) {
+        line.push(at);
+        continue;
+      }
+      if (!random.chance(LINE.on)) way = -way;
+      if (at + way < 0 || at + way > 4) way = -way;
+      line.push(at + way);
+    }
+    if (RESTING.includes(line.at(-1)!) && (count < 3 || new Set(line).size > 2)) break;
+  }
+  return line;
+}
+
+/** The bar as a chart, its struck notes on `keys` in turn. */
+export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: readonly number[]): Chart {
+  const track = 'play', clef = hand === 'RH' ? 'treble' : 'bass';
+  const notes: Chart['notes'] = [], rests: Chart['rests'] = [], tuplets: NonNullable<Chart['tuplets']> = [];
+  let tick = 0, struck = -1, triplet: number | null = null;
+  bar.lengths.forEach((l, i) => {
+    if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: 0 });
+    else {
+      if (isStruck(bar.lengths, i)) struck += 1;
+      const midi = keys[struck % keys.length]!;
+      notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: 0, ...(l.tie ? { tieNext: true } : {}) });
+    }
+    // three triplet eighths are one group
+    if (l.ticks !== TRIPLET_EIGHTH) triplet = null;
+    else if (triplet === null) triplet = tick;
+    else if (tick + l.ticks - triplet === PPQ) {
+      tuplets.push({ track, voice: 1, startTick: triplet, endTick: tick, actual: 3, normal: 2 });
+      triplet = null;
+    }
+    tick += l.ticks;
+  });
+  const midis = notes.map((n) => n.midi);
+  return {
+    schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
+    tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, num: 4, den: 4 }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(tuplets.length > 0 ? { tuplets } : {}),
+    bars: [{ index: 0, startTick: 0, endTick: BAR }], phrases: [{ name: 'bar', startBar: 0, endBar: 0 }],
+    range: { low: Math.min(...midis), high: Math.max(...midis) },
+  };
+}
+
+/** The question of `bar`: tapped on the one line, or played in `place`. */
+export function askBar(step: RhythmStep, bar: RhythmBar, hand: BarHand, bpm: number, place: readonly number[], random: Random): RhythmQuestion {
+  if (step !== 'play') return { step, bar, hand, chart: { ...barChart(bar, 'RH', bpm, [TAP_MIDI]), tracks: [{ id: 'play', role: 'play', hand, clef: 'treble' }] } };
+  const taps = bar.lengths.filter((_, i) => isStruck(bar.lengths, i)).length;
+  return { step, bar, hand, chart: barChart(bar, hand, bpm, lineOf(taps, random).map((at) => place[at]!)) };
+}
+
+/** The same question at another tempo. */
+export const atTempo = (question: RhythmQuestion, bpm: number): RhythmQuestion => ({ ...question, chart: { ...question.chart, tempoMap: [{ tick: 0, bpm }] } });
+
+/** One sound the bar asks, or one silence: from and to in ticks, the written notes it is (none for a rest), and its items in the practice record. */
+export interface RhythmPlace {
+  readonly from: number;
+  readonly to: number;
+  readonly notes: readonly number[];
+  readonly items: readonly string[];
+}
+
+/** The sounds of the bar in order, a tie as one, and its rests. */
+export function placesOf(chart: Chart): { sounds: RhythmPlace[]; rests: RhythmPlace[] } {
+  const values = thingsByPlace(chart, 'values');
+  const items = (things: readonly string[] | undefined) => (things ?? []).flatMap((thing) => itemOfThing(thing) ?? []);
+  const sounds: { from: number; to: number; notes: number[]; items: string[] }[] = [];
+  chart.notes.forEach((note, i) => {
+    const own = items(values.notes.get(i));
+    if (chart.notes[i - 1]?.tieNext) {
+      const last = sounds.at(-1)!;
+      last.to = note.tick + note.dur;
+      last.notes.push(i);
+      last.items = [...new Set([...last.items, ...own])];
+    } else sounds.push({ from: note.tick, to: note.tick + note.dur, notes: [i], items: own });
+  });
+  return { sounds, rests: chart.rests.map((r, i) => ({ from: r.tick, to: r.tick + r.dur, notes: [], items: items(values.rests.get(i)) })) };
+}
