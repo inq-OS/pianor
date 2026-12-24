@@ -73,8 +73,8 @@ export interface Softness {
 /** The round as played so far, `struck` by the note's index. */
 export function softness({ tune, softFrom }: Pick<SoftRound, 'tune' | 'softFrom'>, struck: ReadonlyMap<number, Struck>): Softness {
   // a keyboard whose touch is switched off sends the same for every press: that says nothing of how it was struck
-  const heard = [...struck.values()].flatMap(({ loudness }) => (loudness === null ? [] : [loudness]));
-  const touch = heard.length < 2 || new Set(heard).size > 1;
+  const loudnesses = new Set([...struck.values()].map(({ loudness }) => loudness)), begun = [...struck.keys()].some((i) => i >= softFrom);
+  const touch = !begun || loudnesses.size > 1;
   const usual = !touch ? null : median([...struck].flatMap(([i, { loudness }]) => (i < softFrom && loudness !== null ? [loudness] : [])));
   const limit = usual === null ? null : Math.max(SOFT_RULES.always, usual * SOFT_RULES.share);
   const soft = new Set<number>(), late = new Set<number>(), loud = new Set<number>();

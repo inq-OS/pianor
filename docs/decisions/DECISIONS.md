@@ -76,7 +76,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen, and on the colour row's settings bar | ft_Y_12, ft_0_16, ft_1_61 |
 | [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
-| [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
+| [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged, but in the one challenge that asks for soft playing | core_09, core_01, ft_1_83 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
 | [d108](game.md#d108) | One world model of Keri in real metres; every scene is a projection of it and art never hardcodes where a real thing is | ft_1_18, ft_1_14, ft_1_17, ft_Y_14 |
