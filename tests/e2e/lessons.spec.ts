@@ -61,7 +61,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     // a placeholder of area D
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Sharps, flats and naturals'));
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Enharmonic names'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
@@ -139,7 +139,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('whole-step');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('sharps-and-flats');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     await shot(page, 'book-medal');
@@ -149,11 +149,11 @@ test.describe('theory lessons (ft_1_39)', () => {
       const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
       return has(window.__game.scene.getScene('lessonBook').children.list);
     })).toBe(true);
-    // "Next" is written after the suggested lesson: now the whole step, not the half step
+    // "Next" is written after the suggested lesson: now the sharps and flats, not the half step
     await expect.poll(async () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
-    }).toBe('Whole steps');
+    }).toBe('Sharps, flats and naturals');
     // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
     await page.evaluate(() => {
       const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };

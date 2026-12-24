@@ -10,13 +10,16 @@ import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
 import { tunesAwaited } from '../../src/core/island/habits';
 import { parseWandererRules } from '../../src/core/island/wanderer';
+import { voicesFileSchema } from '../../src/core/sound/sceneVoices';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
 import { stringsEt } from '../../src/core/text/strings.et';
+import { drawnText, hasGlyph } from '../../src/game/ui/pixel/font';
 import { PRIZE_PICTURES } from '../../src/game/ui/pixel/prizeArt';
 import { spokenPages } from '../../src/game/ui/pixel/talkArt';
 import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
+import { loadHumming } from '../../tools/voices/files';
 
 const root = join(__dirname, '../..');
 const read = (path: string): unknown => JSON.parse(readFileSync(join(root, path), 'utf8'));
@@ -84,10 +87,27 @@ describe('every character keeps the character rules (content/characters)', () =>
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);
           expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
+          // the tunes it hums are named elsewhere (ft_1_82.AC13)
+          if (text.includes('{tune}')) continue;
           for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')]) if (spokenPages(said).length > 1) long.push(said);
         }
       }
       expect(long, def.id).toEqual([]);
+    }
+  });
+
+  it('ft_1_82.AC13 whoever hums tells every tune of its own by name, one page long, in both languages', () => {
+    const wanderers = parseWandererRules(read('content/world/wanderers.json')).wanderers.map((w) => w.id);
+    const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
+    for (const { character, tunes } of voices.filter((v) => v.tunes !== undefined)) {
+      const { sayings } = loadHumming(tunes!);
+      expect(Object.keys(sayings.titles ?? {}).sort()).toEqual([...new Set(sayings.lines.map((l) => l.tune))].sort());
+      const recalls = conversations.get(characters.find((c) => c.id === character)?.conversation ?? '')?.recalls;
+      const keys = wanderers.includes(character) ? ['wanderer.hummed', 'wanderer.hummedBook'] : [...recalls?.hummed ?? [], ...recalls?.hummedBook ?? []];
+      expect(keys.length, character).toBeGreaterThanOrEqual(2);
+      const said = Object.values(sayings.titles!).flatMap((title) => keys.flatMap((key) => [strings, stringsEt].map((lines) => lines[key as StringKey].replace('{tune}', title))));
+      expect(said.filter((text) => spokenPages(text).length > 1), character).toEqual([]);
+      expect(said.filter((text) => [...drawnText(text)].some((letter) => !hasGlyph(letter))), character).toEqual([]);
     }
   });
 

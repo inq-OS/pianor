@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import wanderers from '../../content/world/wanderers.json';
+import { firstPrintedBar } from '../core/chart';
 import { openListOf, sendList, setPlayers, type Carrier, type Prize } from '../core/errands/errands';
+import { printedSpan } from '../core/errands/printedBars';
 import { snippetHand } from '../core/errands/snippet';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -189,7 +191,7 @@ export class TeacherSnippetScene extends PixelScene {
     this.label(8, 1, heading, C.gold, { maxWidth: width - 48 });
     if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && snippet) {
-      this.label(8, 10, t('home.snippet.goal', { from: snippet.from, to: snippet.to, start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
+      this.label(8, 10, t('home.snippet.goal', { ...printedSpan(snippet, firstPrintedBar(chart)), start: snippet.startBpm, goal: snippet.goalBpm, step: snippet.stepBpm, laps: snippet.goalLaps }), C.white, { maxWidth: width - 16 });
     }
     const top = this.mainTop + STAFF_TOP * scale;
     const options = {
@@ -230,6 +232,12 @@ export class TeacherSnippetScene extends PixelScene {
     this.redraw();
   }
 
+  /** What the staff prints at the piece's first bar: 0 for a pick-up. */
+  private firstOf(piece: string): 0 | 1 {
+    const chart = contextOf(this).pieces.find(piece)?.chart;
+    return chart ? firstPrintedBar(chart) : 1;
+  }
+
   /** The piece's name over the left page, a ruled line a field with its value, and its steps in inked boxes on the right page. */
   private drawForm(draft: SnippetDraft): void {
     const book = this.register();
@@ -238,7 +246,7 @@ export class TeacherSnippetScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + 1}-${bars.last + 1}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
       ...SNIPPET_FIELDS.map((field): [string, string] => [t(`teacher.snippet.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {
@@ -340,7 +348,7 @@ export class TeacherSnippetScene extends PixelScene {
     const snippet = list.errands[0]!.snippet!;
     if (result.ok) {
       this.stage = 'sent';
-      this.status = t('teacher.snippet.sent', { title: list.errands[0]!.words, from: snippet.from, to: snippet.to });
+      this.status = t('teacher.snippet.sent', { title: list.errands[0]!.words, ...printedSpan(snippet, this.firstOf(snippet.piece)) });
     } else {
       this.stage = 'form';
       this.status = open ? t('teacher.snippet.listOpen', { name: this.playerName }) : result.why === 'offline' || result.why === 'unavailable' ? t('teacherHome.unavailable') : t('admin.failed');

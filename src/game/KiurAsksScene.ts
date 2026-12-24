@@ -7,7 +7,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
-import { askLine, drawRead } from './lessonAsk';
+import { askLine, drawGiven, drawRead } from './lessonAsk';
 import { LESSONS, shortFormNotes } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
@@ -168,7 +168,7 @@ export class KiurAsksScene extends PixelScene {
     if (asked && now.item.read) drawRead(this.staff, chart.notes.length, now.played, wrong);
     else if (asked) {
       const given = now.item.shown.length;
-      chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
+      drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
       this.drawAnswerSlot(layout, top, left, wrong);
     } else {
       const at = offset + (this.playing ?? now.played);
@@ -197,7 +197,7 @@ export class KiurAsksScene extends PixelScene {
     if (card.ask.kind === 'hear') return [ICONS.ear];
     const lesson = LESSONS.find((l) => `${l.id}#check` === card.id);
     if (!lesson) return ['?'];
-    return askLine(lesson.check.items.kind, t(lesson.check.line as StringKey), item.sign);
+    return askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', item.sign);
   }
 
   /** A new card: a `hear` card's notes are played to it (rule 3); others wait for the answer. */
