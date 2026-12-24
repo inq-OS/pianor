@@ -20,6 +20,7 @@ import { postTask, removeTask, type BoardTask } from '../core/errands/whiteboard
 import { pieceErrand, pieceErrandStart, type PieceErrandPick } from '../core/errands/pieceErrand';
 import { BLOCK_RULES, blockList, gameBlock } from '../core/errands/block';
 import type { PieceChoice } from '../core/errands/lessons';
+import { printedSpan } from '../core/errands/printedBars';
 import { SNIPPET_RULES } from '../core/errands/snippet';
 import { ledgerTroubles, restartLedger, withLedger, type LedgerCheck } from '../core/errands/ledger';
 import { setLanguage } from '../core/text/language';
@@ -31,7 +32,7 @@ import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { barRange, carrierName, euros, mayRefresh, newListId, placeholderPicture } from './view';
-import { lessonsSection, nowCard, type LessonState } from './lessons';
+import { firstOf, lessonsSection, nowCard, type LessonState } from './lessons';
 import { nowShown } from '../core/errands/nowPlaying';
 import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
@@ -714,7 +715,7 @@ function snippetText(e: Errand): HTMLElement | false {
   const p = e.progress;
   if (!s || !p) return false;
   return h('span', { class: 'note' },
-    t('home.snippet.goal', { from: s.from, to: s.to, start: s.startBpm, goal: s.goalBpm, step: s.stepBpm, laps: s.goalLaps }),
+    t('home.snippet.goal', { ...printedSpan(s, state.read?.ok ? firstOf(state.read.book, s.piece) : 1), start: s.startBpm, goal: s.goalBpm, step: s.stepBpm, laps: s.goalLaps }),
     ' · ',
     t('home.snippet.now', { bpm: p.bpm, streak: p.streak, laps: s.goalLaps }));
 }
@@ -835,18 +836,18 @@ function pieceCard(book: ErrandBook, draft: Draft, e: DraftErrand, piece: PieceD
   return h('div', { class: 'card' },
     h('div', { class: 'row' }, pic(SNIPPET_PICTURE), h('span', { class: 'words grow' }, `♪ ${choice.title}`),
       h('button', { onclick: () => { piece.choice = null; e.words = ''; render(); } }, t('home.piece.other'))),
-    h('p', { class: 'what' }, t('home.piece.bars'), ' ', h('strong', { class: 'range' }, barRange(pick, piece.marking !== undefined))),
+    h('p', { class: 'what' }, t('home.piece.bars'), ' ', h('strong', { class: 'range' }, barRange(printedSpan(pick, choice.first), piece.marking !== undefined))),
     h('div', { class: 'bars' },
       h('button', { 'aria-pressed': String(whole), onclick: () => { pick.from = 1; pick.to = bars; delete piece.marking; render(); } }, t('home.piece.whole')),
       ...Array.from({ length: bars }, (_, k) => k + 1).map((n) => h('button', {
         'aria-pressed': String(!whole && n >= pick.from && n <= pick.to),
         onclick: () => tapBar(n),
-      }, String(n)))),
+      }, String(n - 1 + (choice.first ?? 1))))),
     h('div', { class: 'row scale' }, hand(undefined, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
     stepper(pick.goalBpm, (n) => { pick.goalBpm = n; }, 5, { min: SNIPPET_RULES.minBpm, max: SNIPPET_RULES.maxBpm }, t('home.piece.tempo')),
     stepper(pick.laps, (n) => { pick.laps = n; }, 1, { min: 1, max: SNIPPET_RULES.maxGoalLaps }, t('home.piece.laps')),
     // d286: the goal as the game will hold it
-    out !== undefined && h('p', { class: 'big' }, `${out.from}-${out.to}  ♩${out.startBpm} → ♩${out.goalBpm}  ✓×${out.goalLaps}`),
+    out !== undefined && h('p', { class: 'big' }, `${barRange(printedSpan(out, choice.first), false)}  ♩${out.startBpm} → ♩${out.goalBpm}  ✓×${out.goalLaps}`),
     remove && !piece.removing && h('div', { class: 'bar' }, remove),
     remove && piece.removing === true && h('div', { class: 'ask' }, h('p', {}, t('home.piece.remove.ask', { title: choice.title })), h('div', { class: 'bar' },
       h('button', { onclick: () => { piece.removing = false; render(); } }, t('home.cancel')),

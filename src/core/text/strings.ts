@@ -2439,7 +2439,7 @@ export const strings = {
   'home.helper.rules': 'One arrives a day, two open at most.',
   'home.helper.waiting': 'Helper waiting for the game: {title}, bars {from}-{to}',
   'home.helper.notSent': 'Helper not sent: {title}',
-  'home.lessons.refused.full': 'Two helpers are open already, or the bars do not fit.',
+  'home.lessons.refused.full': 'Two helpers are open already, one already has these bars, or the bars do not fit.',
   'home.lessons.pick': 'Choose a piece',
   'home.lessons.find': 'Find by name',
   'home.lessons.noMatch': 'No piece by that name that is not on the list already.',

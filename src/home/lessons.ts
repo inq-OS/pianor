@@ -7,6 +7,7 @@
 import type { ErrandBook, Step } from '../core/errands/errands';
 import { askLesson, curriculumRows, dropAsk, waitingAsks, type CurriculumRow, type LessonAsk } from '../core/errands/lessons';
 import { nowShown } from '../core/errands/nowPlaying';
+import { printedSpan } from '../core/errands/printedBars';
 import { t, type StringKey } from '../core/text/strings';
 import { sharePercent } from '../core/text/sharePercent';
 
@@ -32,6 +33,8 @@ export interface HelperDraft {
   piece: string;
   title: string;
   bars: number;
+  /** What the staff prints at the piece's first bar: 0 for a pick-up. */
+  first: 0 | 1;
   from: number | null;
   to: number | null;
   hand: 'left' | 'right' | null;
@@ -148,7 +151,7 @@ function picker(page: LessonsPage, book: ErrandBook, player: string, picking: Pi
       : now.map((p) => h('button', {
         onclick: () => {
           page.state.picking = null;
-          if (picking.helper) page.state.helper = { piece: p.id, title: p.title, bars: p.bars ?? 0, from: null, to: null, hand: null, plays: HELPER_PLAYS.start, days: HELPER_DAYS.start };
+          if (picking.helper) page.state.helper = { piece: p.id, title: p.title, bars: p.bars ?? 0, first: p.first ?? 1, from: null, to: null, hand: null, plays: HELPER_PLAYS.start, days: HELPER_DAYS.start };
           else page.state.draft = { piece: p.id, title: p.title, deadline: moveDay(today(), NEW_DAYS, today()), priority: NEW_PRIORITY, isNew: true, removing: false };
           page.render();
         },
@@ -180,10 +183,14 @@ export function markBar(draft: Pick<HelperDraft, 'from' | 'to'>, n: number): voi
   draft.to = b;
 }
 
+/** What the staff prints at the first bar of `piece`: 0 for a pick-up. */
+export const firstOf = (book: ErrandBook, piece: string): 0 | 1 => book.pieces?.find((p) => p.id === piece)?.first ?? 1;
+
 /** The ask as symbols, as the game shows it (`helperMark`): the bars, the hand, a slot for each play to make. */
 function helperLine(draft: HelperDraft): string {
   const hand = draft.hand === null ? '' : draft.hand === 'left' ? ' L' : ' R';
-  return `♪${draft.from}-${draft.to}${hand}  ${Array.from({ length: draft.plays }, () => '_').join(' ')}`;
+  const { from, to } = printedSpan({ from: draft.from!, to: draft.to! }, draft.first);
+  return `♪${from}-${to}${hand}  ${Array.from({ length: draft.plays }, () => '_').join(' ')}`;
 }
 
 function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: HelperDraft): HTMLElement {
@@ -212,7 +219,7 @@ function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: 
     h('div', { class: 'bars' }, ...Array.from({ length: draft.bars }, (_, i) => i + 1).map((n) => h('button', {
       'aria-pressed': String(draft.from !== null && n >= draft.from && n <= (draft.to ?? draft.from)),
       onclick: () => { markBar(draft, n); page.render(); },
-    }, String(n)))),
+    }, String(n - 1 + draft.first)))),
     h('div', { class: 'row scale' }, hand(null, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
     stepper('plays', HELPER_PLAYS, t('home.helper.plays')),
     stepper('days', HELPER_DAYS, t('home.helper.days')),
@@ -302,9 +309,10 @@ function helpersList(page: LessonsPage, book: ErrandBook, player: string): HTMLE
   return h('section', { class: 'helpers' }, h('h2', {}, t('home.helper.list')), ...items.map((it) => {
     const hand = it.hand === undefined ? '' : it.hand === 'left' ? ' L' : ' R';
     const ticks = Array.from({ length: it.plays }, (_, i) => (i < it.clean ? '✓' : '_')).join(' ');
+    const bars = printedSpan(it, firstOf(book, it.piece));
     const waiting = again.some((a) => a.node === it.id);
     return h('div', { class: 'piece' },
-      h('span', { class: 'words' }, it.title, ` ♪${it.from}-${it.to}${hand}`),
+      h('span', { class: 'words' }, it.title, ` ♪${bars.from}-${bars.to}${hand}`),
       h('span', { class: 'what' }, `${ticks} · ${t(`home.helper.state.${it.state}` as StringKey, { date: shortDate(it.due) })}`),
       it.state === 'home' && (waiting
         ? h('span', { class: 'waiting' }, `⏳ ${t('home.helper.againWaiting')}`)
@@ -332,7 +340,7 @@ export function lessonsSection(page: LessonsPage, book: ErrandBook, player: stri
       h('button', { class: 'primary', onclick: () => { state.picking = { filter: '' }; page.render(); } }, `+ ${t('home.lessons.add')}`),
       h('button', { onclick: () => { state.picking = { filter: '', helper: true }; page.render(); } }, `♪ ${t('home.helper.button')}`)));
   }
-  parts.push(...waitingHelpers.map((a) => h('p', { class: 'what' }, `⏳ ${t('home.helper.waiting', { title: book.pieces?.find((p) => p.id === a.piece)?.title ?? a.piece, from: a.from!, to: a.to! })}`)));
+  parts.push(...waitingHelpers.map((a) => h('p', { class: 'what' }, `⏳ ${t('home.helper.waiting', { title: book.pieces?.find((p) => p.id === a.piece)?.title ?? a.piece, ...printedSpan({ from: a.from!, to: a.to! }, firstOf(book, a.piece)) })}`)));
   if (page.notice) parts.push(page.notice);
   if (rows.length === 0) parts.push(h('p', { class: 'note' }, t('home.week.noPieces')));
   else parts.push(h('p', { class: 'note' }, t('home.lessons.scale')));

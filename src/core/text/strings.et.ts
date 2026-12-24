@@ -2414,7 +2414,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.helper.rules': 'Päevas tuleb üks, lahti on kuni kaks.',
   'home.helper.waiting': 'Abiline ootab mängu: {title}, taktid {from}-{to}',
   'home.helper.notSent': 'Abilist ei saadetud: {title}',
-  'home.lessons.refused.full': 'Kaks abilist on juba lahti või taktid ei sobi.',
+  'home.lessons.refused.full': 'Kaks abilist on juba lahti, ühel on need taktid juba olemas või taktid ei sobi.',
   'home.lessons.pick': 'Vali lugu',
   'home.lessons.find': 'Otsi nime järgi',
   'home.lessons.noMatch': 'Sellise nimega lugu, mida nimekirjas veel pole, ei leitud.',
