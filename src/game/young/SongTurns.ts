@@ -41,12 +41,17 @@ export class SongTurns {
     this.enter(this.run, nowMs);
   }
 
+  /** Stopped on the way until `resume`: nobody left it alone. */
+  private held = false;
+
   stop(): void {
+    this.held = true;
     this.player.stop();
   }
 
   /** Back after a stop on the way (Kiur at the door): the game's turn starts over, the student's goes on, and no time has passed. */
   resume(nowMs: number): void {
+    this.held = false;
     this.lastKeyMs = nowMs;
     if (this.gamePlays) this.enter(this.run, nowMs);
     else this.sinceMs = nowMs;
@@ -64,6 +69,7 @@ export class SongTurns {
 
   /** What time brings: true when the turn changed. `untouched`: no key of the phrase was tried yet. */
   update(nowMs: number, untouched: boolean): boolean {
+    if (this.held) return false;
     const { phase } = this.run;
     if (this.endedMs === -1) this.endedMs = nowMs;
     const quiet = this.endedMs === null ? -1 : nowMs - this.endedMs;
@@ -76,7 +82,7 @@ export class SongTurns {
 
   /** The song was left alone: nobody pressed a key for long, and the whole song is not playing. */
   alone(nowMs: number): boolean {
-    return this.run.phase !== 'whole' && nowMs - this.lastKeyMs >= SONG_RULES.leaveAfterMs;
+    return !this.held && this.run.phase !== 'whole' && nowMs - this.lastKeyMs >= SONG_RULES.leaveAfterMs;
   }
 
   /**
