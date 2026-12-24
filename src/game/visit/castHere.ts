@@ -5,6 +5,10 @@ import { withCastDefaults } from '../../core/island/cast';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import type { Curriculum } from '../../core/curriculum/curriculum';
+import { ENDING_STEPS } from '../../core/ending';
+import { MODE_STEPS } from '../../core/mode';
+import { STEADY_STEPS } from '../../core/steady';
+import { TRANSPOSE_STEPS } from '../../core/transpose';
 import { endingOn, modesOn, steadyOn, transposeOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
@@ -94,6 +98,16 @@ export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
   if (modesOn(settings)) can.add('colour');
   if (steadyOn(settings)) can.add('pulse');
   return can;
+}
+
+/** The needs whose rounds the player knows to the last step: a character asks for those for the pleasure of it (ft_1_73.AC11). */
+export function needsMastered(scene: Phaser.Scene): Set<AilmentNeed> {
+  const { profiles } = contextOf(scene), known = (steps: readonly { readonly id: string }[], { cleared }: { readonly cleared: readonly string[] }) => steps.every(({ id }) => cleared.includes(id));
+  const all: readonly [AilmentNeed, boolean][] = [
+    ['reach', known(TRANSPOSE_STEPS, profiles.transposeProgress)], ['home', known(ENDING_STEPS, profiles.endingProgress)],
+    ['colour', known(MODE_STEPS, profiles.modeProgress)], ['pulse', known(STEADY_STEPS, profiles.steadyProgress)],
+  ];
+  return new Set(all.flatMap(([need, mastered]) => (mastered ? [need] : [])));
 }
 
 /**
