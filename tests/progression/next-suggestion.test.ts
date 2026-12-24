@@ -9,7 +9,7 @@ import { ProfileRepository, parseProgressionConfig } from '../../src/core/progre
 import type { GameContext } from '../../src/game/context';
 import type { Piece } from '../../src/game/pieceList';
 import { readExercise } from '../../src/game/pieceMap/exercise';
-import { comingPieces, readHand } from '../../src/game/pieceMap/hand';
+import { comingPieces, handLeft, readHand } from '../../src/game/pieceMap/hand';
 import { EAR_LADDER, READING_LADDERS } from '../../src/game/profile/ladders';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { shapeChart } from '../../src/core/trainer/shapeTrainer';
@@ -113,6 +113,23 @@ describe('the piece suggested to play next', () => {
     // every step done, and no day kept of it, as in an old save
     await profiles.saveLearnProgress('middle', { ...START_PROGRESS, step: 99 });
     expect(coming()).toEqual(['easy']);
+  });
+
+  it('ft_1_62.AC11 the room opens with the piece its map showed last, only for that player and never over a newer choice of their own', async () => {
+    const { profiles, context, hand } = await game();
+    expect(handLeft(context)).toBeUndefined();
+    await hand();
+    expect(handLeft(context)?.chart.id).toBe('easy');
+    const first = profiles.profile.id;
+    await profiles.createPlayer('OTHER');
+    await profiles.switchTo(profiles.profiles.find((p) => p.name === 'OTHER')!.id);
+    expect(handLeft(context)).toBeUndefined();
+    await profiles.switchTo(first);
+    await profiles.holdPiece('middle');
+    expect(handLeft(context)).toBeUndefined();
+    // their own choice, once the map showed it: also one left idle, which waits for the road
+    await hand(day(9));
+    expect(handLeft(context)?.chart.id).toBe('middle');
   });
 
   it('ft_1_82.AC20 another player has their own pieces before them, also when the map of the one who left is read late', async () => {

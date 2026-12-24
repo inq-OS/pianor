@@ -1,0 +1,75 @@
+{
+  "id": "schumann-wild-horseman",
+  "title": "The Wild Horseman",
+  "titles": {
+    "et": "Metsik ratsanik"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The right hand rides",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The left hand rides",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Again, in the left hand",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "Home in the right hand",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Again",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "six-eight",
+    "eighths",
+    "chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 8, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmPBCJp9UEHZaWFiwK18jP5DRQFjki5VrPiQfAqaeh6qbe.mxl), every note compared with a second typesetting from the Peters edition, its first repeat and its last repeat left out; the finger numbers and the loud marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
