@@ -17,7 +17,7 @@ export const RHYTHM_TRAINER = {
   /** A round counts, for its pay, with at most so many of its bars coming back (rule 10). */
   mayReturn: 1,
   /** Two keys struck within this many ms are one tap (rule 4). */
-  oneTapMs: 50,
+  oneTapMs: 70,
   /** A note longer than a beat may be let go this much of a beat too soon, and one before a rest held on as much, but never over more than half the rest (rule 5). */
   holdSlack: 0.5,
 };

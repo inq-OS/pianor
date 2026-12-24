@@ -23,6 +23,8 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   const home = await him(page);
   expect(home).toMatchObject({ x: 400, y: 296, walking: false });
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  // he walks by his own nature, not as is usual (ft_1_24.AC13)
+  expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { bearingNow(id: string): { home: number } }).bearingNow('fisherman').home)).toBeGreaterThan(1.1);
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
@@ -191,7 +193,7 @@ test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({
 
 test('ft_1_24.AC12 while the student talks with one the others turn to it and listen, and look their own way after', async ({ page }) => {
   const errors = await openPlaza(page);
-  type Company = Scene & { today: { wanderers: object }; redraw(): void; bearingOf(id: string): string; };
+  type Company = Scene & { today: { wanderers: object }; redraw(): void; poseOf(id: string): string; };
   // the day's cast is read, or it would take the traveler out again
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
   // the traveler stands to the right of the fisherman, looking away from him
@@ -204,7 +206,7 @@ test('ft_1_24.AC12 while the student talks with one the others turn to it and li
   });
   const traveler = () => page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Company;
-    return [scene.stanceOf('traveller')!.facing, scene.bearingOf('traveller')];
+    return [scene.stanceOf('traveller')!.facing, scene.poseOf('traveller')];
   });
   expect(await traveler()).toEqual(['right', 'idle']);
   await clickButton(page, 'plaza', await sceneButton(page, 'plaza', '???'));

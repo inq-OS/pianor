@@ -53,7 +53,6 @@ AX-0: the student reads every bar they play and never rehearses a mistake. AX-1:
 | 3 | The baseline tempo (measured in slice 2) given to Tempo mode: the clock that follows the student (built as core_01 slice h, [core_01 rules 20 and 21](core_01-tempo-mode.md)); and the rushing stop (rule 12) | medium |
 | 4 | Characters teach by this instead of three tries (`src/core/exchange/teach.ts`, ft_1_22.AC3): built (rule 16) | medium |
 | 5 | Step size from a difficulty budget per level (core_08 `difficultyOfPassage`), steps of 1 (beginners) or an even number of bars | medium |
-| 6 | Kiur's review: learned pieces come back on a spaced schedule (longer gaps after perfect reviews, shorter after a miss); core_12's spaced repetition (F13) | medium |
 
 ## Acceptance criteria
 

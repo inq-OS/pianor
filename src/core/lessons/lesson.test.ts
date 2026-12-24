@@ -57,7 +57,7 @@ describe('lessonItems', () => {
 
   it('does not start with the question asked just before it', () => {
     for (let after = 60; after <= 72; after++) {
-      for (const seed of ['a', 'b', 'c']) expect(lessonItems(step(1, 'up'), seed, 1, [after])[0]!.shown).not.toEqual([after]);
+      for (const seed of ['a', 'b', 'c']) expect(lessonItems(step(1, 'up'), seed, 1, { shown: [after], answer: [] })[0]!.shown).not.toEqual([after]);
     }
   });
 

@@ -55,7 +55,8 @@ describe('the CI workflows (d042, d090)', () => {
     const check = job('ci.yml', 'check');
     expect(check).toContain('name: check');
     expect(check).toContain('needs: [static, unit, browser]');
-    expect(check).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
+    // a replaced run's gate ends with it; every other end of the jobs it needs still runs it
+    expect(check).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}");
     for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
   });
 

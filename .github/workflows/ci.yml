@@ -40,7 +40,10 @@ jobs:
   check:
     name: check
     needs: [static, unit, browser]
-    if: ${{ always() && !github.event.pull_request.draft }}
+    # not always(): the check of a run that a new push replaced would still queue for a machine, and the new push waits for it.
+    # In a cancelled run GitHub marks this job cancelled, not skipped, so it never counts as passed; and a needed job that ran
+    # out of time does not make the run cancelled, so the check is still started (both tried on a pull request, d090), and fails.
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

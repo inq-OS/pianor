@@ -56,6 +56,13 @@ export function shippedDials(character: string): Dials | undefined {
   return own && dialsOf(own, undefined);
 }
 
+/** The dials a character has now: its own with those the admin turned over them, moved by the hour and the wind as its music is (ft_1_24.AC13). */
+export function dialsNow(character: string, nature: Nature | undefined, now: PlaceNow): Dials | undefined {
+  const tunes = SCENE_VOICES.find((v) => v.character === character)?.tunes;
+  const own = tunes === undefined ? undefined : repertoires.get(tunes)?.manner;
+  return own && dialsOf(mannerNow({ ...own, ...nature }, now), undefined);
+}
+
 /** Whether a character's audition (ft_1_82.AC14) is the same by two settings of its dials: the change is not heard there. */
 export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
   const voice = SCENE_VOICES.find((v) => v.character === character);
