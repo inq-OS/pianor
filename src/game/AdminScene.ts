@@ -125,7 +125,7 @@ export class AdminScene extends AdminAskScene {
             .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       },
-      // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
+      // the keyboard this computer plays (ft_Y_06 rule 8): one on the USB cable, or an acoustic piano, where no screen mentions key lighting
       {
         label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
         onClick: () => {

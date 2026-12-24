@@ -114,11 +114,25 @@ test.describe('an acoustic piano through the microphone (ft_Y_25)', () => {
     await expect.poll(shown).toContain('Play any key on the piano');
     await strike(page, [62]);
     await expect.poll(shown, { timeout: 10_000 }).toContain('Heard D4');
+    // a key too many does not change what is asked about
+    await page.waitForTimeout(600);
+    await strike(page, [69]);
+    await page.waitForTimeout(800);
+    expect(await shown()).toContain('Heard D4');
     await press('No');
     await expect.poll(shown).toContain('Play one key alone');
     await page.waitForTimeout(600);
     await strike(page, [67]);
     await expect.poll(shown, { timeout: 10_000 }).toContain('Heard G4');
+    // a save that fails is said, and the next key starts clean
+    await page.evaluate(() => {
+      const { admin } = window.__game.registry.get('context') as { admin: { setKeyboard(k: string): Promise<void> } };
+      const real = admin.setKeyboard;
+      admin.setKeyboard = () => { admin.setKeyboard = real; return Promise.reject(new Error('full')); };
+    });
+    await press('Yes, save');
+    await expect.poll(shown).not.toContain('The picture shows it');
+    expect(await chosen()).toBe('ez-220');
     await press('Yes, save');
     await waitForScene(page, 'admin');
     expect(await chosen()).toBe('acoustic');
@@ -142,6 +156,8 @@ test.describe('an acoustic piano through the microphone (ft_Y_25)', () => {
     await expect.poll(async () => (await sceneTexts(page, 'pianoSetup')).join(' ')).toContain('refused the microphone');
     await clickButton(page, 'pianoSetup', await sceneButton(page, 'pianoSetup', 'Again'));
     await expect.poll(() => microphoneState(page)).toBe('on');
+    // listening is only a try until a Yes
+    expect(await page.evaluate(() => (window.__game.registry.get('context') as { adminSettings: { keyboard: string } }).adminSettings.keyboard)).toBe('ez-220');
     expectNoErrors(errors);
   });
 });

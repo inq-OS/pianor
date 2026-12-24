@@ -164,6 +164,7 @@ export class PianoSetupScene extends PixelScene {
     this.connected = now !== null && now.canSend === this.walk.canSend;
     if (!this.connected) { this.backWanted = false; this.stopTaps(); }
     if (!this.connected || was) return;
+    this.stopMic();
     this.darken();
     this.ask();
   }
@@ -189,7 +190,12 @@ export class PianoSetupScene extends PixelScene {
 
   /** One question back, to answer it again; from the first question, out. */
   protected override back(): void {
-    if (this.mic) { this.stopMic(); this.redraw(); return; }
+    if (this.mic) {
+      if (this.saving) return;
+      this.stopMic();
+      this.redraw();
+      return;
+    }
     if (this.connected && this.sounding) { this.backWanted = true; return; }
     const last = this.connected ? this.past.pop() : undefined;
     if (last) return this.show(last);
@@ -209,7 +215,6 @@ export class PianoSetupScene extends PixelScene {
 
   /** The microphone is asked for in the press, as browsers want (ft_Y_25). */
   private startMic(): void {
-    this.failed = false;
     this.listenAgain('micHint');
     contextOf(this).microphone?.setOn(true);
     this.redraw();
@@ -226,6 +231,7 @@ export class PianoSetupScene extends PixelScene {
   private listenAgain(hint: 'micHint' | 'micWrong'): void {
     const mic: NonNullable<typeof this.mic> = { heard: null, hint };
     this.mic = mic;
+    this.failed = false;
     this.time.delayedCall(MIC_QUIET_MS, () => {
       if (this.mic !== mic || mic.heard !== null) return;
       mic.hint = 'micQuiet';
@@ -234,7 +240,8 @@ export class PianoSetupScene extends PixelScene {
   }
 
   private micHeard(midi: number): void {
-    if (!this.mic || this.saving) return;
+    // the key shown stays until it is answered: a voice or a second key must not change what a Yes is said to
+    if (!this.mic || this.mic.heard !== null) return;
     this.mic.heard = midi;
     this.redraw();
   }
@@ -405,9 +412,9 @@ export class PianoSetupScene extends PixelScene {
     const state = contextOf(this).microphone?.state() ?? 'unsupported';
     this.drawKeys({ x: MARGIN, y: PICTURE.y, w: this.px.width - 2 * MARGIN, h: PICTURE.h }, 21, 108, heard);
     if (state === 'starting') return this.question(t(MIC_NOTES[state]), '', []);
-    if (state !== 'on') return this.question(t(MIC_NOTES[state]), state === 'denied' ? t('pianoSetup.micDeniedHint') : '', [{ key: 'pianoSetup.again', onClick: () => this.startMic() }]);
+    if (state !== 'on') return this.question(t(MIC_NOTES[state]), t(state === 'denied' ? 'pianoSetup.micDeniedHint' : 'pianoSetup.micMissingHint'), [{ key: 'pianoSetup.again', onClick: () => this.startMic() }]);
     if (heard === null) return this.question(t(MIC_NOTES[state]), t(`pianoSetup.${hint}`), []);
-    this.question(t('pianoSetup.micHeard', { key: keyName(heard) }), t(this.failed ? 'admin.failed' : 'pianoSetup.micClick'), [
+    this.question(t('pianoSetup.micHeard', { key: keyName(heard) }), t(this.failed ? 'admin.failed' : 'pianoSetup.micShown'), [
       { key: 'pianoSetup.micSave', onClick: () => void this.saveMic() },
       { key: 'pianoSetup.no', onClick: () => { this.listenAgain('micWrong'); this.redraw(); } },
     ]);
@@ -504,7 +511,7 @@ export class PianoSetupScene extends PixelScene {
     this.saving = false;
     if (!this.scene.isActive()) return;
     if (!kept) { this.failed = true; this.redraw(); return; }
-    startScene(this, 'admin', { status: t('pianoSetup.saved') });
+    startScene(this, 'admin', { status: t('pianoSetup.micSaved') });
   }
 
   /** The keyboard this computer hears, by cable or through the microphone; whether it was kept. */
@@ -514,8 +521,9 @@ export class PianoSetupScene extends PixelScene {
     const kept = await context.admin.setKeyboard(keyboard).then(() => true).catch(() => false);
     if (!kept) return false;
     context.adminSettings = { ...context.adminSettings, keyboard };
-    // a piano heard both by its cable and through the microphone would play every key twice
-    if (keyboard !== 'acoustic') context.microphone?.setOn(false);
+    // a piano heard both by its cable and through the microphone would play every key twice; and a page left while this was
+    // written has turned the microphone off
+    context.microphone?.setOn(keyboard === 'acoustic');
     return true;
   }
 
