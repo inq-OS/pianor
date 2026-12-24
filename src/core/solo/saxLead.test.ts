@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import progressionsJson from '../../../content/backing/progressions.json';
 import raw from '../../../content/solo/jazz-cells.json';
 import { setTempo, trackFrom } from '../backing/edit';
@@ -7,6 +7,13 @@ import { loadProgressions, playedBars, type BackingTrack } from '../backing/trac
 import { Random } from '../random';
 import { loadCells } from './cells';
 import { SAX_RANGE, SaxLead, canSolo, oneAtATime, soloChords, speak } from './saxLead';
+import { makeSolo, rhythmOf } from './solo';
+
+// watched, to see which phrase of a chorus is its riff
+vi.mock(import('./solo'), async (original) => {
+  const real = await original();
+  return { ...real, makeSolo: vi.fn(real.makeSolo) };
+});
 
 const PROGRESSIONS = loadProgressions(progressionsJson);
 const cells = loadCells(raw);
@@ -98,6 +105,14 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     expect(new Set(played(lead, minor, 4).map((n) => n.midi))).toEqual(new Set([60]));
     lead.tune = null;
     expect(new Set(played(lead, minor, 8, 4, 4).map((n) => n.midi)).size).toBeGreaterThan(3);
+  });
+
+  it('ft_1_81.AC19 opens no chorus with the riff rhythm of one of the four before', () => {
+    vi.mocked(makeSolo).mockClear();
+    played(new SaxLead(cells, 'riffs'), minor, 40 * 16);
+    const riffs = vi.mocked(makeSolo).mock.results.flatMap((r) => (r.type === 'return' ? r.value : [])).filter((p) => p.idea === 'riff').map((p) => rhythmOf(p.notes));
+    expect(riffs.length).toBeGreaterThan(20);
+    riffs.forEach((rhythm, i) => { expect(riffs.slice(Math.max(0, i - 4), i), `riff ${i}`).not.toContain(rhythm); });
   });
 
   it('makes a very long form up in parts, chords and all, without a hole where they meet', () => {

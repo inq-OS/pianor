@@ -38,9 +38,14 @@ export interface SoloRequest {
   /** 0 to 1: how long its phrases are, and how often it takes up an idea and changes it. */
   readonly talk: number;
   readonly develop: number;
+  /** Rhythms (`rhythmOf`) of riffs heard lately: it opens with another, where there is one. */
+  readonly heard?: readonly string[];
   /** For trials: cells drawn without regard to what came before. */
   readonly loose?: boolean;
 }
+
+/** A riff's rhythm from its first note on, by which a listener knows it again whatever its notes are. */
+export const rhythmOf = (notes: readonly SoloNote[]): string => notes.map((n) => `${n.tick - notes[0]!.tick}:${n.dur}`).join(' ');
 
 const EIGHTH = PPQ / 2;
 /** Cells meet on the first and the third beat. */
@@ -302,7 +307,9 @@ class Soloist {
   private theme(from: number, centre: number, end: number, near: number | null, old: readonly SoloNote[] | null): SoloPhrase[] {
     const bar = 2 * SLOT;
     const start = Math.ceil(from / bar) * bar;
-    const ways = old ? [] : this.ways(start, 'riff', start, end, centre);
+    const all = old ? [] : this.ways(start, 'riff', start, end, centre);
+    const fresh = all.filter((w) => !this.r.heard?.includes(rhythmOf(w.laid.notes)));
+    const ways = fresh.length > 0 ? fresh : all;
     if (!old && ways.length === 0) return [];
     const riff = old
       ? this.recall(old, 'moved', start + (((old[0]!.tick % bar) + bar) % bar), near ?? centre)
@@ -405,7 +412,8 @@ class Soloist {
       const close = notes.at(-1)!;
       // a held note stops where the next chord would rub against it
       const next = this.r.chords.find((c) => c.tick > close.tick && c.tick < close.tick + close.dur && !scaleHas(c, close.midi));
-      if (next) notes[notes.length - 1] = { ...close, dur: Math.max(EIGHTH, next.tick - close.tick) };
+      const until = Math.min(close.tick + close.dur, total, next?.tick ?? total);
+      notes[notes.length - 1] = { ...close, dur: Math.max(EIGHTH, until - close.tick) };
       out.push({ notes, idea });
       const over = close.tick + notes.at(-1)!.dur;
       from = Math.max(Math.round((close.tick + spread(SOLO_RULES.rest, random.next() - lean) * PPQ) / EIGHTH) * EIGHTH, Math.ceil(over / EIGHTH + 1) * EIGHTH);

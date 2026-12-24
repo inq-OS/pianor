@@ -12,7 +12,7 @@ import { canSwing } from '../backing/feel.ts';
 import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from '../backing/round.ts';
 import { chordsShape, playedBars, type BackingTrack } from '../backing/track.ts';
 import { colourOf, type Cell } from './cells.ts';
-import { makeSolo, type SoloChord, type SoloNote } from './solo.ts';
+import { makeSolo, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
 
 /** The keys a tenor saxophone plays here, as they sound: what it makes up lies from `low` to `high`, a written line reaches `top`. `AX-3 provisional:` */
 export const SAX_RANGE = { low: 48, high: 76, top: 80 } as const;
@@ -21,6 +21,8 @@ const MANNER = {
   talk: 0.5, develop: 0.6,
   /** A form shorter than this is played round as one chorus, so that an idea has room to come back. */
   bars: 16,
+  /** How many riffs of its last choruses it does not open the next one with. */
+  remembers: 4,
   /** A form longer than this is made up in parts: a whole one would hold the band up while it is made. */
   part: 64,
   velocity: { base: 66, height: 26, offBeat: 8, long: 8, spread: 6 },
@@ -134,6 +136,8 @@ export class SaxLead implements Lead {
   /** The bar, its place in the form and the chords the next bar asked for should have. */
   private next: { bar: number; place: number; shape: string } | null = null;
   private choruses = 0;
+  /** The rhythms of the riffs its last choruses opened with, so that the next one opens otherwise. */
+  private heard: readonly string[] = [];
   /** Whether the chorus now is the song's tune: it comes first, and again after each one made up. */
   private onTune = false;
 
@@ -179,7 +183,9 @@ export class SaxLead implements Lead {
         return ticks > 0 ? [{ ...c, tick: tick - place * BAR, ticks }] : [];
       });
     const bars = end - place;
-    const notes = makeSolo({ chords, cells: this.cells, range: SAX_RANGE, talk: MANNER.talk, develop: MANNER.develop }, random)
+    const solo = makeSolo({ chords, cells: this.cells, range: SAX_RANGE, talk: MANNER.talk, develop: MANNER.develop, heard: this.heard }, random);
+    this.heard = [...this.heard, ...solo.filter((p) => p.idea === 'riff').map((p) => rhythmOf(p.notes))].slice(-MANNER.remembers);
+    const notes = solo
       .filter((p) => p.notes[0]!.tick >= quiet)
       .flatMap((p) => speak(p.notes.map((n) => ({ ...n, dur: Math.min(n.dur, bars * BAR - n.tick) })), random));
     return { from, bars, notes, tune: asked };

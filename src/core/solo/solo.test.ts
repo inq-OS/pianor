@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import raw from '../../../content/solo/jazz-cells.json';
 import { Random } from '../random';
 import { type Colour, loadCells } from './cells';
-import { makeSolo, type SoloChord } from './solo';
+import { makeSolo, rhythmOf, type SoloChord } from './solo';
 
 const cells = loadCells(raw);
 const BAR = 1920;
@@ -32,6 +32,25 @@ describe('a solo joined from phrases', () => {
   it('is the same solo for the same seed and another for another', () => {
     expect(solo(minor, 'a')).toEqual(solo(minor, 'a'));
     expect(solo(minor, 'a')).not.toEqual(solo(minor, 'b'));
+  });
+  it('ft_1_81.AC19 opens with a riff of another rhythm than those it is told were heard', () => {
+    for (let i = 0; i < 60; i++) {
+      const heard: string[] = [];
+      for (let k = 0; k < 4; k++) {
+        const riff = solo(minor, `h${i}-${k}`, { develop: 1, heard }).find((p) => p.idea === 'riff');
+        if (!riff) continue;
+        expect(heard).not.toContain(rhythmOf(riff.notes));
+        heard.push(rhythmOf(riff.notes));
+      }
+    }
+  });
+  it('has riffs of many rhythms: none is on more than four of them, nor on more than two over one chord', () => {
+    const riffs = cells.filter((c) => c.role === 'riff').map((c) => ({ over: c.over, rhythm: c.notes.map((n) => `${n.at}:${n.len}`).join(' ') }));
+    for (const { over: colour, rhythm } of riffs) {
+      const same = riffs.filter((r) => r.rhythm === rhythm);
+      expect(same.length, rhythm).toBeLessThanOrEqual(4);
+      expect(same.filter((r) => r.over === colour).length, `${colour} ${rhythm}`).toBeLessThanOrEqual(2);
+    }
   });
   it('takes ideas up again only when told to develop', () => {
     const again = (develop: number) => Array.from({ length: 40 }, (_, i) => solo(minor, `d${i}`, { develop })).flat().filter((p) => p.idea !== 'new').length;
