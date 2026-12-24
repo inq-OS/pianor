@@ -19,7 +19,7 @@ import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet }
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { isJump } from '../chart/roadMap.ts';
-import { layoutBarRepeats, layoutRestRuns, lineCells, restRunOf } from './barSigns.ts';
+import { layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
@@ -648,8 +648,9 @@ function spacedOffset(columns: BarSpacing['columns'], tick: number, barTicks: nu
  * The part of a bar where its notes go, between the padding after the bar line and before the next: a note `t` ticks into
  * a bar of `n` ticks sits at `left + t / n * width` (unless it fills the bar alone and is centred). Hit testing inverts it.
  */
-export function barInner(bar: Pick<BarLayout, 'x' | 'width'>, staffSpace: number): { left: number; width: number } {
-  return { left: bar.x + BAR_PAD_LEFT * staffSpace, width: bar.width - (BAR_PAD_LEFT + BAR_PAD_RIGHT) * staffSpace };
+export function barInner(bar: Pick<BarLayout, 'x' | 'width' | 'restOf'>, staffSpace: number): { left: number; width: number } {
+  const pad = staffSpace / (bar.restOf ?? 1);
+  return { left: bar.x + BAR_PAD_LEFT * pad, width: bar.width - (BAR_PAD_LEFT + BAR_PAD_RIGHT) * pad };
 }
 
 /** The page that shows these notes (chart note indexes; the first one drawn decides), or null when there is none. */
@@ -1147,6 +1148,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
       if (kind) out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind });
     }
   }
+  out.bars = shareRestRuns(out.bars, frame.runOf, S);
   if (request.scroll) {
     // as much room under the last line as over the first, and never shorter than the window
     const lastBottom = offsetY + (plan.systemCount - 1) * pitch + systemHeight;

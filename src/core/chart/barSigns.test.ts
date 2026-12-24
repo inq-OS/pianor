@@ -4,7 +4,9 @@ import { passageChart } from '../difficulty';
 import { fromChart } from '../editor/fromChart';
 import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
+import { barNumberPlaces, barNumbersToShow } from '../layout/barNumbers';
 import { laneDots } from '../layout/beatLane';
+import { playheadAt } from '../layout/playhead';
 import { layoutStaff } from '../layout/staff';
 import type { StaffLayoutOptions } from '../layout/staffTypes';
 import { DEFAULT_STAFF_SETTINGS, layoutForSettings, layoutSection, type StaffSettings } from '../layout/staffSettings';
@@ -55,6 +57,8 @@ describe('the bar repeat sign (core_09.AC93)', () => {
     ['a slur into it', 'C2 (D2 | !simile! C2) D2 |]', 'must hold the same notes'],
     ['a loudness mark', 'C4 | !simile! !p!C4 |]', 'a loudness mark cannot stand'],
     ['the start of a repeat', 'C4 |: !simile! C4 :|', 'cannot stand where a repeat'],
+    ['a new key', 'F4 |\nK:G\n!simile! =F4 |]', 'where the key or the meter changes'],
+    ['other fingers', '!1!C4 | !simile! !2!C4 |]', 'other finger numbers'],
     ['a second ending', '|: D4 |1 C4 :|2 !simile! C4 |]', 'cannot stand where a repeat'],
   ])('cannot stand for %s', (_, body, message) => {
     expect(errorsOf(body)).toContain(message);
@@ -121,6 +125,30 @@ describe('a rest of many bars (core_09.AC94)', () => {
     expect(staffOf({ ...chart, repeats: [{ startBar: 2, endBar: 5 }] }).restRuns).toBeUndefined();
     expect(staffOf({ ...chart, keyMap: [...chart.keyMap, { tick: 2 * 1920, fifths: 1, mode: 'major' }] }).restRuns).toBeUndefined();
     expect(staffOf(chart, {}).rests).toEqual([]);
+  });
+
+  it('keeps the time running forward over it, with a key, a meter or a clef at its sides, and clear of them', () => {
+    for (const body of ['C4 | D4 |\nK:Eb\nZ8 | E4 | F4 |]', 'C4 | D4 |\nM:3/4\nZ8 | E3 | F3 |]', 'C4 | D4 | Z4 | [K:clef=bass]E,4 | F,4 |]', 'C4 | Z12 | E4 |]']) {
+      const chart = chartOf(body), layout = staffOf(chart, { barsPerLine: 4 }), run = layout.restRuns![0]!;
+      const right = layout.barlines.find((b) => b.system === 0 && b.x > run.x2)!.x;
+      let before = -1;
+      for (let tick = 0; tick < chart.bars.at(-1)!.endTick; tick += 120) {
+        const { system, x } = playheadAt(layout, chart, tick);
+        if (system !== 0) break;
+        expect(x, `${body} at ${tick}`).toBeGreaterThanOrEqual(before);
+        before = x;
+      }
+      const dots = laneDots(layout, chart, 'above').filter((d) => d.tick >= chart.bars[run.firstBar]!.startTick && d.tick < chart.bars[run.firstBar + run.count]!.startTick).sort((a, b) => a.tick - b.tick);
+      dots.forEach((d, i) => { if (i > 0) expect(d.x, `${body} dot ${d.tick}`).toBeGreaterThan(dots[i - 1]!.x); });
+      expect([dots[0]!.x > run.x1 - 32, dots.at(-1)!.x < right], body).toEqual([true, true]);
+      for (const clef of layout.clefChanges ?? []) expect(clef.x).toBeGreaterThan(run.x2);
+    }
+  });
+
+  it('is written out around a clef that changes inside it, and prints the bar number of its first bar alone', () => {
+    const chart = chartOf('C4 | Z8 | E4 |]');
+    expect(staffOf({ ...chart, clefChanges: [{ track: 'rh', tick: 3 * 1920, clef: 'bass' }] }).restRuns).toBeUndefined();
+    expect(barNumberPlaces(staffOf(chart), barNumbersToShow('every', 10)).map((n) => n.number)).toEqual([1, 2, 10]);
   });
 
   it('leaves a section the bars per line of the whole piece', () => {

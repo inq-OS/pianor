@@ -476,6 +476,8 @@ export interface BarLayout {
   rooms: readonly BarRoom[];
   /** The room of all `rooms`, in staff spaces: the notes of the bar share the rest of its width. */
   roomTotal: number;
+  /** In a rest of many bars (core_09.AC94): how many bars it holds, which share the padding of one. */
+  restOf?: number;
   /** With `StaffLayoutOptions.spacing`: where each column of the bar is drawn (ticks from the bar's start), for hit testing. */
   columns?: readonly { tick: number; x: number }[];
 }

@@ -15,6 +15,13 @@ function barText(chart: Chart, track: string, bar: number): string {
   return JSON.stringify([endTick - startTick, notes, here(chart.rests).map(({ tick, dur, voice }) => [tick, dur, voice]), here(chart.graces), here(chart.ornaments), tuplets, slurs]);
 }
 
+/** Whether a bar writes a finger number that the same note of the bar before does not have. */
+function fingeredAnew(chart: Chart, track: string, bar: number): boolean {
+  const at = (index: number) => new Map(chart.notes.filter((n) => n.track === track && n.bar === index).map((n) => [`${n.tick - chart.bars[index]!.startTick} ${n.midi}`, n.finger]));
+  const before = at(bar - 1);
+  return [...at(bar)].some(([note, finger]) => finger !== undefined && finger !== before.get(note));
+}
+
 /** The bars a jump leads to, where the bar before on the paper is not always the one before in the music. */
 const enteredByJump = ({ repeats, roadMap }: Pick<Chart, 'repeats' | 'roadMap'>, bar: number): boolean =>
   (repeats ?? []).some((r) => r.startBar === bar || r.endings?.second.startBar === bar) || (roadMap ?? []).some((s) => s.bar === bar && (s.sign === 'segno' || s.sign === 'coda'));
@@ -29,6 +36,8 @@ export function barRepeatProblem(chart: Chart, { track, bar }: BarRepeat): strin
   if (!mine.some((n) => n.bar === bar)) return 'a bar repeat sign needs notes to repeat';
   if (over(before.startTick) || over(span.startTick) || over(span.endTick)) return 'a tie cannot go into or out of a bar repeat sign';
   if (mine.some((n) => n.bar === bar && n.dynamic !== undefined)) return 'a loudness mark cannot stand in a bar repeat sign: write the bar out';
+  if ([...chart.keyMap, ...chart.meterMap].some((m) => m.tick === span.startTick)) return 'a bar repeat sign cannot stand where the key or the meter changes';
+  if (fingeredAnew(chart, track, bar)) return 'a bar repeat sign cannot have other finger numbers than the bar before it';
   if ((chart.clefChanges ?? []).some((c) => c.track === track && c.tick >= span.startTick && c.tick < span.endTick)) return 'a clef cannot change in a bar repeat sign';
   return barText(chart, track, bar) === barText(chart, track, bar - 1) ? undefined : 'a bar repeat sign must hold the same notes as the bar before it';
 }
@@ -40,12 +49,12 @@ export function barRepeatProblem(chart: Chart, { track, bar }: BarRepeat): strin
 export const repeatedBars = (chart: Chart): readonly BarRepeat[] => (chart.barRepeats ?? []).filter((r) => barRepeatProblem(chart, r) === undefined);
 
 /** What is wrong with a rest of many bars (core_09.AC94), or undefined. */
-export function restRunProblem(chart: Pick<Chart, 'bars' | 'notes' | 'meterMap' | 'keyMap' | 'repeats' | 'roadMap'>, { startBar, endBar }: RestRun): string | undefined {
+export function restRunProblem(chart: Pick<Chart, 'bars' | 'notes' | 'meterMap' | 'keyMap' | 'clefChanges' | 'repeats' | 'roadMap'>, { startBar, endBar }: RestRun): string | undefined {
   const first = chart.bars[startBar], last = chart.bars[endBar];
   if (!first || !last || endBar <= startBar) return 'a rest of many bars needs two bars or more, inside the piece';
   if (chart.notes.some((n) => n.tick < last.endTick && n.tick + n.dur > first.startTick)) return 'every hand rests in a rest of many bars';
   const inside = (bar: number) => bar > startBar && bar <= endBar;
-  const changes = [...chart.meterMap, ...chart.keyMap].some((m) => m.tick > first.startTick && m.tick < last.endTick);
+  const changes = [...chart.meterMap, ...chart.keyMap, ...(chart.clefChanges ?? [])].some((m) => m.tick > first.startTick && m.tick < last.endTick);
   const signs = (chart.repeats ?? []).some((r) => [r.startBar, r.endBar + 1, ...(r.endings ? [r.endings.first.startBar, r.endings.second.endBar + 1] : [])].some(inside))
     || (chart.roadMap ?? []).some((s) => inside(s.sign === 'segno' || s.sign === 'coda' ? s.bar : s.bar + 1));
   return changes || signs ? 'a rest of many bars has no other sign inside it' : undefined;

@@ -29,14 +29,29 @@ export function layoutBarRepeats(chart: Chart, notes: readonly NoteGlyph[], bars
 export const lineCells = (barCount: number, runOf: ReadonlyMap<number, Run>): number[] =>
   Array.from({ length: barCount }, (_, i) => i).filter((i) => (runOf.get(i)?.startBar ?? i) === i);
 
+/** The bars of each rest of many bars at even widths, once the signs before and after it have their room, so the time runs on evenly over it. */
+export function shareRestRuns(bars: readonly BarLayout[], runOf: ReadonlyMap<number, Run>, S: number): BarLayout[] {
+  let x = 0;
+  return bars.map((bar) => {
+    const run = runOf.get(bar.index);
+    if (!run) return bar;
+    const own = bars.filter((b) => b.index >= run.startBar && b.index <= run.endBar);
+    const free = own.reduce((sum, b) => sum + b.width - b.roomTotal * S, 0);
+    if (bar.index === run.startBar) x = bar.x;
+    const placed = { ...bar, x, width: free / run.count + bar.roomTotal * S, restOf: run.count };
+    x += placed.width;
+    return placed;
+  });
+}
+
 /** The rests of many bars: one thick bar on each staff, with the number of bars over the top one. */
 export function layoutRestRuns(runOf: ReadonlyMap<number, Run>, bars: readonly BarLayout[], systems: readonly SystemLayout[], S: number): RestRunGlyph[] {
   return bars.flatMap((first) => {
     const run = runOf.get(first.index);
     if (run?.startBar !== first.index) return [];
     const last = bars.find((b) => b.index === run.endBar)!;
-    // past the signs of a key or a meter that starts here
-    const x1 = first.x + (first.roomTotal + RUN_INSET) * S, x2 = last.x + last.width - RUN_INSET * S;
+    // past the signs of a key or a meter that starts here, and before a clef that changes after it
+    const x1 = first.x + (first.roomTotal + RUN_INSET) * S, x2 = last.x + last.width - (last.roomTotal + RUN_INSET) * S;
     return systems[first.system]!.staves.map((staff): RestRunGlyph => ({
       system: first.system, staff: staff.index, firstBar: first.index, count: run.count, x1, x2, y: (staff.topLineY + staff.bottomLineY) / 2,
       ...(staff.index === 0 ? { number: { x: (x1 + x2) / 2, y: staff.topLineY - NUMBER.over * S, height: NUMBER.height * S } } : {}),
