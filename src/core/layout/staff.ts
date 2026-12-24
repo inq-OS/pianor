@@ -1808,7 +1808,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
-    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
+    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
@@ -1858,6 +1858,8 @@ function ornamentsOf(chart: Chart, notes: readonly NoteGlyph[], beams: readonly 
  */
 const SWING_MARK_RISE = 3;
 const SWING_MARK_IN = 0.5;
+/** From its heads up to the top of the 3 over it: and the paper's worn edge: on a page with less room above the staff the mark comes down by what is missing, never cut off. */
+export const SWING_MARK_HEIGHT = 3.7;
 
 /** A staccato dot or an accent stands this far (staff spaces) from its head, and a fermata this far above the staff or the note. */
 const ARTICULATION_GAP = 0.4;

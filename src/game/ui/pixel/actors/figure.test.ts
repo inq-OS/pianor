@@ -138,14 +138,14 @@ describe('the template character', () => {
     }
   });
 
-  it('draws a child about two thirds of a grown-up\'s height, with a grown-up\'s head: about three heads tall (d154)', () => {
+  it('draws a child about four fifths of a grown-up\'s height, its head as big, under four heads tall (d154)', () => {
     const height = (features: Record<string, string>) => { const b = box(figureFrames(features, 'idle')[0]!); return b.maxY - b.minY + 1; };
     const ratio = height({ age: 'child' }) / height({});
-    expect(ratio).toBeGreaterThan(0.6);
-    expect(ratio).toBeLessThan(0.75);
+    expect(ratio).toBeGreaterThan(0.76);
+    expect(ratio).toBeLessThan(0.86);
     const heads = (body: typeof BODY_A) => (body.foot + body.leg + body.torso + body.neck + body.head) / body.head;
-    expect(heads(BODY_CHILD)).toBeGreaterThan(2.9);
-    expect(heads(BODY_CHILD)).toBeLessThan(3.4);
+    expect(heads(BODY_CHILD)).toBeGreaterThan(3.4);
+    expect(heads(BODY_CHILD)).toBeLessThan(3.8);
     expect(heads(BODY_A)).toBeGreaterThan(4.3);
     // the student's body by default, any body when asked
     expect(same(figureFrames({ age: 'child' }, 'idle'), figureFrames({ age: 'child' }, 'idle', { body: BODY_CHILD }))).toBe(true);

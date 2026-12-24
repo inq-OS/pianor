@@ -52,7 +52,7 @@ const namesAt = (piece: string, bar: number): string[] => {
 
 describe('the template repository in content/templates', () => {
   it('core_21.AC1 holds the rhythm cells, the figures of a bar and of a beat, the forms and the cadences, each file named for its kind', () => {
-    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells-by-hand.json', 'rhythm-cells.json', 'style-figures.json']);
+    expect(files.map((f) => f.name).sort()).toEqual(['beat-figures.json', 'cadences.json', 'figures.json', 'forms.json', 'rhythm-cells-by-hand.json', 'rhythm-cells.json']);
     for (const { name, file } of files) expect(name).toBe(`${file.kind}.json`);
   });
 

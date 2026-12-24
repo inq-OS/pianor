@@ -1,4 +1,5 @@
 import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
+import manouche from '../../content/curricula/manouche.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
@@ -77,6 +78,26 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
     await waitForScene(page, 'road');
     expect((await wholeRoad(page)).sort()).toEqual([...BOOK].sort());
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_58.AC13 the teacher gives the manouche course, and the player\'s road shows its lessons and pieces', async ({ page }) => {
+    const errors = await toPlans(page);
+    const nodes = manouche.nodes.filter((n) => n.kind !== 'group').map((n) => n.id).sort();
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Jazz manouche')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Jazz manouche'));
+    await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await given(page)).map((g) => g.plan)).toEqual(['manouche']);
+
+    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+    await waitForScene(page, 'road');
+    expect((await wholeRoad(page)).sort()).toEqual(nodes);
     expectNoErrors(errors);
   });
 
