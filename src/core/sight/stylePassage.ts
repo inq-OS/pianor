@@ -26,8 +26,8 @@ type Span = { readonly low: number; readonly high: number };
 
 /** `AX-3 provisional:` the signatures a passage is written in: C and A minor, F and D minor, G and E minor. */
 const KEYS = [0, -1, 1] as const;
-/** `AX-3 provisional:` manouche plays its minor keys three times as often as its major ones; cool the other way round, twice. */
-const MODE_WEIGHT: Readonly<Record<StyleName, Readonly<Record<BackingKey['mode'], number>>>> = { manouche: { minor: 3, major: 1 }, cool: { minor: 1, major: 2 } };
+/** `AX-3 provisional:` manouche plays its minor keys three times as often as its major ones; cool the other way round, twice; a blues has sevenths on major. */
+const MODE_WEIGHT: Readonly<Record<StyleName, Readonly<Record<BackingKey['mode'], number>>>> = { manouche: { minor: 3, major: 1 }, cool: { minor: 1, major: 2 }, blues: { minor: 0, major: 1 } };
 /** `AX-3 provisional:` how likely the right hand plays alone, with a left hand under it, and the left hand alone. */
 const HANDS = [['RH', 3], ['both', 4], ['LH', 2]] as const;
 /** `AX-3 provisional:` where the tune lies on each staff, at most two ledger lines out; over a left hand it keeps clear of it. */
@@ -37,14 +37,17 @@ const BASS_FROM = 41;
 const SHELL_FROM = 48;
 
 /**
- * What the left hand plays: the bass note held, the bass note and the fifth, two notes of the chord held, or la pompe, the
- * bass on one and three with the chord after each. `from`: the first level that reads it.
+ * What the left hand plays: the bass note held, the bass note and the fifth, two notes of the chord held, la pompe, the
+ * bass on one and three with the chord after each, the shuffle of a blues, the fifth and the sixth over the bass by turns, or a
+ * bass that walks up the chord to its sixth. `from`: the first level that reads it.
  */
 const TEXTURES = [
-  { kind: 'held', from: 5, weight: { manouche: 1, cool: 2 } },
-  { kind: 'fifth', from: 5, weight: { manouche: 3, cool: 1 } },
-  { kind: 'shell', from: 6, weight: { manouche: 0, cool: 4 } },
-  { kind: 'pompe', from: 7, weight: { manouche: 6, cool: 0 } },
+  { kind: 'held', from: 5, weight: { manouche: 1, cool: 2, blues: 1 } },
+  { kind: 'fifth', from: 5, weight: { manouche: 3, cool: 1, blues: 1 } },
+  { kind: 'shell', from: 6, weight: { manouche: 0, cool: 4, blues: 1 } },
+  { kind: 'pompe', from: 7, weight: { manouche: 6, cool: 0, blues: 0 } },
+  { kind: 'shuffle', from: 7, weight: { manouche: 0, cool: 0, blues: 5 } },
+  { kind: 'walk', from: 7, weight: { manouche: 0, cool: 0, blues: 3 } },
 ] as const;
 type Texture = (typeof TEXTURES)[number]['kind'];
 
@@ -65,12 +68,18 @@ const LETTERS: Readonly<Record<'plain' | 'flat5' | 'dim', readonly number[]>> = 
   dim: [0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 6],
 };
 
+/** The lowered third or fifth over a chord of a blues. */
+const isBlue = (chord: ChorusChord, midi: number) => chord.colour === 'blue' && [3, 6].includes(pitchClass(midi - chord.root));
+
 /** How a note over a chord is written: as the chord's own scale, else leaning into the next note from the letter beside it. */
 export function spelledOver(chord: ChorusChord, midi: number, next: number | null, nextSpelled: Note | null, key: BackingKey): Note {
   const half = pitchClass(midi - chord.root);
   const table = LETTERS[chord.colour === 'hd' ? 'flat5' : chord.colour === 'dim' ? 'dim' : 'plain'];
   const own = onLetter(letterAt(chord.keyed.root.step, table[half]!), midi);
-  if (own && COLOUR_SCALES[chord.colour].scale.includes(half)) return own;
+  // the lowered third and fifth of a blues lean as a note from outside does
+  const blue = isBlue(chord, midi);
+  if (blue && next === midi) return nextSpelled!;
+  if (own && !blue && COLOUR_SCALES[chord.colour].scale.includes(half)) return own;
   const lean = next !== null && nextSpelled !== null && Math.abs(next - midi) === 1 ? onLetter(letterAt(nextSpelled.step, next > midi ? -1 : 1), midi) : null;
   if (lean) return lean;
   const inKey = STEPS.map((step) => onLetter(step, midi)).find((n) => n !== null && n.alter === signatureAlter(key.fifths, n.step));
@@ -90,7 +99,8 @@ export function spellTune(notes: readonly SoloNote[], chords: readonly ChorusCho
   }
   // a key struck again keeps its name
   return out.reduce<Spelling[]>((all, s, i) => {
-    const again = i > 0 && notes[i]!.midi === notes[i - 1]!.midi && !COLOUR_SCALES[(chordAt(chords, notes[i]!.tick) as ChorusChord).colour].scale.includes(pitchClass(notes[i]!.midi - chordAt(chords, notes[i]!.tick).root));
+    const { midi, tick } = notes[i]!, chord = chordAt(chords, tick) as ChorusChord;
+    const again = i > 0 && midi === notes[i - 1]!.midi && (isBlue(chord, midi) || !COLOUR_SCALES[chord.colour].scale.includes(pitchClass(midi - chord.root)));
     return [...all, again ? all[i - 1]! : s];
   }, []);
 }
@@ -177,6 +187,12 @@ function leftHand(chords: readonly ChorusChord[], texture: Texture, key: Backing
     if (texture === 'held' || (texture === 'fifth' && last)) return [{ tick, dur: BAR, notes: [root] }];
     const fifth = spelled(place(keyed.tones[2]!, bassFrom));
     if (texture === 'fifth') return [{ tick, dur: BAR / 2, notes: [root] }, { tick: tick + BAR / 2, dur: BAR / 2, notes: [fifth] }];
+    // a blues: the sixth over the bass comes and goes
+    const sixth = place(keyed.tones[0]! + 9, bass);
+    const third = place(keyed.tones[1]!, bass), over = place(keyed.tones[2]!, bass);
+    const long = { tick: tick + 2 * PPQ, dur: 2 * PPQ, notes: [root] };
+    if (texture === 'walk') return last ? [{ tick, dur: PPQ, notes: [root] }, { tick: tick + PPQ, dur: PPQ, notes: [spelled(over)] }, long] : [bass, third, over, sixth].map((n, i) => ({ tick: tick + i * PPQ, dur: PPQ, notes: [spelled(n)] }));
+    if (texture === 'shuffle') return (last ? [over, sixth] : [over, sixth, over, sixth]).map((n, i): Sound => ({ tick: tick + i * PPQ, dur: PPQ, notes: [root, spelled(n)] })).concat(last ? [long] : []);
     // the third and the seventh, or the sixth where the chord has that: the two notes that tell it from every other
     const shell = [place(keyed.tones[1]!, shellFrom), place(keyed.tones[3] ?? keyed.tones[2]!, shellFrom)].sort((a, b) => a - b).map(spelled);
     if (texture === 'shell') return [{ tick, dur: BAR, notes: last ? [root] : shell }];

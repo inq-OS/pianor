@@ -80,7 +80,7 @@ describe('a tune in a style', () => {
     let again = 0;
     for (const { notes, chords, key, home } of tunes) {
       const bars = chords.map((c) => notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + BAR));
-      const inKey = (key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + home));
+      const inKey = (chords[0]!.colour === 'blue' ? COLOUR_SCALES.blue.scale : key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + home));
       // a riff ends on a longer note, a line on an eighth, and a close has no more than three notes
       if (bars[0]!.length < 4 || bars[0]!.length > 7 || bars[0]!.at(-1)!.dur < PPQ) continue;
       for (const bar of bars.slice(1)) {
@@ -103,10 +103,10 @@ describe('a tune in a style', () => {
     }
   });
 
-  it('ft_1_58.AC15 a cool tune lies within a tenth, a manouche one within a twelfth', () => {
+  it('ft_1_58.AC15 a cool tune lies within a tenth, a blues within an eleventh, a manouche one within a twelfth', () => {
     for (const { notes, form } of tunes) {
       const midis = notes!.map((n) => n.midi);
-      expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual(form.style === 'cool' ? 16 : 19);
+      expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual({ cool: 16, blues: 17, manouche: 19 }[form.style]);
     }
   });
 
@@ -117,6 +117,50 @@ describe('a tune in a style', () => {
       const even = makeChorus({ style: form.style, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: false }, Random.derive('t', form.style));
       expect(even === null || !over(even)).toBe(true);
     }
+  });
+});
+
+describe('a blues', () => {
+  const blues = tunes.filter((t) => t.form.style === 'blues');
+  const over = (midi: number, root: number) => pitchClass(midi - root);
+
+  it('ft_1_58.AC16 goes on from a lowered third or fifth by a small move, and tells the chord of every bar by its third or fifth', () => {
+    expect(blues.length).toBeGreaterThan(20);
+    for (const { notes, chords } of blues) {
+      expect(chords.every((c) => c.keyed.suffix === '7')).toBe(true);
+      notes!.forEach((n, i) => { if ([3, 6].includes(over(n.midi, chordAt(chords, n.tick).root))) expect(Math.abs(notes![i + 1]!.midi - n.midi)).toBeLessThanOrEqual(3); });
+      for (const c of chords) {
+        const bar = notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + BAR);
+        if (bar.length > 2) expect(bar.some((n) => [3, 4, 7].includes(over(n.midi, c.root))), bar.map((n) => n.midi).join(' ')).toBe(true);
+      }
+    }
+  });
+
+  it('ft_1_58.AC16 moves no riff onto a note from outside its chord, but for the riff on the same keys', () => {
+    for (const { notes, chords, home } of blues) for (const n of notes!) {
+      const c = chordAt(chords, n.tick);
+      // the home chord takes no lowered second, sixth or raised seventh from anywhere
+      if (c.root === home) expect([1, 8, 11], notes!.map((k) => k.midi).join(' ')).not.toContain(over(n.midi, c.root));
+    }
+  });
+
+  it('ft_1_58.AC16 stays on its keys when the home third is lowered', () => {
+    const form = styleBook.forms.find((f) => f.style === 'blues' && f.question.length === 4)!, key: BackingKey = { fifths: -1, mode: 'major' }, chords = chordsOf(form, key);
+    // the home third of F is the lowest key: there is none under it to lower it to
+    const own = { low: 57, high: 74 };
+    for (let s = 0; s < 60; s++) for (const n of makeChorus({ style: 'blues', key, chords, cells: styleBook.cells.blues, range: own, reads: () => true, ties: true }, Random.derive(`low-${s}`)) ?? []) expect(n.midi).toBeGreaterThanOrEqual(own.low);
+  });
+
+  it('ft_1_58.AC16 calls its riff again on the same keys, the home third lowered over the chord on the fourth', () => {
+    const lowered = blues.filter(({ notes, chords, home }) => chords.some((c) => {
+      if (over(c.root, home) !== 5) return false;
+      const again = notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + BAR);
+      return chords.filter((h) => h.root === home).some((h) => {
+        const call = notes!.filter((n) => n.tick >= h.tick && n.tick < h.tick + BAR);
+        return call.length === again.length && call.length > 3 && call.some((n) => over(n.midi, home) === 4) && call.every((n, i) => again[i]!.midi === n.midi - (over(n.midi, home) === 4 ? 1 : 0));
+      });
+    }));
+    expect(lowered.length).toBeGreaterThan(0);
   });
 });
 

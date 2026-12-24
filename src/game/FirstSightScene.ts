@@ -81,8 +81,8 @@ export interface FirstSightData {
   ask?: { readonly character: CharacterId; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
 }
 
-/** `AX-3 provisional:` a style of jazz by its instrument: the guitar for manouche, the saxophone for cool. */
-const STYLE_ICONS = { manouche: TOOL_ICONS.guitar, cool: TOOL_ICONS.saxophone } as const;
+/** `AX-3 provisional:` a style of jazz by its instrument: the guitar for manouche, the saxophone for cool, the piano for the blues. */
+const STYLE_ICONS = { manouche: TOOL_ICONS.guitar, cool: TOOL_ICONS.saxophone, blues: TOOL_ICONS.pianoKeys } as const;
 
 /** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
 interface FocusChoice {
