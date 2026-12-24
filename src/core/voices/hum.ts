@@ -6,7 +6,7 @@ import { Random } from '../random.ts';
 import { VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/sceneVoices.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
-import { movesIn } from './sayings.ts';
+import { movesIn, type Line } from './sayings.ts';
 import { makeSecond } from './second.ts';
 
 /** What a voice hums with: the lines of its tunes and its nature. */
@@ -21,8 +21,8 @@ function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rin
   return { range: { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH }, rings: instrument !== 'harmonica' };
 }
 
-/** Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it. */
-export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
+/** Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it. `heardFrom`: the lines of the student's tunes now, which all of them pick up. */
+export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, heardFrom: () => readonly Line[] = () => []): Hum {
   const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
   return (voice, { chord, chords, alone, seconds, heard, after, answers, now }, rng) => {
     const id = voice.tunes;
@@ -30,7 +30,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
     if (id === undefined || !own) return null;
     const { range, rings } = playing(voice);
     const felt = ({ manner }: Repertoire) => (now ? mannerNow(manner, now) : manner);
-    const figure = makeFigure({ ...own, manner: felt(own), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, after, answers }, new Random(rng()));
+    const figure = makeFigure({ ...own, heardFrom: heardFrom(), manner: felt(own), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, after, answers }, new Random(rng()));
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);

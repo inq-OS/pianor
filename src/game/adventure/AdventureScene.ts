@@ -106,7 +106,7 @@ import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
-import { asInBook, playsLike, tuneTitle } from '../humming';
+import { playsLike, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
@@ -1302,8 +1302,8 @@ export class AdventureScene extends PixelScene {
 
   /** The tune `id` was humming just now, unless it told of one on this visit already (ft_1_82.AC13): its title, as the student's book has it when it is there. */
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
-    const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id), title = tune ? tuneTitle(tune) : null;
-    return title === null ? null : asInBook(title, pieces.list(), profiles.hiddenPieces);
+    const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
+    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces) : null;
   }
 
   /** The hour and the wind the scene shows. */

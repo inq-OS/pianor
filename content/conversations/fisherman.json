@@ -350,6 +350,9 @@
     ],
     "hummedBook": [
       "talk.fisherman.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.fisherman.recall.hummedYours"
     ]
   },
   "sees": {

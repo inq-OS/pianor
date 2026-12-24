@@ -3,6 +3,7 @@ import wanderersJson from '../../../content/world/wanderers.json';
 import itemsJson from '../../../content/items/items.json';
 import type { Curriculum } from '../curriculum/curriculum';
 import { curriculumDocument, worldDocument } from '../save/documents';
+import type { Hummed } from '../dialogue/recall';
 import { setCast } from './cast';
 import {
   DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererIdle, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
@@ -84,9 +85,10 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
   });
 
   it('ft_1_82.AC13 with nothing to ask it tells first which tune it was humming', () => {
-    const idle = (inBook: boolean) => wandererIdle(rules, 'traveller', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', inBook } });
-    expect(idle(false)).toEqual({ key: 'wanderer.hummed', tune: 'Annie Laurie' });
-    expect(idle(true)).toEqual({ key: 'wanderer.hummedBook', tune: 'Annie Laurie' });
+    const idle = (as: Hummed['as']) => wandererIdle(rules, 'traveller', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', as } });
+    expect(idle('hummed')).toEqual({ key: 'wanderer.hummed', tune: 'Annie Laurie' });
+    expect(idle('hummedBook')).toEqual({ key: 'wanderer.hummedBook', tune: 'Annie Laurie' });
+    expect(idle('hummedYours')).toEqual({ key: 'wanderer.hummedYours', tune: 'Annie Laurie' });
   });
 
   it('ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything', () => {
