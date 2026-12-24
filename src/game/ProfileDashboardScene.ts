@@ -124,7 +124,7 @@ import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayo
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
 import { readExercise, type RoomExercise } from './pieceMap/exercise';
-import { readHand, type HeldPiece } from './pieceMap/hand';
+import { handLeft, readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -652,6 +652,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.checkupPiece = null;
     this.teacherHere = false;
     // what is read a moment later stands as the student last saw it, so coming back from the map nothing jumps (ft_1_62.AC10)
+    this.held = handLeft(contextOf(this));
     const left = roomLeft(contextOf(this).profiles.profile.id);
     this.windowOpen = left.windowOpen;
     this.errandsLeft = left.errands;
