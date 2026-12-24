@@ -5,7 +5,7 @@
  * `AX-3 provisional:` every `meant`: the harder end where the axioms leave a choice (AX-1), never a losing game (AX-2).
  */
 import { readFileSync } from 'node:fs';
-import { readingBranches, recordItemsOf, riseLevel } from '../../src/core/concepts';
+import { readingBranches, recordItemsOf, riseLevel, seldomAsked } from '../../src/core/concepts';
 import { LEVEL_RISE } from '../../src/core/concepts/studentLevel';
 import { AUTOTRAIN_RULES } from '../../src/core/autotrain/rules';
 import { EXCHANGE_RULES } from '../../src/core/exchange/answer';
@@ -71,7 +71,7 @@ function recordOn(record: PracticeRecord, day: string): PracticeRecord {
   return { items: Object.fromEntries(items), drill: [] };
 }
 
-/** The first answers of a day on what a level adds, on the days after the level rule passed it: today's rule, played again over the record. */
+/** The first answers of a day on what a level adds, on the days after the level rule passed it (one it passed over was never judged): today's rule, played again over the record. */
 function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
   const days = [...new Set(Object.values(record.items).flatMap((s) => Object.keys(s.days)))].sort();
   const held = new Map(TAUGHT.map((l) => [l.id, 0]));
@@ -80,7 +80,7 @@ function coldAfterLevel(record: PracticeRecord): Map<string, Answer[]> {
     const then = recordOn(record, day);
     for (const ladder of TAUGHT) {
       const from = held.get(ladder.id)!, to = riseLevel(ladder, then, from, LADDERS);
-      const added = ladder.levels.filter(({ level }) => level > from && level <= to).flatMap(({ rule }) => recordItemsOf(rule));
+      const added = ladder.levels.filter(({ level }) => level > from && level <= to && !seldomAsked(ladder, then, level)).flatMap(({ rule }) => recordItemsOf(rule));
       for (const key of added.map((item) => `${ladder.kind} ${item}`)) passed.set(key, passed.get(key) ?? day);
       held.set(ladder.id, to);
     }
