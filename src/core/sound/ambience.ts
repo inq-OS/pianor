@@ -25,17 +25,29 @@ export interface AmbienceSet {
 export const SILENCE: AmbienceSet = { wind: 0, windIndoors: 0, surf: 0, gullsPerMinute: 0, fire: null };
 
 /** The screens that have sounds of their own, by scene key; every other screen is silent. */
-export type AmbientPlace = 'lantern' | 'knoll' | 'room';
+export type AmbientPlace = 'lantern' | 'knoll' | 'room' | 'map' | 'shore' | 'hut' | 'tower' | 'village';
+
+/** The place each screen sounds as, by its scene key. */
+const PLACE_OF: ReadonlyMap<string, AmbientPlace> = new Map([
+  ['profiles', 'lantern'],
+  ['profile', 'room'],
+  ['keriMap', 'map'],
+  ['knoll', 'knoll'],
+  ['docks', 'shore'],
+  ['docks-hut', 'shore'],
+  ['docks-hut-inside', 'hut'],
+  ['lighthouse-foot', 'tower'],
+  ['lighthouse-back', 'tower'],
+  ['crossroads', 'village'],
+  ['plaza', 'village'],
+]);
 
 /**
  * The place a scene key sounds as: the main menu (`profiles`) is its picture, the lighthouse's lantern high over Keri; the
- * room is the `profile` screen; null for a screen with no sounds (all play screens).
+ * room is the `profile` screen; every place of the island and the map over it has its own; null for a screen with no sounds (all play screens).
  */
 export function ambientPlace(sceneKey: string): AmbientPlace | null {
-  if (sceneKey === 'profiles') return 'lantern';
-  if (sceneKey === 'knoll') return 'knoll';
-  if (sceneKey === 'profile') return 'room';
-  return null;
+  return PLACE_OF.get(sceneKey) ?? null;
 }
 
 /**
@@ -63,23 +75,32 @@ const GULLS_BELOW_PER_MINUTE: readonly number[] = [2, 3, 2, 1];
 /** Gulls call by day and in the half light, as they fly in the picture (ft_1_19), fewer in a storm. */
 const GULLS_PER_MINUTE: readonly number[] = [4, 5, 4, 2];
 
+/** The sea at the shore, by the harbour's piers: near, but never loud in calm weather. */
+const NEAR_SURF: readonly number[] = [0.35, 0.5, 0.75, 1];
+/** Among the houses and trees inland the wind is broken, the sea is only just there and a gull seldom comes over. */
+const INLAND_WIND: readonly number[] = [0.12, 0.3, 0.55, 0.85];
+const INLAND_SURF: readonly number[] = [0.08, 0.15, 0.3, 0.5];
+const GULLS_INLAND_PER_MINUTE: readonly number[] = [1, 2, 1, 0];
+/** Each open place's wind, sea and gulls at each wind of the day; at the foot of the lighthouse as on the knoll, over the map as from high up. */
+const OPEN: Readonly<Record<Exclude<AmbientPlace, 'room' | 'hut'>, readonly [wind: readonly number[], surf: readonly number[], gulls: readonly number[]]>> = {
+  lantern: [HIGH_WIND, SEA_BELOW, GULLS_BELOW_PER_MINUTE],
+  map: [INLAND_WIND, SEA_BELOW, GULLS_BELOW_PER_MINUTE],
+  knoll: [OPEN_WIND, FAR_SURF, GULLS_PER_MINUTE],
+  tower: [OPEN_WIND, FAR_SURF, GULLS_PER_MINUTE],
+  shore: [OPEN_WIND, NEAR_SURF, GULLS_PER_MINUTE],
+  village: [INLAND_WIND, INLAND_SURF, GULLS_INLAND_PER_MINUTE],
+};
+/** The weather through a wall: nothing until it blows. */
+const windIndoors = (wind: Wind): number => (wind < 2 ? 0 : wind === 2 ? 0.35 : 0.7);
+
 /** What place `place` sounds like at this wind and hour. */
 export function ambienceOf(place: AmbientPlace, wind: Wind, phase: SkyPhase): AmbienceSet {
-  if (place === 'lantern') {
-    // high in the open air: wind, the sea far below, a gull now and then; no fire
-    return { ...SILENCE, wind: HIGH_WIND[wind]!, surf: SEA_BELOW[wind]!, gullsPerMinute: phase === 'night' ? 0 : GULLS_BELOW_PER_MINUTE[wind]! };
-  }
-  if (place === 'room') {
-    // the stove always; the weather outside only once it blows
-    return { ...SILENCE, fire: 'stove', windIndoors: wind < 2 ? 0 : wind === 2 ? 0.35 : 0.7 };
-  }
-  return {
-    ...SILENCE,
-    wind: OPEN_WIND[wind]!,
-    surf: FAR_SURF[wind]!,
-    gullsPerMinute: phase === 'night' ? 0 : GULLS_PER_MINUTE[wind]!,
-    fire: 'embers',
-  };
+  // the stove always; the weather outside only once it blows
+  if (place === 'room') return { ...SILENCE, fire: 'stove', windIndoors: windIndoors(wind) };
+  // by the water: the sea is heard through the planks
+  if (place === 'hut') return { ...SILENCE, windIndoors: windIndoors(wind), surf: FAR_SURF[wind]! };
+  const [winds, surf, gulls] = OPEN[place];
+  return { ...SILENCE, wind: winds[wind]!, surf: surf[wind]!, gullsPerMinute: phase === 'night' ? 0 : gulls[wind]!, fire: place === 'knoll' ? 'embers' : null };
 }
 
 /** The player's choice of how loud the place sounds are: 0 off, then three steps. */

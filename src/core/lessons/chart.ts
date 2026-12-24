@@ -33,7 +33,8 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const drawn = question ? [...shown, ...write(now.answer, now.spelled?.answer, now.fingers?.answer).slice(again, Math.max(again, now.played))] : shown;
   // the beat each note is struck on, a chord's notes on one
   const answered = strikesOf(now.answer.length, now.chords);
-  const beats = question ? [...shown.map((_, i) => i), ...answered.flatMap((strike, i) => strike.map(() => shown.length + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
+  const given = strikesOf(shown.length, now.given), over = given.length;
+  const beats = question ? [...given.flatMap((strike, i) => strike.map(() => i)), ...answered.flatMap((strike, i) => strike.map(() => over + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
   const last = beats[drawn.length - 1] ?? 0;
   const bars = Math.max(1, Math.ceil((last + 1) / BEATS));
   const midis = drawn.map((n) => n.midi);

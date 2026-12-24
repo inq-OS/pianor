@@ -52,6 +52,7 @@ import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
+import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
@@ -91,7 +92,7 @@ export interface SceneData {
   'birdCall': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
-  'rhythm': undefined;
+  'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;
   'storyPuzzle': StoryPuzzleData;
   'band': BandData | undefined;
