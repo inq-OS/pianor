@@ -13,12 +13,12 @@ const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 const at = (phase: PlaceNow['phase'], wind: PlaceNow['wind'] = 1) => (): PlaceNow => ({ phase, wind });
 
-function setup(hum?: Hum) {
+function setup(hum?: Hum, seed = 5) {
   const context = new FakeContext();
   const fetched: number[] = [];
   const instruments: string[] = [];
   const player = new MusicPlayer(context as unknown as BaseAudioContext, {
-    tunes: TUNES, live: false, rng: mulberry32(5),
+    tunes: TUNES, live: false, rng: mulberry32(seed),
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
     voices: voicesFileSchema.parse(voicesJson).voices,
     voiceSample: (instrument) => { instruments.push(instrument); return Promise.resolve(new ArrayBuffer(VOICE_FILE)); },
@@ -102,6 +102,77 @@ describe('the music player (ft_1_41)', () => {
     expect(talking).toBe(true);
     expect(player.voicesHushed).toBe(false);
     expect(sung()).toBeGreaterThan(before);
+  });
+
+  it('ft_1_41.AC6 the voices of a place fade as the student walks on to another, while the tune plays on', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    const { tune } = player, left = context.currentTime, voices = context.sources.filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
+    // on the map nobody stands
+    player.setPresent(() => []);
+    player.play(at('day'));
+    expect(player.playingNow).toBeNull();
+    expect(voices.every((s) => s.stoppedAt !== null && s.stoppedAt <= left + 2)).toBe(true);
+    player.setPresent(() => ['puuvaim']);
+    // the voices' own loudness comes back once the old ones have faded
+    expect(context.gains[1]!.gain.calls.at(-1)).toEqual({ type: 'set', args: [expect.closeTo(0.78), left + 2.05] });
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    expect(player.playingNow).toBe('puuvaim');
+    expect(player.tune).toBe(tune);
+  });
+
+  it('ft_1_41.AC7 whoever the student comes to plays within a moment, whatever the music was doing: a slow chord, a tune ringing out, the rest after it', async () => {
+    const waits: number[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const { context, player, runTo } = setup(undefined, seed), start = seed % 2 === 0 ? ['fisherman'] : [];
+      player.setPresent(() => start);
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      // from anywhere in a tune or after it, over the map, to somebody else
+      await runTo(4 + seed * 3);
+      player.setPresent(() => []);
+      await runTo(context.currentTime + 5);
+      const came = context.currentTime;
+      player.setPresent(() => ['puuvaim']);
+      while (player.playingNow === null && context.currentTime < came + 100) await runTo(context.currentTime + 0.5);
+      waits.push(context.currentTime - came);
+    }
+    expect(Math.max(...waits)).toBeLessThanOrEqual(13);
+  });
+
+  it('ft_1_41.AC2 a student who walks from place to place without staying hears a tune go along, not one begun after another', async () => {
+    const { context, player, runTo } = setup();
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    const begun: string[] = [];
+    for (let visit = 0; visit < 40; visit++) {
+      player.setPresent(() => (visit % 2 === 0 ? ['fisherman'] : []));
+      for (let k = 0; k < 10; k++) {
+        await runTo(context.currentTime + 0.5);
+        if (player.tune !== null && player.tune !== begun.at(-1)) begun.push(player.tune);
+      }
+    }
+    // over three minutes
+    expect(begun.length).toBeLessThanOrEqual(4);
+  });
+
+  it('ft_1_41.AC2 once somebody has been heard the quiet between two tunes is as long as ever', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(20);
+    while (player.tune !== null) await runTo(context.currentTime + 0.5);
+    const ended = context.currentTime;
+    while (player.tune === null) await runTo(context.currentTime + 0.5);
+    expect(context.currentTime - ended).toBeGreaterThan(19);
   });
 
   it('figures missed while the timer was held back are let go, not played at once', async () => {
