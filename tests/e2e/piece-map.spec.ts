@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -393,7 +393,7 @@ test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time sign
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC12 a chunk confirmed in Notes goes on in Pulse on the same bars and, once even, back to Notes; the map lights Pulse while it is due', async ({ page }) => {
+test('ft_1_64.AC12 ft_1_64.AC13 a chunk confirmed in Notes goes on in Pulse on the same bars and, once even, back to Notes; the map lights Pulse while it is due', async ({ page }) => {
   const errors = await toRoom(page);
   // the first chunk is grown; its confirmation play is next
   await page.evaluate(async () => {
@@ -418,13 +418,32 @@ test('ft_1_64.AC12 a chunk confirmed in Notes goes on in Pulse on the same bars 
   await shot('1-notes-chunk');
   await playInTime(page, notes.keys, 500);
   await shot('2-notes-confirmed');
+  // the hands play on past the end of the chunk and into Pulse: those keys start nothing, and its sign stays (ft_1_64.AC13)
+  const signStays = await page.evaluate(async () => {
+    const practice = () => window.__game.scene.getScene('practice') as unknown as { learn: { layer?: string } | null; playSession: { signArriving: boolean } | null };
+    const arrives = () => practice().learn?.layer === 'pulse' && practice().playSession?.signArriving === true;
+    const tap = async () => {
+      window.__virtualDevice!.press(71, 80);
+      window.__virtualDevice!.release(71);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    };
+    for (let i = 0; i < 50 && !arrives(); i++) await tap();
+    for (let i = 0; i < 3; i++) await tap();
+    return arrives();
+  });
+  expect(signStays).toBe(true);
   await expect.poll(async () => (await pulseKeys(page)).layer, { timeout: 10_000 }).toBe('pulse');
   // Pulse's own sign arrives on the sheet, so the same bars are no repeat for a mistake
   const arriving = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { signArriving: boolean } | null }).playSession?.signArriving === true);
-  await expect.poll(arriving, { intervals: [30] }).toBe(true);
-  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/3a-pulse-arrives.png` });
   await expect.poll(arriving).toBe(false);
   const pulse = await pulseKeys(page);
+  // the first key after a pause starts it
+  const firstStep = (keys: typeof pulse.keys) => keys.filter((k) => k.at === keys[0]!.at);
+  await page.waitForTimeout(800);
+  const step = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): { stepIndex: number } } } }).playSession.controller.getState().stepIndex);
+  expect(await step()).toBe(0);
+  await playInTime(page, firstStep(pulse.keys), 500);
+  await expect.poll(step).toBe(1);
   expect([pulse.first, pulse.keys.length]).toEqual([0, notes.keys.length]);
   await shot('3-pulse-chunk');
   // left here, the map lights Pulse; its gate goes on with the same step
@@ -437,7 +456,11 @@ test('ft_1_64.AC12 a chunk confirmed in Notes goes on in Pulse on the same bars 
   await playInTime(page, (await pulseKeys(page)).keys, 500);
   await shot('5-pulse-counted');
   await expect.poll(async () => (await pulseKeys(page)).layer, { timeout: 10_000 }).toBe('notes');
-  expect((await pulseKeys(page)).first).toBe(4);
+  const nextChunk = await pulseKeys(page);
+  expect(nextChunk.first).toBe(4);
+  // the hands had paused already: a key at once, the sign still on the sheet, starts the run
+  await playInTime(page, firstStep(nextChunk.keys), 500);
+  await expect.poll(step).toBe(1);
   await shot('6-notes-next-chunk');
   await clickToolbar(page, 'back');
   await waitForScene(page, 'pieceMap');
@@ -580,5 +603,119 @@ test('ft_1_68.AC1 ft_1_68.AC2 the First sight quest stands beside Notes off the 
   });
   await expect.poll(signs).toEqual(expect.arrayContaining(['eyePrize:won']));
   if (QUEST_SHOTS) await page.screenshot({ path: `${QUEST_SHOTS}/book-card-eye.png` });
+  expectNoErrors(errors);
+});
+
+/** The room as screen `key` shows it at `time` on the game's clock (now, when not given): each picture's name, place and strength; of a hidden one only that it is hidden, as where it was last shown is seen by nobody. */
+const roomAt = (page: Page, key: string, time?: number) => page.evaluate(({ key, time }) => {
+  type Part = { name: string; x: number; y: number; visible: boolean; alpha: number };
+  const scene = window.__game.scene.getScene(key) as unknown as { animators: ((time: number) => void)[]; roomParts: number; root: { list: Part[] } };
+  if (time !== undefined) scene.animators.forEach((animate) => animate(time));
+  return scene.root.list.slice(0, scene.roomParts).map(({ name, x, y, visible, alpha }) => (visible ? { name, x, y, visible, alpha } : { name, visible }));
+}, { key, time });
+
+test('ft_1_62.AC10 the room behind the map stays as it was left and moves on, and closing the map changes nothing in it', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
+  // a wanderer sent for today: the lighthouse window stands open and Kiur sits on its sill (ft_1_66)
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, piece: 'little-steps' }] } });
+  });
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  await expect.poll(async () => (await roomAt(page, 'profile')).filter((p) => p.name.startsWith('window:')).length).toBe(2);
+  const left = await roomAt(page, 'profile', 60_000);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/room-before-map.png` });
+  await press(page, 'profile', 'The piece\'s map');
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+  // the same moment on the clock gives the same room, thing by thing
+  expect(await roomAt(page, 'pieceMap', 60_000)).toEqual(left);
+  if (process.env.SHOT_DIR) await page.waitForTimeout(1500).then(() => page.screenshot({ path: `${process.env.SHOT_DIR}/room-under-map.png` }));
+  // and it moves on by itself, also while a choice open over the map pauses the screen
+  const moves = async (key: string) => {
+    const before = JSON.stringify(await roomAt(page, key));
+    await expect.poll(async () => JSON.stringify(await roomAt(page, key))).not.toBe(before);
+  };
+  await moves('pieceMap');
+  const paused = (on: boolean) => page.evaluate((on) => {
+    const { scene } = window.__game.scene.getScene('pieceMap') as unknown as { scene: { pause(): void; resume(): void } };
+    if (on) scene.pause();
+    else scene.resume();
+  }, on);
+  const isPaused = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { scene: { isPaused(): boolean } }).scene.isPaused());
+  await paused(true);
+  await expect.poll(isPaused).toBe(true);
+  await moves('pieceMap');
+  await paused(false);
+  await expect.poll(isPaused).toBe(false);
+  // back in the room: from its first drawing on the window stands open, never shut for a moment
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as { draw(): void; windowOpen: boolean };
+    const draw = scene.draw.bind(scene);
+    const seen: boolean[] = [];
+    (window as unknown as { seenOpen: boolean[] }).seenOpen = seen;
+    scene.draw = () => { seen.push(scene.windowOpen); draw(); };
+  });
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  await expect.poll(() => sceneButton(page, 'profile', 'The piece\'s map')).toBeGreaterThanOrEqual(0);
+  await page.waitForTimeout(800);
+  const seen = await page.evaluate(() => (window as unknown as { seenOpen: boolean[] }).seenOpen);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen).not.toContain(false);
+  expect(await roomAt(page, 'profile', 60_000)).toEqual(left);
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map too, before a carrier who waits behind her, and is there from the first drawing on the way back', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
+  // her check-up is due today (ft_1_27.AC2)
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    const d = new Date();
+    const deadline = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [{ piece: 'little-steps', deadline, priority: 5 }], calendar: [], testWeekdays: [] });
+  });
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  type Room = { talkState: unknown; carrierLine: unknown; draw(): void; root: { list: { name: string }[] } };
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState !== null)).toBe(true);
+  // her line left with Esc: she waits in the doorway, a visitor come for errands behind her
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState)).toBeNull();
+  await page.evaluate(() => {
+    const room = window.__game.scene.getScene('profile') as unknown as Room & { redraw(): void };
+    room.carrierLine = { carrier: { kind: 'visitor', id: 'ice-cream-seller' }, text: 'Hello', ask: false };
+    room.redraw();
+  });
+  const doorway = async (key: string) => (await roomAt(page, key)).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
+  expect(await doorway('profile')).toEqual(['teacher']);
+  const left = await roomAt(page, 'profile', 60_000);
+  // a piece due lies on a road, whose steps open the map: straight there
+  await page.evaluate(async () => {
+    await window.__game.registry.get('context').profiles.holdPiece('little-steps');
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+  expect(await doorway('pieceMap')).toEqual(['teacher']);
+  expect(await roomAt(page, 'pieceMap', 60_000)).toEqual(left);
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('profile') as unknown as Room;
+    const draw = scene.draw.bind(scene);
+    const seen: boolean[] = [];
+    (window as unknown as { seenTeacher: boolean[] }).seenTeacher = seen;
+    scene.draw = () => { draw(); seen.push(scene.root.list.some((o) => o.name === 'teacher')); };
+  });
+  await clickToolbar(page, 'back');
+  await waitForScene(page, 'profile');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as Room).talkState !== null)).toBe(true);
+  const seen = await page.evaluate(() => (window as unknown as { seenTeacher: boolean[] }).seenTeacher);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen).not.toContain(false);
   expectNoErrors(errors);
 });

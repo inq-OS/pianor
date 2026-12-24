@@ -12,10 +12,13 @@ import {
   keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, musicSymbol, namingSymbol, paceClickSymbol,
   resumeSymbol, scoreSymbol, staffGapSymbol,
 } from '../pixel/settingArt';
+import { RHYTHM_ICONS } from '../pixel/rhythmArt';
 import { SIGHT_ICONS } from '../pixel/sightArt';
 import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
 import { ADMIN_ICONS } from './adminIcons';
+import { BOOK_ICONS } from './bookIcons';
+import { BUTTON_ICONS } from './buttonIcons';
 import { EDITOR_ICONS } from './editorIcons';
 import { ITEM_ICONS } from './itemShapes';
 import { SHARP_ICON_IDS, sharpIcon } from './sharpIcons';
@@ -31,7 +34,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
-  'guitar', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk',
+  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'trade', 'halves', 'chordLine',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
 const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
@@ -68,7 +71,7 @@ const SWITCHED: readonly Bitmap[] = [
   ...VOLUMES.flatMap((v) => [effectsSymbol(v), musicSymbol(v), ambienceSymbol(v)]),
   ...PRACTICE_TOOLS.map((id) => TOOL_ICONS[id]),
   ...VALUED.flatMap((id) => VALUE_GLYPH_IDS.map((value) => valueIcon(TOOL_ICONS[id], value))),
-  ...Object.values(SIGHT_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
+  ...Object.values(SIGHT_ICONS), ...Object.values(RHYTHM_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
   resumeSymbol('continue'), resumeSymbol('over'),
 ];
 
@@ -90,8 +93,8 @@ describe('the sharp icons of the application layer (d338)', () => {
 
   it('the sharp set and the switched pixel icons cover the same names', () => {
     const pixel = new Set(SWITCHED.map(nameOf));
-    // the admin set, the piece maker's and its items (their own files and tests) add the rest
-    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS)).sort());
+    // the admin set, the book's, the button icons, the piece maker's and its items (their own files and tests) add the rest
+    expect([...pixel].sort()).toEqual(SHARP_ICON_IDS.filter((id) => !(id in ADMIN_ICONS) && !(id in EDITOR_ICONS) && !(id in ITEM_ICONS) && !(id in BOOK_ICONS) && !(id in BUTTON_ICONS)).sort());
   });
 
   it('every sharp icon draws only in its pixel icon\'s colours, so a button tints both alike', () => {
@@ -135,8 +138,8 @@ describe('the sharp icons of the application layer (d338)', () => {
   });
 
   it('a name with no sharp icon has none: the button keeps its pixel icon', () => {
-    expect(iconNameOf(TOOL_ICONS.bug)?.id).toBe('tool.bug');
-    expect(sharpIcon('tool.bug')).toBeNull();
+    expect(iconNameOf(TOOL_ICONS.ribbon)?.id).toBe('tool.ribbon');
+    expect(sharpIcon('tool.ribbon')).toBeNull();
     expect(iconNameOf({ width: 1, height: 1, pixels: new Uint8Array(1) })).toBeUndefined();
   });
 });

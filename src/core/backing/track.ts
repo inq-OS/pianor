@@ -14,6 +14,10 @@ export type Feel = (typeof FEELS)[number];
 /** What plays the chords; the bass is a double bass with either. */
 export const SOUNDS = ['guitar', 'piano'] as const;
 export type BackingInstrument = (typeof SOUNDS)[number];
+/** The guitars there are to choose from; the first is the one a track has that names none. */
+export const GUITARS = ['nylon', 'jazz', 'acoustic'] as const;
+export type Guitar = (typeof GUITARS)[number];
+export const guitarOf = (track: { readonly guitar?: Guitar | undefined }): Guitar => track.guitar ?? GUITARS[0];
 /** `AX-3 provisional:` how much a track may hold. */
 export const BACKING_LIMITS = { sections: 6, bars: 64, form: 16 } as const;
 
@@ -26,9 +30,9 @@ export type BackingBar = readonly BarChord[];
 
 /**
  * Bars as text, `I | IV V | %`: a bar's chords share its beats evenly, the first ones taking what is left over, a chord may name its beats (`I:3 V:1`), and
- * `%` is the bar before again. Null where a word is no chord or a bar's beats do not add up.
+ * `%` is the bar before again. `chordOf` reads one word. Null where a word is no chord or a bar's beats do not add up.
  */
-export function parseBars(text: string, beats: number): BackingBar[] | null {
+export function readBars(text: string, beats: number, chordOf: (word: string) => DegreeChord | null): BackingBar[] | null {
   const bars: BackingBar[] = [];
   for (const bar of text.split('|')) {
     const words = bar.trim().split(/\s+/).filter(Boolean);
@@ -39,7 +43,7 @@ export function parseBars(text: string, beats: number): BackingBar[] | null {
     if (words.length === 0 || words.length > beats) return null;
     const chords = words.map((word, i): BarChord | null => {
       const [name, own] = word.split(':') as [string, string | undefined];
-      const chord = parseNumeral(name);
+      const chord = chordOf(name);
       const share = Math.floor(beats / words.length) + (i < beats % words.length ? 1 : 0);
       return chord && { chord, beats: own === undefined ? share : Number(own) };
     });
@@ -49,6 +53,9 @@ export function parseBars(text: string, beats: number): BackingBar[] | null {
   }
   return bars;
 }
+
+/** Bars of numerals, as a track's sections and the library's progressions hold them. */
+export const parseBars = (text: string, beats: number): BackingBar[] | null => readBars(text, beats, parseNumeral);
 
 export function barsText(bars: readonly BackingBar[]): string {
   return bars.map((bar) => {
@@ -77,6 +84,8 @@ export const backingTrackSchema = z.object({
   /** Eighths long and short, as a chart's (`chart/swing.ts`); in a meter that cannot swing they stay even. */
   swing: z.boolean(),
   sound: z.enum(SOUNDS),
+  /** Which guitar, where the sound is one (`guitarOf`). */
+  guitar: z.enum(GUITARS).optional(),
   sections: z.array(sectionSchema).min(1).max(BACKING_LIMITS.sections),
   /** The sections in the order they are played, by name. */
   form: z.array(z.string()).min(1).max(BACKING_LIMITS.form),

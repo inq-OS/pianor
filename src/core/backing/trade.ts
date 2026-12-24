@@ -1,0 +1,263 @@
+/**
+ * Trading bars (ft_1_81 slice 2): over a backing the game plays four bars, the player answers with four, and so on round the
+ * form. The game's bars are a song's own tune where one lies over the form, else a phrase made over the chords (`phrase.ts`),
+ * which takes up the rhythm the player's last answer began with. What the player plays in their bars is written down as it
+ * was played and judged by nobody. Pure: the player of the backing asks bar by bar what to play (`notesAt`), and the screen what to show.
+ */
+import type { Chart } from '../chart/schema.ts';
+import { keyAlters } from '../chart/key.ts';
+import { STEPS, STEP_SEMITONES, pitchClass, type Spelling } from '../chart/pitch.ts';
+import { swungTick, unswungTick } from '../chart/swing.ts';
+import { PPQ, isCompound, msPerBeat, pulseTicks, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
+import { toChart } from '../editor/chart.ts';
+import { spellKey } from '../editor/playEntry.ts';
+import { emptyPiece, type EditorPiece } from '../editor/model.ts';
+import { TAKE_GRID_TICKS, writeTake, type TakeGrid, type TakeKey } from '../editor/recordTake.ts';
+import { Random } from '../random.ts';
+import type { Length } from '../templates/index.ts';
+import { chordInKey, type DegreeChord } from './degree.ts';
+import { canSwing } from './feel.ts';
+import { chordSpellings } from './fittingNotes.ts';
+import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase.ts';
+import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from './round.ts';
+import { playedBars, type BackingTrack, type PlayedBar } from './track.ts';
+
+/** The game's own voice over the band. `AX-3 provisional:` */
+const VELOCITY = 88;
+/** The shortest step a line of the trade is written in; an answer's keys stand on a grid of their own before that. */
+const LINE_GRID: TakeGrid = 'sixteenth';
+const LINE_STEP = TAKE_GRID_TICKS[LINE_GRID];
+/** Under this key (the G below middle C) an answer needs the left hand's staff too. */
+const ONE_STAFF_LOW = 55;
+/** A rhythm of the player's the game can take up: notes enough to know it again, few enough to sing. */
+const TAKEN_UP = { least: 2, most: 8 } as const;
+
+/** Four bars of one side. */
+export interface TradeTurn {
+  readonly who: 'game' | 'player';
+  /** Its first bar, counted from the start of the play. */
+  readonly from: number;
+  /** The chord the turn after it begins on. */
+  readonly then: DegreeChord;
+  readonly track: BackingTrack;
+  readonly bars: readonly PlayedBar[];
+  /** The game's notes, in ticks from the turn's start. */
+  readonly notes: readonly TakeKey[];
+}
+
+/** A key the player pressed, in bars from the start of the play; `up` null while it is held. */
+interface Pressed {
+  readonly midi: number;
+  readonly down: number;
+  readonly up: number | null;
+}
+
+export interface TradeNow {
+  /** Whose bars sound now; null before the first. */
+  readonly turn: TradeTurn['who'] | null;
+  /** The bar of that turn, 0 to 3: its last one also when the next turn is late, so a screen never looks for a fifth. */
+  readonly bar: number | null;
+  /** The game's last four bars and the player's last four: the one line answers the other. */
+  readonly game: TradeTurn | null;
+  readonly player: TradeTurn | null;
+  /** The bar before the player's: the pulses left of it and the chord the player begins on; else null. */
+  readonly countIn: { readonly left: number; readonly chord: DegreeChord } | null;
+}
+
+/** Whether a track's meter has rhythms to trade in. */
+export const canTrade = (track: BackingTrack, content: PhraseContent): boolean => tradeCells(content.cells, track.meter).length > 0;
+
+const swings = (track: BackingTrack) => track.swing && canSwing(track);
+/** What a phrase is made over: a change of anything else (tempo, way of playing, sound) leaves the turn as it is. */
+const shapeOf = ({ fifths, mode, meter, sections, form }: BackingTrack) => JSON.stringify([fifths, mode, meter, sections.map((s) => [s.name, s.bars]), form]);
+
+/** In a major key the notes from outside it: a raised first and fourth, a lowered third, sixth and seventh, as letters over the home note. */
+const OUTSIDE: Readonly<Record<number, number>> = { 1: 0, 3: 2, 6: 3, 8: 5, 10: 6 };
+function outsider(track: BackingTrack, midi: number): Pick<Spelling, 'step' | 'alter'> | undefined {
+  const { root, tones } = chordInKey(track, { degree: 1, alter: 0, suffix: '' });
+  const letter = track.mode === 'major' ? OUTSIDE[pitchClass(midi - tones[0]!)] : undefined;
+  if (letter === undefined) return undefined;
+  const step = STEPS[(STEPS.indexOf(root.step) + letter) % 7]!;
+  const off = pitchClass(midi - STEP_SEMITONES[step]);
+  const alter = off > 6 ? off - 12 : off;
+  return Math.abs(alter) < 2 ? { step, alter } : undefined;
+}
+
+/** A key as written over a chord: the chord's own letter, else the scale's, else one of the track's other chords (a blues has its B flat all through), else as notes from outside a key are used to be. */
+export function spellOver(track: BackingTrack, chord: DegreeChord, midi: number): Spelling {
+  const signature = keyAlters(track.fifths);
+  const own = chordSpellings(track, chord);
+  const others = playedBars(track).flatMap((b) => b.chords.flatMap((c) => chordSpellings(track, c.chord)));
+  const scale = STEPS.map((step) => ({ step, alter: signature[step] }));
+  const found = [...own, ...scale, ...others].find((s) => Math.abs(s.alter) < 2 && pitchClass(STEP_SEMITONES[s.step] + s.alter) === pitchClass(midi))
+    ?? outsider(track, midi);
+  if (!found) return spellKey(track, midi);
+  return { ...found, octave: Math.round((midi - found.alter - STEP_SEMITONES[found.step]) / 12) - 1 };
+}
+
+/** Four empty bars in the track's key and meter. */
+function pageOf(track: BackingTrack, hands: 'RH' | 'both'): EditorPiece {
+  const { num, den } = track.meter;
+  const piece = emptyPiece({ title: '', hands, beats: num as EditorPiece['beats'], ...(den === 4 ? {} : { unit: den as 2 | 8 }), bars: TRADE_BARS });
+  return { ...piece, bars: TRADE_BARS, fifths: track.fifths, mode: track.mode };
+}
+
+/** A line of the trade before anybody has played it. */
+export const blankLine = (track: BackingTrack): Chart => toChart(pageOf(track, 'RH'), { id: 'trade-blank' });
+
+export class Trade implements Lead {
+  private turns: TradeTurn[] = [];
+  private keys: Pressed[] = [];
+  /** The bar of the form and the track the bar after the last one asked for should have. */
+  private next: { bar: number; place: number; shape: string } | null = null;
+  /** Whether each bar of the play is heard swung: a switch may be pressed in the middle of a turn. */
+  private readonly swung = new Map<number, boolean>();
+  private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
+
+  /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars. */
+  constructor(private readonly content: PhraseContent, private readonly seed: string, private readonly grid: TakeGrid, public tune: BackingTune | null = null) {}
+
+  /** What the game plays in bar `bar` of the play, which is bar `place` of the round: asked once for each bar, in order. */
+  notesAt(bar: number, place: number, round: Round): readonly LeadNote[] {
+    const { track } = round;
+    const shape = shapeOf(track);
+    let turn = this.turns.at(-1);
+    // other chords or a jump: what was begun fits no more, and the game begins again
+    const broken = !turn || this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
+    if (broken || bar >= turn!.from + TRADE_BARS) {
+      turn = this.begin(broken || turn!.who === 'player' ? 'game' : 'player', bar, place, track);
+      this.turns = [...this.turns.slice(-3), turn];
+      const first = this.turns[0]!.from - 1;
+      this.keys = this.keys.filter((k) => k.down >= first);
+      for (const old of this.swung.keys()) if (old < first) this.swung.delete(old);
+    }
+    this.swung.set(bar, swings(track));
+    this.next = { bar: bar + 1, place: (place + 1) % round.bars, shape };
+    const full = ticksPerBar(track.meter, PPQ);
+    const start = (bar - turn!.from) * full;
+    const msPerTick = msPerBeat(track.bpm) / PPQ;
+    const heard = (tick: number) => (swings(track) ? swungTick(tick) : tick);
+    return turn!.notes.filter((n) => n.down >= start && n.down < start + full)
+      .map((n) => ({ midi: n.midi, velocity: VELOCITY, startMs: (heard(n.down) - start) * msPerTick, endMs: (heard(n.up!) - start) * msPerTick }));
+  }
+
+  private begin(who: TradeTurn['who'], from: number, place: number, track: BackingTrack): TradeTurn {
+    const all = playedBars(track);
+    const bars = Array.from({ length: TRADE_BARS }, (_, i) => all[(place + i) % all.length]!);
+    const notes = who === 'player' ? [] : this.tuneOver(track, place, all.length) ?? this.phraseOver(track, bars, from);
+    return { who, from, track, bars, notes, then: all[(place + TRADE_BARS) % all.length]!.chords[0]!.chord };
+  }
+
+  /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes between the sixteenths (a triplet): the line must show what is heard. */
+  private tuneOver(track: BackingTrack, place: number, bars: number): TakeKey[] | null {
+    if (!this.tune) return null;
+    const full = ticksPerBar(track.meter, PPQ);
+    const shift = tuneShift(this.tune, track);
+    const own = Array.from({ length: TRADE_BARS }, (_, i) => {
+      const start = ((place + i) % bars) * full;
+      return this.tune!.notes.filter((n) => n.tick >= start && n.tick < start + full)
+        .map((n) => ({ midi: n.midi + shift, down: n.tick - start + i * full, up: Math.min(TRADE_BARS * full, n.end - start + i * full) }));
+    }).flat();
+    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0) ? own : null;
+  }
+
+  private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], from: number): TakeKey[] {
+    const phrase = makePhrase(track, bars.map((b) => b.chords), this.content, Random.derive(this.seed, from), this.takenUp(track));
+    return (phrase ?? []).map((n) => ({ midi: n.midi, down: n.tick, up: n.tick + n.dur }));
+  }
+
+  /** The rhythm of the first bar of the player's last answer, where it is one the game can play. */
+  private takenUp(track: BackingTrack): Length[] | null {
+    const last = this.turns.filter((t) => t.who === 'player').at(-1);
+    if (!last || last.track.meter.num !== track.meter.num || last.track.meter.den !== track.meter.den) return null;
+    const full = ticksPerBar(track.meter, PPQ);
+    const chart = this.written(last);
+    const starts = [...new Set(chart.notes.filter((n, i) => n.tick < full && !chart.notes.some((m, k) => k < i && m.tieNext && m.midi === n.midi && m.tick + m.dur === n.tick)).map((n) => n.tick))].sort((a, b) => a - b);
+    if (starts.length < TAKEN_UP.least || starts.length > TAKEN_UP.most || starts.some((s) => s % (PPQ / 2) !== 0)) return null;
+    // each note lasts to the next one: the beginnings are the rhythm
+    const notes = starts.map((s, i) => ({ ticks: (starts[i + 1] ?? full) - s, rest: false }));
+    return starts[0]! > 0 ? [{ ticks: starts[0]!, rest: true }, ...notes] : notes;
+  }
+
+  /** A key pressed and let go, at a moment in bars from the start of the play. */
+  press(midi: number, at: number): void {
+    this.release(midi, at);
+    this.keys.push({ midi, down: at, up: null });
+  }
+
+  release(midi: number, at: number): void {
+    this.keys = this.keys.map((k) => (k.midi === midi && k.up === null ? { ...k, up: Math.max(k.down, at) } : k));
+  }
+
+  /** What to show at a moment, in bars from the start of the play. */
+  now(at: number): TradeNow {
+    const begun = this.turns.filter((t) => t.from <= at);
+    const turn = begun.at(-1) ?? null;
+    const last = (who: TradeTurn['who']) => begun.filter((t) => t.who === who).at(-1) ?? null;
+    const left = turn?.who === 'game' ? turn.from + TRADE_BARS - at : Infinity;
+    const bar = turn && Math.min(TRADE_BARS - 1, Math.floor(at - turn.from));
+    return { turn: turn?.who ?? null, bar, game: last('game'), player: last('player'), countIn: left <= 1 && turn ? { left: Math.max(1, Math.ceil(left * pulsesPerBar(turn.track.meter) - 1e-6)), chord: turn.then } : null };
+  }
+
+  /** The bar a turn ends at: a change of chords or a jump cuts it short. */
+  private endOf(turn: TradeTurn): number {
+    return Math.min(turn.from + TRADE_BARS, this.turns.find((t) => t.from > turn.from)?.from ?? Infinity);
+  }
+
+  /** A moment as written ticks from a turn's start: swung bars are written even. */
+  tickOf(turn: TradeTurn, at: number): number {
+    const heard = (at - turn.from) * ticksPerBar(turn.track.meter, PPQ);
+    return this.swungAt(turn, at) ? unswungTick(heard) : heard;
+  }
+
+  /** The keys of an answer in written ticks from its start, up to the moment `at`. */
+  private answer(turn: TradeTurn, at: number): TakeKey[] {
+    const { track } = turn;
+    const end = (this.endOf(turn) - turn.from) * ticksPerBar(track.meter, PPQ);
+    const snap = (tick: number, grid: number) => Math.max(0, Math.round(tick / grid) * grid);
+    const own = this.keys.map((k) => ({ midi: k.midi, down: this.tickOf(turn, k.down), up: this.tickOf(turn, k.up ?? at), grid: TAKE_GRID_TICKS[this.gridAt(turn, k.down)] }))
+      .filter((k) => k.down >= -k.grid / 2 && k.down < end - k.grid / 2);
+    const starts = own.map((k) => snap(k.down, k.grid)).sort((a, b) => a - b);
+    const beat = isCompound(track.meter) ? pulseTicks(track.meter) : PPQ;
+    return own.map(({ midi, down: pressed, up: letGo, grid }) => {
+      const down = snap(pressed, grid);
+      const up = Math.min(end, Math.max(down + grid, snap(letGo, grid)));
+      // a key let go a little early is a note held, not a note and a rest: to the next one, or to the next beat
+      const next = starts.find((s) => s >= up) ?? end;
+      return { midi, down, up: Math.min(next, next - up < beat ? next : Math.ceil(up / beat) * beat) };
+    });
+  }
+
+  /** Whether the bar a moment lies in is heard swung. */
+  private swungAt(turn: TradeTurn, at: number): boolean {
+    return this.swung.get(Math.floor(at)) ?? swings(turn.track);
+  }
+
+  /** Swung eighths are written in eighths: a finer grid would write the swing itself. */
+  private gridAt(turn: TradeTurn, at: number): TakeGrid {
+    return this.swungAt(turn, at) ? 'eighth' : this.grid;
+  }
+
+  /** A turn's four bars on the staff: the game's as it plays them, the player's as far as they were played by `at`. */
+  written(turn: TradeTurn, at = Infinity): Chart {
+    const { track } = turn;
+    const keys = turn.who === 'game' ? turn.notes : this.answer(turn, Math.min(at, this.endOf(turn)));
+    const id = keys.map((k) => `${k.midi}.${k.down}.${k.up}`).join();
+    const known = this.drawn.get(turn);
+    if (known?.keys === id) return known.chart;
+    const full = ticksPerBar(track.meter, PPQ);
+    const low = keys.some((k) => k.midi < ONE_STAFF_LOW);
+    const page = pageOf(track, low ? 'both' : 'RH');
+    const spell = (midi: number, tick: number) => spellOver(track, chordAtTick(turn.bars.map((b) => b.chords), track.meter, tick), midi);
+    const { piece } = writeTake(page, 0, keys, { staff: low ? 'auto' : 'RH', grid: LINE_GRID, now: TRADE_BARS * full, spell });
+    const chart = toChart(piece, { id: `trade-${turn.who}` });
+    this.drawn.set(turn, { keys: id, chart });
+    for (const old of this.drawn.keys()) if (old !== turn && !this.turns.includes(old)) this.drawn.delete(old);
+    return chart;
+  }
+}
+
+/** The chart's notes sounding at `tick`: what to light while the game plays its bars. */
+export function soundingAt(chart: Chart, tick: number): number[] {
+  return chart.notes.flatMap((n, i) => (n.tick <= tick && tick < n.tick + n.dur ? [i] : []));
+}

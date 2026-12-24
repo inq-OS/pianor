@@ -28,7 +28,7 @@ const boxOf = (page: Page, name: string) => page.evaluate((n) => {
 }, name);
 
 test.describe('hotspots and exits in a scene (ft_1_24.AC1, ft_1_24.AC4)', () => {
-  test('ft_1_24.AC4 pressing the knoll\'s fire place says its look line over it; it goes after its reading time, and a second press ends it sooner', async ({ page }) => {
+  test('ft_1_24.AC4 ft_1_87.AC4 with nobody there, pressing the knoll\'s fire place says its look line over it; it goes after its reading time, and a second press ends it sooner', async ({ page }) => {
     const errors = await openKnoll(page);
     const fire = await sceneButton(page, 'knoll', 'Fire place');
     expect(fire).toBeGreaterThanOrEqual(0);

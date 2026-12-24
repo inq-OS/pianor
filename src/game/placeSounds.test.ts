@@ -8,8 +8,9 @@ const LOOK: SceneLook = { phase: 'day', season: null, weather: null, wind: 1, ho
 function setup(volume: 0 | 1 | 2 | 3 = 2) {
   const played: AmbienceSet[] = [];
   const levels: number[] = [];
-  const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: (l) => levels.push(l) }, { volume: () => volume, look: () => LOOK });
-  return { sounds, played, levels };
+  const sung: number[] = [], stopped: number[] = [];
+  const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: (l) => levels.push(l), sing: (notes) => { sung.push(notes.length); return () => { stopped.push(notes.length); }; } }, { volume: () => volume, look: () => LOOK });
+  return { sounds, played, levels, sung, stopped };
 }
 
 describe('which place sounds play (ft_1_40)', () => {
@@ -39,8 +40,8 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (hour: (() => string) | null) => tunes.push(hour ? hour() : null), setLevel: () => undefined };
-    const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, tuneOf: () => null };
+    const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined, sing: () => () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
     expect(played).toEqual([ambienceOf('lantern', 1, 'day'), ambienceOf('room', 1, 'day')]);
@@ -89,6 +90,47 @@ describe('which place sounds play (ft_1_40)', () => {
   });
 });
 
+describe('when Kiur may sing (ft_1_66)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const SONG = [1, 2, 3].map((at) => ({ at, lasts: 0.1, hz: [4000, 4000, 4000] as const, loud: 1 }));
+
+  it('ft_1_66.AC9 a note on the piano stops his song at once, and he starts none until the playing has stopped a while', () => {
+    const { sounds, sung, stopped } = setup();
+    sounds.enter('profile');
+    sounds.kiurSings(SONG, 0);
+    expect(sung).toEqual([3]);
+    sounds.noteHeard();
+    expect(stopped).toEqual([3]);
+    sounds.kiurSings(SONG, 0);
+    expect(sung).toEqual([3]);
+    vi.advanceTimersByTime(6000);
+    sounds.kiurSings(SONG, 0);
+    expect(sung).toEqual([3, 3]);
+  });
+
+  it('ft_1_66.AC9 he stops for a tug and as the room closes, and sings on while the book is read', () => {
+    const { sounds, stopped } = setup();
+    sounds.enter('profile');
+    sounds.kiurSings(SONG, 0);
+    sounds.enter('lessonBook');
+    expect(stopped).toEqual([]);
+    sounds.enter('practice');
+    expect(stopped).toEqual([3]);
+    sounds.enter('profile');
+    sounds.kiurSings(SONG, 0);
+    sounds.setPlaying(true);
+    expect(stopped).toEqual([3, 3]);
+  });
+
+  it('ft_1_66.AC9 the player\'s step off keeps him silent', () => {
+    const { sounds, sung } = setup(0);
+    sounds.enter('profile');
+    sounds.kiurSings(SONG, 0);
+    expect(sung).toEqual([]);
+  });
+});
+
 describe('where the quiet music plays (ft_1_41)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -96,14 +138,23 @@ describe('where the quiet music plays (ft_1_41)', () => {
   function withMusic(step: 0 | 1 | 2 | 3 = 2) {
     const phases: (string | null)[] = [];
     let look = LOOK;
-    const readers: ((() => string) | null)[] = [];
+    const readers: ((() => { phase: string; wind: number }) | null)[] = [];
     const levels: number[] = [];
-    const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined }, {
+    const heard: { present: () => readonly string[] | null } = { present: () => [] };
+    const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined, sing: () => () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (hour) => { readers.push(hour); phases.push(hour?.() ?? null); }, setLevel: (l) => levels.push(l) },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', tuneOf: (id) => `${id}'s tune` },
     });
-    return { sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
+    return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
+
+  it('ft_1_24.AC12 nobody is heard playing while the student plays or a tug is on', () => {
+    const { sounds } = withMusic();
+    sounds.enter('knoll');
+    expect(sounds.playingNow).toBe('puuvaim');
+    sounds.setPlaying(true);
+    expect(sounds.playingNow).toBeNull();
+  });
 
   it('ft_1_41.AC2 the knoll and the room play the hour\'s music; a play screen stops it', () => {
     const { sounds, phases } = withMusic();
@@ -113,11 +164,11 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(phases).toEqual(['day', 'day', null]);
   });
 
-  it('ft_1_41.AC2 a long stay on one screen hears the next hour: the music reads the hour as each tune begins', () => {
+  it('ft_1_41.AC2 a long stay on one screen hears the next hour and the wind rise: the music reads them as it goes', () => {
     const { sounds, readers, setLook } = withMusic();
     sounds.enter('knoll');
-    setLook({ ...LOOK, phase: 'dusk' });
-    expect(readers.at(-1)!()).toBe('dusk');
+    setLook({ ...LOOK, phase: 'dusk', wind: 3 });
+    expect(readers.at(-1)!()).toMatchObject({ phase: 'dusk', wind: 3 });
   });
 
   it('ft_1_41.AC3 a note silences the music, and it creeps back once the playing has stopped', () => {
@@ -131,6 +182,26 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(levels.at(-1)).toBe(full);
     sounds.setPlaying(true);
     expect(levels.at(-1)).toBe(0);
+  });
+
+  it('ft_1_41.AC6 the music hears who stands in the scene shown, and nobody once it has closed', () => {
+    const { sounds, heard } = withMusic();
+    let here: string[] | null = ['fisherman'];
+    const leave = sounds.peopled(() => here);
+    expect(heard.present()).toEqual(['fisherman']);
+    here = null;
+    expect(heard.present()).toBeNull();
+    // the next scene opens before the one left is taken down
+    const leaveNext = sounds.peopled(() => ['puuvaim']);
+    leave();
+    expect(heard.present()).toEqual(['puuvaim']);
+    leaveNext();
+    expect(heard.present()).toEqual([]);
+  });
+
+  it('ft_1_82.AC13 which tune a character hums is known while the music is on', () => {
+    expect(withMusic(1).sounds.tuneOf('fisherman')).toBe('fisherman\'s tune');
+    expect(withMusic(0).sounds.tuneOf('fisherman')).toBeNull();
   });
 
   it('ft_1_41.AC4 the player\'s step off keeps the music silent', () => {

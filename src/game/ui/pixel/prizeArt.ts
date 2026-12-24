@@ -107,7 +107,7 @@ function leaf(ink: LeafInk): Bitmap {
 }
 
 /** Paints an ellipse-like blob: `fill(u, v)` picks the ink at a point inside (u, v from -1 to 1), its edge in `line`. */
-function blob(out: Bitmap, centre: { x: number; y: number }, r: { x: number; y: number }, line: number, fill: (u: number, v: number) => number, keep = false): void {
+export function blob(out: Bitmap, centre: { x: number; y: number }, r: { x: number; y: number }, line: number, fill: (u: number, v: number) => number, keep = false): void {
   const inside = (x: number, y: number) => ((x + 0.5 - centre.x) / r.x) ** 2 + ((y + 0.5 - centre.y) / r.y) ** 2 <= 1;
   for (let y = Math.floor(centre.y - r.y); y <= Math.ceil(centre.y + r.y); y++) {
     for (let x = Math.floor(centre.x - r.x); x <= Math.ceil(centre.x + r.x); x++) {
@@ -201,7 +201,7 @@ export function seedOfLife(): Bitmap {
  * at `u` (0 at the base, 1 at the tip; `side` -1 toward the upper left, 1 toward the lower right), in fine pixels; `fill`
  * picks the ink inside, or 0 to leave a hole. Its edge, and the rim of a hole, are drawn in `line`.
  */
-function aslant(
+export function aslant(
   out: Bitmap, base: { x: number; y: number }, tip: { x: number; y: number }, line: number,
   reach: (u: number, side: -1 | 1) => number, fill: (u: number, v: number, out01: number) => number,
 ): void {
@@ -447,6 +447,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'silver-coin': () => coinPicture('silver'),
   'glass-bead': glassBead,
   'brass-button': brassButton,
+  'pearl-button': pearlButton,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -458,6 +459,13 @@ function glassBead(): Bitmap {
   blob(out, { x: 28, y: 22 }, { x: 11, y: 10 }, C.blueDark, (u, v) => (u + v < -0.8 ? C.blueLight : u + v > 0.7 ? C.blueDark : C.blue));
   blob(out, { x: 29, y: 23 }, { x: 3.5, y: 3 }, C.blueDark, () => C.night);
   for (const [x, y] of [[22, 16], [23, 16], [22, 17]] as const) out.pixels[y * out.width + x] = C.white;
+  return out;
+}
+
+/** A button off the accordionist's accordion (`pearl-button`): a domed disc of mother-of-pearl with a pink and a blue shimmer, in its brass ring. */
+function pearlButton(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
   return out;
 }
 

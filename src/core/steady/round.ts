@@ -25,11 +25,12 @@ const SWAY = { depth: 0.5, beats: 2.7 } as const;
 /** The longest wait of the first rhythm, in beats. */
 const SHORT_WAIT = 2;
 
-/** What `chart` asks to keep even; null where its keys fall between half beats, or its beat is of three parts (a rhythm of its own, not a step yet). */
+/** What `chart` asks to keep even; null where its keys fall between half beats, or for a beat of three parts, between its thirds or never inside a beat. */
 export function rhythmOf(chart: Chart): SteadyRhythm | null {
   const meter = meterAt(chart.meterMap, 0);
-  if (isCompound(meter) || chart.meterMap.length > 1) return null;
+  if (chart.meterMap.length > 1) return null;
   const beat = pulseTicks(meter, chart.ppq), struck = keysOf(chart);
+  if (isCompound(meter)) return struck.every((tick) => tick % (beat / 3) === 0) && struck.some((tick) => tick % beat !== 0) ? 'threes' : null;
   if (struck.some((tick) => tick % (beat / 2) !== 0)) return null;
   if (struck.some((tick) => tick % beat !== 0)) return 'halves';
   const longest = Math.max(...struck.slice(1).map((tick, i) => tick - struck[i]!));

@@ -112,8 +112,15 @@ export interface StageJourney {
   readonly lastDay: number;
 }
 
+/** A stage as `playDays` plays it: the day begins, whether it is won, and its next run at a moment of the day. */
+export interface StageRuns {
+  readonly sitDown: (today: string) => void;
+  readonly won: () => boolean;
+  readonly run: (at: number, today: string) => { reached: number; step: number | null; passed?: boolean };
+}
+
 /** A stage played run by run, a day's music a day from `fromDay`, until it is won, `days` days have gone or the learner's habits end it. */
-export function playDays(steps: number, fromDay: number, days: number, { seed, habits = {} }: Pick<PieceJourneyOptions, 'seed' | 'habits'>, stage: { sitDown: (today: string) => void; won: () => boolean; run: (at: number, today: string) => { reached: number; step: number | null; passed?: boolean } }): StageJourney {
+export function playDays(steps: number, fromDay: number, days: number, { seed, habits = {} }: Pick<PieceJourneyOptions, 'seed' | 'habits'>, stage: StageRuns): StageJourney {
   const { leastRun } = PIECE_TRIAL_RULES, { stepsADay = PIECE_TRIAL_RULES.stepsADay, leavesAfter = Infinity, givesUpAfter = Infinity } = habits;
   const runsAt = Array.from({ length: steps }, () => 0);
   let runs = 0, played = 0, lastDay = fromDay, leftInARow = 0;
@@ -144,11 +151,13 @@ export function playDays(steps: number, fromDay: number, days: number, { seed, h
   return { wonOn: stage.won() ? lastDay - fromDay + 1 : null, runs, played, runsAt, lastDay };
 }
 
-/** Learn's Notes stage of `piece` played by `student` from its first run (`LearnSession`'s moves). */
-export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number, noteLoop = true): StageJourney & { readonly progress: LearnProgress } {
+/** The runs of Learn's Notes stage of `piece` as `student` plays them from the first (`LearnSession`'s moves). */
+export function notesRuns(piece: Chart, student: PieceStudent, gate: LearnGate, noteLoop = true): StageRuns & { readonly steps: number; readonly progress: () => LearnProgress } {
   const plan = learnPlan(piece);
   let progress: LearnProgress = START_PROGRESS;
-  const journey = playDays(plan.length, 0, days, student.options, {
+  return {
+    steps: plan.length,
+    progress: () => progress,
     sitDown: (today) => (progress = sitDown(plan, progress, today)),
     won: () => isLearned(plan, progress),
     run: (at, today) => {
@@ -172,8 +181,13 @@ export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, 
       }
       return { reached: run.reached, step, passed: step !== null && progress.step > step };
     },
-  });
-  return { ...journey, progress };
+  };
+}
+
+/** Learn's Notes stage of `piece` played by `student` from its first run. */
+export function playNotes(piece: Chart, student: PieceStudent, gate: LearnGate, days: number, noteLoop = true): StageJourney & { readonly progress: LearnProgress } {
+  const stage = notesRuns(piece, student, gate, noteLoop);
+  return { ...playDays(stage.steps, 0, days, student.options, stage), progress: stage.progress() };
 }
 
 /** One learner through one piece's Notes stage. */

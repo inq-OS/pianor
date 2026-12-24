@@ -1,0 +1,61 @@
+{
+  "id": "my-buddy-beginner",
+  "title": "My Buddy",
+  "composer": "Walter Donaldson",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "F | F#dim7 | Gm7 | C7 | F/A | G#dim7 | Gm7 | C7 | F | F | D7 | D7 | Gm7 | G7 | C7 | C7 | F | F#dim7 | Gm7 | C7 | F/A | G#dim7 | Gm7 | C7 | F | F | D7 | D7 | Gm7 | C7 | F | F",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "three-four",
+    "standard",
+    "arrangement",
+    "beginner"
+  ],
+  "source": "Walter Donaldson (1893-1947), words by Gus Kahn (1886-1941) not used; published 1922 (Jerome H. Remick, New York and Detroit), checked against that print, public domain. The tune as printed; the left hand is ours. Moved from G to F.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

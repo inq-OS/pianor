@@ -77,6 +77,24 @@ describe('a tune planned (ft_1_41)', () => {
   });
 });
 
+describe('a tune somebody plays over (ft_1_41)', () => {
+  it('ft_1_41.AC7 its chords last as long as it is told, and it goes round until it has had its time', () => {
+    for (const tune of file.tunes) {
+      const state = startTune(3);
+      const begun: number[] = [];
+      const hums = planTune(tune, state, 1000, mulberry32(2), (played, at) => {
+        expect(played).toBe(begun.length);
+        begun.push(at);
+        return tune.chordSeconds / 3;
+      }).filter((e) => e.kind === 'hum');
+      expect(hums.map((h) => h.at)).toEqual(begun);
+      for (const h of hums) expect(h.length).toBe(tune.chordSeconds / 3);
+      expect(state.chord - 3).toBeCloseTo(tuneSeconds(tune));
+      expect(state.played % tune.chords.length).toBe(0);
+    }
+  });
+});
+
 describe('how loud the music is (ft_1_41)', () => {
   it('ft_1_41.AC3 follows the player\'s step and is silent while a tug or a teaching plays or a note was just played', () => {
     expect(musicGain({ volume: 0, playing: false, sinceNoteMs: null })).toBe(0);

@@ -10,11 +10,11 @@ import { t } from '../core/text/strings';
 import { loadWorld, type World, type WorldPoint } from '../core/world/world';
 import { wayLength } from '../core/world/ways';
 import { feetOnMap, mapWay } from '../core/layout/mapWalk';
-import { walkMs } from '../core/island/walks';
+import { walkMs, type Walk } from '../core/island/walks';
 import { dayString } from '../io/teacher/teacherDesk';
 import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import type { Out } from '../core/island/outings';
-import { outOnMap, walksHere } from './visit/castHere';
+import { forgetCastChanges, leaveWalkers, outOnMap, walksHere } from './visit/castHere';
 import { mapWalkerFrames } from './ui/pixel/actors/mapWalker';
 import { contextOf } from './context';
 import type { WorldState } from '../core/island/worldState';
@@ -91,6 +91,7 @@ export class KeriMapScene extends PixelScene {
   protected override pianoSign = true;
   protected override onAsStudent = (turn: () => void): void => {
     turn();
+    forgetCastChanges();
     this.redraw();
   };
   private look: SceneLook | null = null;
@@ -153,7 +154,7 @@ export class KeriMapScene extends PixelScene {
   /** Counts the visits, so a read that ends after the map was left changes nothing. */
   private mapVisit = 0;
   /** Who walks over the map on this visit, each way and the time it takes (ft_1_24.AC5). */
-  private walks: { readonly who: string; readonly features: Readonly<Record<string, string>>; readonly way: readonly WorldPoint[]; readonly ms: number }[] = [];
+  private walks: (Walk & { readonly features: Readonly<Record<string, string>>; readonly way: readonly WorldPoint[]; readonly ms: number })[] = [];
   /** When the walks began (the scene's clock); null before the first is shown. */
   private walkingSince: number | null = null;
   /** Where the walkers are drawn, under the clouds, and the picture's corner in it. */
@@ -171,7 +172,7 @@ export class KeriMapScene extends PixelScene {
     this.walks = walks.flatMap(({ who, from, to }) => {
       const way = mapWay(PLAN, from, to), actor = ACTORS.get(CHARACTERS.get(who)?.actor ?? WANDERER_RULES.wanderers.find((w) => w.id === who)?.actor ?? '');
       // who is no person (the oak spirit) is not seen walking
-      return way && actor?.template ? [{ who, features: actor.template.features, way, ms: walkMs(wayLength(way)) }] : [];
+      return way && actor?.template ? [{ who, from, to, features: actor.template.features, way, ms: walkMs(wayLength(way)) }] : [];
     });
     this.drawWalkers();
   }
@@ -192,9 +193,13 @@ export class KeriMapScene extends PixelScene {
     }
   }
 
+  private get underWay(): typeof this.walks {
+    return this.walks.filter(({ ms }) => this.walkingSince === null || this.time.now - this.walkingSince < ms);
+  }
+
   /** Who walks over the map now, for the tests. */
   get walking(): string[] {
-    return this.walks.filter(({ ms }) => this.walkingSince === null || this.time.now - this.walkingSince < ms).map(({ who }) => who);
+    return this.underWay.map(({ who }) => who);
   }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
@@ -285,7 +290,7 @@ export class KeriMapScene extends PixelScene {
       const box = fromCells(scene.at);
       if (open.includes(scene.id)) {
         this.spots.place ??= box;
-        this.button({ ...rectCentre(box), label: target.label(), picture: createBitmap(box.w, box.h), onClick: () => startScene(this, target.scene) });
+        this.button({ ...rectCentre(box), label: target.label(), picture: createBitmap(box.w, box.h), onClick: () => { leaveWalkers(this.underWay); startScene(this, target.scene); } });
         continue;
       }
       const label = t('map.notOpenYet', { place: target.label() });

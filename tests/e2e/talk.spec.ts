@@ -73,11 +73,12 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
     await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
+    await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askWho' });
     await page.keyboard.press('Space');
-    await expect.poll(() => talk(page)).toMatchObject({ node: 'who', line: 'talk.puuvaim.who' });
+    await expect.poll(() => talk(page)).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who' });
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await lastButton(page, 'knoll', '???')).toBe(await sceneButton(page, 'knoll', '???')); // the fisherman beside him is still a stranger
@@ -90,7 +91,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
     await pressToChoices(page);
-    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askLater'] });
+    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askPlay', 'talk.puuvaim.askLater'] });
     expectNoErrors(errors);
   });
 
@@ -151,6 +152,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, turn = { pair: 'p', wrong: 0, firstTry: 4, notes: 4, cracked: false };
+      // with the music on it would tell the tune it hums too (ft_1_82.AC13)
+      await profiles.updateMusicVolume(0);
       await profiles.completeExchange({ at: '1998-11-19T12:00:00.000Z', visitor: 'puuvaim', outcome: 'won', xp: 0, turns: [{ ...turn, token: 'student' }, { ...turn, token: 'visitor' }, { ...turn, token: 'student' }, { ...turn, token: 'student' }] });
       const world = (await profiles.worldOf(id))!;
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
@@ -181,6 +184,63 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
     await page.keyboard.press('Escape');
     expect((await press()).line).toMatch(/^talk\.puuvaim\.(menu|recall\.(again|plain))$/);
+    expectNoErrors(errors);
+  });
+
+  /** From the menu to the knoll with only the oak spirit there, known already; back once a tune of its own, or of the student's, sounds. There every throw of the dice is the same one, so that a tune soon comes: whatever the chord it is the student's where there is one. */
+  const untilItHums = async (page: Page, learned: readonly string[] = []) => {
+    await page.addInitScript(() => {
+      const dice = Math.random;
+      Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
+    });
+    const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async (pieces) => {
+      const { profiles } = window.__game.registry.get('context');
+      const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    }, learned);
+    // from the menu: the room, its door, the map, the knoll
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, 'knoll');
+    await page.evaluate(() => { (window as { sameThrow?: number }).sameThrow = 0.47; });
+    // the music begins after a moment, and its first chord is the piano's
+    const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tuneOf('puuvaim') as string | null);
+    await expect.poll(tune, { timeout: 40_000 }).not.toBeNull();
+    return { errors, tune: await tune() };
+  };
+
+  /** Its first line at a press. */
+  const pressed = async (page: Page) => {
+    await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'menu', page: 0 });
+    return (await talk(page))!;
+  };
+
+  test('ft_1_82.AC13 pressed while it hums, a character tells which tune that is, once a visit', async ({ page }) => {
+    const { errors } = await untilItHums(page);
+    const first = await pressed(page);
+    expect(first.line).toMatch(/^talk\.puuvaim\.recall\.hummed/);
+    expect(first).toMatchObject({ words: { tune: expect.stringMatching(/^[A-Z]/) } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed.png` });
+    await page.keyboard.press('Escape');
+    expect((await pressed(page)).line).not.toMatch(/hummed/);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC17 a tune the student has learned goes round the knoll, and the character says whose it is', async ({ page }) => {
+    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f']);
+    expect(tune).toMatch(/^yours:/);
+    const told = await pressed(page);
+    expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedYours/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed-yours.png` });
     expectNoErrors(errors);
   });
 });

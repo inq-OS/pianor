@@ -11,8 +11,9 @@ import { GRADE_STARS } from '../../../core/scoring/stars';
 import { SharpText, type SceneText } from './SharpText';
 import { iconNameOf } from './iconId';
 import { SharpImage } from '../sharp/SharpImage';
+import { inkFrame } from '../sharp/inkShapes';
 import { sharpIcon } from '../sharp/sharpIcons';
-import { iconColours } from '../sharp/shapes';
+import { iconColours, type SharpIcon } from '../sharp/shapes';
 
 /** A second click this soon after its screen opened belongs to the double click that opened it. */
 const DOUBLE_CLICK_MS = 600;
@@ -228,8 +229,10 @@ export interface PixelButtonOptions {
   worn?: boolean;
   /** With the `ink` look: a box drawn round it by hand, so a small button written on paper reads as something to press (d130). */
   inkBox?: boolean;
-  /** With `inkBox`: while chosen (`setActive`) the box is filled with ink and its letters are cream, so the chosen one reads at a glance. */
+  /** With `inkBox`: while chosen (`setActive`) the box is filled with ink and its letters or its line icon are cream, so the chosen one reads at a glance. */
   inkFilled?: boolean;
+  /** With the `ink` look on a screen of the application layer (d338): its box, or the line under it, drawn sharp (`inkFrame`). */
+  sharpInk?: boolean;
   /** Letters twice as big, for headings. */
   big?: boolean;
   /** `left` puts the label at the left edge (cards), `right` at the right edge (a card on a book's left page); the default centres it. */
@@ -246,6 +249,8 @@ export interface PixelButtonOptions {
   /** A small picture at the left of the label (ft_1_08, `iconArt.ts`); with `iconOnly` the picture alone, centred, for a button too small for its text. */
   icon?: Bitmap;
   iconOnly?: boolean;
+  /** With `iconOnly`: the middle of the room the icon is centred in, from the button's left side; its own middle by default (a bookmark's symbol at its ribbon's outer end). */
+  iconAt?: number;
   /** The icon is drawn on the fine grid (d110), `ART_DETAIL` pixels to a cell: the piece maker's items in the band's slots (`itemArt.ts`). */
   fineIcon?: boolean;
   /** Draw the label as written, not in the language's capitals: a key name such as `Bbm`. */
@@ -284,6 +289,12 @@ export interface PixelButtonOptions {
   onHover?: (over: boolean) => void;
   onClick: () => void;
 }
+
+/** A small button written on a page of the book: its ink box, its icon, its letters and its tooltip all sharp (d338). */
+export const SHARP_INK_BOX = { look: 'ink', inkBox: true, sharpInk: true, sharp: true, sharpIcon: true } as const;
+
+/** How much of a sharp ink box its thin line takes on each side, where a plate's outline and its light and dark lines take two. */
+const SHARP_INK_FRAME = 1;
 
 /** Space between a button's frame and its icon, and between the icon and the label, in art pixels. */
 const ICON_PAD = 3;
@@ -330,6 +341,8 @@ export class PixelButton {
   private sharpImage: SharpImage | null = null;
   /** A round option of a bubble on an application screen (d338), drawn sharp in place of its pixel plate; null elsewhere. */
   private sharpPlate: Phaser.GameObjects.Graphics | null = null;
+  /** The box or line of a button written on paper, drawn sharp in place of its pixel one (`sharpInk`); null elsewhere. */
+  private sharpFrame: SharpImage | null = null;
   private tip: (PixelImage | SceneText)[] = [];
   private tipTimer: Phaser.Time.TimerEvent | null = null;
 
@@ -348,6 +361,7 @@ export class PixelButton {
     this.panel = new PixelImage(scene, left - over, top - over, this.face());
     if (this.isBubble()) this.panel.setAlpha(BUBBLE_ALPHA);
     if (this.roundSharp()) this.sharpPlate = scene.add.graphics().setAlpha(BUBBLE_ALPHA);
+    if (this.inkSharp()) this.sharpFrame = new SharpImage(scene, left, top, this.inkShape(), new Map(), this.zoom);
     const iconScale = options.fineIcon ? 1 / ART_DETAIL : 1;
     this.maxLabelWidth = 0; // set by fitLabel
     this.label = this.text(scene, this.fitLabel(options.label), this.labelStyle());
@@ -357,7 +371,7 @@ export class PixelButton {
     this.iconArt = options.icon ?? null;
     this.icon = options.icon ? new PixelImage(scene, 0, 0, this.iconShown(options.icon)).setScale(iconScale) : null;
     this.sublabel = options.sublabel === undefined ? null : this.text(scene, options.sublabel, this.subStyle());
-    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
+    const drawn: Phaser.GameObjects.GameObject[] = [this.panel, ...(this.sharpPlate ? [this.sharpPlate] : []), ...(this.sharpFrame ? [this.sharpFrame] : []), ...(this.icon ? [this.icon] : []), this.label, ...(this.sublabel ? [this.sublabel] : [])];
     parent.add(drawn);
     this.objects = drawn;
     this.drawSharpIcon();
@@ -369,14 +383,17 @@ export class PixelButton {
     if (rise !== 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Polygon([0, 0, width, -rise, width, height - rise, 0, height]), hitAreaCallback: Phaser.Geom.Polygon.Contains, useHandCursor: !this.disabled });
     else if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
     else this.panel.setInteractive({ useHandCursor: !this.disabled });
-    this.panel.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+    const enter = (pointer: Phaser.Input.Pointer): void => {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
       const back = pointer.primaryDown && this.pressedAt === pointer.downTime;
       if (!this.disabled) this.set({ hover: true, ...(back ? { down: true } : {}) });
       this.pointerIn = true;
       options.onHover?.(true);
       this.scheduleTooltip();
-    });
+    };
+    this.panel.on('pointerover', enter);
+    // a button that moved out from under a resting pointer and back (`setArea`) hears no `pointerover`: Phaser never saw it go
+    this.panel.on('pointermove', (pointer: Phaser.Input.Pointer) => { if (!this.pointerIn) enter(pointer); });
     this.panel.on('pointerout', () => {
       this.pointerIn = false;
       // the keyboard focus keeps what the pointer woke lit (Kiur, a lamp, a door)
@@ -389,6 +406,7 @@ export class PixelButton {
     // only the main button presses (a finger is one too): a right press opens the bubble, never the button under it (ft_1_20.AC19)
     this.panel.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.button !== 0) return;
+      if (!this.pointerIn) enter(pointer);
       this.pressedAt = pointer.downTime;
       this.hideTooltip();
       if (!this.disabled) this.set({ down: true });
@@ -530,12 +548,40 @@ export class PixelButton {
     return this.ring !== null;
   }
 
+  /**
+   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10) or flies
+   * (ft_1_66), its ring and its name along with it. Held down it stays where it was pressed until the release, so a press that began on
+   * it always counts; and once it has gone from under a resting pointer it is as if the pointer had left it.
+   */
+  setArea({ x, y, w, h }: { x: number; y: number; w: number; h: number }): void {
+    const pointer = this.panel.scene.input.activePointer;
+    if (this.pointerIn && this.pressedAt !== null && this.pressedAt === pointer.downTime && pointer.primaryDown) return;
+    const { width, height } = this.box, dx = x - this.panel.x, dy = y - this.panel.y;
+    Object.assign(this.box, { x, y, width: w, height: h });
+    if (w !== width || h !== height) {
+      this.options.picture = createBitmap(w, h);
+      this.panel.setBitmap(this.face());
+    }
+    for (const o of [...(this.ring ? [this.ring] : []), ...this.tip]) o.setPosition(o.x + dx, o.y + dy);
+    this.panel.setPosition(x, y);
+    if (this.pointerIn && !this.panel.getBounds().contains(pointer.worldX, pointer.worldY)) this.leave();
+  }
+
+  /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */
+  layOver(layer: Phaser.GameObjects.GameObject): void {
+    const parent = this.panel.parentContainer;
+    // the panel lies over the layer already: `moveAbove` would leave it where it is
+    parent?.moveTo(this.panel, parent.getIndex(layer) + 1);
+  }
+
   /** Show or hide the whole button; a hidden one takes no pointer (a drawer that opens on hover keeps its buttons shut until then). */
   setShown(shown: boolean): void {
     if (!shown) this.leave();
     // the label of a picture or icon-only button is kept for tests and readers but never drawn
     const unseen = this.options.iconOnly || this.options.picture || this.options.ownLabel ? this.label : null;
-    for (const o of this.objects) (o as unknown as { setVisible(v: boolean): void }).setVisible(shown && o !== unseen);
+    // nor the pixel icon a sharp one stands for (d338)
+    const replaced = this.sharpImage ? this.icon : null;
+    for (const o of this.objects) (o as unknown as { setVisible(v: boolean): void }).setVisible(shown && o !== unseen && o !== replaced);
     if (this.panel.input) this.panel.input.enabled = shown;
   }
 
@@ -625,7 +671,7 @@ export class PixelButton {
   labelFit(): { label: string; overflow: number } {
     const reach = (text: SceneText, scale: number) => {
       const b = text.letterBox;
-      return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale });
+      return labelOverflow(this.box, { left: text.x + b.left * scale, top: text.y + b.top * scale, right: text.x + b.right * scale, bottom: text.y + b.bottom * scale }, this.inkSharp() ? SHARP_INK_FRAME : undefined);
     };
     // an icon-only button draws no label; beside an icon, the letters may not reach into the icon either
     const labelReach = this.options.iconOnly || this.options.picture || this.options.ownLabel ? -Infinity : reach(this.label, this.labelScale);
@@ -650,6 +696,7 @@ export class PixelButton {
     const maxWidth = this.options.labelWidth ?? this.box.width - 8;
     const align = this.options.align ?? 'center';
     if (this.disabled) return { color: C.lock, maxWidth, align };
+    if (this.filled()) return { color: C.cream, maxWidth, align };
     if (this.active) return { color: C.ink, maxWidth, align };
     // written on parchment, the button's own ink: the plates' dim buff is lost on it
     return { color: this.options.look === 'ink' ? this.inkColour() : C.dim, maxWidth, align };
@@ -671,6 +718,7 @@ export class PixelButton {
   private inkFace(): Bitmap {
     const { width, height } = this.box;
     const face = createBitmap(width, height);
+    if (this.inkSharp()) return face;
     if (this.options.inkBox) {
       // a box drawn by hand: corners left open, a side bowed out a pixel here and there
       const ink = this.inkColour();
@@ -689,6 +737,16 @@ export class PixelButton {
     // a name the scene writes itself (`ownLabel`) draws its own line under the pointer, along the name
     if (this.hover && !this.disabled && !this.options.ownLabel) for (let x = 4; x < width - 4; x++) if (x % 9 !== 7) face.pixels[(height - 2 + (x % 23 > 15 ? 1 : 0)) * width + x] = C.redDark;
     return face;
+  }
+
+  /** Whether this button's ink box, or the line under it, is drawn sharp (`sharpInk`, d338): its pixel face is then left empty. */
+  private inkSharp(): boolean {
+    return this.options.sharpInk === true && this.look === 'ink' && !this.options.picture;
+  }
+
+  private inkShape(): SharpIcon {
+    const { width, height } = this.box;
+    return inkFrame(width, height, { ink: this.inkColour(), box: this.options.inkBox === true, filled: this.filled(), active: this.active && !this.disabled, hover: this.hover && !this.disabled && !this.options.ownLabel });
   }
 
   /** What the panel shows: the frame of its kind, or the picture (sunk a pixel while pressed). */
@@ -722,7 +780,7 @@ export class PixelButton {
     // a picture drawn with an outline keeps a pale fill inside its inked line; a line drawing (the tick, the delete key) is all ink
     // a drawing on its own slip of paper (the settings' pictures): the slip goes, the drawing is inked onto the page, its colours kept
     if (this.look === 'ink' && this.options.inkBox && icon.pixels.includes(C.cream)) return recolor(icon, { [C.cream]: 0, [C.ink]: this.inkColour() });
-    if (this.look === 'ink') return icon.pixels.includes(C.ink) ? tinted(icon, C.buffLight, this.inkColour()) : tinted(icon, this.inkColour());
+    if (this.look === 'ink') return icon.pixels.includes(C.ink) ? tinted(icon, C.buffLight, this.inkColour()) : tinted(icon, this.filled() ? C.cream : this.inkColour());
     if (this.options.worn) return wornInk(icon);
     return this.look === 'bandCell' || this.isBubble() ? tinted(icon, this.labelStyle().color ?? C.honey) : icon;
   }
@@ -828,6 +886,7 @@ export class PixelButton {
 
   private paint(): void {
     this.panel.setBitmap(this.face());
+    this.sharpFrame?.show(this.inkShape(), new Map());
     this.drawSharpPlate();
     if (this.icon && this.iconArt && (this.look === 'bandCell' || this.isBubble() || this.look === 'ink')) {
       this.icon.setBitmap(this.iconShown(this.iconArt));
@@ -895,10 +954,10 @@ export class PixelButton {
     const top = this.labelScale < 1 && !this.sublabel ? Math.min(centred, y + sink + height - 2 - labelHeight) : centred;
     const iconWidth = this.icon && !this.options.iconOnly ? this.icon.displayWidth + ICON_PAD : 0;
     if (this.icon) {
-      // a fine icon is placed on the fine grid, half a cell at a time
-      const step = this.options.fineIcon ? 1 / ART_DETAIL : 1;
+      // a fine icon is placed on the fine grid, half a cell at a time; so is a sharp one in a sharp box, to stand in its middle
+      const step = this.options.fineIcon ? 1 / ART_DETAIL : this.inkSharp() && this.sharpImage ? 0.5 : 1;
       const snap = (v: number): number => Math.floor(v / step) * step;
-      this.icon.x = this.options.iconOnly ? snap(x + (width - this.icon.displayWidth) / 2) : x + ICON_PAD;
+      this.icon.x = this.options.iconOnly ? snap(x + (this.options.iconAt ?? width / 2) - this.icon.displayWidth / 2) : x + ICON_PAD;
       this.icon.y = y + snap((height - this.icon.displayHeight) / 2) + sink;
       this.sharpImage?.setPosition(this.icon.x, this.icon.y);
     }

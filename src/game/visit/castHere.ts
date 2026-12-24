@@ -18,6 +18,8 @@ import { contextOf } from '../context';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { tunePieces } from '../pieceList';
 import { openHaunts } from './islandVisit';
+import { fullAccess } from '../fullAccess';
+import type { CastChanges } from '../../core/island/sceneCast';
 
 /** What `castHere` needs of the moment: the player's own documents, read by the scene, and the day and minute now. */
 export interface CastHereInput {
@@ -33,14 +35,47 @@ export interface CastHereInput {
 
 const outings = new Outings();
 
-/** The student is in the room: their next outing is settled by the next read (ft_1_25.AC8). */
+/** Who a power user brought into a scene or sent away from it, by scene (ft_Y_20.AC9): held until they are back in the room, never saved. */
+const byHand = new Map<string, CastChanges>();
+const UNCHANGED: CastChanges = new Map();
+
+/** The changes a power user made to the cast of scene `id`; none for any other player. */
+export function castChanges(from: Phaser.Scene, id: string): CastChanges {
+  return (fullAccess(from) && byHand.get(id)) || UNCHANGED;
+}
+
+export function changeCast(id: string, changes: CastChanges): void {
+  byHand.set(id, changes);
+}
+
+/** Every scene has its own cast again. */
+export function forgetCastChanges(): void {
+  byHand.clear();
+}
+
+/** The student is in the room: their next outing is settled by the next read (ft_1_25.AC8), and a power user's changes to the scenes are over. */
 export function startOuting(): void {
+  forgetCastChanges();
   outings.start();
 }
 
 /** The student opens the map: the outing they last saw there (`walksHere`). */
 export function outOnMap(): Out | null {
   return outings.onMap();
+}
+
+let onTheWay: readonly Walk[] = [];
+
+/** The student leaves the map for a scene while `walks` are still under way: who walks there is seen coming in (ft_1_24.AC10). */
+export function leaveWalkers(walks: readonly Walk[]): void {
+  onTheWay = walks;
+}
+
+/** Who comes into `scene` as the student opens it, and from which scene; told once. */
+export function comingTo(scene: string): Map<string, string> {
+  const walks = onTheWay;
+  onTheWay = [];
+  return new Map(walks.filter(({ to }) => to === scene).map(({ who, from }) => [who, from]));
 }
 
 /** What the outing is settled by, as it stands now. */

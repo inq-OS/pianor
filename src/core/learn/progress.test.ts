@@ -5,7 +5,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { defaultLaneLook } from '../layout/beatLane';
 import {
-  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, sitDown, slipsAllowed, START_PROGRESS, withTest,
+  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, shiningBars, sitDown, slipsAllowed, START_PROGRESS, withGold, withTest,
   type LearnProgress, type RunOutcome,
 } from './progress';
 
@@ -234,6 +234,22 @@ describe('medals', () => {
     expect(goldenBars(learning, 'p', '1998-11-22T10:02:00Z').size).toBe(0); // all three were learning runs
     const after = ['1998-11-22T11:00:00Z', '1998-11-23T09:00:00Z', '1998-11-23T09:01:00Z'].map(at);
     expect([...goldenBars([...learning, ...after], 'p', '1998-11-22T10:02:00Z')]).toEqual([0]);
+  });
+
+  it('ft_1_32.AC4 a bar raised to gold stays gold after a slip and once its plays have left the log', () => {
+    const at = (minute: number, bar: number, firstTry = 2): BarPlay => ({
+      at: `1998-11-23T09:${String(minute).padStart(2, '0')}:00Z`, pieceId: 'p', bar, notes: 2, firstTry, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [],
+    });
+    const learned = play(START_PROGRESS, all(11), '1998-11-22', plan);
+    expect(learned.learnedAt).toBeDefined();
+    const won = withGold(learned, 'p', [at(0, 4), at(1, 4), at(2, 4), at(3, 1)]);
+    expect(won.gold).toEqual([4]);
+    expect(learnProgressSchema.parse(won)).toEqual(won);
+    expect([...shiningBars(plan, won, 'p', [])]).toEqual([4]); // the plays dropped out
+    expect([...shiningBars(plan, won, 'p', [at(5, 4, 1)])]).toEqual([4]); // a slip after it
+    expect(withGold(won, 'p', [])).toBe(won); // nothing new, nothing to write
+    expect(withGold(learned, 'p', [], won).gold).toEqual([4]); // a stage's older copy of the progress
+    expect(relearn(won, 'silver', DEFAULT_LEARN_SETTINGS, '1998-11-24').gold).toEqual([4]);
   });
 
   it('ft_1_32.AC4 the progress keeps when the piece was learned', () => {

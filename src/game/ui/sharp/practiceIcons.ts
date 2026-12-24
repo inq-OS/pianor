@@ -15,6 +15,12 @@ const G = C.gold;
 const LINE = 1.1;
 /** A thin line: a staff line, a line of writing. */
 const THIN = 0.9;
+const GUITAR: readonly SharpPart[] = [
+  ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }),
+  ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }),
+  line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'),
+  line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt'),
+];
 
 type Parts = SharpPart[];
 const icon = (width: number, height: number, parts: Parts): SharpIcon => ({ width, height, parts });
@@ -208,8 +214,12 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     loop([pt(1.5, 3.5), pt(6.5, 3.5), pt(6.2, 7.5), pt(1.8, 7.5)], 1, W),
     line([pt(3.4, 4.6), pt(3.4, 6.4)], 0.8, W), line([pt(4.6, 4.6), pt(4.6, 6.4)], 0.8, W),
   ]),
-  'tool.guitar': () => icon(10, 10, [ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }), ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }), line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'), line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt')]),
+  'tool.guitar': () => icon(10, 10, [...GUITAR]),
+  // the same guitar, sounding: the song's band
+  'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
+  'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short
   'tool.swing': () => icon(10, 10, [...quarterNote(2, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), ...quarterNote(8.1, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), rect(3, 0, 6.8, 1.6, W), rect(0.2, 8.6, 5.6, 1.3, W, 0.4), rect(7.4, 8.6, 2.4, 1.3, W, 0.4)]),
   // the ways a backing is played: a bar of it, the bass gold below, the chord white above
@@ -218,6 +228,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelBroken': () => icon(12, 9, [rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(3.4, 5, 2, 1.3, W, 0.5), rect(6.4, 2.5, 2, 1.3, W, 0.5), rect(9.4, 0, 2, 1.3, W, 0.5)]),
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
+  'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

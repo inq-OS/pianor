@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
 // ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
-import { RowPlay, rowKeyOf, ROW_KEYS, tuneClean } from './rowPlay';
+import { pointedKey, RowPlay, rowKeyOf, rowKeys, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -28,6 +28,22 @@ describe('playing the colour row (ft_1_61)', () => {
     expect(play.press(60, 400)).toEqual({ verdict: 'right', dot: 0, reachMs: null });
     expect(play.wrong).toBeNull();
     expect(play.rightAtFirst(0)).toBe(false);
+  });
+
+  it('ft_1_61.AC15 a palm on the keys is no try: three wrong keys at once leave the dot at its first try, a slip before them stays', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    expect([62, 64, 65].map((midi, i) => play.press(midi, 100 + i * 20).verdict)).toEqual(['wrong', 'wrong', 'splash']);
+    expect(play.press(60, 900)).toMatchObject({ verdict: 'right' });
+    expect(play.rightAtFirst(0)).toBe(true);
+    const rolled = new RowPlay(tune, true, 0, rules);
+    [62, 64, 65, 67, 69].forEach((midi, i) => rolled.press(midi, 100 + i * 120));
+    rolled.press(60, 2000);
+    expect(rolled.rightAtFirst(0)).toBe(true);
+    const slipped = new RowPlay(tune, true, 0, rules);
+    slipped.press(62, 0);
+    for (const [i, midi] of [62, 64, 65].entries()) slipped.press(midi, 1000 + i * 20);
+    slipped.press(60, 2000);
+    expect(slipped.rightAtFirst(0)).toBe(false);
   });
 
   it('ft_1_61.AC9 each bubble fills while its key is held, by its own length; let go early it stays short', () => {
@@ -112,10 +128,35 @@ describe('playing the colour row (ft_1_61)', () => {
 describe('the row\'s octave of keys', () => {
   it('ft_1_61.AC14 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
     expect(ROW_KEYS).toEqual({ low: 60, high: 71 });
-    expect(rowKeyOf(60)).toBe(60);
-    expect(rowKeyOf(71)).toBe(71);
-    expect(rowKeyOf(48)).toBe(60); // C3
-    expect(rowKeyOf(76)).toBe(64); // E5
-    expect(rowKeyOf(59)).toBe(71); // B3
+    expect(rowKeyOf(60, 'right')).toBe(60);
+    expect(rowKeyOf(71, 'right')).toBe(71);
+    expect(rowKeyOf(48, 'right')).toBe(60); // C3
+    expect(rowKeyOf(76, 'right')).toBe(64); // E5
+    expect(rowKeyOf(59, 'right')).toBe(71); // B3
+  });
+
+  it('ft_1_61.AC17 Kiur points at a low G where the big staff writes it, and at the row\'s one G on the row', () => {
+    expect(pointedKey(55, true, 'right')).toBe(55);
+    expect(pointedKey(55, false, 'right')).toBe(67);
+  });
+});
+
+describe('the left hand\'s keys (ft_1_61 rule 18)', () => {
+  it('ft_1_61.AC23 shows the octave under middle C, and Kiur points there', () => {
+    expect(rowKeys('left')).toEqual({ low: 48, high: 59 });
+    expect(rowKeyOf(43, 'left')).toBe(55);
+    expect(pointedKey(43, true, 'left')).toBe(43);
+    expect(staffKeys([{ midi: 43 }, { midi: 52 }], 'left')).toEqual({ low: 41, high: 59 });
+  });
+});
+
+describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
+  it('ft_1_61.AC17 shows the row\'s octave, and on to the note a song needs under or over it', () => {
+    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })), 'right');
+    expect(keys(60, 67)).toEqual(ROW_KEYS);
+    expect(keys(55, 60)).toEqual({ low: 53, high: 71 }); // G3: from F3
+    expect(keys(50)).toEqual({ low: 48, high: 71 }); // D3: from C3
+    expect(keys(60, 74)).toEqual({ low: 60, high: 76 }); // D5: to E5
+    expect(keys(79)).toEqual({ low: 60, high: 83 });
   });
 });

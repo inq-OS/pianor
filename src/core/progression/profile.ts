@@ -1,5 +1,6 @@
 import { sightLogSchema } from '../sight/log';
 import { endingProgressSchema } from '../ending/progress';
+import { rhythmProgressSchema } from '../rhythm/progress';
 import { steadyProgressSchema } from '../steady/progress';
 import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
@@ -14,6 +15,7 @@ import { EMPTY_PRACTICE_LOG, practiceLogSchema } from './practiceLog';
 import type { PieceResult } from '../judge/types';
 import { durationHelpSchema } from '../layout/durationHelp';
 import { DEFAULT_STAFF_SETTINGS, staffSettingsSchema } from '../layout/staffSettings';
+import { LETTER_CASES } from '../text/language';
 import type { NoteNaming } from '../text/noteName';
 import { passStarsFor, starsFor, type PassStars, type Stars } from '../scoring/stars';
 import type { ProgressionConfig } from './config';
@@ -202,6 +204,9 @@ export const exchangeRecordSchema = z.object({
 });
 export type ExchangeRecordData = z.infer<typeof exchangeRecordSchema>;
 
+/** The player's own choice of how the game's texts look (ft_0_18.AC8); each absent until chosen. */
+const textSettingsSchema = z.object({ language: z.enum(['et', 'en']).optional(), letterCase: z.enum(LETTER_CASES).optional() });
+
 /**
  * The player's preferences: the staff (version 2 on), how to play (version 4 on), which pieces are turned off (version 6 on),
  * whether the on-screen keyboard is shown (version 9 on),
@@ -248,6 +253,8 @@ export const profileSettingsSchema = z.object({
   music: z.int().min(0).max(3).optional(),
   /** How loud the sound effects are (ft_1_42): 0 off, then three steps. Optional, no version bump (d069.3): absent reads as the default. */
   effects: z.int().min(0).max(3).optional(),
+  /** The language and the letter case of the game's texts (ft_0_18). Optional, no version bump (d069.3): absent reads as the page's language and its own case. */
+  text: textSettingsSchema.optional(),
 });
 
 export const profileSchema = z
@@ -301,6 +308,8 @@ export const profileSchema = z
     modes: modeProgressSchema.optional(),
     /** A steady beat (ft_1_77 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     steady: steadyProgressSchema.optional(),
+    /** The rhythm trainer (ft_1_78 rules 7 and 9): its rounds without a miss by level, the tempo and the hand. Optional, no version bump (d069): absent reads as the start. */
+    rhythm: rhythmProgressSchema.optional(),
     /** Backing tracks (ft_1_81 rule 9): the player's own, and songs' chords set right. Optional, no version bump (d069): absent reads as none. */
     backings: backingBookSchema.optional(),
     /**
@@ -335,6 +344,10 @@ export const profileSchema = z
      * the teacher's start.
      */
     lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
+    /** The songs of the colour row a young player has learned to the end (ft_1_61 rule 13), by song id: `clean` once every phrase was right at first try. Optional, no version bump (d069). */
+    youngSongs: z.record(z.string().min(1), z.enum(['played', 'clean', 'steady'])).optional(),
+    /** How far each written note's colours have faded for a young player (ft_1_61 rule 17), by its place (`treble:E4`). Optional, no version bump (d069). */
+    youngNotes: z.record(z.string().min(1), z.object({ step: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), recent: z.string().regex(/^[01]{0,20}$/), day: z.string().min(1).exactOptional() })).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {

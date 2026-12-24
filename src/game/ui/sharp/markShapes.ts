@@ -2,7 +2,7 @@ import { C } from '../pixel/palette';
 import { arc, ellipse, line, polygon, pt, type SharpIcon, type SharpPart } from './shapes';
 
 /**
- * The marks said in play (d312: ✓ ✗ ▲ ▼ ◀ ▶ → ↻ ½ ≥, the tempo's notes and the signs) as sharp shapes (d338), for a line
+ * The marks said in play (d312: ✓ ✗ ▲ ▼ ◀ ▶ → ↻ ⇄ ½ ≥, the tempo's notes and the signs) as sharp shapes (d338), for a line
  * of sharp text: the shipped font has none of them, so a sharp line drew their pixel glyphs. Each lies in its pixel glyph's
  * box (the glyph's width, the capitals' 7 rows), so a line keeps its width, in white: the text's colour (or a mark's own,
  * the ✓ green and the ✗ red) is mapped onto it as a button tints an icon.
@@ -33,6 +33,10 @@ const SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   '↻': () => mark(7, [arc(3.5, 3.9, 2.5, -0.15 * Math.PI, 1.45 * Math.PI, 1.2, W), polygon([pt(3.2, 0), pt(6, 1.4), pt(3.2, 2.8)], W)]),
   // the same loop mirrored, round the other way: back onto the beat after a slip (ft_1_67 rule 7)
   '↶': () => mark(7, [arc(3.5, 3.9, 2.5, -0.45 * Math.PI, 1.15 * Math.PI, 1.2, W), polygon([pt(3.8, 0), pt(1, 1.4), pt(3.8, 2.8)], W)]),
+  '⇄': () => mark(8, [
+    line([pt(0.2, 1.7), pt(5.6, 1.7)], STROKE, W, 'butt'), polygon([pt(5, 0), pt(8, 1.7), pt(5, 3.4)], W),
+    line([pt(2.4, 5.3), pt(7.8, 5.3)], STROKE, W, 'butt'), polygon([pt(3, 3.6), pt(0, 5.3), pt(3, 7)], W),
+  ]),
   '½': () => mark(8, [
     line([pt(0.6, 1.1), pt(1.6, 0.5), pt(1.6, 3.3)], 0.9, W),
     line([pt(1.2, 6.5), pt(6.6, 0.5)], 0.9, W),

@@ -40,6 +40,13 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(run.dots()).toEqual(['right', 'right', 'right']);
   });
 
+  it('ft_1_39.AC12 a chord card takes its keys in any order', () => {
+    const chord = { ...card('a', 'G1'), ask: { kind: 'name' as const, generator: 'triad', args: {} } };
+    const run = new ShoulderRun([chord], 'seed');
+    for (const midi of [...run.current()!.item.answer].reverse()) expect(run.press(on(midi)).verdict).toBe('right');
+    expect(run.answers().map((a) => a.answer.firstTry)).toEqual([true]);
+  });
+
   it('ft_1_46.AC2 a miss keeps the miss as the rating, plays the short form to copy with the keys lit, and the card is not asked again', () => {
     const run = new ShoulderRun([card('a'), card('b', 'D2')], 'seed', undefined, () => 1000);
     const now = run.current()!;
@@ -60,7 +67,7 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
   });
 
   it('ft_1_46.AC2 core_17.AC5 a missed lesson card plays its lesson\'s short form to copy; a card with none copies its own answer', () => {
-    const short = (c: RecallCard) => (c.id === 'half-step#check' ? [60, 62, 64, 65] : null);
+    const short = (c: RecallCard) => (c.id === 'half-step#check' ? { shown: [], answer: [60, 62, 64, 65] } : null);
     const run = new ShoulderRun([card('half-step#check'), card('teacher#x', 'D2')], 'seed', undefined, () => 0, undefined, short);
     run.press(on(run.current()!.item.answer[0]! + 5));
     expect(run.current()).toMatchObject({ phase: 'copy', item: { shown: [], answer: [60, 62, 64, 65] } });
@@ -70,6 +77,17 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     const asked = run.current()!.item;
     run.press(on(asked.answer[0]! + 5));
     expect(run.current()!.item).toEqual(asked);
+  });
+
+  it('ft_1_39.AC12 the short form copied after a miss keeps its chords, struck in any order', () => {
+    const short = () => ({ shown: [], answer: [60, 60, 63, 67], chords: [1, 3] });
+    const run = new ShoulderRun([card('triads#check')], 'seed', undefined, () => 0, undefined, short);
+    run.press(on(run.current()!.item.answer[0]! + 5));
+    expect(run.lit()).toEqual([60]);
+    run.press(on(60));
+    expect(run.lit()).toEqual([60, 63, 67]);
+    for (const midi of [67, 63, 60]) expect(run.press(on(midi)).verdict).toBe('right');
+    expect(run.current()).toBeNull();
   });
 
   it('ft_1_46.AC3 the cards left unanswered when he is sent off are named, so they stay due', () => {

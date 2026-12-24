@@ -1,13 +1,13 @@
-import type { Chart } from '../../core/chart';
+import { firstPrintedBar, type Chart } from '../../core/chart';
 import type { PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { applyAsk, settleAsks, waitingAsks, withPieceChoices, type PieceChoice, type Settled } from '../../core/errands/lessons';
 import type { ErrandBook, Step } from '../../core/errands/errands';
 import { weekWanted, withWeek, type Week } from '../../core/errands/week';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
-import { sendHelper, sendHelperAgain } from '../../core/plans/helper';
-import { pieceTitle } from '../../core/text/pieceTitle';
+import { helperAsked, helpersOf, sendHelper, sendHelperAgain } from '../../core/plans/helper';
 import { dayString } from '../../io/teacher/teacherDesk';
+import { pieceNames } from '../pieceNames';
 import { weekSummary } from './weekSummary';
 
 /**
@@ -26,18 +26,22 @@ export interface PhoneLessonsDeps {
     levelInfoOf(id: string): Promise<{ readonly level: number; readonly progress: number } | null>;
   };
   readonly pieces: {
-    list(): readonly { readonly chart: Chart }[];
-    find(id: PieceId): { readonly chart: Chart } | undefined;
+    list(): readonly { readonly chart: Chart; readonly difficulty?: number | undefined }[];
+    find(id: PieceId): { readonly chart: Chart; readonly difficulty?: number | undefined } | undefined;
   };
   readonly home: { change(rule: (book: ErrandBook) => Step): Promise<{ readonly ok: boolean }> };
   readonly now: Date;
 }
 
+/** The longest title the home book takes (`pieceChoiceSchema`, `week.ts`). */
+const PHONE_TITLE = 80;
+
 /** The pieces the teacher's Add offers on the laptop, as the phone's picker lists them, with their bars and own tempo. */
 export function pieceChoices(pieces: PhoneLessonsDeps['pieces']): PieceChoice[] {
+  const names = pieceNames(pieces);
   return pieces.list().map((p) => {
     const bpm = p.chart.tempoMap[0]?.bpm;
-    return { id: p.chart.id, title: pieceTitle(p.chart), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}) };
+    return { id: p.chart.id, title: names.fit(p.chart.id, PHONE_TITLE, (text) => text.length), bars: Math.min(999, Math.max(1, p.chart.bars.length)), ...(bpm ? { bpm: Math.min(300, Math.max(20, Math.round(bpm))) } : {}), ...(firstPrintedBar(p.chart) === 0 ? { first: 0 as const } : {}) };
   });
 }
 
@@ -49,12 +53,10 @@ export async function playerWeek(deps: PhoneLessonsDeps, player: string): Promis
     deps.profiles.levelInfoOf(player).catch(() => null),
   ]);
   if (!info) return null;
+  const names = pieceNames(deps.pieces);
   return weekSummary({
     player, now: deps.now, today: dayString(deps.now), log: log ?? EMPTY_PRACTICE_LOG, curriculum, level: info.level, progress: info.progress,
-    titleOf: (id) => {
-      const chart = deps.pieces.find(id)?.chart;
-      return chart ? pieceTitle(chart) : undefined;
-    },
+    titleOf: (id) => (deps.pieces.find(id) ? names.fit(id, PHONE_TITLE, (text) => text.length) : undefined),
     barsOf: (id) => deps.pieces.find(id)?.chart.bars.length,
     dayOf: (iso) => dayString(new Date(iso)),
   });
@@ -80,16 +82,20 @@ export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook):
     for (const ask of mine) {
       if ((ask.kind === 'set' || ask.kind === 'helper') && !deps.pieces.find(ask.piece)) settled.push({ id: ask.id, refused: 'no-piece' });
       else if (next && ask.kind === 'helper') {
-        // the teacher's helper (ft_1_55): sent as on the laptop's Helper page; a full house or a bad ask is refused
+        // the teacher's helper (ft_1_55): sent as on the laptop's Helper page; a full house, bars one already asks for, or a bad ask is refused
         try {
-          next = sendHelper(next, player, { piece: ask.piece, from: ask.from!, to: ask.to!, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays!, days: ask.days! }, deps.pieces.find(ask.piece)!.chart.bars.length, dayString(deps.now));
+          const asked = { piece: ask.piece, from: ask.from!, to: ask.to!, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays!, days: ask.days! };
+          if (helperAsked(next, player, asked, dayString(deps.now))) throw new RangeError('a helper already asks for these bars');
+          next = sendHelper(next, player, asked, deps.pieces.find(ask.piece)!.chart.bars.length, dayString(deps.now));
           applied.push({ id: ask.id });
         } catch {
           settled.push({ id: ask.id, refused: 'full' });
         }
       } else if (next && ask.kind === 'again') {
-        // a helper that went home, sent once more (ft_1_55.AC4); not home any more, or a full house, is refused
+        // a helper that went home, sent once more (ft_1_55.AC4); not home any more, a full house, or bars another already asks for, is refused
         try {
+          const gone = helpersOf(next, player).find((h) => h.id === ask.node);
+          if (gone && helperAsked(next, player, gone, dayString(deps.now))) throw new RangeError('a helper already asks for these bars');
           const sent = sendHelperAgain(next, player, ask.node!, dayString(deps.now));
           if (sent === next) settled.push({ id: ask.id, refused: 'full' });
           else { next = sent; applied.push({ id: ask.id }); }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { DayString } from '../contracts';
-import { heardMs, meterAt, nearerGapMs, pulseTicks, sliceChart, tickToMs, type Chart } from '../chart';
+import { gapsPace, heardMs, meterAt, nearerGapMs, pulseTicks, sliceChart, tickToMs, type Chart } from '../chart';
 import { unrollRepeats } from '../chart/repeats';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
@@ -54,6 +54,8 @@ export interface PulseNote {
   tick: number;
   bar: number;
   timeMs: number;
+  /** The gap up to it as written at the chart's tempo (ms), in a swing piece the place it was played nearer to; 0 when not judged. */
+  writtenMs: number;
   deviation: number | null;
   /** `pending`: in the lock-on, judged once the clock has locked on. */
   band: PulseBand | 'pending' | null;
@@ -142,10 +144,18 @@ export function bandOf(deviation: number, beatMs: number): Medal | 'out' {
   return within(PULSE_RULES.bandBronze) ? 'bronze' : 'out';
 }
 
-/** The written time (ms) from note `a` to note `b` at the chart's tempo, the nearer of as heard and as written to `played`. */
-function writtenGapMs(chart: Chart, a: PulseNote, b: PulseNote, played: number): number {
-  return nearerGapMs(heardMs(chart, b.tick) - heardMs(chart, a.tick), tickToMs(chart.tempoMap, b.tick, chart.ppq) - tickToMs(chart.tempoMap, a.tick, chart.ppq), played);
+/** The written time (ms) from one note to the next at the chart's tempo: as heard (swung in a swing piece) and as written (even). */
+interface WrittenGap {
+  heard: number;
+  even: number;
 }
+
+function writtenGap(chart: Chart, a: PulseNote, b: PulseNote): WrittenGap {
+  return { heard: heardMs(chart, b.tick) - heardMs(chart, a.tick), even: tickToMs(chart.tempoMap, b.tick, chart.ppq) - tickToMs(chart.tempoMap, a.tick, chart.ppq) };
+}
+
+/** The place of a swing piece's gap nearer to what was played (core_09.AC80), `pace` being the student's played ms per written ms. */
+const nearerAt = (gap: WrittenGap, played: number, pace: number): number => nearerGapMs(gap.heard, gap.even, played / pace);
 
 /** The written beat (ms) at `tick`: the meter's pulse there (d332) at the chart's tempo. */
 function writtenBeatMs(chart: Chart, tick: number): number {
@@ -159,6 +169,9 @@ interface Pending {
   played: number;
   written: number;
   beat: number;
+  gap: WrittenGap;
+  /** Its entry in `PulseClock.paces`; none for the gap up to a wrong key. */
+  pace: { x: number; pace: number } | null;
 }
 
 /**
@@ -171,7 +184,7 @@ export function pulseRun(chart: Chart, events: readonly JudgeEvent[], startBpm: 
   const steps = buildSteps(chart);
   const { times, wrongBars, wrongSteps } = stepTimes(chart, events);
   const notes: PulseNote[] = [...times].sort(([a], [b]) => a - b)
-    .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, deviation: null, band: null }));
+    .map(([index, timeMs]) => ({ step: index, tick: steps[index]!.tick, bar: steps[index]!.bar, timeMs, writtenMs: 0, deviation: null, band: null }));
   const complete = steps.length > 0 && times.size === steps.length;
   const clock = new PulseClock(chart, options.fixedBpm ?? startBpm, notes[0]?.bar ?? 0, options.fixedBpm !== undefined);
   for (let k = 1; k < notes.length; k++) {
@@ -219,7 +232,7 @@ class PulseClock {
   /** Its speed against that pace (1: as it started). */
   private rate = 1;
   private locked: number | null = null;
-  private readonly lockSpeeds: { value: number; weight: number }[] = [];
+  private lockGaps = 0;
   private readonly pending: Pending[] = [];
   /** The waits for a right key before the clock had a pace, by which each is told a search or not. */
   private readonly early: { played: number; written: number }[] = [];
@@ -236,8 +249,10 @@ class PulseClock {
   gap(a: PulseNote, b: PulseNote, k: number, slipped = false): void {
     const { chart } = this;
     const played = b.timeMs - a.timeMs;
-    const written = writtenGapMs(chart, a, b, played);
+    const gap = writtenGap(chart, a, b);
+    const written = nearerAt(gap, played, this.pace());
     if (!(played > 0) || !(written > 0)) return;
+    b.writtenMs = written;
     // the wait for a right key is no pace to start at: with none yet, the gap waits unjudged
     if (slipped && this.scale === null) {
       this.early.push({ played, written });
@@ -252,29 +267,46 @@ class PulseClock {
       b.band = 'stop';
       return;
     }
-    if (!slipped) this.paces.push({ x: k, pace: played / written });
+    const pace = slipped ? null : { x: k, pace: played / written };
+    if (pace) this.paces.push(pace);
+    const p: Pending = { note: b, played, written, beat, gap, pace };
     if (this.fixed) {
-      this.judge({ note: b, played, written, beat }, 1);
+      this.judge(p, 1);
       return;
     }
     const speed = (scale * written) / played;
-    if (this.locked === null && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.lockSpeeds.length >= PULSE_FOLLOW.lockGaps) this.finish();
+    if (this.locked === null && b.bar >= this.firstBar + PULSE_FOLLOW.lockBars && this.lockGaps >= PULSE_FOLLOW.lockGaps) this.finish();
     if (this.locked === null) {
-      this.pending.push({ note: b, played, written, beat });
+      this.pending.push(p);
       b.band = 'pending';
       if (slipped) return;
       this.rate = followRate(this.rate, speed, { gain: PULSE_FOLLOW.lockGain, band: PULSE_FOLLOW.lockBand });
-      this.lockSpeeds.push({ value: speed, weight: written });
+      this.lockGaps += 1;
       return;
     }
-    this.judge({ note: b, played, written, beat }, this.rate);
+    this.judge(p, this.rate);
     if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, DEFAULT_FOLLOW_RULES);
   }
 
-  /** Locked on: the clock holds the middle of the lock-on's paces, each weighed by its written length, so one hesitation in it neither moves it nor hides. */
+  /** The student's pace on the clock, played ms per written ms; 1 before it has one. */
+  private pace(): number {
+    return (this.scale ?? 1) / this.rate;
+  }
+
+  /**
+   * Locked on: the clock holds the middle of the lock-on's paces, each weighed by its written length, so one hesitation in it
+   * neither moves it nor hides. Whether a swing piece's notes came swung or even is read again first, now that the pace is known.
+   */
   finish(): void {
-    if (this.locked !== null || this.lockSpeeds.length === 0) return;
-    this.rate = Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, weightedMedian(this.lockSpeeds)));
+    if (this.locked !== null || this.lockGaps === 0) return;
+    const followed = this.pending.filter((p) => p.pace !== null);
+    const pace = gapsPace(followed.map((p) => ({ played: p.played, ...p.gap })));
+    for (const p of this.pending) {
+      p.written = p.note.writtenMs = nearerAt(p.gap, p.played, pace);
+      if (p.pace) p.pace.pace = p.played / p.written;
+    }
+    const lockSpeeds = followed.map((p) => ({ value: (this.scale! * p.written) / p.played, weight: p.written }));
+    this.rate = Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, weightedMedian(lockSpeeds)));
     this.locked = this.rate;
     for (const p of this.pending.splice(0)) this.judge(p, this.rate);
   }
@@ -332,7 +364,7 @@ export function pulseBars(chart: Chart, notes: readonly PulseNote[], wrongBars: 
   const gapOf = (k: number): Counted => {
     const n = notes[k]!;
     const played = n.timeMs - notes[k - 1]!.timeMs;
-    return { band: n.band, played, written: n.band === 'stop' ? 0 : writtenGapMs(chart, notes[k - 1]!, n, played) };
+    return { band: n.band, played, written: n.band === 'stop' ? 0 : n.writtenMs };
   };
   notes.forEach((n, k) => {
     if (k > 0 && n.band !== null) counted[n.bar]!.push(gapOf(k));

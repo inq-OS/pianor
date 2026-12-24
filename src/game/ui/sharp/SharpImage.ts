@@ -30,6 +30,7 @@ export class SharpImage extends Phaser.GameObjects.Image {
 
   /** Draw `icon` in `colours` (the same icon in a new tint, or another icon of the same size). */
   show(icon: SharpIcon, colours: ReadonlyMap<number, number>): this {
+    if (!this.scene) return this; // destroyed
     const texture = this.scene.textures.get(this.textureKey) as Phaser.Textures.CanvasTexture;
     const width = Math.max(1, Math.ceil(icon.width * this.resolution)), height = Math.max(1, Math.ceil(icon.height * this.resolution));
     if (texture.width !== width || texture.height !== height) texture.setSize(width, height);
@@ -116,7 +117,9 @@ function drawPart(context: CanvasRenderingContext2D, part: SharpPart, paint: (in
       context.textAlign = part.align === 'left' ? 'left' : 'center';
       context.textBaseline = 'alphabetic';
       context.fillStyle = colour;
+      if (part.cut) context.globalCompositeOperation = 'destination-out';
       context.fillText(part.text, part.x * resolution, (part.top + part.cap) * resolution);
+      context.globalCompositeOperation = 'source-over';
       return;
     }
   }

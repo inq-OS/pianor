@@ -5,7 +5,8 @@
  * depends on colour alone. Pure data: the screens draw it.
  */
 import type { Spelling } from '../chart/pitch';
-import { youngHelpOn, type YoungPlayer } from './youngPlayer';
+import type { FadeStep, NoteFades } from './fading';
+import { staffTintOf, youngHelpOn, type StaffTint, type YoungPlayer } from './youngPlayer';
 
 export type Letter = Spelling['step'];
 export const LETTERS: readonly Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -63,17 +64,26 @@ export function whiteKeyLetter(midi: number): Letter | null {
 export interface ColourLook {
   readonly set: ColourSet;
   readonly letters: boolean;
-  readonly tint: boolean;
+  /** The lines and spaces tinted: those the piece writes a note on, every one, or none. */
+  readonly tint: StaffTint;
   /** Ticks, rings and crosses under the notes played (rule 10); without them, the notes shine, light or fade (rule 11). */
   readonly marks: boolean;
   /** A note right at first try shines (rule 11). */
   readonly shine: boolean;
+  /** Each note drags a stripe as long as it lasts (rule 16). */
+  readonly stripes: boolean;
+  /** How far each written note's colours have faded, by its place (rule 17, `fadePlace`); absent, every note has them all. */
+  readonly fades?: Readonly<Record<string, FadeStep>>;
 }
 
-/** A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour staff off. */
-export function colourLookOf(young: YoungPlayer | undefined): ColourLook | null {
+/**
+ * A young player's colour staff, by the teacher's switches; `null` (the plain staff) for any other player or with the colour
+ * staff off. `fades`: the notes learned so far, shown as they stand while the teacher lets them fade (rule 17).
+ */
+export function colourLookOf(young: YoungPlayer | undefined, fades: NoteFades = {}): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: youngHelpOn(young, 'tint'), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine') };
+  const steps = Object.entries(fades).filter(([, f]) => f.step > 0).map(([place, f]) => [place, f.step] as const);
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes'), ...(youngHelpOn(young, 'fades') && steps.length > 0 ? { fades: Object.fromEntries(steps) } : {}) };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */
