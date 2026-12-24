@@ -230,7 +230,7 @@ export class BackingScene extends PixelScene {
     // it says the game's bars in a trade; by itself it makes up its own, the song's tune before each chorus of them
     if (this.trade) this.trade.blown = this.blows;
     else if (this.blows) {
-      this.sax ??= new SaxLead((this.saxCells ??= loadCells(soloCellsJson)), `sax-${Date.now()}`);
+      this.sax ??= new SaxLead(this.soloCells, `sax-${Date.now()}`);
       this.sax.tune = tune;
     }
     const lead = this.trade ?? (this.blows ? this.sax : null);
@@ -258,8 +258,12 @@ export class BackingScene extends PixelScene {
 
   private get phrases(): ReturnType<typeof phraseContent> {
     const { num, den } = this.track.meter;
-    if (this.made?.meter !== `${num}/${den}`) this.made = { meter: `${num}/${den}`, ...phraseContent(contextOf(this).profiles.ladderLevels, this.track.meter) };
+    if (this.made?.meter !== `${num}/${den}`) this.made = { meter: `${num}/${den}`, ...phraseContent(contextOf(this).profiles.ladderLevels, this.track.meter, this.soloCells) };
     return this.made;
+  }
+
+  private get soloCells(): readonly Cell[] {
+    return (this.saxCells ??= loadCells(soloCellsJson));
   }
 
   /** A trade from its beginning, the game first, while trading is on. */

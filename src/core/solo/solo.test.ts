@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../../../content/solo/jazz-cells.json';
 import { Random } from '../random';
-import { type Colour, loadCells } from './cells';
+import { type Colour, colourOf, loadCells } from './cells';
 import { makeSolo, rhythmOf, type SoloChord } from './solo';
 
 const cells = loadCells(raw);
@@ -45,12 +45,17 @@ describe('a solo joined from phrases', () => {
     }
   });
   it('has riffs of many rhythms: none is on more than four of them, nor on more than two over one chord', () => {
-    const riffs = cells.filter((c) => c.role === 'riff').map((c) => ({ over: c.over, rhythm: c.notes.map((n) => `${n.at}:${n.len}`).join(' ') }));
+    const riffs = cells.filter((c) => c.role === 'riff' || c.role === 'easy').map((c) => ({ over: c.over, rhythm: c.notes.map((n) => `${n.at}:${n.len}`).join(' ') }));
     for (const { over: colour, rhythm } of riffs) {
       const same = riffs.filter((r) => r.rhythm === rhythm);
       expect(same.length, rhythm).toBeLessThanOrEqual(4);
       expect(same.filter((r) => r.over === colour).length, `${colour} ${rhythm}`).toBeLessThanOrEqual(2);
     }
+  });
+  it('hears a plain major chord a fifth over a minor one as its dominant, the home chord never', () => {
+    expect(colourOf('', true, false)).toBe('dark');
+    expect(colourOf('', true, true)).toBe('maj');
+    expect(colourOf('', false, false)).toBe('maj');
   });
   it('takes ideas up again only when told to develop', () => {
     const again = (develop: number) => Array.from({ length: 40 }, (_, i) => solo(minor, `d${i}`, { develop })).flat().filter((p) => p.idea !== 'new').length;

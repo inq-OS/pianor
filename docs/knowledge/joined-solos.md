@@ -22,7 +22,7 @@ Counted from 207 swing and cool solos of the Weimar Jazz Database (4,477 phrases
 
 ## 2. What was tried
 
-1. **The library:** 311 cells of half a bar or a bar, written by us, each stored as half steps over a chord's root with the kind of chord it fits (seven kinds). So one cell serves every key and every place of the form. Some fit more than one chord: a line over D minor also fits G7.
+1. **The library:** 333 cells of half a bar or a bar, written by us, each stored as half steps over a chord's root with the kind of chord it fits (seven kinds). So one cell serves every key and every place of the form. Some fit more than one chord: a line over D minor also fits G7.
 2. **Joining:** a phrase is a way through the cells over the chords ahead. A joint weighs more the nearer the two notes are, and the exact chain of core_21 draws a whole way that ends on a note to rest on. Of 24 drafts the best is kept: no long scale, no circling, no cell just heard. The last note before a joint may lean into the next from a half step away.
 3. **Rhythm:** after a few even eighths a beat turns into a triplet, bites into the note above or holds.
 4. **An idea that comes back:** a short riff may open the solo; it is said again over the chord sounding then, returns after some lines, and the opening of an earlier phrase may be taken up moved, thinned, turned or half a beat later.
@@ -56,6 +56,19 @@ Three rounds before, on progressions of our own, while the engine was being mend
 
 **Skill as a setting works.** One player in three settings over the same chords: 66 cells in a random row; 126 joined; all 285 there were then joined with ideas that come back. Two readers named the accomplished one in 7 of 8 groups (chance 1 in 3) and got all three right in 4 of 8 (chance 1 in 6); each setting was fine 7 times in 8. Told apart most by **whether an idea is taken up again**, then by leaps at the joints, hardly by how many cells are known.
 
+**Four bars to answer.** In a trade the saxophone says a riff, the same riff over the chords that follow or another between, and a close that ends open (`src/core/solo/riffTrade.ts`). Read blind among phrases made for reading (`src/core/backing/phrase.ts`) and spoiled ones:
+
+| | Fine | Weak | Refused |
+|---|---|---|---|
+| Riffs, first round | 12 of 16 | 2 | 2 |
+| Riffs, second round, after the mending | 17 of 20 | 3 | 0 |
+| Phrases made for reading | 1 of 6 | 5 | 0 |
+| Spoiled | 0 of 12 | 1 | 11 |
+
+- **What makes a question:** one short figure, a rest round it, the same figure on the next chord, and a last note of a beat or more that is not home nor the root of a chord at rest.
+- **What readers marked down, and is held now:** a riff moved to a chord it no longer spells, a plain major chord heard as home where it is the dominant of a minor one (this was wrong in the choruses too), a note from outside the key left by a leap, three bars alike.
+- **Quarters alone swing little,** but are clear to a beginner; an off-beat entry helps as soon as the student reads eighth rests.
+
 ## 4. Where another way is better than a map of phrases
 
 - **No written joints between phrases.** Breathe there, and join smaller cells inside the phrase instead of whole phrases.
@@ -67,7 +80,6 @@ Three rounds before, on progressions of our own, while the engine was being mend
 ## 5. What comes next
 
 - Next for the border guard: his part in the student's band and on the island (ft_1_82 slice 4, ft_1_83).
-- As a partner who trades four bars it needs a limit on what the student must read: these lines are far above a beginner. The riffs alone, of three to six notes, are the part to try first.
 - Another style is another library: a manouche one needs its own cells and measures, and no free set of manouche solos was found.
 - In the repository only phrases we write, or ones free in both the United States and the European Union (d365).
 - NEEDS-HUMAN: listen to the four clips and say whether the joined ones please, and whether the three skills can be heard.
