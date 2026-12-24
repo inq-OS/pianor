@@ -623,6 +623,7 @@ export class AdventureScene extends PixelScene {
       this.swim(dive, picture, origin, palette, daySky(now, wind).seed);
       if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
       this.hotspot(at, dive.riseAt, t('scene.rise'), () => this.pan(false));
+      this.drawOverScene();
       return;
     }
 
@@ -650,6 +651,7 @@ export class AdventureScene extends PixelScene {
     this.living(picture, origin, air, seed);
     if (tower) {
       this.standBefore(root, tower, at, strip);
+      this.drawOverScene();
       return;
     }
     // the strip under the picture, kept free for the verb buttons and the inventory, as under the room
@@ -661,12 +663,16 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.overScene.length > 0) {
-      this.talkLayer = this.overlayLayer();
-      for (const view of this.overScene) view.redrawIn(this.talkLayer);
-    }
+    this.drawOverScene();
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
+  }
+
+  /** Draws again, over every view of the scene, what plays or talks over it: the phrase book opens anywhere, high up a tower too. */
+  private drawOverScene(): void {
+    if (this.overScene.length === 0) return;
+    this.talkLayer = this.overlayLayer();
+    for (const view of this.overScene) view.redrawIn(this.talkLayer);
   }
 
   /**
@@ -2361,7 +2367,7 @@ export class AdventureScene extends PixelScene {
   /** The phrase book opened from the backpack (ft_1_22.AC13): over the scene, its pairs by piece, heard and mine apart. */
   openPhraseBook(): boolean {
     const context = contextOf(this);
-    if (this.book || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
+    if (this.book || this.talk || this.tug || this.teach || this.exchange || this.scripted || this.panning) return false;
     const entries = this.bookEntries();
     if (entries.length === 0) return false;
     this.closeMenu();
