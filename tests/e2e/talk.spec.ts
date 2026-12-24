@@ -78,7 +78,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.keyboard.press('1'); // "Who are you?"
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askWho' });
     await page.keyboard.press('Space');
-    await expect.poll(() => talk(page)).toMatchObject({ node: 'who', line: 'talk.puuvaim.who' });
+    await expect.poll(() => talk(page)).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who' });
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await lastButton(page, 'knoll', '???')).toBe(await sceneButton(page, 'knoll', '???')); // the fisherman beside him is still a stranger

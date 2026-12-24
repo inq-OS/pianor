@@ -122,7 +122,21 @@ test('ft_1_67.AC7 the grind plays each mistake\'s loop until it is held twice in
   await playThrough(page);
   expect((await runNow(page)).percent).toBeGreaterThan(percent);
   await playInTime(page, await runNow(page));
-  // nothing is left to grind: every chip is ticked until a key is played, then the map again, without a pin
+  // hands that play on past the last lap are no answer to it: it stays until the first key after a pause (ft_1_64.AC13)
+  const stayed = await page.evaluate(async () => {
+    const waits = () => (window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown }).learnedGoOn !== null;
+    const tap = async () => {
+      window.__virtualDevice!.press(60, 80);
+      window.__virtualDevice!.release(60);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    };
+    for (let i = 0; i < 75 && !waits(); i++) await tap();
+    for (let i = 0; i < 4; i++) await tap();
+    return waits();
+  });
+  expect(stayed).toBe(true);
+  await page.waitForTimeout(800);
+  // nothing is left to grind: every chip is ticked until a key is played after a pause, then the map again, without a pin
   await expect.poll(async () => (await probe(page)).waitsForKey, { timeout: 15_000 }).toBe(true);
   expect((await named(page, 'practice', 'chip:')).every((name) => name.endsWith(':cleared'))).toBe(true);
   await shot(page, 'grind-5-cleared');
