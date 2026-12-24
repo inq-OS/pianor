@@ -410,8 +410,10 @@ test.describe('young player (ft_1_61)', () => {
           if (next === off.length) { clearInterval(timer); resolve(); }
         }, 5);
       }), LITTLE_STEPS.slice(0, 3));
-      await expect.poll(async () => (await shown())?.marks).toMatchObject({ early: 1, late: 1, ...(marks ? { tick: 1, cross: 1 } : {}) });
-      if (!marks) await expect.poll(async () => (await shown())?.glows).toMatchObject({ shone: 3, faded: 1 });
+      await expect.poll(async () => (await shown())?.marks).toMatchObject({ early: 1, late: 1, ...(marks ? { tick: 1 } : {}) });
+      // the run goes on and every note left out adds one: at least the fourth, never an exact count
+      await expect.poll(async () => (marks ? (await shown())?.marks['cross'] : (await shown())?.glows['faded']) ?? 0).toBeGreaterThanOrEqual(1);
+      if (!marks) expect((await shown())?.glows['shone']).toBe(3);
       await page.screenshot({ path: `test-results/colour-staff-tempo${marks ? '-marks' : ''}.png` });
       expectNoErrors(errors);
     });
