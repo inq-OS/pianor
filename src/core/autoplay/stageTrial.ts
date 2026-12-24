@@ -9,16 +9,18 @@
 import type { Chart } from '../chart';
 import { WaitMode } from '../judge/wait';
 import type { LearnStep } from '../learn/plan';
-import type { LearnProgress } from '../learn/progress';
+import { DEFAULT_LEARN_SETTINGS, type LearnProgress } from '../learn/progress';
 import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
 import { LearnRunJudge } from '../learn/run';
+import { pulseDue } from '../learn/stageOrder';
 import { baselineBpm } from '../learn/tempo';
 import { autotrainJourney, type Journey, type JourneyStudent } from './autotrain';
 import { abilityGrade } from './grades';
 import type { LearnerTheory } from './learner';
 import { mean, PieceStudent } from './pieceStudent';
-import { byLine, crowdDays, crowdOf, GAME_GATE, gateTrial, PIECE_TRIAL_RULES, playDays, playNotes, type GateTrial, type LearnGate, type PieceTrialOptions, type PieceTrialRow, type StageJourney } from './pieceTrial';
+import { byLine, crowdDays, crowdOf, GAME_GATE, gateTrial, notesRuns, PIECE_TRIAL_RULES, playDays, playNotes, type GateTrial, type LearnGate, type PieceTrialOptions, type PieceTrialRow, type StageJourney, type StageRuns } from './pieceTrial';
 import { playPiece } from './run';
+import { byTheory, type ByTheory } from './trial';
 
 /** A Pulse run as the gate reads it: the game's own reading (`pulseByLine`), or that of a join for each run the gate reads by the line. */
 export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
@@ -26,11 +28,13 @@ export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>,
   return byLine(gate, at) ? pulseByLine({ kind: 'step', step: { ...at.step, kind: 'join' } }, run) : run;
 }
 
-/** The Pulse stage of `piece` from day `fromDay` (`PulseSession`'s moves), after Notes left `learn`. */
-export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<LearnProgress, 'bpm'>, gate: LearnGate, fromDay: number, days: number): StageJourney & { readonly progress: PulseProgress } {
+/** The runs of the Pulse stage of `piece` (`PulseSession`'s moves); `learn` is where Notes stands. */
+function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnProgress, 'bpm'>, gate: LearnGate): StageRuns & { readonly steps: number; readonly progress: () => PulseProgress } {
   const plan: readonly LearnStep[] = pulsePlan(piece);
   let progress: PulseProgress = START_PULSE;
-  const journey = playDays(plan.length, fromDay, days, student.options, {
+  return {
+    steps: plan.length,
+    progress: () => progress,
     sitDown: (today) => (progress = pulseSitDown(plan, progress, today)),
     won: () => pulseWon(plan, progress),
     run: (at, today) => {
@@ -38,12 +42,46 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
       const step = now.kind === 'step' ? progress.step : null;
       const section = student.sectionOf(now.step);
       const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
-      const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn.bpm ?? []));
+      const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn().bpm ?? []));
       progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
       return { reached, step, passed: step !== null && progress.step > step };
     },
+  };
+}
+
+/** The Pulse stage of `piece` from day `fromDay`, after Notes left `learn`. */
+export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<LearnProgress, 'bpm'>, gate: LearnGate, fromDay: number, days: number): StageJourney & { readonly progress: PulseProgress } {
+  const stage = pulseRuns(piece, student, () => learn, gate);
+  return { ...playDays(stage.steps, fromDay, days, student.options, stage), progress: stage.progress() };
+}
+
+/** Notes and Pulse chunk by chunk as the game has them (ft_1_64 rule 17), or all of Notes first. */
+export const STAGE_ORDERS = ['turns', 'notes-first'] as const;
+export type StageOrder = (typeof STAGE_ORDERS)[number];
+
+/** Notes and Pulse of `piece` in one order, by the game's gates, from the first day: the day each was won, and how the piece goes after both. */
+export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrder, days: number): StageJourney & { readonly notesOn: number | null } {
+  const notes = notesRuns(piece, student, GAME_GATE), pulse = pulseRuns(piece, student, notes.progress, GAME_GATE);
+  let day = 0, notesOn: number | null = null;
+  const pulseNow = (today: string) => notes.won() || (order === 'turns' && !pulse.won() && pulseDue(piece, { ...notes.progress(), pulse: pulse.progress() }, DEFAULT_LEARN_SETTINGS, today));
+  const journey = playDays(notes.steps + pulse.steps, 0, days, student.options, {
+    sitDown: (today) => {
+      notes.sitDown(today);
+      pulse.sitDown(today);
+    },
+    won: () => notes.won() && pulse.won(),
+    run: (at, today) => {
+      day = Math.floor(at);
+      if (pulseNow(today)) {
+        const run = pulse.run(at, today);
+        return { ...run, step: run.step === null ? null : notes.steps + run.step };
+      }
+      const run = notes.run(at, today);
+      if (notes.won()) notesOn ??= day + 1;
+      return run;
+    },
   });
-  return { ...journey, progress };
+  return { ...journey, notesOn };
 }
 
 /** The Tempo stage from day `fromDay`: the director's runs (`autotrainJourney`), the learner taking each as fast as it is asked. */
@@ -77,6 +115,32 @@ export function trialPulse(piece: Chart, gate: LearnGate, options: PieceTrialOpt
     const { wonOn, runs, runsAt, lastDay } = playPulse(piece, student, learn, gate, fromDay, options.days);
     return { ready, wonOn, runs, runsAt, nextDay: student.inTimeOn(lastDay + 1), weekLater: student.inTimeOn(lastDay + 7) };
   }));
+}
+
+/** A crowd through Notes and Pulse in one order: the days to both prizes, to the notes alone, and what is left of the piece. */
+export interface OrderTrialRow extends Pick<PieceTrialRow, 'days' | 'slowDays' | 'gaveUp'> {
+  /** The middle learner's days until the notes were learned. */
+  readonly notesDays: number;
+  readonly runs: number;
+  /** The share of the piece right and with no stop to think the day after both were won, and a week after with no play. */
+  readonly nextDay: number;
+  readonly weekLater: number;
+}
+
+/** A crowd through Notes and Pulse of `piece` in `order`, the same learners for both orders. */
+export function trialOrder(piece: Chart, order: StageOrder, options: PieceTrialOptions): ByTheory<OrderTrialRow> {
+  const crowd = crowdOf(options, (theory, seed) => {
+    const student = new PieceStudent(piece, { ...options, theory, seed, firstSight: options.firstSight ?? PIECE_TRIAL_RULES.firstSight });
+    const { wonOn, notesOn, runs, lastDay } = playInOrder(piece, student, order, options.days);
+    return { wonOn, notesOn, runs, nextDay: student.inTimeOn(lastDay + 1), weekLater: student.inTimeOn(lastDay + 7) };
+  });
+  return byTheory((theory) => {
+    const all = crowd[theory];
+    return {
+      ...crowdDays(all.map((j) => j.wonOn), options.days), notesDays: crowdDays(all.map((j) => j.notesOn), options.days).days,
+      runs: mean(all.map((j) => j.runs)), nextDay: mean(all.map((j) => j.nextDay)), weekLater: mean(all.map((j) => j.weekLater)),
+    };
+  });
 }
 
 /** A crowd through the Tempo stage: its days, the tempo it began and ended at (percent of the written, the mean), and the share of the judged bars that failed, by reason. */

@@ -1,5 +1,5 @@
 /**
- * Plays the voices of those present (ft_1_41) on Web Audio: a harmonica blown, a harp and a guitar plucked from a few recordings each,
+ * Plays the voices of those present (ft_1_41) on Web Audio: a harmonica blown, a harp and a nylon guitar plucked from a few recordings each,
  * in a hall of their own. What keeps the harmonica from sounding like an organ is what a player does: a slurred note slides
  * out of the one before, a long note swells and gets a late vibrato, and a soft note is darker. Which notes, and whose turn
  * it is: `src/core/sound/sceneVoices.ts`.
@@ -12,7 +12,7 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, harp: 0.64, guitar: 1 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, harp: 0.64, nylon: 1.75 };
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** Cents: how far a slurred note slides in, and the vibrato's depth. */
 const SLIDE = 90;
@@ -150,7 +150,7 @@ export class ScenePlayers {
     tone.type = 'lowpass';
     tone.Q.value = 0.4;
     // a soft pluck of the guitar is dark; the harp is soft as recorded
-    tone.frequency.value = instrument === 'guitar' ? 720 + 3900 * note.level : 16000;
+    tone.frequency.value = instrument === 'nylon' ? 720 + 3900 * note.level : 16000;
     string.source.connect(tone).connect(gain).connect(this.bus);
     this.start(string.source, at, string.startS, at + note.length + 2, gain);
   }

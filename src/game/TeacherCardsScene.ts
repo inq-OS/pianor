@@ -22,8 +22,8 @@ export interface TeacherCardsData {
   player: string;
 }
 
-/** The topics a teacher's card may be on: the lessons' topics, in the lessons' order (`AX-3 provisional:` until core_17). */
-const TOPICS: readonly string[] = [...new Set(LESSONS.map((l) => l.topic))];
+/** The topics a teacher's card may be on: those of the lessons that ask what a card can ask, in the lessons' order (`AX-3 provisional:` until core_17). */
+const TOPICS: readonly string[] = [...new Set(LESSONS.filter((l) => CARD_ASKS.some((a) => a.items.kind === l.check.items.kind)).map((l) => l.topic))];
 /** A step button and the room between two (an inked box each, as on the plans page). */
 const STEP = { w: 22, gap: 2 } as const;
 /** A kind button: two a row, so each word fits whole. */
