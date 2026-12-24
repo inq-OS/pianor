@@ -678,6 +678,8 @@ Tools the game uses are in [dependencies.md](../dependencies.md); developer tool
 - **Tree pipit.** Wikipedia. https://en.wikipedia.org/wiki/Tree_pipit. Read: full. Found: it walks and does not hop, pumps its tail, sings from a tree top and in a song flight that climbs and parachutes down on stiff wings, ending in a slow falling "seea". For: ft_1_66. Outcome: used, his acts, his song flight and the phrases of his made song.
 - **Song in the tree pipit.** Petrusková and others, 2008. Read: listed, link not checked. For: ft_1_66: how its song is built of repeated phrases. Outcome: background.
 - **A free recording of a tree pipit's song.** xeno-canto XC805240, 26 seconds. https://xeno-canto.org/805240. Read: listed (the search says public domain; not opened, the site is closed to our machines). For: ft_1_66. Outcome: not tried; the fallback if the made song is refused, once its licence is seen on its page. Most recordings there are non-commercial, which we do not use.
+- **How fast a small bird flies indoors.** Conference abstracts on zebra finches in the Society for Integrative and Comparative Biology's archive, https://sicb.org (link of the abstracts not checked). Read: part (abstracts). Found: about 2 m/s as it leaves the perch, and up to about 6 m/s in flights of 6 to 10 metres. For: ft_1_66 rule 7. Outcome: used, his speeds.
+- **Mozart's starling.** https://en.wikipedia.org/wiki/Mozart%27s_starling. Read: part. Found: the bird sang the theme of the piano concerto K. 453's last movement with two notes sharp and one held. For: ft_1_66 rule 9, why a bird may whistle a motif. Outcome: used, and the theme is one of his motifs.
 
 ### Games that music traditions play
 

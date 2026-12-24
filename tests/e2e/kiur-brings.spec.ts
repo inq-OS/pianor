@@ -45,6 +45,9 @@ test('ft_1_66.AC14 a press on the open window sends Kiur out, he is back with wh
   await page.keyboard.press('Escape');
   expect(await state(page)).toEqual({ meet: 'shut', cards: [] });
   await pressWindow(page);
+  await page.keyboard.press('Escape');
+  expect((await state(page)).meet).toBe('shut');
+  await pressWindow(page);
   // pressed again while he is out they are shown at once
   await pressWindow(page);
   expect((await state(page)).meet).toBe('open');
@@ -60,12 +63,20 @@ test('ft_1_66.AC14 a press on the open window sends Kiur out, he is back with wh
 });
 
 test('ft_1_66.AC14 Kiur pressed on the open window\'s sill offers it beside his own two, and with reduced motion the postcards are there at once', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const errors = await openRoom(page);
+  const errors = await openRoom(page, '&motion=still');
   await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Meet'));
+  // a double tap on it presses none of the postcards that open under it, and does not close them
+  const { x, y } = await buttonPoint(page, 'profile', await sceneButton(page, 'profile', 'Meet'));
+  await page.mouse.dblclick(x, y);
   await expect.poll(async () => (await state(page)).meet).toBe('open');
-  await clickButton(page, 'profile', await travellerCard(page));
+  await page.waitForTimeout(700);
+  expect((await state(page)).meet).toBe('open');
+  await page.mouse.dblclick(200, 500);
+  expect((await state(page)).meet).toBe('shut');
+  await pressWindow(page);
+  // the name's plate is pressed like the picture
+  const card = await buttonPoint(page, 'profile', await travellerCard(page));
+  await page.mouse.click(card.x, card.y + 74);
   await expect.poll(async () => (await activeScenes(page)).includes('profile')).toBe(false);
   expectNoErrors(errors);
 });

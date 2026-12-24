@@ -7,7 +7,7 @@ import { bayer } from '../ui/pixel/paint/noise';
 /**
  * The postcards Kiur brings through the window (ft_1_66 rule 14): who can be met, head and shoulders, before the kind of place where
  * they stand (the sea, the meadow by the spruces, the village's roofs), so the picture tells both without a word. On the fine grid,
- * as large as every picture of a board (`STAND_PICTURE`). TODO(painter, R2): a painted portrait for each instead of the scene's figure.
+ * as large as every picture of a board (`STAND_PICTURE`). TODO(painter, R2) in ft_1_66 rule 14.
  */
 export const POSTCARD = { w: 64, h: 48 } as const;
 /** The white edge of the card, and the line round it. */

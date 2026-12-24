@@ -450,7 +450,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.showTunes(false);
       return;
     }
-    if (this.leaveOpen) this.showLeave(false);
+    if (this.leaveOpen) return this.showLeave(false);
+    // on his way to fetch them: he brings nothing
+    if (this.meet === 'sent') this.meet = 'shut';
     // Esc never leaves the room: the player list is behind the corner Back and its question (`askLeave`)
   }
 
@@ -473,7 +475,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   protected override screenKey(e: KeyboardEvent): boolean {
     if (this.meet === 'ride') {
-      this.kiurHasLeft();
+      // a key still held from the choice, or pressed twice, does not cut the ride
+      if (!e.repeat && this.tapSettled) this.kiurHasLeft();
       return true;
     }
     const { focusedButton } = this;
@@ -528,7 +531,17 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   private showKiur(open: boolean): void {
     this.kiurOpen = open;
+    this.answered();
     this.redraw();
+  }
+
+  /** A press just changed what lies over the room: the second tap of a double tap presses nothing there (`PixelButton`, `tapSettled`). */
+  private answered(): void {
+    this.screenOpenedAt = performance.now();
+  }
+
+  private get tapSettled(): boolean {
+    return performance.now() - this.screenOpenedAt >= DOUBLE_TAP_MS;
   }
 
   /** The faces lie over the room, or he is taking the student along. */
@@ -537,7 +550,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   private showMeet(meet: ProfileDashboardScene['meet']): void {
-    this.meet = meet;
+    // nobody known yet (a press in the room's first moment): no empty board
+    this.meet = meet === 'open' && this.toMeet().length === 0 ? 'shut' : meet;
+    this.answered();
     this.redraw();
   }
 
@@ -548,6 +563,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private pressWindow(): void {
     if (this.meet === 'sent' || !motionAllowed()) return this.showMeet('open');
     this.meet = 'sent';
+    this.answered();
     // a slow machine never leaves the student waiting for a bird
     const visit = this.worldVisit;
     this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurIsBack(); });
@@ -765,7 +781,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.standButtons = this.standOpen ? this.stand(at) : [];
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
     this.meetButtons = this.meet === 'open' ? this.meetBoard(at) : [];
-    if (this.meet === 'ride') this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive().on('pointerdown', () => this.kiurHasLeft()));
+    if (this.meet === 'ride') this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive().on('pointerdown', () => { if (this.tapSettled) this.kiurHasLeft(); }));
     this.tunesButtons = this.tunesOffer();
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
@@ -1308,7 +1324,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private kiurBoard(at: Rect, board: 'kiur' | 'meet', choices: readonly { id: string; word: string; label: string; art: Bitmap | RgbaArt; pick: () => void }[], close: () => void): PixelButton[] {
     const { panel, cells } = standPanel(at, choices.length, WORDED_GAP);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    outside.on('pointerup', close);
+    // only a press that began beside the board closes it, and not the second tap of the one that opened it
+    let began = false;
+    outside.on('pointerdown', () => { began = this.tapSettled; });
+    outside.on('pointerup', () => { if (began) close(); });
     this.root.add(outside);
     // the board is a scroll of parchment, grown by a row for the words under the pictures; it takes its own presses
     // a word's plate may be wider than its picture (Köievedu): the scroll widens on both sides to hold it
@@ -1324,7 +1343,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
         frame(over);
         plate(over);
       };
-      return this.button({ ...rectCentre(cell), label, picture: createBitmap(cell.w, cell.h), onHover: light, onClick: pick });
+      // the plate looks the most like a button, so it is pressed too
+      const wide = Math.max(cell.w, Math.ceil(measure(drawnText(word)) + (2 * PLATE_MARGIN.x) / ART_DETAIL)), press = { x: cell.x - Math.floor((wide - cell.w) / 2), y: cell.y, w: wide, h: cell.h + KIUR_WORD_ROWS };
+      return this.button({ ...rectCentre(press), label, picture: createBitmap(press.w, press.h), onHover: light, onClick: pick });
     });
   }
 
