@@ -34,6 +34,11 @@ export interface StaffLayoutOptions {
    * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
    */
   touchRoom?: boolean;
+  /**
+   * Reserve a row at the top of every line for the names of the song's chords (`layout/chordLine`, ft_1_81 rule 19), over
+   * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
+   */
+  chordRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */
@@ -88,6 +93,11 @@ export interface StaffLayoutOptions {
    * smallest staff space is used). By default every bar of the piece has the same width.
    */
   spacing?: readonly BarSpacing[];
+  /**
+   * A rhythm on one line (ft_1_78 rule 6): of each staff only the middle line is drawn, with the percussion clef's two bars in
+   * place of the clef, short bar lines, every stem up and a whole rest hanging from the line. The notes are written on it (B4).
+   */
+  oneLine?: boolean;
 }
 
 /**
@@ -392,6 +402,8 @@ export interface SystemLayout {
   topLineY: number;
   /** Bottom line of the last staff. */
   bottomLineY: number;
+  /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
+  chords?: { y: number; foot: number };
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;
@@ -467,6 +479,8 @@ export interface StaffLayout {
   /** The brace that joins the two staves of a grand staff, one per system; empty for a single staff. */
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
+  /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
+  percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */
   keySignature: KeyAccidentalGlyph[];
   /** Time signature of the first staff in the first system. */

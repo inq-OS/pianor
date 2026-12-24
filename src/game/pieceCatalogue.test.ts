@@ -112,7 +112,7 @@ describe('PieceCatalogue', () => {
 
 describe("the tunes of the student's band (ft_1_83)", () => {
   it('ft_1_83.AC5 every tune with all its parts is there whatever the level, the easiest first, none told apart by its parts', () => {
-    const pieces = new PieceCatalogue({ ...bundledPieceSources(), ownPieces: () => [], showDrafts: false } as PieceCatalogueSources);
+    const pieces = new PieceCatalogue({ ...bundledPieceSources(), ownPieces: () => [], showDrafts: false });
     const tunes = pieces.bandTunes(), levels = tunes.map((id) => pieces.find(`${id}-tune`)!.level);
     expect(tunes.length).toBeGreaterThanOrEqual(12);
     expect(new Set(tunes).size).toBe(tunes.length);

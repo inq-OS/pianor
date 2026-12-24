@@ -795,7 +795,8 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     }, player);
     await expect.poll(book).toEqual({ carrier: { kind: 'visitor', id: 'pizza-courier' }, prize: { kind: 'token', token: 'pizza' }, minutes: 30, offers: 0 });
     // the price is said from the telephone first, the sheet still closed; read, the desk opens with the list on it
-    expect(await room(page)).toMatchObject({ saying: 'Pizza costs these errands. The list is in your backpack.', sheet: false });
+    // (the book is written a moment before the room says it)
+    await expect.poll(() => room(page)).toMatchObject({ saying: 'Pizza costs these errands. The list is in your backpack.', sheet: false });
     await letGameRun(page, 3, 200);
     await page.screenshot({ path: 'test-results/errands-phone-price.png' });
     await expect.poll(async () => (await room(page)).sheet, { timeout: 15_000 }).toBe(true);

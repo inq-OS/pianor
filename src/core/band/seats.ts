@@ -8,8 +8,8 @@ import type { WorldState } from '../island/worldState';
 import { JOBS, type Job } from './tune.ts';
 
 export const STUDENT = 'student';
-/** Who sits on a job: the student or a musician of the band. */
-export type Sitter = typeof STUDENT | CharacterId;
+/** Who sits on a job: `STUDENT`, or a musician of the band by its id. */
+export type Sitter = CharacterId;
 export type Seats = Readonly<Partial<Record<Job, Sitter>>>;
 
 /** A musician won: the jobs its instrument can do, and the one it joined with. */

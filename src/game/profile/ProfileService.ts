@@ -70,10 +70,10 @@ import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
 import { defaultLetterCase, pageLanguage, type Language, type LetterCaseChoice, type TextChoice } from '../../core/text/language';
-import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
+import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
 const NO_EXERCISES: readonly SuggestedExercise[] = [];
@@ -1039,10 +1039,10 @@ export class ProfileService {
     return profile ? { log: profile.sight ?? EMPTY_SIGHT_LOG, learned: learnedPiece(profile.learning) } : null;
   }
 
-  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */
+  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions, the rhythm trainer's rounds played to the end. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length };
+    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length, rhythm: profile?.rhythm?.rounds ?? 0 };
   }
 
   /**

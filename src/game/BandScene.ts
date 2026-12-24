@@ -30,7 +30,9 @@ export interface BandData {
 
 /** Time before the first sound, so the audio clock, the instruments and the screen are ready. */
 const LEAD_IN_MS = 300;
-const TUNE_CELL = { w: 150, h: 14 };
+const TUNE_CELL = { w: 146, h: 14 };
+/** Two columns: a dozen tunes under one another are higher than the screen, and the menu opens off it. */
+const TUNE_COLUMNS = 2;
 /** The switch of the student's fuller part, at the end of their own line's button. */
 const FULL = { w: 22, gap: 3 };
 const SITTER_CELL = { w: 104, h: 16 };
@@ -208,7 +210,7 @@ export class BandScene extends PixelScene {
     const own = this.ownPart, fromSong = { bandTune: this.tune, seats: this.seats };
     const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
     return [
-      { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: 1, items: tunes }, onClick: () => undefined },
+      { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: TUNE_COLUMNS, items: tunes }, onClick: () => undefined },
       { label: t(this.heard ? 'band.stop' : 'band.hear'), icon: this.heard ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.heard !== null, onClick: () => this.toggle() },
       ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
       { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },

@@ -77,6 +77,8 @@ export interface AppConfig {
      * was played (ft_1_65 rule 3); the end-to-end tests set it, so the book of the tests of other tools opens at All.
      */
     readonly worksetFill: boolean;
+    /** `?kiur=abed` (dev only): Kiur keeps to his bed in the living room (ft_1_66); the end-to-end tests set it, so he is where a test presses. */
+    readonly kiurAbed: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -170,6 +172,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       intro: introMode(params.get('intro')),
       newPieceCard: !(dev && params.get('newcard') === '0'),
       worksetFill: !(dev && params.get('fill') === '0'),
+      kiurAbed: dev && params.get('kiur') === 'abed',
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },
