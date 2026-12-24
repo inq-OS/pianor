@@ -40,8 +40,11 @@ async function askKiur(page: Page): Promise<void> {
   });
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Kiur')).toBeGreaterThanOrEqual(0);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-  await expect.poll(() => sceneButton(page, 'profile', 'Learn')).toBeGreaterThanOrEqual(0);
+  // he may fly to another perch, or begin to speak, between the look and the press: then he is pressed again, as a student would
+  await expect(async () => {
+    if ((await sceneButton(page, 'profile', 'Learn')) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
+    await expect.poll(() => sceneButton(page, 'profile', 'Learn'), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 20_000 });
 }
 
 /** A piece opened to be learned bar by bar: Kiur pressed in the room, Learn, and the piece picked in the book (ft_1_32 rule 14). */

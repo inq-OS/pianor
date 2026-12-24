@@ -5,6 +5,7 @@ import progressionJson from '../../content/curriculum/progression.json';
 import type { PieceResult } from '../../src/core/judge';
 import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueStore } from '../../src/core/progression';
 import type { ExerciseAnswer } from '../../src/core/progression/exercisePay';
+import { DEFAULT_STUDENT_LOOK } from '../../src/core/character/studentLook';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
@@ -34,6 +35,18 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
+  it('ft_1_07.AC18 the student\'s look is each player\'s own, the default until one is chosen, and is kept over a restart', async () => {
+    const store = new MemoryStore();
+    const { service } = await setup(store);
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    expect(service.studentLook).toEqual(DEFAULT_STUDENT_LOOK);
+    const look = { hat: 'tricorn', stripes: 'moss', hair: 'plaits', hairColour: 'auburn' } as const;
+    expect(await service.updateStudentLook(look)).toBe(true);
+    expect((await setup(store)).service.studentLook).toEqual(look);
+    expect(await service.createPlayer('MARI')).toBe('ok');
+    expect(service.studentLook).toEqual(DEFAULT_STUDENT_LOOK);
+  });
+
   it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;

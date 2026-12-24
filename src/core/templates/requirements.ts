@@ -6,7 +6,7 @@
  */
 import { PPQ, noteLengthOf } from '../chart/time.ts';
 import { levelsByThing, type Ladder } from '../concepts/index.ts';
-import type { Figure, HandCell, RhythmCell, StyleFigure } from './schema.ts';
+import type { Figure, HandCell, RhythmCell } from './schema.ts';
 
 type Cell = RhythmCell | HandCell;
 type Length = Cell['lengths'][number];
@@ -67,8 +67,8 @@ export function thingsOfFigure(steps: readonly number[]): string[] {
   return [...things].sort();
 }
 
-/** A template whose shape adds ladder things: a rhythm cell, a figure, a style's figure. */
-export type StatingTemplate = Cell | Figure | StyleFigure;
+/** A template whose shape adds ladder things: a rhythm cell, a figure. */
+export type StatingTemplate = Cell | Figure;
 
 /** The things a template's shape adds. */
 export function shapeThings(template: StatingTemplate): string[] {

@@ -72,7 +72,9 @@ describe('the characters humming in a scene (ft_1_82)', () => {
   it.each(HUMMERS)('ft_1_82.AC9 no hole is heard when %s plays alone: hardly a second passes in which nothing of it sounds', (one) => {
     const waits = playedBy({ who: [one], name: one }).flatMap((all) => {
       const notes = all.flatMap((c) => c.turn?.notes ?? []);
-      return notes.slice(1).map((n, i) => n.at - Math.max(...notes.slice(Math.max(0, i - 12), i + 1).map((m) => m.at + m.length)));
+      // a note held long may stand far before the short ones played under it
+      let until = notes[0]!.at;
+      return notes.sort((a, b) => a.at - b.at).map((n) => { const wait = n.at - until; until = Math.max(until, n.at + n.length); return wait; });
     });
     expect(waits.filter((w) => w > 1).length / waits.length, one).toBeLessThan(0.01);
     expect(Math.max(...waits), one).toBeLessThan(1.2);
@@ -110,7 +112,9 @@ describe('the characters humming in a scene (ft_1_82)', () => {
       const state = startVoices();
       const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now, 2)).flatMap((c) => (c.turn ? [c.turn] : []));
       const mean = (of: (t: VoiceTurn) => number) => turns.reduce((sum, t) => sum + of(t), 0) / turns.length;
-      return { loud: mean((t) => Math.max(...t.notes.map((n) => n.level))), high: mean((t) => Math.max(...t.notes.map((n) => n.midi))) };
+      const loudest = (t: VoiceTurn) => Math.max(...t.notes.map((n) => n.level));
+      // how high its tune goes: what its hands add round it is softer
+      return { loud: mean(loudest), high: mean((t) => Math.max(...t.notes.filter((n) => n.level > 0.6 * loudest(t)).map((n) => n.midi))) };
     };
     const usually = new Map(['fisherman', 'puuvaim', 'traveller'].map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
     const change = (one: string, now: PlaceNow) => {
@@ -141,5 +145,43 @@ describe('the characters humming in a scene (ft_1_82)', () => {
     }
     expect(taken / turns).toBeGreaterThan(0.2);
     expect(taken / turns).toBeLessThan(0.6);
+  });
+
+  it.each(voices.filter((v) => v.habits).map((v) => [v.character, v.habits!.map(({ is }) => is)] as const))('ft_1_82.AC27 half an hour with %s: every habit of its own comes, no phrase after phrase is dressed alike, and some are left plain', (one, habits) => {
+    const state = startVoices(), rng = mulberry32(7), dressings: string[][] = [];
+    const heeding: Hum = (voice, request, by) => {
+      const made = hum(voice, request, by);
+      if (made) dressings.push([...made.did ?? []].sort());
+      return made;
+    };
+    // the hours of a day one after another, for some habits have an hour
+    for (let i = 0, at = 0; at < 30 * 60; i++) {
+      const tune = tunes[Math.floor(i / 24) % tunes.length]!;
+      at += planVoices(tune, i % 24, at, [one], voices, state, rng, { hum: heeding, now: { phase: tune.phase, wind: 1 } }).seconds;
+    }
+    const goesOn = ['roll', 'thumb'], plain = (did: readonly string[]) => did.every((h) => goesOn.includes(h));
+    expect(new Set(dressings.flat())).toEqual(new Set(habits));
+    expect(dressings.filter((did, i) => i > 0 && !plain(did) && String(did) === String(dressings[i - 1])).length / dressings.length).toBeLessThan(0.2);
+    expect(new Set(dressings.map(String)).size).toBeGreaterThanOrEqual(8);
+    const bare = dressings.filter(plain).length / dressings.length;
+    expect(bare).toBeGreaterThan(0.05);
+    expect(bare).toBeLessThan(0.55);
+  });
+
+  it('ft_1_82.AC26 in company only the habits that were heard are remembered, so only they rest', () => {
+    let joined = 0;
+    for (const [k, tune] of tunes.entries()) {
+      const state = startVoices(), rng = mulberry32(k);
+      for (let i = 0, at = 0; i < tune.chords.length * ROUNDS; i++) {
+        let made: ReturnType<Hum> = null;
+        const { seconds, turn, joins } = planVoices(tune, i, at, ['scholar', 'accordionist'], voices, state, rng, { hum: (...asked) => (made = hum(...asked)) });
+        at += seconds;
+        const own = made as ReturnType<Hum>;
+        if (!turn || !own) continue;
+        if (joins) joined++;
+        expect(state.done.get(turn.character)!.at(-1)).toEqual(joins ? own.besideDid : own.did);
+      }
+    }
+    expect(joined).toBeGreaterThan(10);
   });
 });

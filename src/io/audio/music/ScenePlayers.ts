@@ -25,10 +25,12 @@ interface Held {
   readonly bright: number;
   /** Seconds a new note takes to speak. */
   readonly speaks: number;
+  /** Seconds a bent note takes to come up to its pitch. */
+  readonly bend?: number;
 }
 export type HeldInstrument = Exclude<VoiceInstrument, RingingInstrument>;
 const HELD: Record<HeldInstrument, Held> = {
-  harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09 },
+  harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09, bend: 0.16 },
   // each button has its own reeds: nothing between two pitches, and the bellows only swell
   accordion: { scoop: 0, slide: 0, vibrato: 0, bright: 0.9, speaks: 0.05 },
   clarinet: { scoop: 12, slide: 60, vibrato: 0, bright: 0.9, speaks: 0.06 },
@@ -200,7 +202,7 @@ export class ScenePlayers {
     const reed = this.source(instrument, note.midi);
     if (!reed) return;
     this.openHall();
-    const { scoop, slide, vibrato, bright, speaks } = HELD[instrument];
+    const { scoop, slide, vibrato, bright, speaks, bend = 0.05 } = HELD[instrument];
     const at = Math.max(note.at, this.context.currentTime + OVERLAP_S);
     const begin = from ? at - OVERLAP_S : at;
     const end = Math.max(at + 0.1, into ? into.at + OVERLAP_S : note.at + note.length);
@@ -210,7 +212,7 @@ export class ScenePlayers {
     const pitch = reed.source.detune;
     const own = (this.rng() - 0.5) * 8;
     pitch.setValueAtTime(from ? Math.max(-slide, Math.min(slide, (from.midi - note.midi) * 100)) : -scoop - 100 * note.slide, begin);
-    pitch.linearRampToValueAtTime(own, at + 0.05);
+    pitch.linearRampToValueAtTime(own, at + (note.slide > 0 ? bend : 0.05));
 
     // a long note swells, and one with nothing joined to it tapers off
     const gain = this.context.createGain();

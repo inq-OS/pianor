@@ -10,7 +10,9 @@ import { runScore, wholePiecePlays } from '../curriculum/fromLog';
 import type { PieceStatus } from '../curriculum/play';
 import type { PracticeLog } from '../progression/practiceLog';
 import { kiurAdvice, kiurSays, type AssignedReminder, type KiurLine, type KiurRules } from './kiur';
+import { MEETING_RULES } from '../band/meeting';
 import { FAIR_BAND, FAIR_RULES, fairGoers } from './fairDay';
+import { FIRE_MUSIC, FIRE_RULES } from './fireEvening';
 import { headsUpLine, headsUps, teacherBoat, type PresenceRules } from './presenceRules';
 import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
 import type { WorldState } from './worldState';
@@ -38,6 +40,8 @@ export interface RoomTalkInput {
   readonly assigned?: AssignedReminder | null;
   /** Who stands in which scene now (`CastToday.characters`): Kiur tells where, one a visit; none when absent. */
   readonly here?: Readonly<Record<CharacterId, string>> | undefined;
+  /** Who came for an evening by the fire (`CastToday.fire`); none when absent. */
+  readonly fire?: { readonly who: readonly CharacterId[] } | undefined;
   /** The scene Kiur last told of today, by character: he tells of one again only once it stands elsewhere (ft_1_25.AC8). */
   readonly toldHere?: Readonly<Record<CharacterId, string>>;
   /** The teacher's helper lying in a scene today (`helperToday`): Kiur asks on its behalf and says where (ft_1_55); none when absent. */
@@ -85,11 +89,14 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
 /**
  * The character Kiur tells of, so a student who wants it finds it (ft_1_25.AC5): on each return to the room the first one he
  * has not told of where it stands now, one not told of today before one that moved on; then nobody, until one has moved on (AC8), so the room does not say the same all day.
- * AX-3 provisional. The helper's note goes first. The band that plays on the plaza is told of as one, before anybody else (ft_1_82 rule 19).
+ * AX-3 provisional. The helper's note goes first. The band that plays on the plaza is told of as one, before anybody else (ft_1_82 rule 19), and so are those who play by the fire (rule 22).
  */
-function characterHere({ occasion, here = {}, toldHere = {}, helper, world, curriculum, day, presenceRules }: RoomTalkInput): RoomTalk['tellsOf'] {
-  const { scene: plaza, least } = FAIR_RULES, band = fairGoers({ world, curriculum, day }, presenceRules).filter((id) => here[id] === plaza);
-  const told = band.length < least ? here : { [FAIR_BAND]: plaza, ...Object.fromEntries(Object.entries(here).filter(([id]) => !band.includes(id))) };
+function characterHere({ occasion, here = {}, fire, toldHere = {}, helper, world, curriculum, day, presenceRules }: RoomTalkInput): RoomTalk['tellsOf'] {
+  const together = [
+    { name: FAIR_BAND, scene: FAIR_RULES.scene, who: fairGoers({ world, curriculum, day }, presenceRules) },
+    { name: FIRE_MUSIC, scene: FIRE_RULES.scene, who: fire?.who ?? [] },
+  ].map((some) => ({ ...some, who: some.who.filter((id) => here[id] === some.scene) })).find(({ who }) => who.length >= MEETING_RULES.least);
+  const told = together ? { [together.name]: together.scene, ...Object.fromEntries(Object.entries(here).filter(([id]) => !together.who.includes(id))) } : here;
   const news = Object.entries(told).filter(([id, scene]) => toldHere[id] !== scene);
   const found = occasion !== 'room' || helper ? undefined : news.find(([id]) => toldHere[id] === undefined) ?? news[0];
   return found ? { id: found[0], scene: found[1] } : null;

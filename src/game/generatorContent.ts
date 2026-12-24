@@ -8,9 +8,12 @@ import cellsJson from '../../content/templates/rhythm-cells.json';
 import handCellsJson from '../../content/templates/rhythm-cells-by-hand.json';
 import figuresJson from '../../content/templates/figures.json';
 import beatJson from '../../content/templates/beat-figures.json';
-import styleFiguresJson from '../../content/templates/style-figures.json';
 import formsJson from '../../content/templates/forms.json';
 import cadencesJson from '../../content/templates/cadences.json';
+import manoucheJson from '../../content/solo/manouche-cells.json';
+import bluesJson from '../../content/solo/blues-cells.json';
+import coolJson from '../../content/solo/cool-cells.json';
+import styleFormsJson from '../../content/solo/style-forms.json';
 import foundJson from '../../content/bank/found-loads.json';
 import tonalJson from '../../content/bank/tonal-model.json';
 import { levelsFileSchema, type Chart } from '../core/chart';
@@ -18,6 +21,9 @@ import type { Ladder } from '../core/concepts';
 import { referenceWindows } from '../core/generate/similarity';
 import type { GateContent } from '../core/variation';
 import { parseStyleList } from '../core/properties/styles';
+import type { PassageContext } from '../core/sight/passage';
+import { loadCells } from '../core/solo/cells';
+import { loadForms } from '../core/solo/chorus';
 import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository, type PoolContext } from '../core/templates';
 import { readVoices, type Voices } from '../core/voices';
 import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './profile/ladders';
@@ -38,7 +44,7 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
   const read = (json: unknown) => parseTemplates(json).templates;
   const repo = {
     cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson),
-    styleFigures: read(styleFiguresJson), forms: read(formsJson), cadences: read(cadencesJson),
+    forms: read(formsJson), cadences: read(cadencesJson),
   } as unknown as MakingRepository;
   const found = parseFoundLoads(foundJson);
   const tonal = parseTonalModel(tonalJson);
@@ -48,9 +54,12 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
   };
 }
 
-/** A First sight passage's content (ft_1_49 rule 1): the generator's with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */
-let passages: { charts: readonly Chart[]; context: PoolContext } | null = null;
-export function passageContext(charts: readonly Chart[]): PoolContext {
-  if (passages?.charts.length !== charts.length || passages.charts.some((c, i) => c !== charts[i])) passages = { charts, context: generatorContext(referenceWindows(charts)) };
+/** The styles' cells and chords (ft_1_58 rule 1). */
+const styleBook = () => ({ cells: { manouche: loadCells(manoucheJson), cool: loadCells(coolJson), blues: loadCells(bluesJson) }, forms: loadForms(styleFormsJson) });
+
+/** A First sight passage's content (ft_1_49 rule 1): the generator's and the styles', with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */
+let passages: { charts: readonly Chart[]; context: PassageContext } | null = null;
+export function passageContext(charts: readonly Chart[]): PassageContext {
+  if (passages?.charts.length !== charts.length || passages.charts.some((c, i) => c !== charts[i])) passages = { charts, context: { ...generatorContext(referenceWindows(charts)), book: styleBook() } };
   return passages.context;
 }
