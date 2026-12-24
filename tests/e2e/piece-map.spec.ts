@@ -89,12 +89,13 @@ test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the ro
     return page.evaluate(() => new Promise<number[]>((resolve) => {
       const scene = window.__game.scene.getScene('pieceMap') as unknown as { back(): void; swung: { sheet: { image: { rotation: number } }[] } | null };
       const paper = scene.swung!.sheet[0]!.image, turned: number[] = [];
+      let done = false;
       const step = () => {
-        // still opening: nothing yet
-        if (turned.length === 0 && paper.rotation !== 0) return;
+        // still opening, or told already: nothing
+        if (done || (turned.length === 0 && paper.rotation !== 0)) return;
         if (turned.length === 0) { scene.back(); scene.back(); }
-        if (window.__game.scene.isActive('profile')) {
-          window.__game.events.off('step', step);
+        if (window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile')) {
+          done = true;
           resolve(turned);
         } else turned.push(paper.rotation);
       };
