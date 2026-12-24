@@ -116,7 +116,14 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await page.waitForTimeout(5000);
     await shot(page, 'rounds-2-alone');
     expect(await played()).toEqual([]);
+    // a menu opened meanwhile stays open as the round changes
+    await press(page, "The band's tunes");
+    const menuOpen = () => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { menuOpen: boolean }).menuOpen);
+    expect(await menuOpen()).toBe(true);
     await expect.poll(async () => (await page_(page)).round, { timeout: 60_000 }).toBe(1);
+    expect(await menuOpen()).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(menuOpen).toBe(false);
     await page.waitForTimeout(3000);
     await shot(page, 'rounds-3-joined');
     expect((await played()).length).toBeGreaterThan(0);
@@ -137,6 +144,12 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await expect.poll(async () => (await practice()).mark, { timeout: 60_000 }).toBe('↻2/3');
     expect((await practice()).parts).toEqual(['second']);
     await shot(page, 'rounds-5-second');
+    // the round is the same after a look at the details
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { openAnalysis(): void }).openAnalysis());
+    await waitForScene(page, 'analyze');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'practice');
+    expect((await practice()).mark).toBe('↻2/3');
     expectNoErrors(errors);
   });
 
