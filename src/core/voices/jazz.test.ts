@@ -21,11 +21,11 @@ describe('what a jazz player makes up over one chord (ft_1_82 slice 4)', () => {
     expect(colourOver(38, [62, 67, 69], [62, 64, 66, 67, 69, 71, 73])).toBe('maj');
   });
 
-  it('ft_1_82.AC22 its line starts at once, fits the time and the instrument, and its eighths swing', () => {
+  it('ft_1_82.AC22 its line starts within its first beat, fits the time and the instrument, and its eighths swing', () => {
     for (let i = 0; i < 40; i++) {
       const notes = line(`${i}`)!;
-      expect(notes[0]!.at).toBe(0);
-      expect(notes.at(-1)!.at).toBeLessThanOrEqual(12);
+      expect(notes[0]!.at).toBeLessThan(1);
+      expect(notes.at(-1)!.at - notes[0]!.at).toBeLessThanOrEqual(12);
       notes.forEach((n, k) => {
         expect(n.len).toBeGreaterThan(0);
         expect(n.midi).toBeGreaterThanOrEqual(55);
@@ -40,7 +40,18 @@ describe('what a jazz player makes up over one chord (ft_1_82 slice 4)', () => {
     expect(many(0.32, 0.43)).toBeGreaterThan(10 * many(0.45, 0.55));
   });
 
-  it('ft_1_82.AC22 every other line takes up how its last one began, over the chord now, and goes on after a breath', () => {
+  it('ft_1_82.AC22 keeps its place in the beat when it begins off it: the long eighths on the beat, the short ones after it', () => {
+    const lines = Array.from({ length: 80 }, (_, i) => line(`${i}`)!), off = lines.filter((notes) => notes[0]!.at % 1 > 0.4);
+    expect(off.length).toBeGreaterThan(20);
+    const long = off.flat().filter((n) => n.len > 0.57 && n.len < 0.66);
+    expect(long.filter((n) => n.at % 1 < 0.01).length / long.length).toBeGreaterThan(0.95);
+    // and what it takes up from such a line stays there
+    const before = [{ at: 0.6, len: 0.4, midi: 64 }, { at: 1, len: 0.6, midi: 67 }, { at: 1.6, len: 0.4, midi: 69 }, { at: 2, len: 2, midi: 72 }];
+    const after = Array.from({ length: 60 }, (_, i) => jazzLine(cells, { root: 9, colour: 'm' }, 12, { low: 55, high: 76 }, 0.6, new Random(`${i}`), before)!);
+    expect(after.filter((n) => Math.abs(n[0]!.at - 0.6) < 0.01 && n[1]!.at === 1 && Math.abs(n[2]!.at - 1.6) < 0.01).length).toBeGreaterThan(15);
+  });
+
+  it('ft_1_82.AC22 now and then takes up how its last line began, over the chord now, and goes on after a breath', () => {
     const before = [{ at: 0, len: 0.67, midi: 64 }, { at: 0.67, len: 0.33, midi: 67 }, { at: 1, len: 1, midi: 72 }, { at: 3, len: 2, midi: 67 }];
     const over = { root: 9, colour: 'm' } as const, range = { low: 55, high: 76 };
     const lines = Array.from({ length: 60 }, (_, i) => jazzLine(cells, over, 9, range, 0.6, new Random(`${i}`), before)!);

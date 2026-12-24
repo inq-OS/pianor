@@ -1,6 +1,8 @@
-// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_35.AC6.
+// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_62.AC12, ft_1_35.AC6.
 import { describe, expect, it } from 'vitest';
-import { hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
+import { ART_DETAIL } from '../../../../core/layout/frame';
+import { ROOM_MAP, roomMapLayout, roomMapPaper } from '../../../../core/layout/pieceMap';
+import { BEACON, CLEF, hillTop, inkStages, STAGE_INK, totemFoot, type StagePlace } from './mapStages';
 
 const GOLD = { light: 4, mid: 5, dark: 6 } as const, SILVER = { light: 7, mid: 8, dark: 9 } as const, BRONZE = { light: 10, mid: 11, dark: 12 } as const;
 const INKS = { sepia: 1, light: 2, red: 3, medal: { gold: GOLD, silver: SILVER, bronze: BRONZE } } as const;
@@ -22,6 +24,12 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
     const between = [...Array(60).keys()].map((i) => [...marks.keys()].some((k) => k.startsWith(`${100 + i},`)));
     expect(between.filter(Boolean).length).toBeGreaterThan(20);
     expect(between.some((b) => !b)).toBe(true);
+  });
+
+  it('ft_1_62.AC12 a prize on a high stage ends under the title\'s line', () => {
+    const { gates, title } = roomMapLayout(roomMapPaper({ w: 320, h: 180 }), 4);
+    const tall = (Math.max(BEACON.length, CLEF.length) * STAGE_INK.cell.y) / ART_DETAIL;
+    expect(hillTop(gates[1]!.gate).y - tall).toBeGreaterThanOrEqual(title.y + ROOM_MAP.title.baseline);
   });
 
   it('draws a stage not reached as an empty circle: no hill, nothing standing over it', () => {
