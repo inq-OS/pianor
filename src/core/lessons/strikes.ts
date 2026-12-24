@@ -18,6 +18,11 @@ export function strikeLeft(count: number, chords: readonly number[] | undefined,
   return (strikesOf(count, chords).find((strike) => strike.includes(played)) ?? []).filter((at) => at >= played);
 }
 
+/** Whether some but not all keys of the chord awaited are down: its "?" then stands at the notes already struck, not in a column of its own. */
+export function strikeBegun({ answer, chords, played }: Pick<LessonItem, 'answer' | 'chords'> & { played: number }): boolean {
+  return strikesOf(answer.length, chords).some((strike) => strike[0]! < played && strike.at(-1)! >= played);
+}
+
 const moved = <T>(list: readonly T[], from: number, to: number): T[] => {
   const out = [...list];
   out.splice(to, 0, ...out.splice(from, 1));
