@@ -62,7 +62,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.
 
 - TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair or a taught tune lit under the pointer, a pair with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
-- TODO(R3): the student's style, the one that fills most of the book, shown there (AC8). Waits on ft_1_22 "the border guard, the third character": with two teachers and four tunes in all there is nothing to see yet.
+- TODO(R3): the student's style, the one that fills most of the book, shown there (AC8). Waits on ft_1_22 "the border guard, the third character": every teacher so far is of one style, so there is nothing to see yet.
 - TODO(R3): the phrase book in the room's backpack too (AC5): it opens only in the places on Keri. Waits on the home trial of the book (ft_1_21.AC30).
 
 - TODO(R3): a tug counts for nothing yet in what a character remembers: only exchanges do.

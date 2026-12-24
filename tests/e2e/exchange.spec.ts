@@ -221,9 +221,9 @@ test.describe('the tunes the characters taught, in the phrase book (ft_1_22.AC18
     await playWithVirtualPiano(page, LITTLE_STEPS);
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Back'));
     await waitForScene(page, 'results');
-    await expect.poll(() => sceneButton(page, 'results', 'Back to Keri')).toBeGreaterThanOrEqual(0);
+    await expect.poll(() => sceneButton(page, 'results', 'Back to the phrase book')).toBeGreaterThanOrEqual(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/taught-results.png` });
-    await clickButton(page, 'results', await sceneButton(page, 'results', 'Back to Keri'));
+    await clickButton(page, 'results', await sceneButton(page, 'results', 'Back to the phrase book'));
     await waitForScene(page, knoll);
     await expect.poll(async () => (await book(page))?.mine).toEqual(['puuvaim:little-steps']);
     expectNoErrors(errors);
