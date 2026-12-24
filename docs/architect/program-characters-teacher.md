@@ -209,7 +209,7 @@ type Condition =
   | { readonly hasItem: ItemId } | { readonly met: CharacterId }
   | { readonly taught: PieceId }
   | { readonly knowledge: boolean }               // the per-player knowledge switch (d132)
-  | { readonly tuneDue: boolean } | { readonly tunePlayed: 'whole' | 'slips' }  // the character asks for its tune again, and hears it (ft_1_22.AC17)
+  | { readonly tuneMissed: boolean } | { readonly tunePlayed: 'whole' | 'slips' }  // the character asks for its tune again, and hears it (ft_1_22.AC17)
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 type Effect =

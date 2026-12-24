@@ -90,14 +90,10 @@ export function wellPlayDays(log: PracticeLog, piece: PieceId, barCount: number,
   return wholePlays(log, piece, barCount).filter(well).map((p) => dayOf(p.at));
 }
 
-/** The first whole play of `piece` on each day, with the share of its notes right first try, oldest first; never the auto-player's (ft_1_22.AC17). */
-export function firstPlaysOfDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): { day: DayString; share: number }[] {
-  const shares = new Map<DayString, number>();
-  for (const play of wholePlays(log, piece, barCount)) {
-    const day = dayOf(play.at);
-    if (play.auto !== true && play.notes > 0 && !shares.has(day)) shares.set(day, play.firstTry / play.notes);
-  }
-  return [...shares].map(([day, share]) => ({ day, share }));
+/** The local day `piece` was last played whole by the student, however it went; null when never (ft_1_22.AC17). */
+export function lastPlayDay(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString | null {
+  const last = wholePlays(log, piece, barCount).filter((p) => p.auto !== true).at(-1);
+  return last === undefined ? null : dayOf(last.at);
 }
 
 /**

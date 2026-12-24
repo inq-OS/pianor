@@ -112,9 +112,8 @@ import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
-import { tuneDue } from '../../core/exchange/tuneDue';
-import { cleanPlayDays, firstPlaysOfDays } from '../../core/curriculum/fromLog';
-import { RECALL_CONFIG } from '../lessonContent';
+import { tuneMissed } from '../../core/exchange/tuneMissed';
+import { cleanPlayDays, lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture } from './sceneLife';
 
@@ -1345,7 +1344,7 @@ export class AdventureScene extends PixelScene {
     if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
     if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
     if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
-    if (outcome && 'playTune' in outcome && facts.tuneDue && this.playTuneFor(def.id, facts.tuneDue)) return;
+    if (outcome && 'playTune' in outcome && facts.tuneMissed && this.playTuneFor(def.id, facts.tuneMissed)) return;
     this.talkLayer?.destroy();
     this.talkLayer = null;
   }
@@ -1429,8 +1428,8 @@ export class AdventureScene extends PixelScene {
     return { x, y: y0, w: Math.max(box.x + box.w, spot.x + size.w) - x, h: Math.max(box.y + box.h, spot.y + size.h) - y0 };
   }
 
-  /** The tune `id` taught that is due to be played again, asked for once a day, and how it just went (ft_1_22.AC17). */
-  private tuneFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'tuneDue' | 'tunePlayed'> {
+  /** The tune `id` taught that it has missed for some days, asked for once a day, and how it just went (ft_1_22.AC17). */
+  private tuneFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'tuneMissed' | 'tunePlayed'> {
     if (this.tuneHeard?.id === id) return { tunePlayed: { right: this.tuneHeard.right, total: this.tuneHeard.total } };
     const met = world.met[id];
     if (!met || this.tuneAsked.has(this.tuneAskKey(id))) return {};
@@ -1438,15 +1437,15 @@ export class AdventureScene extends PixelScene {
     // a tune from a save without the day it was taught has no day to count from
     const tunes = met.taught.flatMap((piece) => {
       const bars = pieces.find(piece)?.chart.bars.length, taughtOn = met.taughtOn?.[piece];
-      return bars === undefined || taughtOn === undefined ? [] : [{ piece, taughtOn, plays: firstPlaysOfDays(profiles.profile.practice, piece, bars, dayOf) }];
+      return bars === undefined || taughtOn === undefined ? [] : [{ piece, taughtOn, playedOn: lastPlayDay(profiles.profile.practice, piece, bars, dayOf) }];
     });
-    const due = tuneDue(tunes, this.todayString(), RECALL_CONFIG.retention);
-    return due === null ? {} : { tuneDue: due };
+    const missed = tuneMissed(tunes, this.todayString());
+    return missed === null ? {} : { tuneMissed: missed };
   }
 
   private noteTuneAsked(id: CharacterId, conversation: Conversation): void {
     const opened = conversation.nodes[this.talk?.state?.node ?? ''];
-    if (opened?.when && 'tuneDue' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
+    if (opened?.when && 'tuneMissed' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
   }
 
   private tuneAskKey(id: CharacterId): string {
@@ -1552,7 +1551,7 @@ export class AdventureScene extends PixelScene {
     const play = back && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
     if (back && play && CHARACTERS.has(back.id)) {
       this.tuneHeard = { id: back.id, right: play.right, total: play.notes };
-      // one tune a day, though another may be due
+      // one tune a day, though another may be missed
       this.tuneAsked.add(this.tuneAskKey(back.id));
     } else if (back && play) {
       const verdict = wandererVerdict(curriculum, back.id, play.share, WANDERER_RULES);

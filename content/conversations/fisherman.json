@@ -160,7 +160,7 @@
       "speaker": "character",
       "line": "talk.fisherman.tuneAgain",
       "when": {
-        "tuneDue": true
+        "tuneMissed": true
       },
       "choices": [
         {

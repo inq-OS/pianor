@@ -98,7 +98,7 @@
       "speaker": "character",
       "line": "talk.puuvaim.tuneAgain",
       "when": {
-        "tuneDue": true
+        "tuneMissed": true
       },
       "choices": [
         {

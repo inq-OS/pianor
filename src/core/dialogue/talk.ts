@@ -26,8 +26,8 @@ export interface TalkFacts {
   readonly helped?: boolean;
   /** What with, by its picture. */
   readonly ails?: AilmentPicture;
-  /** A tune the character taught is due to be played again (ft_1_22.AC17); absent: none. */
-  readonly tuneDue?: PieceId;
+  /** A tune the character taught that has not been played for some days (ft_1_22.AC17); absent: none. */
+  readonly tuneMissed?: PieceId;
   /** The student comes back from playing it: the notes right first try of its notes. */
   readonly tunePlayed?: { readonly right: number; readonly total: number };
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
@@ -73,7 +73,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('unwell' in c) return (f.unwell ?? false) === c.unwell;
   if ('helped' in c) return (f.helped ?? false) === c.helped;
   if ('ails' in c) return f.ails === c.ails;
-  if ('tuneDue' in c) return (f.tuneDue !== undefined) === c.tuneDue;
+  if ('tuneMissed' in c) return (f.tuneMissed !== undefined) === c.tuneMissed;
   if ('tunePlayed' in c) return f.tunePlayed !== undefined && (f.tunePlayed.right === f.tunePlayed.total) === (c.tunePlayed === 'whole');
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));

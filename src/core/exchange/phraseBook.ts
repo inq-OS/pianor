@@ -4,7 +4,7 @@
  * days are in the world (`MetRecord.taught`, `taughtOn`), the clean plays in the practice log (the caller reads them, e.g.
  * `cleanPlayDays`). Pure.
  * A phrase saved before its day was kept counts from the character's `lastDay`, the latest it can have been taught, so no
- * clean play from before its teaching makes it mine (AX-1: the harder reading). When a phrase is asked for again: `tuneDue.ts`.
+ * clean play from before its teaching makes it mine (AX-1: the harder reading). When a phrase is asked for again: `tuneMissed.ts`.
  * The style that fills most of the book is to come (TODO in ft_1_22).
  */
 import type { CharacterId, DayString, PieceId } from '../contracts';

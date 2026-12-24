@@ -54,8 +54,8 @@ export type Condition =
   | { readonly helped: boolean }
   /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
   | { readonly ails: AilmentPicture }
-  /** A tune the character taught is due to be played again (ft_1_22.AC17). */
-  | { readonly tuneDue: boolean }
+  /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
+  | { readonly tuneMissed: boolean }
   /** The student comes back from playing it: every note right the first time, or not. */
   | { readonly tunePlayed: 'whole' | 'slips' }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
@@ -95,7 +95,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ unwell: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
-    z.strictObject({ tuneDue: z.boolean() }),
+    z.strictObject({ tuneMissed: z.boolean() }),
     z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),

@@ -390,9 +390,9 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   const talks = await Promise.all((['puuvaim', 'fisherman'] as const).map(async (id) => ({ id, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
   const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1'] });
 
-  it('ft_1_22.AC17 with a tune due it asks first; playing it opens the piano, something else is its menu, and with none due it says nothing of it', () => {
+  it('ft_1_22.AC17 missing a tune it asks first; playing it opens the piano, something else is its menu, and missing none it says nothing of it', () => {
     for (const { id, conv } of talks) {
-      const asks = startTalk(conv, { ...knows(id), tuneDue: 'both-hands' })!;
+      const asks = startTalk(conv, { ...knows(id), tuneMissed: 'both-hands' })!;
       expect(asks).toMatchObject({ node: 'tune', line: `talk.${id}.tuneAgain` });
       expect(continueTalk(conv, asks, 0)!.outcome).toEqual({ playTune: true });
       expect(continueTalk(conv, asks, 1)!.node).toBe('menu');
@@ -408,7 +408,7 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
-    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneDue: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
+    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 

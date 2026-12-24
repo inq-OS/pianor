@@ -187,7 +187,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_22.AC17 days after he taught a tune he asks for it; the student plays it from the staff, and he says how many notes were right', async ({ page }) => {
+  test('ft_1_22.AC17 a week without his tune, he asks for it; the student plays it from the staff, and he says how many notes were right', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
@@ -235,7 +235,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
     await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
-    // played, he asks for nothing more that day, though his other tune is due too
+    // played, he asks for nothing more that day, though he misses his other tune too
     await press('menu');
     expectNoErrors(errors);
   });
