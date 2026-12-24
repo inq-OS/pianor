@@ -8,6 +8,7 @@ import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import bassStaff from '../../content/lessons/bass-staff.json';
 import blackKeys from '../../content/lessons/black-keys.json';
+import fingerNumbers from '../../content/lessons/finger-numbers.json';
 import flatSignatures from '../../content/lessons/flat-signatures.json';
 import halfStep from '../../content/lessons/half-step.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
@@ -18,7 +19,9 @@ import sharpSignatures from '../../content/lessons/sharp-signatures.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
 import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
+import thirds from '../../content/lessons/thirds.json';
 import trebleStaff from '../../content/lessons/treble-staff.json';
+import triads from '../../content/lessons/triads.json';
 import twelveMajorScales from '../../content/lessons/twelve-major-scales.json';
 import whiteKeys from '../../content/lessons/white-keys.json';
 import wholeStep from '../../content/lessons/whole-step.json';
@@ -44,10 +47,10 @@ import { isStringKey } from '../core/text/strings';
 export const LESSON_CATALOG = loadCatalog(catalogJson);
 /** In the order a new student meets them (`lesson-book.json`): the first is the easiest. */
 const WRITTEN = [
-  blackKeys, whiteKeys, stepsAndSkips, trebleStaff, octaves,
+  blackKeys, whiteKeys, fingerNumbers, stepsAndSkips, trebleStaff, octaves,
   bassStaff, landmarks, halfStep, sharpsAndFlats, wholeStep,
   majorScale, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
-  flatSignatures,
+  flatSignatures, thirds, triads,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */

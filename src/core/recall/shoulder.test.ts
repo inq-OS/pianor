@@ -40,6 +40,13 @@ describe('Kiur asks on the shoulder (ft_1_46)', () => {
     expect(run.dots()).toEqual(['right', 'right', 'right']);
   });
 
+  it('ft_1_39.AC12 a chord card takes its keys in any order', () => {
+    const chord = { ...card('a', 'G1'), ask: { kind: 'name' as const, generator: 'triad', args: {} } };
+    const run = new ShoulderRun([chord], 'seed');
+    for (const midi of [...run.current()!.item.answer].reverse()) expect(run.press(on(midi)).verdict).toBe('right');
+    expect(run.answers().map((a) => a.answer.firstTry)).toEqual([true]);
+  });
+
   it('ft_1_46.AC2 a miss keeps the miss as the rating, plays the short form to copy with the keys lit, and the card is not asked again', () => {
     const run = new ShoulderRun([card('a'), card('b', 'D2')], 'seed', undefined, () => 1000);
     const now = run.current()!;

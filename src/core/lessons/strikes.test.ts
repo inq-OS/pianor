@@ -1,0 +1,38 @@
+// Covers ft_1_39.AC12: notes struck together, their keys in any order.
+import { describe, expect, it } from 'vitest';
+import { parseNoteName, spellingToMidi } from '../chart/pitch';
+import type { LessonItem } from './lesson';
+import { strikeLeft, strikesOf, takeKey } from './strikes';
+
+const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n)!);
+const chord: LessonItem = { shown: [60], answer: spelled.map(spellingToMidi), spelled: { shown: [spelled[0]!], answer: spelled }, chords: [3] };
+
+describe('notes struck together', () => {
+  it('ft_1_39.AC12 groups the places of the notes by strike, each alone without chords or when they do not add up', () => {
+    expect(strikesOf(5, [1, 3, 1])).toEqual([[0], [1, 2, 3], [4]]);
+    expect(strikesOf(2)).toEqual([[0], [1]]);
+    expect(strikesOf(2, [3])).toEqual([[0], [1]]);
+  });
+
+  it('ft_1_39.AC12 awaits what is left of the strike begun, and nothing past the last', () => {
+    expect(strikeLeft(4, [1, 3], 0)).toEqual([0]);
+    expect(strikeLeft(4, [1, 3], 2)).toEqual([2, 3]);
+    expect(strikeLeft(4, [1, 3], 4)).toEqual([]);
+  });
+
+  it('ft_1_39.AC12 takes a chord\'s keys in any order, its spelling moving with the key, and no key twice', () => {
+    const fifthFirst = takeKey(chord, 0, 67)!;
+    expect(fifthFirst.answer).toEqual([67, 60, 63]);
+    expect(fifthFirst.spelled!.answer.map(spellingToMidi)).toEqual([67, 60, 63]);
+    expect(fifthFirst.shown).toEqual([60]);
+    expect(takeKey(fifthFirst, 1, 67)).toBeNull();
+    expect(takeKey(fifthFirst, 1, 63)!.answer).toEqual([67, 63, 60]);
+    expect(takeKey(chord, 0, 64)).toBeNull();
+  });
+
+  it('takes single notes only in their order', () => {
+    const line: LessonItem = { shown: [60, 62], answer: [60, 62] };
+    expect(takeKey(line, 0, 62)).toBeNull();
+    expect(takeKey(line, 0, 60)).toBe(line);
+  });
+});

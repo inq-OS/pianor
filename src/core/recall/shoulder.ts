@@ -14,6 +14,7 @@
  */
 import type { NoteEvent } from '../judge/types';
 import type { LessonItem } from '../lessons/lesson';
+import { strikeLeft, takeKey } from '../lessons/strikes';
 import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { recallItem, type RecallCard } from './cards';
@@ -52,7 +53,7 @@ export type ShoulderDot = 'right' | 'miss' | 'open';
 
 export class ShoulderRun {
   private readonly cards: readonly RecallCard[];
-  private readonly items: readonly LessonItem[];
+  private readonly items: LessonItem[];
   private index = 0;
   private played = 0;
   private phase: 'ask' | 'copy' = 'ask';
@@ -95,17 +96,17 @@ export class ShoulderRun {
 
   /** The keys to light: none while a card is asked, the awaited one in the short form's copy. */
   lit(): number[] {
-    const awaited = this.item()?.answer[this.played];
-    return this.phase === 'copy' && awaited !== undefined ? [awaited] : [];
+    const item = this.item();
+    return this.phase === 'copy' && item ? strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!) : [];
   }
 
   press(event: NoteEvent): ShoulderPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const card = this.cards[this.index];
     const item = this.item();
-    const awaited = item?.answer[this.played];
-    if (!card || !item || awaited === undefined) return { verdict: 'ignored' };
-    if (event.midi !== awaited) {
+    if (!card || !item || this.played >= item.answer.length) return { verdict: 'ignored' };
+    const taken = takeKey(item, this.played, event.midi);
+    if (!taken) {
       this.misses += 1;
       // a miss is kept at once; the short form follows, its answer to copy from its first note
       if (this.phase === 'ask') {
@@ -118,6 +119,8 @@ export class ShoulderRun {
       }
       return { verdict: 'wrong', midi: event.midi };
     }
+    if (this.phase === 'copy' && this.copy !== null) this.copy = taken;
+    else this.items[this.index] = taken;
     this.played += 1;
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', cardDone: false };
