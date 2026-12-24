@@ -7,6 +7,7 @@ import type { Chart, ChartNote } from '../chart/schema.ts';
 import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
+import type { LessonSource } from './source.ts';
 import { strikesOf } from './strikes.ts';
 
 const BEATS = 4;
@@ -15,6 +16,9 @@ const BAR = BEATS * PPQ;
 const MIDDLE_C = 60;
 /** Notes from here down, with others from middle C up, take the grand staff: B3 to G3 under middle C stay on the treble staff's ledger lines. */
 const GRAND_FROM = 54;
+
+/** Whether a lesson's staff reminds of signs already given (`StaffLayoutOptions.reminders`): not where notes are read from it, for how long a sign holds is then what is asked (D4). */
+export const remindsOfSigns = (source: Pick<LessonSource, 'steps'>): boolean => !source.steps.some((step) => step.blocks.some((block) => block.type === 'task' && block.items?.kind === 'read'));
 
 /**
  * The notes of `now` on the staff: quarters in 4/4, written as the item spells them (else sharps for the black keys) under its

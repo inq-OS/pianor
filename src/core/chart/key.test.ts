@@ -1,6 +1,6 @@
 // Covers core_09.AC2.
 import { describe, expect, it } from 'vitest';
-import { keyAlters, keyAt, printedAccidentals, tonicStep } from './key';
+import { keyAlters, keyAt, printedAccidentals, remindedAccidentals, tonicStep } from './key';
 
 const NATURAL = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
 
@@ -133,5 +133,24 @@ describe('the tonic of a key', () => {
     expect([tonicStep(-3, 'major'), tonicStep(-3, 'minor')]).toEqual(['E', 'C']);
     expect([tonicStep(2, 'major'), tonicStep(2, 'minor')]).toEqual(['D', 'B']);
     expect([tonicStep(7, 'major'), tonicStep(-7, 'minor')]).toEqual(['C', 'A']);
+  });
+});
+
+describe('remindedAccidentals (ft_1_39.AC9): the signs a beginner forgets, written again', () => {
+  const C = [{ tick: 0, fifths: 0 }];
+  const note = (step: 'B' | 'E' | 'G' | 'F', alter: number, tick: number) => ({ step, alter, octave: 4, tick, bar: Math.floor(tick / 1920) });
+  const signs = (notes: ReturnType<typeof note>[], keyMap: { tick: number; fifths: number }[] = C) => remindedAccidentals(notes, printedAccidentals(notes, keyMap), keyMap);
+
+  it('a chord has its own flat though the bar has it already; a note alone does not', () => {
+    expect(signs([note('B', -1, 0), note('B', -1, 480), note('E', 0, 960), note('B', -1, 960)])).toEqual([-1, null, null, -1]);
+  });
+
+  it('a flat of the key signature is not written on a chord', () => {
+    expect(signs([note('E', 0, 0), note('B', -1, 0)], [{ tick: 0, fifths: -1 }])).toEqual([null, null]);
+  });
+
+  it('a natural after a sharp of the bar before, once, and none two bars on', () => {
+    expect(signs([note('G', 1, 480), note('G', 0, 1920), note('G', 0, 2400)])).toEqual([1, 0, null]);
+    expect(signs([note('F', 1, 480), note('E', 0, 1920), note('F', 0, 3840)])).toEqual([1, null, null]);
   });
 });

@@ -18,13 +18,15 @@ const KERI: World = loadWorld(keriJson);
  * round (ft_1_17.AC4). A scene without one is painted on the map but is no button and is not visited.
  */
 /** The scenes of Keri that have a screen, by their scene key. */
-export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'crossroads' | 'plaza';
+export type KeriScreen = 'knoll' | 'docks' | 'docks-hut' | 'docks-hut-inside' | 'lighthouse-foot' | 'lighthouse-back' | 'crossroads' | 'plaza';
 
 export const SCENE_SCREENS: Readonly<Record<string, { scene: KeriScreen; label: () => string }>> = {
   knoll: { scene: 'knoll', label: () => t('map.scene.knoll') },
   docks: { scene: 'docks', label: () => t('map.scene.docks') },
   'docks-hut': { scene: 'docks-hut', label: () => t('map.scene.docks-hut') },
   'docks-hut-inside': { scene: 'docks-hut-inside', label: () => t('map.scene.docks-hut-inside') },
+  'lighthouse-foot': { scene: 'lighthouse-foot', label: () => t('map.scene.lighthouse-foot') },
+  'lighthouse-back': { scene: 'lighthouse-back', label: () => t('map.scene.lighthouse-back') },
   crossroads: { scene: 'crossroads', label: () => t('map.scene.crossroads') },
   plaza: { scene: 'plaza', label: () => t('map.scene.plaza') },
 };
