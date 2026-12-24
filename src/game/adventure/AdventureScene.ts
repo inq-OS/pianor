@@ -25,6 +25,7 @@ import { PixelImage, PixelText, type PixelButton, type RgbaArt } from '../ui/pix
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
+import type { PianoTarget } from '../ui/piano/PianoNavigator';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { GUST_MS, cloudCourses, daySky, lookMs } from '../ui/pixel/windMotion';
 import { blownAt, blownBox } from '../ui/pixel/sway';
@@ -314,6 +315,25 @@ export class AdventureScene extends PixelScene {
   /** A place on Keri shows the map in its corner, where Back goes; a visit from the room goes back to the room (ft_1_20 rule 3). */
   protected override cornerSymbol(): CornerSymbol {
     return this.visiting ? 'back' : 'map';
+  }
+
+  /** A tug, a teaching, an exchange, the band's evening and the phrase book are played, and a script runs by itself: the keys are theirs (ft_1_90 rule 1). */
+  protected override pianoFree(): boolean {
+    return !(this.tug || this.teach || this.exchange || this.evening || this.book || this.opening || this.panning || (this.scripted && !this.scripted.done) || isLeaving(this));
+  }
+
+  /** Over the board of a talk's choices, off their words. */
+  protected override pianoSignFoot(): number {
+    return this.talk?.boardTop ?? super.pianoSignFoot();
+  }
+
+  /** While somebody talks, the talk's own choices; while a board asks, its choices alone. */
+  protected override pianoTargets(): PianoTarget[] {
+    if (this.talk) return this.talk.pianoTargets();
+    const all = super.pianoTargets();
+    if (this.menuOpen || !(this.wandererLine?.ask || this.helperAsking)) return all;
+    const board = all.filter(({ name }) => this.boardWords.includes(name));
+    return board.length > 0 ? board : all;
   }
 
   protected override back(): void {
@@ -1759,6 +1779,9 @@ export class AdventureScene extends PixelScene {
     }
   }
 
+  /** The words of the board's choices drawn last, by which the piano's keys find them (ft_1_90). */
+  private boardWords: readonly string[] = [];
+
   /**
    * The wanderer's ask as a choice (d286, every selection a picture): a board over the scene with two pictures, each with its
    * word under it: the open music book, Play it, which opens the piano on the piece; the door, Not now, which closes the ask
@@ -1776,6 +1799,7 @@ export class AdventureScene extends PixelScene {
       { cell: cells[0]!, ...play, coarse: null, pick: pickPlay },
       { cell: cells[1]!, word: t('wanderer.notNow'), name: 'wanderer:notNow', fine: null, coarse: ICONS.quit, pick: close },
     ];
+    this.boardWords = choices.map(({ word }) => word);
     for (const choice of choices) {
       const { cell } = choice;
       const [rest, lit] = (['card', 'cardHover'] as const).map((kind) => {

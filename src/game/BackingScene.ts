@@ -99,6 +99,10 @@ export class BackingScene extends PixelScene {
   /** A screen of the application layer (d338). */
   protected override sharpText = true;
   protected override keyboardNavigation = true;
+  /** The piano's keys are music here (ft_1_90 rule 1). */
+  protected override pianoFree(): boolean {
+    return false;
+  }
 
   private opened: BackingData = {};
   private place: BackingPlace = { own: 0 };

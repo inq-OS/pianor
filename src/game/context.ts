@@ -1,3 +1,4 @@
+import type { EndKeys } from '../core/navigation/pianoNavigation';
 import type { LessonSource } from '../core/lessons/source';
 import type { PlayTimingLog } from '../core/timing/midiLog';
 import type { AdminSettings } from '../core/admin/adminSettings';
@@ -155,6 +156,8 @@ export interface GameContext {
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
   connectedLights?: () => boolean | undefined;
+  /** The lowest and highest key of the piano being played, for getting about with them (ft_1_90); null when nobody told the game. */
+  pianoEnds?: () => EndKeys | null;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */

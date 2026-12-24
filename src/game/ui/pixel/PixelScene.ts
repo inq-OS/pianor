@@ -8,6 +8,7 @@ import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
+import { PianoNavigator, type PianoTarget } from '../piano/PianoNavigator';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
@@ -1127,6 +1128,14 @@ export abstract class PixelScene extends Phaser.Scene {
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
+    this.pianoNavigator = !this.keyboardNavigation ? null : new PianoNavigator({
+      scene: this,
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), back: () => this.pianoBack(),
+      view: () => ({
+        area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
+        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
+      }),
+    });
   }
 
   /**
@@ -1154,6 +1163,45 @@ export abstract class PixelScene extends Phaser.Scene {
       window.removeEventListener('keydown', handler, true);
       this.bubbleKeysOn = false;
     });
+  }
+
+  /** The way round this screen with the piano's own keys (ft_1_90); null where the piano is music. */
+  protected pianoNavigator: PianoNavigator | null = null;
+
+  /**
+   * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 1).
+   */
+  protected pianoFree(): boolean {
+    return this.keyboardNavigation;
+  }
+
+  /** What the piano's keys can press here: the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
+  protected pianoTargets(): PianoTarget[] {
+    // the corner's Back is what the lowest key does already
+    const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
+    return this.focusables().filter((button) => button !== back).map((button) => ({
+      name: button.labelText, rect: button.rect, disabled: button.disabled,
+      press: () => button.press(),
+      point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
+    }));
+  }
+
+  /** Whether the corner's Back does what the lowest key does. */
+  protected pianoBackIsCorner(): boolean {
+    return !this.menuOpen;
+  }
+
+  /** The row the signs of the piano's end keys stand on: over the strip, in the bottom corners. */
+  protected pianoSignFoot(): number {
+    return this.mainRows;
+  }
+
+  /** The lowest key: back as Esc goes; false when there is nowhere to go from here. */
+  protected pianoBack(): boolean {
+    if (this.menuOpen) this.closeMenu();
+    else this.back();
+    return true;
   }
 
   /** What Esc does on a keyboard-navigable screen; screens that bind Esc themselves leave it alone. */

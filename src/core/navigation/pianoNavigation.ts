@@ -1,0 +1,128 @@
+/**
+ * Getting around the game with the piano's own keys (ft_1_90), as a small state machine: key events in, one ask out. Pure.
+ *
+ * Two states. `closed`: the keys are only music; the lowest key pressed by itself opens. `open`: everything the player can
+ * press on the screen carries a note on a small staff (`tagPages`), and a key is a mouse button: down points at the thing
+ * (its ring and name show), up presses it, and a second key before that takes it back. The lowest key goes back, the
+ * highest one turns to the next notes when there are more things than notes.
+ */
+
+/** The two end keys of the piano being played, as MIDI numbers. */
+export interface EndKeys {
+  readonly low: number;
+  readonly high: number;
+}
+
+/** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
+export const PIANO_NAV_RULES: { on: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; hintS: number } = {
+  on: 1, notes: 8, quietMs: 700, settleMs: 250, idleS: 20, strays: 3, hintS: 4,
+};
+
+/** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
+const LOST_MS = 10_000;
+
+export interface NavState {
+  readonly open: boolean;
+  /** The page of notes shown (`tagPages`). */
+  readonly page: number;
+  /** The keys down now, and when each went down. */
+  readonly held: ReadonlyMap<number, number>;
+  /** The key that may still become a press: it went down by itself. */
+  readonly pressed: number | null;
+  /** When the last key went down or up. */
+  readonly lastMs: number;
+  /** Keys in a row that stand on nothing: somebody is playing, not choosing. */
+  readonly strays: number;
+  /** When the notes shown now came up: a key that went down before it, or just after, chooses nothing. */
+  readonly shownMs: number;
+}
+
+export const NAV_CLOSED: NavState = { open: false, page: 0, held: new Map(), pressed: null, lastMs: -Infinity, strays: 0, shownMs: -Infinity };
+
+export type NavAsk =
+  | { readonly kind: 'none' }
+  /** Somebody plays while the notes are away: show for a moment which key opens. */
+  | { readonly kind: 'hint' }
+  | { readonly kind: 'open' }
+  | { readonly kind: 'close' }
+  | { readonly kind: 'back' }
+  | { readonly kind: 'page' }
+  /** Point at the thing on this note of the page, or at nothing. */
+  | { readonly kind: 'point'; readonly at: number | null }
+  | { readonly kind: 'press'; readonly at: number };
+
+const NONE: NavAsk = { kind: 'none' };
+
+/** What is on the screen: the keys of the page shown, in order, and how many pages there are. */
+export interface NavScreen {
+  readonly ends: EndKeys;
+  readonly keys: readonly number[];
+  readonly pages: number;
+}
+
+/** The notes up from now on, on their first page. */
+export const navOpened = (state: NavState, nowMs: number): NavState => ({ ...state, open: true, page: 0, pressed: null, strays: 0, shownMs: nowMs });
+export const navClosed = (state: NavState): NavState => ({ ...state, open: false, page: 0, pressed: null, strays: 0 });
+/** Whether the notes have been up long enough with no key touched to go away. */
+export const navIdle = (state: NavState, nowMs: number): boolean => state.open && nowMs - Math.max(state.lastMs, state.shownMs) > PIANO_NAV_RULES.idleS * 1000;
+
+/** A key went down or up at `ms`. */
+export function navKey(state: NavState, key: { readonly down: boolean; readonly midi: number; readonly ms: number }, screen: NavScreen): { state: NavState; ask: NavAsk } {
+  return key.down ? down(state, key, screen) : up(state, key, screen);
+}
+
+function down(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends, keys, pages }: NavScreen): { state: NavState; ask: NavAsk } {
+  const others = [...state.held].filter(([k, at]) => k !== midi && ms - at < LOST_MS);
+  const seen: NavState = { ...state, held: new Map([...others, [midi, ms]]), lastMs: ms, pressed: null };
+  const pointed = state.open && state.pressed !== null && keys.includes(state.pressed);
+  // two keys together choose nothing, and take back what the first one pointed at
+  if (others.length > 0) return { state: seen, ask: pointed ? { kind: 'point', at: null } : NONE };
+  if (!state.open) {
+    // the lowest key inside a run of notes is music
+    const calls = midi === ends.low && ms - state.lastMs >= PIANO_NAV_RULES.quietMs;
+    return { state: { ...seen, pressed: calls ? midi : null }, ask: calls ? NONE : { kind: 'hint' } };
+  }
+  if (ms - state.shownMs < PIANO_NAV_RULES.settleMs) return { state: seen, ask: NONE };
+  const at = keys.indexOf(midi);
+  if (midi === ends.low || (midi === ends.high && pages > 1)) return { state: { ...seen, pressed: midi, strays: 0 }, ask: NONE };
+  if (at >= 0) return { state: { ...seen, pressed: midi, strays: 0 }, ask: { kind: 'point', at } };
+  const strays = state.strays + 1;
+  if (strays >= PIANO_NAV_RULES.strays) return { state: navClosed(seen), ask: { kind: 'close' } };
+  return { state: { ...seen, strays }, ask: NONE };
+}
+
+function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends, keys, pages }: NavScreen): { state: NavState; ask: NavAsk } {
+  const held = new Map(state.held);
+  held.delete(midi);
+  const seen: NavState = { ...state, held, lastMs: ms, pressed: null };
+  if (state.pressed !== midi) return { state: { ...seen, pressed: state.pressed }, ask: NONE };
+  if (!state.open) return { state: navOpened(seen, ms), ask: { kind: 'open' } };
+  if (midi === ends.low) return { state: seen, ask: { kind: 'back' } };
+  const at = keys.indexOf(midi);
+  if (at >= 0) return { state: seen, ask: { kind: 'press', at } };
+  // the highest key: the next notes, round to the first again
+  return { state: { ...seen, page: (state.page + 1) % Math.max(1, pages), shownMs: ms }, ask: { kind: 'page' } };
+}
+
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+
+/** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer). */
+export function chooseKeys(ends: EndKeys, notes = PIANO_NAV_RULES.notes): number[] {
+  const middle = ends.low < 60 && ends.high > 60 ? 60 : ends.low + 1;
+  const keys: number[] = [];
+  for (let midi = middle; midi < ends.high && keys.length < notes; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
+  return keys;
+}
+
+/**
+ * Which thing stands on which note, a page at a time: the things in the order the screen made them (what matters most comes
+ * first) are cut into pages of `perPage`, and on a page the notes go up as the things go right, as the keys do. Each entry
+ * is the thing's index in `things`; one that takes no press is left out.
+ */
+export function tagPages(things: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly disabled?: boolean }[], perPage: number): number[][] {
+  const able = things.flatMap((t, i) => (t.disabled ? [] : [i]));
+  if (perPage <= 0 || able.length === 0) return [];
+  const middle = (i: number) => things[i]!.x + things[i]!.width / 2;
+  return Array.from({ length: Math.ceil(able.length / perPage) }, (_, p) =>
+    able.slice(p * perPage, (p + 1) * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
+}

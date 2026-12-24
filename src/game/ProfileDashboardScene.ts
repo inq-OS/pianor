@@ -21,12 +21,13 @@ import { SKILL_AXES } from '../core/progression/skillChart';
 import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
-import { startScene } from './scenes';
+import { isLeaving, startScene } from './scenes';
 import { kiurComes } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
 import { feedsAxis } from '../core/knowledge/skills';
@@ -472,6 +473,25 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showLeave(open: boolean): void {
     this.leaveOpen = open;
     this.redraw();
+  }
+
+  /** The practice tug is played, and between the intro's steps nothing is to be chosen (ft_1_90 rule 1). */
+  protected override pianoFree(): boolean {
+    return !this.tug && !(this.introStage && !this.talk) && !isLeaving(this);
+  }
+
+  protected override pianoTargets(): PianoTarget[] {
+    return this.talk ? this.talk.pianoTargets() : super.pianoTargets();
+  }
+
+  /** The room's corner asks whether to change the player, which the lowest key does not. */
+  protected override pianoBackIsCorner(): boolean {
+    return false;
+  }
+
+  /** From the room itself there is no way back but the door's question, which has a note of its own. */
+  protected override pianoBack(): boolean {
+    return this.roomFree && !this.menuOpen ? false : super.pianoBack();
   }
 
   protected override focusables(): PixelButton[] {

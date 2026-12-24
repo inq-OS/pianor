@@ -40,6 +40,10 @@ const CELL_W = 23;
 export class EarSessionScene extends PixelScene {
   protected override framed = false;
   protected override keyboardNavigation = true;
+  /** The piano's keys are music here (ft_1_90 rule 1). */
+  protected override pianoFree(): boolean {
+    return false;
+  }
   protected override sharpText = true;
   private session!: EarSession;
   /** The note whose intervals show, the last one touched. */

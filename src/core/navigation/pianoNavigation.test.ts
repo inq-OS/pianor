@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
+
+const EZ = { low: 36, high: 96 };
+const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
+
+/** Plays `[midi, down at, up at]` keys and gives every ask that is not nothing. */
+function play(from: NavState, keys: readonly (readonly [number, number, number])[], on = screen()): { state: NavState; asks: NavAsk[] } {
+  const events = keys.flatMap(([midi, a, b]) => [{ down: true, midi, ms: a }, { down: false, midi, ms: b }]).sort((x, y) => x.ms - y.ms);
+  let state = from;
+  const asks: NavAsk[] = [];
+  for (const event of events) {
+    const next = navKey(state, event, on);
+    ({ state } = next);
+    if (next.ask.kind !== 'none') asks.push(next.ask);
+  }
+  return { state, asks };
+}
+const OPEN = navOpened(NAV_CLOSED, 0);
+
+describe('piano navigation', () => {
+  it('ft_1_90.AC1 the lowest key by itself opens the notes; inside a run of notes or in a chord it is music', () => {
+    expect(play(NAV_CLOSED, [[36, 1000, 1200]])).toMatchObject({ asks: [{ kind: 'open' }], state: { open: true } });
+    expect(play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1500]]).asks).toEqual([{ kind: 'hint' }, { kind: 'hint' }]);
+    expect(play(NAV_CLOSED, [[36, 1000, 1400], [48, 1100, 1300]]).state.open).toBe(false);
+  });
+
+  it('ft_1_90.AC2 a key points at its thing while down and presses it when let go', () => {
+    expect(play(OPEN, [[64, 1000, 1300]]).asks).toEqual([{ kind: 'point', at: 2 }, { kind: 'press', at: 2 }]);
+  });
+
+  it('ft_1_90.AC2 a second key takes the choice back, and neither presses', () => {
+    expect(play(OPEN, [[64, 1000, 1500], [65, 1100, 1300]]).asks).toEqual([{ kind: 'point', at: 2 }, { kind: 'point', at: null }]);
+  });
+
+  it('ft_1_90.AC2 the key that ended the last screen, or one struck as the notes come up, chooses nothing', () => {
+    expect(play(OPEN, [[64, PIANO_NAV_RULES.settleMs - 50, 400]]).asks).toEqual([]);
+    const held = navKey(NAV_CLOSED, { down: true, midi: 64, ms: 0 }, screen()).state;
+    expect(navKey(navOpened(held, 10), { down: false, midi: 64, ms: 900 }, screen()).ask).toEqual({ kind: 'none' });
+  });
+
+  it('ft_1_90.AC3 the lowest key goes back while the notes are up', () => {
+    expect(play(OPEN, [[36, 1000, 1200]]).asks).toEqual([{ kind: 'back' }]);
+  });
+
+  it('ft_1_90.AC3 the highest key turns the pages round, and does nothing with one page', () => {
+    const two = screen({ pages: 2 });
+    const first = play(OPEN, [[96, 1000, 1100]], two);
+    expect(first).toMatchObject({ asks: [{ kind: 'page' }], state: { page: 1 } });
+    expect(play(first.state, [[96, 2000, 2100]], two).state.page).toBe(0);
+    expect(play(OPEN, [[96, 1000, 1100]]).asks).toEqual([]);
+  });
+
+  it('ft_1_90.AC4 keys that stand on nothing, one after another, put the notes away; a choice between them starts the count again', () => {
+    expect(play(OPEN, [[40, 1000, 1100], [41, 1200, 1300], [43, 1400, 1500]])).toMatchObject({ asks: [{ kind: 'close' }], state: { open: false } });
+    expect(play(OPEN, [[40, 1000, 1100], [41, 1200, 1300], [60, 1400, 1500], [43, 1600, 1700]]).state.open).toBe(true);
+  });
+
+  it('ft_1_90.AC4 the notes go away when no key is touched for a while', () => {
+    expect(navIdle(OPEN, PIANO_NAV_RULES.idleS * 1000 - 1)).toBe(false);
+    expect(navIdle(OPEN, PIANO_NAV_RULES.idleS * 1000 + 1)).toBe(true);
+    expect(navIdle(NAV_CLOSED, 1e9)).toBe(false);
+  });
+
+  it('a key whose release was lost does not block the piano for ever', () => {
+    const stuck = navKey(OPEN, { down: true, midi: 40, ms: 1000 }, screen()).state;
+    expect(play(stuck, [[60, 2000, 2100]]).asks).toEqual([]);
+    expect(play(stuck, [[60, 12_000, 12_100]]).asks.at(-1)).toEqual({ kind: 'press', at: 0 });
+  });
+
+  it('ft_1_90.AC5 the choosing keys are white keys up from middle C, between the end keys of any piano', () => {
+    expect(chooseKeys(EZ)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
+    expect(chooseKeys({ low: 48, high: 72 })).toEqual([60, 62, 64, 65, 67, 69, 71]);
+    expect(chooseKeys({ low: 60, high: 84 })).toEqual([62, 64, 65, 67, 69, 71, 72, 74]);
+  });
+
+  it('ft_1_90.AC5 notes go up as the things go right, the first things on the first page, none for one that takes no press', () => {
+    const at = (x: number, disabled = false) => ({ x, y: 0, width: 10, height: 10, disabled });
+    expect(tagPages([at(50), at(10), at(30), at(20, true), at(0)], 3)).toEqual([[1, 2, 0], [4]]);
+    expect(tagPages([], 8)).toEqual([]);
+  });
+});
