@@ -769,7 +769,7 @@ test('ft_1_62.AC14 the map shows the days the piece was practised once there is 
   await openMap();
   expect(await days()).toBeUndefined();
   await page.evaluate(() => window.__game.registry.get('context').profiles.recordBarPlays(['1998-10-05T10:00:00.000Z', '1998-10-05T11:00:00.000Z', '1998-10-07T10:00:00.000Z'].map((at) => ({
-    at, pieceId: 'little-steps', bar: 0, mode: 'wait', tempoPercent: 100, notes: 4, firstTry: 4, wrong: 0, timing: null, seconds: 4,
+    at, pieceId: 'little-steps', bar: 0, mode: 'wait', tempoPercent: 100, notes: 4, firstTry: 4, timing: null, section: null, misses: [],
   }))));
   await openMap();
   await expect.poll(days).toBe('2');
