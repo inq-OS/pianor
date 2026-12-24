@@ -39,13 +39,16 @@ describe('the pier from the sea', () => {
     for (const box of [[215, 232, 240, 262], [220, 276, 250, 300], [282, 326, 375, 340]]) expect(wet(box)).toEqual([]);
   });
 
-  it('leads the outer half of the stairs on through the platform and down into the water, pale under it', () => {
-    expect(share(F.crag, [212, 324, 226, 332])).toBeGreaterThan(0.7);
+  it('leads the outer half of the stairs on down into the water, pale under it', () => {
     // the first tread that is wet and the third: the sea's own colours, the upper one pale
     const spot = (k: number): readonly [number, number] => { const s = (k + 0.5) * DIVE.tread, [x, y] = seen(pierView(), [DIVE.from[0] + s * DIVE.way[0], LOW - DIVE.fall * (k + 1), DIVE.from[1] + s * DIVE.way[1]]); return [Math.round(x), Math.round(y)]; };
     for (const k of [1, 3]) { const [x, y] = spot(k); expect(share(F.sea, [x - 4, y - 1, x + 4, y + 1])).toBe(1); }
     const [x, y] = spot(1);
     expect(share(F.sea.slice(6), [x - 4, y - 1, x + 4, y + 1])).toBeGreaterThan(0.5);
+  });
+
+  it('has nothing but water to the left of the stairs', () => {
+    expect(share([...F.sea, ...F.deep], [196, 304, 214, 346])).toBe(1);
   });
 
   it('merges the pier into her boulder: no ink line down the cliff where it meets the deck', () => {

@@ -4,7 +4,7 @@ import { add, dot, mul, rayOf, seen, Stage, viewFrom, type Tri, type V3, type Vi
 import { optionsOf, type KitBrush } from './kit/kit.ts';
 import { rings, sea, type SeaGround, type SeaStand } from './kit/water.ts';
 import { F, of, R } from './pierInks.ts';
-import { MADE, openArch, rimAt, STATUE, SUN, underPier } from './pierShape.ts';
+import { MADE, openArch, rimAt, stoneAt, STATUE, SUN, underPier } from './pierShape.ts';
 import { bollardTone, copingTone, deckTone, floorTone, hewnTone, parapetTone, rimTone, riserTone, sideTone, treadTone, vaultTone, wallTone } from './pierStone.ts';
 
 /**
@@ -72,11 +72,11 @@ function nearSwell(brush: KitBrush, pic: Uint8Array, water: readonly (V3 | undef
     const near = (y - horizon - 89) / 141, k = F.sea.indexOf(pic[y * w + x]!);
     if (k < 0) continue;
     const row = Math.floor(y / (1 + near * 1.4)), stroke = noise2(x / (7 + 13 * near) + hash2(row, 1, 758) * 40, row * 7.3, 759), lift = stroke > 0.72 ? 1 : stroke < 0.3 ? -1 : 0;
-    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - rimAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
+    const dx = g[0] - STATUE[0], dz = g[2] - STATUE[1], out = Math.hypot(dx, dz) - stoneAt(Math.atan2(dz, dx)), wave = noise2(Math.atan2(dz, dx) * 5, out / 3, 762);
     // the swell comes back from the platform in long curling lines, each pale with a dark one behind it
     const turn = out * 0.62 + 2.2 * (noise2(g[0] / 3.4, g[2] / 3.4, 760) - 0.5) + 0.7 * (noise2(g[0] / 1.2, g[2] / 1.2, 761) - 0.5), f = turn - Math.floor(turn), reach = out > 0.8 && out < 12 && wave > 0.2 + out * 0.038;
     if (reach && f < 0.17) brush.put(x, y, of(F.sea, 0.96 - out * 0.022));
-    else if (reach && f < 0.36) brush.put(x, y, out < 2.4 ? of(trough, 0.5 + out * 0.2) : F.sea[Math.max(1, k - (out < 6 ? 2 : 1))]!);
+    else if (reach && f < 0.36) brush.put(x, y, out < 1.4 ? of(trough, 0.5 + out * 0.2) : F.sea[Math.max(1, k - (out < 6 ? 2 : 1))]!);
     else if (lift) brush.put(x, y, F.sea[Math.max(1, Math.min(F.sea.length - 2, k + lift))]!);
   }
 }
