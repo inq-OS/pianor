@@ -1,11 +1,11 @@
 import { shelfCard, type Box } from '../core/layout/colourShelf';
-import { shapePoints } from '../core/layout/colourRow';
+import { keyPointer, sceneXOfPage, shapePoints } from '../core/layout/colourRow';
 import { displayText, language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { noteColour, type ColourSet } from '../core/young/colours';
 import { ROW_KEYS } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
-import { phraseNotes, songsFor, type YoungSong } from '../core/young/songs';
+import { phraseNotes, type YoungSong } from '../core/young/songs';
 import type { SongMark } from '../core/young/songRun';
 import { youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
@@ -34,6 +34,8 @@ type Card = YoungSong | 'mix';
 const SHELF_INK = { wall: 0xcfc4a6, card: 0xf8efd2, edge: YOUNG_INK.ink, plain: 0xd9d9e6, gold: 0xffc83d } as const;
 /** Kiur's bubble radius over a card's width, as he stands on a card. */
 const KIUR_SIZE = 0.26;
+/** Half steps from the octave's C to each column's white key. */
+const WHITE_STEPS = [0, 2, 4, 5, 7, 9, 11] as const;
 
 /**
  * The shelf of songs (ft_1_61 rule 13): the first screen of the colour row. Each song is a picture on a card, in the order of the keys, with
@@ -57,6 +59,9 @@ export class ColourShelfScene extends PixelScene {
   private leaving = false;
   private player!: ChartPlayer;
   private kiur: KiurHopper | null = null;
+  /** The cards' room as last drawn, and the ring round the lifted card's key bubble. */
+  private cardsArea: Box = { x: 0, y: 0, w: 1, h: 1 };
+  private ring: Phaser.GameObjects.Graphics | null = null;
   private things: Phaser.GameObjects.GameObject[] = [];
   private unsubscribe: (() => void) | null = null;
 
@@ -101,7 +106,7 @@ export class ColourShelfScene extends PixelScene {
     this.player = new ChartPlayer(context.audio.piano, context.audio.clock);
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     context.keyboardSwitch.setRange?.(ROW_KEYS);
-    watchKeyBash(this, context.keyboard, () => this.leave());
+    watchKeyBash(this, context.keyboard, () => this.leave(), { held: () => this.player.stop() });
     this.unsubscribe = context.keyboard.onNote((event) => {
       if (event.kind === 'on' && event.velocity > 0) this.press(event.midi);
     });
@@ -118,7 +123,7 @@ export class ColourShelfScene extends PixelScene {
     this.readPlayer();
   }
 
-  /** The teacher's young settings: the colours, the letters, and the songs her colours for a tune allow (every one while she set none). */
+  /** The teacher's young settings: the colours and the letters. Every song is offered (levels never lock). */
   private readPlayer(): void {
     const { profiles } = contextOf(this);
     const visit = ++this.playerRead;
@@ -127,7 +132,7 @@ export class ColourShelfScene extends PixelScene {
       this.young = curriculum?.young;
       this.read = true;
       showKeyStickers(contextOf(this), this.set, this.letters);
-      this.pages = shelfPages<Card>([...songsFor(YOUNG_SONGS, this.young?.rowColours), 'mix']);
+      this.pages = shelfPages<Card>([...YOUNG_SONGS, 'mix']);
       const page = this.pages.findIndex((cards) => cards.some((c) => c !== 'mix' && c.id === this.from));
       this.shelf = { ...SHELF_START, page: Math.max(0, page) };
       this.redraw();
@@ -172,7 +177,8 @@ export class ColourShelfScene extends PixelScene {
     this.redraw();
   }
 
-  override update(): void {
+  override update(time: number): void {
+    this.beckon(time);
     // a card left waiting lies down again
     const lifted = liftedKey(this.shelf, performance.now());
     if (lifted === this.lifted) return;
@@ -180,7 +186,31 @@ export class ColourShelfScene extends PixelScene {
     this.redraw();
   }
 
+  /** The lifted card asks for its key again: its bubble's ring swells, and Kiur points from the card down to the key. */
+  private beckon(time: number): void {
+    const ring = this.ring;
+    const at = this.liftedColumn;
+    if (!ring || at === null) { this.kiur?.clearPoint(); return; }
+    const { key } = shelfCard(at, this.cardsArea, true);
+    const swell = (1 - Math.cos((time / 900) * 2 * Math.PI)) / 2;
+    const colour = noteColour(SHELF_KEYS[at] ?? SHELF_TURN, this.set).fill;
+    ring.clear().lineStyle(key.r * 0.16, colour, 1 - swell * 0.6).strokeCircle(key.x, key.y, key.r * (1.15 + 0.22 * swell));
+    if (!this.kiur || this.kiur.dot === null) return;
+    const midi = ROW_KEYS.low + WHITE_STEPS[at]!;
+    const rect = contextOf(this).keyboardSwitch.keyRect?.(midi) ?? null;
+    const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.scale.height - 1 };
+    const pointer = to && keyPointer(key, key.r, to);
+    if (pointer) this.kiur.pointAt(midi, pointer, colour, YOUNG_INK.ink);
+    else this.kiur.clearPoint();
+  }
+
+  /** The column of the card lifted (the turning card's too), or null. */
+  private get liftedColumn(): number | null {
+    return this.lifted === null ? null : this.lifted === SHELF_TURN ? SHELF_KEYS.length : SHELF_KEYS.indexOf(this.lifted);
+  }
+
   protected override clear(): void {
+    this.ring = null;
     for (const thing of this.things) thing.destroy();
     this.things = [];
   }
@@ -194,6 +224,7 @@ export class ColourShelfScene extends PixelScene {
     g.fillStyle(SHELF_INK.wall, 1).fillRect(wall.x, wall.y, wall.w, wall.h);
     // the cards' room: under Kiur's head, over the wall's foot
     const area = { x: wall.x, y: wall.y + wall.h * 0.1, w: wall.w, h: wall.h * 0.88 };
+    this.cardsArea = area;
     const { youngSongs } = contextOf(this).profiles;
     this.cards.forEach((card, i) => {
       const lifted = this.lifted === SHELF_KEYS[i];
@@ -201,6 +232,7 @@ export class ColourShelfScene extends PixelScene {
       this.card(g, i, area, lifted, card === 'mix' ? MIX_PICTURE : songPicture(card.picture), mark, card === 'mix' ? t('young.shelf.mix') : this.title(card), () => this.open(i));
     });
     if (this.pages.length > 1) this.card(g, SHELF_KEYS.length, area, this.lifted === SHELF_TURN, TURN_PICTURE, null, t('young.shelf.turn'), () => this.turn());
+    this.ring = this.keep(this.add.graphics());
     this.placeKiur(area);
   }
 
@@ -236,13 +268,17 @@ export class ColourShelfScene extends PixelScene {
       if (mark === 'clean') drawGlint(over, x + r * 0.5, y - r * 0.5, r * 0.6);
     }
     const zone = this.keep(this.add.zone(card.x, card.y, card.w, card.h).setOrigin(0, 0).setInteractive({ useHandCursor: true }));
-    zone.on('pointerup', onClick);
+    // the press must begin here too, with the main button, and not be the end of a double click on the screen before
+    zone.on('pointerdown', (p: Phaser.Input.Pointer) => { this.pressed = p.button === 0 && performance.now() - this.openedMs >= SHELF_RULES.settleMs ? column : null; });
+    zone.on('pointerup', () => { if (this.pressed === column) onClick(); });
     // its name for the grown-up: under the pointer or once lifted
     if (lifted) this.name(name, area);
     zone.on('pointerover', () => this.name(name, area));
     zone.on('pointerout', () => this.nameShown?.setVisible(false));
   }
 
+  /** The card the pointer went down on. */
+  private pressed: number | null = null;
   private nameShown: Phaser.GameObjects.Text | null = null;
 
   /** The song's name along the wall's top. */
@@ -256,7 +292,7 @@ export class ColourShelfScene extends PixelScene {
   private placeKiur(area: Box): void {
     if (this.young && !youngHelpOn(this.young, 'kiur')) { this.kiur?.hide(); return; }
     const { youngSongs } = contextOf(this).profiles;
-    const lifted = this.lifted === null ? -1 : this.lifted === SHELF_TURN ? SHELF_KEYS.length : SHELF_KEYS.indexOf(this.lifted);
+    const lifted = this.liftedColumn ?? -1;
     const next = this.cards.findIndex((c) => c === 'mix' || youngSongs[c.id] !== 'clean');
     const at = lifted >= 0 ? lifted : next >= 0 ? next : SHELF_KEYS.length;
     const { card } = shelfCard(at, area, lifted >= 0);

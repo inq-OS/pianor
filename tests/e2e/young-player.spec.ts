@@ -500,7 +500,7 @@ async function openFromShelf(page: Page, id: string): Promise<void> {
   await page.waitForTimeout(1100); // keys pick nothing in the shelf's first moment
   const twice = async (midi: number) => {
     await playWithVirtualPiano(page, [midi]);
-    await page.waitForTimeout(250); // two keys at once are a palm
+    await page.waitForTimeout(800); // the same key struck twice at once only lifts the card
     await playWithVirtualPiano(page, [midi]);
     await page.waitForTimeout(250);
   };

@@ -58,15 +58,19 @@ export function goOn(run: SongRun): SongRun {
   if (run.phase === 'whole') return { ...run, phase: 'done' };
   if (run.phase !== 'over') return run;
   if (run.beads[run.phrase] === 'todo') return turn(run);
-  if (run.phrase + 1 < run.beads.length) return turn({ ...run, phrase: run.phrase + 1, tries: 0 });
-  return { ...run, phase: run.hear ? 'whole' : 'done' };
+  return after(run);
 }
 
-/** On to the next phrase at any time (the toolbar): the one left counts as played over, never as clean. */
-export const skipPhrase = (run: SongRun): SongRun =>
-  run.phase === 'whole' || run.phase === 'done' ? { ...run, phase: 'done' } : goOn({ ...run, phase: 'over', beads: run.beads.map((b, i) => (i === run.phrase && b === 'todo' ? 'played' : b)) });
+/** The phrase after this one, or after the last the whole song, which sounds only once every phrase was played. */
+function after(run: SongRun): SongRun {
+  if (run.phrase + 1 < run.beads.length) return turn({ ...run, phrase: run.phrase + 1, tries: 0 });
+  return { ...run, phase: run.hear && !run.beads.includes('todo') ? 'whole' : 'done' };
+}
 
-/** How a finished song stands on its card: `clean` when every phrase was. */
-export const songMark = (run: Pick<SongRun, 'beads'>): SongMark => (run.beads.every((b) => b === 'clean') ? 'clean' : 'played');
+/** On to the next phrase at any time (the toolbar): one never played to its end keeps its empty bead. */
+export const skipPhrase = (run: SongRun): SongRun => (run.phase === 'whole' || run.phase === 'done' ? { ...run, phase: 'done' } : after(run));
+
+/** How a finished song stands on its card: `clean` when every phrase was; null while a phrase was skipped. */
+export const songMark = (run: Pick<SongRun, 'beads'>): SongMark | null => (run.beads.includes('todo') ? null : run.beads.every((b) => b === 'clean') ? 'clean' : 'played');
 /** The better of two marks a card has earned: a song once clean stays so. */
 export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a === 'clean' ? 'clean' : b);

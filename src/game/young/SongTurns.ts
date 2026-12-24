@@ -45,6 +45,13 @@ export class SongTurns {
     this.player.stop();
   }
 
+  /** Back after a stop on the way (Kiur at the door): the game's turn starts over, the student's goes on, and no time has passed. */
+  resume(nowMs: number): void {
+    this.lastKeyMs = nowMs;
+    if (this.gamePlays) this.enter(this.run, nowMs);
+    else this.sinceMs = nowMs;
+  }
+
   private enter(run: SongRun, nowMs: number): void {
     this.run = run;
     this.sinceMs = nowMs;
@@ -73,7 +80,7 @@ export class SongTurns {
   }
 
   /**
-   * A key pressed. In the game's turn the note it sounds just now plays along (and a piano that sends the game's notes back
+   * A key pressed. In the game's turn the note it sounds just now, or the next one, plays along (and a piano that sends the game's notes back
    * takes no turn); any other key, after the first moment, gives the student the turn, and counts only when it is the
    * phrase's first note, so nobody starts with a slip.
    */
@@ -83,9 +90,10 @@ export class SongTurns {
     if (this.run.phase !== 'listen' || nowMs - this.sinceMs < SONG_RULES.listenHoldMs) return 'none';
     const letter = whiteKeyLetter(midi);
     const at = this.sounding();
-    if (at !== null && this.tune.dots[at.dot]!.letter === letter) return 'none';
-    this.enter(heardPhrase(this.run), nowMs);
+    if (at !== null && this.tune.dots.slice(at.dot, at.dot + 2).some((dot) => dot.letter === letter)) return 'none';
+    // the key that takes the turn sounds on
     this.player.stop(midi);
+    this.enter(heardPhrase(this.run), nowMs);
     return this.tune.dots[0]!.letter === letter ? 'play' : 'turn';
   }
 

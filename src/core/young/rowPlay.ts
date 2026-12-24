@@ -10,8 +10,8 @@ import type { RowTune } from './rowTunes';
 
 /** `splash`: a palm on the keys, several wrong ones at once, which counts as no try at all. */
 export type RowVerdict = 'right' | 'wrong' | 'splash' | 'ignored';
-/** `AX-3 provisional:` this many wrong keys within this time are a palm, not tries. */
-export const SPLASH = { keys: 3, withinMs: 300 } as const;
+/** `AX-3 provisional:` this many wrong keys, each this soon after the one before, are a palm (even one that rolls), not tries. */
+export const SPLASH = { keys: 3, withinMs: 150 } as const;
 
 export interface RowPress {
   readonly verdict: RowVerdict;
@@ -67,7 +67,7 @@ export class RowPlay {
     const want = this.tune.dots[dot];
     if (want === undefined) return { verdict: 'ignored', dot, reachMs: null };
     if (whiteKeyLetter(midi) !== want.letter) {
-      this.wrongs = [...this.wrongs.filter((w) => atMs - w.atMs <= SPLASH.withinMs), { atMs, first: this.firstTry[dot]! }];
+      this.wrongs = [...(atMs - (this.wrongs.at(-1)?.atMs ?? 0) <= SPLASH.withinMs ? this.wrongs : []), { atMs, first: this.firstTry[dot]! }];
       const splash = this.wrongs.length >= SPLASH.keys;
       this.firstTry[dot] = splash && this.wrongs[0]!.first;
       this.wrong = { letter: whiteKeyLetter(midi) };

@@ -162,6 +162,3 @@ export function dotInSong(song: YoungSong, index: number): { phrase: number; dot
   const last = song.phrases.length - 1;
   return { phrase: last, dot: song.phrases[last]!.dots.length - 1 };
 }
-
-/** The songs a teacher's colours allow, in the file's order; every one while she set no number (rule 12: levels never lock). */
-export const songsFor = (songs: readonly YoungSong[], colours: number | undefined): YoungSong[] => songs.filter((s) => colours === undefined || s.letters.length <= colours);

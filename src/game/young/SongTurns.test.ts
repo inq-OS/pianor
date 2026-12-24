@@ -11,7 +11,9 @@ class FakePlayer {
   notes: readonly PlaybackNote[] = [];
   end: (() => void) | undefined;
   start(notes: readonly PlaybackNote[], _length: number, onEnd?: () => void): void { this.notes = notes; this.at = 0; this.end = onEnd; }
-  stop(): void { this.at = null; this.end = undefined; }
+  kept: number | undefined;
+  /** As the real player: a stop while nothing plays does nothing. */
+  stop(keep?: number): void { if (this.at === null) return; this.at = null; this.end = undefined; this.kept = keep; }
   elapsedMs(): number | null { return this.at; }
   finish(): void { this.at = null; this.end?.(); }
 }
@@ -43,10 +45,14 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
     expect(turns.key(62, 2000)).toBe('none');
     expect(turns.key(74, 2000)).toBe('none');
     expect(turns.run.phase).toBe('listen');
+    // a little early is along too
+    expect(turns.key(60, 2050)).toBe('none');
     expect(turns.key(65, 2100)).toBe('turn');
     expect(player.at).toBeNull();
+    // and the key that took the turn is not silenced with the game's notes
+    expect(player.kept).toBe(65);
     const again = setUp();
-    again.player.at = 1000;
+    again.player.at = 700; // the D, a C next
     expect(again.turns.key(64, 2000)).toBe('play');
   });
 
@@ -69,7 +75,7 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
 
   it('ft_1_61.AC15 after the last phrase the whole song sounds, dot by dot through its phrases, and the song is done', () => {
     const { player, turns } = setUp(false);
-    turns.run = { ...turns.run, hear: true, phrase: 2, phase: 'play' };
+    turns.run = { ...turns.run, hear: true, phrase: 2, phase: 'play', beads: ['clean', 'clean', 'todo'] };
     turns.played(true, 0);
     expect(turns.update(SONG_RULES.phraseOnMs, false)).toBe(true);
     expect(turns.run.phase).toBe('whole');
@@ -80,5 +86,20 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
     turns.update(20_000, false);
     turns.update(20_000 + SONG_RULES.phraseOnMs, false);
     expect(turns.run.phase).toBe('done');
+  });
+
+  it('ft_1_61.AC15 after a stop on the way (Kiur at the door) the game\'s turn starts over and no time has passed', () => {
+    const { player, turns } = setUp();
+    player.at = 1000;
+    turns.stop();
+    turns.resume(100_000);
+    expect(turns.sounding()).toMatchObject({ dot: 0 });
+    expect(turns.alone(100_000)).toBe(false);
+    player.finish();
+    turns.update(100_000, true);
+    turns.update(100_000 + SONG_RULES.turnMs, true);
+    turns.resume(200_000);
+    expect(turns.run.phase).toBe('play');
+    expect(turns.update(200_001, true)).toBe(false);
   });
 });

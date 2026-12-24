@@ -11,9 +11,10 @@ export const SHELF_TURN: Letter = 'B';
 
 /**
  * `AX-3 provisional:` a lifted card waits this long for its second press; keys this close together (a palm) pick nothing, nor
- * does a key in the first moment of the screen (the one that ended the song before). Read at call time.
+ * does a key in the first moment of the screen (the one that ended the song before), nor the same key again at once (struck
+ * twice, not chosen). Read at call time.
  */
-export const SHELF_RULES: { againWithinMs: number; palmMs: number; settleMs: number } = { againWithinMs: 8000, palmMs: 150, settleMs: 1000 };
+export const SHELF_RULES: { againFromMs: number; againWithinMs: number; palmMs: number; settleMs: number } = { againFromMs: 600, againWithinMs: 8000, palmMs: 150, settleMs: 1000 };
 
 /** The cards cut into pages of six, in order. */
 export function shelfPages<T>(cards: readonly T[]): T[][] {
@@ -41,6 +42,7 @@ export function pressShelf(shelf: Shelf, midi: number, nowMs: number, counts: re
   const card = letter === null ? -1 : SHELF_KEYS.indexOf(letter);
   if (letter === null || (!turns && (card < 0 || card >= (counts[shelf.page] ?? 0)))) return { shelf: seen, ask: { kind: 'none' } };
   const again = shelf.lifted?.letter === letter && nowMs - shelf.lifted.atMs <= SHELF_RULES.againWithinMs;
+  if (again && nowMs - shelf.lifted.atMs < SHELF_RULES.againFromMs) return { shelf: seen, ask: { kind: 'none' } };
   if (!again) return { shelf: { ...seen, lifted: { letter, atMs: nowMs } }, ask: { kind: 'lift', card: turns ? null : card } };
   if (turns) return { shelf: { page: (shelf.page + 1) % counts.length, lifted: null, lastPressMs: nowMs }, ask: { kind: 'turn' } };
   return { shelf: { ...seen, lifted: null }, ask: { kind: 'open', card } };

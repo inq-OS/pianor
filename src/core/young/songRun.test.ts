@@ -42,12 +42,15 @@ describe('a song of the colour row, phrase by phrase (ft_1_61)', () => {
     expect(played(played(run, true), true).phase).toBe('done');
   });
 
-  it('ft_1_61.AC15 the toolbar goes on to the next phrase at any time, never as clean, and past the last to the end', () => {
+  it('ft_1_61.AC15 the toolbar goes on to the next phrase at any time; a phrase skipped keeps its empty bead, and the song then ends with no whole song and no mark', () => {
     const run = skipPhrase(startSong(song, true));
-    expect(run).toMatchObject({ phrase: 1, beads: ['played', 'todo'] });
-    const last = skipPhrase(run);
-    expect(last.phase).toBe('whole');
-    expect(skipPhrase(last).phase).toBe('done');
+    expect(run).toMatchObject({ phase: 'listen', phrase: 1, beads: ['todo', 'todo'] });
+    expect(skipPhrase(run).phase).toBe('done');
+    const end = played(run, true);
+    expect(end).toMatchObject({ phase: 'done', beads: ['todo', 'clean'] });
+    expect(songMark(end)).toBeNull();
+    // the whole song itself can be left
+    expect(skipPhrase(played(played(startSong(song, true), true), true)).phase).toBe('done');
   });
 
   it('ft_1_61.AC16 a card keeps its best: once clean it stays so', () => {

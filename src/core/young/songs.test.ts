@@ -1,8 +1,8 @@
-// Covers ft_1_61.AC15 (the songs of the colour row: content, phrases, playback) and ft_1_61.AC16's order of cards.
+// Covers ft_1_61.AC15 (the songs of the colour row: content, phrases, playback).
 import { describe, expect, it } from 'vitest';
 import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
-import { dotInSong, parseSongs, phraseNotes, readSongLine, songsFor, SONG_PHRASE_NOTES, wholeSong } from './songs';
+import { dotInSong, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, wholeSong } from './songs';
 
 const songs = parseSongs(songsJson);
 const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
@@ -50,10 +50,5 @@ describe('the songs of the colour row (ft_1_61)', () => {
     expect(dotInSong(mary, 0)).toEqual({ phrase: 0, dot: 0 });
     expect(dotInSong(mary, 7)).toEqual({ phrase: 1, dot: 0 });
     expect(dotInSong(mary, 999)).toEqual({ phrase: 3, dot: 4 });
-  });
-
-  it('ft_1_61.AC16 every song is offered until the teacher sets the colours of a tune, then those within it', () => {
-    expect(songsFor(songs, undefined)).toHaveLength(songs.length);
-    expect(songsFor(songs, 3).map((s) => s.id)).toEqual(['rain-rain', 'hot-cross-buns', 'au-clair-de-la-lune']);
   });
 });

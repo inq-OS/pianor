@@ -150,7 +150,7 @@ export class ColourRowScene extends PixelScene {
     });
     // the on-screen keys show one octave here, for simplicity (the maintainer's ask; ft_1_61 rule 9)
     contextOf(this).keyboardSwitch.setRange?.(ROW_KEYS);
-    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.turns?.stop(), back: () => this.turns?.resume(performance.now()) });
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) this.nextIfOver();
     });
@@ -310,7 +310,8 @@ export class ColourRowScene extends PixelScene {
   /** The song went on to another turn: a new try, the game's turn, the whole song (its mark is kept then), or the shelf at its end. */
   private newTurn(turns: SongTurns): void {
     const { run } = turns;
-    if (run.phase === 'whole' || (run.phase === 'done' && !run.hear)) void contextOf(this).profiles.keepYoungSong(turns.song.id, songMark(run));
+    const mark = songMark(run);
+    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(turns.song.id, mark);
     if (run.phase === 'done') { this.leave(); return; }
     this.startTune();
     if (run.phase === 'whole') this.kiur?.setMood('cheer', 3000);

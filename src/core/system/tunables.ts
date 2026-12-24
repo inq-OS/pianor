@@ -273,6 +273,7 @@ export const TUNABLES: readonly Tunable[] = [
     leaveAfterMs: { feature: 'ft_1_61', note: 'A song left alone this long goes back to the shelf', unit: 'ms', min: 15000, max: 300000, step: 5000 },
   }, { context: ['ROW_RULES', 'SHELF_RULES'] }),
   ...fieldsOf('young', 'SHELF_RULES', 'shelf', SHELF_RULES, {
+    againFromMs: { feature: 'ft_1_61', note: 'The same key again this soon after lifting a card is one double strike and does not open it', unit: 'ms', min: 0, max: 1500, step: 50 },
     againWithinMs: { feature: 'ft_1_61', note: 'A card lifted on the shelf of songs waits this long for the second press', unit: 'ms', min: 2000, max: 30000, step: 500 },
     palmMs: { feature: 'ft_1_61', note: 'Keys pressed closer together than this pick no card', unit: 'ms', min: 0, max: 500, step: 10 },
     settleMs: { feature: 'ft_1_61', note: 'Keys pick nothing this long after the shelf opens', unit: 'ms', min: 0, max: 5000, step: 250 },

@@ -35,6 +35,10 @@ describe('playing the colour row (ft_1_61)', () => {
     expect([62, 64, 65].map((midi, i) => play.press(midi, 100 + i * 20).verdict)).toEqual(['wrong', 'wrong', 'splash']);
     expect(play.press(60, 900)).toMatchObject({ verdict: 'right' });
     expect(play.rightAtFirst(0)).toBe(true);
+    const rolled = new RowPlay(tune, true, 0, rules);
+    [62, 64, 65, 67, 69].forEach((midi, i) => rolled.press(midi, 100 + i * 120));
+    rolled.press(60, 2000);
+    expect(rolled.rightAtFirst(0)).toBe(true);
     const slipped = new RowPlay(tune, true, 0, rules);
     slipped.press(62, 0);
     for (const [i, midi] of [62, 64, 65].entries()) slipped.press(midi, 1000 + i * 20);
