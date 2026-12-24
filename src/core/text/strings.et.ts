@@ -1955,7 +1955,7 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.passing': 'Tore sind näha. Olen siin ainult läbisõidul.',
   'wanderer.hummed': 'See oli "{tune}". Ma oskan neid palju.',
   'wanderer.hummedBook': 'See oli "{tune}". See on su raamatus.',
-  'wanderer.hummedYours': 'See oli "{tune}". Sa mängid seda ka.',
+  'wanderer.hummedYours': 'See oli "{tune}". Kuulsin seda sinult.',
   'wanderer.thanks': 'Andsin sulle täna juba midagi. Tule mõni teine päev jälle.',
   'piece.fisherman-1.about': 'See on "Sõua, sõua paati", Ameerika ringlaul, esimest korda trükitud 1881. aastal. Ringlaulus laulavad kõik sama viisi, igaüks alustab natuke hiljem, nagu aerud, mis üksteise järel vette lähevad.',
   'piece.fisherman-3.about': 'See on meremeeste töölaul. Umbes 200 aastat tagasi laulsid meremehed seda, kui nad koos köisi vedasid: üks laulis rea ette ja rõhulisel löögil tõmbasid kõik.',

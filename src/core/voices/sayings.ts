@@ -112,7 +112,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
  * The lines of a tune from outside a voice's own file, as they are hummed: one the student has learned. A line of one or two
- * pitches says nothing by itself, so it goes on into the next.
+ * pitches says nothing by itself, so it goes on into the next, and the last one is left out.
  */
 export function linesHeard(tune: string, chart: Chart): Line[] {
   const lines: LineNote[][] = [];

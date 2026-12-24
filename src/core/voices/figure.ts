@@ -95,7 +95,7 @@ export const FIGURE_RULES = {
   alike: 100,
   /** Alone the quietest one talks this much of all there is time for, in company the most talkative one stops this much short of it. */
   company: 0.4,
-  /** How often a new tune is one it has from the student; the call is asked first. */
+  /** How often a new tune is one it has from the student, before its call or another of its own. */
   borrows: 0.25,
   /** How often a new tune is the call's; one that does not fit the chord gives way to another. */
   call: 0.3,

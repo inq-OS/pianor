@@ -1978,7 +1978,7 @@ export const strings = {
   'wanderer.passing': 'Good to see you. I am only passing by.',
   'wanderer.hummed': 'That was "{tune}". I know many more.',
   'wanderer.hummedBook': 'That was "{tune}". It is in your book.',
-  'wanderer.hummedYours': 'That was "{tune}". You play it too.',
+  'wanderer.hummedYours': 'That was "{tune}". I heard it from you.',
   'wanderer.thanks': 'I gave you something already today. Come again another day.',
   'piece.fisherman-1.about': 'This is "Row, Row, Row Your Boat", a round from America, first printed in 1881. In a round everyone sings the same tune, each starting a little later, like oars dipping one after another.',
   'piece.fisherman-3.about': 'This is a sea shanty. About 200 years ago sailors sang it while they hauled ropes together: one sang the line, and on the strong beat everyone pulled.',
