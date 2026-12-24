@@ -370,6 +370,9 @@
     ],
     "fiddler": [
       "talk.fisherman.sees.fiddler"
+    ],
+    "technician": [
+      "talk.fisherman.sees.technician"
     ]
   }
 }

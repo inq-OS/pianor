@@ -318,6 +318,9 @@
     ],
     "fiddler": [
       "talk.puuvaim.sees.fiddler"
+    ],
+    "technician": [
+      "talk.puuvaim.sees.technician"
     ]
   }
 }
