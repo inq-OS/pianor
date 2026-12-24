@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { artChanged, codeChanged, musicChanged } from './codeChanged.ts';
 import { artInputs, musicInputs } from './jobInputs.ts';
@@ -28,6 +29,7 @@ describe('which pull requests run the auto-player check', () => {
     expect(musicChanged(['content/band/x/tune.abc'])).toBe(true);
     expect(musicChanged(['tools/analysis/autoplay-sweep-cli.ts'])).toBe(true);
     expect(musicChanged(['package-lock.json'])).toBe(true);
+    expect(musicChanged(['tsconfig.json'])).toBe(true);
     expect(musicChanged(null)).toBe(true);
   });
 
@@ -53,6 +55,7 @@ describe('which pull requests run the art rules', () => {
     expect(artChanged(['content/world/keri.json'])).toBe(true);
     expect(artChanged(['src/core/sky/skyPhase.ts'])).toBe(true);
     expect(artChanged(['tools/art/pictures.ts'])).toBe(true);
+    for (const settings of ['vite.config.ts', 'tsconfig.json', 'src/core/text/language.ts']) expect(artChanged([settings])).toBe(true);
     expect(artChanged(null)).toBe(true);
   });
 
@@ -65,5 +68,11 @@ describe('which pull requests run the art rules', () => {
 
   it('workflows, docs and the judge do not', () => {
     expect(artChanged(['.github/workflows/ci.yml', 'docs/commands.md', 'src/core/judge/judge.ts', 'src/game/PracticeScene.ts', 'src/game/ui/sharp/x.ts', 'src/game/ui/pixel/PixelScene.ts', 'src/core/layout/bubble.ts'])).toBe(false);
+  });
+});
+
+describe('the files the decision is made from', () => {
+  it('a moved file counts under its old name too, so a piece taken out of a folder a job reads runs it', () => {
+    expect(readFileSync('tools/ci/code-changed-cli.ts', 'utf8')).toContain("'--no-renames'");
   });
 });

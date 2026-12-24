@@ -1,8 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 
-/** A value import, an export from or a side-effect import of a file of ours; a type-only one is gone when the code runs. */
-const IMPORT = /^\s*(?:(?:import|export)\s+(?!type\b)[^;'"]*?from\s*|import\s*)['"](\.[^'"]+)['"]|\bimport\(\s*['"](\.[^'"]+)['"]/gm;
+/** A type-only import or export: gone when the code runs. */
+const TYPES_ONLY = /^\s*(?:import|export)\s+type\s+(?:\{[^}]*\}|[\w$*\s]+?)\s*from\s*['"][^'"]+['"]/gm;
+/** What any other import or export of a file of ours names. Read by its end alone, so nothing between the braces can hide one. */
+const IMPORT = /\bfrom\s*['"](\.[^'"]+)['"]|\bimport\s*\(?\s*['"](\.[^'"]+)['"]/g;
 /** A content file or folder a source or script names. A comment's mention counts too: rather one play too many. */
 const CONTENT = /content\/[a-z]+(?:\/[a-z-]+(?:\.[a-z]+)*)?/g;
 
@@ -35,7 +37,7 @@ function follow(roots: readonly string[], scripts: string): JobInputs {
     if (!file.endsWith('.ts')) continue;
     const text = readFileSync(file, 'utf8');
     names(text);
-    for (const match of text.matchAll(IMPORT)) {
+    for (const match of text.replace(TYPES_ONLY, '').matchAll(IMPORT)) {
       const specifier = (match[1] ?? match[2])!, target = resolved(file, specifier);
       if (target) left.push(target);
       else lost.push(`${file}: ${specifier}`);
@@ -52,10 +54,10 @@ export function musicInputs(): JobInputs {
   return follow(['tools/analysis/autoplay-sweep-cli.ts', 'tools/analysis/grade-change-cli.ts'], `${scriptOf('autoplay:check')} ${scriptOf('autoplay:grades')}`);
 }
 
-/** What the CI `art rules` job reads: the test files the `test:art` script names (Vitest takes a name's end), and all they paint. */
+/** What the CI `art rules` job reads: the test files the `test:art` script names (Vitest takes a name's end), all they paint and Vitest's setup file. */
 export function artInputs(): JobInputs {
   const ends = scriptOf('test:art').split(/\s+/).filter((word) => word.endsWith('.test.ts'));
   const tests = ['src', 'tools'].flatMap((root) => readdirSync(root, { recursive: true, encoding: 'utf8' }).map((name) => `${root}/${name.replaceAll('\\', '/')}`))
     .filter((file) => ends.some((end) => file.endsWith(end)));
-  return follow(tests, '');
+  return follow([...tests, 'tools/test/englishText.ts'], '');
 }

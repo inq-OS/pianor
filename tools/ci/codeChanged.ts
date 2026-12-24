@@ -11,7 +11,7 @@ export function codeChanged(files: readonly string[] | null): boolean {
   return files.some((file) => !/^docs[\\/]|\.md$/.test(file));
 }
 
-/** The game's words: jobs load them, but no word changes what they find. */
+/** The game's words: jobs load them, but only a word taken away could stop one, and the unit tests and the typecheck find that. */
 const WORDS = /^src\/core\/text\/strings(\.\w+)?\.ts$/;
 
 /** Whether one of `files` is something a job reads, or matches `always`: folders read as data, the job's own tools, the packages. */
@@ -22,17 +22,17 @@ function reads(files: readonly string[], { files: run, content }: JobInputs, alw
 
 /**
  * Whether a change can alter what the auto-player check (`autoplay:check`) finds: a file the sweep runs or content it
- * reads (`musicInputs`), its own folder or the packages. A deleted file counts by the file that no longer imports it.
+ * reads (`musicInputs`), its own folder, the packages or the compiler's settings. A deleted file counts by the file that no longer imports it.
  * `null` (no pull request) always plays.
  */
 export function musicChanged(files: readonly string[] | null): boolean {
-  return files === null || reads(files, musicInputs(), /^(tools\/analysis\/|package(-lock)?\.json$)/);
+  return files === null || reads(files, musicInputs(), /^(tools\/analysis\/|(package(-lock)?|tsconfig)\.json$)/);
 }
 
 /**
  * Whether a change can alter what the art rules test (`test:art`) finds: a painter or other file it runs (`artInputs`),
- * the world content, pictures read as files, the art and test tools or the packages. `null` (no pull request) always paints.
+ * the world content, pictures read as files, the art and test tools, the packages or the settings. `null` (no pull request) always paints.
  */
 export function artChanged(files: readonly string[] | null): boolean {
-  return files === null || reads(files, artInputs(), /^(content\/world\/|public\/|assets\/|tools\/(art|test)\/|package(-lock)?\.json$)/);
+  return files === null || reads(files, artInputs(), /^(content\/world\/|public\/|assets\/|tools\/(art|test)\/|vite\.config\.ts$|(package(-lock)?|tsconfig)\.json$)/);
 }
