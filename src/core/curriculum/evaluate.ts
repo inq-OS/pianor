@@ -210,17 +210,13 @@ export function theilSen(points: readonly { readonly x: number; readonly y: numb
 }
 
 /**
- * The predicted level at the deadline (core_12.AC6, d139): the Theil-Sen trend of the daily median scores over
- * the last N practice days, projected to the deadline and kept in 0 to 100; null under the minimum of practice days. A
- * deadline already past (before `today`) is projected to today instead, so an overdue piece shows where the trend stands
- * now, never a value read backwards from the plays.
+ * The trend of a piece (core_12.AC6): the Theil-Sen line through the daily median scores of the last N practice days, x in
+ * calendar days (`dayNumber`), with its first and last practice day; null under the minimum of practice days.
  */
-export function predictAtDeadline(
+export function dailyTrend(
   plays: readonly PlayResult[],
-  deadline: DayString,
   rules: Pick<EvaluationRules, 'trendDays' | 'minPracticeDays'>,
-  today?: DayString,
-): number | null {
+): { slope: number; intercept: number; firstDay: number; lastDay: number } | null {
   const byDay = new Map<number, number[]>();
   for (const p of plays) {
     const d = dayNumber(p.day);
@@ -231,6 +227,21 @@ export function predictAtDeadline(
   const days = [...byDay.keys()].sort((a, b) => a - b).slice(-rules.trendDays);
   if (days.length < rules.minPracticeDays) return null;
   const fit = theilSen(days.map((d) => ({ x: d, y: median(byDay.get(d)!)! })));
+  return fit === null ? null : { ...fit, firstDay: days[0]!, lastDay: days[days.length - 1]! };
+}
+
+/**
+ * The predicted level at the deadline (core_12.AC6, d139): the trend (`dailyTrend`) projected to the deadline and kept in 0
+ * to 100. A deadline already past (before `today`) is projected to today instead, so an overdue piece shows where the trend
+ * stands now, never a value read backwards from the plays.
+ */
+export function predictAtDeadline(
+  plays: readonly PlayResult[],
+  deadline: DayString,
+  rules: Pick<EvaluationRules, 'trendDays' | 'minPracticeDays'>,
+  today?: DayString,
+): number | null {
+  const fit = dailyTrend(plays, rules);
   if (fit === null) return null;
   const at = today === undefined ? dayNumber(deadline) : Math.max(dayNumber(deadline), dayNumber(today));
   return clamp(fit.intercept + fit.slope * at, 0, 100);
