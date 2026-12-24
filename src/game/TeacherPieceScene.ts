@@ -208,6 +208,8 @@ export class TeacherPieceScene extends TeacherPage {
       ...(on ? [{ label: t('teacher.remove'), onClick: () => void this.save(withoutPiece(curriculum, draft.piece)) }] : []),
       // the player's learning records of the piece, as the student's own learning stats show them (ft_1_32.AC25)
       { label: t('teacher.learning'), onClick: () => startScene(this, 'learn-stats', { chartId: draft.piece, forTeacher: { player: this.start.player, draft } }) },
+      // the student's map of the piece, only looked at (ft_1_62 rule 9)
+      { label: t('teacher.map'), onClick: () => startScene(this, 'pieceMapRead', { from: 'teacherPiece', player: this.start.player, draft }) },
     ];
   }
 

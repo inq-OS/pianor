@@ -1077,6 +1077,21 @@ export class ProfileService {
   }
 
   /**
+   * All that a player's piece map shows (ft_1_62 rule 9), read only, of `pieceId` or else of the piece they have in hand, or
+   * are learning; `piece` is undefined when they have none. The active player's from memory, another's from its save; null when
+   * that save cannot be read.
+   */
+  async pieceRecordsOf(id: string, pieceId?: string): Promise<{ piece: string | undefined; kept: LearnProgress; settings: LearnSettings; practice: BarPlay[]; sight: SightLog } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    if (!profile) return null;
+    const piece = pieceId ?? profile.inHand ?? learnedPiece(profile.learning) ?? undefined;
+    return {
+      piece, kept: (piece === undefined ? undefined : profile.learning?.[piece]) ?? START_PROGRESS, settings: profile.settings.learn ?? DEFAULT_LEARN_SETTINGS,
+      practice: piece === undefined ? [] : piecePlays(profile.practice, piece), sight: profile.sight ?? EMPTY_SIGHT_LOG,
+    };
+  }
+
+  /**
    * Set a player's Tempo target for a piece (the teacher's piece page, ft_1_35 rule 12) and save: the active player's as
    * `saveLearnProgress`, another's in its save; false when it failed.
    */
