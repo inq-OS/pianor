@@ -52,7 +52,8 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
-import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
 import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
@@ -530,8 +531,8 @@ export class AdventureScene extends PixelScene {
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17)
-      (...asked) => (this.world ? playedTogether(this, this.world, this.fairHere, ...asked) : null));
+      // of those the ones of the student's band play together (ft_1_82 rule 17), and by the fire whoever plays (rule 22)
+      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1496,13 +1497,13 @@ export class AdventureScene extends PixelScene {
   /**
    * The characters of this scene (ft_1_22.AC1), each on its place and pressable: pressing one opens its conversation. Until
    * presence decides who is here today they stand for a power user (ft_Y_20) and with `?actors=1`.
-   * Each has its own place in the scene (`characterPlace`). One who stands behind a way (the hut seen from the docks)
+   * Each has its own place in the scene (`characterPlace`), and round the fire on a jolly evening. One who stands behind a way (the hut seen from the docks)
    * is only looked at, as is one on its way out.
    */
   private characters(area: Rect, only: ReadonlySet<string>): void {
-    const leaving = this.walkers.leaving;
+    const leaving = this.walkers.leaving, { fire } = this.castNow, atFire = fire && placesByFire(fire, this.sceneData);
     for (const own of CHARACTERS.values()) {
-      const place = characterPlace(own, this.sceneData), here = only.has(own.id);
+      const place = atFire?.get(own.id) ?? characterPlace(own, this.sceneData), here = only.has(own.id);
       if (!place || !(here || leaving.includes(own.id))) continue;
       // the teacher's piece in place of its own (ft_1_37.AC4)
       const def = this.curriculum ? castCharacter(own, this.curriculum) : own;
@@ -1698,8 +1699,7 @@ export class AdventureScene extends PixelScene {
    */
   private unwellNow(): Unwell | null {
     if (!this.world) return null;
-    const stands = new Set(Object.keys(this.today?.picked ?? {}));
-    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.castScene)));
+    const { today } = this, cast = [...CHARACTERS.values()].filter((c) => (today !== null && comesToday(today, c.id)) || (this.everyoneHere && mayStandIn(c, this.castScene)));
     const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
@@ -1989,6 +1989,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit || !this.world || !wanted()) return;
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
+    this.seatByFire(here.cast);
     this.today = { ...here.cast, characters: this.withHost(keptStanding(here.cast.characters, here.cast.picked, this.guest)) };
     if (this.castDay !== day) this.helpPutOff.clear();
     this.castDay = day;
@@ -2039,6 +2040,11 @@ export class AdventureScene extends PixelScene {
     if (!this.comeAndGo(before)) return;
     this.redraw();
     this.prepareMade();
+  }
+
+  /** A power user saw everybody before the first cast was read: they take their places round the fire now (ft_1_82 rule 22). */
+  private seatByFire({ fire }: CastToday): void {
+    if (fire && this.today === null && this.everyoneHere && this.sceneData.id === FIRE_RULES.scene) this.walkers.keep([]);
   }
 
   /** The characters and wanderers the cast has here now. */

@@ -24,7 +24,7 @@ export interface Deeds {
 }
 
 /** What a walk out on the island is settled by, all of it as it stood when the student set out, so nobody moves while they are out. */
-export interface Outing extends Omit<Deeds, 'taught' | 'well'> { readonly moment: Moment; readonly world: Pick<WorldState, 'met' | 'helped'> }
+export interface Outing extends Omit<Deeds, 'taught' | 'well'> { readonly moment: Moment; readonly world: Pick<WorldState, 'met' | 'helped'>; /** The minute of the day it began at; absent, any. */ readonly minute?: number }
 /** The first outing of a plain day of a student who has done nothing yet. */
 export const PLAIN_OUTING: Outing = { moment: { move: 0, phase: 'day', wind: 1 }, world: { met: {} }, minutes: 0, learned: 0 };
 /** The minutes played in a day after which the characters move on (once for each). */
