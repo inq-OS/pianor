@@ -4,7 +4,7 @@ import { createBitmap, type Bitmap } from '../bitmap';
 /** The teacher's calendar in ink on her plain page (ft_1_26.AC4). Pure: imports neither Phaser nor the DOM. */
 
 /** Place 0 is never painted; then the rules, three tints of practice, the red, the blue, the green, the brown, the ink. */
-export const CALENDAR_PALETTE: readonly number[] = [0x000000, 0x8c9aa8, 0xe6edd2, 0xc9dfae, 0xa5cc86, 0x9c1f2e, 0x2f6f8f, 0x2f7a35, 0x6b5a48, 0x14142a];
+export const CALENDAR_PALETTE: readonly number[] = [0x000000, 0x8c9aa8, 0xd9e8bf, 0xb7d596, 0x8fbf6d, 0x9c1f2e, 0x2f6f8f, 0x2f7a35, 0x6b5a48, 0x14142a];
 const RULE = 1, RED = 5, BLUE = 6, GREEN = 7, BROWN = 8, INK = 9;
 
 export type DayMark = 'due' | 'test' | 'lesson' | 'note';
@@ -61,7 +61,8 @@ export function paintDays(width: number, height: number, days: readonly DayBox[]
   return out;
 }
 
-/** A small tinted box for the key: a day with practice. */
+/** Small tinted boxes for the key: days with a little practice, more, and much. */
 export function practiceBox(): Bitmap {
-  return paintDays(MARK_SIZE + 4, MARK_SIZE + 4, [{ box: { x: 0, y: 0, w: MARK_SIZE + 3, h: MARK_SIZE + 3 }, tint: 2, marks: [], today: false, chosen: false }]);
+  const side = MARK_SIZE + 3;
+  return paintDays(3 * side + 1, side + 1, ([1, 2, 3] as const).map((tint, i) => ({ box: { x: i * side, y: 0, w: side, h: side }, tint, marks: [], today: false, chosen: false })));
 }

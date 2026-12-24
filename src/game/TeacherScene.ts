@@ -5,7 +5,7 @@ import { flowLine, placeColumns, REGISTER, registerRows, type RegisterLayout } f
 import { weekBars } from '../core/layout/weekBars';
 import type { Medal, PieceStatus, StatusColour } from '../core/curriculum/play';
 import { clipToWidth } from '../core/text/clip';
-import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
+import { fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -212,12 +212,15 @@ export class TeacherScene extends TeacherPage {
     // what was written of the last lesson, where the next one starts from (ft_1_26.AC4): a press opens that day
     const lesson = this.curriculum === null ? null : lastLesson(this.curriculum, dayString(new Date()));
     if (lesson !== null) {
-      const words = clipToWidth(t('teacher.week.lesson', { day: dayAndMonth(lesson.day), text: lesson.text }), end - left.x, (v) => this.textWidth(v));
+      const said = t('teacher.week.lesson', { day: dayAndMonth(lesson.day), text: lesson.text });
+      const { lines, scale } = noteLines(said, end - left.x, (v) => this.textWidth(v));
+      const height = REGISTER.row * lines.length;
+      lines.forEach((line, i) => this.scaled(left.x, top + 2 + i * REGISTER.row, line, C.ink, scale));
       this.button({
-        x: (left.x - INK_INDENT + end) / 2, y: top + 5, width: end - left.x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: words, labelWidth: end - left.x,
+        x: (left.x - INK_INDENT + end) / 2, y: top - 1 + height / 2, width: end - left.x + INK_INDENT, height, look: 'ink', iconOnly: true, label: said,
         onClick: () => startScene(this, 'teacherCalendar', { player: this.player, day: lesson.day }),
       });
-      top += REGISTER.row;
+      top += height;
     }
     if (week.rows.length === 0) {
       this.note({ x: left.x, w: end - left.x }, top + 2, t('teacher.week.none'), C.dim);

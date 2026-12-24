@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addEntry, calendarDay, editEntry, lastLesson, MAX_ENTRY_TEXT, monthOf, monthWeeks, removeEntry } from './calendar';
+import { addEntry, calendarDay, editEntry, lastLesson, MAX_ENTRY_TEXT, monthOf, monthWeeks, removeEntry, placeOf, restoreEntry } from './calendar';
 import type { Curriculum } from './curriculum';
 
 const none: Curriculum = { base: 85, pieces: [], calendar: [] };
@@ -57,6 +57,18 @@ describe("the teacher's calendar (ft_1_26.AC4)", () => {
     expect(removeEntry(set, 1)).toBe(set);
     expect(editEntry(set, 1, 'x')).toBe(set);
     expect(removeEntry(set, 9)).toBe(set);
+  });
+
+  it('ft_1_26.AC4 an entry is found again after another was changed or taken off, and one taken off goes back to its place', () => {
+    const three = ['A', 'B', 'C'].reduce((c, text) => addEntry(c, '2000-01-03', 'note', text), none);
+    const [a, b, c] = three.calendar as [(typeof three.calendar)[number], (typeof three.calendar)[number], (typeof three.calendar)[number]];
+    const withoutA = removeEntry(three, placeOf(three, a, 0, 3));
+    expect(placeOf(withoutA, b, 1, 3)).toBe(0);
+    expect(editEntry(withoutA, placeOf(withoutA, b, 1, 3), 'B2').calendar.map((e) => e.text)).toEqual(['B2', 'C']);
+    // its own words changed since: it keeps its place
+    expect(placeOf(editEntry(three, 1, 'B2'), b, 1, 3)).toBe(1);
+    expect(placeOf(removeEntry(three, 2), c, 2, 3)).toBe(-1);
+    expect(restoreEntry(withoutA, 0, a)).toEqual(three);
   });
 
   it('ft_1_26.AC4 the last lesson with words is what the next one starts from', () => {

@@ -64,6 +64,7 @@ test.describe("the teacher's calendar (ft_1_26.AC4)", () => {
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await saved(page)).length).toBe(2);
     await clickButton(page, 'teacherCalendar', await starting(page, 'teacherCalendar', 'Note: No lesson'));
+    await page.locator('#text-field').selectText();
     await page.keyboard.type('Holiday');
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await saved(page))[1]).toEqual({ day: '1999-12-22', kind: 'note', text: 'Holiday' });
@@ -77,7 +78,27 @@ test.describe("the teacher's calendar (ft_1_26.AC4)", () => {
     await page.keyboard.type('not this');
     await page.keyboard.press('Escape');
     expect(await saved(page)).toHaveLength(2);
+    // a press elsewhere keeps the words, and the one pressed is still the one taken off
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Note'));
+    await page.keyboard.type('Bring the book');
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Note'));
+    await page.keyboard.type('Third');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await saved(page)).slice(1).map((e) => e.text)).toEqual(['Holiday', 'Bring the book', 'Third']);
+    await clickButton(page, 'teacherCalendar', await starting(page, 'teacherCalendar', 'Note: Bring the book'));
+    await page.keyboard.type(' and the pencil');
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '×'));
+    await expect.poll(async () => (await saved(page)).slice(1).map((e) => e.text)).toEqual(['Bring the book and the pencil', 'Third']);
     await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', 'Today'));
+    // leaving the page with the field open keeps them too
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Note'));
+    await page.keyboard.type('Kept on leaving');
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', 'Back'));
+    await waitForScene(page, 'teacher');
+    expect((await saved(page)).map((e) => e.text)).toContain('Kept on leaving');
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Calendar'));
+    await waitForScene(page, 'teacherCalendar');
+    await expect.poll(() => starting(page, 'teacherCalendar', 'Note: Kept on leaving')).toBeGreaterThan(-1);
     await shoot(page, 'calendar-1');
     await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '>'));
     await expect.poll(async () => (await shown(page)).day).toBe('2000-01-01');

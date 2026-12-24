@@ -12,6 +12,7 @@ import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../auto
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
+import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
 import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
@@ -121,6 +122,21 @@ export const TUNABLES: readonly Tunable[] = [
     minPresses: { feature: 'core_23', note: 'Fewest presses at each end a measurement accepts', unit: 'count', min: 3, max: 30, step: 1 },
     minSpread: { feature: 'core_23', note: 'Least gap between soft and loud (raw velocity) a measurement accepts', unit: 'velocity', min: 1, max: 100, step: 1 },
   }, { context: ['KEYBOARD_VELOCITY'], measured: 'velocity' }),
+  ...fieldsOf('input', 'PIANO_NAV_RULES', 'pianoNav', PIANO_NAV_RULES, {
+    on: { feature: 'ft_1_90', note: 'Getting around the game with the piano\'s keys: 1 on, 0 off', unit: 'count', min: 0, max: 1, step: 1 },
+    lights: { feature: 'ft_1_90', note: 'The keys that do something light up: 1 yes, 0 no', unit: 'count', min: 0, max: 1, step: 1 },
+    callKeys: { feature: 'ft_1_90', note: 'How the notes are called up: 2 the two lowest white keys together, 1 the lowest key alone', unit: 'count', min: 1, max: 2, step: 1 },
+    togetherMs: { feature: 'ft_1_90', note: 'The two calling keys count as together this close', unit: 'ms', min: 50, max: 1000, step: 25 },
+    callMs: { feature: 'ft_1_90', note: 'The two calling keys held longer than this are music', unit: 'ms', min: 300, max: 5000, step: 100 },
+    notes: { feature: 'ft_1_90', note: 'Things on a page of notes: that many white keys up from middle C choose', unit: 'count', min: 3, max: 11, step: 1 },
+    quietMs: { feature: 'ft_1_90', note: 'The calling keys bring the notes up only after this long with no other key; sooner they are music', unit: 'ms', min: 0, max: 3000, step: 50 },
+    settleMs: { feature: 'ft_1_90', note: 'A key this soon after the notes came up chooses nothing', unit: 'ms', min: 0, max: 1500, step: 50 },
+    idleS: { feature: 'ft_1_90', note: 'The notes go away after this long with no key', unit: 's', min: 5, max: 120, step: 5 },
+    strays: { feature: 'ft_1_90', note: 'Keys in a row that stand on nothing before the notes go away', unit: 'count', min: 1, max: 10, step: 1 },
+    strayMs: { feature: 'ft_1_90', note: 'Only keys that follow one another within this time count as such a row', unit: 'ms', min: 200, max: 5000, step: 100 },
+    hintPauseS: { feature: 'ft_1_90', note: 'After this long a pause in the playing, the sign of the calling keys shows', unit: 's', min: 0, max: 30, step: 1 },
+    hintS: { feature: 'ft_1_90', note: 'The sign of the calling keys shows for this long', unit: 's', min: 0, max: 30, step: 1 },
+  }, { context: ['SHELF_RULES'] }),
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
     goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },

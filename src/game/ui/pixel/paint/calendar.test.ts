@@ -17,6 +17,6 @@ describe("the calendar's days in ink (ft_1_26.AC4)", () => {
     expect(at(day({ tint: 3 }), 20, 10)).toBe(4);
     expect(at(day({}), 20, 10)).toBe(0);
     expect(at(day({ today: true }), 1, 10)).not.toBe(at(day({ chosen: true }), 1, 10));
-    expect(practiceBox().width).toBe(MARK_SIZE + 4);
+    expect(practiceBox().width).toBe(3 * (MARK_SIZE + 3) + 1);
   });
 });

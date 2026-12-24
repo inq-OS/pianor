@@ -90,6 +90,17 @@ export function removeEntry(curriculum: Curriculum, at: number): Curriculum {
   return { ...curriculum, calendar: curriculum.calendar.filter((_, i) => i !== at) };
 }
 
+/** Where the entry that was `was`, at place `at`, stands now; its own words may have been changed since, which keeps its place. -1 when it is gone. */
+export function placeOf(curriculum: Curriculum, was: CalendarEntry, at: number, count: number): number {
+  const now = curriculum.calendar.indexOf(was);
+  return now >= 0 ? now : curriculum.calendar.length >= count ? at : -1;
+}
+
+/** An entry taken off, put back at the place it had. */
+export function restoreEntry(curriculum: Curriculum, at: number, entry: CalendarEntry): Curriculum {
+  return { ...curriculum, calendar: [...curriculum.calendar.slice(0, at), entry, ...curriculum.calendar.slice(at)] };
+}
+
 /** The lesson a new one starts from: the newest up to `today` with words in it, or null. */
 export function lastLesson(curriculum: Curriculum, today: DayString): { day: DayString; text: string } | null {
   let last: { day: DayString; text: string } | null = null;

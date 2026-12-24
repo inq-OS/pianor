@@ -1,8 +1,8 @@
 import type { DayString } from '../core/contracts';
-import { addEntry, calendarDay, editEntry, MAX_ENTRY_TEXT, monthOf, monthWeeks, removeEntry, type OwnEntry } from '../core/curriculum/calendar';
-import type { Curriculum } from '../core/curriculum/curriculum';
+import { addEntry, calendarDay, editEntry, MAX_ENTRY_TEXT, monthOf, monthWeeks, placeOf, removeEntry, restoreEntry, type OwnEntry } from '../core/curriculum/calendar';
+import type { CalendarEntry, Curriculum } from '../core/curriculum/curriculum';
 import { weekdayOf } from '../core/island/teacher';
-import { monthGrid, practiceTint } from '../core/layout/monthGrid';
+import { monthGrid, practiceTint, shareLines } from '../core/layout/monthGrid';
 import { REGISTER, type RegisterLayout } from '../core/layout/register';
 import { practiceMinutesOn } from '../core/progression/practiceTime';
 import type { PracticeLog } from '../core/progression';
@@ -18,7 +18,7 @@ import { WEEK_ORDER } from './teacher/testsForm';
 import { TeacherPage } from './TeacherPage';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
-import { CALENDAR_PALETTE, dayMark, MARK_SIZE, paintDays, practiceBox, type DayMark } from './ui/pixel/paint/calendar';
+import { CALENDAR_PALETTE, dayMark, paintDays, practiceBox, type DayMark } from './ui/pixel/paint/calendar';
 import { openTextField } from './ui/textField';
 
 /** Whose calendar, and the day it opens on (today when none). */
@@ -30,8 +30,6 @@ export interface TeacherCalendarData {
 /** The row of the weekdays' names over the days, and a mark's room before its words (cells). */
 const HEADS = 9;
 const MARK_ROOM = 7;
-/** At most this many lines of one entry's words. */
-const MOST_LINES = 3;
 
 /**
  * The calendar of one player (ft_1_26.AC4): a month on the left page, each day tinted by its practice, with a mark for a
@@ -48,12 +46,15 @@ export class TeacherCalendarScene extends TeacherPage {
   private day: DayString = '';
   private curriculum: Curriculum | null = null;
   private log: PracticeLog | null = null;
-  /** The calendar before the last entry was taken off, for Undo. */
-  private before: Curriculum | null = null;
+  /** The curriculum as last kept: what is shown again when a save fails. */
+  private kept: Curriculum | null = null;
+  /** The entry taken off last and its place, for Undo. */
+  private taken: { at: number; entry: CalendarEntry } | null = null;
   private status = '';
   /** The saves under way, one after another. */
   private saving: Promise<void> = Promise.resolve();
-  private closeField: (() => void) | null = null;
+  /** Leaves the field for her words, keeping them. */
+  private leaveField: (() => void) | null = null;
   /** The right page, where a field for her words is laid. */
   private page: { x: number; w: number } = { x: 0, w: 0 };
 
@@ -66,10 +67,11 @@ export class TeacherCalendarScene extends TeacherPage {
     this.day = data.day ?? dayString(new Date());
     this.curriculum = null;
     this.log = null;
-    this.before = null;
+    this.kept = null;
+    this.taken = null;
     this.status = '';
     this.saving = Promise.resolve();
-    this.closeField = null;
+    this.leaveField = null;
   }
 
   override create(): void {
@@ -80,14 +82,16 @@ export class TeacherCalendarScene extends TeacherPage {
     void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
       if (!this.scene.isActive() || this.player !== player) return;
       if (curriculum === null) this.status = t('admin.failed');
-      this.curriculum = curriculum;
+      this.curriculum = this.kept = curriculum;
       this.log = log;
       this.redraw();
     });
   }
 
   protected override back(): void {
-    startScene(this, 'teacher', { player: this.player });
+    // the next page reads the save, so her last words are kept before it opens
+    this.settle();
+    void this.saving.then(() => { if (this.scene.isActive()) startScene(this, 'teacher', { player: this.player }); });
   }
 
   /** The day shown and the curriculum as saved, for the tests. */
@@ -99,17 +103,24 @@ export class TeacherCalendarScene extends TeacherPage {
     this.sky();
     const book = this.register();
     this.page = book.right;
-    if (this.status) this.label(book.right.x, book.bottom - REGISTER.row, this.status, C.redDark, { maxWidth: book.right.w });
     const { curriculum } = this;
-    if (curriculum === null) return;
+    if (curriculum === null) {
+      if (this.status) this.label(book.right.x, book.top, this.status, C.redDark, { maxWidth: book.right.w });
+      return;
+    }
     const today = dayString(new Date());
     this.drawMonth(book, curriculum, today);
     this.drawDay(book, curriculum, today);
     this.drawKey(book);
   }
 
+  /** A press anywhere else keeps the words in the open field first. */
+  private settle(): void {
+    this.leaveField?.();
+  }
+
   private choose(day: DayString): void {
-    this.closeField?.();
+    this.settle();
     this.day = day;
     this.redraw();
   }
@@ -197,62 +208,73 @@ export class TeacherCalendarScene extends TeacherPage {
     for (const piece of on.due) {
       const due = t('teacher.calendar.due', { title: names.fit(piece, words.w - this.textWidth(t('teacher.calendar.due', { title: '' })), (v) => this.textWidth(v)) });
       const set = curriculum.pieces.some((p) => p.piece === piece);
-      line('due', due, set ? () => startScene(this, 'teacherPiece', { player: this.player, piece }) : undefined);
+      line('due', due, set ? () => {
+        this.settle();
+        void this.saving.then(() => startScene(this, 'teacherPiece', { player: this.player, piece }));
+      } : undefined);
     }
     for (const test of on.tests) {
       const said = test.piece !== undefined ? t('teacher.calendar.testOf', { title: names.whole(test.piece) }) : test.time === undefined ? t('teacher.calendar.testDay') : t('teacher.calendar.test');
       line('test', test.time === undefined ? said : `${said} ${test.time}`);
     }
-    for (const entry of on.own) {
-      if (y + REGISTER.row > foot) break;
-      y = this.drawOwn(entry, words, y, foot, () => marked(entry.kind));
+    if (this.status) {
+      this.label(right.x, y, this.status, C.redDark, { maxWidth: right.w });
+      y += REGISTER.row;
     }
+    const cross = 12, room = words.w - cross - 4;
+    const said = on.own.map((entry) => noteLines(entry.text || t(`teacher.calendar.${entry.kind}`), room, (v) => this.textWidth(v)));
+    const lines = shareLines(said.map((s) => s.lines.length), Math.floor((foot - y) / REGISTER.row));
+    on.own.forEach((entry, i) => {
+      const n = lines[i]!;
+      if (n === 0) return;
+      const all = said[i]!.lines;
+      marked(entry.kind);
+      this.drawOwn(curriculum, entry, { lines: all.length > n ? [...all.slice(0, n - 1), `${all[n - 1]!.slice(0, -1)}…`] : all, scale: said[i]!.scale }, { x: words.x, y, w: room, cross });
+      y += n * REGISTER.row;
+    });
+    const hidden = lines.filter((n) => n === 0).length;
+    if (hidden > 0) this.scaled(words.x, y, `+${hidden}`, C.umberDark, SMALLEST_BUTTON_SCALE);
   }
 
-  /** One lesson or note, over as many lines as its words take: a press on it writes it anew, the cross takes it off. Returns the row under it. */
-  private drawOwn(entry: OwnEntry, words: { x: number; w: number }, y: number, foot: number, mark: () => void): number {
-    const cross = 12;
-    const room = words.w - cross - 4;
-    const { lines, scale } = noteLines(entry.text || t(`teacher.calendar.${entry.kind}`), room, (v) => this.textWidth(v));
-    const fit = Math.max(1, Math.min(MOST_LINES, Math.floor((foot - y) / REGISTER.row)));
-    const shown = lines.length > fit ? [...lines.slice(0, fit - 1), `${lines[fit - 1]!.slice(0, -1)}…`] : lines;
-    mark();
-    const height = shown.length * REGISTER.row;
-    shown.forEach((value, i) => this.scaled(words.x, y + i * REGISTER.row, value, C.ink, scale));
+  /** One lesson or note over its lines, boxed as a thing to press: a press writes it anew, the cross takes it off. */
+  private drawOwn(curriculum: Curriculum, entry: OwnEntry, said: { lines: readonly string[]; scale: number }, at: { x: number; y: number; w: number; cross: number }): void {
+    const height = said.lines.length * REGISTER.row;
+    // other words may be kept between the drawing and the press: the entry is looked up anew
+    const was = curriculum.calendar[entry.at]!;
+    const place = (now: Curriculum) => placeOf(now, was, entry.at, curriculum.calendar.length);
     this.button({
-      x: words.x + room / 2, y: y + height / 2 - 2, width: room, height, look: 'ink', iconOnly: true, label: `${t(`teacher.calendar.${entry.kind}`)}: ${entry.text}`,
-      onClick: () => this.write(entry.kind, entry.text, y - 2, (now, text) => editEntry(now, entry.at, text)),
+      x: at.x + at.w / 2 - 1, y: at.y + height / 2 - 2, width: at.w + 4, height: height - 1, look: 'ink', inkBox: true, iconOnly: true, label: `${t(`teacher.calendar.${entry.kind}`)}: ${entry.text}`,
+      onClick: () => this.write(entry.kind, entry.text, at.y - 2, (now, text) => editEntry(now, place(now), text)),
     });
+    said.lines.forEach((value, i) => this.scaled(at.x + 1, at.y + 1 + i * REGISTER.row, value, C.ink, said.scale));
     this.button({
-      x: words.x + words.w - cross / 2, y: y + 3, width: cross, height: REGISTER.row - 2, look: 'ink', inkBox: true, label: '×', labelWidth: cross - 2, tooltip: t('teacher.calendar.remove'),
+      x: at.x + at.w + 4 + at.cross / 2, y: at.y + 4, width: at.cross, height: REGISTER.row - 1, look: 'ink', inkBox: true, label: '×', labelWidth: at.cross - 2, tooltip: t('teacher.calendar.remove'),
       onClick: () => {
-        const now = this.curriculum;
-        if (now === null) return;
-        this.before = now;
-        void this.save(removeEntry(now, entry.at));
+        this.settle();
+        const now = this.curriculum, off = now === null ? -1 : place(now);
+        if (now === null || off < 0) return;
+        this.taken = { at: off, entry: now.calendar[off]! };
+        void this.save(removeEntry(now, off));
       },
     });
-    return y + height;
   }
 
-  /** A field over the row at `y` for an entry's words: Enter saves them, Esc leaves all as it was. */
+  /** A field over the row at `y` for an entry's words: Enter or a press anywhere else saves them, Esc leaves all as it was. */
   private write(kind: OwnEntry['kind'], value: string, y: number, change: (curriculum: Curriculum, text: string) => Curriculum): void {
-    this.closeField?.();
+    this.settle();
     const right = this.page;
-    this.closeField = openTextField(
+    this.leaveField = openTextField(
       { scene: this, root: this.root, scale: this.px.scale, x: right.x - 2, y, w: right.w + 4, h: REGISTER.row + 3 },
       {
-        value, label: t(`teacher.calendar.${kind}.words`), maxLength: MAX_ENTRY_TEXT,
+        value, label: t(`teacher.calendar.${kind}.words`), maxLength: MAX_ENTRY_TEXT, keepOnLeave: true,
         onDone: (text) => {
-          this.closeField = null;
+          this.leaveField = null;
           const now = this.curriculum;
           if (now === null) return;
           const next = change(now, text);
-          if (next === now) return;
-          this.before = null;
-          void this.save(next);
+          if (next !== now) void this.save(next);
         },
-        onCancel: () => { this.closeField = null; },
+        onCancel: () => { this.leaveField = null; },
       },
     );
   }
@@ -267,27 +289,34 @@ export class TeacherCalendarScene extends TeacherPage {
     let { x } = book.left;
     for (const { picture, words } of signs) {
       this.fineImage(Math.round(x * 2), y * 2 + 7 - Math.floor(picture.height / 2), picture, CALENDAR_PALETTE);
-      x += MARK_SIZE / 2 + 4;
+      x += picture.width / 2 + 4;
       this.scaled(x, y, words, C.umberDark, SMALLEST_BUTTON_SCALE);
       x += this.textWidth(words) * SMALLEST_BUTTON_SCALE + 10;
     }
   }
 
   protected override toolbarItems(): ToolbarItem[] {
-    const { before } = this;
-    return before === null ? [] : [{ label: t('teacher.calendar.undo'), onClick: () => { this.before = null; void this.save(before); } }];
+    const { taken } = this;
+    if (taken === null) return [];
+    return [{ label: t('teacher.calendar.undo'), onClick: () => {
+      this.settle();
+      this.taken = null;
+      if (this.curriculum !== null) void this.save(restoreEntry(this.curriculum, taken.at, taken.entry));
+    } }];
   }
 
   /** Saves the curriculum as shown at once, so a press while a save is under way builds on it; a failed save says so and shows what is kept. */
   private save(next: Curriculum): Promise<void> {
-    const kept = this.curriculum;
     const { player } = this;
+    const here = () => this.scene.isActive() && this.player === player;
     this.curriculum = next;
-    this.redraw();
+    if (here()) this.redraw();
+    const { profiles } = contextOf(this);
     this.saving = this.saving.then(async () => {
-      const ok = await contextOf(this).profiles.saveCurriculum(player, next);
-      if (!this.scene.isActive() || this.player !== player) return;
-      if (!ok && this.curriculum === next) this.curriculum = kept;
+      const ok = await profiles.saveCurriculum(player, next);
+      if (!here()) return;
+      if (ok) this.kept = next;
+      else if (this.curriculum === next) this.curriculum = this.kept;
       this.status = ok ? '' : t('admin.failed');
       this.redraw();
     });
