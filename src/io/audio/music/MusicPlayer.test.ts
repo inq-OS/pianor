@@ -118,7 +118,7 @@ describe('the music player (ft_1_41)', () => {
     expect(player.playingNow).toBeNull();
     expect(voices.every((s) => s.stoppedAt !== null && s.stoppedAt <= left + 2)).toBe(true);
     player.setPresent(() => ['puuvaim']);
-    // the voices' own loudness comes back once the old ones have faded, also when somebody was talking there
+    // the voices' own loudness comes back once the old ones have faded
     expect(context.gains[1]!.gain.calls.at(-1)).toEqual({ type: 'set', args: [expect.closeTo(0.78), left + 2.05] });
     while (player.playingNow === null) await runTo(context.currentTime + 0.5);
     expect(player.playingNow).toBe('puuvaim');
@@ -143,6 +143,23 @@ describe('the music player (ft_1_41)', () => {
       waits.push(context.currentTime - came);
     }
     expect(Math.max(...waits)).toBeLessThanOrEqual(13);
+  });
+
+  it('ft_1_41.AC2 a student who walks from place to place without staying hears a tune go along, not one begun after another', async () => {
+    const { context, player, runTo } = setup();
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    const begun: string[] = [];
+    for (let visit = 0; visit < 40; visit++) {
+      player.setPresent(() => (visit % 2 === 0 ? ['fisherman'] : []));
+      for (let k = 0; k < 10; k++) {
+        await runTo(context.currentTime + 0.5);
+        if (player.tune !== null && player.tune !== begun.at(-1)) begun.push(player.tune);
+      }
+    }
+    // over three minutes
+    expect(begun.length).toBeLessThanOrEqual(4);
   });
 
   it('ft_1_41.AC2 once somebody has been heard the quiet between two tunes is as long as ever', async () => {

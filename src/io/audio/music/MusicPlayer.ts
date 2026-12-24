@@ -42,8 +42,8 @@ export class TuneVoice {
   private readonly sources = new Set<AudioScheduledSourceNode>();
   /** When its last chord ends. */
   end: number;
-  /** Whether a character has played over it. */
-  sung = false;
+  /** Whether it was begun for somebody with a voice or one has played over it: then its chords last a phrase to its end. */
+  paced = false;
 
   constructor(private readonly context: BaseAudioContext, readonly tune: Tune, private readonly samples: Map<number, AudioBuffer>, output: AudioNode, at: number, private readonly rng: Rng) {
     this.state = startTune(at);
@@ -354,6 +354,7 @@ export class MusicPlayer implements MusicSound {
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
     this.came = null;
     this.current = new TuneVoice(this.context, tune, this.samples, this.master, now, this.rng);
+    this.current.paced = this.voiced;
     this.scheduleTune(this.current, now);
   }
 
@@ -369,8 +370,8 @@ export class MusicPlayer implements MusicSound {
     // somebody talks, or the student plays: nothing is fetched, no turn is used up, and the voices come back with the next phrase
     if (here.length > 0 && this.level === 0) return UNHEARD_S;
     if (!present) return phraseSeconds(tune);
-    // where somebody has just played the chords stay short, so that the next one met need not wait
-    if (here.length === 0) return voice.sung ? phraseSeconds(tune) : tune.chordSeconds;
+    // where somebody was just met the chords stay short, so that the next one met need not wait
+    if (here.length === 0) return voice.paced ? phraseSeconds(tune) : tune.chordSeconds;
     const student = this.asked && at < this.asked.until ? this.asked.phrase : undefined;
     const { seconds, turn, joins, answered } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum, now: this.place?.(), student });
     // nobody plays along with a phrase that came too late to be played
@@ -378,7 +379,7 @@ export class MusicPlayer implements MusicSound {
     if (sounds && joins) this.players.play(joins);
     if (sounds && answered && student) this.asked = null;
     if (sounds) {
-      voice.sung = true;
+      voice.paced = true;
       this.came = null;
     }
     if (turn) this.tunes.set(turn.character, [...(this.tunes.get(turn.character) ?? []).slice(-2), { tune: turn.tune ?? null, at: turn.notes[0]!.at }]);
