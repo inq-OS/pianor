@@ -2,7 +2,7 @@ import type { ActorState } from '../../../../core/scene/actor';
 import type { SkyPhase } from '../../../../core/sky/skyPhase';
 import { KERI_HOURS, lit } from '../keri/keriPalette';
 import { lookFromFeatures } from './features';
-import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type Look } from './figureModel';
+import { BODY_A, BODY_CHILD, castFigure, LIFE_GRID, type Body, type FigurePart, type Look } from './figureModel';
 import { castFacing, facingWalk, type Facing } from './figureFacing';
 import { seated, type Seat } from './seats';
 import { TEMPLATE_STATES } from './states';
@@ -37,6 +37,8 @@ export interface FigureOptions {
   readonly water?: number;
   /** Sampled on single fine pixels, for a figure so small that blocks of two would lose its face (the student on Kiur's back). */
   readonly fine?: boolean;
+  /** Only one thing of the person, by itself: a hat on the page where the student's look is chosen. */
+  readonly part?: FigurePart;
   /** Only this frame of the state: a scene casts a walker's frames one by one, so it never stands still for them. */
   readonly pose?: number;
 }
@@ -65,7 +67,7 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
   if (options.pose !== undefined) poses = [poses[options.pose % poses.length]!];
   return poses.map((pose) => {
-    const coarse = options.facing !== undefined ? castFacing(body, look, options.facing, pose, grid) : castFigure(body, look, pose, grid);
+    const coarse = options.facing !== undefined ? castFacing(body, look, options.facing, pose, grid, options.part) : castFigure(body, look, pose, grid, options.part);
     const frame = options.fine ? { w: coarse.w, h: coarse.h, rgba: coarse.rgba, anchor: { x: Math.round(coarse.ox), y: Math.floor(coarse.oy) } } : doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });

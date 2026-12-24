@@ -289,18 +289,19 @@ export class ProfilesScene extends PixelScene {
 
 /**
  * The name box a new install opens on (ft_1_07.AC1): no player exists until this name is given, and there is no Back, since
- * the menu would have nobody on it. The new player's room follows, as for any new player.
+ * the menu would have nobody on it. The page of the new player's look follows, as for any new player.
  */
 export function firstPlayerBox(): NameData {
   return { title: newPlayerBox().title, save: newPlayerBox().save };
 }
 
-/** The name box for a new player (ft_1_07.AC10): a free name adds the player and opens their room; Back adds nobody. */
+/** The name box for a new player (ft_1_07.AC10): a free name adds the player and opens the page of their look, then their room; Back adds nobody. */
 function newPlayerBox(): NameData {
   return {
     title: t('name.ask'),
     save: (scene, name) => contextOf(scene).profiles.createPlayer(name).then((result) => {
-      if (result === 'ok') startScene(scene, 'profile');
+      // the book the name is written on opens on the student, to be dressed (ft_1_07.AC18)
+      if (result === 'ok') startScene(scene, 'look');
       return result === 'ok' ? null : t(result === 'taken' ? 'name.taken' : result === 'blank' ? 'admin.nameBlank' : 'admin.full', { n: MAX_PLAYERS });
     }),
     back: (scene) => startScene(scene, 'profiles'),

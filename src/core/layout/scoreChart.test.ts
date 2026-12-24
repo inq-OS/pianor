@@ -44,6 +44,16 @@ describe('the picture of the play scores (ft_1_26.AC5)', () => {
     expect(flat.trend.map((p) => p.y)).toEqual([70, 70]);
   });
 
+  it('ft_1_26.AC5 a gentle trend and its band rise without steps', () => {
+    const chart = scoreChart(of({ trend: { from: 90, to: 109, start: 50.5, end: 60.25, bandFrom: 90, spread: 10 } }), 90, plot);
+    expect(chart.trend.map((p) => p.y)).toEqual([69.5, 59.75]);
+    const rise = 9.75 / (chart.band.length - 1);
+    for (const [i, b] of chart.band.slice(1).entries()) {
+      expect(chart.band[i]!.top - b.top).toBeCloseTo(rise, 9);
+      expect(chart.band[i]!.bottom - b.bottom).toBeCloseTo(rise, 9);
+    }
+  });
+
   it('keeps a bin with one play visible beside a tall one', () => {
     const bars = histogramBars([0, 1, 100], 32, 40, 1);
     expect(bars.map((b) => b.h)).toEqual([0, 2, 40]);
