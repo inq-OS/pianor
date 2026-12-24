@@ -49,7 +49,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - **ft_1_22.AC13** (built, slice 1.5: `game/adventure/phraseBookView.ts`, `core/exchange/bookPages.ts`) The book opens from the backpack; its pairs show by piece, heard and mine apart, on the staff in the visitor's and the student's colours, with no sentence (d312); a pair pressed is played in Wait mode like a short piece and counts as practice. An end-to-end test reaches it from the menu. After d362 (built): a question-and-answer pair shows a small house over its answer's last note (it comes home), a how-it-goes-on pair none (AX-3 provisional mark, `homeMark` in `phraseBookArt.ts`); the pairs of a piece played through well on two days in practice are heard (`wellPlayDays` in `core/curriculum/fromLog.ts`, the bar of `PLAYED_WELL`), even if it was never learned.
 - **ft_1_22.AC14** (built) A character met again says what it remembers of the student, in the order of the rule "They remember the student", only the strongest at a talk and none twice, else a line of the moment; it takes no more presses than before, and a first meeting is unchanged. Every character has a line for every kind (`waits` only where a habit waits for pieces), in both languages, one page long. An end-to-end test reaches it from the menu.
 - **ft_1_22.AC15** (built) A character met again may tell of another who stands elsewhere on the island at that moment, and where, in a line of its own for that one; it is true when it is said, and one it has no line for is not mentioned.
-- **ft_1_22.AC16** (built) A wanderer that comes again speaks of the piece the student last earned its keepsake with, as it asks: "I still remember Little Steps. Would you play me Twinkle?". It asks for another learned piece than that one, unless it is the only one or the teacher named it; then it asks for it once more.
+- **ft_1_22.AC16** (built) A wanderer that comes again speaks of the piece the student last earned its keepsake with, as it asks: "I remember Little Steps. Would you play me Twinkle?". It asks for another learned piece than that one, unless it is the only one or the teacher named it; then it asks for it once more.
 
 ## TODO
 
@@ -62,7 +62,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - TODO(R3): the phrase book in the room: phrases by character and style with heard and mine apart, a phrase opened and practised like a short piece (AC5); its look is AX-3 provisional on the room's kit until the painter has a free order.
 
 - TODO(R3): a tug counts for nothing yet in what a character remembers: only exchanges do.
-- NEEDS-HUMAN: read the Estonian of the lines characters open with (`talk.puuvaim.recall.*`, `talk.fisherman.recall.*`, `talk.*.sees.*`).
+- NEEDS-HUMAN: read the Estonian of the lines characters open with (`talk.puuvaim.recall.*`, `talk.fisherman.recall.*`, `talk.*.sees.*`), and those the traveler asks with (`wanderer.askAfter`, `wanderer.askAgain`).
 - NEEDS-HUMAN: read Puuvaim's Estonian lines (`talk.puuvaim.*`, `character.puuvaim.*` in `src/core/text/strings.et.ts`); "Ma kuulan.", "Tule tagasi, kui tuul vaikseks jääb." and the teaching's closing lines (`talk.puuvaim.teachHeard`, `teachNotYet`) are new, the rest is cast-and-phrases.md section 5.
 - TODO(painter, R3): waits on ft_1_19 "the ground's motion again": the knoll tree's branches swaying with the notes while Puuvaim plays [CT-P5]; his face is built (above).
 - TODO(R3): the runo line and the first half of Frère Jacques as the oak spirit's other phrases (d263): written, then approved by d262.

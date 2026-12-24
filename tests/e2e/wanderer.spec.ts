@@ -86,7 +86,7 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     });
     await page.evaluate((k) => { window.__game.scene.stop(k); window.__game.scene.start(k, {}); }, key);
     await waitForScene(page, key);
-    await expect.poll(async () => (await press(page, key), (await here(page, key)).saying)).toBe('I still remember Little Steps. Would you play it for me again?');
+    await expect.poll(async () => (await press(page, key), (await here(page, key)).saying)).toBe('I remember Little Steps. Would you play it again?');
     await page.screenshot({ path: 'test-results/wanderer-remembers.png' });
     expectNoErrors(errors);
   });
