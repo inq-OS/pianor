@@ -5,7 +5,7 @@ import { EMBER_RULES, glowAfter } from '../../core/ember';
 import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { Transport } from '../../core/transport';
-import { allCoins, coinsOf, pageOf, pageRound, paceAfter, playsIn, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
+import { allCoins, coinsOf, emberBar, pageOf, pageRound, paceAfter, playsIn, restShown, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
@@ -431,16 +431,16 @@ export class TurnsView extends SheetGame {
     view.setInks(inks);
     view.setHidden(hidden);
     const { rests = [] } = game.rounds[round]!;
-    view.setHiddenRests(rests.flatMap((rest, i) => (rest.part === game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!.part ? [] : [i])));
+    view.setHiddenRests(rests.flatMap((rest, i) => (restShown(rest, game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!) ? [] : [i])));
     markStandIns(view, [...new Set(shown)].map((r) => ({ chart: studentRound(game, r, this.bpm), onStaff: studentNotes(game, r).map((i) => (shown[i] === r ? i : -1)) })));
     view.applyProgress(progress, game.guided ? lit : [], retried);
   }
 
-  /** Where the ember lies: over the middle of the bar that sounds. */
+  /** Where the ember lies: over the middle of its bar, or over the clef while it waits beside the page. */
   private spot(): { x: number; y: number } {
     const { view, layout } = this.sheet!;
-    const ahead = this.wantedRound !== (this.now?.round ?? 0), bar = layout.bars[ahead ? 0 : this.bar]!;
-    const at = this.art.at(view.origin.x + bar.x + bar.width / 2, view.origin.y + layout.systems[bar.system]!.topLineY - FLY.over * layout.staffSpace);
+    const over = emberBar(this.input.game, this.now?.round ?? 0, this.bar), bar = layout.bars[over ?? 0]!;
+    const at = this.art.at(view.origin.x + (over === null ? layout.clefs[0]!.x + layout.clefs[0]!.w / 2 : bar.x + bar.width / 2), view.origin.y + layout.systems[bar.system]!.topLineY - FLY.over * layout.staffSpace);
     const { width, height } = EMBER_PICTURES[this.glow]!;
     return { x: Math.round(at.x - (FLY.times * width) / 2), y: Math.round(at.y - (FLY.times * height) / 2) };
   }

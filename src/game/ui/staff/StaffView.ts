@@ -45,7 +45,7 @@ import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourLook, type ColourSet } from '../../../core/young/colours';
 import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
-import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, drawWaitRing, letterStyle, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
@@ -61,8 +61,6 @@ const SECTION_MARK_SIZE = 1.25;
 const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
-/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
-const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
 /** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
 const HAT_DISC = 0xffc83d;
@@ -232,6 +230,8 @@ const RUN_FRAME_GAP = 0.7;
 /** The room a missed note's loop keeps between its outer heads and its frame, in staff spaces. AX-3 provisional. */
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
+const RING = { centre: 0.45, radius: 0.95 } as const;
 
 /** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
 const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6, half: 1.3 };
@@ -1586,26 +1586,21 @@ export class StaffView {
   }
 
   /**
-   * The ring by the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
-   * null takes it away. Drawn on the outer side of the arrow, in the key light's gold, over a pale track.
+   * The ring round the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
+   * null takes it away. `at`: the note it stands by where no arrow shows, in the arrow's place. In the key light's gold, over a pale track.
    */
-  setWaitRing(fraction: number | null): void {
-    const n = fraction === null ? undefined : this.layout.notes.find((g) => this.cursors.has(g.index));
+  setWaitRing(fraction: number | null, at?: number): void {
+    const n = fraction === null ? undefined : this.layout.notes.find((g) => (at === undefined ? this.cursors.has(g.index) : g.index === at));
     const shown = n === undefined || !this.onPage(n.system) ? -1 : Math.round(Math.min(1, Math.max(0, fraction!)) * 48);
     const key = shown < 0 || n === undefined ? '' : `${n.index}:${shown}`;
     if (key === this.ringShown) return;
     this.ringShown = key;
-    const g = this.ringGfx;
-    g.clear();
+    this.ringGfx.clear();
     if (shown < 0 || n === undefined) return;
     const S = this.layout.staffSpace;
     const arrow = this.layout.systems[n.system]!.staves[n.staff]!.arrow;
-    const cy = arrow.tipY + (arrow.direction === 'up' ? 1.9 : -1.9) * S;
-    const radius = 0.85 * S;
-    g.lineStyle(0.35 * S, WAIT_RING.track, 1).strokeCircle(n.column, cy, radius);
-    if (shown === 0) return;
-    const start = -Math.PI / 2;
-    g.lineStyle(0.35 * S, WAIT_RING.fill, 1).beginPath().arc(n.column, cy, radius, start, start + (shown / 48) * Math.PI * 2, false).strokePath();
+    const cy = arrow.tipY + (arrow.direction === 'up' ? -RING.centre : RING.centre) * S;
+    drawWaitRing(this.ringGfx, n.column, cy, RING.radius * S, shown / 48);
   }
 
   /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */

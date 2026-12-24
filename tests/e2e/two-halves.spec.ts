@@ -1,9 +1,9 @@
 // Covers ft_1_88.AC5 and AC6: half a tune learned from the oak spirit on the knoll, reached from the menu, and put to the
-// fisherman's half; left early, the half learned is still carried.
+// fisherman's half; left early, the half learned is still carried. AC7: a half for each hand.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame } from './helpers';
-import { KNOLL, playOnTime, rounds, talkState, talkToGame, turnsState as state, walkToKnoll, type TurnsPlace } from './turns';
+import { handsAsked, KNOLL, playOnTime, readsBothStaves, rounds, talkState, talkToGame, turnsState as state, walkToKnoll, type TurnsPlace } from './turns';
 
 /** The character's talk, by "Let's play something!", to the tune in two halves; gives the line it says on the way. */
 async function askHalves(page: Page, who: string): Promise<string> {
@@ -18,6 +18,9 @@ async function askHalves(page: Page, who: string): Promise<string> {
   await expect.poll(() => state(page)).toMatchObject({ phase: 'ready' });
   return node;
 }
+
+/** A tune as the log keeps it. */
+const ASKED = '2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 5:2 4:2 2:2 1:4 0:4|2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 2:2 3:2 1:2 0:2 2:2 0:4';
 
 test.describe('a tune in two halves (ft_1_88)', () => {
   test('ft_1_88.AC5 from the menu to the oak spirit\'s half, played with its rests, and to the fisherman, who has the other: the tune is whole, both are kept and pay', async ({ page }) => {
@@ -46,19 +49,38 @@ test.describe('a tune in two halves (ft_1_88)', () => {
   });
 
   test('ft_1_88.AC6 left with Esc the notes played are paid and the half learned before is still carried', async ({ page }) => {
-    const asked = '2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 5:2 4:2 2:2 1:4 0:4|2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 2:2 3:2 1:2 0:2 2:2 0:4';
     const errors = await openGame(page, '?device=virtual&actors=1');
-    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked }]);
+    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }]);
     expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
     expect(await playOnTime(page, 3)).toBe(3);
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', counted: false, left: true, xp: 3, asked });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', counted: false, left: true, xp: 3, asked: ASKED });
     expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     // its own giver only plays it once more
     expect(await askHalves(page, 'fisherman')).toBe('halves-mine');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_88.AC7 who plays by turns in both hands gets the other half for the left, and at last plays both alone', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await readsBothStaves(page);
+    await walkToKnoll(page, [{ kind: 'two-halves', step: 'own-part', of: 12, right: 12, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }]);
+    expect(await askHalves(page, 'puuvaim')).toBe('halves-first');
+    expect(await state(page)).toMatchObject({ step: 'two-hands' });
+    await playOnTime(page);
+    await expect.poll(async () => (await talkState(page))?.node).toBe('go');
+    await page.keyboard.press('Space');
+    await expect.poll(() => talkState(page)).toBeNull();
+    expect(await askHalves(page, 'fisherman')).toBe('halves-other');
+    await handsAsked(page);
+    await playOnTime(page);
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('12/12');
+    expect(await handsAsked(page)).toEqual(['RH', 'LH', 'RH+LH']);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'two-halves', step: 'two-hands', counted: true });
     expectNoErrors(errors);
   });
 });

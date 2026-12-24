@@ -52,7 +52,7 @@ export interface TrainerRound {
   readonly lives: number;
   readonly xp: number;
   readonly over: boolean;
-  /** The shown note's name was given away by a wrong press: finding it now earns no XP (AC9). */
+  /** The shown note was given away, its name by a wrong press or its key by the key light (`giveKey`): finding it now earns no XP (AC9). */
   readonly named: boolean;
   /** The last press's first key, for joining keys pressed together (AC8); null when presses carry no time. */
   readonly press: OpenPress | null;
@@ -155,6 +155,9 @@ const answerTo = ({ named }: TrainerRound) => ({ how: named ? 'missed' : 'right'
 export function tellLost(round: TrainerRound): void {
   if (round.over && round.named && !round.drill) round.pay(`note:${round.target}`, answerTo(round));
 }
+
+/** The shown note's key was lit (ft_1_61 rule 20): given away as by its name, with no life lost. */
+export const giveKey = (round: TrainerRound): TrainerRound => (round.over || round.named ? round : { ...round, named: true });
 
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {

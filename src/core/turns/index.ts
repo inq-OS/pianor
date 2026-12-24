@@ -11,10 +11,11 @@ const METER = { num: 4, den: 4 } as const;
 export const TURN_BAR = ticksPerBar(METER);
 const EIGHTH = PPQ / 2;
 
-/** A note of a page: when, how long, which white key counted from C4, in which bar. */
-export interface PageNote { readonly tick: number; readonly dur: number; readonly step: number; readonly bar: number }
+/** A note of a page: when, how long, which white key counted from C4, in which bar; `left`: for the left hand, on the bass staff. */
+export interface PageNote { readonly tick: number; readonly dur: number; readonly step: number; readonly bar: number; readonly left?: true }
 
-export interface TurnRest { readonly tick: number; readonly dur: number; readonly part: number }
+/** A written rest: shown while the student has its `part`, or always where it has none. */
+export interface TurnRest { readonly tick: number; readonly dur: number; readonly part?: number; readonly left?: true }
 
 /** One round. */
 export interface TurnRound {
@@ -22,7 +23,7 @@ export interface TurnRound {
   readonly page: string;
   readonly notes: readonly PageNote[];
   readonly bars: number;
-  /** Written rests, where the student reads a part: all the page has, each of one `part`. */
+  /** Written rests, where a part is read with its rests: all the page has. */
   readonly rests?: readonly TurnRest[];
   /** The part the student has: its rests are shown. */
   readonly part?: number;
@@ -67,6 +68,15 @@ export function pageNotes(tune: TurnTune): PageNote[] {
   }));
 }
 
+/** In white keys. */
+export const OCTAVE = 7;
+
+/** Notes given to the left hand: an octave lower, on the bass staff. */
+export const inLeftHand = (notes: readonly PageNote[]): PageNote[] => notes.map((n) => ({ ...n, step: n.step - OCTAVE, left: true }));
+
+const RIGHT = { id: 'RH', role: 'play', hand: 'RH', clef: 'treble' } as const, LEFT = { id: 'LH', role: 'play', hand: 'LH', clef: 'bass' } as const;
+const trackOf = ({ left }: { readonly left?: true }) => (left ? LEFT : RIGHT);
+
 /** The others let go this much early (ticks), so the student's note on the same key right after is not let go with it. */
 const GAP = 40;
 
@@ -74,17 +84,20 @@ const GAP = 40;
 export const soundOf = (notes: readonly PageNote[], down = 0): BoatNote[] => notes.map(({ tick, dur, step }) => ({ tick, end: tick + dur - GAP, midi: midiOf(step - down) }));
 
 export function chartOf(id: string, { notes, bars, rests = [] }: Pick<TurnRound, 'notes' | 'bars' | 'rests'>, bpm: number): Chart {
-  const written: ChartNote[] = notes.map(({ tick, dur, step, bar }) => ({ tick, dur, midi: midiOf(step), spelling: spellingOf(step), track: 'RH', voice: 1, bar }));
-  const silent: ChartRest[] = rests.map(({ tick, dur }) => ({ tick, dur, track: 'RH', voice: 1, bar: Math.floor(tick / TURN_BAR) }));
+  const written: ChartNote[] = notes.map((n) => ({ tick: n.tick, dur: n.dur, midi: midiOf(n.step), spelling: spellingOf(n.step), track: trackOf(n).id, voice: 1, bar: n.bar }));
+  const silent: ChartRest[] = rests.map((rest) => ({ tick: rest.tick, dur: rest.dur, track: trackOf(rest).id, voice: 1, bar: Math.floor(rest.tick / TURN_BAR) }));
   const midis = written.map((n) => n.midi);
   return {
     schemaVersion: 2, id, contentVersion: 1, title: id, level: 1, ppq: PPQ,
     tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, ...METER }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
-    tracks: [{ id: 'RH', role: 'play', hand: 'RH', clef: 'treble' }],
+    tracks: [RIGHT, LEFT].filter((track) => written.some((n) => n.track === track.id)),
     notes: written, rests: silent, bars: buildBars([{ tick: 0, ...METER }], bars), phrases: [{ name: 'round', startBar: 0, endBar: bars - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }
+
+/** Whether a rest of a round's page is shown: one of the student's part, or of no part. */
+export const restShown = (rest: TurnRest, round: TurnRound): boolean => rest.part === undefined || rest.part === round.part;
 
 /** The whole page of a round as the staff shows it. */
 export const pageOf = (game: TurnGame, round: number, bpm: number): Chart => chartOf(game.kind, game.rounds[round]!, bpm);
@@ -114,6 +127,16 @@ export function shownRound(game: TurnGame, round: number, bar: number, sounds: n
 export function pageRound(game: TurnGame, round: number, sounds: number): number {
   const { page, bars } = game.rounds[round]!, next = game.rounds[round + 1];
   return next && next.page !== page && sounds === bars - 1 && !playsIn(game, round, sounds) ? round + 1 : round;
+}
+
+/**
+ * The bar of the page the ember lies over: the one that sounds, or, over a page that is only shown ahead, its first, where the
+ * student is counted in. null: that first bar is somebody else's, so it waits beside the page and nobody comes in a bar early.
+ */
+export function emberBar(game: TurnGame, round: number, sounds: number): number | null {
+  const shown = pageRound(game, round, sounds);
+  if (shown === round) return sounds;
+  return playsIn(game, shown, 0) ? 0 : null;
 }
 
 /** The coins of a round: one for so many bars, held where nothing was amiss in them. */

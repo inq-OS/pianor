@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
-import { allCoins, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
+import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
 import { EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, glowAfter, isStudents, suitsEmber } from './game';
 
 function made(seed: number): RoundTune {
@@ -52,6 +52,32 @@ describe('the end together (ft_1_87.AC2)', () => {
     expect(end.bars.at(-1)!.endTick).toBe(EMBER_RULES.together * TURN_BAR);
     expect(game.rounds[END]!.others.map((n) => n.midi + 12)).toEqual(end.notes.map((n) => n.midi));
     expect([1, 2, 3, 4].map(made).every(suitsEmber)).toBe(true);
+  });
+});
+
+describe('the left hand (ft_1_87.AC8)', () => {
+  const both = emberGame(tune, EMBER_STEPS[1]!, 2, true);
+  const played = (round: number) => studentNotes(both, round).map((i) => both.rounds[round]!.notes[i]!);
+
+  it('has the later half of the rounds and the end, an octave lower on the bass staff, every bar as often as the right', () => {
+    const bars = (from: number) => [0, 1, 2].flatMap((k) => [...new Set(played(from + k).map((n) => n.bar))]).sort();
+    expect(bars(0)).toEqual(bars(END / 2));
+    expect(bars(0)).toHaveLength(2 * EMBER_BARS);
+    for (let round = 0; round <= END; round++) {
+      const later = round >= END / 2, page = pageOf(both, round, 60), plain = pageOf(emberGame(tune, EMBER_STEPS[1]!, 2), round, 60);
+      expect(page.tracks.map((t) => [t.hand, t.clef])).toEqual([later ? ['LH', 'bass'] : ['RH', 'treble']]);
+      expect(page.notes.map((n) => n.midi)).toEqual(plain.notes.map((n) => n.midi - (later ? 12 : 0)));
+    }
+    // at the end the others are an octave over the left hand
+    expect(both.rounds[END]!.others.map((n) => n.midi)).toEqual(studentRound(both, END, 60).notes.map((n) => n.midi + 12));
+  });
+
+  it('gets two bars to change in: somebody else ends the round before, with the new page there already, and begins the one after', () => {
+    expect([isStudents(EMBER_BARS - 1, END / 2 - 1), isStudents(0, END / 2)]).toEqual([false, false]);
+    expect(pageRound(both, END / 2 - 1, EMBER_BARS - 1)).toBe(END / 2);
+    expect(shownRound(both, END / 2 - 1, 0, 5)).toBe(END / 2 - 1);
+    // the ember waits beside that page until it begins; the end's page begins with the student, counted in under it
+    expect([[0, 3], [END / 2 - 1, EMBER_BARS - 1], [END / 2, 0], [END - 1, EMBER_BARS - 1]].map(([round, bar]) => emberBar(both, round!, bar!))).toEqual([3, null, 0, 0]);
   });
 });
 
