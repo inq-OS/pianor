@@ -4,6 +4,7 @@ import type { ColourRowData } from './ColourRowScene';
 import type { ColourShelfData } from './ColourShelfScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
+import type { BandData } from './BandScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
 import type { AskData } from './quests/TuneRoundsScene';
 import type { QuestSceneData } from './quests/FourBarsScene';
@@ -90,6 +91,7 @@ export interface SceneData {
   'steady': AskData | undefined;
   'rhythm': undefined;
   'backing': BackingData | undefined;
+  'band': BandData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;
   'lessonBook': LessonBookData | undefined;

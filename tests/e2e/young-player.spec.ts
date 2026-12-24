@@ -281,6 +281,36 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC22 a learned note loses its tint, its letter, its bubble and its colour in turn, has them back while it waits long, and the score screen shows what changed', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 3, { grows: false });
+    await page.evaluate(async () => {
+      const at = (step: number, recent = '') => ({ step, recent, day: '2000-01-01' });
+      await window.__game.registry.get('context').profiles.keepYoungNotes({ 'treble:C4': at(4), 'treble:D4': at(3), 'treble:E4': at(2, '1111111111'), 'treble:F4': at(1) });
+    });
+    await openPiece(page, 'Little Steps');
+    type Shown = { bubbles: number; heads: number; letters: string[]; tints: number } | null;
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+    await expect.poll(async () => (await shown())?.heads ?? 0).toBeGreaterThan(0);
+    const first = (await shown())!;
+    // C and D are heads; E and F bubbles, E without its letter
+    expect(new Set(first.letters)).not.toContain('E');
+    expect(first.letters).toContain('F');
+    expect(first.letters).not.toContain('C');
+    await page.screenshot({ path: 'test-results/colour-staff-fading.png' });
+    // the first note left waiting is a bubble with its letter again, when its key lights
+    await expect.poll(async () => (await shown())!.letters.length, { timeout: 8000 }).toBe(first.letters.length + 1);
+    expect((await shown())!.heads).toBe(first.heads - 1);
+    await playWithVirtualPiano(page, LITTLE_STEPS);
+    // E was read right and quick once more: its bubble has gone
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles as unknown as { youngNotes: Record<string, { step: number }> }).youngNotes['treble:E4']!.step)).toBe(3);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'results');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('results') as unknown as { fadedShown: number }).fadedShown)).toBe(1);
+    await page.screenshot({ path: 'test-results/young-results-fading.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC10 with the coloured staff off a young player reads the plain staff', async ({ page }) => {
     const errors = await openGame(page);
     await makeYoung(page, 15, { staffColours: false });
