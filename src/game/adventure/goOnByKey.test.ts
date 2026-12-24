@@ -3,7 +3,7 @@ import { goOnByKey, KEY_GOES_ON_MS, type PlayedOver } from './goOnByKey';
 
 /** A scene on a clock of its own; `key` a key pressed after `ms` more. */
 function scene(view: () => PlayedOver | null) {
-  let watch = (): void => undefined, hear = (_: object): void => undefined;
+  let watch = (): void => undefined, hear: (event: object) => void = () => undefined;
   const time = { now: 0 };
   goOnByKey({
     time, scene: { isActive: () => true }, events: { on: (_: string, then: () => void) => { watch = then; }, once: () => undefined, off: () => undefined },
