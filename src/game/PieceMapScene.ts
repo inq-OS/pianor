@@ -169,8 +169,7 @@ export class PieceMapScene extends RoomPictureScene {
       return;
     }
     this.rolling = true;
-    this.rollUp(this.swung);
-    this.time.delayedCall(ROLL_MS, () => startScene(this, this.backTo));
+    this.rollUp(this.swung, () => startScene(this, this.backTo));
   }
 
   /** The layout shown, for the tests: the flat plan of the map, before it is laid on the table. */
@@ -369,10 +368,12 @@ export class PieceMapScene extends RoomPictureScene {
     this.tweens.add({ targets: shown, alpha: 1, delay: PULL_MS * 0.7, duration: PULL_MS * 0.6 });
   }
 
-  /** The map swung shut from where it lies now, open or still opening, the way it came: what is written on it goes first, and takes no press more. */
-  private rollUp({ sheet, written, angle }: NonNullable<PieceMapScene['swung']>): void {
+  /** The map swung shut from where it lies now, open or still opening, the way it came: what is written on it goes first, and takes no press more; `shutNow` once it lies tucked. */
+  private rollUp({ sheet, written, angle }: NonNullable<PieceMapScene['swung']>, shutNow: () => void): void {
     this.tweens.killAll();
+    // the keyboard reaches nothing on it either
+    this.buttons.length = 0;
     for (const o of written as unknown as Phaser.GameObjects.Components.Visible[]) o.setVisible(false);
-    for (const { image, shut } of sheet) this.tweens.add({ targets: image, ...shut, rotation: angle, duration: ROLL_MS, ease: 'Cubic.InOut' });
+    sheet.forEach(({ image, shut }, i) => this.tweens.add({ targets: image, ...shut, rotation: angle, duration: ROLL_MS, ease: 'Cubic.InOut', ...(i === 0 ? { onComplete: shutNow } : {}) }));
   }
 }

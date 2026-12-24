@@ -115,7 +115,7 @@ describe('the piece suggested to play next', () => {
     expect(coming()).toEqual(['easy']);
   });
 
-  it('ft_1_62.AC11 the room opens with the piece its map showed last, only for that player and never over a choice of their own', async () => {
+  it('ft_1_62.AC11 the room opens with the piece its map showed last, only for that player and never over a newer choice of their own', async () => {
     const { profiles, context, hand } = await game();
     expect(handLeft(context)).toBeUndefined();
     await hand();
@@ -127,6 +127,9 @@ describe('the piece suggested to play next', () => {
     await profiles.switchTo(first);
     await profiles.holdPiece('middle');
     expect(handLeft(context)).toBeUndefined();
+    // their own choice, once the map showed it: also one left idle, which waits for the road
+    await hand(day(9));
+    expect(handLeft(context)?.chart.id).toBe('middle');
   });
 
   it('ft_1_82.AC20 another player has their own pieces before them, also when the map of the one who left is read late', async () => {

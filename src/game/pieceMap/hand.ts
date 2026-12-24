@@ -42,12 +42,14 @@ export function comingPieces(profiles: Context['profiles']): Chart[] {
 }
 
 /**
- * The piece in hand as the active player's map showed it last, while the room reads it anew (ft_1_62.AC10); undefined before the
- * first look and while the student's own choice stands, which is read at once.
+ * The piece in hand as the active player's map showed it last, while the room reads it anew (ft_1_62.AC11); undefined before the
+ * first look and once the student has chosen another piece since.
  */
 export function handLeft({ profiles }: Pick<Context, 'profiles'>): HeldPiece | null | undefined {
   const last = seen.get(profiles);
-  return profiles.chosenInHand === undefined && last?.player === profiles.profile.id ? last.hand.held : undefined;
+  if (last?.player !== profiles.profile.id) return undefined;
+  const { held } = last.hand;
+  return profiles.chosenInHand === undefined || profiles.chosenInHand === held?.chart.id ? held : undefined;
 }
 
 /** `handNow`, remembered for `comingPieces` unless the player has left meanwhile. */

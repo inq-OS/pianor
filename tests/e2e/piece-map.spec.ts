@@ -78,7 +78,7 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
 test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the room opens', async ({ page }) => {
   const errors = await toRoom(page);
   await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
-  /** Opens the map, waits until it lies open and presses Back twice: how far its paper has turned each time the game steps, until the room is there. */
+  /** Opens the map, waits until it lies open and presses Back twice: how far its paper has turned each time the game steps, until the room is there, and whether its strip is there too. */
   const rolled = async () => {
     await page.evaluate(() => {
       for (const key of ['profile', 'pieceMap']) window.__game.scene.stop(key);
@@ -86,7 +86,7 @@ test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the ro
     });
     await waitForScene(page, 'pieceMap');
     await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
-    return page.evaluate(() => new Promise<number[]>((resolve) => {
+    return page.evaluate(() => new Promise<{ turned: number[]; strip: boolean }>((resolve) => {
       const scene = window.__game.scene.getScene('pieceMap') as unknown as { back(): void; swung: { sheet: { image: { rotation: number } }[] } | null };
       const paper = scene.swung!.sheet[0]!.image, turned: number[] = [];
       let done = false;
@@ -96,18 +96,19 @@ test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the ro
         if (turned.length === 0) { scene.back(); scene.back(); }
         if (window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile')) {
           done = true;
-          resolve(turned);
+          const room = window.__game.scene.getScene('profile') as unknown as { buttons: { options: { label: string } }[] };
+          resolve({ turned, strip: room.buttons.some((b) => b.options.label === 'Notes') });
         } else turned.push(paper.rotation);
       };
       window.__game.events.on('step', step);
     }));
   };
-  const turned = await rolled();
+  const { turned, strip } = await rolled();
   expect(turned.length).toBeGreaterThan(2);
   expect(Math.abs(turned.at(-1)!)).toBeGreaterThan(0.8);
   expect(turned.map(Math.abs)).toEqual(turned.map(Math.abs).sort((a, b) => a - b));
   // the room is drawn with its strip from the first moment
-  await expect.poll(() => sceneButton(page, 'profile', 'Notes')).toBeGreaterThanOrEqual(0);
+  expect(strip).toBe(true);
   expectNoErrors(errors);
 });
 
