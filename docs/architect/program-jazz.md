@@ -28,7 +28,7 @@ Against the whole database (444 solos, 193,213 notes): repeated note 6% (5%), se
 
 ## 3. The idioms, as building blocks
 
-Written by us from the style's common vocabulary, each a short shape the repository can hold (a figure in steps, a cell, a cadence, a texture or a harmony frame), never a quoted phrase.
+Written by us from the style's common vocabulary, each a short shape (a cell over a chord, a close, a texture or a row of chords), never a quoted phrase.
 
 **Jazz manouche (romantic minor first)**
 
@@ -76,22 +76,15 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 7. **Segno, coda, D.S. al coda**: refused; a lead sheet's road map. Can be written out in full (AX-3 provisional: written out).
 8. **Slide** (`!slide!`): refused; a guitar and trumpet idiom with no piano key, left out.
 
-**The generator** (core_21) is diatonic:
-
-1. **Chromatic notes in made pairs:** a figure step that leaves the key by a half step, spelled by the key, for M1 to M6 and C1. The note's accidental is read on the reading ladder like any other.
-2. **Harmonic minor:** a minor key with its raised seventh (rule 18 holds natural minor only).
-3. **A style's weights:** a request may name a style; its templates are drawn likelier, and the company and tempo follow the style (C6, C7).
-4. **Swing, chord symbols and left-hand chords** as for pieces; the hands ladder (core_22 rule 18) has levels for two and three notes at once, and the generator holds chords under the tune (core_21 rule 28).
+**The phrase generator** (core_21) stays with the books' music: its rhythms and moves are met in beginner books, and a style drawn on top of it read as a beginner's tune with one odd figure. A style's tunes have a composer of their own (ft_1_58 rules 1 to 4).
 
 ## 5. Slices
 
 | Slice | What | Depends on |
 |---|---|---|
 | 1 | This plan, the feature, the decision; the Weimar data and a measure report in `private/` on the maintainer's computer | none |
-| 2 | Chromatic figure steps in the template repository and the generator (generator 1), with M1, M2, M3, M4, M5, M7, C1, C2 entered by hand, and the style named in a request (built) | core_21 |
-| 3 | Harmonic minor as a key (generator 2): the raised seventh in cadences and runs, beyond M2 and M5 (built, manouche only) | slice 2 |
-| 4 | Style weights (generator 3): a manouche and a cool pack drawn by the generator, swung, played as passages of First sight (built, ft_1_58 rules 4 and 4a), a by-ear board per style (read by agents, waits on ears) | slices 2, 3 |
-| 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80; made pairs of a style: slice 4) | core_01, core_09 |
+| 2 to 4 | Each style's idioms as cells, a tune made of them over a row of chords, swung, spelled by the chords, with a left hand; played as passages of First sight (built, ft_1_58 rules 1 to 4); a by-ear board per style (read by agents, waits on ears) | none |
+| 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80) | core_01, core_09 |
 | 5a | A tab reader: Guitar Pro files (built) and text tabs into notes, for the guitarist's tunes and solos found openly, kept and mined in `private/` | the importer's triplet work |
 | 6 | Whole pieces (built: five standards, Dark Eyes and Two Guitars, each as a beginner's and a full version, and eight manouche studies of our own, [ft_1_58](../features/ft_1_58-smooth-jazz.md) rules 9 and 10): the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
 | 7 | A manouche family of concept characters on Keri and a cool one (the border guard of cast-and-phrases is the jazz character already) | slice 4, the concept-character stages |
@@ -102,7 +95,7 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 
 ## 6. Measures
 
-- A style pack is in when its by-ear board passes (no more than four of twenty refused, core_21 rule 13) and a reviewer agent reading the pairs calls them of the style.
+- A style pack is in when its by-ear board passes (no more than four of twenty refused, core_21 rule 13) and a reviewer agent reading the passages calls them of the style.
 - The cool pack's made pairs match section 2 within a few points: whole tones above semitones, leaps of a fourth or more under one in ten, range within an octave and a half.
 
 ## 7. Open
