@@ -8,7 +8,7 @@ import { isNumeral, type MarkKind } from './parts';
 const TAUGHT_BY: Readonly<Record<MarkKind, string>> = {
   half: 'D1', whole: 'D2', second: 'B7', third: 'B7', octave: 'A3', fourth: 'F1', fifth: 'F1', sixth: 'F1', seventh: 'F1', sharp: 'D3', flat: 'D3', majorThird: 'F2', minorThird: 'F2', perfectFourth: 'F3', perfectFifth: 'F3', major: 'G1', minor: 'G1', diminished: 'G2', augmented: 'G2', same: 'D5', augmentedSecond: 'E10',
   dominantSeventh: 'G5', majorSeventh: 'G6', minorSeventh: 'G7', halfDiminishedSeventh: 'G8', diminishedSeventh: 'G9', tonic: 'E6', supertonic: 'E6', mediant: 'E6', subdominant: 'E6', dominant: 'E6', submediant: 'E6', leading: 'E6', one: 'H2', four: 'H2', five: 'H2', two: 'H1', three: 'H1', six: 'H1', seven: 'H1', augmentedFourth: 'F4', diminishedFifth: 'F4', perfectCadence: 'H3', plagalCadence: 'H3', imperfectCadence: 'H3', interruptedCadence: 'H3', suspendedFourth: 'G10', suspendedSecond: 'G10', signature: 'E5', turned: 'F6',
-  addedSixth: 'G11', minorAddedSixth: 'G11', addedNinth: 'G11', majorPentatonic: 'E12', minorPentatonic: 'E12', blues: 'E13', flatFifth: 'E13', dorian: 'E14', phrygian: 'E14', lydian: 'E14', mixolydian: 'E14', locrian: 'E14',
+  addedSixth: 'G11', minorAddedSixth: 'G11', addedNinth: 'G11', majorPentatonic: 'E12', minorPentatonic: 'E12', blues: 'E13', flatFifth: 'E13', dorian: 'E14', phrygian: 'E14', lydian: 'E14', mixolydian: 'E14', locrian: 'E14', arpeggioUp: 'G14', arpeggioDown: 'G14', alberti: 'H13', waltz: 'H13', stride: 'H13', slash: 'G13', passing: 'H7', neighbour: 'H7', suspension: 'H7',
 };
 
 export function knownMarks(lessons: readonly { id: string; topic: string }[], medals: Readonly<Record<string, unknown>>): ReadonlySet<MarkKind> {
@@ -23,6 +23,8 @@ const isStep = (kind: MarkKind): boolean => kind === 'half' || kind === 'whole';
 /** Whether a mark in Show says its term in words: until the lesson that teaches it has its medal, where the staff has room for the words. */
 export const saysTerm = (kind: MarkKind, marks: readonly { kind: MarkKind }[], known: ReadonlySet<MarkKind>): boolean => {
   const like = marks.filter((mark) => mark.kind === kind || (isStep(kind) && isStep(mark.kind)));
+  // numerals of one staff all speak alike: one that comes too often for words leaves the others as signs too
+  if (isNumeral(kind) && marks.some((mark) => isNumeral(mark.kind) && marks.filter((other) => other.kind === mark.kind).length > MOST_IN_WORDS)) return false;
   return !known.has(kind) && like.length <= (isStep(kind) ? MOST_STEPS : MOST_IN_WORDS);
 };
 

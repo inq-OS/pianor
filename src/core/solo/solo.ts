@@ -6,6 +6,7 @@
  * no phrase runs into a dead end. Pure: one seed gives one solo.
  */
 import { pitchClass } from '../chart/pitch.ts';
+import { swungTick } from '../chart/swing.ts';
 import { PPQ } from '../chart/time.ts';
 import type { Random } from '../random.ts';
 import { ExactChain, type ChainModel } from '../templates/index.ts';
@@ -429,6 +430,12 @@ class Soloist {
     }
     return out;
   }
+}
+
+/** When a written tick of a phrase is heard: triplets and sixteenths lie even in a beat, eighths swing. */
+export function heardIn(notes: readonly SoloNote[]): (tick: number) => number {
+  const even = new Set(notes.filter((n) => n.dur % EIGHTH !== 0).map((n) => Math.floor(n.tick / PPQ)));
+  return (tick) => (even.has(Math.floor(tick / PPQ)) ? tick : swungTick(tick));
 }
 
 /** A solo over the chords, phrase by phrase. */
