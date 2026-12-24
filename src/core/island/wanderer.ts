@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { ailmentSchema, helpedWith, unwellToday, type Ailing, type AilmentNeed } from '../ailment/ailment';
 import { idSchema, stringKeySchema, type DayString, type ItemId, type PieceId } from '../contracts';
+import type { RecallInput } from '../dialogue/recall';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
@@ -155,10 +156,11 @@ export function wandererPiece(curriculum: Curriculum, wanderer: string, day: Day
 }
 
 /**
- * What the wanderer `id` says when it has nothing to ask: first, unless it `said` so on this visit, how many more pieces it
+ * What the wanderer `id` says when it has nothing to ask: which tune it was humming (`hummed`, its title; ft_1_82.AC13), then, unless it `said` so on this visit, how many more pieces it
  * waits for (ft_1_25.AC10; `learned` null, not known), then that it gave its keepsake today (`kept`) or is passing by.
  */
-export function wandererIdle(rules: Pick<WandererRules, 'wanderers'>, id: string, { kept, learned, said }: { readonly kept: boolean; readonly learned: number | null; readonly said: boolean }): { readonly key: string; readonly left?: number } {
+export function wandererIdle(rules: Pick<WandererRules, 'wanderers'>, id: string, { kept, learned, said, hummed }: { readonly kept: boolean; readonly learned: number | null; readonly said: boolean; readonly hummed?: RecallInput['hummed'] }): { readonly key: string; readonly left?: number; readonly tune?: string } {
+  if (hummed) return { key: hummed.inBook ? 'wanderer.hummedBook' : 'wanderer.hummed', tune: hummed.title };
   const who = rules.wanderers.find((w) => w.id === id);
   const left = who?.waits === undefined || learned === null || said ? null : tunesAwaited(who, learned);
   return left === null ? { key: kept ? 'wanderer.thanks' : 'wanderer.passing' } : { key: who!.waits!, left };

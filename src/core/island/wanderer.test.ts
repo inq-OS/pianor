@@ -83,6 +83,12 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererIdle(plainOne, 'traveller', { kept: true, learned: 0, said: false })).toEqual({ key: 'wanderer.thanks' });
   });
 
+  it('ft_1_82.AC13 with nothing to ask it tells first which tune it was humming', () => {
+    const idle = (inBook: boolean) => wandererIdle(rules, 'traveller', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', inBook } });
+    expect(idle(false)).toEqual({ key: 'wanderer.hummed', tune: 'Annie Laurie' });
+    expect(idle(true)).toEqual({ key: 'wanderer.hummedBook', tune: 'Annie Laurie' });
+  });
+
   it('ft_1_37.AC7 ft_1_37.AC8 keeps a keepsake when the play reaches the share its neediness needs, never takes anything', () => {
     const id = rules.wanderers[0]!.id;
     expect(wandererVerdict(plain, id, 0.8, rules)).toEqual({ needed: 0.8, kept: true });

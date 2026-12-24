@@ -128,6 +128,15 @@ describe('what a character says of the moment (ft_1_22.AC14)', () => {
     expect(recallsOf({ ...base, met: undefined, elsewhere })).toEqual([]);
   });
 
+  it('ft_1_82.AC13 it tells which tune it was humming, after anything it remembers and before the moment', () => {
+    const hummed = { title: 'Billy Boy', inBook: false };
+    expect(recallsOf({ ...base, hummed })).toEqual([{ kind: 'hummed', words: { tune: 'Billy Boy' } }, { kind: 'plain' }]);
+    expect(kinds({ hummed: { ...hummed, inBook: true } })).toEqual(['hummedBook', 'plain']);
+    expect(kinds({ hummed, exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'hummed', 'plain']);
+    expect(kinds({ hummed: null })).toEqual(['plain']);
+    expect(ofTheMoment('hummed')).toBe(false);
+  });
+
   it('ft_1_25.AC10 it may say how many pieces it still waits for, after anything it remembers', () => {
     expect(recallsOf({ ...base, tunesLeft: 2 })).toEqual([{ kind: 'waits', words: { left: 2 } }, { kind: 'plain' }]);
     expect(kinds({ tunesLeft: 2, exchanges: [at('2000-01-10', 'won')] })[0]).toBe('answers');
