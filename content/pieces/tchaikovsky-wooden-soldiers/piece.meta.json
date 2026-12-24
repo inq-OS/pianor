@@ -1,0 +1,76 @@
+{
+  "id": "tchaikovsky-wooden-soldiers",
+  "title": "March of the Wooden Soldiers",
+  "titles": {
+    "et": "Puusõdurite marss"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The soldiers march",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "They turn round",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Far away",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Still far away",
+      "bars": [
+        25,
+        32
+      ]
+    },
+    {
+      "name": "The march again",
+      "bars": [
+        33,
+        40
+      ]
+    },
+    {
+      "name": "And into the box",
+      "bars": [
+        41,
+        48
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "d-major",
+    "two-four",
+    "sixteenths",
+    "rests",
+    "loud-and-soft",
+    "treble-clef-left-hand",
+    "two-hands"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky (1840-1893), Album for the Young Op. 39 (1878), No. 5, as typeset by the Mutopia Project, public domain; the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

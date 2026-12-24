@@ -53,6 +53,7 @@ import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePi
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -90,9 +91,15 @@ import { madeQuestionsHere } from './madeQuestions';
 import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, leftHand, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
-import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
+import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
+import { TradeView } from './tradeView';
+import { phraseContent } from '../backing/phraseContent';
+import { touchOf } from '../band/musiciansUnder';
+import { musicianPart } from '../../core/band/persuade';
+import { answerLineLayout } from '../../core/trainer/staffFrame';
+import { tradeSong } from '../../core/trading';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
 import { companyOf } from '../../core/templates';
@@ -233,7 +240,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | TradeView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -520,7 +527,7 @@ export class AdventureScene extends PixelScene {
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
       // of those the ones of the student's band play together (ft_1_82 rule 17)
-      (...asked) => (this.world ? playedTogether(this, this.world, ...asked) : null));
+      (...asked) => (this.world ? playedTogether(this, this.world, this.fairHere, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -551,7 +558,8 @@ export class AdventureScene extends PixelScene {
     }
     // key bashing while a character's exchange or teaching is open brings Kiur to the door (ft_1_15 rule 6)
     watchKeyBash(this, contextOf(this).keyboard, () => void this.leaveForRoom(), {
-      when: () => this.exchange !== null || this.teach !== null,
+      // in bars traded the student makes up what they like, and no way of playing is bashing
+      when: () => (this.exchange !== null && !(this.exchange instanceof TradeView)) || this.teach !== null,
       held: () => { this.exchange?.hold(); this.teach?.hold(); },
       back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
     });
@@ -1611,6 +1619,7 @@ export class AdventureScene extends PixelScene {
     if ('boatRound' in outcome) return this.openBoatRound(def, head);
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
+    if ('trade' in outcome) return this.openTrade(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
     if ('playTune' in outcome) return facts.tuneMissed !== undefined && this.playTuneFor(def.id, facts.tuneMissed);
     return 'band' in outcome && this.openBand(def.id, outcome.band);
@@ -1710,6 +1719,12 @@ export class AdventureScene extends PixelScene {
   /** Who stands where today, with the host of an evening at its fire, wherever the day has it. */
   private withHost(standing: CastToday['characters']): CastToday['characters'] {
     return this.bandBack?.evening ? { ...standing, [this.bandBack.character]: this.castScene } : standing;
+  }
+
+  /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
+  private get fairHere(): boolean {
+    return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
+      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay }, DEFAULT_PRESENCE_RULES).length > 0;
   }
 
   /** Who stays for this visit, its hours over or not. */
@@ -2670,7 +2685,8 @@ export class AdventureScene extends PixelScene {
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'));
+    const left = leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone && leftsTurn(profiles.profile.rounds ?? []);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), left);
     this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
@@ -2695,7 +2711,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), maker.seed, firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
       },
     });
     return true;
@@ -2711,14 +2727,21 @@ export class AdventureScene extends PixelScene {
     const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
     if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const lower = (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, lower), Random.derive(seed, 'round'))) };
+    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
+    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
+    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+  }
+
+  /** The step of the boat round now. */
+  private boatAsk(): BoatStep {
+    const { profiles } = contextOf(this);
+    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
-    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: boatStepAfter(contextOf(this).profiles.profile.rounds ?? []) }, maker.seed);
+    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: this.boatAsk() }, maker.seed);
   }
 
   private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {
@@ -2800,6 +2823,39 @@ export class AdventureScene extends PixelScene {
         if (!this.sys.isActive() || isLeaving(this)) return;
         if (round.counted && next) next();
         else if (again) this.openTurns(def, head, game, others, asked, next, true);
+      },
+    });
+    return true;
+  }
+
+  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band. */
+  private openTrade(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const musician = MUSICIANS.get(def.id), context = contextOf(this), { profiles, audio, pieces } = context;
+    const chart = musician && pieces.find(musicianPart(musician, 'tune'))?.chart, song = chart ? tradeSong(chart) : null;
+    if (!musician || !song) return false;
+    const door = this.cornerDoor;
+    context.placeSounds?.setPlaying(true);
+    audio.band.setVolume(bandGain(profiles.backings));
+    this.exchange = TradeView.open(this, (this.talkLayer ??= this.overlayLayer()), {
+      song, seed: `${def.id}|${new Date().toISOString()}`,
+      phrases: phraseContent(profiles.ladderLevels, song.track.meter),
+      instrument: musician.instrument, touch: touchOf(this, def.id, this.lookNow()), audio,
+      area: this.gameArea(door),
+      place: { area: this.lineArea(), head },
+      devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, metronome: audio.metronome, naming: profiles.noteNaming },
+      page: (page, rect) => this.pageStaff(page, rect),
+      line: (line, rect) => {
+        const layout = answerLineLayout(line, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, chordRoom: true });
+        return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout };
+      },
+      ...(door ? { door } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: () => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
       },
     });
     return true;
@@ -2902,6 +2958,11 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
   }
 
+  /** The bars traded now, for the tests. */
+  get tradeState(): TradeView['view'] | null {
+    return this.exchange instanceof TradeView ? this.exchange.view : null;
+  }
+
   /** The game of rounds open now (the ember, the two halves), for the tests and the self-playing demo. */
   get turnsState(): TurnsView['view'] | null {
     return this.exchange instanceof TurnsView ? this.exchange.view : null;
@@ -2943,7 +3004,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);

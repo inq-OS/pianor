@@ -145,6 +145,8 @@ export const practiceLogSchema = z.object({
   wholePlays: z.array(playSummarySchema).exactOptional(),
   /** By local day, the practice time (ms) that went from the bars with those the cap dropped (`practiceTime.ts`); absent in older saves and while none were dropped (d069.3). */
   droppedMs: z.record(storedDaySchema, z.int()).exactOptional(),
+  /** By piece, the local days whose bar plays the cap dropped, so the days practised never fall (`practiceDays.ts`); absent in older saves and while none were dropped (d069.3). */
+  droppedDays: z.record(z.string().min(1), z.array(storedDaySchema)).exactOptional(),
 });
 
 export type PracticeLog = z.infer<typeof practiceLogSchema>;

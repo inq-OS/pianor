@@ -284,13 +284,13 @@ function roughen(sheet: Bitmap): void {
 /** How far apart the tucked map's land and sea marks lie, against the big map's: drawn on more lightly (the maintainer's call). */
 const TUCKED_TERRAIN = 1.5;
 
-/** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): high up between the middle stage and the last, clear of the low ones. */
-const COMPASS = { x: 0.46, y: 0.27, r: 0.14, under: 2, least: 15 } as const;
+/** Where the compass rose lies on the big sheet, in shares of its width and its shown height, and how big it is (a share of the height): in the corner the legend has on the student's map, clear of the title and the stages. */
+const COMPASS = { x: 0.86, y: 0.32, r: 0.14, under: 2, least: 15 } as const;
 
 /**
  * Where the big map's compass rose stands (fine pixels of the sheet `w` by `h` seen): under the legend's `box` and its cartouche
  * (the maintainer's call), as big as the paper under them leaves room for, at most `COMPASS.r` of the height; with no
- * legend, high in the middle.
+ * legend (the map only looked at), in the legend's corner.
  */
 export function compassOf(w: number, h: number, box: Clear | null): { cx: number; cy: number; r: number } {
   const most = Math.round(h * COMPASS.r);

@@ -530,6 +530,11 @@ export class TeacherHomeScene extends TeacherPage {
     if (!asked) press(page.x, t('teacherHome.unpairAll'), () => { this.asking = 'all'; this.redraw(); });
   }
 
+  /** Every player's piece map, only looked at (ft_1_62 rule 9). */
+  private mapsPress(): { label: string; onClick: () => void } {
+    return { label: t('pieceMap.players'), onClick: () => startScene(this, 'pieceMapRead', { from: 'teacherHome', room: this.from === 'profile' }) };
+  }
+
   /**
    * The pages this one opens that are not about errands (the characters, the exchange readout, the timing lab), as pictures with
    * their names as tooltips: on the left page they ran into the right page's phones. `AX-3 provisional:` the pictures are the
@@ -544,6 +549,7 @@ export class TeacherHomeScene extends TeacherPage {
       // AX-3 provisional: the die of the auto-player stands for made phrases until painted (TODO(painter, R2) in ft_1_69)
       page(this.benchPress(), ICONS.dice),
       page(this.exchangePress(), TOOL_ICONS.bookOpen),
+      page(this.mapsPress(), ICONS.map),
       page(this.timingPress(), TOOL_ICONS.click),
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } },
     ];

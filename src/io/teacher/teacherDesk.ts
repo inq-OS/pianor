@@ -1,6 +1,7 @@
 import type { DayString } from '../../core/contracts';
 import type { KeyValueStore } from '../../core/progression';
 import { DEFAULT_TEACHER_RECORD, TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
+import { CONTACT_KEY, parseContact, serializeContact } from '../../core/report/contact';
 import { createPasswordLock, type RenewableLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
 import type { LessonSource } from '../../core/lessons/source';
@@ -22,6 +23,10 @@ export interface TeacherDesk {
    * written in the studio's tab is there without a reload; none when the document cannot be read.
    */
   lessons(): Promise<readonly LessonSource[]>;
+  /** The developer's mail address typed on this device (ft_1_26.AC6), never in the repository (d140); null when none is kept. */
+  contact(): Promise<string | null>;
+  /** Keeps the address, or forgets it when null; false when the store refused. */
+  keepContact(address: string | null): Promise<boolean>;
 }
 
 /** The teacher's desk on the device's store, where her password record is kept (d140). `now` is the clock, for tests. */
@@ -34,6 +39,8 @@ export function createTeacherDesk(store: KeyValueStore, now?: () => number, fetc
       const read = await readStudio(store).catch(() => null);
       return read?.ok ? read.studio.lessons.map((l) => l.source) : [];
     },
+    contact: () => store.get(CONTACT_KEY).catch(() => null).then(parseContact),
+    keepContact: (address) => (address === null ? store.remove(CONTACT_KEY) : store.set(CONTACT_KEY, serializeContact(address))).then(() => true).catch(() => false),
   };
 }
 
