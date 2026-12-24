@@ -700,8 +700,8 @@
           "next": "round"
         },
         {
-          "text": "talk.fisherman.askLater",
-          "next": "bye"
+          "text": "talk.fisherman.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -841,6 +841,41 @@
       "effects": [
         {
           "band": "play"
+        }
+      ]
+    },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesFirst",
+      "effects": [
+        {
+          "halves": true
         }
       ]
     },

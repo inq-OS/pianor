@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { LIGHTHOUSE_FOOT_HORIZON } from '../../src/core/layout/lighthouseFoot.ts';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON } from '../../src/core/layout/docksHut.ts';
 import { docksPlan } from '../../src/core/layout/docks.ts';
 import { lanternPlan } from '../../src/core/layout/lantern.ts';
@@ -17,6 +18,8 @@ import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
+import { footPalette, footRuns, footStill, paintFoot } from '../../src/game/ui/pixel/keri/footPicture.ts';
+import type { Side } from '../../src/game/ui/pixel/keri/footSet.ts';
 import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
 import { paintHutInside } from '../../src/game/ui/pixel/keri/hutInside.ts';
 import type { HutLayers } from '../../src/game/ui/pixel/keri/hutLayers.ts';
@@ -97,6 +100,23 @@ function hut(picture: HutLayers, horizon: number, fire: { bitmap: Bitmap; x: num
     apart: APART,
     shared: true,
     moving: [...picture.fore.frames, ...fire.map((f) => f.bitmap)],
+  };
+}
+
+/** One side of the lighthouse's foot. */
+function footOf(phase: SkyPhase, side: Side): ToolPicture {
+  const picture = paintFoot(phase, side);
+  return {
+    bitmap: footStill(picture),
+    palette: picture.palette,
+    day: footPalette('day'),
+    horizon: LIGHTHOUSE_FOOT_HORIZON,
+    clouds: picture.clouds.map((c) => c.bitmap),
+    runs: footRuns(),
+    kinds: { ...SHARED_KINDS, glow: 'light' },
+    apart: APART,
+    shared: true,
+    moving: [...picture.fore.frames, ...picture.flowers.bunches.flatMap((b) => b.frames)],
   };
 }
 
@@ -189,6 +209,8 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
+  'lighthouse-foot': (phase) => footOf(phase, 'doors'),
+  'lighthouse-back': (phase) => footOf(phase, 'back'),
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);
