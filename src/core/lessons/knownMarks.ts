@@ -1,14 +1,13 @@
 /**
- * The marks a student already knows (ft_1_39.AC8): once a lesson that teaches a step, half (D1) or whole (D2), has its
- * medal, every lesson's Show writes ½ or 1 alone and no longer the term in words (d312). Pure.
+ * The marks a student already knows (ft_1_39.AC8): once the lesson that teaches a term (a half step in D1, a skip in
+ * B7) has its medal, every lesson's Show writes its mark alone (½, 3) and no longer the term in words (d312). Pure.
  */
-import type { markSchema } from './parts';
-import type { z } from 'zod';
-
-export type MarkKind = z.infer<typeof markSchema>['kind'];
+import type { MarkKind } from './parts';
 
 /** The catalog topic that teaches each mark's term. */
-const TAUGHT_BY: Readonly<Record<MarkKind, string>> = { half: 'D1', whole: 'D2' };
+const TAUGHT_BY: Readonly<Record<MarkKind, string>> = {
+  half: 'D1', whole: 'D2', second: 'B7', third: 'B7', octave: 'A3', fourth: 'F1', fifth: 'F1', sixth: 'F1', seventh: 'F1',
+};
 
 export function knownMarks(lessons: readonly { id: string; topic: string }[], medals: Readonly<Record<string, unknown>>): ReadonlySet<MarkKind> {
   const learned = new Set(lessons.filter((l) => medals[l.id] !== undefined).map((l) => l.topic));

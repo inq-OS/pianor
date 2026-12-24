@@ -72,10 +72,12 @@ export interface Figure extends TunePlace {
 /** `AX-3 provisional:` all of it, by ear and by the blind boards (ft_1_82). A pair is a dial's value at 0 and at 1. */
 export const FIGURE_RULES = {
   /** Seconds a beat of its tunes lasts. */
-  beat: [1.05, 0.42],
-  /** The most notes, and the fewest that make a phrase. */
-  notes: [4, 11],
+  beat: [0.9, 0.3],
+  /** How far a tune in long notes and one in short notes are played equally quick: 0 as written, 1 alike. */
+  even: 0.8,
+  /** The fewest and the most notes that make a phrase. */
   fewest: 4,
+  most: 11,
   level: [0.34, 0.6],
   /** Where the middle of a figure lies in the instrument's range. */
   middle: [0.25, 0.75],
@@ -87,8 +89,8 @@ export const FIGURE_RULES = {
   answer: 0.5,
   /** How much likelier such an answer's notes go the way the other's went (or all the other way about) than against it. */
   alike: 100,
-  /** Alone it talks this much more, in company this much less. */
-  company: 0.2,
+  /** Alone the quietest one talks this much of all there is time for, in company the most talkative one stops this much short of it. */
+  company: 0.4,
   /** How often a new tune is the call's; one that does not fit the chord gives way to another. */
   call: 0.3,
   /** The most lines of a tune played before another. */
@@ -289,13 +291,16 @@ function twice(head: readonly LineNote[], step: number): LineNote[] {
 /** Line `line` said in way `way`, or null where it does not fit the chord, the time or the instrument. */
 function say(line: Line, way: Way, request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
   const { manner, moment, seconds } = request;
-  const natural = between(FIGURE_RULES.beat, manner.pace);
+  // a tune in long notes goes a little quicker than one in short notes, so that a slow character is slow in both
+  const natural = between(FIGURE_RULES.beat, manner.pace) / (line.notes.at(-1)!.at / (line.notes.length - 1)) ** FIGURE_RULES.even;
   const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
-  const talk = manner.talk + (moment.alone ? FIGURE_RULES.company : -FIGURE_RULES.company);
-  // an answer is as long as what it answers, however few words this one has
-  const most = way === 'answer' ? line.notes.length : Math.round(between(FIGURE_RULES.notes, talk));
   const beats = room / natural / FIGURE_RULES.fill[0];
-  const ends = way === 'twice' ? stops(line.notes, FIGURE_RULES.fewest - 1, Math.floor(most / 2), beats / 2) : stops(line.notes, FIGURE_RULES.fewest, most, beats);
+  // how much of what there is time for it says; an answer is as long as what it answers, however few words this one has
+  const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
+  const fitting = Math.min(FIGURE_RULES.most, line.notes.filter((n) => n.at <= beats).length);
+  const most = way === 'answer' ? line.notes.length : Math.round(between([FIGURE_RULES.fewest, Math.max(FIGURE_RULES.fewest, fitting)], talk));
+  const least = Math.round(between([FIGURE_RULES.fewest, most], talk));
+  const ends = way === 'twice' ? stops(line.notes, FIGURE_RULES.fewest - 1, Math.floor(most / 2), beats / 2) : stops(line.notes, least, most, beats);
   if (ends.length === 0) return null;
   const cut = way === 'whole' || way === 'answer' ? ends.at(-1)! : random.pick(ends);
   const head = line.notes.slice(0, cut);
