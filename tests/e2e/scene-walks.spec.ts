@@ -191,7 +191,7 @@ test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({
 
 test('ft_1_24.AC12 while the student talks with one the others turn to it and listen, and look their own way after', async ({ page }) => {
   const errors = await openPlaza(page);
-  type Company = Scene & { today: { wanderers: object }; redraw(): void; bearingOf(id: string): string; };
+  type Company = Scene & { today: { wanderers: object }; redraw(): void; poseOf(id: string): string; };
   // the day's cast is read, or it would take the traveler out again
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
   // the traveler stands to the right of the fisherman, looking away from him
@@ -204,7 +204,7 @@ test('ft_1_24.AC12 while the student talks with one the others turn to it and li
   });
   const traveler = () => page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Company;
-    return [scene.stanceOf('traveller')!.facing, scene.bearingOf('traveller')];
+    return [scene.stanceOf('traveller')!.facing, scene.poseOf('traveller')];
   });
   expect(await traveler()).toEqual(['right', 'idle']);
   await clickButton(page, 'plaza', await sceneButton(page, 'plaza', '???'));

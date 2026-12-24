@@ -4,8 +4,8 @@ import voicesJson from '../../content/music/voices.json';
 import { dialsOf, type Dials, type Nature } from '../core/character/nature';
 import { AUDITION, soundsAlike } from '../core/sound/audition';
 import { tunesFileSchema } from '../core/sound/music';
-import { voicesFileSchema, type Hum } from '../core/sound/sceneVoices';
-import { humFrom, parseManner, parseSayings, type Repertoire } from '../core/voices';
+import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
+import { humFrom, mannerNow, parseManner, parseSayings, type Repertoire } from '../core/voices';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
 const mannerFiles = import.meta.glob<unknown>('../../content/voices/*/manner.json', { eager: true, import: 'default' });
@@ -28,6 +28,13 @@ export function shippedDials(character: string): Dials | undefined {
   const tunes = SCENE_VOICES.find((v) => v.character === character)?.tunes;
   const own = tunes === undefined ? undefined : repertoires.get(tunes)?.manner;
   return own && dialsOf(own, undefined);
+}
+
+/** The dials a character has now: its own with those the admin turned over them, moved by the hour and the wind as its music is (ft_1_24.AC13). */
+export function dialsNow(character: string, nature: Nature | undefined, now: PlaceNow): Dials | undefined {
+  const tunes = SCENE_VOICES.find((v) => v.character === character)?.tunes;
+  const own = tunes === undefined ? undefined : repertoires.get(tunes)?.manner;
+  return own && dialsOf(mannerNow({ ...own, ...nature }, now), undefined);
 }
 
 /** Whether a character's audition (ft_1_82.AC13) is the same by two settings of its dials: the change is not heard there. */

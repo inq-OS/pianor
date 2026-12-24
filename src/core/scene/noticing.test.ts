@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bearingOf } from '../character/bearing';
 import { distance } from '../world/world';
 import { walkedPlaces } from './ground';
 import { NOTICE, Noticing, type Noticed } from './noticing';
@@ -154,6 +155,25 @@ describe('those in a scene notice each other (ft_1_24.AC12)', () => {
     run(noticing, 1500, { speaker: at(200), b: at(300) }, 'speaker');
     run(noticing, FRAME, { b: at(300) }, 'speaker');
     expect([noticing.facing('b'), noticing.listens('b')]).toEqual([null, false]);
+  });
+
+  it('ft_1_24.AC13 each by its nature: one of few words listens longer, a slow one turns later, and one of many words looks up from farther', () => {
+    const natures: Record<string, Parameters<typeof bearingOf>[0]> = { quiet: { pace: 0.1, talk: 0, wander: 0.5 }, chatty: { pace: 0.9, talk: 1, wander: 0.5 } };
+    const people = { speaker: at(200), quiet: at(300), chatty: at(500) }, listened = { quiet: 0, chatty: 0 }, turned = { quiet: 0, chatty: 0 };
+    for (let seed = 0; seed < 20; seed++) {
+      const noticing = new Noticing(`heard#${seed}`, (id) => bearingOf(natures[id]));
+      run(noticing, 25_000, people, 'speaker', () => { for (const id of ['quiet', 'chatty'] as const) { if (noticing.listens(id)) listened[id]++; if (!noticing.facing(id)) turned[id]++; } });
+    }
+    expect(listened.quiet).toBeGreaterThan(1.5 * listened.chatty);
+    expect(turned.quiet).toBeGreaterThan(1.5 * turned.chatty);
+    const looksUp = (id: string) => {
+      const noticing = new Noticing('by', (who) => bearingOf(natures[who]));
+      let far = 0;
+      for (let x = 100; x < 420 && !far; x += 2) { run(noticing, FRAME, { [id]: at(600), w: at(x, { walking: true }) }); if (noticing.facing(id)) far = 600 - x; }
+      return far;
+    };
+    expect(looksUp('chatty')).toBeGreaterThan(150);
+    expect(looksUp('quiet')).toBe(0);
   });
 
   it('ft_1_24.AC12 the same seed and steps give the same looks', () => {

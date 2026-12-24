@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bearingOf } from '../character/bearing';
 import { Random } from '../random';
 import { distance } from '../world/world';
 import { groundWay, onGround, sizeAt, walkedPlaces } from './ground';
@@ -199,6 +200,27 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
       return sat;
     };
     expect(comes(knoll)).toBeGreaterThan(1.2 * comes(standing));
+  });
+
+  it('ft_1_24.AC13 a quick one that goes its own way is seen on more walks and away from its place more than a slow one that keeps to it', () => {
+    const hour = (dials: Parameters<typeof bearingOf>[0]) => {
+      const seen = { walks: 0, away: 0, home: 0 };
+      for (let seed = 0; seed < 3; seed++) {
+        const walkers = new SceneWalkers(plaza, `nature#${seed}`, () => bearingOf(dials)), home = walkedPlaces(plaza)[0]!;
+        walkers.stand('a', home);
+        let walking = false;
+        run(walkers, 3_600_000, () => {
+          const s = walkers.stance('a')!;
+          if (s.walking && !walking) seen.walks += 1;
+          walking = s.walking;
+          if (!walking) seen[s.x === home.x && s.y === home.y ? 'home' : 'away'] += 1;
+        });
+      }
+      return { walks: seen.walks, away: seen.away / (seen.away + seen.home) };
+    };
+    const quick = hour({ pace: 0.9, talk: 0.5, wander: 0.9 }), slow = hour({ pace: 0.1, talk: 0.5, wander: 0.1 });
+    expect(quick.walks).toBeGreaterThan(1.3 * slow.walks);
+    expect(quick.away).toBeGreaterThan(slow.away + 0.05);
   });
 
   it('ft_1_24.AC10 most rests are on its own place', () => {
