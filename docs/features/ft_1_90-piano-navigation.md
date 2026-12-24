@@ -83,7 +83,7 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 - TODO(R2): slice 6, harder reading as the student grows and the switch per player.
 - TODO(R2): by the mouse or the glass alone: the week's grid of the cast hour by hour (its days have notes), the title of a piece, Skip and None lit in the piano's setup.
 - TODO(R2): the play from a bar pressed twice (core_03 rule 8) has no note; marking a section does nearly the same.
-- TODO(R2): a run on its own clock (a chord pair, a passage at first sight) does not stop its clock under the notes, and the trainers count that time in the time to the key; the shared pause of the waiting time (ft_1_61) is to be used here once it exists.
+- TODO(R2): a run on its own clock (a chord pair, a passage at first sight) does not stop its clock under the notes, and the trainers count that time in the time to the key; the young player's light (ft_1_61 rule 20) stands still already.
 - TODO(R2): the end keys' signs lie over what stands in the bottom corners (a list's Previous and Next, which have notes of their own); in a half written bar of the piece maker the free places are drawn so close that their tails end side by side.
 - TODO(painter, R2): the look of the tags and of the two end keys' signs.
 - IDEA: a quick tap only points and a second one presses, if children press wrong things often.
