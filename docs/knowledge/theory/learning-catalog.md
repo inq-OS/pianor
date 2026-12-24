@@ -80,7 +80,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | D4 | An accidental lasts to the bar line | drawn | |
 | D5 | Enharmonic names | drawn | |
 | D6 | Double sharps and double flats | drawn | |
-| D7 | Courtesy accidentals | needs drawing | |
+| D7 | Courtesy accidentals | drawn | |
 | D8 | The chromatic scale | drawn | |
 
 ## E. Scales and keys
@@ -137,7 +137,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | G13 | Slash chords | drawn | |
 | G14 | Broken chords and arpeggios | drawn | |
 | G15 | Voicing a chord | drawn | |
-| G16 | Arpeggiated chord sign | needs drawing | |
+| G16 | Arpeggiated chord sign | drawn | |
 
 ## H. Harmony
 

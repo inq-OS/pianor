@@ -1,5 +1,5 @@
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
+import { heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { DOUBLE_PRESS_MS, SentTwice } from './sentTwice';
@@ -134,6 +134,8 @@ export class WaitMode implements PlayMode {
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
   /** When each key was last pressed, for a key sent twice. */
   private readonly twice = new SentTwice();
   /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
@@ -146,6 +148,7 @@ export class WaitMode implements PlayMode {
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
+    this.rolls = rollPlaces(chart);
     this.tracker = new ResultTracker(chart, this.steps);
     this.progress = chart.notes.map(() => 'pending');
     this.retried = chart.notes.map(() => false);
@@ -262,7 +265,7 @@ export class WaitMode implements PlayMode {
         this.retried[tied] = this.wrongsInStep > 0;
       }
       if (step.hands.length === 2) {
-        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs;
+        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
         this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
       }
       // a repeat kept for the next step: judged there, at the time it was pressed

@@ -128,6 +128,24 @@ export interface StaffReserve {
   anyClef?: boolean;
 }
 
+/** An accidental left of a head, `x` its middle; `courtesy`: in brackets, a reminder of what holds already (core_09.AC96). */
+export interface AccidentalGlyph {
+  alter: number;
+  x: number;
+  y: number;
+  courtesy?: true;
+}
+
+/** The wavy line before a rolled chord (core_09.AC95): its middle, its ends and the chart notes it stands for. */
+export interface RollGlyph {
+  system: number;
+  staff: number;
+  x: number;
+  top: number;
+  bottom: number;
+  notes: number[];
+}
+
 export interface NoteGlyph {
   /** Index into `chart.notes`. */
   index: number;
@@ -159,9 +177,11 @@ export interface NoteGlyph {
   /** An eighth or sixteenth joined to the rest of its beat by a beam (see `StaffLayout.beams`). */
   beamed: boolean;
   /** The accidental printed for this note (1 sharp, -1 flat, 0 natural), left of its head, or null when none is printed (docs/notation.md section 4). */
-  accidental: { alter: number; x: number; y: number } | null;
-  /** Left edge of the accidentals of this note's chord (the cursor box reaches it), or null when the chord prints none. */
+  accidental: AccidentalGlyph | null;
+  /** Left edge of the accidentals of this note's chord, or of the wavy line of a rolled one (the cursor box reaches it), or null when the chord prints none. */
   accidentalLeft: number | null;
+  /** The middle of the wavy line left of a rolled chord (core_09.AC95), on each of its notes; absent when it is not rolled. */
+  rollX?: number;
   ledgerLines: { y: number; x1: number; x2: number }[];
   /** Note name hint, drawn under the note when enabled (over it on the top staff of a grand staff where the other hand's notes are in the way). A chord's names are all on its lowest head, low to high; its other heads have ''. */
   label: string;
@@ -578,6 +598,8 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** The wavy lines of rolled chords (core_09.AC95); absent when there are none. */
+  rolls?: RollGlyph[];
   /** The words along the staves (core_09.AC88); absent when the piece has none. */
   words?: WordGlyph[];
   /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */

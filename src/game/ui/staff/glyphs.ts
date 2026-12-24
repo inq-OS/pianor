@@ -55,6 +55,9 @@ export const BASS_CLEF_DOTS: readonly Pt[] = [{ x: 2.8, y: 0.5 }, { x: 2.8, y: 1
 export const SIMILE_SLASH: readonly Pt[] = [{ x: -0.95, y: 1 }, { x: 0.95, y: -1 }];
 export const SIMILE_DOTS: readonly Pt[] = [{ x: -0.85, y: -0.5 }, { x: 0.85, y: 0.5 }];
 
+/** The right bracket of a courtesy accidental (core_09.AC96), in staff spaces from the sign's edge, y down; the left one is its mirror. */
+export const COURTESY_ARC: readonly Pt[] = smoothPath([{ x: 0, y: -1.2 }, { x: 0.25, y: -0.65 }, { x: 0.33, y: 0 }, { x: 0.25, y: 0.65 }, { x: 0, y: 1.2 }]);
+
 /** The segno, 1.8 staff spaces high round its middle: an S, a slanted stroke through it and two dots. */
 export const SEGNO_STROKE: readonly Pt[] = smoothPath([
   { x: 0.32, y: -0.42 }, { x: 0.2, y: -0.72 }, { x: -0.2, y: -0.78 }, { x: -0.42, y: -0.48 }, { x: -0.2, y: -0.15 },

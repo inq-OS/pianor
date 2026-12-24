@@ -256,6 +256,9 @@ class Taker {
   loudness(): void {
     const all = this.chart.directions ?? [], words = all.filter((d) => d.kind === 'words').length;
     if (words > 0) this.warnings.push(`${plural(words, 'word', 'words')} along the staff the piece maker cannot write yet left out`);
+    const rolled = new Set(this.chart.notes.filter((x) => x.rolled).map((x) => `${x.track}/${x.tick}`)).size, courtesy = this.chart.notes.filter((x) => x.courtesy).length;
+    if (rolled > 0) this.warnings.push(`${plural(rolled, 'rolled chord', 'rolled chords')} taken without the wavy line, which the piece maker cannot write yet`);
+    if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
     const n = all.length - words + this.chart.notes.filter((x) => x.sudden !== undefined).length;
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }

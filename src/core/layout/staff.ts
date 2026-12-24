@@ -11,6 +11,7 @@
  * cannot show faithfully never shows wrongly; the piece linter keeps such pieces out of levels.
  */
 import type { Articulation } from '../chart/articulations.ts';
+import { rollPlaces } from '../chart/rolled.ts';
 import { clefsOf, type ClefChange } from '../chart/clefs.ts';
 import { isHairpin } from '../chart/directions.ts';
 import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
@@ -22,15 +23,16 @@ import { isJump } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
+import { ROLL_GAP, ROLL_WIDTH, layoutRolls } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
-import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
+import { ACCIDENTAL_BOX, COURTESY_BRACKET, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
-export type { NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
+export type { AccidentalGlyph, RollGlyph, NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
 export { LABEL_LINE } from './staffGap.ts';
 export { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keySignaturePositions, type AccidentalKind } from './accidentals.ts';
 
@@ -212,6 +214,11 @@ interface AccidentalPlan {
   roomTotalOf: Map<number, number>;
   /** The largest `roomTotal` of any bar: a bar needs at least this much more width. */
   maxRoomTotal: number;
+  /** The notes whose accidental is a courtesy one, in brackets (core_09.AC96), and per note how much wider the columns of its chord are for them. */
+  courtesy: Set<number>;
+  bracketOf: Map<number, number>;
+  /** Per note of a rolled chord (core_09.AC95): how far left of its column the middle of the wavy line stands, in staff spaces. */
+  rollOf: Map<number, number>;
   /** Per chart note: how far its chord reaches left of its column, in staff spaces (its accidentals, or its heads and ledger lines). */
   leftOf: Map<number, number>;
   /** The printed alter of each grace (chart grace index) that prints an accidental, as for a note. */
@@ -270,6 +277,8 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
   const leftOf = new Map<number, number>();
   const graceAlterOf = new Map<number, number>();
   const offsetOf = new Map<number, number>();
+  const courtesy = new Set<number>(), bracketOf = new Map<number, number>(), rollOf = new Map<number, number>();
+  const rolls = rollPlaces(chart);
   const roomByTick = new Map<number, { bar: number; room: number }>();
   const onsets = new Set<number>();
   for (const s of staves) {
@@ -289,7 +298,10 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
     const printedOf = new Map<number, number | null>();
     items.forEach((item, i) => {
       const alter = printed[i] ?? null;
-      if (!item.grace) printedOf.set(item.index, alter);
+      if (!item.grace && alter === null && chart.notes[item.index]!.courtesy) {
+        courtesy.add(item.index);
+        printedOf.set(item.index, item.spelling.alter);
+      } else if (!item.grace) printedOf.set(item.index, alter);
       else if (alter !== null) graceAlterOf.set(item.index, alter);
     });
     // The accidentals of one tick stand in columns left of all its heads, of both voices (d164). Each chord points its
@@ -302,7 +314,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
       const group = voiceGroups.flat();
       const positions = group.map((e) => staffPosition(e.note.spelling, s.clefAt(e.note.tick)));
       const alters = group.map((e) => printedOf.get(e.index) ?? null);
-      const columns = accidentalColumns(positions.map((position, i) => ({ position, alter: alters[i]! })));
+      const columns = accidentalColumns(positions.map((position, i) => ({ position, alter: alters[i]!, courtesy: courtesy.has(group[i]!.index) })));
       const maxColumn = Math.max(-1, ...columns);
       const first = group[0]!.note;
       const headRx = first.dur === NOTE_TICKS.whole ? 0.8 : 0.65;
@@ -314,10 +326,20 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
       });
       // how far the heads reach left (with a stem-down second on the left), before any accidental
       const plainLeft = Math.max(...positions.map((p) => headReach(p, headRx))) + (downSecond ? 2 * headRx : 0);
+      // a rolled chord's wavy line stands left of all the ink of its tick
+      const withRoll = (left: number) => {
+        if (!group.some((e) => rolls.has(e.index))) return left;
+        for (const e of group) if (rolls.has(e.index)) rollOf.set(e.index, left + ROLL_GAP + ROLL_WIDTH / 2);
+        return left + ROLL_GAP + ROLL_WIDTH;
+      };
+      const makeRoom = (room: number) => roomByTick.set(first.tick, { bar: first.bar, room: Math.max(room, roomByTick.get(first.tick)?.room ?? 0) });
       if (maxColumn < 0) {
-        group.forEach((e) => leftOf.set(e.index, plainLeft));
+        const left = withRoll(plainLeft);
+        group.forEach((e) => leftOf.set(e.index, left));
+        if (left > plainLeft) makeRoom(left);
         continue;
       }
+      const bracket = group.some((e) => courtesy.has(e.index)) ? 2 * COURTESY_BRACKET.width : 0;
       const reach = Math.max(...positions.flatMap((p, i) => (columns[i]! >= 0 ? [headReach(p, headRx)] : [])));
       const leftOffset = reach + (downSecond ? 2 * headRx : 0);
       group.forEach((e, i) => {
@@ -325,11 +347,13 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
           alterOf.set(e.index, alters[i]!);
           columnOf.set(e.index, columns[i]!);
           offsetOf.set(e.index, leftOffset);
+          bracketOf.set(e.index, bracket);
         }
       });
-      const room = leftOffset + ACCIDENTAL_GAP + maxColumn * ACCIDENTAL_COLUMN + ACCIDENTAL_BOX.sharp.width;
-      group.forEach((e) => leftOf.set(e.index, Math.max(room, plainLeft)));
-      roomByTick.set(first.tick, { bar: first.bar, room: Math.max(room, roomByTick.get(first.tick)?.room ?? 0) });
+      const signs = leftOffset + ACCIDENTAL_GAP + maxColumn * (ACCIDENTAL_COLUMN + bracket) + ACCIDENTAL_BOX.sharp.width + bracket;
+      const left = withRoll(Math.max(signs, plainLeft));
+      group.forEach((e) => leftOf.set(e.index, left));
+      makeRoom(rollOf.has(group[0]!.index) ? left : signs);
     }
   }
   // A grace's room (core_09.AC32) is all the ink left of its main note's column: the main chord's accidentals or heads
@@ -367,7 +391,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
     roomsOf.set(bar, [...(roomsOf.get(bar) ?? []), { from, at: endTick, room }]);
     roomTotalOf.set(bar, (roomTotalOf.get(bar) ?? 0) + room);
   }
-  return { alterOf, columnOf, offsetOf, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()), leftOf, graceAlterOf, clefLeftOf };
+  return { alterOf, columnOf, offsetOf, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()), courtesy, bracketOf, rollOf, leftOf, graceAlterOf, clefLeftOf };
 }
 
 /** The size of a clef written inside the music against the one at a line's start, and the clear room on each side of it, in staff spaces. */
@@ -1319,11 +1343,15 @@ function chordGlyphs(
   const chordAccidentals = group.map((e, i) => {
     const alter = accidentalPlan.alterOf.get(e.index);
     if (alter === undefined) return null;
-    const col = accidentalPlan.columnOf.get(e.index)!;
-    const x = column - shift - accidentalPlan.offsetOf.get(e.index)! * S - (ACCIDENTAL_GAP + col * ACCIDENTAL_COLUMN + ACCIDENTAL_BOX[accidentalKind(alter)].width / 2) * S;
-    return { alter, x, y: yOf(staff, positions[i]!, S) };
+    const col = accidentalPlan.columnOf.get(e.index)!, bracket = accidentalPlan.bracketOf.get(e.index)!;
+    const x = column - shift - accidentalPlan.offsetOf.get(e.index)! * S - (ACCIDENTAL_GAP + col * (ACCIDENTAL_COLUMN + bracket) + bracket / 2 + ACCIDENTAL_BOX[accidentalKind(alter)].width / 2) * S;
+    return { alter, x, y: yOf(staff, positions[i]!, S), ...(accidentalPlan.courtesy.has(e.index) ? { courtesy: true as const } : {}) };
   });
-  const lefts = chordAccidentals.flatMap((a) => (a ? [a.x - (ACCIDENTAL_BOX[accidentalKind(a.alter)].width * S) / 2] : []));
+  const rollXs = group.flatMap((e) => (accidentalPlan.rollOf.has(e.index) ? [column - shift - accidentalPlan.rollOf.get(e.index)! * S] : []));
+  const lefts = [
+    ...chordAccidentals.flatMap((a) => (a ? [a.x - (ACCIDENTAL_BOX[accidentalKind(a.alter)].width / 2 + (a.courtesy ? COURTESY_BRACKET.width : 0)) * S] : [])),
+    ...rollXs.map((x) => x - (ROLL_WIDTH / 2) * S),
+  ];
   const accidentalLeft = lefts.length > 0 ? Math.min(...lefts) : null;
   const members: NoteGlyph[] = group.map(({ note, index }, i) => {
     const position = positions[i]!;
@@ -1350,6 +1378,7 @@ function chordGlyphs(
       ...(dot2 ? { dot2 } : {}),
       headRx, headRy, stem, flag: flags > 0, flags, beamed,
       accidental: chordAccidentals[i] ?? null, accidentalLeft,
+      ...(accidentalPlan.rollOf.has(index) ? { rollX: rollXs[0]! } : {}),
       ledgerLines: ledgerLinePositions(position).map((lp) => ({ y: yOf(staff, lp, S), x1: x - LEDGER_HALF * S, x2: x + LEDGER_HALF * S })),
       label: group.length === 1 ? noteLabel(note.spelling, naming) : '',
       finger: group.length === 1 || i === group.length - 1 ? note.finger ?? null : null,
@@ -1925,6 +1954,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
+  const rolls = layoutRolls(noteGlyphs, S);
   const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
   if (staves.length > 1) {
     const ink: GapInk = { notes: noteGlyphs, beams, slurs: slursOf(), marks: [...ornaments, ...articulations], bars: placed.bars, systems: placed.systems, staffSpace: S };
@@ -1952,6 +1982,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(clefChanges.length > 0 ? { clefChanges } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
+    ...(rolls.length > 0 ? { rolls } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),

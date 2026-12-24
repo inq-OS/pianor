@@ -164,6 +164,8 @@ export function compilePiece(input: CompileInput): CompileResult {
                 ...(n.dynamic === undefined ? {} : { dynamic: n.dynamic }),
                 ...(n.sudden === undefined ? {} : { sudden: n.sudden }),
                 ...(n.articulations ? { articulations: n.articulations } : {}),
+                ...(n.rolled ? { rolled: true as const } : {}),
+                ...(n.courtesy ? { courtesy: true as const } : {}),
               },
             }))
           : [],

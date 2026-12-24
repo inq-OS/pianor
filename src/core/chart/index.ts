@@ -13,6 +13,7 @@ export * from './roadMap.ts';
 export * from './tuplets.ts';
 export * from './ornaments.ts';
 export * from './articulations.ts';
+export * from './rolled.ts';
 export * from './directions.ts';
 export * from './clefs.ts';
 export * from './swing.ts';

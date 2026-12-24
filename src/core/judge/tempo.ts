@@ -1,4 +1,4 @@
-import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { portatoNotes, rollError, rollPlaces, rollSlackMs, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
@@ -124,6 +124,8 @@ export class TempoMode implements PlayMode {
   /** The following clock: the last step played in full and its first press. */
   private lastPlayed: { index: number; pressMs: number } | null = null;
   private readonly links: TieLinks;
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
   /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key. */
@@ -155,6 +157,7 @@ export class TempoMode implements PlayMode {
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
     this.links = links;
+    this.rolls = rollPlaces(chart);
     const portato = portatoNotes(chart);
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
@@ -320,7 +323,7 @@ export class TempoMode implements PlayMode {
     }
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
-      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs;
+      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
       this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
     }
     this.stepIndex++;
@@ -381,7 +384,8 @@ export class TempoMode implements PlayMode {
 
     const at = this.timeOf(step.index);
     const evenAt = this.transport.evenTimeOfTick(step.tick)!;
-    const errorMs = swingError(event.timeMs, at, evenAt);
+    // a rolled chord's notes come one after another (core_09.AC95)
+    const errorMs = rollError(swingError(event.timeMs, at, evenAt), this.rolls.get(match));
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
     const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));

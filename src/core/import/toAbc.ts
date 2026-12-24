@@ -78,6 +78,8 @@ interface Onset {
   tie: boolean;
   /** The keys of a chord tied on alone (`[C-EG]`, core_09.AC75), when not every key is. */
   tiedKeys?: ReadonlySet<number>;
+  /** A tie ends here: the chord is not struck whole, so it is not rolled (core_09.AC95). */
+  tiedInto?: true;
   /** The grace note or group before it, in playing order (core_09.AC60). */
   graces?: NonNullable<Chart['graces']>[number][];
   /** Its ornament sign (core_09.AC66). */
@@ -448,6 +450,8 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
         delete part.dynamic;
         delete part.sudden;
         delete part.articulations;
+        delete part.rolled;
+        delete part.courtesy;
       }
       parts.push(part);
       at += len;
@@ -668,8 +672,11 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
     if (reached.length < tied.length) leftOut(o, 'a tie with no note of the same pitch after it is left out');
     if (reached.length === 0) return;
     if (crossesRepeat(frame, o.bar, next!.bar)) leftOut(o, 'a tie across a repeat sign is left out');
-    else if (reached.length === o.notes.length) o.tie = true;
-    else o.tiedKeys = new Set(reached.map((n) => n.midi));
+    else {
+      if (reached.length === o.notes.length) o.tie = true;
+      else o.tiedKeys = new Set(reached.map((n) => n.midi));
+      next!.tiedInto = true;
+    }
   });
   for (const g of chart.graces ?? []) {
     const i = indexAt.get(g.tick);
@@ -871,11 +878,12 @@ function onsetText(o: Onset, marks: () => string): string {
   if (o.graces) grace = `{${o.graces[0]!.slash ? '/' : ''}${o.graces.map((g) => `${marks()}${abcPitch(g.pitch.spelling.step, g.pitch.spelling.octave)}`).join('')}}`;
   const sign = o.ornament ? `!${ORNAMENT_DECORATION[o.ornament.kind]}!` : '';
   const art = sortedMarks(o.notes.flatMap((n) => n.articulations ?? [])).map((a) => ARTICULATION_DECORATION[a]).join('');
-  const pitches = o.notes.map((n) => `${n.finger === undefined ? '' : `!${n.finger}!`}${marks()}${abcPitch(n.spelling.step, n.spelling.octave)}${o.tiedKeys?.has(n.midi) ? '-' : ''}`);
+  const pitches = o.notes.map((n) => `${n.finger === undefined ? '' : `!${n.finger}!`}${n.courtesy ? `!courtesy!${marks() || ACCIDENTALS[n.spelling.alter]!}` : marks()}${abcPitch(n.spelling.step, n.spelling.octave)}${o.tiedKeys?.has(n.midi) ? '-' : ''}`);
   const loud = o.notes.find((n) => n.dynamic ?? n.sudden);
   const dynamic = loud?.dynamic ?? loud?.sudden;
+  const roll = o.notes.length > 1 && o.notes.some((n) => n.rolled) && !o.tiedInto ? '!arpeggio!' : '';
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */

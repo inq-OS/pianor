@@ -55,6 +55,10 @@ export interface AbcNote {
   sudden?: Sudden;
   /** The touch, accent and fermata marks written before this note or its chord (core_09.AC79). */
   articulations?: Articulation[];
+  /** On every note of a chord after `!arpeggio!` (core_09.AC95). */
+  rolled?: true;
+  /** `!courtesy!` before the note: its accidental is printed though not needed (core_09.AC96). */
+  courtesy?: true;
 }
 
 /** A grace note written before a note: no length (core_09.AC31, d121); `{gab}C` writes a group of them (core_09.AC60). `slash` is `{/g}`. */
@@ -281,6 +285,10 @@ class MusicLine {
   private ornament: OrnamentMark | undefined;
   /** Articulation marks read, waiting for their note or chord (core_09.AC79). */
   private marks: ArticulationMark | undefined;
+  /** Where an `!arpeggio!` waiting for its chord was written (core_09.AC95). */
+  private roll: number | undefined;
+  /** Where a `!courtesy!` waiting for its note was written (core_09.AC96). */
+  private courtesy: number | undefined;
 
   constructor(
     private readonly host: MusicHost,
@@ -308,6 +316,8 @@ class MusicLine {
   private flushFinger(message: string): void {
     if (this.finger) this.error(this.finger.column, message);
     this.finger = undefined;
+    if (this.courtesy !== undefined) this.error(this.courtesy, '!courtesy! goes right before its note (inside the brackets of a chord)');
+    this.courtesy = undefined;
   }
 
   /** Report a dynamic mark that found no note to go on, and drop it. */
@@ -324,6 +334,21 @@ class MusicLine {
     this.ornament = undefined;
     if (this.marks) this.error(this.marks.column, 'a touch, accent or fermata mark needs a note after it');
     this.marks = undefined;
+    this.noRoll('needs a chord after it');
+  }
+
+  /** Report an `!arpeggio!` that has no chord to go on, and drop it. */
+  private noRoll(why: string): void {
+    if (this.roll !== undefined) this.error(this.roll, `!arpeggio! ${why}`);
+    this.roll = undefined;
+  }
+
+  /** Mark the chord after an `!arpeggio!` as rolled (core_09.AC95). */
+  private rollChord(notes: readonly AbcNote[]): void {
+    if (notes.length < 2) return this.noRoll('goes on a chord, not on a single note');
+    if (notes.some((n) => this.voice.pendingTie?.midis.includes(n.midi))) return this.noRoll('cannot go on the second chord of a tie');
+    if (this.roll !== undefined) for (const n of notes) n.rolled = true;
+    this.roll = undefined;
   }
 
   /** Keep an articulation mark for the next note or chord; one mark twice is refused. */
@@ -561,13 +586,15 @@ class MusicLine {
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
+    else if (name === 'arpeggio') this.roll = this.i + 1;
+    else if (name === 'courtesy') this.courtesy = this.i + 1;
     else if (name === 'simile') this.readSimile(this.i + 1);
     else if (road) this.readRoadSign(road, this.i + 1, close + 1);
     else if ((isDynamic(name) || isSudden(name)) && this.dynamic && (isSudden(name) || isSudden(this.dynamic.value))) this.error(this.i + 1, `a note takes one loudness mark, not ${this.dynamic.value} and ${name}`);
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
   }
@@ -636,6 +663,8 @@ class MusicLine {
     const note = this.host.spellNote(this.voice, p.note, acc.alter);
     const f = this.takeFinger();
     if (f !== undefined) note.finger = f;
+    if (this.courtesy !== undefined) note.courtesy = true;
+    this.courtesy = undefined;
     return note;
   }
 
@@ -732,6 +761,7 @@ class MusicLine {
     if (ornament) this.error(ornament.column, 'an ornament cannot go on a rest');
     const marks = this.takeMarks();
     if (marks) this.error(marks.column, 'a touch, accent or fermata mark cannot go on a rest');
+    this.noRoll('cannot go on a rest');
     this.flushFinger('a rest cannot have a fingering');
     this.flushDynamic();
     this.i++;
@@ -883,6 +913,7 @@ class MusicLine {
     // the marks of a tied note are written on its first note: one on the second would be drawn but never heard or judged
     if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a touch, accent or fermata mark cannot go on the second note of a tie (write it on the first)');
     else if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
+    this.rollChord(notes);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;
     let tie: { midis: number[]; pitches: string[]; line: number; column: number } | null = null;

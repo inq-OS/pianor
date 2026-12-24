@@ -115,6 +115,9 @@ interface RawNote extends Pitch {
   marks?: Articulation[];
   /** Its ornament sign (core_09.AC60): the chart adds the neighbour notes, spelled in the key and the bar. */
   ornament?: OrnamentKind;
+  /** The wavy line of a rolled chord (core_09.AC95), and an accidental printed as a reminder (core_09.AC96). */
+  rolled?: true;
+  courtesy?: true;
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -227,11 +230,14 @@ function articulationsOf(el: XmlElement): Articulation[] {
 /** MusicXML's ornament elements as the chart's signs: `mordent` is the lower mordent, `inverted-mordent` the upper. */
 const ORNAMENT_ELEMENTS: Readonly<Record<string, OrnamentKind>> = { 'trill-mark': 'trill', mordent: 'lowerMordent', 'inverted-mordent': 'upperMordent', turn: 'turn' };
 
-/** A note's articulations and ornament sign, each only when it has one. */
-function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament'> {
+/** A note's articulations, ornament sign, roll and courtesy accidental, each only when it has one. */
+function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy'> {
   const marks = articulationsOf(el);
   const ornament = ornamentOf(el);
-  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}) };
+  const rolled = childrenOf(el, 'notations').some((n) => child(n, 'arpeggiate'));
+  const printed = child(el, 'accidental')?.attrs;
+  const courtesy = printed?.cautionary === 'yes' || printed?.parentheses === 'yes';
+  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}) };
 }
 
 /** The ornament sign of a note (core_09.AC60), the first when it has several. */
@@ -1892,6 +1898,8 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.finger !== undefined ? { finger: n.finger } : {}),
       ...(n.tie ? { tieNext: true } : {}),
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
+      ...(n.rolled ? { rolled: n.rolled } : {}),
+      ...(n.courtesy ? { courtesy: n.courtesy } : {}),
     };
   });
   const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);

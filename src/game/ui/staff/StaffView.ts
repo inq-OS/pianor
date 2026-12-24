@@ -4,6 +4,8 @@ import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
+import { rollPoints } from '../../../core/layout/rolls';
+import { ACCIDENTAL_BOX } from '../../../core/layout/accidentals';
 import { partBracket } from '../../../core/layout/partBracket';
 import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
 import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layout/barNumbers';
@@ -20,7 +22,7 @@ import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type L
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
-import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
 import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
 import { WORD_SIZE } from '../../../core/layout/words';
@@ -35,7 +37,7 @@ import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
-import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { ACCIDENTAL_STROKES, COURTESY_ARC, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, SIMILE_DOTS, SIMILE_SLASH, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -2163,7 +2165,7 @@ export class StaffView {
   private drawColourNote(n: NoteGlyph, slot: number): void {
     const look = this.colourLook!;
     const bubble = this.bubbles[slot]!;
-    if (n.accidental) this.drawAccidental(this.notesGfx, n.accidental.alter, n.accidental.x - bubble.r * 0.25, n.accidental.y, this.theme.ink);
+    if (n.accidental) this.drawSign(this.notesGfx, { ...n.accidental, x: n.accidental.x - bubble.r * 0.25 }, this.theme.ink);
     if (this.printed?.stems.has(slot)) this.drawStem(n, this.theme.ink);
     const plain = this.fadeSteps[slot] === FADE_STEPS.plain;
     if (this.printedHead(slot)) this.drawHead(n, this.theme.ink, plain ? this.theme.ink : noteColour(bubble.letter, look.set).fill);
@@ -2233,6 +2235,7 @@ export class StaffView {
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system) && !inSign.has(sign.main)) this.drawOrnament(sign);
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
+    for (const roll of layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(shown)) this.drawRoll(roll);
     for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
@@ -2250,6 +2253,7 @@ export class StaffView {
     const heads = new Set(this.bubbles.filter((b) => this.printedHead(b.slot)).map((b) => layout.notes[b.slot]!.index));
     const real = (index: number | null) => shown(index) && (index === null || heads.has(index));
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && real(mark.note)) this.drawArticulation(mark);
+    for (const roll of layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(real)) this.drawRoll(roll);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(real)) this.drawTuplet(tuplet);
     for (const slur of layout.slurs) if (this.onPage(slur.system) && real(slur.from) && real(slur.to)) this.drawSlur(slur);
   }
@@ -2343,12 +2347,13 @@ export class StaffView {
         return;
       }
       this.drawHead(n, color);
-      if (n.accidental) this.drawAccidental(g, n.accidental.alter, n.accidental.x, n.accidental.y, color);
+      if (n.accidental) this.drawSign(g, n.accidental, color);
       this.drawStem(n, color, n.index !== null && apart.has(n.index) ? FLAGS_OF[n.value] : n.flags);
     });
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
+    this.rollsDrawn = [];
     this.hairpinsDrawn = [];
     this.swingDrawn = false;
     this.repeatsDrawn = [];
@@ -2522,9 +2527,33 @@ export class StaffView {
     this.ornamentsDrawn.push({ index: sign.index, x: sign.x, y: sign.y, kind: sign.kind });
   }
 
+  private rollsDrawn: number[] = [];
+  /** How many notes each rolled chord drawn on the page shown has (end-to-end tests). */
+  get rollsShown(): readonly number[] {
+    return this.rollsDrawn;
+  }
+
   /** The ornament signs drawn on the page shown (for tests: what is drawn, not only the layout). */
   get ornamentsShown(): readonly { index: number; x: number; y: number; kind: string }[] {
     return this.ornamentsDrawn;
+  }
+
+  /** A note's accidental, a courtesy one between its brackets (core_09.AC96). */
+  private drawSign(g: Phaser.GameObjects.Graphics, sign: AccidentalGlyph, color: number): void {
+    this.drawAccidental(g, sign.alter, sign.x, sign.y, color);
+    if (!sign.courtesy) return;
+    const S = this.layout.staffSpace, half = ACCIDENTAL_BOX[accidentalKind(sign.alter)].width / 2 + 0.1;
+    for (const side of [-1, 1]) {
+      const points = COURTESY_ARC.map((p) => ({ x: sign.x + side * (half + p.x) * S, y: sign.y + p.y * S }));
+      strokePolyline(g.lineStyle(Math.max(1.5, S * 0.12), color, 1), points);
+    }
+  }
+
+  /** The wavy line before a rolled chord (core_09.AC95), grey once passed. */
+  private drawRoll(roll: RollGlyph): void {
+    const S = this.layout.staffSpace;
+    strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.16), this.isPast(roll.system, roll.x) ? PAST_GREY : this.theme.ink, 1), rollPoints(roll, S));
+    this.rollsDrawn.push(roll.notes.length);
   }
 
   /** A sharp, flat or natural centred on (cx, cy), drawn from its strokes (`ACCIDENTAL_STROKES`), at `scale` of its size (a grace's is smaller). */

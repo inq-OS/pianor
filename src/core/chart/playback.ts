@@ -4,6 +4,7 @@ import { tickToMs } from './time.ts';
 import { writtenLoudness } from './loudness.ts';
 import { ornamentNotes } from './ornaments.ts';
 import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
+import { rollPlaces, ROLL_SHARE, ROLL_STEP_MS } from './rolled.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -53,7 +54,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A rolled chord sounds from its lowest note up (core_09.AC95). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -68,6 +69,11 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
   const swung = swingOf(chart);
   const ms = (tick: number) => tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq) / tempoScale;
+  const rolls = rollPlaces(chart);
+  const rollDelay = (index: number, lengthMs: number) => {
+    const roll = rolls.get(index);
+    return roll ? roll.place * Math.min(ROLL_STEP_MS, (lengthMs * ROLL_SHARE) / (roll.count - 1)) : 0;
+  };
   const notes: PlaybackNote[] = candidates
     .filter(({ index }) => !links.continuations.has(index))
     .map(({ note, index }) => {
@@ -81,7 +87,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(loudAs(note), marks);
-      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
+      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick) + rollDelay(index, ms(endTick) - ms(note.tick)), endMs: ms(endTick), velocity: loud, noteIndexes };
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
       if (!sign) return [sound];
       // An ornament (core_09.AC61) sounds its notes through the written length, ties included; the last is held as the note

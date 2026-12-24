@@ -1,4 +1,4 @@
-import { ARTICULATION_PLAYBACK, type Chart, heardMs, tickToMs, tieChain, tieLinks } from '../chart';
+import { ARTICULATION_PLAYBACK, type Chart, heardMs, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
 import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
@@ -92,7 +92,16 @@ function contextOf(chart: Chart) {
     const next = steps[s + way];
     return next ? Math.min(windows.windowMs, Math.abs(msOf(next.tick) - msOf(steps[s]!.tick)) / 2) : windows.windowMs;
   };
-  return { chart, steps, msOf, evenMs, endTick, windows, optional, side };
+  // a rolled chord (core_09.AC95) may start on its beat or end on it: a note is on time from a step before the beat for each
+  // note above it to a step after for each note under it, counted here apart from the judge
+  const rollFree = (i: number, errorMs: number) => {
+    const note = chart.notes[i]!;
+    if (!note.rolled) return errorMs;
+    const others = new Set(chart.notes.filter((n) => n.rolled && n.track === note.track && n.tick === note.tick).map((n) => n.midi));
+    const under = [...others].filter((m) => m < note.midi).length, over = [...others].filter((m) => m > note.midi).length;
+    return errorMs > 0 ? Math.max(0, errorMs - under * ROLL_ALLOWANCE_MS) : Math.min(0, errorMs + over * ROLL_ALLOWANCE_MS);
+  };
+  return { chart, steps, msOf, evenMs, endTick, windows, optional, side, rollFree };
 }
 
 /** Every key on and off of one exact way of playing, and what each note should come to. */
@@ -108,7 +117,7 @@ function planExact(ctx: Context, play: ExactPlay): { keys: Key[]; expect: Map<nu
       const end = ctx.endTick(i);
       const valueMs = Math.min(ctx.msOf(end) - due, ctx.evenMs(end) - ctx.evenMs(step.tick));
       const pressMs = due + play.offsetMs;
-      const errorMs = swingError(pressMs, due, ctx.evenMs(step.tick));
+      const errorMs = ctx.rollFree(i, swingError(pressMs, due, ctx.evenMs(step.tick)));
       const heldMs = Math.max(1, valueMs * play.holdShare);
       const midi = ctx.chart.notes[i]!.midi;
       expect.set(i, { step: s, inside: Math.abs(play.offsetMs) < reach, pressMs, errorMs, heldMs, valueMs });
@@ -170,7 +179,7 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
     // even places, so the side is cut short by the gap between them (core_09.AC80)
     const due = ctx.msOf(ctx.steps[e.step]!.tick);
     const even = ctx.evenMs(ctx.steps[e.step]!.tick);
-    const side = e.errorMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
+    const side = play.offsetMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
     const want = timingOf(e.errorMs, ctx.windows, side);
     const pressScore = timing.pressScore ?? timing.score;
     if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });

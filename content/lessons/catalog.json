@@ -53,7 +53,7 @@
       { "id": "D4", "status": "drawn" },
       { "id": "D5", "status": "drawn" },
       { "id": "D6", "status": "drawn" },
-      { "id": "D7", "status": "needs drawing" },
+      { "id": "D7", "status": "drawn" },
       { "id": "D8", "status": "drawn" }
     ] },
     { "id": "E", "topics": [
@@ -101,7 +101,7 @@
       { "id": "G13", "status": "drawn" },
       { "id": "G14", "status": "drawn" },
       { "id": "G15", "status": "drawn" },
-      { "id": "G16", "status": "needs drawing" }
+      { "id": "G16", "status": "drawn" }
     ] },
     { "id": "H", "topics": [
       { "id": "H1", "status": "drawn" },

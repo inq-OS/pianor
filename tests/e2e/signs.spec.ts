@@ -96,6 +96,22 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC95, core_09.AC96) rolled chords and a courtesy accidental are drawn, and the piece is played', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Roll Sampler');
+    const { rolls, courtesy } = await page.evaluate(() => {
+      const { rollsShown, layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { rolls: rollsShown as number[], courtesy: (layout.notes as { index: number; accidental: { courtesy?: true } | null }[]).filter((n) => n.accidental?.courtesy).length };
+    });
+    expect(rolls).toEqual([3, 3, 3, 2, 3, 2]);
+    expect(courtesy).toBe(1);
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');
