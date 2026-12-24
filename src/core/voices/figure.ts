@@ -78,7 +78,7 @@ export interface Figure extends TunePlace {
 /** `AX-3 provisional:` all of it, by ear and by the blind boards (ft_1_82). A pair is a dial's value at 0 and at 1. */
 export const FIGURE_RULES = {
   /** Seconds a beat of its tunes lasts. */
-  beat: [0.9, 0.3],
+  beat: [0.95, 0.3],
   /** How far a tune in long notes and one in short notes are played equally quick: 0 as written, 1 alike. */
   even: 0.8,
   /** The fewest and the most notes that make a phrase. */
@@ -262,33 +262,33 @@ function fresh({ notes, beat }: Sung, request: FigureRequest, scale: readonly nu
   const above = scale.map((m) => pitchClass(m - chords[0]!.bass));
   const home = above.indexOf(Math.min(...above));
   const degree = (place: number) => (((place - home) % 7) + 7) % 7;
-  const size = scale.length;
+  // all that stays the same through the search is worked out once: how each note sits, and where the tune may go from it
+  const seats = scale.map((midi, place) => ({ place, midi, held: strain(midi, chord) === 0, ends: rests(midi, chord) })).filter(({ midi }) => midi >= low);
+  const begins = seats.map((to) => ({ ...to, likely: Math.exp(-(((to.midi - middle) / 5) ** 2) - joined(to.midi, request)) }));
+  const goes = scale.map((from, at) => {
+    const row = moves[degree(at)]!, all = row.reduce((a, b) => a + b, 0) + 0.7, passing = strain(from, chord) > 0;
+    return seats.flatMap((to) => {
+      const move = to.midi - from, far = Math.abs(move);
+      if (far > 12 || [6, 10, 11].includes(far) || (passing && far > 2)) return [];
+      const near = Math.exp(-far / 5) * Math.exp(-(((to.midi - middle) / 8) ** 2));
+      return [{ ...to, move, likely: ((row[degree(to.place)]! + 0.1) / all) * near * (to.held ? 2 : 1), state: to.place * 64 + (move + 15) * 2 + (move === 0 ? 1 : 0) }];
+    });
+  });
   const model: ChainModel<number> = {
     length: notes.length,
     accept: () => true,
     // a state is the last place, the move that led to it and whether it was struck twice
     each(at, state, visit) {
       const last = at === notes.length - 1;
-      const from = Math.floor(state / 64);
-      const came = Math.floor((state % 64) / 2) - 15;
-      const twice = state % 2 === 1;
-      const long = at === 0 || last || notes[at]!.len * beat >= FIGURE_RULES.long;
-      for (let to = 0; to < size; to++) {
-        const midi = scale[to]!;
-        if (midi < low) continue;
-        if (last ? !rests(midi, chord) : long && strain(midi, chord) > 0) continue;
-        if (at === 0) {
-          visit(Math.exp(-(((midi - middle) / 5) ** 2) - joined(midi, request)), to * 64 + 30, 1, () => to);
-          continue;
-        }
-        const move = midi - scale[from]!;
-        if (Math.abs(move) > 12 || [6, 10, 11].includes(Math.abs(move)) || (move === 0 && twice) || !leapGoesOn(came, move)) continue;
-        if (strain(scale[from]!, chord) > 0 && Math.abs(move) > 2) continue;
-        const row = moves[degree(from)]!;
-        const likely = (row[degree(to)]! + 0.1) / (row.reduce((a, b) => a + b, 0) + 0.7);
-        const near = Math.exp(-Math.abs(move) / 5) * Math.exp(-(((midi - middle) / 8) ** 2));
-        const alike = shape && Math.sign(move) === shape[at] ? FIGURE_RULES.alike : 1;
-        visit(likely * near * alike * (strain(midi, chord) === 0 ? 2 : 1), to * 64 + (Math.max(-15, Math.min(15, move)) + 15) * 2 + (move === 0 ? 1 : 0), 1, () => to);
+      const sits = (to: { held: boolean; ends: boolean }) => (last ? to.ends : to.held || (at > 0 && notes[at]!.len * beat < FIGURE_RULES.long));
+      if (at === 0) {
+        for (const to of begins) if (sits(to)) visit(to.likely, to.place * 64 + 30, 1, () => to.place);
+        return;
+      }
+      const came = Math.floor((state % 64) / 2) - 15, twice = state % 2 === 1;
+      for (const to of goes[Math.floor(state / 64)]!) {
+        if (!sits(to) || (to.move === 0 && twice) || !leapGoesOn(came, to.move)) continue;
+        visit(to.likely * (shape && Math.sign(to.move) === shape[at] ? FIGURE_RULES.alike : 1), to.state, 1, () => to.place);
       }
     },
   };
