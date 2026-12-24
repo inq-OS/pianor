@@ -73,8 +73,11 @@ function beatsOf(chart: Chart): { tick: number; number: number }[] {
   });
 }
 
-/** The marks of the beats on a lane, and of the bar's end. */
-export const beatMarks = (layout: StaffLayout, chart: Chart): number[] => [...beatsOf(chart).map(({ tick }) => tick), chart.bars.at(-1)!.endTick].map((tick) => rhythmX(layout, chart, tick));
+/** The marks of the beats on a lane, each measure's end among them. */
+export const beatMarks = (layout: StaffLayout, chart: Chart): number[] => {
+  const beats = beatsOf(chart);
+  return chart.bars.flatMap(({ startTick, endTick }) => [...beats.filter(({ tick }) => tick >= startTick && tick < endTick).map(({ tick }) => rhythmX(layout, chart, tick)), rhythmX(layout, chart, endTick, true)]);
+};
 
 /** The count to say aloud under the notes: every beat's number, from 1 in each measure, and between them only where a note or a rest starts; in a compound meter the two eighths after each beat too. */
 export function countSigns(layout: StaffLayout, chart: Chart): CountSign[] {
