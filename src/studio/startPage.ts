@@ -17,6 +17,9 @@ export interface StartPage {
   catalog: Catalog;
   /** The lesson the last edit added, tinted so the teacher sees where it went. */
   added: string | null;
+  /** The name of the lesson just removed, and the way back. */
+  removed: string | null;
+  undo: () => void;
   /** What the teacher looks for among the shipped lessons, and the areas open; kept over a redraw. */
   look: { find: string; open: Set<string> };
   /** Keeps the studio as `change` makes it from the one kept now: text just typed may be newer than what is drawn. */
@@ -33,7 +36,7 @@ export function drawStartPage(page: StartPage): HTMLElement[] {
   return [myLessons(page), shippedLessons(page)];
 }
 
-function myLessons({ studio, shipped, catalog, added, edit, open }: StartPage): HTMLElement {
+function myLessons({ studio, shipped, catalog, added, removed, undo, edit, open }: StartPage): HTMLElement {
   const rows = myRows(studio);
   const topic = h('select', { 'aria-label': t('studio.topic'), id: 'topic' }, ...catalog.areas.map((area) => h('optgroup', { label: areaName(area.id) },
     ...area.topics.map(({ id }) => h('option', { value: id }, topicName(id))))));
@@ -49,6 +52,7 @@ function myLessons({ studio, shipped, catalog, added, edit, open }: StartPage): 
         const next = edit((s) => newLesson(s, topic.value));
         open(next.lessons.at(-1)!.source.id);
       } }, '✎ ', t('studio.newLesson'))),
+    removed !== null && h('p', { class: 'row', role: 'status', 'data-part': 'removed' }, `🗑 ${removed}`, h('button', { onclick: undo }, '↶ ', t('studio.undo'))),
     ...(rows.length === 0 ? [h('p', { class: 'note' }, t('studio.none'))] : rows.map((row) => h('div', { class: row.id === added ? 'row new' : 'row', 'data-lesson': row.id },
       h('span', { class: 'name' },
         h('input', { class: 'title', type: 'text', maxlength: String(LESSON_TITLE_MAX), value: row.name, 'aria-label': t('studio.name'), title: t('studio.name'),
@@ -60,7 +64,7 @@ function myLessons({ studio, shipped, catalog, added, edit, open }: StartPage): 
       signs(row),
       h('button', { class: 'primary', onclick: () => open(row.id) }, '✎ ', t('studio.open')),
       h('button', { title: t('studio.duplicate'), 'aria-label': t('studio.duplicate'), 'data-action': 'duplicate', onclick: () => edit((s) => duplicateLesson(s, row.id, t('studio.copyMark'))) }, '⧉'),
-      h('button', { class: 'danger', title: `${t('studio.removeLesson')} (${t('studio.undoBrings')})`, 'aria-label': t('studio.removeLesson'), 'data-action': 'remove', onclick: () => edit((s) => removeLesson(s, row.id)) }, '🗑')))));
+      h('button', { class: 'danger', title: t('studio.removeLesson.undo'), 'aria-label': t('studio.removeLesson'), 'data-action': 'remove', onclick: () => edit((s) => removeLesson(s, row.id)) }, '🗑')))));
 }
 
 function shippedLessons({ studio, shipped, catalog, look, edit }: StartPage): HTMLElement {

@@ -17,11 +17,11 @@ export function topicName(topic: string): string {
 
 /**
  * The name of the lesson `id`: the one the teacher gave it, else its topic's, numbered from 2 when the teacher wrote more
- * than one unnamed lesson on the topic, in the order written; its id when `own` does not hold it.
+ * than one unnamed lesson on the topic, in the order written; when `own` does not hold it (removed after it was given), that it is not found.
  */
 export function ownLessonName(own: OwnLessonNames, id: string): string {
   const lesson = own.find((l) => l.id === id);
-  if (!lesson) return id;
+  if (!lesson) return t('studio.notFound');
   if (lesson.title !== undefined) return lesson.title;
   const name = topicName(lesson.topic);
   const n = own.filter((l) => l.topic === lesson.topic && l.title === undefined).indexOf(lesson) + 1;

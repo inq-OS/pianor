@@ -6,7 +6,7 @@
 import './page.css';
 import type { LessonSource } from '../core/lessons/source';
 import { ownLessonName } from '../core/studio/names';
-import { draftLesson, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { draftLesson, lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { drawDesk, type DeskState } from './desk';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
@@ -47,6 +47,8 @@ async function start(): Promise<void> {
   const history = new History(started);
   /** The lesson the last edit added, tinted so the teacher sees where it went. */
   let added: string | null = null;
+  /** The name of the lesson the last edit removed, whose way back stands where it was listed. */
+  let removed: string | null = null;
   /** The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened. */
   let open: { id: string; desk: DeskState; opened: LessonSource } | null = null;
   const look: StartPage['look'] = { find: '', open: new Set() };
@@ -63,9 +65,13 @@ async function start(): Promise<void> {
   /** Every edit: kept at once, the gate's window renewed, the page drawn again; a tab whose window ran out closes instead. */
   const keep = (next: Studio | null) => {
     if (!studioOpen(sessionStorage, Date.now())) return closed();
-    const before = new Set(history.current.lessons.map((l) => l.source.id));
+    const sources = history.current.lessons.map((l) => l.source);
+    const before = new Set(sources.map((l) => l.id));
     if (next) history.edit(next);
-    added = history.current.lessons.find((l) => !before.has(l.source.id))?.source.id ?? null;
+    const now = new Set(history.current.lessons.map((l) => l.source.id));
+    added = [...now].find((id) => !before.has(id)) ?? null;
+    const left = next && sources.find((l) => !now.has(l.id));
+    removed = left ? ownLessonName(sources, left.id) : null;
     markStudioOpen(sessionStorage, Date.now());
     const value = history.current;
     pending++;
@@ -81,15 +87,15 @@ async function start(): Promise<void> {
   /** Leaving the desk makes the lesson's next version when it changed (core_17 rule 5); a draft keeps it till then. */
   const leaveLesson = () => {
     const held = open && studioLesson(history.current, open.id);
-    const changed = held && open && JSON.stringify(held.source) !== JSON.stringify(open.opened);
+    const changed = held && open && lessonChanged(held.source, open.opened);
     const at = open;
     open = null;
     if (held && (changed || held.draft) && at) keep(saveLesson(history.current, held.source)); else draw();
   };
   // the start's own version is kept as an edit is, so Saved shows only once it is in the store
   const keepStart = () => { if (started !== read.studio) keep(null); else draw(); };
-  const undo = () => { history.undo(); keep(null); };
-  const redo = () => { history.redo(); keep(null); };
+  const undo = () => { const before = history.current; history.undo(); history.current = rememberGone(before, history.current); keep(null); };
+  const redo = () => { const before = history.current; history.redo(); history.current = rememberGone(before, history.current); keep(null); };
 
   // text typed is kept as its box is left, which draws the page again: put off until the press that left it has landed, or
   // that press would find its button gone
@@ -100,10 +106,18 @@ async function start(): Promise<void> {
     if (drawAfter) draw();
   }), { capture: true });
 
+  // text being typed is not kept yet, and the sign says so until its box is left
+  page.addEventListener('input', (e) => {
+    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type === 'text')) savedSign.replaceChildren('… ', t('studio.saving'));
+  });
+  page.addEventListener('focusout', () => setTimeout(showSaved));
+
   const top = h('header', { class: 'top' });
   document.body.prepend(top);
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
+    // in a text box it undoes the typing, as anywhere
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
   });
@@ -136,7 +150,8 @@ async function start(): Promise<void> {
       return;
     }
     open = null;
-    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson }));
+    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson }));
+    if (added) page.querySelector('.row.new')?.scrollIntoView({ block: 'nearest' });
   }
   keepStart();
 }

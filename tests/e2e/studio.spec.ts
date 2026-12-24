@@ -70,7 +70,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(name(1)).toHaveValue('Tritones for Tuesday (copy)');
     await rows.nth(0).locator('[data-action="remove"]').click();
     await expect(rows).toHaveCount(1);
-    await studio.keyboard.press('Control+z');
+    await studio.locator('[data-part="removed"] button').click();
     await expect(rows).toHaveCount(2);
     await rows.nth(0).getByRole('button', { name: /Open/ }).click();
     await expect(studio.locator('.deskHead h2')).toHaveText('Tritones for Tuesday');

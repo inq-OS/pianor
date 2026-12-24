@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
 import { ownLessonName } from './names';
-import { copyShippedLesson, draftLesson, duplicateLesson, emptyStudio, newLesson, removeLesson, renameLesson, saveDrafts, saveLesson, studioLesson } from './studio';
+import { copyShippedLesson, draftLesson, duplicateLesson, emptyStudio, lessonChanged, newLesson, rememberGone, removeLesson, renameLesson, saveDrafts, saveLesson, studioLesson } from './studio';
 
 const shipped = lessonSourceSchema.parse(halfStep);
 const words = (key: string) => `words of ${key}`;
@@ -97,6 +97,23 @@ describe('the studio document (core_17 slice 3)', () => {
     const left = removeLesson(varied, 'my-half-step');
     expect(left.lessons.map((l) => l.source.id)).toEqual(['my-half-step-2', 'my-lesson']);
     expect(left.variants.map((v) => v.lesson)).toEqual(['my-half-step-2']);
+  });
+
+  it('a removed lesson\'s id is never another lesson\'s, for a student may hold its place on the road or its medal', () => {
+    const first = newLesson(emptyStudio(), 'D1');
+    const next = newLesson(removeLesson(first, 'my-lesson'), 'C1');
+    expect(next.lessons.map((l) => l.source.id)).toEqual(['my-lesson-2']);
+    // where it was given it is named as not found, never by its id
+    expect(ownLessonName([], 'my-lesson')).toBe('Lesson not found');
+    // the same when a new lesson is undone; undoing a removal brings the lesson back under its own id
+    expect(newLesson(rememberGone(first, emptyStudio()), 'C1').lessons[0]!.source.id).toBe('my-lesson-2');
+    expect(rememberGone(removeLesson(first, 'my-lesson'), first)).toEqual(first);
+  });
+
+  it('a new name alone does not count as a change of the lesson', () => {
+    const lesson = newLesson(emptyStudio(), 'D1').lessons[0]!.source;
+    expect(lessonChanged(lesson, { ...lesson, title: 'Tuesday' })).toBe(false);
+    expect(lessonChanged(lesson, { ...lesson, steps: lesson.steps.slice(1) })).toBe(true);
   });
 
   it('a save of a lesson the document does not hold is refused', () => {

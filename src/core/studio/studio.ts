@@ -28,6 +28,8 @@ export type StudioLesson = z.infer<typeof studioLessonSchema>;
 export const studioSchema = z.object({
   lessons: z.array(studioLessonSchema),
   variants: z.array(variantSchema),
+  /** The ids of lessons no longer held: a student may have been given one or hold its medal, so no other lesson takes it (optional, d069.3). */
+  gone: z.array(z.string().min(1)).exactOptional(),
 }).strict();
 export type Studio = z.infer<typeof studioSchema>;
 
@@ -38,9 +40,9 @@ export function studioLesson(studio: Studio, id: string): StudioLesson | null {
   return studio.lessons.find((l) => l.source.id === id) ?? null;
 }
 
-/** `base`, else `base-2`, `base-3`, ...: the first id no lesson of the studio has. */
+/** `base`, else `base-2`, `base-3`, ...: the first id no lesson of the studio has or had. */
 function freeId(studio: Studio, base: string): string {
-  const taken = new Set(studio.lessons.map((l) => l.source.id));
+  const taken = new Set([...studio.lessons.map((l) => l.source.id), ...(studio.gone ?? [])]);
   if (!taken.has(base)) return base;
   let n = 2;
   while (taken.has(`${base}-${n}`)) n++;
@@ -92,9 +94,18 @@ export function duplicateLesson(studio: Studio, id: string, mark: string): Studi
   return { ...studio, lessons: [...studio.lessons.slice(0, at + 1), ...named, ...studio.lessons.slice(at + 1)] };
 }
 
-/** The studio without the lesson `id` and the variants of it. */
+/** `after` remembering the ids of the lessons `before` held and it does not: what a removal or an undone new lesson leaves. */
+export function rememberGone(before: Studio, after: Studio): Studio {
+  const held = new Set(after.lessons.map((l) => l.source.id));
+  const gone = new Set([...(before.gone ?? []), ...(after.gone ?? []), ...before.lessons.map((l) => l.source.id)].filter((id) => !held.has(id)));
+  const next = { ...after };
+  delete next.gone;
+  return gone.size === 0 ? next : { ...next, gone: [...gone] };
+}
+
+/** The studio without the lesson `id` and the variants of it; its id is never given to another lesson. */
 export function removeLesson(studio: Studio, id: string): Studio {
-  return { ...studio, lessons: studio.lessons.filter((l) => l.source.id !== id), variants: studio.variants.filter((v) => v.lesson !== id) };
+  return rememberGone(studio, { ...studio, lessons: studio.lessons.filter((l) => l.source.id !== id), variants: studio.variants.filter((v) => v.lesson !== id) });
 }
 
 /** The master saved as its next version (rule 5); a lesson the studio does not hold is refused. */
@@ -109,6 +120,12 @@ function withoutDraft(lesson: StudioLesson): StudioLesson {
   const kept = { ...lesson };
   delete kept.draft;
   return kept;
+}
+
+/** Whether two states of a lesson differ in more than its name, which is no new version. */
+export function lessonChanged(a: LessonSource, b: LessonSource): boolean {
+  const body = ({ topic, needs, steps, keyboard, letters, encompasses }: LessonSource) => JSON.stringify([topic, needs, steps, keyboard, letters, encompasses]);
+  return body(a) !== body(b);
 }
 
 /** The next version of every lesson left as a draft (a tab closed on the desk): what the desk makes when it starts. The same studio when there is none. */
