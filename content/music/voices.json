@@ -6,6 +6,7 @@
   {
    "character": "fisherman",
    "tunes": "fisherman",
+   "habits": ["vamp", "bend"],
    "instrument": "harmonica",
    "home": 77,
    "steps": "scale",
@@ -38,6 +39,7 @@
   {
    "character": "puuvaim",
    "tunes": "oak-spirit",
+   "habits": ["roll"],
    "instrument": "harp",
    "home": 60,
    "steps": "chord",
@@ -69,6 +71,7 @@
   {
    "character": "traveller",
    "tunes": "traveller",
+   "habits": ["thumb", "slide"],
    "instrument": "nylon",
    "home": 50,
    "rooted": true,
@@ -138,6 +141,7 @@
   {
    "character": "accordionist",
    "tunes": "accordionist",
+   "habits": ["thirds", "dance"],
    "instrument": "accordion",
    "home": 67,
    "steps": "scale",
@@ -163,6 +167,7 @@
   {
    "character": "scholar",
    "tunes": "scholar",
+   "habits": ["run"],
    "instrument": "clarinet",
    "home": 70,
    "steps": "scale",
@@ -190,6 +195,7 @@
   {
    "character": "birdwatcher",
    "tunes": "birdwatcher",
+   "habits": ["call"],
    "instrument": "flute",
    "home": 79,
    "steps": "scale",
@@ -215,6 +221,7 @@
   {
    "character": "fiddler",
    "tunes": "fiddler",
+   "habits": ["drone", "turn"],
    "instrument": "fiddle",
    "home": 67,
    "steps": "scale",
@@ -242,6 +249,7 @@
   {
    "character": "technician",
    "tunes": "technician",
+   "habits": ["echo", "tongue"],
    "instrument": "trumpet",
    "home": 67,
    "steps": "scale",

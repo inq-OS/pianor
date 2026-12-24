@@ -445,6 +445,12 @@ Searched for ft_1_82: how music tells who somebody is, and what of a tune is rec
 - **Emotional intentions in jazz piano improvisation.** McPherson and others, 2014, and **on musical personality and improvisation**, Laroche, Kaddouch, 2015 (links not checked). Read: listed. For: ft_1_82. Outcome: not tried.
 - **Motifs changed and made by models.** https://arxiv.org/abs/2603.26478 (motif transformations as probabilities), https://arxiv.org/abs/2609.32788 (Getting Motif-ated), https://arxiv.org/abs/2409.07467 (motifs by a learned grammar), https://arxiv.org/abs/2503.07977 (finding leitmotifs in recordings). Read: listed. For: ft_1_82, ft_1_70 slice 4. Outcome: not tried.
 
+Searched for ft_1_82 rule 20: what players of an instrument do round a folk tune. Only what the search showed of these pages was read.
+
+- **Traditional Nordic dance music.** Wikipedia. https://en.wikipedia.org/wiki/Traditional_Nordic_dance_music. Read: summary. Found: Swedish fiddlers play double stops and drones on open strings, with trills and turns. For: ft_1_82, the fiddler. Outcome: used: an open string under the tune, a touch of the note above.
+- **How to tongue block.** Harp-L mailing list, 2004. https://harp-l.org/pipermail/harp-l/2004-December/msg00171.html. Read: summary. Found: in old folk playing the tongue lifts off to let the chord beside the tune sound between its beats, softly. For: ft_1_82, the fisherman. Outcome: used.
+- **How to start Travis picking.** MusicRadar. https://www.musicradar.com/how-to/guitar-lesson-how-to-start-travis-picking-your-chords. Read: summary. Found: the thumb goes to and fro between two bass strings, mostly root and fifth, while the fingers play between. For: ft_1_82, the traveler. Outcome: used, slower and on the tune's own beats.
+
 ### Music made by games
 
 What it adds up to, with the ideas taken from it: [game-music.md](game-music.md). "Search summary" means that the pages themselves were closed to our machines.

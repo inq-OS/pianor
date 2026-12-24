@@ -37,7 +37,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: 
     const { range, rings } = playing(voice);
     // the hour and the storm move a character whose dials were turned as they move any
     const felt = ({ manner }: Repertoire, turned: Nature | undefined) => (now ? mannerNow({ ...manner, ...turned }, now) : { ...manner, ...turned });
-    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, heardFrom: dials ? [] : heardFrom(), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
+    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, habits: voice.habits, heardFrom: dials ? [] : heardFrom(), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);

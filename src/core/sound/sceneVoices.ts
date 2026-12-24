@@ -9,6 +9,7 @@ import type { Dials } from '../character/nature';
 import { pitchClass } from '../chart/pitch';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
+import { HABITS } from '../voices/habitNames';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
@@ -41,6 +42,8 @@ const voiceSchema = z.object({
   tunes: z.string().min(1).optional(),
   /** What it makes up is joined out of the phrases of a jazz player (`content/solo/`), not made of its tunes' moves. */
   jazz: z.boolean().optional(),
+  /** What its player does round a tune of its own (ft_1_82 rule 20). */
+  habits: z.array(z.enum(HABITS)).min(1).optional(),
   instrument: z.enum(Object.keys(VOICE_SAMPLES) as VoiceInstrument[]),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
@@ -139,8 +142,10 @@ export interface HumRequest {
   /** The dials to play by in place of the character's (a grown-up trying them, ft_1_82 rule 3). */
   readonly dials?: Dials | undefined;
 }
+/** A note of a made-up figure: slid up to only where it says so. */
+export type HumNote = Omit<VoiceNote, 'slide'> & { readonly slide?: number };
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly HumNote[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
 /** How many made-up figures and tunes taken up are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -243,7 +248,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   state.last = character;
   if (own) {
     remember(state, character, own);
-    const heard = (notes: readonly Omit<VoiceNote, 'slide'>[]) => notes.map((n) => ({ ...n, at: start + n.at, slide: 0 }));
+    const heard = (notes: readonly HumNote[]) => notes.map((n) => ({ ...n, at: start + n.at, slide: n.slide ?? 0 }));
     const next = here[(here.indexOf(voice) + 1) % here.length]!;
     const along = next !== voice && state.row >= TURN && rng() < TOGETHER ? own.second?.(next) : null;
     return {

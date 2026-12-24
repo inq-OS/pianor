@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { pitchClass } from '../chart/pitch.ts';
+import { Random } from '../random.ts';
+import { HABIT_RULES, HABITS, makeFigure, ofStrings, parseSayings, sceneScale, type Figure, type FigureRequest, type Habit } from './index.ts';
+
+// synthetic: a call up and down the chord and a line by step
+const line = (tune: string, at: number, halves: readonly (readonly [number, number])[], lengths: readonly number[]) => {
+  let beat = 0;
+  return { tune, line: at, notes: halves.map(([half, step], i) => { const note = [half, step, beat, lengths[i]!] as [number, number, number, number]; beat += lengths[i]!; return note; }) };
+};
+const sayings = parseSayings({
+  schemaVersion: 1, id: 'player',
+  lines: [
+    line('call', 0, [[0, 0], [4, 2], [7, 4], [4, 2], [0, 0]], [1, 1, 3, 1, 2]),
+    line('call', 1, [[7, 4], [5, 3], [4, 2], [2, 1], [0, 0]], [1, 1, 1, 1, 4]),
+    line('walk', 0, [[0, 0], [2, 1], [4, 2], [5, 3], [7, 4], [9, 5], [7, 4], [5, 3], [4, 2]], [1, 1, 1, 1, 1, 1, 1, 1, 2]),
+  ],
+});
+const chords = [{ bass: 36, notes: [60, 64, 67] }, { bass: 41, notes: [57, 60, 65] }, { bass: 43, notes: [59, 62, 67] }];
+const asked = (habits: readonly Habit[], chord = chords[0]!): FigureRequest => ({
+  sayings, habits, manner: { call: 'call', pace: 0.6, talk: 0.7, firm: 0.5, high: 0.6, wander: 0.4 }, moment: { alone: false }, chord, chords,
+  range: { low: 52, high: 91 }, rings: habits.some(ofStrings), seconds: 7, heard: [],
+  moves: Array.from({ length: 7 }, (_, from) => Array.from({ length: 7 }, (_u, to) => (Math.abs(from - to) === 1 ? 4 : 1))),
+});
+const figures = (habits: readonly Habit[], chord = chords[0]!, count = 60): Figure[] => Array.from({ length: count }, (_, i) => makeFigure(asked(habits, chord), new Random(`habit ${i}`))).filter((f) => f !== null);
+/** What a habit put beside the tune. */
+const added = ({ notes, melody }: Figure) => notes.filter((n) => !melody.some((m) => m.at === n.at && m.midi === n.midi));
+
+describe('the habits of a player (ft_1_82 rule 20)', () => {
+  it.each(HABITS)('ft_1_82.AC24 %s stays in the scale, the instrument and the time, and changes no note of the tune', (habit) => {
+    let heard = 0;
+    for (const chord of chords) {
+      const scale = sceneScale(asked([habit], chord)), plain = Array.from({ length: 60 }, (_, i) => makeFigure({ ...asked([habit], chord), habits: undefined }, new Random(`habit ${i}`)));
+      figures([habit], chord).forEach((figure, i) => {
+        expect(figure.said).toBe(plain[i]!.said);
+        expect(figure.melody).toEqual(plain[i]!.melody);
+        expect(figure.notes[0]!.at).toBe(0);
+        for (const n of figure.notes) {
+          expect(scale, figure.said).toContain(n.midi);
+          expect(n.at).toBeGreaterThanOrEqual(0);
+          expect(n.length).toBeGreaterThan(0.02);
+          expect(n.at + n.length).toBeLessThanOrEqual(7.0001);
+        }
+        if (JSON.stringify(figure.notes) !== JSON.stringify(plain[i]!.notes)) heard++;
+      });
+    }
+    expect(heard).toBeGreaterThan(40);
+  });
+
+  it.each(HABITS)('ft_1_82.AC24 %s never rubs against the tune nor drowns it', (habit) => {
+    for (const figure of chords.flatMap((chord) => figures([habit], chord))) {
+      const loudest = Math.max(...figure.melody.map((n) => n.level));
+      const tune = figure.notes.filter((n) => figure.melody.some((m) => m.at === n.at && m.midi === n.midi));
+      for (const n of added(figure)) {
+        expect(n.level).toBeLessThanOrEqual(loudest);
+        for (const t of tune) if ([1, 11].includes(pitchClass(t.midi - n.midi))) expect(Math.min(t.at + t.length, n.at + n.length) - Math.max(t.at, n.at), figure.said).toBeLessThanOrEqual(HABIT_RULES.rub + 0.01);
+      }
+    }
+  });
+
+  it('ft_1_82.AC24 a slurred note follows the one it is slurred out of', () => {
+    for (const { notes } of figures(['turn', 'tongue', 'call', 'run', 'echo', 'thirds', 'drone', 'dance', 'vamp'])) notes.forEach((n, i) => { if (n.slur) expect(n.at).toBeGreaterThan(notes[i - 1]!.at); });
+  });
+
+  it('ft_1_82.AC24 a tune from the student has nothing put into it', () => {
+    const heardFrom = [{ ...sayings.lines[0]!, tune: 'yours:x' }];
+    const request = { ...asked(['turn', 'tongue']), heardFrom };
+    let played = 0;
+    for (let i = 0; i < 200; i++) {
+      const figure = makeFigure(request, new Random(`yours ${i}`));
+      if (figure?.tune === 'yours:x' ) { played++; expect(figure.notes.map((n) => n.midi)).toEqual(figure.melody.map((n) => n.midi)); }
+    }
+    expect(played).toBeGreaterThan(5);
+  });
+
+  it('ft_1_82.AC24 the fiddle leans on an open string, the harp sweeps past the tune, the thumb goes between two strings', () => {
+    const drones = Array.from({ length: 60 }, (_, i) => makeFigure({ ...asked(['drone']), manner: { ...asked([]).manner, high: 0.2 } }, new Random(`drone ${i}`))!).flatMap(added).map((n) => n.midi);
+    expect(drones.length).toBeGreaterThan(20);
+    expect(drones.every((m) => (HABIT_RULES.drone.strings as readonly number[]).includes(m))).toBe(true);
+    expect(figures(['roll']).filter((f) => Math.max(...added(f).map((n) => n.midi)) > Math.max(...f.melody.map((n) => n.midi))).length).toBeGreaterThan(20);
+    for (const f of figures(['thumb'])) expect(new Set(added(f).map((n) => n.midi)).size).toBeGreaterThan(1);
+  });
+});
