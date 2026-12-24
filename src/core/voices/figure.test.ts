@@ -175,6 +175,12 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect([next.tune, next.line]).toEqual(['walk', 1]);
   });
 
+  it('ft_1_82.AC2 a phrase has four notes at least, and in company too a short beginning comes twice now and then', () => {
+    const made = figures({ manner: { ...manner, wander: 1 } }, 400);
+    expect(Math.min(...made.map((f) => f.said.split(' ').length))).toBeGreaterThanOrEqual(FIGURE_RULES.fewest);
+    expect(made.some((f) => f.way === 'twice')).toBe(true);
+  });
+
   it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
     expect(makeFigure({ ...request, seconds: 1 }, new Random('short'))).toBeNull();
     expect(makeFigure({ ...request, range: { low: 60, high: 62 } }, new Random('narrow'))).toBeNull();

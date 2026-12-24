@@ -198,11 +198,11 @@ interface Sung {
   readonly beat: number;
 }
 
-/** The parts of a line a figure may stop at: after a note no shorter than the one before it, and the whole line. */
-function stops(notes: readonly LineNote[], most: number, beats: number): number[] {
+/** The parts of a line a figure, or the half of one that comes twice, may stop at: after a note no shorter than the one before it, and the whole line. */
+function stops(notes: readonly LineNote[], fewest: number, most: number, beats: number): number[] {
   const fits = (k: number) => k <= most && notes[k - 1]!.at <= beats;
-  const ends = notes.flatMap((n, i) => (i >= FIGURE_RULES.fewest - 1 && fits(i + 1) && (i === notes.length - 1 || n.len >= Math.max(1, notes[i - 1]!.len)) ? [i + 1] : []));
-  return ends.length > 0 ? ends : [notes.length, most].filter((k) => k >= Math.min(FIGURE_RULES.fewest, notes.length) && k <= notes.length && fits(k)).slice(0, 1);
+  const ends = notes.flatMap((n, i) => (i >= fewest - 1 && fits(i + 1) && (i === notes.length - 1 || n.len >= Math.max(1, notes[i - 1]!.len)) ? [i + 1] : []));
+  return ends.length > 0 ? ends : [notes.length, most].filter((k) => k >= Math.min(fewest, notes.length) && k <= notes.length && fits(k)).slice(0, 1);
 }
 
 /** The part of its instrument a tune is played in: on strings that ring the lowest are left for what goes under it. */
@@ -295,7 +295,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   // an answer is as long as what it answers, however few words this one has
   const most = way === 'answer' ? line.notes.length : Math.round(between(FIGURE_RULES.notes, talk));
   const beats = room / natural / FIGURE_RULES.fill[0];
-  const ends = stops(line.notes, way === 'twice' ? Math.floor(most / 2) : most, way === 'twice' ? beats / 2 : beats);
+  const ends = way === 'twice' ? stops(line.notes, FIGURE_RULES.fewest - 1, Math.floor(most / 2), beats / 2) : stops(line.notes, FIGURE_RULES.fewest, most, beats);
   if (ends.length === 0) return null;
   const cut = way === 'whole' || way === 'answer' ? ends.at(-1)! : random.pick(ends);
   const head = line.notes.slice(0, cut);

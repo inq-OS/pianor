@@ -91,11 +91,11 @@ export interface TunePlace {
 /** The notes of a made-up phrase, when each begins and how long it is in beats: what another may answer. */
 export type Phrase = readonly { readonly at: number; readonly len: number; readonly midi: number }[];
 
-/** Who played last and how many phrases in a row, how many written figures each has played, what each that makes up its own has said and where in its tunes it is, and the last made-up phrase. */
+/** Who played last and how many phrases in a row, how many written figures each has played, what each that makes up its own has said and where in its tunes it is, and the last phrase if it was made up, with when its chord ended. */
 export interface VoiceState {
   last: string | null;
   row: number;
-  phrase: Phrase | undefined;
+  phrase: { readonly notes: Phrase; readonly until: number } | undefined;
   readonly played: Map<string, number>;
   readonly said: Map<string, string[]>;
   readonly places: Map<string, TunePlace>;
@@ -108,7 +108,7 @@ export interface PlaceNow {
   readonly wind: Wind;
 }
 
-/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before and where in its tunes it is, the phrase of the one it takes over from, and the hour and wind of the place. */
+/** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before and where in its tunes it is, the phrase just played by the one it takes over from, and the hour and wind of the place. */
 export interface HumRequest {
   readonly chord: Tune['chords'][number];
   readonly chords: Tune['chords'];
@@ -203,8 +203,11 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const room = at + seconds - BREATH_S - start;
   const alone = company.length === 1;
   const said = state.said.get(character) ?? [];
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), answers: character === state.last ? undefined : state.phrase, now }, rng);
-  state.phrase = own?.phrase;
+  // what sounded before a pause, or from one who has left, is not answered
+  const heardJustNow = character !== state.last && company.some((v) => v.character === state.last) && state.phrase !== undefined && at - state.phrase.until < BREATH_S;
+  const answers = heardJustNow ? state.phrase?.notes : undefined;
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), answers, now }, rng);
+  state.phrase = own ? { notes: own.phrase, until: at + seconds } : undefined;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
   if (own) {
