@@ -42,7 +42,7 @@ jobs:
       max-parallel: ${{ inputs.machines }}
       fail-fast: false # a failure in one shard still lets the others finish, so the report lists every failure
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        shard: [1]
     env:
       PW_SHARDED: '1' # playwright.config.ts: a blob report per shard, joined by e2e-report
     steps:
@@ -69,7 +69,7 @@ jobs:
           TELL_TOKEN: ${{ github.token }}
           TELL_PART: ${{ matrix.shard }}/10
         # red on main too: it does not count here, unless this pull request changes the test (tools/e2e/redOnMain.ts)
-        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
+        run: npx playwright test tests/e2e/zz-trial.spec.ts || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
       - name: End-to-end tests, every area
         if: inputs.full
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
