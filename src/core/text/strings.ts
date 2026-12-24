@@ -3110,7 +3110,7 @@ export const strings = {
   'studio.removeLesson.undo': 'Remove the lesson (Undo brings it back until the studio is closed)',
   'studio.find': 'Find a lesson',
   'studio.findNone': 'No shipped lesson by that name.',
-  'studio.copies': 'copied {n}×',
+  'studio.copies': '{n} {n|copy|copies}',
   'studio.version': 'version {version}',
   'studio.saved': 'Saved',
   'studio.saving': 'Saving',
