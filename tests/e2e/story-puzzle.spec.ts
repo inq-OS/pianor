@@ -1,7 +1,7 @@
 // Covers ft_1_84.AC10 to AC13 on the screen: the trial part's marks on the plaza's shed, for a power user.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { becomePowerUser, clickButton, expectNoErrors, letGameRun, openGame, playAtPace, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playAtPace, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const MARKS = 'There are marks here.', FURTHER = 'There is nothing further on yet.';
 const SHOTS = process.env.SHOT_DIR;
@@ -42,6 +42,10 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await plaza(page);
     // as the visit opens the place shows that something is played there
     await expect.poll(() => signs(page)).toContain('shed-marks');
+    if (SHOTS) {
+      const at = await buttonPoint(page, 'plaza', await sceneButton(page, 'plaza', MARKS));
+      await page.mouse.move(at.x, at.y);
+    }
     await shot(page, '1-plaza');
     await press(page, 'plaza', MARKS);
     await waitForScene(page, 'storyPuzzle');
@@ -62,6 +66,9 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     expect((await snap(page)).lit).toEqual([lit[1]]);
     const taps = first.notes.map((n) => ({ ...n, midi: 60 }));
     await playAtPace(page, taps.map((n, i) => ({ ...n, tick: i * 480 })), 400);
+    // all of it stands lit with what the taps met, then it waits for its first note
+    expect(await snap(page)).toMatchObject({ phase: 'shut', lit: [0, 1] });
+    await shot(page, '2-shut');
     await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
     expect(await snap(page)).toMatchObject({ phase: 'play', lit: [0] });
     await shot(page, '3-again');

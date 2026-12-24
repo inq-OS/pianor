@@ -27,5 +27,25 @@ export function lampMark(step: number, size: number): SharpIcon {
   };
 }
 
-/** The dark a small lamp leaves over a bar, `w` by `h` cells. */
-export const darkBar = (w: number, h: number): SharpIcon => ({ width: w, height: h, parts: [rect(0, 0, w, h, C.night, 2)] });
+/** The dark a small lamp leaves over a bar, `w` by `h` cells: its staff lines at the heights `lines` are still made out, its notes are not. */
+export const darkBar = (w: number, h: number, lines: readonly number[]): SharpIcon => ({
+  width: w, height: h,
+  parts: [rect(0, 0, w, h, C.umberDeep, 2), ...lines.map((y) => line([pt(0, y), pt(w, y)], 0.5, C.umber, 'butt'))],
+});
+
+/** Where the first note stands under the dark: the staff's own arrow of the note awaited, `size` cells across. */
+export const startArrow = (size: number): SharpIcon => ({ width: size, height: size, parts: [polygon([pt(size / 2, size * 0.1), pt(size, size * 0.9), pt(0, size * 0.9)], C.blueLight)] });
+
+/** Any key will do, `size` cells tall: a row of white keys, a finger's dot on every one and an arrow down over them. */
+export function anyKeyMark(size: number): SharpIcon {
+  const keys = 5, w = size * 0.36, top = size * 0.36, middle = (keys * w) / 2;
+  return {
+    width: keys * w, height: size,
+    parts: [
+      line([pt(middle, 0), pt(middle, size * 0.16)], size * 0.09, C.blueDark, 'butt'),
+      polygon([pt(middle - size * 0.15, size * 0.14), pt(middle + size * 0.15, size * 0.14), pt(middle, size * 0.32)], C.blueDark),
+      rect(0, top, keys * w, size - top, C.ink, size * 0.05),
+      ...Array.from({ length: keys }, (_, i) => [rect(i * w + size * 0.03, top + size * 0.03, w - size * 0.06, size - top - size * 0.06, C.white, size * 0.03), ellipse((i + 0.5) * w, size * 0.82, size * 0.08, size * 0.08, { fill: C.blueLight })]).flat(),
+    ],
+  };
+}

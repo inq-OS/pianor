@@ -14,7 +14,7 @@ import { createBitmap } from './ui/pixel/bitmap';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
-import { darkBar, lampMark } from './ui/sharp/lampShapes';
+import { anyKeyMark, darkBar, lampMark, startArrow } from './ui/sharp/lampShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { slipMark } from './ui/sharp/slipShapes';
@@ -24,8 +24,12 @@ import type { KeriScreen } from './visit/islandVisit';
 const CLUE_Y = STAFF_TOP + 6;
 const TOP = STAFF_TOP + 16;
 const REACH = 4;
+/** The arrow at the first note while the dark is over it, art pixels. */
+const ARROW = 6;
 /** With no key pressed the small lamp goes on to the next bar by itself after so long, until the student moves it (ms). */
 const LAMP_MS = 3000;
+/** Played to its end and not opened, all of it stands lit with what the taps met for so long, and no key is judged (ms). */
+const SHUT_MS = 2500;
 /** The opened puzzle is seen for so long before the place comes back (ms). */
 const OPEN_MS = 1600;
 
@@ -48,7 +52,7 @@ export class StoryPuzzleScene extends PixelScene {
   private puzzle!: Puzzle;
   private chart!: Chart;
   private session: PlaySession | null = null;
-  private phase: 'play' | 'open' = 'play';
+  private phase: 'play' | 'shut' | 'open' = 'play';
   private judged: JudgeEvent[] = [];
   private toJudge: ((event: NoteEvent) => void) | null = null;
   private taps = new Taps();
@@ -148,11 +152,13 @@ export class StoryPuzzleScene extends PixelScene {
       this.redraw();
       return;
     }
-    // not inside the judge's own call
-    this.time.delayedCall(0, () => { if (this.phase === 'play') this.startOver(); });
+    this.phase = 'shut';
+    this.time.delayedCall(SHUT_MS, () => { if (this.phase === 'shut') this.startOver(); });
+    this.redraw();
   }
 
   private startOver(): void {
+    this.phase = 'play';
     this.again = true;
     this.session?.clearWrongKey();
     this.session?.restart();
@@ -169,7 +175,7 @@ export class StoryPuzzleScene extends PixelScene {
   }
 
   private get lampAll(): boolean {
-    return this.phase === 'open' || lampLightsAll(this.puzzle, this.lampStep);
+    return this.phase !== 'play' || lampLightsAll(this.puzzle, this.lampStep);
   }
 
   /** The bars that can be read now. */
@@ -209,7 +215,20 @@ export class StoryPuzzleScene extends PixelScene {
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
     this.drawLight(image);
     if (this.phase === 'open') image(width / 2 - MARK, TOP + SHEET_EDGE, slipMark('tick', MARK * 2), 'puzzleMark:tick');
-    else if (this.again) image(MARK, TOP + SHEET_EDGE * 2, slipMark('again', MARK * 1.5), 'puzzleMark:again');
+    this.drawStart(image);
+  }
+
+  /** Before the first key: that any key taps a rhythm, the loop over the first note when it is played again, and its arrow over the dark. */
+  private drawStart(image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
+    const { layout } = this.session!, { scale, width } = this.px;
+    if (!layout || this.phase !== 'play' || this.judged.length > 0) return;
+    const first = layout.notes[0]!, { topLineY, bottomLineY } = layout.systems[first.system]!, x = first.x / scale;
+    if (this.puzzle.play.kind === 'rhythm') {
+      const keys = anyKeyMark(MARK * 2);
+      image((width - keys.width) / 2, this.mainRows - 2 - SHEET_EDGE * 2 - keys.height, keys, 'puzzleMark:anyKey');
+    }
+    if (this.again) image(x - MARK / 2, Math.max(TOP + SHEET_EDGE, TOP + (topLineY - (REACH + 1) * layout.staffSpace) / scale - MARK), slipMark('again', MARK), 'puzzleMark:again');
+    if (!this.lit.includes(0)) image(x - ARROW / 2, TOP + (bottomLineY + 2.5 * layout.staffSpace) / scale, startArrow(ARROW), 'puzzleMark:start');
   }
 
   /** The lamp as far as it has grown, over the bars it lights, and the dark over the others; before the first key a press on a dark bar moves it there. */
@@ -219,16 +238,17 @@ export class StoryPuzzleScene extends PixelScene {
     const boxes = layout.bars.map(({ index, system, x, width }) => {
       const { topLineY, bottomLineY } = layout.systems[system]!, reach = REACH * layout.staffSpace;
       const y = Math.max(TOP + SHEET_EDGE + MARK, TOP + (topLineY - reach) / scale);
-      return { index, system, x: x / scale, y, w: width / scale, h: TOP + (bottomLineY + reach) / scale - y };
+      const lines = Array.from({ length: 5 }, (_, i) => TOP + (topLineY + i * layout.staffSpace) / scale - y);
+      return { index, system, x: x / scale, y, w: width / scale, h: TOP + (bottomLineY + reach) / scale - y, lines };
     });
     const [first, ...more] = boxes.filter((box) => lit.has(box.index));
     if (first && this.phase === 'play') {
       const right = Math.max(...[first, ...more].filter((box) => box.system === first.system).map((box) => box.x + box.w)), lamp = lampMark(this.lampStep, MARK);
       image((first.x + right - lamp.width) / 2, first.y - MARK, lamp, 'puzzleLamp');
     }
-    for (const { index, x, y, w, h } of boxes) {
+    for (const { index, x, y, w, h, lines } of boxes) {
       if (lit.has(index)) continue;
-      image(x, y, darkBar(w, h), `dark:${index}`);
+      image(x, y, darkBar(w, h, lines), `dark:${index}`);
       if (this.judged.length > 0) continue;
       this.button({
         x: x + w / 2, y: y + h / 2, width: w, height: h, label: t('story.light'), picture: createBitmap(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))),
@@ -239,7 +259,7 @@ export class StoryPuzzleScene extends PixelScene {
 
   protected override stripActions(): ToolbarItem[] {
     const label = t('story.fromStart');
-    return [{ label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase !== 'play' || this.judged.length === 0, onClick: () => this.startOver() }];
+    return [{ label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase === 'open' || this.judged.length === 0, onClick: () => this.startOver() }];
   }
 
   /** Back to the place; a solved puzzle is kept first, and its line is said there. */
