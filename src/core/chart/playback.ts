@@ -54,7 +54,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). A dynamic mark sounds as loud as it says until the next one (core_09.AC84). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). A dynamic mark sounds as loud as it says until the next one (core_09.AC85). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;

@@ -5,7 +5,7 @@ export type Dynamic = (typeof DYNAMICS)[number];
 
 export const isDynamic = (value: string): value is Dynamic => (DYNAMICS as readonly string[]).includes(value);
 
-/** `AX-3 provisional:` how loud each mark sounds when the game plays, against a piece with no mark (core_09.AC84): steps the ear tells apart. */
+/** `AX-3 provisional:` how loud each mark sounds when the game plays, against a piece with no mark (core_09.AC85): steps the ear tells apart. */
 export const DYNAMIC_LOUDNESS: Readonly<Record<Dynamic, number>> = { pp: 0.45, p: 0.6, mp: 0.8, mf: 1, f: 1.2, ff: 1.4 };
 
 interface Marked {
