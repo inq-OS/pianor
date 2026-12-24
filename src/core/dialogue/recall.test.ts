@@ -129,9 +129,10 @@ describe('what a character says of the moment (ft_1_22.AC14)', () => {
   });
 
   it('ft_1_82.AC13 it tells which tune it was humming, after anything it remembers and before the moment', () => {
-    const hummed = { title: 'Billy Boy', inBook: false };
+    const hummed = { title: 'Billy Boy', as: 'hummed' as const };
     expect(recallsOf({ ...base, hummed })).toEqual([{ kind: 'hummed', words: { tune: 'Billy Boy' } }, { kind: 'plain' }]);
-    expect(kinds({ hummed: { ...hummed, inBook: true } })).toEqual(['hummedBook', 'plain']);
+    expect(kinds({ hummed: { ...hummed, as: 'hummedBook' } })).toEqual(['hummedBook', 'plain']);
+    expect(kinds({ hummed: { ...hummed, as: 'hummedYours' } })).toEqual(['hummedYours', 'plain']);
     expect(kinds({ hummed, exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'hummed', 'plain']);
     expect(kinds({ hummed: null })).toEqual(['plain']);
     expect(ofTheMoment('hummed')).toBe(false);
