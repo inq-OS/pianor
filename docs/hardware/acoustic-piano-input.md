@@ -82,9 +82,9 @@ string, so it does not move it. The traps it must know, and does better or worse
 |---|---|
 | Sound from the piano to a mic 1 m away | 3 ms |
 | ADC, USB, Windows audio engine, browser input | 10 to 40 ms (measured once, then subtracted) |
-| Detector and its wait | middle 60 to 75 ms, latest about 175 ms (*measured*, section 8) |
-| **Decision reaches the judge** | **about 80 to 200 ms after the strike** |
-| **Error of the timestamp the judge scores** | **within about 10 ms for most single notes, up to 30 to 60 for some chords** (*measured*), once the fixed latency is calibrated |
+| Detector and its wait | middle 62 to 99 ms, the slowest few 200 to 330 (*measured*, section 8) |
+| **Decision reaches the judge** | **about 80 to 120 ms after the strike, seldom up to 350** |
+| **Error of the timestamp the judge scores** | **within about 20 ms for most notes, up to 50 for some soft ones** (*measured*), once the fixed latency is calibrated |
 
 The judge's windows ([timing.ts](../../src/core/judge/timing.ts)): perfect within 60 ms, good within 150 ms, a note's
 window 400 ms either side (cut to half the gap to its neighbours at speed), and notes within 300 ms count as one chord.
@@ -278,18 +278,23 @@ sensing on acoustic pianos (NIME 2013) is the classic reference.
 
 The MAPS set holds a Yamaha player upright recorded near and from across the room, with every key struck known. The listener
 ran over it offline, as in the game (chunks of 1024 samples at 48 kHz, the right keys awaited). The piano was never used to
-train the detector or to choose its thresholds. "Clean" is a strike heard with all its keys and no other.
+train the detector or to choose its thresholds; the share that picks the first peak of a rise (`RISE`) is the one number tried
+on it. "Clean" is a strike heard with all its keys and no other. Both listeners heard the same recordings.
 
-| What was played | Old listener, clean | New listener, clean | New: keys found |
-|---|---|---|---|
-| Single notes, C2 to C7, soft to loud (94 of the recordings; old: 528 over all 88 keys) | 28 to 53% | 92 to 100% | 100% |
-| Scales over all 88 keys, up to 10 notes a second | 40% | 87 to 88% | 91% |
-| Chords of two to five keys (90) | 13% | 58 to 67% | 81 to 86% |
+| What was played | Old listener, clean | New listener, clean | Keys found, old | Keys found, new |
+|---|---|---|---|---|
+| Single notes C2 to C7, soft to loud (366) | 33 to 66% | 93 to 98% | 90% | 365 of 366 |
+| Single notes below C2 and above C7 (162) | 7 to 26% | 70 to 78% | 66% | 82% |
+| Scales over all 88 keys, up to 10 notes a second (1,056) | 37 to 40% | 86 to 88% | 61% | 90% |
+| Chords of two to five keys (270) | 9 to 29% | 58 to 73% | 77% | 86% |
 
 - **The same key again:** 137 of 144 repeats heard when 200 ms or more apart, about half between 100 and 200 ms, few below.
-- **A key reaches the game** 58 to 71 ms after its strike in the middle, 175 ms at the latest (the old one 93 to 99 ms).
+- **A strike's time** is off by at most 18 ms in the middle of every set; one in twenty soft notes is up to 50 ms off, and one
+  in twenty of the fast scales up to 77 ms.
+- **A key reaches the game** 62 to 81 ms after its true strike in the middle for single notes, 88 to 99 ms for chords; the slowest few
+  come 200 to 330 ms after it.
 - **What it gets wrong now** is mostly a key left out of a chord. A key heard again while it only rings on, or as its damper
-  falls, happens about once in 14 notes left ringing for seconds.
+  falls, happens about once in 15 notes left ringing for seconds.
 - **Awaiting helps chords and costs trust:** with no key awaited 31 to 40% of the chords are clean. The lower bar also lets an
   awaited key that was not struck pass now and then; on the piano used for the thresholds, awaiting a third, a fourth and a
   fifth above every struck key as well took clean strikes from 65 to 60%.
