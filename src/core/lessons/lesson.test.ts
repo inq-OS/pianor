@@ -8,7 +8,7 @@ import { diatonicIndex, midiToSpelling, noteName, parseNoteName, spellingToMidi,
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonChart } from './chart.ts';
-import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItems } from './lesson.ts';
+import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
 import { takeKey } from './strikes.ts';
 
 const catalog = loadCatalog(catalogJson);
@@ -637,5 +637,140 @@ describe('places on the staff and of the hand, chord symbols, chords read (ft_1_
     const [a, b, c] = item!.answer;
     expect(takeKey(item!, 0, c!)!.answer.slice(0, 3)).toEqual([c, a, b]);
     expect(itemsSchema.safeParse({ kind: 'read', of: [{ ...of[0]!, chords: [3, 2] }, of[1]!] }).success).toBe(false);
+  });
+});
+
+describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, slurs and ties (ft_1_39.AC12)', () => {
+  const answers = (items: LessonItems) => lessonItems(items, 'seed', 600).map((q) => ({ ...q, to: q.spelled?.answer.map(noteName).join(' ') ?? '' }));
+  const load = (names: string, marks: object[], more: object = {}) => () => loadLessons([{ ...halfStep, show: { notes: names.split(' ').map((n) => spellingToMidi(parseNoteName(n))), names, marks, ...more } }], catalog, known);
+
+  it('asks a major or a minor five-finger pattern from its thumb, a finger on each of five letters', () => {
+    const items = answers({ kind: 'scale', scales: ['majorFive', 'minorFive'] }), of = new Map(items.map((q) => [`${q.scale} ${q.sign}`, q]));
+    expect([of.get('majorFive E')!.to, of.get('minorFive f')!.to]).toEqual(['E4 F#4 G#4 A4 B4', 'F4 G4 Ab4 Bb4 C5']);
+    expect(of.size).toBe(12);
+    expect(items.every((q) => q.fingers!.answer.join('') === '12345')).toBe(true);
+    expect(load('D4 E4 F4 G4 A4', [{ from: 0, to: 4, kind: 'minorFive' }])).not.toThrow();
+    expect(load('D4 E4 F4 G4 A4', [{ from: 0, to: 4, kind: 'majorFive' }])).toThrow(/majorFive mark/);
+  });
+
+  it('asks the whole-tone scale in whole steps only, each letter one sign or none', () => {
+    const items = answers({ kind: 'scale', scales: ['wholeTone'] });
+    expect(new Set(items.map((q) => q.sign))).toEqual(new Set(['C', 'D', 'F', 'G']));
+    for (const q of items) expect(q.answer.slice(1).map((midi, i) => midi - q.answer[i]!)).toEqual([2, 2, 2, 2, 2, 2]);
+    expect(items.find((q) => q.sign === 'C')!.to).toBe('C4 D4 E4 F#4 G#4 Bb4 C5');
+  });
+
+  it('asks the ninth to the twelfth both ways, as an octave and the interval over it, one of each before one comes again', () => {
+    const wide: LessonItems = { kind: 'interval', numbers: [9, 10, 11, 12], direction: 'both' };
+    for (const q of lessonItems(wide, 'seed', 300)) {
+      const letters = Math.abs(diatonicIndex(midiToSpelling(q.answer[0]!)) - diatonicIndex(midiToSpelling(q.shown[0]!))) + 1;
+      expect(q.sign!.slice(0, -1)).toBe(String(letters));
+      expect(q.helped).toBe(`${q.sign} = 8+${letters - 7}`);
+      // no eleventh or twelfth of 18 half steps: that is a tritone and an octave
+      expect(Math.abs(q.answer[0]! - q.shown[0]!)).not.toBe(18);
+    }
+    expect(new Set(lessonItems(wide, 'b', 4).map((q) => q.sign!.slice(0, -1)))).toEqual(new Set(['9', '10', '11', '12']));
+    expect(load('C4 E5', [{ from: 0, to: 1, kind: 'tenth' }])).not.toThrow();
+    expect(load('C4 E4', [{ from: 0, to: 1, kind: 'tenth' }])).toThrow(/tenth mark/);
+  });
+
+  it('asks a triad close together or open, its third a tenth over the root, its keys in any order', () => {
+    const items = answers({ kind: 'pattern', patterns: ['closeVoicing', 'openVoicing'] }), of = new Map(items.map((q) => [`${q.named} ${q.sign}`, q]));
+    expect([of.get('closeVoicing Dm')!.to, of.get('openVoicing Dm')!.to, of.get('openVoicing A')!.to]).toEqual(['D3 F3 A3', 'D3 A3 F4', 'A2 E3 C#4']);
+    expect(takeKey(of.get('openVoicing Dm')!, 0, 65)!.answer).toEqual([65, 50, 57]);
+    // any spread wider than an octave over the root is open: 1 3 12, 1 10 12; the close one is not, nor another lowest note
+    const strike = (...keys: number[]) => keys.reduce<LessonItem | null>((item, key, i) => item && takeKey(item, i, key), of.get('openVoicing Dm')!);
+    expect([strike(50, 53, 69), strike(50, 65, 69), strike(69, 50, 65)].every((item) => item !== null)).toBe(true);
+    expect([strike(50, 53, 57), strike(53, 57, 74), strike(50, 57, 57), strike(50, 53, 65)]).toEqual([null, null, null, null]);
+    expect(load('C3 G3 E4', [{ from: 0, to: 2, kind: 'openVoicing' }], { chords: [3] })).not.toThrow();
+    expect(load('C3 E3 G3', [{ from: 0, to: 2, kind: 'openVoicing' }], { chords: [3] })).toThrow(/openVoicing mark/);
+  });
+
+  it('writes a tied note twice and asks it once, what follows a beat later, and a slur over notes that are each asked', () => {
+    const [item] = lessonItems({ kind: 'read', of: [{ notes: 'G4 A4 B4 A4', ties: [0], slurs: [[1, 2]] }, { notes: 'A4 G4' }] }, 's', 2).filter((q) => q.ties);
+    expect(item!.answer).toEqual([67, 69, 71, 69]);
+    const chart = lessonChart({ ...item!, played: 0 }, true);
+    expect(chart.notes.map((n) => [n.midi, n.tick, n.bar])).toEqual([[67, 0, 0], [69, 960, 0], [71, 1440, 0], [69, 1920, 1], [67, 480, 0]]);
+    expect(chart.notes.map((n) => n.tieNext ?? false)).toEqual([true, false, false, false, false]);
+    expect(chart.slurs).toEqual([{ track: 'play', voice: 1, startTick: 960, endTick: 1440 }]);
+    // a check of eight has no phrase twice
+    const phrases = Array.from({ length: 12 }, (_, i) => ({ notes: noteName(midiToSpelling(60 + i)), ties: [0] }));
+    expect(new Set(lessonItems({ kind: 'read', of: phrases }, 'c', 8).map((q) => q.answer[0])).size).toBe(8);
+    // the tied note struck again is a wrong key
+    expect(takeKey(item!, 1, 67)).toBeNull();
+    // one tied at the end keeps its bar
+    expect(lessonChart({ shown: [60, 62, 64, 65], answer: [60, 62, 64, 65], ties: [3], played: 0 }, false).bars).toHaveLength(2);
+  });
+
+  it('refuses ties and slurs past the notes, over chords, or meeting each other, and a mark where there is none', () => {
+    const bows = (more: object, marks: object[] = []) => load('G4 A4 B4 C5', marks, more);
+    expect(bows({ ties: [0], slurs: [[0, 1], [2, 3]] }, [{ from: 0, to: 0, kind: 'tie' }, { from: 2, to: 3, kind: 'slur' }])).not.toThrow();
+    expect(bows({ ties: [4] })).toThrow(/tie past/);
+    expect(bows({ ties: [0, 0] })).toThrow(/twice/);
+    expect(bows({ slurs: [[0, 1], [1, 2]] })).toThrow(/slur/);
+    expect(bows({ slurs: [[2, 2]] })).toThrow(/slur/);
+    expect(bows({ ties: [0], chords: [2, 2] })).toThrow(/one by one/);
+    expect(bows({ ties: [0] }, [{ from: 1, to: 1, kind: 'tie' }])).toThrow(/tie mark/);
+    expect(bows({ slurs: [[0, 1]] }, [{ from: 0, to: 2, kind: 'slur' }])).toThrow(/slur mark/);
+    expect(itemsSchema.safeParse({ kind: 'read', of: [{ notes: 'G4 A4', ties: [2] }, { notes: 'A4 G4' }] }).success).toBe(false);
+  });
+});
+
+describe('consonance, a new key, secondary dominants, the nearest chord and the thumb under (ft_1_39.AC12)', () => {
+  const answers = (items: LessonItems) => lessonItems(items, 'seed', 900).map((q) => ({ ...q, to: q.spelled?.answer.map(noteName).join(' ') ?? '' }));
+  const load = (names: string, marks: object[], more: object = {}) => () => loadLessons([{ ...halfStep, show: { notes: names.split(' ').map((n) => spellingToMidi(parseNoteName(n))), names, marks, ...more } }], catalog, known);
+
+  it('shows a consonant and a dissonant interval over one note, either of them first', () => {
+    const items = answers({ kind: 'harmony' }), kinds = { consonant: [3, 4, 7, 8, 9, 12], dissonant: [1, 2, 10, 11] };
+    for (const q of items) {
+      const wide = [1, 3].map((i) => q.shown[i]! - q.shown[0]!), right = kinds[q.named as 'consonant' | 'dissonant'], wrong = kinds[q.named === 'consonant' ? 'dissonant' : 'consonant'];
+      expect(wide.filter((n) => right.includes(n))).toEqual([q.answer[1]! - q.answer[0]!]);
+      expect(wide.filter((n) => wrong.includes(n))).toHaveLength(1);
+    }
+    for (const named of ['consonant', 'dissonant']) expect(new Set(items.filter((q) => q.named === named).map((q) => q.shown[1] === q.answer[1]))).toEqual(new Set([true, false]));
+    expect(load('C4 E4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).not.toThrow();
+    expect(load('C4 D4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).toThrow(/consonant mark/);
+  });
+
+  it('writes a new key signature at the bar it starts, and marks its signs by it', () => {
+    const chart = lessonChart({ ...lessonItems({ kind: 'read', of: [{ notes: 'G4 F#4 A4 G4 F4 A4 Bb4 F4', fifths: 1, change: [4, -1] }, { notes: 'C4 D4' }] }, 's', 4).find((q) => q.change)!, played: 0 }, true);
+    expect(chart.keyMap).toEqual([{ tick: 0, fifths: 1, mode: 'major' }, { tick: 1920, fifths: -1, mode: 'major' }]);
+    const keys = (more: object, marks: object[] = []) => load('G4 F#4 A4 G4 F4 A4 Bb4 F4', marks, { fifths: 1, ...more });
+    expect(keys({ change: [4, -1] }, [{ from: 1, to: 1, kind: 'sharp' }, { from: 6, to: 6, kind: 'flat' }])).not.toThrow();
+    expect(keys({}, [{ from: 6, to: 6, kind: 'flat' }])).toThrow(/flat mark/);
+    for (const change of [[3, -1], [8, -1], [4, 1]]) expect(keys({ change })).toThrow(/new key/);
+    expect(keys({ change: [4, -1], ties: [0] })).toThrow(/new key/);
+  });
+
+  it('asks the major chord a fifth over ii, V and vi of a key, in any inversion from the first note up', () => {
+    const items = answers({ kind: 'secondary', of: ['fiveOfTwo', 'fiveOfFive', 'fiveOfSix'] }), of = new Map(items.map((q) => [q.sign!, q]));
+    expect([of.get('C: V/V▲')!.to, of.get('C: V/ii▲')!.to, of.get('C: V/vi▲')!.to, of.get('G: V/V▲')!.to]).toEqual(['D4 F#4 A4', 'A4 C#5 E5', 'E4 G#4 B4', 'A4 C#5 E5']);
+    expect(of.get('F: V/ii▲')!.helped).toBe('F: V/ii = 6 1▲½ 3');
+    expect(takeKey(of.get('C: V/ii▲')!, 0, 61)).not.toBeNull();
+    expect(load('D4 F#4 A4', [{ from: 0, to: 2, kind: 'fiveOfFive' }], { chords: [3] })).not.toThrow();
+    expect(load('D4 F4 A4', [{ from: 0, to: 2, kind: 'fiveOfFive' }], { chords: [3] })).toThrow(/fiveOfFive mark/);
+    expect(load('D4 F#4 A4', [{ from: 0, to: 2, kind: 'fiveOfTwo' }], { chords: [3] })).toThrow(/fiveOfTwo mark/);
+  });
+
+  it('asks the next chord where it lies nearest, every note held that both chords have', () => {
+    const items = answers({ kind: 'nearest' });
+    expect(new Set(items.map((q) => q.sign)).size).toBe(12);
+    for (const q of items) {
+      const names = (notes: readonly Spelling[]) => notes.map((note) => note.step), [from, to] = [q.spelled!.shown, q.spelled!.answer];
+      for (const note of from.filter((n) => names(to).includes(n.step))) expect(q.answer).toContain(spellingToMidi(note));
+      // the held notes stay and the others go a whole step at most
+      expect(Math.max(...q.answer.map((midi, i) => Math.abs(midi - q.shown[i]!)))).toBeLessThanOrEqual(2);
+      expect(q.answer.some((midi) => q.shown.includes(midi))).toBe(true);
+    }
+    const first = items.find((q) => q.sign === 'C→Am: =' && q.shown[0] === 60)!;
+    expect([first.to, first.helped]).toEqual(['C4 E4 A4', 'C→Am: = = ▲']);
+  });
+
+  it('goes past the hand\'s end with the thumb under or a finger over it, and one finger more in the new place', () => {
+    const of = new Map(answers({ kind: 'crossing', hands: ['R', 'L'] }).map((q) => [`${q.hand} ${q.sign} ${noteName(midiToSpelling(q.shown[0]!))}`, q.answer.map((midi) => noteName(midiToSpelling(midi))).join(' ')]));
+    expect([of.get('R 3→1→4▲ E4'), of.get('R 1→3→1▼ F4'), of.get('L 1→3→1▲ E3'), of.get('L 3→1→4▼ F3')]).toEqual(['F4 B4', 'E4 C4', 'F3 A3', 'E3 B2']);
+    expect(load('E4 F4', [{ from: 0, to: 1, kind: 'thumbUnder' }], { fingers: [3, 1] })).not.toThrow();
+    expect(load('E4 F4', [{ from: 0, to: 1, kind: 'thumbUnder' }], { fingers: [1, 2] })).toThrow(/thumbUnder mark/);
+    expect(load('F4 E4', [{ from: 0, to: 1, kind: 'crossOver' }], { fingers: [1, 3] })).not.toThrow();
   });
 });
