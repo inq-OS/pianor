@@ -6,8 +6,8 @@ import { pianoPicture } from '../core/layout/pianoPicture';
 import type { Rect } from '../core/layout/rect';
 import { readEnds, type PianoSetup } from '../core/piano/pianoSetup';
 import { checkKey, EchoEar, lightKeys, likelyChannels, PIANO_SETUP_RULES, setupOf, soundChannels, reviewWalk, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
-import { readTaps, TAP_EVERY_MS, TAP_TEST_RULES, tapClicks } from '../core/piano/tapTest';
-import { keysLateMs } from '../core/transport/latency';
+import { readTaps, TAP_EVERY_MS, TAP_TEST_RULES, tapClicks, tapMarks, type TapMark } from '../core/piano/tapTest';
+import { keyArrivedAt } from '../core/transport/latency';
 import { KEYBOARD_CLICK } from '../core/sound/keyboardClick';
 import { t, type StringKey } from '../core/text/strings';
 import { MIDI_SOURCE, VIRTUAL_SOURCE, type AttachedPiano } from '../io/keyboard';
@@ -53,6 +53,9 @@ const PAGES_NO_OUTPUT = PAGES.filter(([step]) => step === 'low' || step === 'hig
 /** The tap test's marks, one a click: size and distance. The last tap may come this long after the last click. */
 const TAP_MARKS = { y: 120, size: 7, every: 11 };
 const TAP_END_MS = 500;
+const TAP_COLORS = { listen: C.silver, heard: C.orangeLight, missed: C.red, ahead: C.ink } as const;
+/** Keys do not start the test this soon after its page came: a key too many of the run before, or of the question before. */
+const TAP_QUIET_MS = 1500;
 /** The clicks on the piano's drums are handed over this long before they sound: messages sent cannot be taken back. */
 const CLICK_LEAD_MS = 200;
 
@@ -87,7 +90,11 @@ export class PianoSetupScene extends PixelScene {
   /** Notes lit on the piano now, to be darkened. */
   private lit: { midi: number; channel: number }[] = [];
   /** The tap test running: when its clicks sound and when keys came, both on the song's clock; null: not running. */
-  private taps: { clicks: number[]; heard: number[]; timers: Phaser.Time.TimerEvent[] } | null = null;
+  private taps: { clicks: number[]; heard: number[]; timers: number[] } | null = null;
+  /** Until when (DOM time) a key does not start the tap test. */
+  private quietUntil = 0;
+  /** The setup opened at what was found before, so its questions can still be asked for. */
+  private openedAtReview = false;
   private failed = false;
   private saving = false;
 
@@ -156,6 +163,7 @@ export class PianoSetupScene extends PixelScene {
     const { piano } = this;
     const options = { canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano) } : {}) };
     // a piano set up before shows what was found then; its questions only when asked for
+    this.openedAtReview = Boolean(piano?.setup) && !again;
     this.walk = piano?.setup && !again ? reviewWalk(options, piano.setup) : startWalk(options);
   }
 
@@ -191,6 +199,7 @@ export class PianoSetupScene extends PixelScene {
   private show(walk: SetupWalk): void {
     this.stopTaps();
     this.darken();
+    if (walk.step === 'tap') this.quietUntil = performance.now() + TAP_QUIET_MS;
     this.walk = walk;
     this.failed = false;
     this.ask();
@@ -267,9 +276,12 @@ export class PianoSetupScene extends PixelScene {
 
   /** A key in the tap test: the first starts the clicks, so the hands stay at the piano; the others are the taps. */
   private tap(event: NoteEvent): void {
-    if (!this.taps) return this.startTaps();
+    if (!this.taps) {
+      if (performance.now() >= this.quietUntil) this.startTaps();
+      return;
+    }
     // the delay used now is already off a real keyboard's key: the test measures all of it
-    this.taps.heard.push(event.timeMs + (event.source === MIDI_SOURCE ? keysLateMs() : 0));
+    this.taps.heard.push(keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE));
     this.redraw();
   }
 
@@ -280,22 +292,28 @@ export class PianoSetupScene extends PixelScene {
     const onPiano = this.walk.drums;
     const domStart = performance.now() + AHEAD_MS;
     const clicks = tapClicks(onPiano ? audio.clock.fromDomTime(domStart) : audio.clock.nowMs() + AHEAD_MS);
-    const timers: Phaser.Time.TimerEvent[] = [];
-    if (onPiano) {
-      clicks.forEach((_, i) => timers.push(this.time.delayedCall(AHEAD_MS - CLICK_LEAD_MS + i * TAP_EVERY_MS, () => this.drum(i % 4 === 0, domStart + i * TAP_EVERY_MS))));
-    } else {
-      audio.metronome.start({ bpm: TAP_TEST_RULES.bpm, beatsPerBar: 4, beats: TAP_TEST_RULES.clicks, startAtMs: clicks[0]!, onComputer: true });
-    }
-    timers.push(this.time.delayedCall(AHEAD_MS + (clicks.length - 1) * TAP_EVERY_MS + TAP_END_MS, () => {
-      if (this.taps) this.tell({ kind: 'taps', lateMs: readTaps(this.taps.clicks, this.taps.heard) });
-    }));
+    // the browser's own timers: the game's stand still while the page is hidden, and may fall behind on a slow computer
+    const timers: number[] = [];
+    const at = (domMs: number, act: () => void) => timers.push(window.setTimeout(act, domMs - performance.now()));
+    const end = (lateMs: number | null) => { if (this.taps) this.tell({ kind: 'taps', lateMs }); };
+    if (!onPiano) audio.metronome.start({ bpm: TAP_TEST_RULES.bpm, beatsPerBar: 4, beats: TAP_TEST_RULES.clicks, startAtMs: clicks[0]!, onComputer: true });
+    clicks.forEach((_, i) => {
+      const click = domStart + i * TAP_EVERY_MS;
+      at(click - CLICK_LEAD_MS, () => {
+        // the page was hidden or stood still: this click would sound late, and the taps along with it give a false delay
+        if (performance.now() > click) return end(null);
+        if (onPiano) this.drum(i % 4 === 0, click);
+      });
+      at(click, () => this.redraw());
+    });
+    at(domStart + (clicks.length - 1) * TAP_EVERY_MS + TAP_END_MS, () => { if (this.taps) end(readTaps(this.taps.clicks, this.taps.heard)); });
     this.taps = { clicks, heard: [], timers };
     this.redraw();
   }
 
   private stopTaps(): void {
     if (!this.taps) return;
-    for (const timer of this.taps.timers) timer.remove();
+    for (const timer of this.taps.timers) window.clearTimeout(timer);
     this.taps = null;
     contextOf(this).audio.metronome.stop();
   }
@@ -348,22 +366,22 @@ export class PianoSetupScene extends PixelScene {
       case 'click': return this.question(t('pianoSetup.click'), t('pianoSetup.clickHint'), [yes, no, again]);
       case 'tap': {
         const start = { key: walk.wrongKey ? 'pianoSetup.again' : 'pianoSetup.tapStart', onClick: () => this.startTaps() } as const;
-        const skip = { key: 'pianoSetup.skip', onClick: no.onClick } as const;
+        const skip = { key: walk.delay ? 'pianoSetup.tapKeep' : 'pianoSetup.skip', onClick: no.onClick } as const;
         this.question(t('pianoSetup.tap'), t(this.taps ? 'pianoSetup.tapRunning' : walk.wrongKey ? 'pianoSetup.tapUneven' : 'pianoSetup.tapHint'), this.taps ? [skip] : [start, skip]);
-        if (this.taps) this.drawTaps(this.taps.heard.length);
+        if (this.taps) this.drawTaps(tapMarks(this.taps.clicks, this.taps.heard, contextOf(this).audio.clock.nowMs()));
         return;
       }
       case 'review': return;
     }
   }
 
-  /** One mark a click, filled by each key played: the taps are heard, and how many are left. */
-  private drawTaps(heard: number): void {
+  /** One mark a click: listened to, played along with, gone by, or still to come. */
+  private drawTaps(marks: readonly TapMark[]): void {
     const g = this.add.graphics();
     this.root.add(g);
-    for (let i = 0; i < TAP_TEST_RULES.clicks; i++) {
+    for (const [i, mark] of marks.entries()) {
       const x = MARGIN + i * TAP_MARKS.every;
-      g.fillStyle(PALETTE[i < heard ? C.orangeLight : C.ink] ?? 0, 1).fillRect(x, TAP_MARKS.y, TAP_MARKS.size, TAP_MARKS.size);
+      g.fillStyle(PALETTE[TAP_COLORS[mark]] ?? 0, 1).fillRect(x, TAP_MARKS.y, TAP_MARKS.size, TAP_MARKS.size);
     }
   }
 
@@ -405,8 +423,7 @@ export class PianoSetupScene extends PixelScene {
     this.answers([
       { key: 'pianoSetup.save', onClick: () => void this.save(setup) },
       { key: 'pianoSetup.tapAgain', onClick: () => this.tell({ kind: 'tapAgain' }) },
-      // a piano set up before opened here, so nothing lies behind the arrow
-      ...(this.past.length === 0 ? [{ key: 'pianoSetup.restart', onClick: () => { this.begin(true); this.redraw(); } } as const] : []),
+      ...(this.openedAtReview ? [{ key: 'pianoSetup.restart', onClick: () => { this.begin(true); this.redraw(); } } as const] : []),
     ]);
   }
 

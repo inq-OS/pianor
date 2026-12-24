@@ -60,3 +60,8 @@ export function keysLateMs(): number {
 export function midiKeyTime(songMs: number, virtual: boolean): number {
   return virtual ? songMs : songMs - keysLateMs();
 }
+
+/** The song time at which a key arrived, its delay put back on (the inverse of `midiKeyTime`): for a test that measures all of it. */
+export function keyArrivedAt(keyMs: number, virtual: boolean): number {
+  return virtual ? keyMs : keyMs + keysLateMs();
+}

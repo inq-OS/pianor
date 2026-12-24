@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import type { PianoSetup } from '../../core/piano/pianoSetup';
-import { CLICK_FROM, keysLateMs, MIDI_LATENCY, PIANO_DELAY } from '../../core/transport/latency';
+import { CLICK_FROM, keyArrivedAt, keysLateMs, midiKeyTime, MIDI_LATENCY, PIANO_DELAY } from '../../core/transport/latency';
 import { EZ220_PROFILE, UNKNOWN_PROFILE } from './keyboardProfiles';
 import { PianoSetupRecord, profileOfSetup, type PlayedKeyboard, type PortName } from './PianoSetups';
 
@@ -113,6 +113,9 @@ describe('the pianos set up on this computer', () => {
       expect(keysLateMs()).toBe(10);
       await record.save(record.attached()!.key, { ...SETUP, delay: { click: 'computer', lateMs: 84 } });
       expect(keysLateMs()).toBe(84);
+      // a second tap test measures the whole delay again, not what is left of it
+      expect(keyArrivedAt(midiKeyTime(1000, false), false)).toBe(1000);
+      expect(keyArrivedAt(midiKeyTime(1000, true), true)).toBe(1000);
       CLICK_FROM.keyboard = true;
       expect(keysLateMs()).toBe(0);
       CLICK_FROM.keyboard = false;

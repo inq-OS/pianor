@@ -18,11 +18,30 @@ export function tapClicks(startMs: number): number[] {
   return Array.from({ length: TAP_TEST_RULES.clicks }, (_, i) => startMs + i * TAP_EVERY_MS);
 }
 
+/** The tap that belongs to a click: the first one near enough to it. */
+function tapFor(click: number, taps: readonly number[]): number | undefined {
+  return taps.find((t) => t - click >= TAP_TEST_RULES.earliestMs && t - click <= TAP_TEST_RULES.latestMs);
+}
+
+/**
+ * What the player is shown for each click: `listen` for the first ones, once they have sounded, `heard` for one played along
+ * with, `missed` for one that went by without a tap, `ahead` for the rest.
+ */
+export type TapMark = 'listen' | 'heard' | 'missed' | 'ahead';
+
+export function tapMarks(clicks: readonly number[], taps: readonly number[], nowMs: number): TapMark[] {
+  return clicks.map((click, i) => {
+    if (i < TAP_TEST_RULES.leadClicks) return nowMs >= click ? 'listen' : 'ahead';
+    if (tapFor(click, taps) !== undefined) return 'heard';
+    return nowMs > click + TAP_TEST_RULES.latestMs ? 'missed' : 'ahead';
+  });
+}
+
 /** How late the taps are against the clicks, in whole ms, or null when too few were played or they are uneven. */
 export function readTaps(clicks: readonly number[], taps: readonly number[]): number | null {
-  const { leadClicks, leastTaps, maxSpreadMs, earliestMs, latestMs } = TAP_TEST_RULES;
+  const { leadClicks, leastTaps, maxSpreadMs } = TAP_TEST_RULES;
   const late = clicks.slice(leadClicks).flatMap((click) => {
-    const tap = taps.find((t) => t - click >= earliestMs && t - click <= latestMs);
+    const tap = tapFor(click, taps);
     return tap === undefined ? [] : [tap - click];
   });
   if (late.length < leastTaps) return null;

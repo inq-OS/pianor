@@ -179,6 +179,7 @@ test('ft_1_89.AC3 an answer, and the arrow back, wait until the notes sent have 
 });
 
 test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give the delay, and it can be done again alone', async ({ page }) => {
+  test.slow();
   await attachPiano(page, 'Some Synth');
   const errors = await openGame(page, '?', 'en', 'profiles');
   await answer(page, 'Set it up', 'profiles');
@@ -193,8 +194,11 @@ test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give
     const { __piano: piano } = window as unknown as { __piano: FakePiano };
     piano.onDrum = (at) => setTimeout(() => piano.press(60, at + 60), Math.max(0, at + 60 - performance.now()));
   });
-  await play(page, 60);
+  // a key too soon after the question before starts nothing, so the first one here may have to be played again
+  const startTaps = () => expect.poll(async () => { if (!(await taps())) await play(page, 60); return taps(); }, { intervals: [600] }).toBe(true);
+  const taps = async () => (await texts()).includes('then play along');
   const texts = async () => (await sceneTexts(page, 'pianoSetup')).join(' ');
+  await startTaps();
   await expect.poll(() => step(page), { timeout: 40_000 }).toBe('review');
   const found = Number(/(\d+) ms/.exec(await texts())![1]);
   expect(Math.abs(found - 60)).toBeLessThan(15);
@@ -205,10 +209,20 @@ test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give
   await waitForScene(page, 'pianoSetup');
   // set up before: what was found is shown, and the tap test alone can be asked for
   expect(await texts()).toContain(`${found} ms`);
-  await answer(page, 'Tap test');
+  await answer(page, 'Delay test');
   await expect.poll(() => step(page)).toBe('tap');
-  await answer(page, 'Skip');
+  await answer(page, 'Keep the old one');
   expect(await texts()).toContain(`${found} ms`);
+  // measured again with the delay in use, all of it is found again, and not what is left of it
+  await answer(page, 'Delay test');
+  await startTaps();
+  await expect.poll(() => step(page), { timeout: 40_000 }).toBe('review');
+  expect(Math.abs(Number(/(\d+) ms/.exec(await texts())![1]) - 60)).toBeLessThan(15);
+  // a page that stood still while the clicks ran: refused, whatever the taps
+  await answer(page, 'Delay test');
+  await startTaps();
+  await page.evaluate(() => { const until = performance.now() + 2500; while (performance.now() < until); });
+  await expect.poll(texts).toContain('too uneven or too few');
   expectNoErrors(errors);
 });
 
