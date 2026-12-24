@@ -21,10 +21,10 @@ function cutAt(x: number, y: number, wide: number, high: number, seed: number): 
   }
   return { key, own, edge: (next - best) * wide };
 }
-/** The chisel's strokes inside one cut run side by side, nearly the same way over all of her: dark in the bed, pale on the ridge between two. Some cuts have none. */
+/** The chisel's strokes inside one cut run side by side, each cut its own way: dark in the bed, pale on the ridge between two. Some cuts have none. */
 function stroke(x: number, y: number, { own }: Cut, often: number, seed: number): number {
   if (hash2(Math.floor(own * 997), 1, seed) > often) return 0;
-  const lean = -1 + 0.55 * own, v = y * Math.cos(lean) - x * Math.sin(lean), u = x * Math.cos(lean) + y * Math.sin(lean), row = Math.floor(v / 3.6), f = v / 3.6 - row;
+  const lean = -1.45 + 1.5 * hash2(Math.floor(own * 997), 3, seed), apart = 3.2 + 1.8 * own, v = y * Math.cos(lean) - x * Math.sin(lean), u = x * Math.cos(lean) + y * Math.sin(lean), row = Math.floor(v / apart), f = v / apart - row;
   if (hash2(row, Math.floor(u / 8 + 5 * hash2(row, 2, seed)), seed + 1) < 0.22) return 0;
   return f < 0.3 ? -1 : f < 0.58 ? 0.7 : 0;
 }
@@ -52,6 +52,8 @@ function planeOf(x: number, y: number, planes: readonly FacePlane[]): Cut {
   return { key, own: hash2(key, 1, 441), edge: next - best };
 }
 
+/** Above this row of the close-up her skin is her hands: strokes across them read as the lines of a palm. */
+const HANDS = 262;
 /** Which parts are skin and which are cloth; everything else of hers is small (hair, flowers, rope) and only takes the tool's strokes. */
 interface Parts { skin: ReadonlySet<number>; cloth: ReadonlySet<number>; face: Face }
 
@@ -64,7 +66,7 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size:
     const i = y * b.w + x, part = b.part[i]!, t = was[i]!;
     // iron is not carved, and what is cut deep stays as it is
     if (!part || b.iron[i] || t < 0.32) continue;
-    cuts[i] = part === face.part ? planeOf(x + b.x0, y + b.y0, face.planes) : skin.has(part) ? cutAt(x, y, 10 * size, 12 * size, 411) : cutAt(x, y, 9 * size, 25 * size, 415);
+    cuts[i] = part === face.part ? planeOf(x + b.x0, y + b.y0, face.planes) : skin.has(part) ? cutAt(x, y, 10 * size, 12 * size, 411) : cutAt(x, y, 9 * size, 40 * size, 415);
     const sum = sums.get(whose(i)) ?? [0, 0];
     sum[0] += t; sum[1]++;
     sums.set(whose(i), sum);
@@ -77,14 +79,16 @@ function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size:
       const { at, lift, rough } = face.planes[cut.key]!, fall = Math.max(-1, Math.min(1, ((x + b.x0 - at[0]) * 0.5 + (y + b.y0 - at[1])) / (9 * size)));
       tone = plane(lift, 0.25) - 0.07 * fall + near * (rough ? 0.075 * stroke(x, y, cut, 1, 401) : 0.05 * fine(x, y, cut.key)) + (cut.edge < 1 && fall < 0 ? 0.06 * near : 0);
     }
-    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + near * 0.09 * stroke(x, y, cut, 0.35, 401);
+    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + (y > HANDS ? near * 0.09 * stroke(x, y, cut, 0.35, 401) : 0);
     else if (cloth.has(part)) {
       // where two planes of the cloth meet there is a ridge, and the sharp edge beside a deep fold catches the light
       const ridge = cut.edge < 1 ? (cut.own > 0.45 ? 0.12 : -0.1) : 0, arris = x > 0 && was[i - 1]! < 0.2 && b.part[i - 1] === part ? 0.2 : 0;
-      tone = plane(0.12 * (cut.own - 0.5)) + ridge + arris + near * 0.09 * stroke(x, y, cut, 0.5, 405);
+      tone = plane(0.12 * (cut.own - 0.5)) + ridge + arris + near * 0.09 * stroke(x, y, cut, 0.36, 405);
     }
     b.tone[i] = clamp01(tone);
   }
+  // the deep shade under her chin and beside her cheek is cut too: no patch there is one plain tone
+  if (near) for (let y = 316; y < 396; y++) for (let x = 284; x < 372; x++) { const i = y * b.w + x, t = b.tone[i]!; if (b.part[i] && [i, i - 2, i + 2, i - 2 * b.w, i + 2 * b.w].every((j) => b.part[j] === b.part[i] && b.tone[j]! > 0.16 && b.tone[j]! < 0.4)) b.tone[i] = t + 0.13 * fine(x, y, 77) + 0.02; }
 }
 function veined(b: Block, was: Float32Array): void {
   for (const [n, line] of VEINS.entries()) for (let t = 0; t <= 1; t += 0.0012) {

@@ -9,6 +9,7 @@ import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { brushOn } from './kit/kit.ts';
 import { armBelow, BOWL, bowlAt, headBelow, wreathBelow } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
+import { cragAt, cragInk } from './pierCrag.ts';
 import { F, of, R, SHARED } from './pierInks.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
 import { closed, dryOn, gull, lapped, mirrored, outline, paintSea, seaUnder, shadeOf, sunken, tone } from './pierStage.ts';
@@ -69,16 +70,18 @@ function cloth(b: Block, edge: readonly Point[], folds: readonly Fold[], light: 
     const px = x + 0.5, py = y + 0.5;
     if (!inside(edge, px + 1.6 * (noise2(y / 7, 1, 321) - 0.5), py)) continue;
     const lip = hem ? Math.min(...edge.slice(0, hem - 1).map((q, k) => off(px, py, q, edge[k + 1]!))) : 99;
-    let t = light + 0.34 * (0.5 - (px - l) / (r - l)) + 0.16 * (fbm(px / 8, py / 26, 2, 322) - 0.5) + 0.2 * (noise2(px / 1.7, py / 6, 324) - 0.5), groove = false;
+    let t = light + 0.34 * (0.5 - (px - l) / (r - l)) + 0.16 * (fbm(px / 8, py / 26, 2, 322) - 0.5) + 0.2 * (noise2(px / 1.7, py / 6, 324) - 0.5), groove = 0;
     for (const [sx, sy, rx, ry, by] of shade) t += by * clamp01(1.25 - Math.hypot((px - sx) / rx, (py - sy) / ry));
     for (const { line, deep } of run) {
       let near = 99, side = 0, where = 0;
       for (let k = 1; k < line.length; k++) { const p = line[k - 1]!, q = line[k]!, d = off(px, py, p, q); if (d < near) { near = d; side = (px - p[0]) * (q[1] - p[1]) - (py - p[1]) * (q[0] - p[0]); where = k / 24; } }
-      const full = deep * Math.min(1, 6 * where, 5 * (1.04 - where));
-      if (near < 1.15 * full) groove = true; else if (side < 0 && near < 7) t += 0.2 * full * (1 - near / 9); else if (side > 0 && near < 8) t -= 0.3 * full * (1 - near / 10);
+      // a shallow fold is only a turn of the light, and comes and goes; a deep one is a trough: its near wall in shade, its far wall facing the sun
+      const open = deep > 1.4 ? 1 : clamp01(2.6 * noise2(line[0]![0], 6 * where, 325) - 0.5), full = deep * Math.min(1, (deep > 1.4 ? 2.4 : 6) * where, 5 * (1.04 - where)) * (deep > 1.4 ? 0.75 + 0.5 * noise2(line[0]![0], 5 * where, 326) : open), reach = 4 + 3 * deep;
+      if (near < 1.1 * full && full > 0.5) groove = side < 0 && near > 0.2 * full && full > 1 ? 0.31 : 0.12;
+      else if (side < 0 && near < reach) t += 0.2 * Math.min(1.2, full) * (1 - near / (reach + 2)); else if (side > 0 && near < reach + 1) t -= 0.3 * Math.min(1.2, full) * (1 - near / (reach + 2));
     }
     if (lip < 4) t = light + 0.2; else if (lip < 5.4) t = light - 0.36;
-    set(b, x, y, part, groove && lip > 5.4 ? 0.15 : plane(t * 1.5 - 0.42));
+    set(b, x, y, part, groove && lip > 5.4 ? groove : plane(t * 1.5 - 0.42));
   }
 }
 
@@ -86,15 +89,17 @@ const NEAR_SLEEVE: readonly Point[] = [[214, 321], [230, 313], [250, 308], [273,
 const FAR_SLEEVE: readonly Point[] = [[378, 352], [394, 346], [411, 346], [427, 351], [429, 368], [423, 393], [411, 421], [399, 449], [392, 478], [389, 512], [360, 490], [362, 388], [373, 372]];
 const BODICE: readonly Point[] = [[283, 392], [294, 386], [301, 400], [317, 420], [341, 437], [357, 421], [368, 402], [374, 388], [388, 398], [396, 440], [393, 480], [390, 516], [366, 504], [338, 500], [308, 503], [281, 516], [277, 470], [273, 430]];
 const ROBE: readonly Point[] = [[281, 512], [308, 502], [338, 498], [366, 502], [391, 512], [398, 550], [410, 600], [425, 650], [444, 712], [244, 712], [259, 650], [270, 600], [277, 550]];
+/** How deep each fold is cut, from her near side to her far side: a few troughs, the rest faint. */
+const BODICE_FOLDS = [0.9, 0.5, 1.7, 0.6, 0.9, 0.55, 1.8, 0.6, 0.9, 0.5] as const, ROBE_FOLDS = [0.8, 2.5, 0.6, 0.9, 2.9, 0.6, 0.95, 2.4, 0.7, 1.7] as const;
 function clothes(b: Block): Set<number> {
   const sleeves = ++b.parts, part = ++b.parts;
-  cloth(b, FAR_SLEEVE, [{ at: [[418, 360], [410, 390], [396, 425], [386, 470], [383, 500]] }, { at: [[404, 356], [397, 384], [384, 414], [376, 446]] }, { at: [[390, 360], [384, 382], [374, 402]], deep: 0.8 }], 0.5, sleeves, { hem: 4 });
-  cloth(b, NEAR_SLEEVE, [{ at: [[224, 330], [230, 360], [248, 396], [266, 432], [278, 470], [283, 500]] }, { at: [[238, 326], [246, 356], [264, 390], [280, 424], [288, 460]] }, { at: [[253, 322], [262, 348], [280, 376], [294, 404]] }, { at: [[266, 318], [275, 340], [290, 360]], deep: 0.8 }], 0.72, sleeves, { hem: 4 });
+  cloth(b, FAR_SLEEVE, [{ at: [[418, 360], [410, 390], [396, 425], [386, 470], [383, 500]], deep: 1.6 }, { at: [[404, 356], [397, 384], [384, 414], [376, 446]] }, { at: [[390, 360], [384, 382], [374, 402]], deep: 0.8 }], 0.5, sleeves, { hem: 4 });
+  cloth(b, NEAR_SLEEVE, [{ at: [[224, 330], [230, 360], [248, 396], [266, 432], [278, 470], [283, 500]], deep: 0.8 }, { at: [[238, 326], [246, 356], [264, 390], [280, 424], [288, 460]], deep: 1.9 }, { at: [[253, 322], [262, 348], [280, 376], [294, 404]], deep: 0.7 }, { at: [[266, 318], [275, 340], [290, 360]], deep: 1.5 }], 0.72, sleeves, { hem: 4 });
   // the folds run from both shoulders to the rope; under her breast the cloth falls into shade
   const from = [[288, 392], [296, 396], [303, 406], [311, 418], [322, 428], [336, 438], [352, 430], [362, 416], [369, 404], [380, 398]] as const, to = [288, 298, 308, 318, 328, 339, 350, 361, 371, 381] as const;
-  cloth(b, BODICE, from.map(([x, y], k) => ({ at: [[x, y], [x + (to[k]! - x) * 0.2 + (k < 5 ? -5 : 5), y + (502 - y) * 0.34], [x + (to[k]! - x) * 0.7, y + (502 - y) * 0.72], [to[k]!, 502]] as Point[], deep: k % 3 === 1 ? 0.7 : 1 })), 0.6, part, { shade: [[308, 446, 24, 22, 0.24], [374, 446, 18, 22, 0.2], [310, 476, 28, 9, -0.34], [374, 476, 20, 9, -0.34]] });
+  cloth(b, BODICE, from.map(([x, y], k) => ({ at: [[x, y], [x + (to[k]! - x) * 0.2 + (k < 5 ? -5 : 5), y + (502 - y) * 0.34], [x + (to[k]! - x) * 0.7, y + (502 - y) * 0.72], [to[k]!, 502]] as Point[], deep: BODICE_FOLDS[k]! })), 0.6, part, { shade: [[308, 446, 24, 22, 0.24], [374, 446, 18, 22, 0.2], [310, 476, 28, 9, -0.34], [374, 476, 20, 9, -0.34]] });
   const robe = ++b.parts, tops = [290, 301, 312, 322, 333, 345, 356, 367, 378, 386], ends = [257, 279, 300, 318, 338, 360, 381, 400, 420, 436];
-  cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, begins = 506 + 40 * hash2(k, 1, 323) * (k % 2); return { at: [[x, begins], [x + (e - x) * 0.22 + 3 * (hash2(k, 2, 323) - 0.5), 560], [x + (e - x) * 0.55 + 6 * (hash2(k, 3, 323) - 0.5), 624], [e, 706]] as Point[], deep: k % 3 === 2 ? 0.75 : 1.15 }; }), 0.62, robe, { shade: [[338, 508, 60, 9, -0.3]] });
+  cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, begins = 506 + 40 * hash2(k, 1, 323) * (k % 2); return { at: [[x, begins], [x + (e - x) * 0.22 + 3 * (hash2(k, 2, 323) - 0.5), 560], [x + (e - x) * 0.55 + 6 * (hash2(k, 3, 323) - 0.5), 624], [e, 706]] as Point[], deep: ROBE_FOLDS[k]! }; }), 0.62, robe, { shade: [[338, 508, 60, 9, -0.3]] });
   return new Set([sleeves, part, robe]);
 }
 
@@ -113,62 +118,43 @@ function rope(b: Block): void {
   };
   lay([[279, 517, 6], [294, 510, 6.8], [316, 505, 7.2], [340, 503, 7.4], [364, 505, 7], [381, 510, 6.4], [393, 518, 5.6]]);
   lay([[352, 512, 5.6], [354, 538, 5.4], [349, 566, 5.2], [354, 594, 5]]);
-  // the end is whipped with twine and frays
-  limb(b, [[354, 592, 5.8], [354.6, 599, 5.6]], 0.1);
-  for (const [dx, long] of [[-4, 13], [-1.4, 17], [1.4, 15], [4, 12]] as const) limb(b, [[354.6 + dx * 0.7, 602, 1.9], [354.6 + dx * 1.4, 602 + long, 1.1]], 0.05);
+  // it ends in a stopper knot, with a short tuft of strands under it
+  for (const [dx, long] of [[-3.4, 9], [0.4, 6], [3.6, 11]] as const) limb(b, [[354 + dx * 0.6, 600, 2.8], [354 + dx, 604 + long, 2.2]], -0.08);
+  limb(b, [[348, 597, 5.4], [354, 594, 7.6], [360, 597, 5]], 0.1);
+  cut(b, [[346, 600], [353, 596], [357, 588]], 0.16); cut(b, [[352, 603], [359, 599], [364, 594]], 0.16);
   limb(b, [[343, 501, 7.5], [350, 508, 8.6], [358, 504, 7]], 0.12);
   cut(b, [[343, 508], [350, 502], [357, 499]], 0.16); cut(b, [[347, 516], [353, 509], [361, 506]], 0.16);
 }
 
 /** The raw boulder from its foot, slab by slab, back to front: its corners, how light it lies, which way it is split. */
-const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
-  { at: [[112, 884], [100, 800], [108, 740], [122, 690], [118, 650], [142, 640], [176, 620], [207, 612], [236, 588], [262, 600], [300, 640], [372, 640], [402, 600], [428, 584], [460, 622], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [420, 900], [330, 906], [200, 902]], tone: 0.4, run: [0.3, 1] },
-  { at: [[207, 612], [236, 588], [262, 600], [276, 680], [240, 742], [196, 724], [214, 660]], tone: 0.32, run: [-0.25, 1] },
-  { at: [[118, 650], [142, 640], [176, 620], [207, 612], [214, 660], [196, 724], [180, 792], [150, 802], [102, 782], [108, 740], [122, 690]], tone: 0.64, run: [0.08, 1] },
-  { at: [[102, 780], [150, 800], [180, 790], [208, 802], [192, 896], [112, 886], [100, 812]], tone: 0.24, run: [0.15, 1] },
-  { at: [[262, 610], [300, 640], [376, 640], [374, 678], [318, 702], [274, 684]], tone: 0.56, run: [0.3, 1] },
-  { at: [[428, 584], [460, 622], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [416, 900], [410, 850], [432, 770], [410, 700], [440, 640]], tone: 0.15, run: [0.25, 1] },
-  { at: [[366, 644], [402, 600], [428, 584], [442, 640], [412, 702], [370, 680]], tone: 0.76, run: [0.4, 0.9] },
-  { at: [[318, 700], [372, 676], [412, 700], [434, 770], [412, 852], [322, 874], [300, 820], [332, 770]], tone: 0.42, run: [0.3, 1] },
-  { at: [[196, 722], [240, 740], [276, 682], [320, 700], [334, 770], [302, 822], [240, 832], [206, 802], [180, 790]], tone: 0.7, run: [0.35, 1] },
-  { at: [[112, 886], [192, 892], [206, 800], [240, 830], [302, 820], [322, 872], [412, 850], [420, 900], [330, 908], [200, 904]], tone: 0.18, run: [0.2, 1] },
+const SLABS: readonly { at: readonly Point[]; tone: number }[] = [
+  { at: [[112, 884], [100, 800], [108, 740], [122, 690], [118, 650], [142, 640], [176, 620], [207, 612], [222, 597], [247, 592], [262, 600], [300, 640], [372, 640], [402, 608], [421, 604], [446, 609], [462, 626], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [420, 900], [330, 906], [200, 902]], tone: 0.4 },
+  { at: [[207, 612], [236, 588], [262, 600], [276, 680], [240, 742], [196, 724], [214, 660]], tone: 0.32 },
+  { at: [[118, 650], [142, 640], [176, 620], [207, 612], [214, 660], [196, 724], [180, 792], [150, 802], [102, 782], [108, 740], [122, 690]], tone: 0.64 },
+  { at: [[102, 780], [150, 800], [180, 790], [208, 802], [192, 896], [112, 886], [100, 812]], tone: 0.24 },
+  { at: [[262, 610], [300, 640], [376, 640], [374, 678], [318, 702], [274, 684]], tone: 0.56 },
+  { at: [[428, 584], [460, 622], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [416, 900], [410, 850], [432, 770], [410, 700], [440, 640]], tone: 0.15 },
+  { at: [[366, 644], [402, 600], [428, 584], [442, 640], [412, 702], [370, 680]], tone: 0.76 },
+  { at: [[318, 700], [372, 676], [412, 700], [434, 770], [412, 852], [322, 874], [300, 820], [332, 770]], tone: 0.42 },
+  { at: [[196, 722], [240, 740], [276, 682], [320, 700], [334, 770], [302, 822], [240, 832], [206, 802], [180, 790]], tone: 0.7 },
+  { at: [[112, 886], [192, 892], [206, 800], [240, 830], [302, 820], [322, 872], [412, 850], [420, 900], [330, 908], [200, 904]], tone: 0.18 },
 ];
-/** The nearest and the next nearest of scattered middles, one to each field of `w` by `h`: how far the edge between them is, and which one it is. */
-function chip(u: number, v: number, w: number, h: number, seed: number): { id: number; edge: number; du: number; dv: number } {
-  const cu = Math.floor(u / w), cv = Math.floor(v / h);
-  let best = 9, next = 9, id = 0, du = 0, dv = 0;
-  for (let j = cv - 1; j <= cv + 1; j++) for (let i = cu - 1; i <= cu + 1; i++) {
-    const a = u / w - i - 0.5 - 0.8 * (hash2(i, j, seed) - 0.5), c = v / h - j - 0.5 - 0.9 * (hash2(i, j, seed + 1) - 0.5), d = Math.abs(a) * 0.6 + Math.hypot(a, c) * 0.6;
-    if (d < best) { next = best; best = d; id = hash2(i, j, seed + 2); du = a; dv = c; } else if (d < next) next = d;
-  }
-  return { id, edge: (next - best) * w, du, dv };
+/** How light the boulder's great masses are at a place; without a hard step where two meet. */
+function massAt(x: number, y: number): number {
+  let sum = 0, n = 0;
+  for (const [dx, dy] of [[0, 0], [-11, 0], [11, 0], [0, -11], [0, 11]] as const) for (let k = SLABS.length - 1; k >= 0; k--) if (inside(SLABS[k]!.at, x + dx, y + dy)) { sum += SLABS[k]!.tone; n++; break; }
+  return n ? sum / n : 0.4;
 }
-/**
- * Raw rock from close by: each slab broken into long blocks, each block into slivers. A block has one face of its own,
- * lit on its sunward side and dark on the other; cracks open only here and there, and lie where the light does not come.
- */
-function broken(x: number, y: number, [ax, ay]: Point, slab: number, tone: number): number {
-  const len = Math.hypot(ax, ay), down = (x * ax + y * ay) / len, side = (x * ay - y * ax) / len, u = side + 9 * (noise2(down / 30, slab, 351) - 0.5) + 3 * (noise2(down / 7, side / 9, 352) - 0.5), v = down + 10 * (noise2(side / 16, slab, 353) - 0.5);
-  const big = chip(u, v, 30, 74, 360 + slab * 7), small = chip(u + 40 * big.id, v, 10, 34, 363 + slab * 7), open = noise2(down / 22, side / 22, 354);
-  if (big.edge < 2.1 && open > 0.4 && (big.du > 0 || big.dv > 0.2)) return 0.07 - tone;
-  let t = 0.34 * (big.id - 0.5) + (big.du < -0.12 ? 0.12 : big.du > 0.24 ? -0.17 : 0) + (big.dv > 0.3 ? -0.1 : big.dv < -0.36 ? 0.14 : 0) + 0.17 * (small.id - 0.5);
-  if (big.edge < 3.4 && (big.du < 0 || big.dv < -0.2)) t += 0.18;
-  else if (small.edge < 1 && noise2(down / 9, side / 9, 355) > 0.5) t += small.du > 0 ? -0.24 : 0.12;
-  return t;
-}
-function boulder(b: Block): void {
-  const part = ++b.parts, warp = (x: number, y: number, k: number): number => 9 * (noise2(x / 21, y / 21, k) - 0.5) + 3.4 * (noise2(x / 6, y / 6, k + 1) - 0.5);
+/** The raw boulder: its outline and masses from the slabs, its beds, blocks and colours from `pierCrag.ts`. */
+function boulder(b: Block): Map<number, number> {
+  const part = ++b.parts, inks = new Map<number, number>(), warp = (x: number, y: number, k: number): number => 9 * (noise2(x / 21, y / 21, k) - 0.5) + 3.4 * (noise2(x / 6, y / 6, k + 1) - 0.5);
   for (let y = 575; y < H; y++) for (let x = 84; x < 556; x++) {
-    if (y > 906 - 20 * ((x - 325) / 215) ** 2) continue;
-    const px = x + 0.5 + warp(x, y, 331), py = y + 0.5 + warp(x, y, 333);
-    let s = -1;
-    SLABS.forEach((q, k) => { if (inside(q.at, px, py)) s = k; });
-    if (s < 0) continue;
-    const { at, tone, run } = SLABS[s]!, edge = Math.min(...at.map((q, k) => off(px, py, q, at[(k + 1) % at.length]!))), meet = noise2(x / 26, y / 26, 335);
-    let t = tone + 0.12 * (fbm((x * run[0] + y * run[1]) / 20 + s * 9, (y * run[0] - x * run[1]) / 4, 2, 336) - 0.5) + 0.2 * (fbm(x / 46, y / 46, 2, 337) - 0.5) + broken(x, y, run, s, tone);
-    if (s && edge < 1.7 && meet > 0.56) t = 0.08; else if (s && edge < 3 && meet < 0.48) t += tone > 0.45 ? 0.2 : 0.14;
-    set(b, x, y, part, clamp01(Math.round(t * 10) / 10));
+    if (y > 906 - 20 * ((x - 325) / 215) ** 2 || !inside(SLABS[0]!.at, x + 0.5 + warp(x, y, 331), y + 0.5 + warp(x, y, 333))) continue;
+    const crag = cragAt(x - 320, y - 590, (mx, my) => massAt(mx + 320, my + 590));
+    set(b, x, y, part, clamp01(crag.tone));
+    if (crag.stone !== 'crag') inks.set(y * W + x, cragInk(crag));
   }
+  return inks;
 }
 
 /** The row at which the raw stone begins under her robe: lowest in front of her. */
@@ -176,7 +162,7 @@ const RIM: readonly Point[] = [[236, 622], [262, 640], [290, 668], [322, 692], [
 const rimAt = (x: number): number => { const i = Math.max(1, RIM.findIndex((q) => q[0] >= x)), q = (k: number): number => RIM[Math.max(0, Math.min(RIM.length - 1, k))]![1], a = RIM[i - 1]!, c = RIM[i]!; return bend(q(i - 2), q(i - 1), q(i), q(i + 1), clamp01((x - a[0]) / (c[0] - a[0]))); };
 
 /** Cuts her out of the rock, seen from below. */
-function carved(): { b: Block; stone: number } {
+function carved(): { b: Block; stone: number; inks: ReadonlyMap<number, number> } {
   const b = blockAt(0, 0, W, H);
   panBelow(b);
   const skin = new Set([armBelow(b, 1, 0), armBelow(b, -1, 0.24)]);
@@ -189,27 +175,30 @@ function carved(): { b: Block; stone: number } {
   again.part.forEach((p, i) => { if (p > again.parts - 2) { b.part[i] = p; b.tone[i] = again.tone[i]!; b.iron[i] = 0; } });
   wreathBelow(b);
   chiselled(b, { skin, cloth, face: { part: face, planes } });
+  // the pan keeps the sun from the crown of her head
+  for (let y = 270; y < 306; y++) for (let x = 284; x < 372; x++) { const i = y * W + x, p = b.part[i]!; if (p && !b.iron[i] && !skin.has(p) && y < 299 - ((x - 322) / 40) ** 2 * 9 + 3 * noise2(x / 5, y / 5, 345)) b.tone[i] = Math.max(0.08, b.tone[i]! * 0.72 - 0.06); }
   const raw = blockAt(0, 0, W, H, b.parts);
-  boulder(raw); b.parts = raw.parts;
+  const inks = boulder(raw);
+  b.parts = raw.parts;
   for (let i = 0; i < b.part.length; i++) {
     if (!raw.part[i]) continue;
     const x = i % W, y = Math.floor(i / W), turned = b.part[i] ? clamp01((y - rimAt(x)) / 46 + 0.5 + 1.2 * (noise2(x / 7, y / 30, 341) - 0.5)) : 1;
     if (turned >= 0.72) { b.part[i] = raw.part[i]!; b.tone[i] = raw.tone[i]!; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (raw.tone[i]! - b.tone[i]!) * turned;
   }
-  return { b, stone: raw.parts };
+  return { b, stone: raw.parts, inks };
 }
 
 /** Paints her and her boulder; what lies behind must be there already. */
 function paintHer(put: Put): void {
-  const { b, stone } = carved();
+  const { b, stone, inks } = carved();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, own = b.part[i]!;
     if (!own) continue;
     const beside = [x ? b.part[i - 1]! : own, x < W - 1 ? b.part[i + 1]! : own, y ? b.part[i - W]! : own, y < H - 1 ? b.part[i + W]! : own], iron = b.iron[i], ink = iron ? F.iron[0]! : F.crag[0]!;
     if (beside.includes(0) && y < 890) { put(x, y, ink); continue; }
     if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 9, y / 9, 342) > 0.5)) { put(x, y, iron ? ink : of(F.crag, own === stone ? 0.1 : 0.17 + 0.16 * noise2(x / 6, y / 6, 344))); continue; }
-    const t = b.tone[i]!;
-    put(x, y, iron === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : of(iron ? F.iron : F.crag, clamp01(t)));
+    const t = b.tone[i]!, ore = own === stone ? inks.get(i) : undefined;
+    put(x, y, ore ?? (iron === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : of(iron ? F.iron : F.crag, clamp01(t))));
   }
 }
 
@@ -220,9 +209,9 @@ const CLOUDS: readonly { at: Flat; spec: CurlSpec }[] = [
   { at: [-60, 742], spec: { length: 230, girth: 9, belly: 0.55, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 0.5 } },
   { at: [470, 726], spec: { length: 220, girth: 8, belly: 0.5, neck: 1, taper: 0.7, bend: 1, wave: 1, phase: 0.1 } },
   { at: [420, 640], spec: { length: 176, girth: 22, belly: 0.72, neck: 0.9, taper: 0.9, bend: 8, wave: 1, phase: 0.7, head: { size: 26, turns: 1.2 } } },
-  { at: [-80, 520], spec: { length: 260, girth: 30, belly: 0.75, neck: 0.9, taper: 1, bend: 11, wave: 1, phase: 0.2, head: { size: 38, turns: 1.4 } } },
+  { at: [-70, 520], spec: { length: 290, girth: 17, belly: 0.6, neck: 0.8, taper: 0.8, bend: 13, wave: 1, phase: 0.2, head: { size: 21, turns: 1.2 } } },
   { at: [455, 420], spec: { length: 230, girth: 10, belly: 0.5, neck: 1, taper: 0.7, bend: 2, wave: 1, phase: 0.4 } },
-  { at: [352, 205], spec: { length: 236, girth: 34, belly: 0.72, neck: 0.9, taper: 0.9, bend: 14, wave: 1, phase: 0.6, head: { size: 44, turns: 1.5 } } },
+  { at: [396, 186], spec: { length: 210, girth: 52, belly: 0.8, neck: 1, taper: 1.2, bend: 9, wave: 1, phase: 0.6, head: { size: 56, turns: 1.6 } } },
   { at: [-50, 262], spec: { length: 210, girth: 11, belly: 0.5, neck: 1, taper: 0.8, bend: 3, wave: 1, phase: 0.8 } },
   { at: [10, 60], spec: { length: 170, girth: 20, belly: 0.7, neck: 0.9, taper: 0.9, bend: 7, wave: 1, phase: 0.3, head: { size: 22, turns: 1.2 } } },
 ];

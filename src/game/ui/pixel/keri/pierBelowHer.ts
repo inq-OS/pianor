@@ -84,7 +84,7 @@ function flower(b: Block, x0: number, y0: number, r: number, turn: number, dark:
   for (let y = Math.floor(y0 - r); y <= y0 + r; y++) for (let x = Math.floor(x0 - r); x <= x0 + r; x++) {
     const dx = (x + 0.5 - x0) / r, dy = (y + 0.5 - y0) / r, d = Math.hypot(dx, dy), petal = Math.abs(Math.cos(2.5 * (Math.atan2(dy, dx) + turn)));
     if (d > 0.6 + 0.42 * petal ** 0.7) continue;
-    set(b, x, y, part, clamp01((d < 0.2 ? (dx + dy < -0.08 ? 0.62 : 0.2) : d < 0.34 ? 0.42 : petal < 0.3 ? 0.44 : dx + dy > 0.55 ? 0.66 : dx + dy < -0.5 ? 0.97 : 0.86) + dark));
+    set(b, x, y, part, clamp01((d < 0.27 ? (dx + dy < -0.2 ? 0.5 : 0.16) : d < 0.38 ? 0.46 : petal < 0.34 ? 0.36 : dx + dy > 0.55 ? 0.66 : dx + dy < -0.5 ? 0.97 : 0.86) + dark));
   }
 }
 export function wreathBelow(b: Block): void {

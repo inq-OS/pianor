@@ -1,8 +1,9 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { along, bend, blockAt, cut as cutPx, hand, idx, inside, LIGHT, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
+import { along, bend, blockAt, hand, idx, inside, LIGHT, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
 import type { FacePlane } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
+import { cragAt, cragInk } from './pierCrag.ts';
 import { F, of, R } from './pierInks.ts';
 
 /**
@@ -29,7 +30,6 @@ function over(x0: number, y0: number, x1: number, y1: number, at: (x: number, y:
 const inPixels = ([x, y, r]: Bone): Bone => [pxOf(x), pyOf(y), r * U];
 // the carver's tools, taking her own measure
 const limb = (b: Block, bones: readonly Bone[], lift = 0): number => limbPx(b, bones.map(inPixels), lift);
-const cut = (b: Block, line: readonly Point[], tone: number, broken = 0): void => cutPx(b, line.map(([x, y]): Point => [pxOf(x), pyOf(y)]), tone, broken);
 const plait = (b: Block, bones: readonly Bone[], lift: number, broken = false): void => plaitPx(b, bones.map(inPixels), lift, 7, broken);
 /**
  * She is seen from about 25 degrees to the left of straight ahead: what lies toward the front of her (nose, throat, knot) stands to the
@@ -183,10 +183,12 @@ function robe(b: Block): number {
   over(268, 164, 352, 252, (x, y, px, py) => {
     const l = EDGE(ROBE_L, y), r = EDGE(ROBE_R, y), u = (x + 0.5 - l) / (r - l);
     if (u < 0 || u > 1) return;
-    const down = (y - 164) / 88, bendy = u + 0.02 * Math.sin(y / 17 + u * 4), lane = (bendy + 0.05 * Math.sin(bendy * 11 + 1)) * 7, n = Math.floor(lane), f = lane - n, starts = hash2(n, 2, 64) * 0.28;
-    const ridge = down < starts ? 0 : (f < 0.16 ? -1 : f < 0.52 ? 0.9 : f < 0.8 ? 0.1 : -0.5) * Math.min(1, (down - starts) * 7);
+    const down = (y - 164) / 88, bendy = u + 0.02 * Math.sin(y / 17 + u * 4), lane = (bendy + 0.05 * Math.sin(bendy * 11 + 1)) * 7, n = Math.floor(lane), f = lane - n, starts = hash2(n, 2, 64) * 0.28, trough = n === 1 || n === 4;
+    const ridge = down < starts ? 0 : (f < (trough ? 0.34 : 0.16) ? -1 : f < 0.52 ? 0.9 : f < 0.8 ? 0.1 : -0.5) * Math.min(1, (down - starts) * 7);
     const t = 0.5 + (0.4 - u) * 0.9 + 0.34 * ridge - 0.3 * clamp01(1 - (y - 169) / 5) + 0.14 * (fbm(x / 4, y / 16, 2, 65) - 0.5);
-    set(b, px, py, part, f < 0.17 && down > starts + 0.04 && noise2(y / 14, n, 66) > 0.12 ? 0.16 : plane(t));
+    // two deep troughs, their far wall in half light; the other folds come and go
+    const cutIn = down > starts + 0.04 && (trough ? f < 0.3 : f < 0.15 && noise2(y / 14, n, 66) > 0.46);
+    set(b, px, py, part, cutIn ? (trough && f > 0.17 ? 0.31 : 0.14) : plane(t));
   });
   return part;
 }
@@ -245,27 +247,27 @@ export function split(x: number, y: number, [ax, ay]: Point, slab: number, tone:
   if (broken && g < 0.22) return own + 0.2;
   return own + (f < 0.46 ? 0.12 : f > 0.76 ? -0.2 : -0.03);
 }
-function boulder(b: Block): void {
+/** How light the great masses of the boulder lie at a place in her measure, soft where two of them meet. */
+function massAt(x: number, y: number): number {
+  let sum = 0, n = 0;
+  for (const [dx, dy] of [[0, 0], [-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]] as const) for (let k = SLABS.length - 1; k >= 0; k--) if (inside(SLABS[k]!.at, x + dx, y + dy)) { sum += Math.min(0.78, SLABS[k]!.tone); n++; break; }
+  return n ? sum / n : 0.4;
+}
+/** The raw rock, the same as in the look up from the platform (`pierCrag.ts`), seen from farther off: this many of the close-up's pixels to one of ours. */
+const FAR_OFF = 3;
+function boulder(b: Block): ReadonlyMap<number, number> {
   const worn = (x: number, y: number): Point => [x + 0.5 + 3.4 * (noise2(x / 9, y / 9, 81) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 82) - 0.5), y + 0.5 + 3.4 * (noise2(x / 9, y / 9, 83) - 0.5) + 1.4 * (noise2(x / 3, y / 3, 84) - 0.5)];
-  const part = ++b.parts;
-  over(208, 190, 390, 322, (x, y, px0, py0) => {
+  const part = ++b.parts, inks = new Map<number, number>(), mx = Math.round(pxOf(300)), my = Math.round(pyOf(204));
+  over(208, 190, 390, 322, (x, y, px, py) => {
     // it stands on a round floor: its foot curves up to the sides
     if (y > 321 - 13 * ((x - 300) / 80) ** 2) return;
-    const [px, py] = worn(x, y);
-    let s = -1;
-    SLABS.forEach((q, k) => { if (inside(q.at, px, py)) s = k; });
-    if (s < 0) return;
-    const { at, tone, run: [ax, ay] } = SLABS[s]!, len = Math.hypot(ax, ay), go = (x * ax + y * ay) / len / 11, over = (y * ax - x * ay) / len / 2, sides = at.map((q, k) => off(px, py, q, at[(k + 1) % at.length]!)), edge = Math.min(...sides), k = sides.indexOf(edge), [qa, qb] = [at[k]!, at[(k + 1) % at.length]!], level = Math.abs(qb[0] - qa[0]) > Math.abs(qb[1] - qa[1]);
-    let t = tone + 0.24 * (fbm(go + s * 9, over, 2, 85) - 0.5) + 0.14 * (fbm(x / 20, y / 20, 2, 86) - 0.5);
-    if (tone < 0.8) t += split(x, y, SLABS[s]!.run, s, tone);
-    // one stone, no paving: where two slabs meet the tone turns, here a pale worn lip, there for a while a dark crack
-    const meet = noise2(x / 13, y / 13, 88);
-    if (s && edge < 1 && meet > 0.56) t = 0.1; else if (s && level && edge < 1.7 && meet < 0.5) t += tone > 0.45 ? 0.22 : 0.16;
-    set(b, px0, py0, part, clamp01(Math.round(t * 9) / 9));
+    const at = worn(x, y);
+    if (!SLABS.some((q) => inside(q.at, at[0], at[1]))) return;
+    const crag = cragAt((px - mx) * FAR_OFF, (py - my) * FAR_OFF, (u, v) => massAt(hx(u / FAR_OFF + mx), hy(v / FAR_OFF + my)), 0.25);
+    set(b, px, py, part, clamp01(crag.tone));
+    if (crag.stone !== 'crag') inks.set(idx(b, px, py), cragInk(crag));
   });
-  // long cracks through the slabs, and the mason's short strokes
-  for (const c of [[[299, 271], [296, 282], [299, 293], [308, 306], [307, 319]], [[362, 256], [366, 272], [361, 290], [365, 312]], [[244, 214], [240, 226], [243, 238], [236, 249]], [[342, 268], [345, 280], [343, 300]]] as Point[][]) cut(b, c, 0.1, 0.12);
-  for (let k = 0; k < 11; k++) { const [mx, my, wide] = k < 6 ? [274, 272, 12] : [330, 276, 9], x = mx + wide * 2 * (hash2(k, 1, 89) - 0.5), y = my + 9 * (hash2(k, 2, 89) - 0.5); cut(b, [[x, y], [x - 1 - 2 * hash2(k, 4, 89), y + 3 + 5 * hash2(k, 3, 89)]], 0.3); }
+  return inks;
 }
 
 /** She bows a little the way she looks: the higher a row of her head, the further to the right it lies. */
@@ -352,7 +354,7 @@ function wreath(b: Block): void {
 const ROCK_RIM: readonly Point[] = [[268, 212], [278, 222], [290, 239], [304, 252], [318, 246], [330, 231], [342, 212], [352, 204]];
 const EDGE_OF_ROCK = (x: number): number => EDGE(ROCK_RIM, x);
 
-function carve(): { b: Block; stone: number } {
+function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> } {
   const b = blockAt(X0, Y0, W, H);
   // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
   const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [MIDDLE + out, y, r]), lift);
@@ -379,7 +381,7 @@ function carve(): { b: Block; stone: number } {
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
   const base = blockAt(X0, Y0, W, H, b.parts);
-  boulder(base);
+  const inks = boulder(base);
   b.parts = base.parts;
   // where the carving stops: her folds flatten, stroke by stroke, and are the raw boulder
   for (let i = 0; i < b.part.length; i++) {
@@ -389,22 +391,25 @@ function carve(): { b: Block; stone: number } {
     if (turned >= 0.72) { b.part[i] = base.part[i]!; b.tone[i] = base.tone[i]!; b.iron[i] = 0; } else if (turned > 0.2) b.tone[i] = b.tone[i]! + (base.tone[i]! - b.tone[i]!) * turned;
   }
   const stone = base.parts;
-  return { b, stone };
+  return { b, stone, inks };
 }
 
 /** The dark at the cliff's foot where it stands on the deck, open here and there. */
 const footed = (x: number, y: number, t: number): number => (x < 232 && y > 210 && y < 264 && noise2(x / 3, y / 5, 97) > 0.36 ? 0.22 : t);
-/** Weather on the stone: worn pits, lichen in lone specks, and dark weed low down where the sea comes up. */
+/** Weather on the stone: worn pits, and dark weed low down where the sea comes up. */
 function weathered(x: number, y: number, tone: number): number {
   const face = y > 80 && y < 112 && x > 288 && x < 318, t = noise2(x / 1.7, y / 1.7, 93) > 0.87 && !face ? tone - 0.12 : tone;
   if (y > 304 && noise2(x / 5, y / 4, 96) > 0.66 + (320 - y) * 0.02) return of(F.bush, 0.14 + 0.3 * t);
-  if (y > 262 && t > 0.4 && noise2(x / 12 + 3, y / 9, 94) > 0.6 && hash2(x, y, 95) > 0.92) return of(F.far, 0.05 + 0.5 * t);
   return of(F.crag, clamp01(t));
 }
 
+/** The outermost two pixels of her at the left. */
+const atLeft = (b: Block, i: number): boolean => !b.part[i - 1] || !b.part[i - 2];
+/** Weed that the high sea leaves on the rock's foot. */
+const weedy = (x: number, y: number): boolean => y > 296 && noise2(x / 5, y / 4, 96) > 0.66;
 /** Paints her; what lies behind must be there already. */
 export function paintStatue(put: Put): void {
-  const { b, stone } = carve();
+  const { b, stone, inks } = carve();
   for (let y = Y0; y < Y0 + H; y++) for (let x = X0; x < X0 + W; x++) {
     const i = idx(b, x, y), own = b.part[i]!, mx = hx(x), my = hy(y);
     if (!own) continue;
@@ -413,8 +418,9 @@ export function paintStatue(put: Put): void {
     if (beside.includes(0) && my < 318 && !(own === stone && mx < 274 && my < 264)) { put(x, y, b.iron[i] ? R.iron[0]! : R.crag[0]!); continue; }
     if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 6, y / 6, 98) > 0.45)) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, own === stone ? 0.1 : 0.2)); continue; }
     const t = b.tone[i]!;
-    if (b.iron[i] === 2) { put(x, y, of(F.rust, clamp01(t * 0.9 + 0.12))); continue; }
-    if (!b.iron[i]) { put(x, y, weathered(mx, my, own === stone && !beside[0] ? footed(mx, my, t) : t)); continue; }
+    const ore = own === stone && !weedy(mx, my) ? inks.get(i) : b.iron[i] === 2 ? of(F.rust, clamp01(t * 0.9 + 0.12)) : undefined;
+    if (ore !== undefined) { put(x, y, ore); continue; }
+    if (!b.iron[i]) { put(x, y, weathered(mx, my, own === stone && atLeft(b, i) ? footed(mx, my, t) : t)); continue; }
     put(x, y, of(run, clamp01(t)));
   }
 }

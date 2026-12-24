@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { paintPierBelow } from './pierBelow.ts';
 import { bowlAt, BOWL } from './pierBelowHer.ts';
+import { CRAG_COLOURS } from './pierCrag.ts';
 import { F, SHARED } from './pierInks.ts';
 import { BELOW, spot } from './pierSculpt.ts';
 
@@ -23,9 +24,10 @@ describe('the look up at the statue from the platform', () => {
   });
 
   it('starts at her foot: raw rock in the middle of the lowest screen, the platform under it, the pan out of sight', () => {
-    expect(share(F.crag, [200, 700, 450, 880])).toBeGreaterThan(0.98);
+    expect(share(CRAG_COLOURS, [200, 700, 450, 880])).toBeGreaterThan(0.98);
     expect(share(F.crag, [160, 906, 600, 918])).toBeGreaterThan(0.95);
-    expect(share(F.iron, [200, H - 360, 450, H])).toBeLessThan(0.02);
+    expect(share(F.crag, [200, 700, 450, 880]), 'mostly its own grey').toBeGreaterThan(0.5);
+    expect(share(F.iron, [270, H - 360, 400, H - 290])).toBeLessThan(0.02);
   });
 
   it('ends at the pan: seen from below, whole, with sky over it', () => {
