@@ -282,7 +282,7 @@ jobs:
   nightly-alert:
     name: nightly alert
     if: ${{ always() && github.event.schedule == '0 2 * * *' && contains(needs.*.result, 'failure') }}
-    needs: [static, unit, art, music, browser]
+    needs: [check, art, music, browser] # check, not its two jobs: one that ran out of time counts as cancelled, and the check as failed
     runs-on: ubuntu-latest
     permissions:
       issues: write

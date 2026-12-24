@@ -247,6 +247,19 @@ describe('the CI workflows (d042, d090)', () => {
       expect(start(found, later(first, ...passed, 'queued - browser / e2e (1/10)'))).toBe('start=false');
       expect(start(found, later(first, ...passed, 'completed skipped browser'))).toBe('start=true');
     }
+    // the list as GitHub gives it, read by the step's own jq: a job yet to read, one that has, one of an older branch without the step
+    const query = /--jq '(\.jobs\[\][^']*asked[^']*)'/.exec(script)![1]!;
+    const step = (status: string) => ({ name: 'Are the browser tests asked for', status });
+    const listed = spawnSync('jq', ['-r', query], {
+      input: JSON.stringify({ jobs: [
+        { name: 'static checks', status: 'in_progress', conclusion: null, steps: [step('pending')] }, { name: 'unit tests', status: 'queued', conclusion: null },
+        { name: 'static checks', status: 'completed', conclusion: 'success', steps: [step('completed')] }, { name: 'unit tests', status: 'completed', conclusion: 'success', steps: [] },
+        { name: 'browser', status: 'completed', conclusion: 'skipped', steps: [] },
+      ] }), encoding: 'utf8',
+    });
+    if (!listed.error) {
+      expect(listed.stdout.trim().split('\n')).toEqual([...reads('static checks', 'in_progress -', 'pending'), ...reads('unit tests', 'queued -', '-'), ...passed, 'completed skipped browser']);
+    }
     // a draft made ready meanwhile: its run had no quick checks
     expect(start(found, list(...reads('static checks', 'completed skipped', '-'), ...reads('unit tests', 'completed skipped', '-')))).toBe('start=true');
     // no CI run, or GitHub does not answer: twice is better than never
@@ -280,6 +293,7 @@ describe('the CI workflows (d042, d090)', () => {
     const alert = job('ci.yml', 'nightly-alert');
     expect(alert).toContain("github.event.schedule == '0 2 * * *'");
     expect(alert).toContain('gh issue create');
+    expect(alert).toContain('needs: [check, art, music, browser]');
   });
 });
 

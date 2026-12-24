@@ -89,8 +89,9 @@ jobs:
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId --jq '.[0].databaseId // empty') || run=
           if [ "$DRAFT" != true ] && [ -n "$run" ]; then
             for try in $(seq 20); do
-              # each job, and for the two that read the labels a line on that step: asked <its status, - before the job runs>
-              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | "\(.status) \(.conclusion // "-") \(.name)", (select(.name == "static checks" or .name == "unit tests") | "asked \([.steps[]? | select(.name == "Are the browser tests asked for") | .status][0] // "-") \(.name)")') || break
+              # each job, and for the two that read the labels a line on that step: asked <its status, - before the job runs;
+              # completed for a finished job without the step, from a branch older than it>
+              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | "\(.status) \(.conclusion // "-") \(.name)", (select(.name == "static checks" or .name == "unit tests") | "asked \([.steps[]? | select(.name == "Are the browser tests asked for") | .status][0] // (if .status == "completed" then "completed" else "-" end)) \(.name)")') || break
               quick=$(grep -E '^[a-z_]+ [a-z_-]+ (static checks|unit tests)$' <<< "$jobs" | grep -v '^asked ' || true)
               echo "quick checks of run $run: ${quick:-not listed yet}"
               if grep -q '^completed skipped' <<< "$quick"; then break; fi
