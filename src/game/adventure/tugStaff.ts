@@ -24,3 +24,11 @@ export function tugStaff(scene: Phaser.Scene, chart: Chart, frame: { readonly to
   const origin = { x: 0, y: frame.top + rows * frame.scale };
   return { view: new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, origin), layout, area: { x: origin.x, y: origin.y, w: scene.scale.width, h: height } };
 }
+
+/**
+ * The band's staff over a scene (ft_1_83): as tall as the tug's, at the foot of the main area, since no board stands under it,
+ * so the musicians and the place they play at stay in view above.
+ */
+export function bandStaff(scene: Phaser.Scene, chart: Chart, frame: { readonly top: number; readonly rows: number; readonly scale: number }): ExchangeStaff {
+  return tugStaff(scene, chart, { ...frame, top: frame.top + (BOARD_ROWS + CHIP_ROWS) * frame.scale });
+}

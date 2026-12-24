@@ -266,7 +266,9 @@ export class BandView {
   /** The student's notes as judged in the round shown; a round just begun has none. */
   private showJudged(): void {
     const { staff, state } = this;
-    if (staff && state && this.shown <= this.rounds.length) staff.view.applyProgress(state.noteProgress, [], state.retried);
+    if (!staff || !state || this.shown > this.rounds.length) return;
+    staff.view.applyProgress(state.noteProgress, [], state.retried);
+    staff.view.applyTimings(state.noteProgress, state.timings, contextOf(this.scene).profiles.playSettings.scoreView);
   }
 
   /** While the musician plays, notes in its colour rise from its head, one after another. */

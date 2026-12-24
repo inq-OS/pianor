@@ -80,7 +80,7 @@ import { LAST_WORD_RULES, roundOf, songRequest, stepAfter } from '../../core/las
 import { LastWordView } from './lastWordView';
 import { SongMaker } from './songMaker';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
-import { tugStaff } from './tugStaff';
+import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
@@ -481,7 +481,7 @@ export class AdventureScene extends PixelScene {
     if (this.visiting || flags.autoplay) return;
     const due = await profiles.dueCards().catch(() => []);
     if (visit !== this.talkVisit || !this.sys.isActive()) return;
-    const busy = this.talk !== null || this.tug !== null || this.teach !== null || this.exchange !== null || this.book !== null || this.evening !== null || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
+    const busy = this.overScene.length > 0 || this.opening || this.wandererLine !== null || (this.scripted !== null && !this.scripted.done)
       // nor while the view pans, or once an exit was pressed and the scene is on its way out
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
@@ -584,14 +584,9 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.talk || this.tug || this.teach || this.exchange || this.book || this.evening) {
+    if (this.overScene.length > 0) {
       this.talkLayer = this.overlayLayer();
-      this.talk?.redrawIn(this.talkLayer);
-      this.tug?.redrawIn(this.talkLayer);
-      this.evening?.redrawIn(this.talkLayer);
-      this.teach?.redrawIn(this.talkLayer);
-      this.exchange?.redrawIn(this.talkLayer);
-      this.book?.redrawIn(this.talkLayer);
+      for (const view of this.overScene) view.redrawIn(this.talkLayer);
     }
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
@@ -713,7 +708,7 @@ export class AdventureScene extends PixelScene {
     const dive = this.life.dive;
     const picture = this.look ? this.life.pictures.ready(this.look.phase) : null;
     // a conversation, a tug or a teaching open over the scene holds the view where it is
-    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.scripted) return;
+    if (!dive || !picture || this.panning || this.overScene.length > 0 || this.scripted) return;
     const arrive = (): void => {
       this.panning = false;
       this.deep = down;
@@ -831,7 +826,7 @@ export class AdventureScene extends PixelScene {
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
     const spot = this.sceneData.hotspots.find((h) => h.id === id);
-    if (!spot || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.scripted) return false;
+    if (!spot || this.overScene.length > 0 || this.scripted) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
@@ -848,7 +843,7 @@ export class AdventureScene extends PixelScene {
   /** Leave by exit `id` (ft_1_24.AC1, AC9): to its scene, or `map` and `room`, the two places every scene leads to; never by a way not shown. */
   leaveBy(id: string): boolean {
     const exit = this.ways().find((e) => e.id === id);
-    if (!exit || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.scripted) return false;
+    if (!exit || this.overScene.length > 0 || this.scripted) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
     else if (isAdventureScene(exit.to)) startScene(this, exit.to);
@@ -1243,11 +1238,16 @@ export class AdventureScene extends PixelScene {
     }
   }
 
+  /** What plays or talks over the scene now: one at a time, and the scene's own things wait meanwhile. */
+  private get overScene(): { redrawIn(layer: Phaser.GameObjects.Container): void }[] {
+    return [this.talk, this.tug, this.teach, this.exchange, this.book, this.evening].filter((view) => view !== null);
+  }
+
   /** Opens `def`'s conversation over the scene (ft_1_22.AC1): the student has met it; its world is read once a visit. */
   async openTalk(def: CharacterDef, head: { x: number; y: number }): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
-    if (this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.opening || this.panning || this.deep) return false;
+    if (this.overScene.length > 0 || this.opening || this.panning || this.deep) return false;
     const conversation = CONVERSATIONS.get(def.conversation);
     if (!conversation) return false;
     const { profiles } = contextOf(this);
@@ -1267,7 +1267,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit) return false;
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
-    if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || !this.world || this.panning || this.deep) return false;
+    if (!this.sys.isActive() || this.overScene.length > 0 || !this.world || this.panning || this.deep) return false;
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
@@ -1427,7 +1427,7 @@ export class AdventureScene extends PixelScene {
     context.placeSounds?.setPlaying(true);
     this.evening = BandView.open(this, this.talkLayer, {
       ...band, place: { area: this.lineArea(), head: spot() }, keyboard: context.keyboard, audio: context.audio,
-      staff: (chart) => tugStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
+      staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       ...bandKeeper(this, band),
@@ -1617,7 +1617,7 @@ export class AdventureScene extends PixelScene {
 
   /** Whether nothing is open over the scene nor moving it. */
   private get free(): boolean {
-    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
+    return !(this.overScene.length > 0 || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
@@ -1721,7 +1721,7 @@ export class AdventureScene extends PixelScene {
    */
   pressWanderer(id: string): boolean {
     const ask = this.castNow.wanderers[id];
-    if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.scripted) return false;
+    if (!ask || !this.world || this.overScene.length > 0 || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
     this.castOpen = false;
@@ -1786,7 +1786,7 @@ export class AdventureScene extends PixelScene {
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
   pressHelper(): boolean {
-    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.scripted || this.helperAsking) return false;
+    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.overScene.length > 0 || this.scripted || this.helperAsking) return false;
     this.castOpen = false;
     this.helperAsking = true;
     this.wandererAskedAt = this.time.now;
@@ -1859,7 +1859,7 @@ export class AdventureScene extends PixelScene {
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
   protected override keepsBackpack(): boolean {
-    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.evening || this.wandererLine?.ask || this.helperAsking);
+    return !(this.overScene.length > 0 || this.wandererLine?.ask || this.helperAsking);
   }
 
   /** The items in the band now, by id: for the tests and the self-playing demo. */
