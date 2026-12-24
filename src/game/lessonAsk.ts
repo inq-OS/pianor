@@ -22,19 +22,19 @@ export const cadenceSign = (cadence: CadenceKind): string => CADENCES[cadence].m
 /** The icon of what is asked, where it is no single step: a scale or a place in one, notes read from the staff, a chord, a bar tapped with the click. */
 const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_ICONS>>> = {
   majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff',
-  triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', rhythm: 'click',
+  triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', pattern: 'triad', slash: 'triad', blues: 'triad', tone: 'staff', staffPlace: 'staff', symbol: 'triad', rhythm: 'click',
 };
 
 /** A scale's name on its first note, "D Dorian". */
 export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.scale.${scale}`, { key });
 
 /**
- * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's name) or
+ * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's or a figure's name) or
  * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
-export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale'> | undefined, helped = false): (string | Bitmap)[] {
+export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number'> | undefined, helped = false): (string | Bitmap)[] {
   const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.scale ? `${scaleName(item.scale, item.sign!)}${helped ? ` ${item.helped}` : MARK.up}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
+  const said = item?.named ? `${t(`lessons.named.${item.named}`, { key: item.sign!, number: item.number ?? 0 })}${helped && item.helped ? ` ${item.helped}` : ''}` : item?.scale ? `${scaleName(item.scale, item.sign!)}${helped ? ` ${item.helped}` : MARK.up}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 

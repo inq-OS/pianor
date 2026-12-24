@@ -48,7 +48,7 @@ npm run todo -- --waiting                     # tags that name a feature they wa
 npm run todo -- --oldest 10 --kind TODO       # the ones that have stood longest
 ```
 
-The `NEEDS-HUMAN` items on one page: `npm run human:board` groups them by what they need and writes `test-logs/board/human.html`, published to the same private Artifact whenever a tag is added or removed. The board is only a view; the tag stays the one place the item lives.
+What waits on the maintainer on one page: `npm run human:board` writes `test-logs/board/human.html`, published with its sounds to the same private Artifact whenever a step or a tag changes. First comes the sitting at the keyboard ([hardware-test-checklist.md](hardware-test-checklist.md)), top to bottom, a press or a word for each answer; then sounds to hear; then the Estonian lines ([estonian-to-read.md](estonian-to-read.md)), corrected in place; then every `NEEDS-HUMAN` tag none of those asks about. The page keeps the answers in its own database (`answers/<step>`, `lines/<key>`). A new check for a person at the keyboard gets its tag and a step in the sitting, unless a simulated keyboard can tell. The board is only a view: an answer counts once a pull request has written it into the docs, and taken its step and tag out.
 
 ## Merging
 

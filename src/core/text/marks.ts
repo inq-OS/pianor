@@ -136,11 +136,16 @@ export function barsMark(first: number, last: number): string {
   return first === last ? String(first) : `${first}-${last}`;
 }
 
+/** A number of semitones with its sign, as a piano's Transpose shows it (ft_1_89): "+2", "−3". */
+export function shiftMark(semitones: number): string {
+  return semitones > 0 ? `+${semitones}` : `−${-semitones}`;
+}
+
 /** A mark a student may not know yet, taught once per player with its word the first time it is shown (d312). */
-export type TaughtMark = 'octave' | 'half';
+export type TaughtMark = 'octave' | 'half' | 'shift';
 
 /** The tip that names each taught mark the first time a player sees it: a tooltip's words, said once. */
-export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip' } as const;
+export const MARK_TIP_KEYS = { octave: 'marks.octaveTip', half: 'marks.halfTip', shift: 'marks.shiftTip' } as const;
 
 /** The taught marks a judgement shows: a wrong octave's 8, a neighbour key's ½ (a wrong letter has only its arrow). */
 export function taughtMarkOf(reason: WrongReason): TaughtMark | null {

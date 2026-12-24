@@ -30,10 +30,14 @@ export interface RowTune {
 
 /**
  * `AX-3 provisional:` a tune of 4 to 12 notes, none shorter than half a beat (a bubble that fills too fast to see), using
- * at least two colours; a tune over goes on by itself after 5 s (the maintainer's ask: no key needed). Read at call time (the
+ * at least two colours, its lowest and highest note at most an octave and a half (18 half steps) apart, since the row lies under one
+ * resting hand; a tune over goes on by itself after 5 s (the maintainer's ask: no key needed). Read at call time (the
  * admin's system settings).
  */
-export const ROW_RULES: { minNotes: number; maxNotes: number; shortestBeats: number; goOnMs: number } = { minNotes: 4, maxNotes: 12, shortestBeats: 0.5, goOnMs: 5000 };
+export const ROW_RULES: { minNotes: number; maxNotes: number; shortestBeats: number; widest: number; goOnMs: number } = { minNotes: 4, maxNotes: 12, shortestBeats: 0.5, widest: 18, goOnMs: 5000 };
+
+/** The half steps from the lowest to the highest note. */
+const widthOf = (dots: readonly RowDot[]): number => (dots.length === 0 ? 0 : Math.max(...dots.map((d) => d.midi)) - Math.min(...dots.map((d) => d.midi)));
 
 /** Whether a tune that ended at `overAtMs` goes on by itself at `nowMs` (the next if clean, else the same again; rule 9). */
 export const rowGoesOn = (overAtMs: number | null, nowMs: number, rules: Pick<typeof ROW_RULES, 'goOnMs'> = ROW_RULES): boolean => overAtMs !== null && nowMs - overAtMs >= rules.goOnMs;
@@ -88,7 +92,7 @@ function tunesOf(id: string, chart: Chart, colours: number, rules: typeof ROW_RU
       const line = bars.get(e) ?? [];
       if (bars.get(e) === null) break;
       const next = [...dots, ...line];
-      if (next.length > rules.maxNotes || next.some((d) => d.beats < rules.shortestBeats) || new Set(next.map((d) => d.letter)).size > colours) break;
+      if (next.length > rules.maxNotes || next.some((d) => d.beats < rules.shortestBeats) || widthOf(next) > rules.widest || new Set(next.map((d) => d.letter)).size > colours) break;
       dots.push(...line);
       if (dots.length >= rules.minNotes && new Set(dots.map((d) => d.letter)).size >= 2) best = { dots: [...dots], end: e };
     }
