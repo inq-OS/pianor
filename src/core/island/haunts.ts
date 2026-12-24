@@ -53,7 +53,8 @@ export function characterPlace(def: Pick<CharacterDef, 'places'>, scene: Pick<Sc
   return scene.places.find((p) => p.id === own) ?? scene.places.at(-1);
 }
 
-/** Where a wanderer stands in `scene`: the first place near enough to talk at (a far one is drawn smaller), else the first. */
+/** Where a wanderer stands in `scene`: the first place near enough to talk at (a far one is drawn smaller), else the first; never one seen through the picture. */
 export function wandererPlace(scene: Pick<SceneData, 'places'>): StandingPlace | undefined {
-  return scene.places.find((p) => (p.scale ?? 1) === 1) ?? scene.places[0];
+  const near = scene.places.filter((p) => !p.beyond);
+  return near.find((p) => (p.scale ?? 1) === 1) ?? near[0];
 }

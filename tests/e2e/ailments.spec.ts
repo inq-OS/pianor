@@ -298,6 +298,30 @@ test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () =
     expectNoErrors(errors);
   });
 
+  test('ft_1_73.AC11 every step of its rounds known, it is well and asks for them for the pleasure of it', async ({ page }) => {
+    const errors = await send(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.saveEnding({ cleared: ['step', 'key', 'walk', 'own'], row: 0, rounds: 12 }));
+    const key = await findTraveller(page);
+    await expect.poll(() => thinks(page, key, 'well')).toBe(true);
+    expect(await longing(page, key)).toBe(false);
+    await clickButton(page, key, await sceneButton(page, key, 'Traveler'));
+    expect(await here(page, key)).toMatchObject({ asking: true, saying: 'No song of mine is lost today. Shall we bring some home, just for joy?' });
+    // the board leaves every word of the ask to be read
+    expect(await page.evaluate((k) => {
+      const { list } = (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; getBounds(): { y: number; height: number } }[] } }).root;
+      const [line, board] = ['wandererLine', 'wandererPanel'].map((name) => list.find((o) => o.name === name)!.getBounds()) as [{ y: number; height: number }, { y: number; height: number }];
+      return Math.min(line.y + line.height, board.y + board.height) - Math.max(line.y, board.y);
+    }, key)).toBeLessThanOrEqual(0);
+    await shot(page, 'home-8-pleasure');
+    // a press this soon would be a double tap on the traveller
+    await page.waitForTimeout(700);
+    await clickButton(page, key, await sceneButton(page, key, 'Play it'));
+    await waitForScene(page, 'ending');
+    expect(await round(page)).toMatchObject({ phase: 'play', rounds: 0, well: false });
+    await shot(page, 'home-9-pleasure-round');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_73.AC10 its help put off, the next press asks for its piece, and the one after for help again', async ({ page }) => {
     const errors = await send(page);
     const key = await findTraveller(page);

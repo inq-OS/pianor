@@ -26,10 +26,10 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
     fps: 6,
     loop: true,
     frames: () => [
-      { mouth: 'open', near: { at: [5, -9], bend: -1 } },
-      { mouth: 'shut', near: { at: [6, -8], bend: -1 }, headFwd: 0.9 },
-      { mouth: 'round', near: { at: [7, -6], bend: -1 } },
-      { mouth: 'shut', near: { at: [5.5, -9], bend: -1 }, brows: 'up' },
+      { mouth: 'open', near: { at: [10, -8], bend: -1 } },
+      { mouth: 'shut', near: { at: [11, -7], bend: -1 }, headFwd: 0.9 },
+      { mouth: 'round', near: { at: [12, -5], bend: -1 } },
+      { mouth: 'shut', near: { at: [10.5, -8], bend: -1 }, brows: 'up' },
     ],
   },
   listen: {
@@ -74,8 +74,8 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
           farFoot: [-Math.sin(t) * stride - 0.2 * size, farUp],
           nearToe: nearUp > 0.5 ? -0.8 : 0,
           farToe: farUp > 0.5 ? -0.8 : 0,
-          near: { at: [(-Math.sin(t) * 4.5 + 2) * size, -reach * 0.86], bend: -1 },
-          far: { at: [(Math.sin(t) * 4.5 + 1.5) * size, -reach * 0.86], bend: -1 },
+          near: { at: [(-Math.sin(t) * 6 + 2) * size, -reach * 0.86], bend: -1 },
+          far: { at: [(Math.sin(t) * 6 + 2) * size, -reach * 0.86], bend: -1 },
         };
       }),
   },
