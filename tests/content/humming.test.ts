@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
 import { ringsOn, voicesFileSchema } from '../../src/core/sound/sceneVoices';
-import { makeFigure, movesIn, sceneScale } from '../../src/core/voices';
+import { DIALS, makeFigure, movesIn, sceneScale, type Dial, type Figure } from '../../src/core/voices';
 import { buildSayings } from '../../tools/voices/build';
 import { askingIds, loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
 
@@ -65,6 +65,30 @@ describe('the characters\' humming (ft_1_82)', () => {
         return sizes.reduce((a, b) => a + b, 0) / sizes.length;
       });
       expect(notes[0], id).toBeGreaterThan(notes[1]! + 0.5);
+    }
+  });
+
+  it('ft_1_82.AC4 every dial is heard over its whole range in every voice: each quarter of the way moves what it names', () => {
+    const mean = (all: readonly number[]) => all.reduce((a, b) => a + b, 0) / all.length;
+    // how much a quarter more of a dial must add at least; the pace and the talk by their ratio
+    const heardAs: Record<Dial, [(all: readonly Figure[]) => number, number]> = {
+      pace: [(all) => -Math.log(mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)))), 0.05],
+      talk: [(all) => Math.log(mean(all.map((f) => f.said.split(' ').length))), 0.01],
+      firm: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.level))), 0.03],
+      high: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.midi))), 0.5],
+      wander: [(all) => all.filter((f) => f.way !== 'whole').length / all.length, 0.05],
+    };
+    for (const id of voiceIds()) {
+      // without the strings' picking, so that only the tune is measured
+      const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: false, seconds: 7, moment: { alone: true } };
+      for (const dial of DIALS) {
+        const [measure, step] = heardAs[dial];
+        const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
+          const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
+          return figure ? [figure] : [];
+        }))));
+        at.slice(1).forEach((x, i) => expect.soft(x - at[i]!, `${id} ${dial} ${(i + 1) / 4}: ${at.map((y) => y.toFixed(2)).join(' ')}`).toBeGreaterThan(step));
+      }
     }
   });
 });

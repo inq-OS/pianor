@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "the-water-is-wide",
+  "title": "The Water Is Wide",
+  "titles": {
+    "et": "Vesi on lai"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 5,
+    "second-full": 5,
+    "chords": 4,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "G | G C | G | G:3 D:1 | Em | Em:3 Am:1 | D | D | G | Am | Em | Em C | G | D C | G | G",
+  "styles": [
+    "folk"
+  ],
+  "source": "Traditional song, collected by Cecil Sharp (died 1924) in 1905 and published in Folk Songs from Somerset, 1906, public domain; written a fourth above the tunebook; read from the open score file in the PDMX dataset that the character's tunebook names; the four parts ours",
+  "license": "public-domain"
+}

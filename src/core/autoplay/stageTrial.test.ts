@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import numbersJson from '../../../content/dev/learners.json';
-import { pulsePlan, type PulseNote, type PulseRun } from '../learn/pulse';
+import { learnPlan } from '../learn/plan';
+import { PULSE_RULES, pulsePlan, type PulseNote, type PulseRun } from '../learn/pulse';
 import { compilePiece } from '../piece/compile';
 import { autotrainJourney } from './autotrain';
 import { ABILITY_GRADES } from './grades';
 import { LEARNER_THEORIES, loadLearnerNumbers, withLearnerNumbers } from './learner';
 import { PieceStudent } from './pieceStudent';
-import { playPulse, playTempo, pulseByGate, trialPulse, trialTempo } from './stageTrial';
+import { playInOrder, playPulse, playTempo, pulseByGate, STAGE_ORDERS, trialOrder, trialPulse, trialTempo } from './stageTrial';
 
 const meta = JSON.stringify({ id: 't', title: 'T', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });
 const pieceOf = (abc: string) => compilePiece({ abc: `X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\n${abc}|]\n`, meta }).chart!;
@@ -59,6 +60,23 @@ describe('a simulated learner through Learn\'s Pulse and Tempo stages (ft_1_71)'
     // a full stop ends the count, as in a Tempo pass
     const stopped = run(0, 0);
     expect(counts('every', whole, { ...stopped, notes: [note('stop'), ...stopped.notes.slice(1)], stops: 1, counts: false })).toBe(false);
+  });
+
+  it.each(STAGE_ORDERS)('ft_1_71.AC9 who plays everything right and in time wins Notes and Pulse with the same runs in either order (%s)', (order) => {
+    const { wonOn, notesOn, runs } = playInOrder(piece, student(), order, 3);
+    expect([wonOn, notesOn]).toEqual([1, 1]);
+    expect(runs).toBe([...learnPlan(piece), ...pulsePlan(piece)].reduce((sum, step) => sum + step.runs, 0));
+  });
+
+  it('ft_1_71.AC9 in turn, a Pulse step comes before Notes is learned, and one that never counts does not hold Notes up', () => {
+    const numbers = withLearnerNumbers(flawless, ['thinkShareNew=0.5', 'thinkShareKnown=0.5']);
+    const halting = (habits = {}) => new PieceStudent(piece, { pieceId: 'p', numbers, theory: 'fading', seed: 1, firstSight: 1, habits });
+    const turns = playInOrder(piece, halting(), 'turns', 3), first = playInOrder(piece, halting(), 'notes-first', 3);
+    for (const { wonOn, notesOn } of [turns, first]) expect([wonOn, notesOn]).toEqual([null, 1]);
+    expect(trialOrder(piece, 'turns', { ...crowd, numbers }).fading).toMatchObject({ gaveUp: 1, notesDays: 1 });
+    // a day too short for all the notes: in turn the first Pulse step is tried until it gives way, else not at all
+    const tried = (order: (typeof STAGE_ORDERS)[number]) => playInOrder(piece, halting({ stepsADay: 150 }), order, 1).runsAt[learnPlan(piece).length] ?? 0;
+    expect([tried('turns'), tried('notes-first')]).toEqual([PULSE_RULES.chunkTries, 0]);
   });
 
   it('ft_1_71.AC9 the Tempo stage climbs from the pace learned at to the written tempo and is won, a day\'s music a day', () => {

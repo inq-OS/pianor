@@ -83,7 +83,7 @@ export class ColourRowView {
       const colour = noteColour(dot.letter, this.look.set);
       const outline = this.outline(i);
       const mark = marks[i] ?? null;
-      if (mark === 'await') this.fills.fillStyle(ROW_INK.box, 1).fillRect(place.x - r * 1.35, place.y - r * 1.35, r * 2.7, r * 3.15);
+      if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(place.x - r * 1.35, place.y - r * 1.35, r * 2.7, r * 3.15);
       fillShape(this.fills, outline, overSheet(colour.fill, PALE));
       const filled = clipBelow(outline, fillLevel(outline, fills[i] ?? 0));
       if (filled.length >= 3 && (fills[i] ?? 0) > 0) fillShape(this.fills, filled, colour.fill);

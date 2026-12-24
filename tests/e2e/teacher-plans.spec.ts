@@ -1,3 +1,4 @@
+import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, waitForScene } from './helpers';
 import { expect, test } from './fixtures';
@@ -20,6 +21,8 @@ async function toPlans(page: Page) {
   return errors;
 }
 
+/** The theory book's lessons in its order. */
+const BOOK = lessonBook.nodes.filter((n) => n.kind === 'lesson').map((n) => n.id);
 const given = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { given: { plan: string; due?: string }[] }).given);
 const preview = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string; state: string }[] } | null }).preview);
 
@@ -29,8 +32,8 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book')) >= 0).toBe(true);
     expect(await given(page)).toEqual([]);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book'));
-    // the road the player will see, drawn before anything is kept (d286): the three lessons, the first suggested
-    await expect.poll(async () => (await preview(page))?.nodes.map((n) => n.id)).toEqual(['half-step', 'whole-step', 'major-scale']);
+    // the road the player will see, drawn before anything is kept (d286): every lesson of the book, the first suggested
+    await expect.poll(async () => (await preview(page))?.nodes.map((n) => n.id)).toEqual(BOOK);
     expect((await preview(page))!.nodes[0]!.state).toBe('suggested');
     // a due day a week after it opens, then Give
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', '+7'));
@@ -50,7 +53,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await given(page))[0]?.due).toBeUndefined();
     expect(await given(page)).toHaveLength(1);
 
-    // the player's room: the wall chart opens a road with the three lessons
+    // the player's room: the wall chart opens a road with the lessons
     await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
@@ -59,7 +62,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
     await waitForScene(page, 'road');
     const road = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; kind: string }[] } | null }).shown);
-    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(['half-step', 'whole-step', 'major-scale']);
+    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(BOOK);
     expectNoErrors(errors);
   });
 
@@ -71,7 +74,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await given(page)).length).toBe(1);
     // the given plan's row asks to take it back, with its road on the left page
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory book  Due -'));
-    await expect.poll(async () => (await preview(page))?.nodes.length).toBe(3);
+    await expect.poll(async () => (await preview(page))?.nodes.length).toBe(BOOK.length);
     expect(await given(page)).toHaveLength(1);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Take back'));
     await expect.poll(async () => (await given(page)).length).toBe(0);
@@ -83,17 +86,17 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Start a plan')) >= 0).toBe(true);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start a plan'));
     const from = () => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { startedFrom: string | null }).startedFrom);
-    // level 1, four weeks, reading: the first month; the goal theory: the theory book
-    await expect.poll(from).toBe('first-month');
+    // level 1, four weeks, reading: the first weeks; the goal theory: the theory book
+    await expect.poll(from).toBe('first-weeks');
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Theory'));
     await expect.poll(from).toBe('lesson-book');
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Reading'));
-    await expect.poll(from).toBe('first-month');
+    await expect.poll(from).toBe('first-weeks');
     // the copy's road is drawn before anything is kept (d286)
     await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
     const ids = (await preview(page))!.nodes.map((n) => n.id);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start'));
-    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First month, own')) >= 0).toBe(true);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First weeks, own')) >= 0).toBe(true);
 
     // the player's road shows the copy
     await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
@@ -113,11 +116,11 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Start a plan')) >= 0).toBe(true);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start a plan'));
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Start'));
-    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First month, own')) >= 0).toBe(true);
-    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'First month, own'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First weeks, own')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'First weeks, own'));
     await expect.poll(async () => (await preview(page))?.nodes.length ?? 0).toBeGreaterThan(0);
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Take back'));
-    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First month, own')) < 0).toBe(true);
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First weeks, own')) < 0).toBe(true);
     expect(await page.evaluate(async () => {
       const context = window.__game.registry.get('context') as { profiles: { profiles: { id: string; name: string }[]; curriculumOf(id: string): Promise<{ plans?: unknown[] } | null> } };
       const player = (window.__game.scene.getScene('teacherPlans') as unknown as { player: string }).player;
