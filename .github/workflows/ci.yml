@@ -105,6 +105,7 @@ jobs:
       # No package's install script runs in the job that holds the private list secret.
       - run: npm ci --ignore-scripts
       - uses: ./.github/actions/paintings
+        if: env.CODE == 'true'
       - name: Known vulnerabilities in the shipped dependencies (SEC-17, docs/home-network-security.md)
         run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck

@@ -8,8 +8,12 @@ description: Restore Keri's paintings of earlier runs, and keep the ones this ru
 runs:
   using: composite
   steps:
+    # the paintings' own hashes hold the Node version too (its Math may round otherwise)
+    - id: node
+      shell: bash
+      run: echo "version=$(node -p process.version)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v6
       with:
         path: node_modules/.cache/pianor-keri
-        key: pianor-keri-${{ hashFiles('src/game/ui/pixel/**', '!src/**/*.test.ts', 'src/core/layout/**', 'src/core/sky/**', 'src/core/world/**', 'src/game/room/**', 'content/world/keri.json', 'tools/keri-painters.ts', 'tools/vite-keri-worker.ts', 'package-lock.json') }}
+        key: pianor-keri-${{ steps.node.outputs.version }}-${{ hashFiles('src/game/ui/pixel/**', 'src/core/layout/**', 'src/core/sky/**', 'src/core/world/**', 'src/game/room/**', 'content/world/keri.json', 'tools/keri-painters.ts', 'tools/vite-keri-worker.ts', 'package-lock.json', '!src/**/*.test.ts') }}
         restore-keys: pianor-keri-

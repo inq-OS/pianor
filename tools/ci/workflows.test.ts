@@ -296,7 +296,7 @@ describe('the CI workflows (d042, d090)', () => {
   });
 
   it('every job that builds the game keeps Keri\'s paintings between runs, restored after npm ci, which clears them (d090)', () => {
-    for (const [name, id] of [['ci.yml', 'static'], ['browser-tests.yml', 'e2e'], ['browser-tests.yml', 'visual'], ['main-smoke.yml', 'smoke']] as const) {
+    for (const [name, id] of [['ci.yml', 'static'], ['browser-tests.yml', 'e2e'], ['browser-tests.yml', 'visual'], ['main-smoke.yml', 'smoke'], ['update-snapshots.yml', 'update']] as const) {
       const text = job(name, id);
       expect(text.indexOf('uses: ./.github/actions/paintings'), `${name} ${id}`).toBeGreaterThan(text.indexOf('run: npm ci'));
     }
