@@ -3,8 +3,8 @@ id: "ft_1_90"
 title: "Round the game from the piano's keys"
 scope: "The two lowest keys of the piano together put a note on a small staff over everything that can be pressed; playing the note chooses it, so the student goes round the room, the map, the scenes and the talks without touching the mouse, and reads a note at every step; in the end every action of the game"
 effort: "large"
-status: "slices 1 to 5 built: the room, the map, the scenes, talks and every menu screen, with key lights and signs; practice, the trainers, lessons, quests, tugs, trades, the phrase book and backing tracks, which wait while the notes are up; the bubble, the settings bar, the bars of a section, the piece book and the circle of fifths; the piece maker, the teacher's and the admin's forms, and the answers of the piano's setup. Harder reading as the student grows and the switch per player come next"
-completeness: 82
+status: "all six slices built: the room, the map, the scenes, talks and every menu screen, with key lights and signs; practice, the trainers, lessons, quests, tugs, trades, the phrase book and backing tracks, which wait while the notes are up; the bubble, the settings bar, the bars of a section, the piece book and the circle of fifths; the piece maker, the teacher's and the admin's forms, and the answers of the piano's setup; more staves to choose on as the student reads more, and the teacher's switch per player. Left: the few actions listed under TODO, and the check on a real piano"
+completeness: 90
 depends_on: ["ft_0_06", "ft_0_13", "ft_Y_06", "ft_1_89"]
 ---
 # ft_1_90: Round the game from the piano's keys
@@ -35,6 +35,7 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 16. **The piece maker** writes with every key, so the notes are called there as on a screen that plays, and what was being written is kept first. A step up and its step down stand on one page of notes. An end on another page of the staff is reached by the page buttons, which have notes then. The first page holds the way out, Listen, Undo, how playing writes, More and Save; then come the bars of the page shown, on small tags where their numbers stand, and the time signature, which opens the panel of time, key and tempo. A bar chosen gives its notes and its free places, the right hand's tags in a row over the staves and the left hand's under them: a note opens its options, a free place is where writing goes on. A tie, a slur or a repeat that asks for its end, the new piece's card and the question of the time are answered by notes as well, and the lowest key gives them up as Esc does.
 17. **Forms and lists** (`core/layout/navLines.ts`): on the teacher's and the admin's pages, in the settings book and in the lesson book the lines stand so close that a full tag would cover the next ones, so their tags are small and stand on the line, beside its words. On a form (two or more close rows of boxes) a row of several things has one tag: it is chosen first, then a thing on it while the other lines are dimmed, and it stays chosen for one step after another until the lowest key goes back to the lines. A step that can go no further has no tag, but its key stays its own and does nothing, so the key of "less" never becomes the key of "more". The notes go down the page there; what the toolbar holds (Save) is the last on the page. A screen with only a word or a number turned keeps its page of notes. A press by a note keeps the teacher's 30 minutes going as one of the mouse does. Passwords are typed; their pages have notes for the way out and Enter only.
 18. **The piano's setup** asks for keys, so no key chooses there but at the questions that ask for none (its lights, the sound, the click, what was found). Once the end keys are known those have their notes up without the call, on the piano being set up, and no light is sent, since how it is lit is not known yet. The lowest key goes one question back. Kiur's spotlight goes on by any key, as rule 12 has it for a line at its end.
+19. **Harder reading as the student grows** (`core/navigation/navStaves.ts`): the notes stand on one of four staves of eight white keys: up from middle C; from the C below it up to middle C in the bass clef; up from the G above middle C; from the low F of the bass. A beginner has the first alone. Each other one joins once the student reads half of the notes it adds to the ones before it: 5 asks of late in the note trainer or in pieces, at most a fifth of them missed, the middle time to the key within 4 s. They take turns, from one call or screen to the next and from one page of notes to the next, so a thing is not learned as a key by heart but read each time; a tempo stepped again and again keeps its key. A staff without room beside the end keys of a short keyboard is left out. The teacher sets on the player's Learn help page, under Menus from the piano, whether the student chooses by the piano at all (off, the two lowest keys are music everywhere but in the piano's setup) and the staves: as read, or the first 1 to 4. The keys light all alike there too (rule 9): no thing is awaited, so no single key is ever lit after a wait, for a young player either.
 
 ## Ways weighed
 
@@ -55,7 +56,7 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 | 3 | The same in tugs, trades and the phrase book, the band's evening, backing tracks and the choices that hear keys (built) | medium |
 | 4 | The right-click bubble and the settings bar, the bars of a section; the pages of the piece book; the circle of fifths (built) | medium |
 | 5 | The piece maker, the teacher's and the admin's forms and lists, the answers of the piano's setup (built) | large |
-| 6 | Harder reading as the student grows: the bass staff, notes further out; the switch per player on the teacher's page; a thing's key lit after a wait for a young player | medium |
+| 6 | Harder reading as the student grows: the bass staff, notes further out; the switch per player on the teacher's page (built) | medium |
 
 ## Acceptance criteria
 
@@ -76,11 +77,12 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 - **ft_1_90.AC16** In the piece maker a tune is written, one of its notes is chosen by bar and note and made sharp, a repeat is given its end, and writing goes on at a chosen place, by the piano.
 - **ft_1_90.AC17** On a form a line is chosen, then a thing on it again and again, and Save; the lines of a list have their notes down the page; a tag of its own on each line.
 - **ft_1_90.AC18** The answers of the piano's setup that ask for no key stand on notes without the call, and none of its lights is touched.
+- **ft_1_90.AC19** A beginner chooses on the notes up from middle C only; the bass and the notes further out join as the student reads them, and the staves take turns.
+- **ft_1_90.AC20** The teacher switches the way round by the piano off for a player, or sets how many staves it stands on.
 - **ft_1_90.AC9** On a real EZ-220 with a beginner: are the two lowest keys found and pressed together with no help, and do nine lights at once show well? Are the small tags of forms and of the piece maker read from the piano's bench? [human]
 
 ## TODO
 
-- TODO(R2): slice 6, harder reading as the student grows and the switch per player.
 - TODO(R2): by the mouse or the glass alone: the week's grid of the cast hour by hour (its days have notes), the title of a piece, Skip and None lit in the piano's setup.
 - TODO(R2): the play from a bar pressed twice (core_03 rule 8) has no note; marking a section does nearly the same.
 - TODO(R2): a run on its own clock (a chord pair, a passage at first sight) does not stop its clock under the notes, and the trainers count that time in the time to the key; the young player's light (ft_1_61 rule 20) stands still already.

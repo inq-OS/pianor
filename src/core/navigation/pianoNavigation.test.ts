@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spreadRow } from './pianoNavigation';
+import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spaced, spreadRow } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -103,10 +103,10 @@ describe('piano navigation', () => {
   });
 
   it('ft_1_90.AC5 a few things stand on notes a third or more apart, many on every white key', () => {
-    expect(pageKeys(EZ, 3)).toEqual([60, 64, 67]);
-    expect(pageKeys(EZ, 4)).toEqual([60, 64, 67, 72]);
-    expect(pageKeys(EZ, 5)).toEqual([60, 62, 64, 65, 67]);
-    expect(pageKeys({ low: 48, high: 72 }, 4)).toEqual([60, 62, 64, 65]);
+    expect(spaced(chooseKeys(EZ), 3)).toEqual([60, 64, 67]);
+    expect(spaced(chooseKeys(EZ), 4)).toEqual([60, 64, 67, 72]);
+    expect(spaced(chooseKeys(EZ), 5)).toEqual([60, 62, 64, 65, 67]);
+    expect(spaced(chooseKeys({ low: 48, high: 72 }), 4)).toEqual([60, 62, 64, 65]);
   });
 
   it('ft_1_90.AC5 notes go up as the things go right, the first things on the first page, none for one that takes no press', () => {

@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { placeTags, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
-import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { navStaves, staffKeys, staffOf, type NavStaff } from '../../../core/navigation/navStaves';
+import type { PracticeRecord } from '../../../core/trainer/noteBook';
 import { whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
@@ -85,10 +87,12 @@ const DEPTH = 1500;
 const CARRY_MS = 4000;
 const EDGE = 2;
 const VEIL = 0.4;
-/** Registry key: the page a `stays` thing was pressed on, and when, for a screen that starts anew with the press. */
+/** Registry key: the page (and the turn of the staves) a `stays` thing was pressed on, and when, for a screen that starts anew with the press. */
 const STAY_KEY = 'pianoNavStays';
 /** Registry key: when a choice was last made from the piano (page time). */
 const CARRY_KEY = 'pianoNavPressedAt';
+/** Registry key: how many times notes came up, so the staves take turns (`staffOf`). */
+const VISIT_KEY = 'pianoNavVisits';
 
 /**
  * The piano's keys as the way round a screen (ft_1_90): the state machine is `core/navigation/pianoNavigation.ts`; this hears
@@ -104,6 +108,8 @@ export class PianoNavigator {
   private tails: Phaser.GameObjects.Graphics | null = null;
   private tags: { readonly box: Phaser.GameObjects.Container; readonly at: number; readonly note: SharpImage; readonly midi: number; readonly dx: number; readonly dy: number }[] = [];
   private pointed: PianoTarget | null = null;
+  /** The clef of the notes drawn. */
+  private clef: NavStaff['clef'] = 'treble';
   private lit = false;
   /** The `twice` thing whose note was played once. */
   private armed: string | null = null;
@@ -120,6 +126,11 @@ export class PianoNavigator {
   /** When the sign of the calling keys shows, once the playing has paused. */
   private hintFrom = -Infinity;
   private young: YoungPlayer | undefined;
+  /** What the student reads, for the staves the notes stand on; null until it is read. */
+  private record: PracticeRecord | null = null;
+  /** Which turn of the staves this is, and those it has: both stay as they are until the notes come up anew. */
+  private visit = 0;
+  private staves: readonly NavStaff[] | null = null;
 
   constructor(private readonly screen: PianoScreen) {
     const { scene } = screen, context = contextOf(scene);
@@ -157,7 +168,23 @@ export class PianoNavigator {
       this.close();
     });
     void context.profiles.curriculumOf?.(context.profiles.profile.id).then((curriculum) => { if (here) this.young = curriculum?.young; }).catch(() => undefined);
+    void context.profiles.practiceRecordOf?.().then((record) => { if (here) this.record = record; }).catch(() => undefined);
+    this.turn();
     this.carried();
+  }
+
+  /** The notes come up anew: the next staff's turn. */
+  private turn(visit?: number): void {
+    const { registry } = this.screen.scene;
+    this.visit = visit ?? ((registry.get(VISIT_KEY) as number | undefined) ?? -1) + 1;
+    this.staves = null;
+    registry.set(VISIT_KEY, this.visit);
+  }
+
+  /** The staff the notes of the page shown stand on. */
+  private staff(ends: EndKeys): NavStaff {
+    this.staves ??= navStaves(ends, contextOf(this.screen.scene).profiles.learnSettings?.pianoStaves, this.record);
+    return staffOf(this.staves, this.visit, this.state.page);
   }
 
   /** The notes are up from the start where a note led here (rule 7). */
@@ -245,7 +272,7 @@ export class PianoNavigator {
   }
 
   private keysOf(ends: EndKeys): NavScreen {
-    return { ends, keys: pageKeys(ends, this.pages[this.state.page]?.length ?? 0), pages: this.pages.length };
+    return { ends, keys: staffKeys(ends, this.staff(ends), this.pages[this.state.page]?.length ?? 0), pages: this.pages.length };
   }
 
   private answer(ask: NavAsk): void {
@@ -273,7 +300,7 @@ export class PianoNavigator {
       this.point(null);
       this.carry();
       if (this.stopped) {
-        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, at: performance.now() });
+        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, visit: this.visit, at: performance.now() });
         this.state = navClosed(this.state);
         this.wipe();
         this.go(false);
@@ -291,6 +318,7 @@ export class PianoNavigator {
       this.wipe();
       return this.screen.back();
     }
+    if (ask.kind === 'open') this.turn();
     // `open` and `page`: drawn on the next frame
     this.wipe();
     this.stop();
@@ -302,11 +330,13 @@ export class PianoNavigator {
 
   /** The notes come up again on the page they were on, after a `stays` press. */
   private comeBack(): void {
-    const { registry } = this.screen.scene, stay = registry.get(STAY_KEY) as { page: number; at: number } | undefined;
+    const { registry } = this.screen.scene, stay = registry.get(STAY_KEY) as { page: number; visit: number; at: number } | undefined;
     if (!stay || this.stopped || !this.screen.plays() || !this.usable()) return;
     registry.remove(STAY_KEY);
     if (performance.now() - stay.at > CARRY_MS) return;
     this.state = { ...navOpened(this.state, performance.now()), page: stay.page };
+    // one step after another by the same key
+    this.turn(stay.visit);
     this.stop();
   }
 
@@ -329,7 +359,7 @@ export class PianoNavigator {
 
   private tagOf(midi: number, at: number): SharpIcon {
     const target = this.targets[at]!;
-    return navTag(midi, target === this.pointed, this.coloured(), target.twice && this.stopped ? (this.armed === target.name ? 1 : 0) : null);
+    return navTag(midi, target === this.pointed, this.coloured(), target.twice && this.stopped ? (this.armed === target.name ? 1 : 0) : null, this.clef);
   }
 
   private coloured(): boolean {
@@ -451,7 +481,8 @@ export class PianoNavigator {
   }
 
   private drawNotes(ends: EndKeys): void {
-    const { scene } = this.screen, { area, scale } = this.screen.view(), page = this.pages[this.state.page] ?? [], keys = pageKeys(ends, page.length);
+    const { scene } = this.screen, { area, scale } = this.screen.view(), page = this.pages[this.state.page] ?? [], staff = this.staff(ends), keys = staffKeys(ends, staff, page.length);
+    this.clef = staff.clef;
     const layer = this.newLayer();
     // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting; a screen that is all choices needs neither
     if (this.stopped && this.screen.home()) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
@@ -486,7 +517,7 @@ export class PianoNavigator {
 
   /** A young player's note: its bubble in its letter's colour, with the letter while the teacher keeps the letters on (ft_1_61). */
   private bubble(midi: number, scale: number): Phaser.GameObjects.GameObject[] {
-    const { scene } = this.screen, letter = whiteKeyLetter(midi)!, set = this.young!.colours ?? 'classroom', head = navHead(midi), r = 2.6;
+    const { scene } = this.screen, letter = whiteKeyLetter(midi)!, set = this.young!.colours ?? 'classroom', head = navHead(midi, this.clef), r = 2.6;
     // drawn at the screen's own size and scaled back, so the outline is as fine as on the staff
     const g = scene.add.graphics({ x: head.x, y: head.y }).setScale(1 / scale);
     drawBubble(g, letter, set, 0, 0, r * scale, false);

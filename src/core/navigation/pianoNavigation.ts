@@ -14,8 +14,9 @@ export interface EndKeys {
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
-export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; callMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
+export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; callMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number; growShare: number; growAsks: number; growMissed: number; growMs: number } = {
   on: 1, lights: 1, callKeys: 2, togetherMs: 250, callMs: 1500, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
+  growShare: 0.5, growAsks: 5, growMissed: 0.2, growMs: 4000,
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
@@ -124,14 +125,18 @@ export function callKeys(ends: EndKeys): number[] {
 /** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer). */
 export function chooseKeys(ends: EndKeys, notes = PIANO_NAV_RULES.notes): number[] {
   const middle = ends.low < 60 && ends.high > 60 ? 60 : ends.low + 1;
+  return whiteKeysUp(middle, ends.high, notes);
+}
+
+/** `count` white keys from `from` up, below `high`. */
+export function whiteKeysUp(from: number, high: number, count: number): number[] {
   const keys: number[] = [];
-  for (let midi = middle; midi < ends.high && keys.length < notes; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
+  for (let midi = from; midi < high && keys.length < count; midi++) if (WHITE.includes(midi % 12)) keys.push(midi);
   return keys;
 }
 
-/** The keys of a page of `count` things: up to four stand a third or more apart (C, E, G, C), easier to tell on the staff and to hit. */
-export function pageKeys(ends: EndKeys, count: number): number[] {
-  const keys = chooseKeys(ends);
+/** The keys of a page of `count` things out of `keys`: up to four stand a third or more apart (C, E, G, C), easier to tell on the staff and to hit. */
+export function spaced(keys: readonly number[], count: number): number[] {
   const apart = [0, 2, 4, 7].flatMap((i) => keys[i] ?? []);
   return (count <= apart.length ? apart : keys).slice(0, count);
 }
