@@ -33,7 +33,7 @@ A trainer under "Practice theory": one note on the staff, the student names it b
 - **ft_0_17.AC6** A menu entry "Practice theory" opens the trainer. Covered by a later task.
 - **ft_0_17.AC7** The staff stands still: every note of a step, in either clef, is drawn on the same staff at the same size and place, and so are the steps that fit at the same size (steps 1 to 3); a step that needs a smaller staff (the whole keyboard) gets one of its own (AX-0: no step gets smaller notes for another step; AX-3 provisional). `noteTrainerLayout` in `src/core/trainer/staffFrame.ts`.
 - **ft_0_17.AC8** Keys pressed together (within 40 ms of a press's first key: a slipped finger or a chord) are one press: right if any key is right, else one miss and one life (AX-3 provisional). `pressKey` in `src/core/trainer/noteTrainer.ts`.
-- **ft_0_17.AC9** A right press after a wrong press has shown the note's name earns 0 XP (AX-1: the name was given away); the note still counts as found and the round goes on.
+- **ft_0_17.AC9** A right press after a wrong press has shown the note's name earns 0 XP (AX-1: the name was given away); the note still counts as found and the round goes on. A young player's key that lit gives the note away the same way, with no life lost (ft_1_61 rule 20).
 - **ft_0_17.AC10** Steps 1 and 2 ask white keys only; the later steps every key in their range.
 - **ft_0_17.AC11** When the round is over, one objective line under the hearts says how many were right and the XP earned ("Right notes: 12, 110 XP"), until the next round starts.
 - **ft_0_17.AC12** When the trainer's XP reaches a new player level, a short line under the hearts says the level for the rest of the round (a real milestone, AX-2). `ProfileService.addTrainerXp` returns the level reached.

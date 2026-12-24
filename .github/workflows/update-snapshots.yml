@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - uses: ./.github/actions/paintings
       - run: npx playwright install --with-deps chromium
       - name: Make the baselines (CI is cleared so a missing baseline is written, not skipped; software WebGL as in CI)
         # only the spec with screenshots: the other specs of the visual area check behaviour and make no baselines
