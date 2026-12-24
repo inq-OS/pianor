@@ -507,7 +507,12 @@ export class AdventureScene extends PixelScene {
       const visit = this.talkVisit;
       const running = new SceneScript(script, this.sceneData, context.pieces, context.audio, (item) => void this.keepGiven(item, visit));
       this.scripted = running;
-      this.events.once('shutdown', () => running.stop());
+      // the phrases a script plays are heard over a silent place
+      context.placeSounds?.setPlaying(true);
+      this.events.once('shutdown', () => {
+        running.stop();
+        context.placeSounds?.setPlaying(false);
+      });
       // a press anywhere, or Space or Enter, ends the line being said (MI2)
       this.input.on('pointerdown', () => running.press());
       // while it runs Space and Enter are the script's own: they never press a focused door behind it

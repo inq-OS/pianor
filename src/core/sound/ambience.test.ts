@@ -2,12 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_AMBIENCE_VOLUME, NOTE_HUSH_LEVEL, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, nextAmbienceVolume } from './ambience';
 
 describe('place sounds (ft_1_40)', () => {
-  it('ft_1_40.AC1 only the main menu, the knoll and the room have sounds; every play screen is silent', () => {
+  it('ft_1_40.AC1 the main menu, the room, the map and the places of the island have sounds; every play screen is silent', () => {
     expect(ambientPlace('profiles')).toBe('lantern');
     expect(ambientPlace('knoll')).toBe('knoll');
     expect(ambientPlace('profile')).toBe('room');
-    for (const key of ['practice', 'results', 'editor', 'menu', 'keriMap', 'crossroads', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
+    expect(ambientPlace('keriMap')).toBe('map');
+    expect(ambientPlace('docks')).toBe('shore');
+    expect(ambientPlace('plaza')).toBe('village');
+    for (const key of ['practice', 'results', 'editor', 'menu', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
     expect(keepsPlaceSounds('lessonBook') && keepsPlaceSounds('road') && !keepsPlaceSounds('practice')).toBe(true);
+  });
+
+  it('ft_1_40.AC2 the sea is loudest at the docks, fainter in the village, and heard through the planks of the hut; only the knoll and the room have a fire', () => {
+    for (const wind of [0, 1, 2, 3] as const) {
+      const [shore, knoll, village, hut] = (['shore', 'knoll', 'village', 'hut'] as const).map((place) => ambienceOf(place, wind, 'day'));
+      expect(shore!.surf).toBeGreaterThan(knoll!.surf);
+      expect(knoll!.surf).toBeGreaterThan(village!.surf);
+      expect(village!.wind).toBeLessThan(knoll!.wind);
+      expect(hut).toMatchObject({ wind: 0, gullsPerMinute: 0, fire: null });
+      expect(hut!.surf).toBeGreaterThan(0);
+      expect(hut!.surf).toBeLessThan(shore!.surf);
+    }
+    expect((['lantern', 'map', 'tower', 'shore', 'village', 'hut'] as const).map((place) => ambienceOf(place, 1, 'day').fire)).toEqual(Array(6).fill(null));
+    expect(ambienceOf('shore', 1, 'night').gullsPerMinute).toBe(0);
   });
 
   it('ft_1_40.AC2 the knoll has wind, far waves, embers, and gulls only while they fly in the picture (not at night)', () => {
