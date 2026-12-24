@@ -7,7 +7,7 @@ import { appendBarPlays } from './recordBars';
 const bar = (pieceId: string, at: string, n = 0, extra: Partial<BarPlay> = {}): BarPlay => ({
   at, pieceId, bar: n, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [], ...extra,
 });
-const day = (at: string) => at.slice(0, 10) as DayString;
+const day = (at: string): DayString => at.slice(0, 10);
 const at = (dayNumber: number, minute = 0): string => new Date(Date.UTC(1998, 0, 1 + dayNumber, 10, minute)).toISOString();
 
 describe('the days a piece was practised', () => {
