@@ -133,11 +133,12 @@ describe('longer rhythms and other meters (ft_1_78 rule 2, slice 4)', () => {
             const last = asked.lengths.at(-1)!, size = ticksPerBar(asked.meter);
             expect([last.rest, last.ticks >= pulseTicks(asked.meter)], asked.id).toEqual([false, true]);
             // each bar by itself, as the trainer's own bars name it; one tied on is not told apart
-            const own = chart.bars.map((_, b) => { let tick = 0; return asked.lengths.filter((l) => { const here = Math.floor(tick / size) === b; tick += l.ticks; return here; }); });
+            const own = chart.bars.map((_, b) => { let tick = 0; return asked.lengths.filter((l) => { const here = Math.floor(tick / size) === b; tick += l.ticks; return here; }).map((l, n, all) => (n === all.length - 1 ? { ticks: l.ticks, rest: l.rest } : l)); });
             const levels = own.map((lengths) => RHYTHM_BARS.find((b) => meterName(b.meter) === meter && JSON.stringify(b.lengths) === JSON.stringify(lengths))?.level ?? 0);
             const top = Math.max(...levels), holders = new Set(own.filter((_, b) => levels[b] === top).map((lengths) => JSON.stringify(lengths)));
-            // 6/8 ends on its dotted quarter, new at the level it comes in at
-            if (top > 2 && !(meter === '6/8' && top === 10)) expect(holders.size, asked.id).toBe(1);
+            // where no easier bar ends well and the new one does not either, another new one has to: 6/8 at its first level
+            const lone = levels.at(-1) === top && meter === '6/8' && top === 10 && !own.slice(0, -1).some((lengths) => !lengths.at(-1)!.rest && lengths.at(-1)!.ticks >= 720);
+            if (top > 2 && !lone) expect(holders.size, asked.id).toBe(1);
           }
         }
       }

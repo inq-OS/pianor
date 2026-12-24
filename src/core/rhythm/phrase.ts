@@ -52,10 +52,12 @@ export function phraseOf(bar: RhythmBar, count: RhythmBars, known: readonly Rhyt
   const most = count === 4 && quick(bar) ? 2 : count;
   if (most === 1) return bar;
   const others = known.filter((b) => b.id !== bar.id && tapsIn(b.lengths) <= FILL_TAPS && (most === 2 || !quick(b)));
-  const below = others.filter((b) => b.level < bar.level), easy = below.some(closes) ? below : others, closing = easy.filter(closes);
+  const below = others.filter((b) => b.level < bar.level), easy = below.length > 0 ? below : others;
   const pick = (from: readonly RhythmBar[]) => (from.length > 0 ? random.weighted(from.map((b) => [b, b.weight] as const)) : bar);
-  const last = pick(closing.length > 0 ? closing : easy);
-  const row = most === 4 ? [bar, pick(easy.filter((b) => b !== last)), bar, last] : !closes(bar) || random.chance(0.5) ? [bar, last] : [pick(easy), bar];
+  // the easiest that ends well: an easier one, else `bar` itself, else any
+  const ends = easy.filter(closes), endsWithBar = closes(bar) && (ends.length === 0 || random.chance(0.5));
+  const last = ends.length > 0 ? pick(ends) : closes(bar) ? bar : pick(others.filter(closes));
+  const row = most === 4 ? [bar, pick(easy.filter((b) => b !== last)), bar, last] : endsWithBar ? [pick(easy), bar] : [bar, last];
   const ties = known.some((b) => b.lengths.some((l) => l.tie));
   const lengths = row.flatMap((b, i): readonly RhythmLength[] => {
     const next = row[i + 1];
