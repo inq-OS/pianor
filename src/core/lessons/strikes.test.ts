@@ -44,6 +44,34 @@ describe('notes struck together', () => {
     }
   });
 
+  const orders = (keys: readonly number[]): number[][] => (keys.length === 0 ? [[]] : keys.flatMap((key, i) => orders(keys.filter((_, j) => j !== i)).map((rest) => [key, ...rest])));
+  const taken = (item: LessonItem, keys: readonly number[]) => keys.reduce<LessonItem | null>((now, midi, i) => now && takeKey(now, i, midi), item);
+  /** The three notes over `from` in each inversion that fits under `to`. */
+  const inversions = (notes: readonly number[], from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i).filter((low) => notes.some((n) => n % 12 === low % 12))
+    .map((low) => notes.map((n) => low + ((((n - low) % 12) + 12) % 12)).sort((a, b) => a - b)).filter((keys) => keys[2]! <= to);
+
+  it('takes every slash chord in every voicing, its keys landing in any order', () => {
+    const items = new Map(lessonItems({ kind: 'slash' }, 's', 200).map((q) => [q.sign!, q]));
+    expect(items.size).toBe(19);
+    for (const [sign, item] of items) for (const over of inversions(item.answer.slice(1), 55, 80)) for (const bass of [item.answer[0]!, item.answer[0]! + 12]) {
+      if (bass >= over[0]!) continue;
+      for (const keys of orders([bass, ...over])) {
+        const done = taken(item, keys);
+        expect(done?.answer, `${sign}: ${keys.join(' ')}`).toEqual(keys);
+        expect(done!.spelled!.answer.map(spellingToMidi)).toEqual(keys);
+      }
+    }
+  });
+
+  it('takes no key of a chord that may turn twice', () => {
+    for (const kind of ['slash', 'blues', 'numeral'] as const) for (const item of lessonItems({ kind }, 's', 30)) expect(taken(item, [item.answer[1]!, item.answer[1]!])).toBeNull();
+  });
+
+  it('takes every bar of the blues in every octave and inversion of the keyboard, in any order', () => {
+    const items = new Map(lessonItems({ kind: 'blues' }, 's', 600).map((q) => [`${q.sign} ${q.bar}`, q]));
+    for (const [name, item] of items) for (const voicing of inversions(item.answer, 36, 96)) for (const keys of orders(voicing)) expect(taken(item, keys)?.answer, `${name}: ${keys.join(' ')}`).toEqual(keys);
+  });
+
   it('takes a bar of the blues in any octave and inversion, its root lowest or not, and no other chord', () => {
     const five = lessonItems({ kind: 'blues' }, 's', 200).find((q) => q.sign === 'C' && q.bar === 9)!;
     const play = (...keys: number[]) => keys.reduce<LessonItem | null>((item, midi, i) => item && takeKey(item, i, midi), five);

@@ -145,8 +145,11 @@ describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
 
   it('turns pages only when all the lines do not fit', () => {
     expect(layoutForSettings(long, options, settings).fits).toBe(false);
-    const paged = layoutOnPaper(long, options, settings);
-    expect([paged.fits, paged.pageCount > 1]).toEqual([true, true]);
+    // whatever number of lines the player has set
+    for (const lines of [2, 3, 4, 'all'] as const) {
+      const paged = layoutOnPaper(long, options, { ...settings, lines });
+      expect([paged.fits, paged.pageCount > 1], String(lines)).toEqual([true, true]);
+    }
     const room = { viewport: LAPTOP };
     expect(layoutOnPaper(steps, room, settings)).toEqual(layoutForSettings(steps, room, settings));
   });
