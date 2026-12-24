@@ -60,6 +60,10 @@ describe('mistake markers', () => {
 });
 
 describe('markerRingY', () => {
+  it('ft_1_81.AC19 keeps low under a row of chord names, whatever room there is', () => {
+    expect(markerRingY(300, 320, 10, true)).toBe(300 - MARKER_RING.near * 10);
+  });
+
   const S = 10;
   it('ft_1_32.AC5 puts the ring well above a note inside the staff where the sheet has room', () => {
     expect(markerRingY(100, 120, S)).toBe(100 - MARKER_RING.above * S);

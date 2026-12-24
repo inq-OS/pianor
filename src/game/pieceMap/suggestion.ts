@@ -9,7 +9,7 @@ import { isStudy, piecesThatAreOn, type Piece } from '../pieceList';
 import { HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from '../profile/ladders';
 import { gatesOf } from './pieceInHand';
 
-/** The ladders a piece is measured on; a player holds a level on every one but the hands (core_22 rule 18). */
+/** The ladders a piece is measured on, and those that say the student reads it: how the hands play together is not reading, so the held hands level only raises where the student stands (`standingOf`). */
 const LEVELLED = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER];
 const MEASURED = [...LEVELLED, HANDS_LADDER];
 const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));

@@ -176,10 +176,13 @@ interface StaffSpec {
   tuplets: { tuplet: ChartTuplet; index: number }[];
   /** Bars where this track has a second voice (d164): there voice 1's stems point up and voice 2's down, whatever the pitch. */
   twoVoiceBars: ReadonlySet<number>;
+  /** A rhythm on one line (`StaffLayoutOptions.oneLine`). */
+  oneLine: boolean;
 }
 
-/** The stem direction two voices give a note of `voice` in `bar` (core_09.AC53): up in voice 1, down in voice 2; undefined in a bar of one voice. */
-function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars'>, note: Pick<ChartNote, 'bar' | 'voice'>): boolean | undefined {
+/** The stem direction two voices give a note of `voice` in `bar` (core_09.AC53): up in voice 1, down in voice 2; up on one line; undefined in a bar of one voice. */
+function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>, note: Pick<ChartNote, 'bar' | 'voice'>): boolean | undefined {
+  if (spec.oneLine) return true;
   return spec.twoVoiceBars.has(note.bar) ? note.voice === 1 : undefined;
 }
 
@@ -276,7 +279,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[]): Accidental
     // The accidentals of one tick stand in columns left of all its heads, of both voices (d164). Each chord points its
     // stem as it is drawn: its beamed run's way, its voice's, or its own.
     const groups = chordGroups(s.notes, s.track.clef);
-    const runUp = runDirections(staffBeams(chart, groups, s.track.clef, s.twoVoiceBars), groups);
+    const runUp = runDirections(staffBeams(chart, groups, s.track.clef, s), groups);
     const byTick = new Map<number, { note: ChartNote; index: number }[][]>();
     for (const g of groups) byTick.set(g[0]!.note.tick, [...(byTick.get(g[0]!.note.tick) ?? []), g]);
     for (const voiceGroups of byTick.values()) {
@@ -408,6 +411,12 @@ interface Rooms {
 /** A chord (or reserved note) the rooms must hold: its lowest and highest positions, its size, and its stem direction when known. */
 /** Staff spaces an ending's bracket and its number take above the staff (core_09.AC47). */
 const ENDING_ROOM = 1.6;
+/** Staff spaces a line keeps at its top for the names of the song's chords; what the names leave of it parts them from the line before, whose names they are not. */
+const CHORD_ROOM = 2.3;
+/** The middle of the names over the foot of their row. */
+const CHORD_MIDDLE = 0.8;
+/** The row's foot over the room the notes under it need: between them stand the beat lane, a mistake's ring and the mark of a section over both, or the cursor's arrow. */
+const CHORD_OVER = 1.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
@@ -606,6 +615,8 @@ interface Frame {
   plan: Plan;
   request: Request;
   above: number[];
+  /** With a row of chord names: how far over the top staff its foot is on a line of the bars `from` to `to` (exclusive), as low as their own notes let it. */
+  chordFoot?: (from: number, to: number) => number;
   below: number[];
   systemUnits: number;
   /** The widest whole bar of the piece (core_09.AC78): every bar's share of a line is its length over this. */
@@ -688,7 +699,7 @@ function keyPlanOf(chart: Chart): KeyPlan {
   return { first, changes, all: [...new Set([first, ...[...changes.values()].map((c) => c.to)])], atBar };
 }
 
-function staffSpecs(chart: Chart, tracks: readonly ChartTrack[]): StaffSpec[] {
+function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false): StaffSpec[] {
   const staves = tracks.map((track) => {
     const notes = chart.notes.map((note, index) => ({ note, index })).filter((e) => e.note.track === track.id);
     // A grace belongs to the lowest note of its track and voice that starts on its tick; one that starts on no such note
@@ -701,7 +712,7 @@ function staffSpecs(chart: Chart, tracks: readonly ChartTrack[]): StaffSpec[] {
     const rests = chart.rests.map((rest, index) => ({ rest, index })).filter((e) => e.rest.track === track.id);
     const twoVoiceBars = new Set([...notes.map((e) => e.note), ...rests.map((e) => e.rest)].filter((e) => e.voice === 2).map((e) => e.bar));
     const tuplets = (chart.tuplets ?? []).map((tuplet, index) => ({ tuplet, index })).filter((e) => e.tuplet.track === track.id);
-    return { track, notes, rests, graces, twoVoiceBars, tuplets };
+    return { track, notes, rests, graces, twoVoiceBars, tuplets, oneLine };
   });
   for (const s of staves) checkSubset(s.notes.map((e) => e.note), s.rests.map((e) => e.rest), s.tuplets);
   return staves;
@@ -775,25 +786,26 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   // chord's stem starts at its far head, so it reaches further than a single note's
   const reserved = reserve ? reserveGroups(reserve) : [];
   const rooms = staves.map((s) => {
-    const graceGroups = graceGroupsOf(s).flatMap((group) => group.map(({ grace }) => {
+    const graceGroups = graceGroupsOf(s).flatMap((group) => group.map(({ grace, bar }): RoomGroup & { bar: number } => {
       const position = staffPosition(grace.pitch.spelling, s.track.clef);
-      return { low: position, high: position, size: 1, up: graceStemUp(s, group) };
+      return { bar, low: position, high: position, size: 1, up: graceStemUp(s, group) };
     }));
     const groups = chordGroups(s.notes, s.track.clef);
     const signed = new Set((chart.ornaments ?? []).filter((o) => o.track === s.track.id).map((o) => `${o.voice}/${o.tick}`));
-    const upOf = runDirections(staffBeams(chart, groups, s.track.clef, s.twoVoiceBars), groups);
+    const upOf = runDirections(staffBeams(chart, groups, s.track.clef, s), groups);
     const upOfGroup = (g: readonly { note: ChartNote; index: number }[]) => upOf.get(g[0]!.index) ?? voiceStemUp(s, g[0]!.note) ?? chordStemUpOf(g, s.track.clef);
     const sides = tupletSides(chart, groups, upOfGroup);
     // a chord named on a second line under its notes needs a second line of room (core_09.AC59)
     const twoLines = twoLineTicks(s.notes, options.chordNames);
-    const own = staffRooms(
-      groups.map((g): RoomGroup => {
-        const side = sides.get(tupletIndexOf(chart, g[0]!.note));
-        const sign = g.some((e) => signed.has(`${e.note.voice}/${e.note.tick}`));
-        return { low: staffPosition(g[0]!.note.spelling, s.track.clef), high: staffPosition(g[g.length - 1]!.note.spelling, s.track.clef), size: g.length, up: upOfGroup(g), ...(upOf.has(g[0]!.index) ? { beamed: true as const } : {}), ...(side ? { tuplet: side } : {}), ...(twoLines.has(g[0]!.note.tick) ? { lines: 2 } : {}), ...(sign ? { sign: true as const } : {}) };
-      }).concat(reserved, graceGroups),
+    const inBars = groups.map((g): RoomGroup & { bar: number } => {
+      const side = sides.get(tupletIndexOf(chart, g[0]!.note));
+      const sign = g.some((e) => signed.has(`${e.note.voice}/${e.note.tick}`));
+      return { bar: g[0]!.note.bar, low: staffPosition(g[0]!.note.spelling, s.track.clef), high: staffPosition(g[g.length - 1]!.note.spelling, s.track.clef), size: g.length, up: upOfGroup(g), ...(upOf.has(g[0]!.index) ? { beamed: true as const } : {}), ...(side ? { tuplet: side } : {}), ...(twoLines.has(g[0]!.note.tick) ? { lines: 2 } : {}), ...(sign ? { sign: true as const } : {}) };
+    }).concat(graceGroups);
+    const roomsFor = (those: readonly RoomGroup[]) => staffRooms(those,
       // the treble clef curls further out than the bass clef, so a staff of either clef plans for it
       reserve?.anyClef === true ? 'treble' : s.track.clef, reserve !== undefined && reserve.shortestTicks < PPQ, options.scoreRoom === true, reserve ? reserveTipLimits(reserve) : undefined, options.touchRoom === true);
+    const own = roomsFor([...inBars, ...reserved]);
     // every signature and key change of the piece, on the clefs this staff may have
     const clefs: Clef[] = reserve?.anyClef === true ? ['treble', 'bass'] : [s.track.clef];
     const signRoom = clefs.flatMap((clef) => [
@@ -808,7 +820,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     });
     const restAbove = Math.max(0, ...restsOut.map((r) => (r.high > 8 ? r.high / 2 - 4 + 0.5 : 0)));
     const restBelow = Math.max(0, ...restsOut.map((r) => (r.low < 0 ? -r.low / 2 + 0.5 + GLYPH.hintGap + 2 * LABEL_HALF : 0)));
-    return { above: Math.max(own.above, restAbove, ...signRoom.map((k) => k.above)), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) };
+    const aboveAll = Math.max(restAbove, ...signRoom.map((k) => k.above));
+    return { above: Math.max(own.above, aboveAll), aboveBars: (from: number, to: number) => Math.max(roomsFor([...inBars.filter((g) => g.bar >= from && g.bar < to), ...reserved]).above, aboveAll), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) };
   });
   const planned = planAccidentals(chart, staves);
   const accidentalPlan = options.aligned === true && options.barsPerLine !== undefined ? alignedRooms(planned, chart, options.barsPerLine) : planned;
@@ -826,7 +839,16 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   // the bracket and the 1. of an ending stand over the top staff (core_09.AC47): room for both over what it already keeps
-  if (chart.repeats?.some((r) => r.endings)) above[0] = Math.max(above[0]! + ENDING_ROOM, 2 + ENDING_ROOM);
+  const endings = (chart.repeats ?? []).flatMap((r) => (r.endings ? [r.endings] : []));
+  if (endings.length > 0) above[0] = Math.max(above[0]! + ENDING_ROOM, 2 + ENDING_ROOM);
+  // the names of the chords stand over all of that, for they are read along the whole line
+  const chordFoot = options.chordRoom === true
+    ? (from: number, to: number) => {
+        const bracket = endings.some((e) => e.first.startBar < to && e.second.endBar >= from) ? ENDING_ROOM : 0;
+        return rooms[0]!.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
+      }
+    : undefined;
+  if (chordFoot) above[0] = chordFoot(0, barCount) + CHORD_ROOM;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
@@ -868,14 +890,14 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, ...(chordFoot ? { chordFoot } : {}), below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
-function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: number, at: { system: number; top: number; left: number; right: number }, out: Systems): StaffInfo[] {
+function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: number, at: { system: number; top: number; left: number; right: number; chordFoot: number | undefined }, out: Systems): StaffInfo[] {
   const S = frame.plan.staffSpace;
   const { above, below } = frame;
-  const { system: s, left: staffLeft, right } = at;
+  const { system: s, left: staffLeft, right, chordFoot } = at;
   const grand = staves.length > 1;
   const infos: StaffInfo[] = [];
   let cursorY = at.top;
@@ -883,7 +905,7 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     const topLineY = cursorY + above[i]! * S;
     const bottomLineY = topLineY + 4 * S;
     const arrow: StaffInfo['arrow'] = grand && i === 0
-      ? { tipY: topLineY - (above[i]! - GLYPH.arrowInset) * S, direction: 'down' }
+      ? { tipY: topLineY - ((chordFoot ?? above[i]!) - GLYPH.arrowInset) * S, direction: 'down' }
       : { tipY: bottomLineY + (below[i]! - GLYPH.arrowInset) * S, direction: 'up' };
     infos.push({ index: i, trackId: staff.track.id, clef: staff.track.clef, topLineY, bottomLineY, arrow, ...(staff.track.role === 'play' ? {} : { resting: true }) });
     cursorY = bottomLineY + below[i]! * S;
@@ -937,10 +959,11 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     let right = contentLeft;
     for (let k = 0; k < count; k++) right += widthOf(firstBar + k, unit);
 
-    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right }, out);
+    const chordFoot = frame.chordFoot?.(firstBar, firstBar + count);
+    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right, chordFoot }, out);
     const topLineY = infos[0]!.topLineY;
     const bottomLineY = infos[last]!.bottomLineY;
-    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
+    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...(chordFoot === undefined ? {} : { chords: { y: topLineY - (chordFoot + CHORD_MIDDLE) * S, foot: topLineY - chordFoot * S } }), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
 
     out.barlines.push({ system: s, x: staffLeft, y1: topLineY, y2: bottomLineY, kind: 'start' });
     if (staves.length > 1) out.braces.push({ system: s, x: staffLeft - GLYPH.braceX * S, y1: topLineY, y2: bottomLineY });
@@ -1052,7 +1075,7 @@ function chordStemUpOf(group: readonly { note: ChartNote }[], clef: Clef): boole
  * The beamed runs of one staff's chord groups (core_09.AC40, `beams.ts`): beats counted from each bar's start, and from
  * the end of a pick-up bar, which is played as the last beats of a whole bar.
  */
-function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }[])[], clef: Clef, twoVoiceBars: ReadonlySet<number>): BeamRun[] {
+function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }[])[], clef: Clef, spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>): BeamRun[] {
   const full = fullBarTicks(chart.meterMap, chart.ppq);
   const barOf = (tick: number) => {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
@@ -1075,7 +1098,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
     for (const run of planBeams(inputs, beamTicks(chart.meterMap[0]!), barOf)) {
       const members = run.members.map((m) => of[m]!);
       const secondary = run.secondary.map((b) => ({ ...('from' in b ? { from: of[b.from]!, to: of[b.to]! } : { at: of[b.at]!, toward: b.toward }), ...(b.level ? { level: b.level } : {}) }));
-      const up = voiceStemUp({ twoVoiceBars }, groups[members[0]!]![0]!.note) ?? run.up;
+      const up = voiceStemUp(spec, groups[members[0]!]![0]!.note) ?? run.up;
       runs.push({ ...run, members, up, secondary });
     }
   }
@@ -1280,7 +1303,7 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
   const clef = staffSpec.track.clef;
   // Eighths and sixteenths of one beat are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
   const groups = chordGroups(staffSpec.notes, clef);
-  const runs = staffBeams(chart, groups, clef, staffSpec.twoVoiceBars);
+  const runs = staffBeams(chart, groups, clef, staffSpec);
   const upOf = runDirections(runs, groups);
   const inRun = new Set(runs.flatMap((run) => run.members.flatMap((m) => groups[m]!.map((e) => e.index))));
   const beamed = (index: number) => inRun.has(index);
@@ -1656,7 +1679,7 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
  * rest stands in the middle of its bar (`whole`), so it keeps clear of the heads that start near there instead.
  */
 function restPosition(spec: StaffSpec, rest: ChartRest, value: NoteValue, whole?: { startTick: number; ticks: number }): number {
-  const plain = value === 'whole' ? 6 : 4;
+  const plain = value === 'whole' && !spec.oneLine ? 6 : 4;
   if (!spec.twoVoiceBars.has(rest.bar)) return plain;
   const meets = (note: ChartNote) => (whole
     ? note.bar === rest.bar && (note.tick === rest.tick && note.dur >= whole.ticks || Math.abs((note.tick - whole.startTick) / whole.ticks - 0.5) < WHOLE_REST_NEAR)
@@ -1706,7 +1729,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const fifths = keys.first;
   const meter = chart.meterMap[0]!;
 
-  const staves = staffSpecs(chart, tracks);
+  const staves = staffSpecs(chart, tracks, options.oneLine);
   const frame = planFrame(chart, staves, keys, meters, options);
   const { plan } = frame;
   const S = plan.staffSpace;
@@ -1717,7 +1740,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...placed.timeSignatures,
   ];
 
-  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.fullNotesAtStart === true);
+  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.fullNotesAtStart === true);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex);
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);
@@ -1762,15 +1785,31 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
-  return {
+  const layout: StaffLayout = {
     ...(repeatSigns.length > 0 ? { repeatSigns } : {}),
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
-    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: bars[0].x, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
+    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
+  };
+  return options.oneLine ? onOneLine(layout) : layout;
+}
+
+/** The percussion clef's bars and a bar line on one line reach this far from it, in staff spaces. */
+const ONE_LINE_REACH = 1;
+
+/** Of each staff only its middle line, short bar lines on it, and the percussion clef where the clef stood (ft_1_78 rule 6). */
+function onOneLine(layout: StaffLayout): StaffLayout {
+  const S = layout.staffSpace, middle = (system: number, staff = 0) => layout.systems[system]!.staves[staff]!.bottomLineY - 2 * S, reach = ONE_LINE_REACH * S;
+  return {
+    ...layout,
+    staffLines: layout.staffLines.filter((l) => Math.abs(l.y - middle(l.system, l.staff)) < 0.01),
+    barlines: layout.barlines.map((b) => ({ ...b, y1: middle(b.system) - reach, y2: middle(b.system) + reach })),
+    clefs: [],
+    percussion: layout.clefs.map((c) => ({ system: c.system, x: c.x + c.w / 2, y: middle(c.system, c.staff), h: 2 * reach })),
   };
 }
 
@@ -1794,10 +1833,12 @@ function ornamentsOf(chart: Chart, notes: readonly NoteGlyph[], beams: readonly 
 }
 
 /**
- * A swing piece's mark (core_09.AC80): two eighths = a triplet quarter and eighth, over the first bar's start, its notes'
- * heads this far (staff spaces) above the top line. AX-3 provisional: TODO(R2) in ft_1_58: kept clear of high notes there.
+ * A swing piece's mark (core_09.AC80): two eighths = a triplet quarter and eighth, over the clef and the time signature, where
+ * no note, chord name or cursor arrow can meet it: its notes' heads this far (staff spaces) above the top line, and it begins
+ * this far in from the staff's left end.
  */
 const SWING_MARK_RISE = 3;
+const SWING_MARK_IN = 0.5;
 
 /** A staccato dot or an accent stands this far (staff spaces) from its head, and a fermata this far above the staff or the note. */
 const ARTICULATION_GAP = 0.4;

@@ -60,3 +60,4 @@ AX-0: the next piece is one press from the keys. AX-1: the suggestion is a step 
 - TODO(painter, R2): the exercise's card on the tucked map (`src/game/ui/pixel/exerciseArt.ts`), a plain sketch now.
 - TODO(painter, R2): the road's mark in the big map's legend (`roadMark` in `src/game/ui/pixel/paint/mapDecor.ts`), a plain sketch now.
 - TODO(Later): suggest the touch trainer once a piece of the list marks a touch (none does now) and its visits are kept as sessions; the tune trainers (transposing, endings, major and minor, a steady beat) once something tells that they lag.
+- IDEA: a piece with every stage won never comes back by itself. Not a clock per piece ([d327](../decisions/play.md#d327)), but now and then the day's suggestion could be one left alone for weeks, played once from the staff.

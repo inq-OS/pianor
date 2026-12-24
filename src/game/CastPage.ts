@@ -29,7 +29,7 @@ export interface CastMember {
 export type PieceBox = (i: number, label: string, onClick: () => void, w?: number, disabled?: boolean) => void;
 
 /** A name at the head of the left page, a step or day button, and the room between two (an inked box each, d130). */
-const NAME = { h: 11, gap: 8 } as const;
+const NAME = { h: 15, ring: 9, gap: 8 } as const;
 export const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
@@ -46,7 +46,7 @@ export function castMembers(): CastMember[] {
 }
 
 /**
- * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the left page, the chosen
+ * A page that sets the cast (ft_1_37, ft_1_50): the characters and wanderers along the head of the page, the chosen
  * one ringed; then a ruled line a setting, its value at the left page's edge and its buttons in inked boxes on the right
  * page (as `TeacherTestsScene`). Every press changes the page's draft and shows it; Save on the toolbar keeps the whole
  * draft and stays here (several of the cast are set in one visit). A name whose settings are not saved yet has an ink dot
@@ -177,7 +177,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
     else this.drawForm(book, draft, member);
   }
 
-  /** The cast along the head of the left page, as many lines as they take, the chosen one ringed: the row under them. */
+  /** The cast along the head of the page, as many lines as they take, the chosen one ringed: the row under them. */
   private drawMembers(top: number, page: { x: number; w: number }): number {
     const all = castMembers();
     const changed = this.changed();
@@ -187,7 +187,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = m.id === this.chosen;
-      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.h - 2);
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.ring);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
         onClick: () => { this.chosen = m.id; this.redraw(); },
@@ -232,7 +232,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
   private drawForm(book: RegisterLayout, draft: T, member: CastMember): void {
     const { left, right } = book;
     const facts = this.factLines(member);
-    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), left) + 2 : this.registerTitle(left, book.top, member.name) + 2;
+    const under = this.membersRow ? this.drawMembers(this.registerTitle(left, book.top, this.heading()), { x: left.x, w: right.x + right.w - left.x }) + 2 : this.registerTitle(left, book.top, member.name) + 2;
     facts.forEach((fact, row) => this.valueLine(left, under + row * REGISTER.row, fact.name, C.umberDark, fact.value, C.ink));
     const first = under + facts.length * REGISTER.row;
     const today = dayString(new Date());
