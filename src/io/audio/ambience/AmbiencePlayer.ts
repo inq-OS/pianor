@@ -5,11 +5,12 @@
  */
 import { SILENCE, type AmbienceSet } from '../../../core/sound/ambience';
 import type { AmbienceSound } from '../../audio';
-import { gullCall, noise, type Rng } from './sounds';
+import type { BirdNote } from '../../../core/sound/kiurSong';
+import { birdSong, gullCall, noise, type Rng } from './sounds';
 import { GULL_CALLS, plan, startPlan, type AmbienceEvent, type PlanState } from './plan';
 
 /** How the parts sit in the mix at full level, under the piano. AX-3 provisional: tuned by ear on the previews. */
-const MIX = { wind: 0.45, windIndoors: 0.3, surf: 0.6, foam: 0.1, gull: 0.18 } as const;
+const MIX = { wind: 0.45, windIndoors: 0.3, surf: 0.6, foam: 0.1, gull: 0.18, bird: 0.07 } as const;
 /** The recorded fire at full level: the stove (the room's only sound) and the knoll's old embers, quieter and further off. */
 const FIRE = { stove: 2.6, embers: 1 } as const;
 /** The stove's glass door and the embers' distance: the top of the recording softened. */
@@ -283,6 +284,25 @@ export class AmbiencePlayer implements AmbienceSound {
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(this.master.gain.value, now);
     this.master.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, level)) * MASTER, now + seconds);
+  }
+
+  /** Kiur sings (ft_1_66 rule 9): made afresh each time, in no place's set, since it is he who sounds and not the place. */
+  sing(notes: readonly BirdNote[], pan: number): () => void {
+    if (notes.length === 0) return () => undefined;
+    const { context } = this;
+    const source = context.createBufferSource(), gain = context.createGain(), panner = context.createStereoPanner();
+    source.buffer = buffer(context, birdSong(notes, context.sampleRate, this.rng));
+    gain.gain.value = MIX.bird;
+    panner.pan.value = Math.max(-1, Math.min(1, pan));
+    source.connect(gain).connect(panner).connect(this.master);
+    source.start();
+    source.onended = () => panner.disconnect();
+    return () => {
+      const now = context.currentTime;
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + 0.08);
+      source.stop(now + 0.1);
+    };
   }
 
   /** Places the current set's events up to `until` (an offline render calls this once for its whole length). */

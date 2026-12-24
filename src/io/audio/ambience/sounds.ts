@@ -3,6 +3,8 @@
  * downloaded for them. Pure functions of a sample rate and a random source, so a test can measure them without Web Audio.
  */
 
+import type { BirdNote } from '../../../core/sound/kiurSong';
+
 /** A random source giving numbers in [0, 1). */
 export type Rng = () => number;
 
@@ -99,4 +101,37 @@ function across(samples: Float32Array, sampleRate: number, cutoffHz: number): Fl
     out[i + echo] = out[i + echo]! + y * 0.18;
   }
   return out;
+}
+
+/**
+ * Kiur's song (ft_1_66 rule 9) from its notes (`core/sound/kiurSong.ts`): each a nearly pure whistle that slides through its three
+ * pitches, as a small bird's is, with a breath of its octave and a soft start and end, heard in a room: a short scatter of
+ * echoes off its walls and the sharpest edge taken off.
+ */
+export function birdSong(notes: readonly BirdNote[], sampleRate: number, rng: Rng): Float32Array {
+  const ends = notes.reduce((most, note) => Math.max(most, note.at + note.lasts), 0);
+  const dry = new Float32Array(Math.ceil((ends + 0.35) * sampleRate));
+  for (const { at, lasts, hz: [from, over, to], loud } of notes) {
+    let phase = 0;
+    const first = Math.floor(at * sampleRate), count = Math.floor(lasts * sampleRate);
+    const flutter = 24 + rng() * 14;
+    for (let i = 0; i < count; i++) {
+      const x = i / count;
+      const slide = x < 0.33 ? from + (over - from) * Math.sin((x / 0.33) * (Math.PI / 2)) : over + (to - over) * ((x - 0.33) / 0.67) ** 1.2;
+      phase += (2 * Math.PI * slide) / sampleRate;
+      const envelope = Math.sin(Math.PI * Math.min(1, x / 0.36) * 0.5) ** 2 * Math.cos(Math.PI * 0.5 * Math.max(0, (x - 0.36) / 0.64)) ** 1.4;
+      const v = Math.sin(phase) + 0.07 * Math.sin(2 * phase) + 0.03 * Math.sin(3 * phase);
+      dry[first + i] = dry[first + i]! + v * envelope * loud * (1 - 0.14 * Math.sin((2 * Math.PI * flutter * i) / sampleRate));
+    }
+  }
+  const out = dry.slice();
+  for (let k = 0; k < 14; k++) {
+    const late = Math.floor((0.007 + 0.17 * ((k + rng()) / 14) ** 1.3) * sampleRate), share = 0.3 * 0.8 ** k * (rng() < 0.5 ? -1 : 1);
+    for (let i = late; i < out.length; i++) out[i] = out[i]! + dry[i - late]! * share;
+  }
+  // one pole, low: a wooden room with a bed and curtains
+  const a = 1 - Math.exp((-2 * Math.PI * 5200) / sampleRate);
+  let last = 0;
+  for (let i = 0; i < out.length; i++) out[i] = last += a * (out[i]! - last);
+  return normalise(out, 0.9);
 }

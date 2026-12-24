@@ -5,6 +5,7 @@
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
 import { musicGain, type MusicVolume } from '../core/sound/music';
+import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
 import type { AmbienceSound, MusicSound } from '../io/audio';
 
@@ -28,6 +29,8 @@ export class PlaceSounds {
   private playing = false;
   private hushed = false;
   private present: (() => readonly string[] | null) | null = null;
+  /** Stops the song Kiur sings now. */
+  private stopSong: () => void = () => undefined;
   private hushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
@@ -37,11 +40,29 @@ export class PlaceSounds {
     return this.playing || this.hushed;
   }
 
+  /** Whether Kiur may sing now (ft_1_66 rule 9): the place's sounds are on, and nobody plays. */
+  get birdMaySing(): boolean {
+    return !this.quiet && this.options.volume() > 0;
+  }
+
+  /** Kiur sings `notes` from this side of the room; let go, not kept for later, while he may not. */
+  kiurSings(notes: readonly BirdNote[], pan: number): void {
+    this.stopSong();
+    if (this.birdMaySing) this.stopSong = this.sound.sing(notes, pan);
+  }
+
+  /** Kiur stops in the middle of his song. */
+  kiurStops(): void {
+    this.stopSong();
+    this.stopSong = () => undefined;
+  }
+
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);
     // a browsing screen (the book, the road) lets the sounds of the place before go on; only a playing screen fades them
     if (!place && this.place && keepsPlaceSounds(sceneKey)) return;
+    if (place !== 'room') this.kiurStops();
     // back to the same place from an overlay keeps a tug or a teaching silent; another place starts afresh
     if (place !== this.place) this.playing = false;
     this.place = place;
@@ -70,12 +91,14 @@ export class PlaceSounds {
   setPlaying(on: boolean): void {
     if (this.playing === on) return;
     this.playing = on;
+    if (on) this.kiurStops();
     this.apply(on ? AT_ONCE_S : RETURN_S);
   }
 
   /** A note on the piano: the sounds step down at once and come back once the playing has stopped a while. */
   noteHeard(): void {
     if (this.hushTimer !== null) clearTimeout(this.hushTimer);
+    this.kiurStops();
     if (!this.hushed) {
       this.hushed = true;
       this.apply(AT_ONCE_S);

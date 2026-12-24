@@ -555,6 +555,8 @@ export class PixelButton {
       this.options.picture = createBitmap(w, h);
       this.panel.setBitmap(this.face());
     }
+    // the focus ring goes along
+    this.ring?.setPosition(this.ring.x + x - this.panel.x, this.ring.y + y - this.panel.y);
     this.panel.setPosition(x, y);
   }
 

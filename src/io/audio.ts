@@ -3,6 +3,7 @@
  * One audio clock serves the whole game: song time is `AudioContext` time in milliseconds, and key events,
  * the metronome and note playback are all placed on it.
  */
+import type { BirdNote } from '../core/sound/kiurSong';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
@@ -82,6 +83,8 @@ export interface AmbienceSound {
   play(set: AmbienceSet): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
+  /** Kiur sings `notes` once, from this side of the room (-1 left to 1 right), at the loudness of the place's sounds; call what it returns to stop him (ft_1_66). */
+  sing(notes: readonly BirdNote[], pan: number): () => void;
 }
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */

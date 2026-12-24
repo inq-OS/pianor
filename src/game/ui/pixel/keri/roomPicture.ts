@@ -2,6 +2,7 @@ import { ROOM, ROOM_OBJECTS, lookThrough, wallFrame, pieceCorners, projectBounds
 import type { Rect } from '../../../../core/layout/rect.ts';
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { createBitmap, type Bitmap } from '../bitmap.ts';
+import { KIUR_INKS } from '../kiur/kiurModel.ts';
 import { C, PALETTE } from '../palette.ts';
 import { colour } from '../paint/materials.ts';
 import { bayer, noise2 } from '../paint/noise.ts';
@@ -10,6 +11,7 @@ import { Reducer } from '../paint/reduce.ts';
 import { cropTogether, type Overlay } from '../pack.ts';
 import type { Dab } from '../paint/trace.ts';
 import { paletteFor } from '../sky/skyLooks.ts';
+import { KIUR_LIGHT, ROOM_DEPTH } from './roomLight.ts';
 import { paintView, VIEW, type RoomPanes } from './roomView.ts';
 import { ALL_AWAKE, FOREGROUND, PAPERS, PRESSABLE_GROUPS, DESK_WORK, PIANO_MUG_GROUP, WINDOW_GROUPS, roomSet, setFlamePhase, type RoomAwake, type RoomSet, type WindowState } from './roomSet.ts';
 
@@ -168,8 +170,6 @@ export interface RoomArt {
   kiur: readonly Bitmap[];
   /** Kiur woken on the bed under the pointer (ft_1_21.AC14): one frame the size of his sleeping ones, at the same place. */
   kiurAwake: Bitmap;
-  /** Kiur on the lighthouse window's sill while a character stands in a scene (ft_1_66): one frame, his feet on the sill's board. */
-  kiurSill: Bitmap;
   /** The colours of the letters of Kiur's sleep, in his frame (`KIUR_ZZZ`): the game floats the letters themselves. */
   zzz: Bitmap;
   /** The colours of the tea's steam on the mug's mouth (`steamTones`): the game draws the wisps themselves. */
@@ -189,13 +189,18 @@ export interface RoomPicture {
   kiur: Overlay;
   /** Kiur's second look: awake on the bed, while the pointer is on him once a practice tug is his to play. */
   kiurAwake: Overlay;
-  /** Kiur on the lighthouse window's sill (ft_1_66), in the light of his place. */
-  kiurSill: Overlay;
   /**
    * The lighthouse window open (ft_1_66): two frames, the sashes swung into the room with the curtains at rest, and the same with the
    * curtains blown in. Only what differs from the shut window, for the middle strength of the fire; the game blends the two on the wind.
    */
   windowOpen: Overlay;
+  /**
+   * How far away the room is at each pixel (`ROOM_DEPTH`), so what moves through the room passes behind what stands nearer (ft_1_66
+   * rule 8): the painted things and the small ones standing on the piano; the open air behind the glass is the farthest.
+   */
+  depth: Overlay;
+  /** Kiur's colours in the light of each part of the room: a row for each cell of `KIUR_LIGHT`, a column for each of `KIUR_INKS`. */
+  kiurTones: Overlay;
   /** The letters of Kiur's sleep: their two colours in the light of his place, in his frame (the game floats them, `wisps.ts`). */
   zzz: Overlay;
   /** The tea's steam: its two colours in the light of the mug, in the box the wisps rise in (the game draws them, `wisps.ts`). */
@@ -545,6 +550,38 @@ class RoomPainter {
     return mask;
   }
 
+  /** The room's depth in bytes (`ROOM_DEPTH`), with `standing` sprites laid in at their own distance. */
+  depthMap(standing: readonly { overlay: Overlay; at: { x: number; z: number } }[]): Overlay {
+    const { w, h, depth, outside, shape } = this.layers;
+    const byte = (metres: number): number => Math.max(1, Math.min(ROOM_DEPTH.far - 1, Math.round(metres / ROOM_DEPTH.step)));
+    const out = createBitmap(w, h);
+    for (let i = 0; i < w * h; i++) out.pixels[i] = outside[i] || shape[i] === 0 ? ROOM_DEPTH.far : byte(depth[i]!);
+    for (const { overlay, at } of standing) {
+      const near = byte(this.depthOf(at));
+      this.overlayShape(overlay).forEach((covered, i) => { if (covered) out.pixels[i] = Math.min(out.pixels[i]!, near); });
+    }
+    return { x: 0, y: 0, frames: [out] };
+  }
+
+  /** Kiur's colours as they look in each part of the room (`KIUR_LIGHT`): the light there evened over the cells round it, so he never flickers on his way. */
+  kiurTones(): Overlay {
+    const { cell, cols } = KIUR_LIGHT, rows = Math.ceil(this.fine.h / cell);
+    const inks = createBitmap(KIUR_INKS.length, 1);
+    inks.pixels.set(KIUR_INKS);
+    const out = createBitmap(KIUR_INKS.length, cols * rows);
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const light = this.lightAt((col + 0.5 + dx * 0.8) * cell, (row + 0.5 + dy * 0.8) * cell);
+        for (let k = 0; k < 3; k++) sum[k]! += light[k]!;
+        n++;
+      }
+      out.pixels.set(this.lit(inks, [sum[0]! / n, sum[1]! / n, sum[2]! / n]).pixels, (row * cols + col) * KIUR_INKS.length);
+    }
+    return { x: 0, y: 0, frames: [out] };
+  }
+
   depthOf(at: { x: number; z: number }): number {
     return Math.hypot(at.x - this.camera.x, at.z - this.camera.z) - 0.12;
   }
@@ -668,6 +705,7 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
       painter.bake(look, portrait, 5);
     }
   }
+  const metronome = p.standing(art.metronome, spots.metronome), plant = p.standing(art.plant, spots.plant);
   const steam = p.standing(art.steam, { ...spots.mug, y: spots.mug.y + 0.1 });
   const shield = p.hung(art.shields, places.shield);
   return {
@@ -677,13 +715,14 @@ export function paintRoom(fine: { w: number; h: number }, camera: RoomCamera, ph
     shimmer: p.shimmer(looks[1]!),
     kiur: p.standing(art.kiur, spots.kiur),
     kiurAwake: p.standing([art.kiurAwake], spots.kiur),
-    kiurSill: p.standing([art.kiurSill], spots.sill),
     windowOpen: windowLayers(p, looks[MIDDLE_LOOK]!, fine, camera, phase, portrait),
     zzz: p.standing([art.zzz], spots.kiur),
     steam,
-    metronome: p.standing(art.metronome, spots.metronome),
+    metronome,
     shield,
-    plant: p.standing(art.plant, spots.plant),
+    plant,
+    depth: p.depthMap([{ overlay: metronome, at: spots.metronome }, { overlay: plant, at: spots.plant }]),
+    kiurTones: p.kiurTones(),
     ...busyLayers(p, looks, fine, camera, phase, portrait, art),
     hover: p.hover(shield),
     awake: awakeLayers(p, looks, woken, wokenLooks),
