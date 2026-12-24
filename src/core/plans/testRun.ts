@@ -9,6 +9,7 @@
  */
 import type { NoteEvent } from '../judge/types';
 import { lessonItems, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
+import { takeKey } from '../lessons/strikes';
 import type { TestResult } from '../knowledge/assessment';
 import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
@@ -40,7 +41,7 @@ export type TestPress = { verdict: 'ignored' } | { verdict: 'right'; itemDone: f
 export type TestDot = 'right' | 'miss' | 'open';
 
 export class TestRun {
-  private readonly items: readonly LessonItem[];
+  private readonly items: LessonItem[];
   private readonly topics: readonly TopicId[];
   private index = 0;
   private played = 0;
@@ -85,14 +86,15 @@ export class TestRun {
   press(event: NoteEvent): TestPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.index];
-    const awaited = item?.answer[this.played];
-    if (!item || awaited === undefined) return { verdict: 'ignored' };
+    if (!item) return { verdict: 'ignored' };
     if (this.played === 0 && !this.wrong) this.times.push(Math.max(0, Math.round(this.clock() - this.shownAt)));
-    if (event.midi !== awaited) {
+    const taken = takeKey(item, this.played, event.midi);
+    if (!taken) {
       this.wrong = true;
       this.misses += 1;
       return { verdict: 'wrong', midi: event.midi };
     }
+    this.items[this.index] = taken;
     this.played += 1;
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false };
