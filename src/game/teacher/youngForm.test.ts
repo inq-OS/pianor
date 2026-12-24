@@ -91,7 +91,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
 
   it('ft_1_61.AC18 the first page holds what every grown-up sets, the progress and the stickers; every help is on a page after it', () => {
     const [main, ...rest] = youngPages(true, true);
-    expect(main).toEqual({ group: 'main', lines: ['young', 'stage', 'colours', 'letters', 'lightAfter', 'songs', 'stickers'] });
+    expect(main).toEqual({ group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', 'lightAfter'] });
     expect(rest.map((p) => p.group)).toEqual(['songs', 'staff']);
     const lines = youngPages(true, true).flatMap((p) => p.lines);
     expect(new Set(lines).size).toBe(lines.length);

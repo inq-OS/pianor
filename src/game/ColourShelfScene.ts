@@ -7,7 +7,7 @@ import { ROW_KEYS } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
 import { phraseNotes, type YoungSong } from '../core/young/songs';
 import { songKey, type SongMark } from '../core/young/songRun';
-import { youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -91,7 +91,7 @@ export class ColourShelfScene extends PixelScene {
 
   /** How the student's stage left the song: on the big staff its songs are learned anew (rule 14). */
   private markOf(card: Card): SongMark | null {
-    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, this.young?.stage === 'steps')] ?? null;
+    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young))] ?? null;
   }
 
   private get cards(): readonly Card[] {

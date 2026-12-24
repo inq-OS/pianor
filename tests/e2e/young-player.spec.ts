@@ -67,13 +67,12 @@ test.describe('young player (ft_1_61)', () => {
     };
     const shows = (...lines: string[]) => expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(lines));
     // ft_1_61.AC18 one question until the player is young
-    expect(await sceneTexts(page, 'teacherYoung')).not.toContain('Starts at');
+    expect(await sceneTexts(page, 'teacherYoung')).not.toContain('Stage');
     await press('Yes');
     // ft_1_61.AC18 the first page: what every grown-up sets, how far the student is and the stickers
-    await shows('Starts at', 'Colors', 'Letters in notes', 'Key light after', 'Songs on the big staff', 'none of 11 yet', 'Key stickers');
+    await shows('Stage', 'Colors', 'Letters in notes', 'Key light after', 'Songs on the row', 'none of 11 yet', 'Key stickers');
     // ft_1_61.AC8 the stage, the colour set, the letters, the holds and the colours per tune are each the teacher's
-    await press('Row');
-    await shows('Songs on the row');
+    await press('1 Row');
     await press('Color-blind');
     // the letters' No, under the young line's
     await pressNth('No', 1);
@@ -125,10 +124,10 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the row', '2 of 11, 1 all right']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the row', '2 of 11, 1 with no mistakes']));
     // the big staff's songs beside its stage
-    await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Big staff'));
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the big staff', '1 of 11, 0 all right']));
+    await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', '2 Big staff'));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the big staff', '1 of 11, 0 with no mistakes']));
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Color-blind'));
     const opened = page.waitForEvent('popup');
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Print'));
@@ -469,7 +468,7 @@ test.describe('young player (ft_1_61)', () => {
 
   test('ft_1_61.AC17 a student on the big staff learns the shelf\'s songs as bubbles at their height, marked apart from the row\'s', async ({ page }) => {
     test.slow();
-    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    const errors = await openGame(page, '?device=virtual&keys=1', 'en', 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
     await makeYoung(page, 5, { stage: 'steps', hear: false });
@@ -478,15 +477,22 @@ test.describe('young player (ft_1_61)', () => {
     await waitForScene(page, 'colourShelf');
     // the row's mark does not count here
     await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.mark))).toEqual([null, null, null, null, null, null]);
-    await openFromShelf(page, 'hot-cross-buns');
-    // E, D, C, each lower on the staff than the one before
-    const [e, d, c] = await rowView(page, (v) => v.rowView!.layout.dots.map((dot) => dot.y));
+    await openFromShelf(page, 'brother-john');
+    // C, D, E, each higher on the staff than the one before
+    const [c, d, e] = await rowView(page, (v) => v.rowView!.layout.dots.map((dot) => dot.y));
     expect(e!).toBeLessThan(d!);
     expect(d!).toBeLessThan(c!);
     await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
-    await playWithVirtualPiano(page, [64]);
+    await playWithVirtualPiano(page, [60]);
     await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
     await page.screenshot({ path: 'test-results/big-staff-song.png' });
+    // the on-screen keys reach down to the song's low G, and Kiur points at the note's own key
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    if (!(await keysShown())) await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    await expect.poll(keysShown).toBe(true);
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-midi="55"]')!.style.display)).not.toBe('none');
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(62);
+    await page.screenshot({ path: 'test-results/big-staff-keys.png' });
     expectNoErrors(errors);
   });
 

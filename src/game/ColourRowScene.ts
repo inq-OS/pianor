@@ -6,11 +6,11 @@ import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
-import { RowPlay, ROW_KEYS, rowKeyOf, tuneClean, type RowSummary } from '../core/young/rowPlay';
-import { rowGoesOn, rowTunesFor, type RowTune } from '../core/young/rowTunes';
+import { RowPlay, ROW_KEYS, rowKeyOf, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { rowGoesOn, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
 import { songKey, songMark } from '../core/young/songRun';
 import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
-import { lightSettingsFor, rowColoursOf, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { lightSettingsFor, rowColoursOf, songsOnStaff, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
@@ -187,7 +187,12 @@ export class ColourRowScene extends PixelScene {
 
   /** The bubbles stand at their height on the big staff (rule 14). */
   private get onStaff(): boolean {
-    return this.young?.stage === 'steps';
+    return songsOnStaff(this.young);
+  }
+
+  /** Every note of the song, or of a tune of the mix: what the staff and its keys must hold. */
+  private songDots(tune: RowTune): readonly RowDot[] {
+    return this.turns ? this.turns.song.phrases.flatMap((p) => p.dots) : tune.dots;
   }
 
   private get letters(): boolean {
@@ -228,7 +233,7 @@ export class ColourRowScene extends PixelScene {
     // the counts under the notes only where the teacher asked for them
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
     const layout = this.onStaff
-      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds((this.turns ? this.turns.song.phrases : [at.tune]).flatMap((p) => p.dots)), room, staffTintOf(this.young!))
+      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds(this.songDots(at.tune)), room, staffTintOf(this.young!))
       : colourRowLayout(at.tune.dots.length, at.dot, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
@@ -351,7 +356,8 @@ export class ColourRowScene extends PixelScene {
     const place = this.awaitedAt;
     if (!kiur || kiur.dot === null || !on || !place) { kiur?.clearPoint(); return; }
     const dot = on.tune.dots[on.dot]!;
-    const key = rowKeyOf(dot.midi);
+    // on the big staff the note's own key, as its height says it
+    const key = this.onStaff ? dot.midi : rowKeyOf(dot.midi);
     const rect = contextOf(this).keyboardSwitch.keyRect?.(key) ?? null;
     const width = this.scale.width;
     const x = rect ? Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width))) : 0;
@@ -368,6 +374,7 @@ export class ColourRowScene extends PixelScene {
     this.result = null;
     const tune = this.turns ? this.turns.tune : this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
     contextOf(this).keyboardSwitch.setPale?.(this.turns?.run.phase === 'listen');
+    if (this.onStaff && tune) contextOf(this).keyboardSwitch.setRange?.(staffKeys(this.songDots(tune)));
     this.drawnDot = '';
     this.shimmered = new Set();
     this.sweepAtMs = null;

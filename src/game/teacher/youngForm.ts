@@ -24,7 +24,7 @@ export interface YoungPage {
 export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIVE_INFINITY): YoungPage[] {
   if (!young) return [{ group: 'main', lines: ['young'] }];
   const groups: YoungPage[] = [
-    { group: 'main', lines: ['young', 'stage', 'colours', 'letters', ...(lights ? (['lightAfter'] as const) : []), 'songs', 'stickers'] },
+    { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
     { group: 'songs', lines: ['hear', 'kiur', 'holds', 'shine', 'shimmer', 'marks', 'rowColours'] },
     { group: 'staff', lines: ['staffColours', 'tint', ...(lights ? YOUNG_SWITCHES : [])] },
   ];

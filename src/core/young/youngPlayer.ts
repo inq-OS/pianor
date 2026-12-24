@@ -52,6 +52,8 @@ export type YoungStage = 'row' | 'steps' | 'staff';
 export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'steps', 'staff'];
 /** Whether the student plays the shelf's songs behind the room's piano, on the row or on the big staff. */
 export const playsSongs = (young: YoungPlayer | undefined): boolean => young?.stage === 'row' || young?.stage === 'steps';
+/** Whether the shelf's songs stand on the big staff for this student, and keep its marks (rule 14); for every other they are the row's. */
+export const songsOnStaff = (young: YoungPlayer | undefined): boolean => young?.stage === 'steps';
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
