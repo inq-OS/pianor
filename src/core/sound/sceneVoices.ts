@@ -5,6 +5,7 @@
  * character with tunes of its own makes its figures up from them instead (`Hum`, ft_1_82). Pure.
  */
 import { z } from 'zod';
+import type { Dials } from '../character/nature';
 import { pitchClass } from '../chart/pitch';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
@@ -120,6 +121,8 @@ export interface HumRequest {
   readonly after: TunePlace | undefined;
   readonly answers: Phrase | undefined;
   readonly now: PlaceNow | undefined;
+  /** The dials to play by in place of the character's (a grown-up trying them, ft_1_82 rule 3). */
+  readonly dials?: Dials | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
 export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean }) | null;
@@ -191,7 +194,7 @@ export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.
  * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
  * One with tunes makes its figures up (`hum`), as the hour and the wind (`now`) let it, and may answer the one it takes over from.
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now, dials }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined; dials?: Dials | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
@@ -208,7 +211,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   // what sounded before a pause, or from one who has left, is not answered
   const heardJustNow = character !== state.last && company.some((v) => v.character === state.last) && state.phrase !== undefined && at - state.phrase.until < BREATH_S;
   const answers = heardJustNow ? state.phrase?.notes : undefined;
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), answers, now }, rng);
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), answers, now, dials }, rng);
   state.phrase = own ? { notes: own.phrase, until: at + seconds } : undefined;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;

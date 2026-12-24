@@ -31,6 +31,7 @@ import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
 import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
+import { KEYBOARD_CLICK } from '../sound/keyboardClick';
 import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
@@ -39,7 +40,7 @@ import { SONG_RULES } from '../young/songRun';
 import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
-export type TunableUnit = 'ms' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'days';
+export type TunableUnit = 'ms' | 'note' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'days';
 
 export interface Tunable {
   /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
@@ -69,10 +70,10 @@ export interface Tunable {
 }
 
 /**
- * What a page can measure for a tunable: the timing lab's delay results, the velocities the attached keyboard sent, or the
+ * What a page can measure for a tunable: the timing lab's delay results (against the speakers' click, or the keyboard's own), the velocities the attached keyboard sent, or the
  * spread of each player's own Notes runs (the Pulse bands are set against it, ft_1_64).
  */
-export type TunableMeasure = 'delay' | 'velocity' | 'notesSpread';
+export type TunableMeasure = 'delay' | 'keyboardDelay' | 'velocity' | 'notesSpread';
 
 export const TUNABLE_GROUPS = ['input', 'tempo', 'touch', 'playback', 'learn', 'young', 'book', 'exchange'] as const;
 export type TunableGroup = (typeof TUNABLE_GROUPS)[number];
@@ -99,8 +100,17 @@ const velocityRange = (model: string): { soft: Spec; loud: Spec } => ({
 /** Every tunable, in page order. */
 export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time: how late the keyboard is against what is heard (timing lab proposes it)', unit: 'ms', min: -200, max: 400, step: 1 },
+    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it)', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
+  ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
+    keyboardClickLateMs: { feature: 'ft_0_07', note: 'Taken off every MIDI key\'s time while the click comes from the keyboard itself: MIDI there and back', unit: 'ms', min: -200, max: 400, step: 1 },
+  }, { context: ['DEFAULT_TEMPO_WINDOWS'], measured: 'keyboardDelay' }),
+  ...fieldsOf('input', 'KEYBOARD_CLICK', 'keyboardClick', KEYBOARD_CLICK, {
+    accentNote: { feature: 'ft_0_07', note: 'Drum note of the click on the bar\'s first beat, when the keyboard plays it (36 bass drum; per the manual 22 metronome bell)', unit: 'note', min: 13, max: 84, step: 1 },
+    accentVelocity: { feature: 'ft_0_07', note: 'How hard the first beat\'s drum is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
+    beatNote: { feature: 'ft_0_07', note: 'Drum note of the click on the other beats (38 snare; per the manual 21 metronome click, 37 side stick)', unit: 'note', min: 13, max: 84, step: 1 },
+    beatVelocity: { feature: 'ft_0_07', note: 'How hard the other beats\' drum is struck', unit: 'velocity', min: 1, max: 127, step: 1 },
+  }, { context: ['MIDI_LATENCY'] }),
   ...KEYBOARD_MODELS.flatMap((model) => fieldsOf('input', `KEYBOARD_VELOCITY['${model}']`, `velocity.${model}`, KEYBOARD_VELOCITY[model], velocityRange(model), { context: ['TOUCH_MEASURE_RULES'], measured: 'velocity' })),
   ...fieldsOf('input', 'TOUCH_MEASURE_RULES', 'touchMeasure', TOUCH_MEASURE_RULES, {
     presses: { feature: 'core_23', note: 'Presses asked at each end when a player\'s touch is measured', unit: 'count', min: 3, max: 30, step: 1 },

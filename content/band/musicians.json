@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "musicians": [
+    { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat" }
+  ]
+}

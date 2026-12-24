@@ -68,12 +68,13 @@ export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, fr
   return pose;
 }
 
-/** Casts one walking frame of `actor` not cast yet, up to the size `largest`; false once it has them all. A scene calls it now and then before one walks. */
+/** Casts one frame of `actor` walking, listening or playing not cast yet, up to the size `largest`; false once it has them all. A scene calls it now and then before one walks. */
 export function castAhead(actor: ActorDef, hour: SkyPhase, largest: number): boolean {
   if (actor.template === undefined) return false;
-  for (let cast = 1; cast <= castSize(actor, largest); cast += 0.5) for (const seen of ['side', 'toward', 'away'] as const) for (let frame = 0; frame < actor.states.walk!.frames; frame++) {
-    if (poses.has(poseKey(actor, 'walk', hour, frame, cast, seen))) continue;
-    actorPose(actor, 'walk', hour, frame, cast, seen);
+  const wanted = [['walk', 'side'], ['walk', 'toward'], ['walk', 'away'], ['listen', 'side'], ['play', 'side']] as const;
+  for (let cast = 1; cast <= castSize(actor, largest); cast += 0.5) for (const [state, seen] of wanted) for (let frame = 0; frame < (actor.states[state]?.frames ?? 0); frame++) {
+    if (poses.has(poseKey(actor, state, hour, frame, cast, seen))) continue;
+    actorPose(actor, state, hour, frame, cast, seen);
     return true;
   }
   return false;

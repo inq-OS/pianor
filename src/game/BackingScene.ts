@@ -251,7 +251,8 @@ export class BackingScene extends PixelScene {
     const { clock, metronome } = contextOf(this).audio;
     const beats = beatsOf(this.track);
     const at = clock.nowMs() + LEAD_IN_MS;
-    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats });
+    // from the computer, where the band plays, not from the student's keyboard: the two would sound apart
+    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer: true });
     this.bar = 0;
     this.looked = 0;
     this.newTrade();
