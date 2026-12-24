@@ -38,7 +38,7 @@ describe('a chord by its place in the key (ft_1_81 rule 1)', () => {
   it('ft_1_81.AC4 a key of the other mode takes the chord that does the same there, and back', () => {
     const minor = (text: string) => numeralOf(inOtherMode(chord(text), 'minor'));
     expect(['I', 'IV', 'V7', 'vi', 'ii7', 'I7', 'I6', 'bVII', 'II7'].map(minor)).toEqual(['i', 'iv', 'V7', 'VI', 'iiø7', 'i7', 'i6', 'VII', 'II7']);
-    expect(['i', 'iv', 'V7', 'v', 'VI', 'i6', '#vii°'].map((text) => numeralOf(inOtherMode(chord(text), 'major')))).toEqual(['I', 'IV', 'V7', 'V', 'vi', 'I6', 'vii°']);
+    expect(['i', 'iv', 'V7', 'v', 'VI', 'i6', '#vii°', 'III+'].map((text) => numeralOf(inOtherMode(chord(text), 'major')))).toEqual(['I', 'IV', 'V7', 'V', 'vi', 'I6', 'vii°', 'bIII+']);
   });
 
   it('offers seven chords of each kind to choose from', () => {

@@ -122,7 +122,7 @@ export class BackingScene extends PixelScene {
   private shownChord: DegreeChord | null = null;
   private held = new Set<number>();
   /** What the screen held before each change of this visit, for undo; the last one is taken back first. */
-  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; looked: number; read: SongBacking | null }[] = [];
+  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; looked: number; moved: boolean; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
@@ -271,14 +271,15 @@ export class BackingScene extends PixelScene {
   }
 
   /** The track changed: heard from the next bar while it plays, kept, and drawn. */
-  private change(track: BackingTrack, turn = this.turn): void {
-    this.remember();
-    this.show(track, turn, turn !== this.turn);
+  private change(track: BackingTrack, turn = this.turn, looked = turn === this.turn ? this.looked : 0): void {
+    const moved = turn !== this.turn;
+    this.remember(moved);
+    this.show(track, turn, moved, looked);
     void this.keep(withTrack(contextOf(this).profiles.backings, this.place, track));
   }
 
   /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
-  private show(track: BackingTrack, turn: number, jump: boolean, looked = turn === this.turn ? this.looked : 0): void {
+  private show(track: BackingTrack, turn: number, jump: boolean, looked = 0): void {
     this.track = track;
     void contextOf(this).audio.band.load(guitarOf(track));
     this.turn = Math.min(turn, track.form.length - 1);
@@ -293,8 +294,9 @@ export class BackingScene extends PixelScene {
     return this.watchSave('backing', contextOf(this).profiles.saveBackings(book));
   }
 
-  private remember(): void {
-    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, looked: this.looked, read: this.read }];
+  /** Keeps what stands now for `undo`; `moved` when the change goes to another section or track. */
+  private remember(moved = true): void {
+    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, looked: this.looked, moved, read: this.read }];
   }
 
   /** Takes the last change back, whatever it was: a chord, a section or a whole track taken out. */
@@ -302,10 +304,10 @@ export class BackingScene extends PixelScene {
     const before = this.past.pop();
     if (!before) return;
     // a chord's change is taken back from the next bar on, as it was made; another section or track is gone to
-    const jump = before.turn !== this.turn || before.place !== this.place;
+    const jump = before.moved || JSON.stringify(before.place) !== JSON.stringify(this.place);
     this.place = before.place;
     this.read = before.read;
-    this.show(before.track, before.turn, jump, before.looked);
+    this.show(before.track, this.playing && !jump ? this.turn : before.turn, jump, before.looked);
     void this.keep(before.book);
   }
 
@@ -461,7 +463,7 @@ export class BackingScene extends PixelScene {
       button.setActive(i === this.turn);
     });
     const add = this.button({ ...rectCentre(layout.add), label: t('backing.addSection'), icon: TOOL_ICONS.add, iconOnly: true, tooltip: t('backing.addSection'), onClick: () => this.openAdd(add) });
-    if (track.form.length > 1) this.button({ ...rectCentre(layout.remove), label: t('backing.removeSection'), icon: TOOL_ICONS.trash, iconOnly: true, tooltip: t('backing.removeSection'), onClick: () => this.change(removeTurn(this.track, this.turn)!, Math.max(0, this.turn - 1)) });
+    if (track.form.length > 1) this.button({ ...rectCentre(layout.remove), label: t('backing.removeSection'), icon: TOOL_ICONS.trash, iconOnly: true, tooltip: t('backing.removeSection'), onClick: () => this.change(removeTurn(this.track, this.turn)!, Math.max(0, this.turn - 1), 0) });
     const chords = this.button({ ...rectCentre(layout.chords), label: 'I IV V', keepCase: true, tooltip: t('backing.chords', { name }), onClick: () => this.openProgressions(chords, name) });
 
     if (layout.pages) this.drawPages(layout.pages, bars.length);
@@ -544,7 +546,7 @@ export class BackingScene extends PixelScene {
     const changed = this.read !== null && trackAt(contextOf(this).profiles.backings, this.place) !== null;
     const read: MenuItem[] = changed ? [{ label: t('backing.asRead'), onPick: () => this.asRead() }] : [];
     this.openMenu(anchor, [...read, ...PROGRESSIONS.filter((p) => p.mode === this.track.mode && parseBars(p.bars, beats)).map((p) => ({
-      label: progressionLabel(p), keepCase: true, active: p.id === from, onPick: () => this.change(fillSection(this.track, name, p)),
+      label: progressionLabel(p), keepCase: true, active: p.id === from, onPick: () => this.change(fillSection(this.track, name, p), this.turn, 0),
     }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
   }
 

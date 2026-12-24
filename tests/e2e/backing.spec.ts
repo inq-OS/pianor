@@ -120,6 +120,38 @@ test.describe('backing tracks (ft_1_81)', () => {
     // undo shows the bar it brings back
     await press(page, 'Undo');
     await expect.poll(async () => (await shown()).at(-1)).toBe(12);
+    // another track opens at its first bar, not at the bar changed in this one
+    const looked = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { bar: number }).bar);
+    expect(await looked()).toBeGreaterThan(0);
+    await pick(page, 'My tracks', 'New track');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | IV');
+    expect(await looked()).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_81.AC8 a chord undone once the music is in another section leaves the band where it plays', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    await pick(page, 'Add a section', 'B+');
+    await press(page, 'A');
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'F'));
+    await press(page, 'Fm');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | iv');
+    await press(page, 'Play');
+    await press(page, 'B');
+    const turn = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Shown).turn);
+    await expect.poll(turn).toBe(1);
+    await page.evaluate(() => {
+      const { player } = window.__game.scene.getScene('backing') as unknown as { player: { change(round: unknown, from?: number): void } };
+      const change = player.change.bind(player);
+      const jumps: unknown[] = [];
+      Object.assign(window, { jumps });
+      player.change = (round, from) => { jumps.push(from ?? null); change(round, from); };
+    });
+    await press(page, 'Undo');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | IV');
+    expect(await page.evaluate(() => (window as unknown as { jumps: unknown[] }).jumps)).toEqual([null]);
+    expect(await turn()).toBe(1);
     expectNoErrors(errors);
   });
 

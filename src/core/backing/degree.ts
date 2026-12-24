@@ -85,8 +85,8 @@ const OWN: Readonly<Record<KeyMode, { plain: readonly ChordSuffix[]; seventh: re
 const LOWERED: readonly number[] = [3, 6, 7];
 
 /**
- * `AX-3 provisional:` the chords from outside the key songs use most: those of the key's other mode on the same home note, then
- * the ones that pass or lead (a sixth on home, chords in minor thirds and raised fifths between two steps, sevenths a half step over their goal).
+ * `AX-3 provisional:` the chords from outside the key songs use most: those borrowed, most of them from the key's other mode
+ * on the same home note, then the ones that pass or lead (a sixth on home, chords in minor thirds and raised fifths between two steps, sevenths a half step over their goal).
  */
 const OUTSIDE: Readonly<Record<KeyMode, { borrowed: readonly string[]; passing: readonly string[] }>> = {
   major: { borrowed: ['iv', 'iv6', 'bIII', 'bVI', 'bVII', 'bVII7', 'iiø7'], passing: ['I6', 'V+', '#i°7', '#ii°7', '#iv°7', 'bII7', 'bVI7'] },
@@ -108,6 +108,7 @@ export function inOtherMode(chord: DegreeChord, to: KeyMode): DegreeChord {
     const own = LOWERED.includes(degree) && alter === (to === 'minor' ? -1 : 1);
     return own ? { degree, alter: 0, suffix } : chord;
   }
+  if (to === 'major' && suffix === '+' && LOWERED.includes(degree)) return { degree, alter: -1, suffix };
   const from = OWN[to === 'minor' ? 'major' : 'minor'];
   const home = degree === 1 || degree === 4;
   if (home && (suffix === '6' || suffix === 'm6')) return { degree, alter, suffix: to === 'minor' ? 'm6' : '6' };
