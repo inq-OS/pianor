@@ -28,7 +28,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [60, 76, 74, 62, 77, 76, 64, 79, 77, 74, 72, 60], "marks": [], "names": "C4 E5 D5 D4 F5 E5 E4 G5 F5 D5 C5 C4"},
+      {"type": "staff", "notes": [60, 74, 76, 62, 77, 76, 60, 79, 77, 74, 72, 60], "marks": [], "names": "C4 D5 E5 D4 F5 E5 C4 G5 F5 D5 C5 C4"},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [

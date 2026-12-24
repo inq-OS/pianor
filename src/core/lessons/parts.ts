@@ -30,7 +30,7 @@ export type ChordKind = TriadKind | SeventhKind | AddedKind;
 export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS, ...ADDED_KINDS] as readonly MarkKind[]).includes(kind);
 /**
  * The scales asked and marked by name: how many letters and half steps over the first note each note lies, up to its octave (a five-finger pattern's up to its fifth), and
- * what sets the scale apart (`tells`): its places in the major or the minor key on that note, or for a mode the places a half step higher or lower than in that key (no sign: a raised note may be a white key).
+ * what sets the scale apart (`tells`): its places in the major or the minor key on that note, or for a mode the places a half step higher or lower than in that key (no sign: a raised note may be a white key); the whole-tone scale by its six steps.
  */
 export const SCALES = {
   majorPentatonic: { letters: [0, 1, 2, 4, 5, 7], keys: [0, 2, 4, 7, 9, 12], minor: false, tells: '1 2 3 5 6' },
@@ -41,7 +41,7 @@ export const SCALES = {
   lydian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 2, 4, 6, 7, 9, 11, 12], minor: false, tells: '4▲½' },
   mixolydian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 2, 4, 5, 7, 9, 10, 12], minor: false, tells: '7▼½' },
   locrian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 1, 3, 5, 6, 8, 10, 12], minor: true, tells: '2▼½ 5▼½' },
-  wholeTone: { letters: [0, 1, 2, 3, 4, 6, 7], keys: [0, 2, 4, 6, 8, 10, 12], minor: false, tells: '4▲½ 5▲½ 7▼½' },
+  wholeTone: { letters: [0, 1, 2, 3, 4, 6, 7], keys: [0, 2, 4, 6, 8, 10, 12], minor: false, tells: '1 1 1 1 1 1' },
   majorFive: { letters: [0, 1, 2, 3, 4], keys: [0, 2, 4, 5, 7], minor: false, tells: '' },
   minorFive: { letters: [0, 1, 2, 3, 4], keys: [0, 2, 3, 5, 7], minor: true, tells: '3▼½' },
 } as const satisfies Partial<Record<MarkKind, { letters: readonly number[]; keys: readonly number[]; minor: boolean; tells: string }>>;

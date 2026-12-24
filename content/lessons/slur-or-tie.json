@@ -19,7 +19,7 @@
     ] },
     { "id": "meet", "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.slurTie.meet"},
-      {"type": "staff", "notes": [64, 65, 65, 64], "marks": [{"from": 2, "to": 2, "kind": "tie"}, {"from": 0, "to": 1, "kind": "slur"}], "names": "E4 F4 F4 E4", "ties": [2], "slurs": [[0, 1]]},
+      {"type": "staff", "notes": [64, 65, 67, 67, 64], "marks": [{"from": 3, "to": 3, "kind": "tie"}, {"from": 0, "to": 2, "kind": "slur"}], "names": "E4 F4 G4 G4 E4", "ties": [3], "slurs": [[0, 2]]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "kind": "try", "blocks": [

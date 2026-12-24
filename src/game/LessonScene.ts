@@ -451,14 +451,14 @@ export class LessonScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
     if (now.read) {
-      drawRead(this.staff, now, wrong);
+      drawRead(this.staff, now, wrong, step !== 'check');
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now));
     } else {
       const at = this.showing ?? strikeLeft(now.shown.length, now.chords, now.played);
       this.staff.setLabelled(now.marks.length > 0);
-      drawRead(this.staff, watched ? { ...now, played: 0 } : now, wrong);
+      drawRead(this.staff, watched ? { ...now, played: 0 } : now, wrong, true);
       this.staff.setCursor(at.length > 0 ? at : null);
       if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
       this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);

@@ -14,7 +14,7 @@
     ] },
     { "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.voicing.pitfall"},
-      {"type": "staff", "notes": [55, 59, 62, 43, 50, 59], "marks": [{"from": 0, "to": 2, "kind": "closeVoicing"}, {"from": 3, "to": 5, "kind": "openVoicing"}], "names": "G3 B3 D4 G2 D3 B3", "chords": [3, 3]},
+      {"type": "staff", "notes": [43, 47, 50, 43, 50, 59], "marks": [{"from": 0, "to": 2, "kind": "closeVoicing"}, {"from": 3, "to": 5, "kind": "openVoicing"}], "names": "G2 B2 D3 G2 D3 B3", "chords": [3, 3]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "id": "minor", "kind": "pitfall", "blocks": [

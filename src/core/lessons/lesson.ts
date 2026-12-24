@@ -38,8 +38,8 @@ export interface LessonItem {
   given?: readonly number[];
   /** How many of the answer's notes each strike holds (`strikes.ts`); without it each note is struck alone. */
   chords?: readonly number[];
-  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. `overBass`, a slash chord: its bass in any octave under the chord. `anywhere`, in any inversion and octave. */
-  turns?: true | 'overRoot' | 'overBass' | 'anywhere';
+  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. `overBass`, a slash chord: its bass in any octave under the chord. `anywhere`, in any inversion and octave. `open`, spread wider than an octave over the shown root, each note once. */
+  turns?: true | 'overRoot' | 'overBass' | 'anywhere' | 'open';
   /** How the strikes fill the bars where they are no quarters in 4/4 (`StaffWriting`). */
   measure?: 'three' | 'whole';
   /** The number of its first bar, where the bars are counted (`StaffWriting`). */
@@ -332,6 +332,8 @@ const KEYS_NAMED = [-3, -1, 0, 1, 2, 3] as const;
 const INTERVAL_KEYS = Array.from({ length: 81 - 60 + 1 }, (_, i) => 60 + i).filter(isWhiteKey);
 /** F5, the top line of the treble staff: the highest note an interval item asks to be read. */
 const TREBLE_TOP = 77;
+/** G5, over the staff's top line: the highest note shown where an interval wider than an octave is asked down, so a twelfth has a key to go to. */
+const WIDE_TOP = 79;
 
 /** `AX-3 provisional:` the lowest keys of the five-finger places a finger is asked in, by hand: C, G and F, all white. */
 const FINGER_PLACES = { R: [60, 67, 65], L: [48, 43, 41] } as const;
@@ -506,7 +508,7 @@ function namedQuestions(items: NamedItems): LessonItem[] {
     case 'pattern':
       return items.patterns.flatMap((named) => (['major', 'minor'] as const).flatMap((mode) => PATTERN_ROOTS[named].map((midi): LessonItem => {
         const root = midiToSpelling(midi), strikes = patternOn(root, mode, named), written = strikes.flat();
-        return { shown: [spellingToMidi(written[0]!)], answer: written.map(spellingToMidi), spelled: { shown: written.slice(0, 1), answer: written }, chords: strikes.map((strike) => strike.length), ...(named === 'waltz' ? { measure: 'three' } : {}), named, sign: `${letterOf(root)}${CHORD_SYMBOL[mode]}`, helped: PATTERNS[named].says };
+        return { shown: [spellingToMidi(written[0]!)], answer: written.map(spellingToMidi), spelled: { shown: written.slice(0, 1), answer: written }, chords: strikes.map((strike) => strike.length), ...(named === 'waltz' ? { measure: 'three' } : {}), ...(named === 'openVoicing' ? { turns: 'open' } : {}), named, sign: `${letterOf(root)}${CHORD_SYMBOL[mode]}`, helped: PATTERNS[named].says };
       })));
     case 'slash':
       return SLASH_GROUPS.flatMap((group) => SLASHES[group].map(([letter, kind, low]): LessonItem => {
@@ -642,7 +644,7 @@ function questions(items: LessonItems): LessonItem[] {
         const helped = (way: string) => (number > 8 ? { helped: compoundSum(number, way) } : {});
         return [
           ...(items.direction === 'down' ? [] : [{ shown: [low], answer: [high], sign: `${number}${MARK.up}`, ...helped(MARK.up) }]),
-          ...(items.direction === 'up' || high > TREBLE_TOP ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}`, ...helped(MARK.down) }]),
+          ...(items.direction === 'up' || high > (number > 8 ? WIDE_TOP : TREBLE_TOP) ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}`, ...helped(MARK.down) }]),
         ];
       }));
     case 'rhythm':
@@ -703,6 +705,8 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
+  // phrases with ties go round in turn, so a short check has no phrase twice
+  if (items.kind === 'read') return items.of.some((phrase) => phrase.ties) ? questions(items).map((item) => [item]) : null;
   if (items.kind === 'interval' && items.numbers.some((number) => number > 8)) return items.numbers.map((number) => questions({ ...items, numbers: [number] }));
   if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
   if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));

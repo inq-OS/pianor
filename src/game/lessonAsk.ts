@@ -47,12 +47,16 @@ export function drawGiven(staff: StaffView, count: number, given: number, item: 
   if (awaitsShown(item)) staff.setCursor([0]);
 }
 
-/** Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. */
-export function drawRead(staff: StaffView, { shown, chords, ties = [], played }: Pick<LessonItem, 'shown' | 'chords' | 'ties'> & { played: number }, wrong: boolean): void {
-  const awaited = strikeLeft(shown.length, chords, played), state = (i: number) => (i < played ? 'correct' : 'pending');
-  shown.forEach((_, i) => staff.setNoteState(i, state(i)));
-  // the second head of a tied note (`lessonChart` writes them last) is held on from the first
-  ties.forEach((tie, i) => staff.setNoteState(shown.length + i, state(tie)));
+/**
+ * Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. The second head of a
+ * tied note (`lessonChart` writes them last) is held on from the first, and turns green with it only while the lesson `leads`: else the cursor goes to
+ * it as to any other head, and whether it is struck again is the student's to know.
+ */
+export function drawRead(staff: StaffView, { shown, chords, ties = [], played }: Pick<LessonItem, 'shown' | 'chords' | 'ties'> & { played: number }, wrong: boolean, leads: boolean): void {
+  const held = leads ? -1 : ties.indexOf(played - 1);
+  const awaited = held >= 0 ? [shown.length + held] : strikeLeft(shown.length, chords, played);
+  shown.forEach((_, i) => staff.setNoteState(i, i < played ? 'correct' : 'pending'));
+  ties.forEach((tie, i) => staff.setNoteState(shown.length + i, tie < played && i !== held ? 'correct' : 'pending'));
   staff.setCursor(awaited.length > 0 ? awaited : null);
   if (wrong) staff.flashWrong(awaited);
 }

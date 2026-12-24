@@ -8,7 +8,7 @@ import { diatonicIndex, midiToSpelling, noteName, parseNoteName, spellingToMidi,
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { lessonChart } from './chart.ts';
-import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItems } from './lesson.ts';
+import { chordSymbol, itemsSchema, lessonItems, loadLessons, MAJOR_SCALE, signsOfKey, spellingsOf, staffPlaceOf, standingMarks, turnedNumbers, type LessonItem, type LessonItems } from './lesson.ts';
 import { takeKey } from './strikes.ts';
 
 const catalog = loadCatalog(catalogJson);
@@ -678,7 +678,10 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     const items = answers({ kind: 'pattern', patterns: ['closeVoicing', 'openVoicing'] }), of = new Map(items.map((q) => [`${q.named} ${q.sign}`, q]));
     expect([of.get('closeVoicing Dm')!.to, of.get('openVoicing Dm')!.to, of.get('openVoicing A')!.to]).toEqual(['D3 F3 A3', 'D3 A3 F4', 'A2 E3 C#4']);
     expect(takeKey(of.get('openVoicing Dm')!, 0, 65)!.answer).toEqual([65, 50, 57]);
-    expect(takeKey(of.get('openVoicing Dm')!, 0, 53)).toBeNull();
+    // any spread wider than an octave over the root is open: 1 3 12, 1 10 12; the close one is not, nor another lowest note
+    const strike = (...keys: number[]) => keys.reduce<LessonItem | null>((item, key, i) => item && takeKey(item, i, key), of.get('openVoicing Dm')!);
+    expect([strike(50, 53, 69), strike(50, 65, 69), strike(69, 50, 65)].every((item) => item !== null)).toBe(true);
+    expect([strike(50, 53, 57), strike(53, 57, 74), strike(50, 57, 57), strike(50, 53, 65)]).toEqual([null, null, null, null]);
     expect(load('C3 G3 E4', [{ from: 0, to: 2, kind: 'openVoicing' }], { chords: [3] })).not.toThrow();
     expect(load('C3 E3 G3', [{ from: 0, to: 2, kind: 'openVoicing' }], { chords: [3] })).toThrow(/openVoicing mark/);
   });
@@ -690,6 +693,9 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     expect(chart.notes.map((n) => [n.midi, n.tick, n.bar])).toEqual([[67, 0, 0], [69, 960, 0], [71, 1440, 0], [69, 1920, 1], [67, 480, 0]]);
     expect(chart.notes.map((n) => n.tieNext ?? false)).toEqual([true, false, false, false, false]);
     expect(chart.slurs).toEqual([{ track: 'play', voice: 1, startTick: 960, endTick: 1440 }]);
+    // a check of eight has no phrase twice
+    const phrases = Array.from({ length: 12 }, (_, i) => ({ notes: noteName(midiToSpelling(60 + i)), ties: [0] }));
+    expect(new Set(lessonItems({ kind: 'read', of: phrases }, 'c', 8).map((q) => q.answer[0])).size).toBe(8);
     // the tied note struck again is a wrong key
     expect(takeKey(item!, 1, 67)).toBeNull();
     // one tied at the end keeps its bar

@@ -166,7 +166,7 @@ export class KiurAsksScene extends PixelScene {
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
-    if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong);
+    if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     else if (asked) {
       const given = now.item.shown.length;
       drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
