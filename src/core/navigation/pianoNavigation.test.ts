@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
+import { chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -23,6 +23,11 @@ describe('piano navigation', () => {
     expect(play(NAV_CLOSED, [[36, 1000, 1200]])).toMatchObject({ asks: [{ kind: 'open' }], state: { open: true } });
     expect(play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1500]]).asks).toEqual([{ kind: 'hint' }, { kind: 'hint' }]);
     expect(play(NAV_CLOSED, [[36, 1000, 1400], [48, 1100, 1300]]).state.open).toBe(false);
+  });
+
+  it('ft_1_90.AC1 the lowest key tried again and again opens as soon as the music has been quiet long enough', () => {
+    const tries = play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1400], [36, 1600, 1700], [36, 1900, 2000]]);
+    expect(tries.state.open).toBe(true);
   });
 
   it('ft_1_90.AC2 a key points at its thing while down and presses it when let go', () => {
@@ -54,12 +59,16 @@ describe('piano navigation', () => {
   it('ft_1_90.AC4 keys that stand on nothing, one after another, put the notes away; a choice between them starts the count again', () => {
     expect(play(OPEN, [[40, 1000, 1100], [41, 1200, 1300], [43, 1400, 1500]])).toMatchObject({ asks: [{ kind: 'close' }], state: { open: false } });
     expect(play(OPEN, [[40, 1000, 1100], [41, 1200, 1300], [60, 1400, 1500], [43, 1600, 1700]]).state.open).toBe(true);
+    // a slow search for the key is not playing
+    expect(play(OPEN, [[40, 1000, 1100], [41, 3000, 3100], [43, 5000, 5100]]).state.open).toBe(true);
   });
 
   it('ft_1_90.AC4 the notes go away when no key is touched for a while', () => {
     expect(navIdle(OPEN, PIANO_NAV_RULES.idleS * 1000 - 1)).toBe(false);
     expect(navIdle(OPEN, PIANO_NAV_RULES.idleS * 1000 + 1)).toBe(true);
     expect(navIdle(NAV_CLOSED, 1e9)).toBe(false);
+    const late = PIANO_NAV_RULES.idleS * 1000 - 5000;
+    expect(navIdle(navKey(OPEN, { down: true, midi: 64, ms: late }, screen()).state, late + 8000)).toBe(false);
   });
 
   it('a key whose release was lost does not block the piano for ever', () => {
@@ -72,6 +81,13 @@ describe('piano navigation', () => {
     expect(chooseKeys(EZ)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
     expect(chooseKeys({ low: 48, high: 72 })).toEqual([60, 62, 64, 65, 67, 69, 71]);
     expect(chooseKeys({ low: 60, high: 84 })).toEqual([62, 64, 65, 67, 69, 71, 72, 74]);
+  });
+
+  it('ft_1_90.AC5 a few things stand on notes a third or more apart, many on every white key', () => {
+    expect(pageKeys(EZ, 3)).toEqual([60, 64, 67]);
+    expect(pageKeys(EZ, 4)).toEqual([60, 64, 67, 72]);
+    expect(pageKeys(EZ, 5)).toEqual([60, 62, 64, 65, 67]);
+    expect(pageKeys({ low: 48, high: 72 }, 4)).toEqual([60, 62, 64, 65]);
   });
 
   it('ft_1_90.AC5 notes go up as the things go right, the first things on the first page, none for one that takes no press', () => {

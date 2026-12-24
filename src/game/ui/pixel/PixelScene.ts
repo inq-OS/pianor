@@ -1130,7 +1130,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.rebuild();
     this.pianoNavigator = !this.keyboardNavigation ? null : new PianoNavigator({
       scene: this,
-      free: () => this.pianoFree(), targets: () => this.pianoTargets(), back: () => this.pianoBack(),
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), home: () => this.pianoHome(), back: () => this.pianoBack(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
         x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
@@ -1197,11 +1197,16 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.mainRows;
   }
 
-  /** The lowest key: back as Esc goes; false when there is nowhere to go from here. */
-  protected pianoBack(): boolean {
+  /** Whether this is the room as it stands, from which there is no way back (`PianoScreen.home`). */
+  protected pianoHome(): boolean {
+    return false;
+  }
+
+  /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */
+  protected pianoBack(): void {
     if (this.menuOpen) this.closeMenu();
+    else if (this.back === PixelScene.prototype.back) this.toolbarButtons.back?.press();
     else this.back();
-    return true;
   }
 
   /** What Esc does on a keyboard-navigable screen; screens that bind Esc themselves leave it alone. */

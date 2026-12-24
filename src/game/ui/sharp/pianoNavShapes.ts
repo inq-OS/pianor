@@ -11,7 +11,7 @@ import { ellipse, line, polygon, pt, rect, type SharpIcon, type SharpPart } from
 const S = 2.4;
 export const NAV_TAG = { w: 25, h: 22 } as const;
 /** A tag on a line of a list (a talk's choices): smaller, so one stands on each line. */
-export const NAV_SMALL = 0.66;
+export const NAV_SMALL = 0.62;
 export const NAV_TAG_SMALL = { w: NAV_TAG.w * NAV_SMALL, h: NAV_TAG.h * NAV_SMALL } as const;
 /** The staff's top line from the tag's top: room for C5 to the note under middle C's ledger line. */
 const TOP = 5.5;
@@ -48,8 +48,8 @@ export function navTag(midi: number, lit: boolean, bubble = false): SharpIcon {
   };
 }
 
-/** What an end key does now: bring the notes up, go back, or turn to the next notes (`page` of `pages`). */
-export type EndSign = { readonly does: 'open' } | { readonly does: 'back' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
+/** What an end key does now: bring the notes up, go back, put them away, or turn to the next notes (`page` of `pages`). */
+export type EndSign = { readonly does: 'open' } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
 
 /** An end of the keyboard with its last key in gold, and beside it what that key does. */
 export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
@@ -63,6 +63,7 @@ export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
 
 function does(sign: EndSign, cx: number, cy: number): SharpPart[] {
   if (sign.does === 'back') return [polygon([pt(cx - 4.6, cy), pt(cx, cy - 3.8), pt(cx, cy + 3.8)], C.cream), rect(cx - 0.4, cy - 1.3, 4.6, 2.6, C.cream)];
+  if (sign.does === 'away') return [[-1, 1], [1, 1]].map(([a, b]) => line([pt(cx - 3.2 * a!, cy - 3.2 * b!), pt(cx + 3.2 * a!, cy + 3.2 * b!)], 1.8, C.cream));
   // the small staff with a note: what comes up
   if (sign.does === 'open') return [rect(cx - 5, cy - 4.2, 10, 8.4, C.cream, 1), ...[-2, 0, 2].map((d) => line([pt(cx - 4, cy + d), pt(cx + 4, cy + d)], 0.3, C.ink, 'butt')), ellipse(cx, cy + 1, 1.5, 1.1, { fill: C.ink }), line([pt(cx + 1.3, cy + 1), pt(cx + 1.3, cy - 3)], 0.4, C.ink, 'butt')];
   // a dot a page, the one shown in gold

@@ -28,3 +28,17 @@ export function placeTags(things: readonly Rect[], size: { readonly w: number; r
   }
   return placed;
 }
+
+/**
+ * The tail from a tag to its thing: from the tag's edge to a spot well inside the thing. Null for a tag that stands on its
+ * thing there already.
+ */
+export function tagTail(tag: Rect, thing: Rect): { readonly from: { x: number; y: number }; readonly to: { x: number; y: number } } | null {
+  const cx = tag.x + tag.w / 2, cy = tag.y + tag.h / 2;
+  const into = (v: number, start: number, size: number): number => Math.max(start + size * 0.3, Math.min(start + size * 0.7, v));
+  const to = { x: into(cx, thing.x, thing.w), y: into(cy, thing.y, thing.h) };
+  const dx = to.x - cx, dy = to.y - cy;
+  // how far along the way from the tag's middle to the spot its edge lies
+  const edge = Math.min(dx === 0 ? Infinity : tag.w / 2 / Math.abs(dx), dy === 0 ? Infinity : tag.h / 2 / Math.abs(dy));
+  return edge >= 1 ? null : { from: { x: cx + dx * edge, y: cy + dy * edge }, to };
+}

@@ -17,14 +17,14 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 
 ## Rules
 
-1. **The lowest key by itself calls the notes up:** pressed and let go alone, after 0.7 s with no key played. Everything that can be pressed then carries a tag, a small staff with one note. The lowest key inside a run or a chord is music.
+1. **The lowest key by itself calls the notes up:** pressed and let go alone, after 0.7 s with no other key played. Everything that can be pressed then carries a tag, a small staff with one note. The lowest key inside a run or a chord is music.
 2. **A key is a mouse button.** Down points at its thing: the ring and the name show, as with the pointer on it (d286). Up presses it. A second key while the first is down takes it back, and nothing is pressed.
-3. **The lowest key again goes back,** as Esc does; in the room, where there is nowhere to go back to, the notes go away. The corner's Back carries no tag where the lowest key does the same.
+3. **The lowest key again goes back,** as Esc does; in the room, where there is nowhere to go back to, the notes go away and the sign shows a cross. The corner's Back carries no tag where the lowest key does the same.
 4. **The highest key turns to the next notes** when there are more things than notes, round to the first again; its sign shows a dot for each page.
-5. **The notes** are up to 8 white keys from middle C up, fewer on a short keyboard. The things a screen names first come on the first page, and on a page the notes go up as the things go right. The choices of a talk stand on lines: each has its tag at the end of its own line, the first on middle C.
-6. **Playing goes nowhere.** Three keys in a row that stand on nothing, 20 s with no key, a press of the mouse or the glass, or one of the laptop's moving keys puts the notes away. For 0.25 s after the notes appear or change no key chooses.
-7. **The notes stay up on the way:** a screen opened from the piano comes with its notes up.
-8. **Found by playing:** any key played while the notes are away shows for 4 s a sign of the lowest key, and lights it.
+5. **The notes** are up to 8 white keys from middle C up, fewer on a short keyboard. The things a screen names first come on the first page, and on a page the notes go up as the things go right. A page of four things or fewer uses C, E, G and C, easier to tell apart. A tag that does not stand on its thing has a tail to it. The choices of a talk stand on lines: each has its tag right after its words, the first on middle C.
+6. **Playing goes nowhere.** Three keys that stand on nothing within a second of one another, 60 s with no key, a press of the mouse or the glass, or one of the laptop's moving keys puts the notes away. For 0.25 s after the notes appear or change no key chooses.
+7. **The notes stay up on the way:** a screen opened from the piano comes with its notes up. The room is the exception: coming home keeps them away, since that is where a student plays freely.
+8. **Found by playing:** once somebody has played and paused for 2 s, a sign of the lowest key shows for 4 s, and the key is lit.
 9. **Key lights:** while the notes are up, all the keys that do something light alike. They tell where to play and never which thing a key is; that is read.
 10. **A young player** ([ft_1_61](ft_1_61-young-player.md)) sees the note as a bubble in its colour, with its letter, as their teacher set it.
 11. **Where the piano's keys are music it is off** (`pianoFree()`): practice, the trainers, a tug, a trade, a tune taught, the summary screens that hear a note. No screen has code of its own for it: it reads the buttons a `PixelScene` already has, and a screen that shows some alone (a talk) says which.
@@ -66,4 +66,5 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 
 - TODO(R2): slice 2, a router in front of the judge, so practice and the trainers can be left and set from the piano.
 - TODO(painter, R2): the look of the tags and of the two end keys' signs.
+- IDEA: a quick tap only points and a second one presses, if children press wrong things often.
 - NEEDS-HUMAN: AC9 on the real EZ-220.

@@ -89,8 +89,10 @@ test('ft_1_90.AC1 ft_1_90.AC8 from the room by the door to the map, into a place
   await expect.poll(async () => (await nav(page, 'keriMap')).open).toBe(true);
   await key(page, LOW);
   await waitForScene(page, 'profile');
-  await expect.poll(async () => (await nav(page, 'profile')).open).toBe(true);
-  // in the room there is nowhere further back: the notes go away
+  // home again the notes stay away, for playing freely; called up, the lowest key puts them away: there is nowhere further back
+  await letGameRun(page, 5, 50);
+  expect((await nav(page, 'profile')).open).toBe(false);
+  await openNotes(page, 'profile');
   await key(page, LOW);
   await expect.poll(async () => (await nav(page, 'profile')).open).toBe(false);
   expect(await activeScenes(page)).toContain('profile');

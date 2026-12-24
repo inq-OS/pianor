@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTags } from './navTags';
+import { placeTags, tagTail } from './navTags';
 
 const AREA = { x: 0, y: 0, w: 340, h: 180 }, SIZE = { w: 24, h: 20 };
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) >= SIZE.w || Math.abs(a.y - b.y) >= SIZE.h;
@@ -22,5 +22,10 @@ describe('the tags of the piano navigation', () => {
       expect(apart(a, taken)).toBe(true);
       tags.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true));
     });
+  });
+
+  it('ft_1_90.AC6 a tail leads from a tag into its thing, and there is none when the tag stands on it', () => {
+    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 50, y: 0, w: 10, h: 20 })).toEqual({ from: { x: 20, y: 10 }, to: { x: 53, y: 10 } });
+    expect(tagTail({ x: 10, y: 10, w: 20, h: 20 }, { x: 0, y: 0, w: 40, h: 40 })).toBeNull();
   });
 });

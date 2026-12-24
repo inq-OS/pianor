@@ -48,8 +48,8 @@ export class TalkView {
   private lights: ((on: boolean) => void)[] = [];
   /** Where the line, or each choice, stands now, in art pixels of the main area. */
   private places: PianoTarget['rect'][] = [];
-  /** The board of the choices while it is up: its top, and the middle of the column the notes of the piano's keys stand in. */
-  private board: { readonly top: number; readonly tagX: number } | null = null;
+  /** The board of the choices while it is up: its top, and where the note of each choice for the piano's keys stands. */
+  private board: { readonly top: number; readonly tagX: readonly number[] } | null = null;
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -154,7 +154,7 @@ export class TalkView {
     const f = this.flow;
     if (!f) return [];
     return this.places.map((rect, i) => f.showing === 'choices'
-      ? { name: `${f.step.node}:${i}`, rect, smallTagAt: { x: this.board?.tagX ?? 0, y: rect.y + rect.height / 2 }, press: () => this.choose(i), point: (on) => { if (on) this.light(i); } }
+      ? { name: `${f.step.node}:${i}`, rect, smallTagAt: { x: this.board?.tagX[i] ?? 0, y: rect.y + rect.height / 2 }, press: () => this.choose(i), point: (on) => { if (on) this.light(i); } }
       : { name: `${f.step.node}:${f.showing}:${f.page}`, rect, press: () => this.press(), point: () => undefined });
   }
 
@@ -230,13 +230,12 @@ export class TalkView {
     const width = area.w;
     this.add(new PixelImage(this.scene, 0, top, talkBoard(width)).setName('talkBoard'));
     const texts = f.step.choices.map((c) => lineText(c.text));
-    const full = choiceLayout({ rows: texts.map(() => 1), lineHeight: LINE_HEIGHT, width }).textWidth;
-    const laid = (words: number) => ({ ...choiceLayout({ rows: texts.map((s) => choiceRows(s, words)), lineHeight: LINE_HEIGHT, width }), textWidth: words });
-    // the words leave the board's right end to the notes of the piano's keys (ft_1_90), unless they need it
-    const short = laid(full - NAV_TAG_SMALL.w - 2);
-    const { textWidth, choices } = short.overflow ? laid(full) : short;
+    const { textWidth } = choiceLayout({ rows: texts.map(() => 1), lineHeight: LINE_HEIGHT, width });
+    const { choices } = choiceLayout({ rows: texts.map((s) => choiceRows(s, textWidth)), lineHeight: LINE_HEIGHT, width });
     this.places = choices.map(({ hit }) => ({ x: hit.x, y: top + hit.y, width: hit.w, height: hit.h }));
-    this.board = { top, tagX: width - TALK.choiceLeft / 2 - NAV_TAG_SMALL.w / 2 };
+    // the note of the piano's keys stands right after the words (ft_1_90), over their end when they fill the line
+    const tagAt = (i: number) => Math.min(choices[i]!.text.x + choiceWords(texts[i]!, textWidth, false).width + 4 + NAV_TAG_SMALL.w / 2, width - TALK.choiceLeft / 2 - NAV_TAG_SMALL.w / 2);
+    this.board = { top, tagX: choices.map((_, i) => tagAt(i)) };
     // each choice is drawn dim and lit once; lighting one only shows the other picture, so the pointer's zones stay put
     this.lights = choices.map((spot, i) => {
       const looks = [false, true].map((lit) => [

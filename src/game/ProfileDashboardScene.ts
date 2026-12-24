@@ -490,8 +490,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /** From the room itself there is no way back but the door's question, which has a note of its own. */
-  protected override pianoBack(): boolean {
-    return this.roomFree && !this.menuOpen ? false : super.pianoBack();
+  protected override pianoHome(): boolean {
+    return this.roomFree && !this.menuOpen;
   }
 
   protected override focusables(): PixelButton[] {

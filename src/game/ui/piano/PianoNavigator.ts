@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
-import { placeTags } from '../../../core/layout/navTags';
+import { placeTags, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
-import { chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, PIANO_NAV_RULES, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
 import { contextOf } from '../../context';
+import { C, PALETTE } from '../pixel/palette';
 import { drawBubble, letterStyle } from '../young/colourDraw';
 import { SharpImage } from '../sharp/SharpImage';
 import { END_SIGN, endSign, NAV_SMALL, NAV_TAG, navHead, navTag, type EndSign } from '../sharp/pianoNavShapes';
@@ -30,8 +31,10 @@ export interface PianoScreen {
   /** False while the piano's keys are music here (a tug, an exchange), or the screen is leaving. */
   free(): boolean;
   targets(): readonly PianoTarget[];
-  /** Go back one step; false when there is nowhere to go, and the notes go away instead. */
-  back(): boolean;
+  /** The screen everything else is entered from: there is nowhere to go back to, and coming home keeps the notes away, for practising freely. */
+  home(): boolean;
+  /** Go back one step. */
+  back(): void;
   /** Where tags may stand, in layout cells, and the screen's place and scale. */
   view(): { readonly area: Rect; readonly x: number; readonly y: number; readonly scale: number; /** The foot of the end keys' signs. */ readonly signFoot: number };
 }
@@ -57,10 +60,12 @@ export class PianoNavigator {
   private targets: readonly PianoTarget[] = [];
   private shown = '';
   private layer: Phaser.GameObjects.Container | null = null;
+  private tails: Phaser.GameObjects.Graphics | null = null;
   private tags: { readonly box: Phaser.GameObjects.Container; readonly at: number; readonly note: SharpImage; readonly midi: number; readonly dx: number; readonly dy: number }[] = [];
   private pointed: PianoTarget | null = null;
   private lit = false;
-  private hintUntil = 0;
+  /** When the sign of the lowest key shows, once the playing has paused. */
+  private hintFrom = -Infinity;
   private young: YoungPlayer | undefined;
 
   constructor(private readonly screen: PianoScreen) {
@@ -85,7 +90,7 @@ export class PianoNavigator {
     });
     void context.profiles.curriculumOf?.(context.profiles.profile.id).then((curriculum) => { if (here) this.young = curriculum?.young; }).catch(() => undefined);
     const pressed = scene.registry.get(CARRY_KEY) as number | undefined;
-    if (pressed !== undefined && performance.now() - pressed < CARRY_MS && this.ends()) this.state = navOpened(this.state, performance.now());
+    if (pressed !== undefined && performance.now() - pressed < CARRY_MS && this.ends() && !screen.home()) this.state = navOpened(this.state, performance.now());
   }
 
   /** Whether the notes are up, on which keys the things stand, and the page: for the tests. */
@@ -118,13 +123,13 @@ export class PianoNavigator {
   }
 
   private keysOf(ends: EndKeys): NavScreen {
-    return { ends, keys: chooseKeys(ends).slice(0, this.pages[this.state.page]?.length ?? 0), pages: this.pages.length };
+    return { ends, keys: pageKeys(ends, this.pages[this.state.page]?.length ?? 0), pages: this.pages.length };
   }
 
   private answer(ask: NavAsk): void {
     if (ask.kind === 'none') return;
     if (ask.kind === 'hint') {
-      this.hintUntil = performance.now() + PIANO_NAV_RULES.hintS * 1000;
+      this.hintFrom = performance.now() + PIANO_NAV_RULES.hintPauseS * 1000;
       return;
     }
     if (ask.kind === 'point') return this.point(ask.at);
@@ -138,10 +143,10 @@ export class PianoNavigator {
       return target?.press();
     }
     if (ask.kind === 'back') {
+      if (this.screen.home()) return this.close();
       this.carry();
       this.wipe();
-      if (!this.screen.back()) this.close();
-      return;
+      return this.screen.back();
     }
     // `open` and `page`: drawn on the next frame
     this.wipe();
@@ -165,7 +170,7 @@ export class PianoNavigator {
   private close(): void {
     this.point(null);
     this.state = navClosed(this.state);
-    this.hintUntil = 0;
+    this.hintFrom = -Infinity;
     this.wipe();
   }
 
@@ -197,7 +202,7 @@ export class PianoNavigator {
       this.look(ends);
       if (!this.layer) this.drawNotes(ends);
       this.follow();
-    } else if (now < this.hintUntil) {
+    } else if (now >= this.hintFrom && now < this.hintFrom + PIANO_NAV_RULES.hintS * 1000) {
       if (!this.layer) this.drawHint(ends);
     } else if (this.layer) this.wipe();
   }
@@ -206,6 +211,7 @@ export class PianoNavigator {
     this.layer?.destroy(true);
     this.layer = null;
     this.tags = [];
+    this.tails = null;
     this.shown = '';
     this.light([]);
   }
@@ -236,12 +242,13 @@ export class PianoNavigator {
   }
 
   private drawNotes(ends: EndKeys): void {
-    const { scene } = this.screen, { area, scale } = this.screen.view(), page = this.pages[this.state.page] ?? [], keys = chooseKeys(ends);
+    const { scene } = this.screen, { area, scale } = this.screen.view(), page = this.pages[this.state.page] ?? [], keys = pageKeys(ends, page.length);
     const layer = this.newLayer();
-    const taken = [this.sign('low', { does: 'back' })];
+    const taken = [this.sign('low', { does: this.screen.home() ? 'away' : 'back' })];
     if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));
     const boxes = page.map((at): Rect => { const { x, y, width: w, height: h } = this.targets[at]!.rect; return { x, y, w, h }; });
     const coloured = this.coloured();
+    layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
     const spots = placeTags(boxes, NAV_TAG, area, taken);
     this.tags = page.map((at, i) => {
       const middle = this.targets[at]!.smallTagAt, k = middle ? NAV_SMALL : 1;
@@ -254,7 +261,7 @@ export class PianoNavigator {
       return { box, at, note, midi, dx: place.x - boxes[i]!.x - boxes[i]!.w / 2, dy: place.y - boxes[i]!.y - boxes[i]!.h / 2 };
     });
     // the keys that do something now, all alike, so the light tells where to play but not which thing a key is
-    this.light([ends.low, ...keys.slice(0, page.length), ...(this.pages.length > 1 ? [ends.high] : [])]);
+    this.light([ends.low, ...keys, ...(this.pages.length > 1 ? [ends.high] : [])]);
   }
 
   /** A young player's note: its bubble in its letter's colour, with the letter while the teacher keeps the letters on (ft_1_61). */
@@ -267,15 +274,22 @@ export class PianoNavigator {
     return [g, scene.add.text(head.x, head.y, letter, letterStyle(letter, set, r * scale)).setOrigin(0.5).setScale(1 / scale)];
   }
 
-  /** The tags of things that walk go with them. */
+  /** The tags of things that walk go with them, and each tag's tail leads to its thing. */
   private follow(): void {
-    const { area } = this.screen.view();
+    const { area, scale } = this.screen.view(), tails = this.tails!.clear();
     for (const { box, at, dx, dy } of this.tags) {
       const r = this.targets[at]!.rect;
       box.setPosition(
         Math.max(area.x, Math.min(area.x + area.w - NAV_TAG.w * box.scale, r.x + r.width / 2 + dx)),
         Math.max(area.y, Math.min(area.y + area.h - NAV_TAG.h * box.scale, r.y + r.height / 2 + dy)),
       );
+      const tail = this.targets[at]!.smallTagAt ? null : tagTail({ x: box.x, y: box.y, w: NAV_TAG.w, h: NAV_TAG.h }, { x: r.x, y: r.y, w: r.width, h: r.height });
+      if (!tail) continue;
+      const [x1, y1, x2, y2] = [tail.from.x, tail.from.y, tail.to.x, tail.to.y].map((v) => v * scale) as [number, number, number, number];
+      // cream inside ink, so it shows on a light and on a dark picture
+      for (const [colour, more] of [[C.ink, 0.5], [C.cream, 0]] as const) {
+        tails.lineStyle((1 + 2 * more) * scale, PALETTE[colour]!).lineBetween(x1, y1, x2, y2).fillStyle(PALETTE[colour]!).fillCircle(x2, y2, (1.4 + more) * scale);
+      }
     }
   }
 }

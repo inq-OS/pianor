@@ -127,7 +127,9 @@ export const TUNABLES: readonly Tunable[] = [
     settleMs: { feature: 'ft_1_90', note: 'A key this soon after the notes came up chooses nothing', unit: 'ms', min: 0, max: 1500, step: 50 },
     idleS: { feature: 'ft_1_90', note: 'The notes go away after this long with no key', unit: 's', min: 5, max: 120, step: 5 },
     strays: { feature: 'ft_1_90', note: 'Keys in a row that stand on nothing before the notes go away', unit: 'count', min: 1, max: 10, step: 1 },
-    hintS: { feature: 'ft_1_90', note: 'The sign of the lowest key shows this long after a key is played', unit: 's', min: 0, max: 30, step: 1 },
+    strayMs: { feature: 'ft_1_90', note: 'Only keys that follow one another within this time count as such a row', unit: 'ms', min: 200, max: 5000, step: 100 },
+    hintPauseS: { feature: 'ft_1_90', note: 'After this long a pause in the playing, the sign of the lowest key shows', unit: 's', min: 0, max: 30, step: 1 },
+    hintS: { feature: 'ft_1_90', note: 'The sign of the lowest key shows for this long', unit: 's', min: 0, max: 30, step: 1 },
   }, { context: ['SHELF_RULES'] }),
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
