@@ -257,7 +257,10 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
       const curriculum = { base: 85, pieces: [], calendar: [], keyLights: { allow: true } };
-      profiles.curriculumOf = () => new Promise((done) => { (window as unknown as { __readPolicy: () => void }).__readPolicy = () => done(curriculum); });
+      // every reader of it waits, whoever else on the screen asks
+      const waiting: (() => void)[] = [];
+      profiles.curriculumOf = () => new Promise((done) => { waiting.push(() => done(curriculum)); });
+      (window as unknown as { __readPolicy: () => void }).__readPolicy = () => { for (const read of waiting.splice(0)) read(); };
     });
     await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
     await waitForScene(page, 'practice');
@@ -301,7 +304,10 @@ test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
     const press = async (label: string) => clickButton(page, 'teacherKeyLights', await sceneButton(page, 'teacherKeyLights', label));
     await press('Yes');
     // every other character is taken off, whoever has joined them
-    for (const name of ['Accordionist', 'Fisherman']) await press(name);
+    const labels = await page.evaluate(() => (window.__game.scene.getScene('teacherKeyLights').buttons as { options: { label: string } }[]).map((b) => b.options.label));
+    const others = labels.slice(labels.indexOf('No') + 1, labels.indexOf('-1')).filter((name) => name !== 'Oak spirit');
+    expect(others).toContain('Fisherman');
+    for (const name of others) await press(name);
     await press('-1');
     await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['yes', 'Oak spirit', '1, now 1', 'Not saved yet']));
     expect(await saved()).toBeUndefined();
