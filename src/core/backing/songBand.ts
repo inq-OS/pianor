@@ -6,10 +6,11 @@
 import type { BandNote } from '../band/score.ts';
 import type { Job } from '../band/tune.ts';
 import type { Chart } from '../chart/schema.ts';
-import { PPQ, ticksPerBar } from '../chart/time.ts';
+import { PPQ, pulseTicks, ticksPerBar } from '../chart/time.ts';
+import { numeralOf, type BackingKey, type DegreeChord } from './degree.ts';
 import { toKey } from './edit.ts';
 import { roundOf, type Round, type RoundNote } from './round.ts';
-import { firstBar, openSong, shapeOf, songBacking, type SongBacking } from './songBacking.ts';
+import { SURE_FROM, firstBar, openSong, shapeOf, songBacking, type SongBacking } from './songBacking.ts';
 import { barsText, playedBars, type BackingTrack } from './track.ts';
 
 export interface SongBand extends Pick<SongBacking, 'track' | 'tune'> {
@@ -39,6 +40,33 @@ export function songBand(chart: Chart, kept: BackingTrack | null): SongBand | nu
   // a form the player changed no longer has the piece's bars
   const { sections, form } = shapeOf(track) === shapeOf(shown.track) ? throughout(toKey(track, own.track), own.track) : own.track;
   return { track: { ...own.track, sections, form, feel: track.feel, sound: track.sound, guitar: track.guitar }, tune: own.tune, first, pickUp: first === 0 ? 0 : chart.bars[0]!.endTick - chart.bars[0]!.startTick };
+}
+
+/** A chord of a song where the written piece has it: the tick it begins on, and whether it is written or only read from the notes. */
+export interface SongChord {
+  readonly tick: number;
+  readonly chord: DegreeChord;
+  readonly sure: boolean;
+}
+
+/** The chords the band of a song plays, along the written piece, in the page's own `key`; null for a piece that has no backing. */
+export function songChords(chart: Chart, kept: BackingTrack | null): { key: BackingKey; chords: SongChord[] } | null {
+  const band = songBand(chart, kept);
+  if (!band) return null;
+  const pulse = pulseTicks(band.track.meter, PPQ);
+  const read = songBacking(chart, Infinity)!;
+  const own = playedBars(read.track);
+  const chords = playedBars(band.track).flatMap(({ chords: bar }, i) => {
+    const mine = own[i]!;
+    // a chord a person set is theirs, and no guess
+    return bar.map(({ chord }, place) => {
+      const as = mine.chords[place];
+      const guessed = as !== undefined && numeralOf(as.chord) === numeralOf(chord) && read.sure[mine.section]![mine.bar]![place]! < SURE_FROM;
+      const beat = bar.slice(0, place).reduce((sum, c) => sum + c.beats, 0);
+      return { tick: chart.bars[band.first + i]!.startTick + beat * pulse, chord, sure: !guessed };
+    });
+  });
+  return { key: band.track, chords };
 }
 
 /** The song's `track`, which the screen shows no more of than it has room for, with the bars after those as the `whole` song has them. */
