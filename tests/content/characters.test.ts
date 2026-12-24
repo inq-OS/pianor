@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { characterDefSchema } from '../../src/core/character/character';
+import { characterDefSchema, type CharacterDef } from '../../src/core/character/character';
 import { castProblems, characterProblems, type CharacterFacts } from '../../src/core/character/rules';
 import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
@@ -78,11 +78,14 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  /** The memories a character can never have: of habits that wait for the student, of help to one never unwell. */
+  const neverRecalls = (def: CharacterDef): readonly RecallKind[] => [...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(def.ailments ? [] : ['healed' as const])];
+
   it('ft_1_22.AC14 a character has a line for all it remembers and every moment, each naming only what its kind knows and one page long, so a memory costs no press', () => {
     for (const def of characters) {
       const long: string[] = [];
       const { recalls = {} } = conversations.get(def.conversation)!;
-      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => kind !== 'waits' || tunesAwaited(def, 0) !== null).sort());
+      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => !neverRecalls(def).includes(kind)).sort());
       for (const [kind, keys] of Object.entries(recalls)) {
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);

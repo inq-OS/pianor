@@ -4,6 +4,7 @@
  * other comes again, and after `tries` times the song goes on all the same, so no phrase holds a small child. After the last
  * phrase the whole song is played back. Pure: the screen keeps the clock and the sound.
  */
+import type { Hand } from '../contracts';
 import type { YoungSong } from './songs';
 
 /**
@@ -78,11 +79,11 @@ export const songMark = (run: Pick<SongRun, 'beads'>): SongMark | null => (run.b
 /** The better of two marks a card has earned: a song once clean, or steady, stays so. */
 export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a && MARKS.indexOf(a) > MARKS.indexOf(b) ? a : b);
 
-/** What a song's mark is kept under (`youngSongs`): on the big staff (rule 14) it is learned anew, so it keeps a mark of its own. */
-export const songKey = (id: string, onStaff: boolean): string => (onStaff ? `${id}/staff` : id);
+/** What a song's mark is kept under (`youngSongs`): on the big staff (rule 14) and with the left hand (rule 18) it is learned anew, so it keeps marks of its own. */
+export const songKey = (id: string, onStaff: boolean, hand: Hand): string => `${id}${onStaff ? '/staff' : ''}${hand === 'left' ? '/left' : ''}`;
 
-/** How many of the songs the student has played to their end, and how many of those with every phrase right at first try, on the row or on the big staff. */
-export function songCounts(ids: readonly string[], marks: Readonly<Record<string, SongMark>>, onStaff: boolean): { played: number; clean: number; of: number } {
-  const found = ids.map((id) => marks[songKey(id, onStaff)]);
+/** How many of the songs the student has played to their end, and how many of those with every phrase right at first try, on the row or on the big staff, with one hand. */
+export function songCounts(ids: readonly string[], marks: Readonly<Record<string, SongMark>>, onStaff: boolean, hand: Hand): { played: number; clean: number; of: number } {
+  const found = ids.map((id) => marks[songKey(id, onStaff, hand)]);
   return { played: found.filter(Boolean).length, clean: found.filter(isClean).length, of: ids.length };
 }

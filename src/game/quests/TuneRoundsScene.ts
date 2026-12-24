@@ -45,10 +45,10 @@ const STEP_CELL = { w: 16, h: 16 };
 /**
  * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for a beat under
  * that tune (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
- * `wish`, the colour it asks a tune in, where its need leaves that open.
+ * `wish`, the colour it asks a tune in, where its need leaves that open; `pleasure`, it is well and asks for the pleasure of it (ft_1_73.AC11).
  */
 export interface AskData {
-  readonly ask: { readonly character: CharacterId; readonly picture: AskPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number; readonly band?: string };
+  readonly ask: { readonly character: CharacterId; readonly picture: AskPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number; readonly pleasure?: boolean; readonly band?: string };
 }
 
 /** The counted rounds that are enough for who asks. */
@@ -481,7 +481,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // a step that comes back says so, or it would look like steps lost
     const back = this.again ? [TOOL_ICONS.repeat, ' '] : [];
     const step = ask
-      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
+      ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well || ask.pleasure) }, ...sign])
       : this.markLine(width / 2 - 24, COUNT_Y, [...back, TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
     const row = ask ? slipRow(ask.rounds, roundsAsked(ask), TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;

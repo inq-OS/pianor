@@ -1,13 +1,14 @@
+import type { Hand } from '../core/contracts';
 import { shelfCard, type Box } from '../core/layout/colourShelf';
 import { keyPointer, sceneXOfPage, shapePoints } from '../core/layout/colourRow';
 import { displayText, language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { noteColour, type ColourSet } from '../core/young/colours';
-import { ROW_KEYS } from '../core/young/rowPlay';
+import { rowKeys } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
-import { phraseNotes, type YoungSong } from '../core/young/songs';
+import { phraseNotes, tuneForHand, type YoungSong } from '../core/young/songs';
 import { isClean, songKey, type SongMark } from '../core/young/songRun';
-import { songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { songHand, songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -16,6 +17,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { SharpIcon } from './ui/sharp/shapes';
+import { leftHandSign } from './ui/young/handSign';
 import { drawBead, fillShape, letterStyle, strokeShape, YOUNG_INK } from './ui/young/colourDraw';
 import { KiurHopper } from './ui/young/KiurHopper';
 import { MIX_PICTURE, songPicture, TURN_PICTURE } from './ui/young/songPictures';
@@ -91,7 +93,7 @@ export class ColourShelfScene extends PixelScene {
 
   /** How the student's stage left the song: on the big staff its songs are learned anew (rule 14). */
   private markOf(card: Card): SongMark | null {
-    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young))] ?? null;
+    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young), this.hand)] ?? null;
   }
 
   private get cards(): readonly Card[] {
@@ -113,7 +115,7 @@ export class ColourShelfScene extends PixelScene {
     const context = contextOf(this);
     this.player = new ChartPlayer(context.audio.piano, context.audio.clock);
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    context.keyboardSwitch.setRange?.(ROW_KEYS);
+    context.keyboardSwitch.setRange?.(rowKeys('right'));
     watchKeyBash(this, context.keyboard, () => this.leave(), { held: () => { this.atDoor = true; this.player.stop(); }, back: () => { this.atDoor = false; } });
     // a press let go off its card opens nothing later (this comes after the cards' own)
     for (const end of ['pointerup', 'pointerupoutside']) this.input.on(end, () => { this.pressed = null; });
@@ -141,12 +143,18 @@ export class ColourShelfScene extends PixelScene {
       if (visit !== this.playerRead || !this.scene.isActive()) return;
       this.young = curriculum?.young;
       this.read = true;
+      contextOf(this).keyboardSwitch.setRange?.(rowKeys(this.hand));
       showKeyStickers(contextOf(this), this.set, this.letters);
       this.pages = shelfPages<Card>([...YOUNG_SONGS, 'mix']);
       const page = this.pages.findIndex((cards) => cards.some((c) => c !== 'mix' && c.id === this.from));
       this.shelf = { ...SHELF_START, page: Math.max(0, page) };
       this.redraw();
     });
+  }
+
+  /** The hand the songs are for (rule 18). */
+  private get hand(): Hand {
+    return songHand(this.young);
   }
 
   private get letters(): boolean {
@@ -169,7 +177,7 @@ export class ColourShelfScene extends PixelScene {
   /** The song's first phrase, a moment after the key that asked for it. */
   private playBeginning(card: Card): void {
     if (card === 'mix') return;
-    const { notes, lengthMs } = phraseNotes(card, card.phrases[0]!);
+    const { notes, lengthMs } = phraseNotes(card, tuneForHand(card.phrases[0]!, this.hand));
     const after = 400;
     this.player.start(notes.map((n) => ({ ...n, startMs: n.startMs + after, endMs: n.endMs + after })), lengthMs + after);
   }
@@ -207,7 +215,7 @@ export class ColourShelfScene extends PixelScene {
     const colour = noteColour(SHELF_KEYS[at] ?? SHELF_TURN, this.set).fill;
     ring.clear().lineStyle(key.r * 0.16, colour, 1 - swell * 0.6).strokeCircle(key.x, key.y, key.r * (1.15 + 0.22 * swell));
     if (!this.kiur || this.kiur.dot === null) return;
-    const midi = ROW_KEYS.low + WHITE_STEPS[at]!;
+    const midi = rowKeys(this.hand).low + WHITE_STEPS[at]!;
     const rect = contextOf(this).keyboardSwitch.keyRect?.(midi) ?? null;
     const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.scale.height - 1 };
     const pointer = to && keyPointer(key, key.r, to);
@@ -242,6 +250,7 @@ export class ColourShelfScene extends PixelScene {
       this.card(g, i, area, lifted, card === 'mix' ? MIX_PICTURE : songPicture(card.picture), mark, card === 'mix' ? t('young.shelf.mix') : this.title(card), () => this.open(i));
     });
     if (this.pages.length > 1) this.card(g, SHELF_KEYS.length, area, this.lifted === SHELF_TURN, TURN_PICTURE, null, t('young.shelf.turn'), () => this.turn());
+    if (this.hand === 'left') this.keep(leftHandSign(this, wall, 'shelf'));
     this.ring = this.keep(this.add.graphics());
     this.placeKiur(area);
   }

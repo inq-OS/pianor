@@ -16,10 +16,11 @@ export const EVENING_STAGES = ['asks', 'nears', 'tonight', 'kept'] as const;
 export type EveningStage = (typeof EVENING_STAGES)[number];
 
 /**
- * All that a talk with a musician may be about: how far it is won, its part just played to it with a wrong key (`again`), its
- * evening, and that evening just over: `played`, or fallen `apart` on the way.
+ * All that a talk with a musician may be about: how far it is won, a round of its asking just counted with `more` to come, its
+ * part just played to it with a wrong key (`again`), its evening, and what the band just played over: `played`, or fallen `apart`
+ * on the way (an evening, or a round of its asking).
  */
-export const BAND_MOMENTS = [...BAND_STAGES, 'again', ...EVENING_STAGES, 'played', 'apart'] as const;
+export const BAND_MOMENTS = [...BAND_STAGES, 'more', 'again', ...EVENING_STAGES, 'played', 'apart'] as const;
 export type BandMoment = (typeof BAND_MOMENTS)[number];
 
 /** The evening of `id`, who has joined the band; null for one who has not, and once it was played. */
@@ -58,8 +59,8 @@ export function playedEvening(world: WorldState, id: CharacterId, day: DayString
   return withEvening(world, id, { ...world.band!.evenings![id]!, playedOn: day });
 }
 
-/** Who has heard the student's band to the end and would ask it again (the name it makes, "Seats"). */
-export const hostsWon = (world: WorldState): CharacterId[] => Object.entries(world.band?.evenings ?? {}).flatMap(([id, { playedOn }]) => (playedOn === undefined ? [] : [id]));
+/** Who heard the student's band to the end on a day before `day` and would ask it again (the name it makes, "Seats"): the news takes a night. */
+export const hostsWon = (world: WorldState, day: DayString): CharacterId[] => Object.entries(world.band?.evenings ?? {}).flatMap(([id, { playedOn }]) => (playedOn === undefined || playedOn >= day ? [] : [id]));
 
 /** The part `musician` takes beside the student's: the tune if the student has another, else the next job its instrument can do; null when it has only the student's own. */
 export function jobBeside(jobs: readonly Job[], student: Job): Job | null {

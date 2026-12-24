@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
 // ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
-import { pointedKey, RowPlay, rowKeyOf, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
+import { pointedKey, RowPlay, rowKeyOf, rowKeys, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -128,22 +128,31 @@ describe('playing the colour row (ft_1_61)', () => {
 describe('the row\'s octave of keys', () => {
   it('ft_1_61.AC14 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
     expect(ROW_KEYS).toEqual({ low: 60, high: 71 });
-    expect(rowKeyOf(60)).toBe(60);
-    expect(rowKeyOf(71)).toBe(71);
-    expect(rowKeyOf(48)).toBe(60); // C3
-    expect(rowKeyOf(76)).toBe(64); // E5
-    expect(rowKeyOf(59)).toBe(71); // B3
+    expect(rowKeyOf(60, 'right')).toBe(60);
+    expect(rowKeyOf(71, 'right')).toBe(71);
+    expect(rowKeyOf(48, 'right')).toBe(60); // C3
+    expect(rowKeyOf(76, 'right')).toBe(64); // E5
+    expect(rowKeyOf(59, 'right')).toBe(71); // B3
   });
 
   it('ft_1_61.AC17 Kiur points at a low G where the big staff writes it, and at the row\'s one G on the row', () => {
-    expect(pointedKey(55, true)).toBe(55);
-    expect(pointedKey(55, false)).toBe(67);
+    expect(pointedKey(55, true, 'right')).toBe(55);
+    expect(pointedKey(55, false, 'right')).toBe(67);
+  });
+});
+
+describe('the left hand\'s keys (ft_1_61 rule 18)', () => {
+  it('ft_1_61.AC23 shows the octave under middle C, and Kiur points there', () => {
+    expect(rowKeys('left')).toEqual({ low: 48, high: 59 });
+    expect(rowKeyOf(43, 'left')).toBe(55);
+    expect(pointedKey(43, true, 'left')).toBe(43);
+    expect(staffKeys([{ midi: 43 }, { midi: 52 }], 'left')).toEqual({ low: 41, high: 59 });
   });
 });
 
 describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
   it('ft_1_61.AC17 shows the row\'s octave, and on to the note a song needs under or over it', () => {
-    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })));
+    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })), 'right');
     expect(keys(60, 67)).toEqual(ROW_KEYS);
     expect(keys(55, 60)).toEqual({ low: 53, high: 71 }); // G3: from F3
     expect(keys(50)).toEqual({ low: 48, high: 71 }); // D3: from C3

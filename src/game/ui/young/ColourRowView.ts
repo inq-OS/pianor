@@ -4,7 +4,7 @@ import type { BigStaff } from '../../../core/layout/bigStaff';
 import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
-import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
+import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { STAFF_FONT } from '../staff/staffFont';
 import { crossOut, drawBead, drawColourMark, drawShine, drawStripe, fillShape, hex, letterStyle, overGround, strokeShape, TINT_ALPHA, YOUNG_INK, type ColourMark } from './colourDraw';
 
@@ -69,7 +69,7 @@ export class ColourRowView {
     if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
   }
 
-  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the treble clef and the short lines under. */
+  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the clef and the short lines under or over. */
   private drawStaff(staff: BigStaff): void {
     const g = this.ground;
     const S = staff.space;
@@ -77,9 +77,13 @@ export class ColourRowView {
     g.lineStyle(Math.max(2, S * 0.07), ROW_INK.ink, 1);
     for (const y of staff.lines) g.lineBetween(staff.left, y, staff.right, y);
     for (const { x1, x2, y } of staff.ledgers) g.lineBetween(x1, y, x2, y);
+    const { kind, x, y } = staff.clef;
     g.lineStyle(S * 0.3, ROW_INK.ink, 1).beginPath();
-    TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.moveTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S) : g.lineTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S)));
+    (kind === 'treble' ? TREBLE_CLEF_STROKE : BASS_CLEF_STROKE).forEach((p, i) => (i === 0 ? g.moveTo(x + p.x * S, y + p.y * S) : g.lineTo(x + p.x * S, y + p.y * S)));
     g.strokePath();
+    if (kind === 'treble') return;
+    g.fillStyle(ROW_INK.ink, 1).fillCircle(x + BASS_CLEF_BALL.x * S, y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
+    for (const dot of BASS_CLEF_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.2);
   }
 
   /** One bead a phrase (`drawBead`). */
