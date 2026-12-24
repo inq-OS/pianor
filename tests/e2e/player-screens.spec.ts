@@ -935,7 +935,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
     await expect.poll(async () => (await sceneTexts(page, 'pieceMapRead')).some((text) => /90$/.test(text))).toBe(true);
     expect(await sceneTexts(page, 'pieceMapRead')).toEqual(expect.arrayContaining(['Notes', first]));
-    expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: unknown[] }).buttons.length)).toBe(0);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: { options: { label?: string } }[] }).buttons.map((b) => b.options.label))).toEqual(['Back']);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherPiece');
     await expect.poll(priority).toBe(6);
