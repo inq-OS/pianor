@@ -3081,7 +3081,7 @@ export const stringsEt: Record<StringKey, string> = {
   'studio.removeLesson.undo': 'Eemalda tund (Võta tagasi toob selle tagasi, kuni stuudio on avatud)',
   'studio.find': 'Otsi tundi',
   'studio.findNone': 'Sellise nimega tundi ei ole.',
-  'studio.copies': 'kopeeritud {n}×',
+  'studio.copies': '{n} {n|koopia|koopiat}',
   'studio.version': 'versioon {version}',
   'studio.saved': 'Salvestatud',
   'studio.saving': 'Salvestan',
