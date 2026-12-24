@@ -25,6 +25,8 @@ export interface TalkFacts {
   readonly exchange?: boolean;
   /** The character is unwell today (ft_1_73), or the student has just made it well; absent: not. */
   readonly unwell?: boolean;
+  /** It asks for its rounds for the pleasure of it (ft_1_73.AC11), and is not unwell. */
+  readonly pleasure?: boolean;
   readonly helped?: boolean;
   /** What with, by its picture. */
   readonly ails?: AilmentPicture;
@@ -73,6 +75,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('knowledge' in c) return f.knowledge === c.knowledge;
   if ('exchange' in c) return (f.exchange ?? false) === c.exchange;
   if ('unwell' in c) return (f.unwell ?? false) === c.unwell;
+  if ('pleasure' in c) return (f.pleasure ?? false) === c.pleasure;
   if ('helped' in c) return (f.helped ?? false) === c.helped;
   if ('ails' in c) return f.ails === c.ails;
   if ('half' in c) return (f.half ?? 'none') === c.half;

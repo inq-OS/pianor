@@ -159,10 +159,10 @@ function pitfallLine(id: string, line: string | undefined, bare: boolean): { lin
   return bare && line === undefined ? {} : { line: needLine(id, 'pitfall', line) };
 }
 
-/** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may a minor key, which writes its own sign on every item; any other item needs its mark. */
+/** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may those that always write their own sign on every item; any other item needs its mark. */
 function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
   if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
-  return ['read', 'rhythm', 'minorScale', 'relativeMinor'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
+  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {
