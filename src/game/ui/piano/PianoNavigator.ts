@@ -66,7 +66,7 @@ export interface PianoScreen {
    * The screen only asks now, and the piano has nothing else to do: the notes stand without the call, on these end keys. Its
    * lights are left alone, since how they are lit is not known yet (a piano being set up). Null on any other.
    */
-  asking?(): EndKeys | null;
+  asking(): EndKeys | null;
   /** Go back one step. */
   back(): void;
   /** Where tags may stand, in layout cells, and the screen's place and scale. */
@@ -169,7 +169,7 @@ export class PianoNavigator {
   }
 
   private ends(): EndKeys | null {
-    return PIANO_NAV_RULES.on ? this.screen.asking?.() ?? contextOf(this.screen.scene).pianoEnds?.() ?? null : null;
+    return PIANO_NAV_RULES.on ? this.screen.asking() ?? contextOf(this.screen.scene).pianoEnds?.() ?? null : null;
   }
 
   private usable(): boolean {
@@ -362,9 +362,15 @@ export class PianoNavigator {
     if (this.state.page >= this.pages.length) this.state = { ...this.state, page: 0 };
   }
 
+  /** Nobody has touched a key for long; a screen that only asks waits for its answer, with its notes up from the start. */
+  private idle(now: number): boolean {
+    return this.screen.asking() === null && navIdle(this.state, now);
+  }
+
   private update(): void {
     this.carryOut();
     this.comeBack();
+    this.standForAnswer();
     const now = performance.now(), ends = this.ends();
     if (!ends || !this.usable()) {
       // the piano whose keys were known is gone: nothing could put the notes away any more
@@ -385,17 +391,19 @@ export class PianoNavigator {
       this.after = false;
       if (!this.screen.home()) this.state = navOpened(this.state, now);
     }
-    const asking = this.screen.asking?.() != null;
-    if (asking && !this.state.open) this.state = navOpened(this.state, now);
     if (this.state.open) {
       // a play that waits goes on only when somebody is there
-      if (!this.stopped && !asking && navIdle(this.state, now)) return this.close();
+      if (!this.stopped && this.idle(now)) return this.close();
       this.look(ends);
       if (!this.layer) this.drawNotes(ends);
       this.follow();
     } else if (now >= this.hintFrom && now < this.hintFrom + PIANO_NAV_RULES.hintS * 1000) {
       if (!this.layer) this.drawHint(ends);
     } else if (this.layer) this.wipe();
+  }
+
+  private standForAnswer(): void {
+    if (this.screen.asking() !== null && !this.state.open && this.usable()) this.state = navOpened(this.state, performance.now());
   }
 
   private wipe(): void {
@@ -409,7 +417,7 @@ export class PianoNavigator {
 
   /** Over whatever the screen itself lights (the next key of a paused piece), which shows again once these go. */
   private light(keys: readonly number[]): void {
-    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && this.screen.asking?.() == null && keyLightsOnDevice(context);
+    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && this.screen.asking() === null && keyLightsOnDevice(context);
     if (!on && !this.lit) return;
     this.lit = on;
     context.lights.showOver?.(on ? keys : null);
