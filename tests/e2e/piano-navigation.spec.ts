@@ -33,7 +33,7 @@ const shot = async (page: Page, name: string): Promise<void> => {
 /** The notes up, whatever was played just before. */
 async function openNotes(page: Page, scene: string): Promise<void> {
   await page.waitForTimeout(800);
-  await key(page, LOW);
+  await page.evaluate(([low, next]) => { const d = window.__virtualDevice!; d.press(low!, 70); d.press(next!, 70); d.release(next!); d.release(low!); }, [LOW, LOW + 2]);
   await expect.poll(async () => (await nav(page, scene)).open).toBe(true);
 }
 
@@ -135,13 +135,18 @@ test('ft_1_90.AC2 ft_1_90.AC3 a held key shows its thing, a second key takes it 
   expectNoErrors(errors);
 });
 
-test('ft_1_90.AC4 playing in the room goes nowhere: a run from the lowest key up, chords, and a tune', async ({ page }) => {
+test('ft_1_90.AC4 playing in the room goes nowhere: the lowest key alone, a run up from it, chords, and a tune', async ({ page }) => {
   const errors = await openRoom(page);
   await page.evaluate(() => {
     const d = window.__virtualDevice!;
     for (const chord of [[36, 40, 43], [60, 64, 67], [36, 48]]) { for (const m of chord) d.press(m, 70); for (const m of chord) d.release(m); }
     for (const m of [36, 38, 40, 41, 43, 45, 47, 48, 60, 62, 64, 65, 67, 72]) { d.press(m, 70); d.release(m); }
   });
+  await letGameRun(page, 3, 50);
+  expect((await nav(page, 'profile')).open).toBe(false);
+  // the lowest key by itself, tried by a child in the quiet
+  await page.waitForTimeout(800);
+  await key(page, LOW);
   await letGameRun(page, 3, 50);
   expect((await nav(page, 'profile')).open).toBe(false);
   expect(await activeScenes(page)).toContain('profile');

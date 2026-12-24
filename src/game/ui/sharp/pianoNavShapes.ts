@@ -49,13 +49,13 @@ export function navTag(midi: number, lit: boolean, bubble = false): SharpIcon {
 }
 
 /** What an end key does now: bring the notes up, go back, put them away, or turn to the next notes (`page` of `pages`). */
-export type EndSign = { readonly does: 'open' } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
+export type EndSign = { readonly does: 'open'; readonly keys: number } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
 
-/** An end of the keyboard with its last key in gold, and beside it what that key does. */
+/** An end of the keyboard with its last key in gold (the calling keys, for `open`), and beside it what that key does. */
 export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
   const { w, h } = END_SIGN, key = 3.6, top = 2.4, tall = h - 2 * top, left = end === 'low' ? 2.4 : w - 2.4 - 4 * key;
-  const gold = end === 'low' ? 0 : 3;
-  const whites = [0, 1, 2, 3].map((i) => rect(left + i * key + 0.2, top, key - 0.4, tall, i === gold ? C.gold : C.white, 0.5));
+  const gold = (i: number) => (end === 'high' ? i === 3 : i < (sign.does === 'open' ? sign.keys : 1));
+  const whites = [0, 1, 2, 3].map((i) => rect(left + i * key + 0.2, top, key - 0.4, tall, gold(i) ? C.gold : C.white, 0.5));
   const blacks = [1, 2].map((i) => rect(left + i * key - 0.9, top, 1.8, tall * 0.58, C.ink, 0.3));
   const cx = end === 'low' ? w - 7.4 : 7.4, cy = h / 2;
   return { width: w, height: h, parts: [rect(0, 0, w, h, C.ink, 2), rect(0.6, 0.6, w - 1.2, h - 1.2, C.umberDark, 1.6), ...whites, ...blacks, ...does(sign, cx, cy)] };

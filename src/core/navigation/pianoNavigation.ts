@@ -1,7 +1,7 @@
 /**
  * Getting around the game with the piano's own keys (ft_1_90), as a small state machine: key events in, one ask out. Pure.
  *
- * Two states. `closed`: the keys are only music; the lowest key pressed by itself opens. `open`: everything the player can
+ * Two states. `closed`: the keys are only music; the two lowest keys pressed together, and nothing else, open. `open`: everything the player can
  * press on the screen carries a note on a small staff (`tagPages`), and a key is a mouse button: down points at the thing
  * (its ring and name show), up presses it, and a second key before that takes it back. The lowest key goes back, the
  * highest one turns to the next notes when there are more things than notes.
@@ -14,8 +14,8 @@ export interface EndKeys {
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
-export const PIANO_NAV_RULES: { on: number; lights: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
-  on: 1, lights: 1, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
+export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
+  on: 1, lights: 1, callKeys: 2, togetherMs: 250, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
@@ -29,9 +29,11 @@ export interface NavState {
   readonly held: ReadonlyMap<number, number>;
   /** The key that may still become a press: it went down by itself. */
   readonly pressed: number | null;
+  /** The calling keys went down together and nothing else since: the notes come up when the last of them is let go. */
+  readonly called: boolean;
   /** When the last key went down or up. */
   readonly lastMs: number;
-  /** When a key other than the lowest one last went down or up: trying the lowest key again is not music. */
+  /** When a key other than the calling ones last went down or up: trying the call again is not music. */
   readonly musicMs: number;
   /** Keys in a row that stand on nothing, one soon after another: somebody is playing, not choosing. */
   readonly strays: number;
@@ -39,7 +41,7 @@ export interface NavState {
   readonly shownMs: number;
 }
 
-export const NAV_CLOSED: NavState = { open: false, page: 0, held: new Map(), pressed: null, lastMs: -Infinity, musicMs: -Infinity, strays: 0, shownMs: -Infinity };
+export const NAV_CLOSED: NavState = { open: false, page: 0, held: new Map(), pressed: null, called: false, lastMs: -Infinity, musicMs: -Infinity, strays: 0, shownMs: -Infinity };
 
 export type NavAsk =
   | { readonly kind: 'none' }
@@ -63,8 +65,8 @@ export interface NavScreen {
 }
 
 /** The notes up from now on, on their first page. */
-export const navOpened = (state: NavState, nowMs: number): NavState => ({ ...state, open: true, page: 0, pressed: null, strays: 0, shownMs: nowMs });
-export const navClosed = (state: NavState): NavState => ({ ...state, open: false, page: 0, pressed: null, strays: 0 });
+export const navOpened = (state: NavState, nowMs: number): NavState => ({ ...state, open: true, page: 0, pressed: null, called: false, strays: 0, shownMs: nowMs });
+export const navClosed = (state: NavState): NavState => ({ ...state, open: false, page: 0, pressed: null, called: false, strays: 0 });
 /** Whether the notes have been up long enough with no key touched to go away; a key still down keeps them. */
 export const navIdle = (state: NavState, nowMs: number): boolean => state.open && ![...state.held.values()].some((at) => nowMs - at < PIANO_NAV_RULES.idleS * 1000) && nowMs - Math.max(state.lastMs, state.shownMs) > PIANO_NAV_RULES.idleS * 1000;
 
@@ -74,16 +76,18 @@ export function navKey(state: NavState, key: { readonly down: boolean; readonly 
 }
 
 function down(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends, keys, pages }: NavScreen): { state: NavState; ask: NavAsk } {
+  const calls = callKeys(ends);
   const others = [...state.held].filter(([k, at]) => k !== midi && ms - at < LOST_MS);
-  const seen: NavState = { ...state, held: new Map([...others, [midi, ms]]), lastMs: ms, musicMs: midi === ends.low ? state.musicMs : ms, pressed: null };
+  const seen: NavState = { ...state, held: new Map([...others, [midi, ms]]), lastMs: ms, musicMs: calls.includes(midi) ? state.musicMs : ms, pressed: null, called: false };
   const pointed = state.open && state.pressed !== null && keys.includes(state.pressed);
+  if (!state.open) {
+    // one low key, or the two inside a run of notes, is music
+    const all = [...others, [midi, ms] as const];
+    const called = all.length === calls.length && all.every(([k, at]) => calls.includes(k) && ms - at <= PIANO_NAV_RULES.togetherMs) && ms - state.musicMs >= PIANO_NAV_RULES.quietMs;
+    return { state: { ...seen, called }, ask: called ? NONE : { kind: 'hint' } };
+  }
   // two keys together choose nothing, and take back what the first one pointed at
   if (others.length > 0) return { state: seen, ask: pointed ? { kind: 'point', at: null } : NONE };
-  if (!state.open) {
-    // the lowest key inside a run of notes is music
-    const calls = midi === ends.low && ms - state.musicMs >= PIANO_NAV_RULES.quietMs;
-    return { state: { ...seen, pressed: calls ? midi : null }, ask: calls ? NONE : { kind: 'hint' } };
-  }
   if (ms - state.shownMs < PIANO_NAV_RULES.settleMs) return { state: seen, ask: NONE };
   const at = keys.indexOf(midi);
   if (midi === ends.low || (midi === ends.high && pages > 1)) return { state: { ...seen, pressed: midi, strays: 0 }, ask: NONE };
@@ -96,9 +100,9 @@ function down(state: NavState, { midi, ms }: { midi: number; ms: number }, { end
 function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends, keys, pages }: NavScreen): { state: NavState; ask: NavAsk } {
   const held = new Map(state.held);
   held.delete(midi);
-  const seen: NavState = { ...state, held, lastMs: ms, musicMs: midi === ends.low ? state.musicMs : ms, pressed: null };
+  const seen: NavState = { ...state, held, lastMs: ms, musicMs: callKeys(ends).includes(midi) ? state.musicMs : ms, pressed: null };
+  if (!state.open) return state.called && held.size === 0 ? { state: navOpened(seen, ms), ask: { kind: 'open' } } : { state: seen, ask: NONE };
   if (state.pressed !== midi) return { state: { ...seen, pressed: state.pressed }, ask: NONE };
-  if (!state.open) return { state: navOpened(seen, ms), ask: { kind: 'open' } };
   if (midi === ends.low) return { state: seen, ask: { kind: 'back' } };
   const at = keys.indexOf(midi);
   if (at >= 0) return { state: seen, ask: { kind: 'press', at } };
@@ -107,6 +111,13 @@ function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends,
 }
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
+
+/** The keys that call the notes up when pressed together: the lowest one and the next white one above it (`callKeys` 1: the lowest alone). */
+export function callKeys(ends: EndKeys): number[] {
+  let next = ends.low + 1;
+  while (!WHITE.includes(next % 12)) next++;
+  return PIANO_NAV_RULES.callKeys > 1 ? [ends.low, next] : [ends.low];
+}
 
 /** The keys that choose: up to `notes` white keys up from middle C, between the two end keys (a short keyboard has fewer). */
 export function chooseKeys(ends: EndKeys, notes = PIANO_NAV_RULES.notes): number[] {

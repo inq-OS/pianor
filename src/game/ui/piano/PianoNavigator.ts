@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { placeTags, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
-import { chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
@@ -65,7 +65,7 @@ export class PianoNavigator {
   private tags: { readonly box: Phaser.GameObjects.Container; readonly at: number; readonly note: SharpImage; readonly midi: number; readonly dx: number; readonly dy: number }[] = [];
   private pointed: PianoTarget | null = null;
   private lit = false;
-  /** When the sign of the lowest key shows, once the playing has paused. */
+  /** When the sign of the calling keys shows, once the playing has paused. */
   private hintFrom = -Infinity;
   private young: YoungPlayer | undefined;
 
@@ -240,8 +240,9 @@ export class PianoNavigator {
 
   private drawHint(ends: EndKeys): void {
     this.newLayer();
-    this.sign('low', { does: 'open' });
-    this.light([ends.low]);
+    const keys = callKeys(ends);
+    this.sign('low', { does: 'open', keys: keys.length });
+    this.light(keys);
   }
 
   private drawNotes(ends: EndKeys): void {

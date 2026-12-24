@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
+import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -19,14 +19,31 @@ function play(from: NavState, keys: readonly (readonly [number, number, number])
 const OPEN = navOpened(NAV_CLOSED, 0);
 
 describe('piano navigation', () => {
-  it('ft_1_90.AC1 the lowest key by itself opens the notes; inside a run of notes or in a chord it is music', () => {
-    expect(play(NAV_CLOSED, [[36, 1000, 1200]])).toMatchObject({ asks: [{ kind: 'open' }], state: { open: true } });
-    expect(play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1500]]).asks).toEqual([{ kind: 'hint' }, { kind: 'hint' }]);
-    expect(play(NAV_CLOSED, [[36, 1000, 1400], [48, 1100, 1300]]).state.open).toBe(false);
+  it('ft_1_90.AC1 the two lowest keys together open the notes once both are let go', () => {
+    expect(play(NAV_CLOSED, [[36, 1000, 1200], [38, 1050, 1300]])).toMatchObject({ asks: [{ kind: 'hint' }, { kind: 'open' }], state: { open: true, shownMs: 1300 } });
+    expect(callKeys({ low: 21, high: 108 })).toEqual([21, 23]);
   });
 
-  it('ft_1_90.AC1 the lowest key tried again and again opens as soon as the music has been quiet long enough', () => {
-    const tries = play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1400], [36, 1600, 1700], [36, 1900, 2000]]);
+  it('ft_1_90.AC4 the lowest key alone, a run up from it, the two with a third, or the two right after music are music', () => {
+    const opens = (...keys: [number, number, number][]) => play(NAV_CLOSED, keys).state.open;
+    expect(opens([36, 1000, 1200])).toBe(false);
+    expect(opens([36, 1000, 1200], [38, 1300, 1500])).toBe(false);
+    expect(opens([36, 1000, 1450], [38, 1400, 1800])).toBe(false);
+    expect(opens([36, 1000, 1200], [38, 1050, 1200], [40, 1100, 1200])).toBe(false);
+    expect(opens([48, 1000, 1100], [36, 1300, 1500], [38, 1300, 1500])).toBe(false);
+  });
+
+  it('with one calling key the lowest alone opens the notes', () => {
+    PIANO_NAV_RULES.callKeys = 1;
+    try {
+      expect(play(NAV_CLOSED, [[36, 1000, 1200]])).toMatchObject({ asks: [{ kind: 'open' }], state: { open: true } });
+    } finally {
+      PIANO_NAV_RULES.callKeys = 2;
+    }
+  });
+
+  it('ft_1_90.AC1 the two lowest keys tried again and again open as soon as the music has been quiet long enough', () => {
+    const tries = play(NAV_CLOSED, [[48, 1000, 1100], [36, 1300, 1400], [38, 1300, 1400], [36, 1900, 2000], [38, 1900, 2000]]);
     expect(tries.state.open).toBe(true);
   });
 
