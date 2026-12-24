@@ -41,6 +41,40 @@ describe('dropMenuLayout', () => {
     expect(top.panel.y).toBe(-20 + 14 + 1);
   });
 
+  it('ft_1_81.AC3 sets the rows that begin a group a little apart, and the panel holds them all', () => {
+    const plain = dropMenuLayout(spec({ count: 9, columns: 3 }));
+    const grouped = dropMenuLayout(spec({ count: 9, columns: 3, groups: [1, 2] }));
+    const step = plain.cells[3]!.y - plain.cells[0]!.y;
+    const rows = [0, 3, 6].map((i) => grouped.cells[i]!.y - grouped.cells[0]!.y);
+    expect(rows[1]!).toBeGreaterThan(step);
+    expect(rows[2]! - rows[1]!).toBe(rows[1]!);
+    for (const cell of grouped.cells) expect(inside(cell, grouped.panel)).toBe(true);
+    expect(grouped.panel.h - plain.panel.h).toBe(rows[2]! - 2 * step);
+  });
+
+  it('ft_1_81.AC3 makes its cells lower where it is too tall for either side of its button, and no lower than told', () => {
+    const middle = { x: 100, y: 78, w: 60, h: 13 };
+    const room = rectBottom(bounds) - rectBottom(middle) - 1;
+    const tall = spec({ anchor: middle, cell: { w: 32, h: 25 }, count: 6, columns: 1 });
+    const low = dropMenuLayout({ ...tall, least: 10 });
+    expect(low.cells[0]!.h).toBeLessThan(25);
+    expect(low.cells[0]!.h).toBeGreaterThanOrEqual(10);
+    expect(overlap(low.panel, middle)).toBe(false);
+    expect(low.panel.h).toBeLessThanOrEqual(room);
+    expect(dropMenuLayout({ ...tall, least: 24 }).cells[0]!.h).toBe(25);
+    expect(dropMenuLayout({ ...tall, cell: { w: 32, h: 12 }, least: 5 }).cells[0]!.h).toBe(12);
+  });
+
+  it('ft_1_81.AC21 sets the last cells in one row of the menu\'s width under a list of one column', () => {
+    const { cells, panel } = dropMenuLayout(spec({ count: 9, columns: 1, cell: { w: 96, h: 15 }, groups: [4], foot: 5 }));
+    const [list, foot] = [cells.slice(0, 4), cells.slice(4)];
+    expect(new Set(list.map((c) => c.x)).size).toBe(1);
+    expect(new Set(foot.map((c) => c.y)).size).toBe(1);
+    expect(foot[0]!.y).toBeGreaterThan(rectBottom(list[3]!));
+    foot.slice(1).forEach((c, i) => expect(c.x).toBeGreaterThan(rectRight(foot[i]!)));
+    for (const cell of cells) expect(inside(cell, panel)).toBe(true);
+  });
+
   it('property: every cell is inside the panel, the panel is on the screen and never covers its button', () => {
     for (let ax = 0; ax <= 364; ax += 13) {
       for (let ay = -18; ay <= 200; ay += 17) {

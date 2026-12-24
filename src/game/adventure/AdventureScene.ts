@@ -1,3 +1,4 @@
+import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
@@ -1597,6 +1598,7 @@ export class AdventureScene extends PixelScene {
     this.talkLayer ??= this.overlayLayer();
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
+    context.audio.band.setVolume(bandGain(context.profiles.backings));
     this.evening = BandView.open(this, this.talkLayer, {
       ...band, place: { area: this.lineArea(), head: spot() }, keyboard: context.keyboard, audio: context.audio,
       staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),

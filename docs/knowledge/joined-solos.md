@@ -1,6 +1,6 @@
 # A solo joined from phrases
 
-How a character could improvise over a beat by joining phrases from a library: what real solos do, a trial of ours, and what readers made of it. Read it before building the border guard's jazz ([ft_1_82](../features/ft_1_82-characters-hum.md) slice 4), a partner who trades bars ([ft_1_81](../features/ft_1_81-backing-tracks.md)) or any music that makes itself up over chords in time. **Tried, not built:** nothing here is in the game; the trial's code, its 285 phrases, its tests and four clips are in the project's files, `phrase-map/`. The sources are in the [research library](research-library.md), "Solos joined from phrases".
+How a character could improvise over a beat by joining phrases from a library: what real solos do, a trial of ours, and what readers made of it. Read it before changing the saxophone or building the border guard's jazz ([ft_1_82](../features/ft_1_82-characters-hum.md) slice 4), a partner who trades bars ([ft_1_81](../features/ft_1_81-backing-tracks.md)) or any music that makes itself up over chords in time. **Built from it:** the saxophone over the backing tracks (`src/core/solo/`, ft_1_81 rule 20), whose engine is the trial's; in the scenes and in the student's band nothing of it is heard yet. The trial's clips are in the project's files, `phrase-map/`. The sources are in the [research library](research-library.md), "Solos joined from phrases".
 
 **How sure it is.** The measures are counted from written-out solos. The marks come from reviewer agents who read notes and heard nothing. Nobody has judged the clips by ear.
 
@@ -22,7 +22,7 @@ Counted from 207 swing and cool solos of the Weimar Jazz Database (4,477 phrases
 
 ## 2. What was tried
 
-1. **The library:** 285 cells of half a bar or a bar, written by us, each stored as half steps over a chord's root with the kind of chord it fits (seven kinds). So one cell serves every key and every place of the form. Some fit more than one chord: a line over D minor also fits G7.
+1. **The library:** 311 cells of half a bar or a bar, written by us, each stored as half steps over a chord's root with the kind of chord it fits (seven kinds). So one cell serves every key and every place of the form. Some fit more than one chord: a line over D minor also fits G7.
 2. **Joining:** a phrase is a way through the cells over the chords ahead. A joint weighs more the nearer the two notes are, and the exact chain of core_21 draws a whole way that ends on a note to rest on. Of 24 drafts the best is kept: no long scale, no circling, no cell just heard. The last note before a joint may lean into the next from a half step away.
 3. **Rhythm:** after a few even eighths a beat turns into a triplet, bites into the note above or holds.
 4. **An idea that comes back:** a short riff may open the solo; it is said again over the chord sounding then, returns after some lines, and the opening of an earlier phrase may be taken up moved, thinned, turned or half a beat later.
@@ -52,9 +52,9 @@ Three rounds before, on progressions of our own, while the engine was being mend
 
 - **As pleasant to read as real solos, and still told from them every time.** Real ones are uneven: a fragment, a rough note, a long silence, a held note against the chord. Ours are even and correct.
 - **The library makes the style, the joints make the line, the idea that comes back makes the story.** Cells in a random row already read as swing; without a riff the mark for hanging together stayed near 3.
-- **What readers marked down:** the same riff rhythm four or five times in 16 bars, a riff of equal long notes, a held note that rubs against the chord. More riffs with other rhythms come before more lines.
+- **What readers marked down:** the same riff rhythm four or five times in 16 bars, a riff of equal long notes, a held note that rubs against the chord. So there are 61 riffs now, no rhythm on more than four of them, and a chorus opens with another rhythm than the last four did. One reader marked every riff alone and passages over the game's own tracks, not told which were new or spoiled: all 26 new riffs, all 35 older ones and all 13 passages were fine, and all 9 spoiled items were marked down.
 
-**Skill as a setting works.** One player in three settings over the same chords: 66 cells in a random row; 126 joined; all 285 joined with ideas that come back. Two readers named the accomplished one in 7 of 8 groups (chance 1 in 3) and got all three right in 4 of 8 (chance 1 in 6); each setting was fine 7 times in 8. Told apart most by **whether an idea is taken up again**, then by leaps at the joints, hardly by how many cells are known.
+**Skill as a setting works.** One player in three settings over the same chords: 66 cells in a random row; 126 joined; all 285 there were then joined with ideas that come back. Two readers named the accomplished one in 7 of 8 groups (chance 1 in 3) and got all three right in 4 of 8 (chance 1 in 6); each setting was fine 7 times in 8. Told apart most by **whether an idea is taken up again**, then by leaps at the joints, hardly by how many cells are known.
 
 ## 4. Where another way is better than a map of phrases
 
@@ -64,10 +64,10 @@ Three rounds before, on progressions of our own, while the engine was being mend
 - **Skill is first how an idea is taken up again,** then how smooth the joints are, then the number of phrases. A character who learns should begin to answer itself before it learns more licks.
 - **A model that learns from solos is not needed** for this quality, and the solos it would learn from are not free.
 
-## 5. If it is built
+## 5. What comes next
 
-- The border guard's tenor saxophone over the backing tracks' band: the engine as it stands, some twenty more riffs, and a look at who else sounds (ft_1_82 slice 4, ft_1_83).
-- As a partner who trades four bars it needs a limit on what the student must read: these lines are far above a beginner. The riffs alone, of four to seven notes, are the part to try first.
+- Next for the border guard: his part in the student's band and on the island (ft_1_82 slice 4, ft_1_83).
+- As a partner who trades four bars it needs a limit on what the student must read: these lines are far above a beginner. The riffs alone, of three to six notes, are the part to try first.
 - Another style is another library: a manouche one needs its own cells and measures, and no free set of manouche solos was found.
 - In the repository only phrases we write, or ones free in both the United States and the European Union (d365).
 - NEEDS-HUMAN: listen to the four clips and say whether the joined ones please, and whether the three skills can be heard.
