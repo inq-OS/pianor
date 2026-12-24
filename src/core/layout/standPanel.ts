@@ -53,3 +53,15 @@ export function wordedPanel(picture: Rect, plates: readonly number[]): { panel: 
   const gap = Math.max(WORDED_GAP, Math.max(0, ...plates) - (STAND_PICTURE.w + 2 * FRAME) + PLATES_APART);
   return standPanel(picture, plates.length, gap, plates.length, WORDED_GAP);
 }
+
+/**
+ * How far down (negative: up) `panel` moves so that it does not cover `words`, the line it answers, and stays in `area`: over
+ * the words where there is room, else under them; with room for neither, to the edge where it covers less of them.
+ */
+export function clearOfWords(panel: Rect, words: Rect, area: Rect): number {
+  const beside = panel.x >= words.x + words.w || words.x >= panel.x + panel.w;
+  const covered = (y: number) => (beside ? 0 : Math.max(0, Math.min(y + panel.h, words.y + words.h) - Math.max(y, words.y)));
+  const top = area.y, foot = area.y + area.h - panel.h, within = (y: number) => Math.max(top, Math.min(foot, y));
+  const spots = [panel.y, within(words.y - panel.h), within(words.y + words.h)];
+  return spots.reduce((best, y) => (covered(y) < covered(best) ? y : best)) - panel.y;
+}
