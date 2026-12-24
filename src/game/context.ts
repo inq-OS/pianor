@@ -15,6 +15,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
+import type { KeyWatch } from '../io/KeyGate';
 import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
@@ -96,7 +97,8 @@ export interface KeyboardSwitch {
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */
 export interface GameContext {
   /** Every way to play, merged. */
-  keyboard: KeyboardInput;
+  /** The player's keys, less those that navigate (`KeyGate`, ft_1_90). */
+  keyboard: KeyboardInput & Partial<KeyWatch>;
   /** Where "show the next key" goes. */
   lights: KeyLightOutput;
   /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */

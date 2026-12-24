@@ -321,7 +321,7 @@ export class AdventureScene extends PixelScene {
     return this.visiting ? 'back' : 'map';
   }
 
-  /** A tug, a teaching, an exchange, the band's evening and the phrase book are played, and a script runs by itself: the keys are theirs (ft_1_90 rule 11). */
+  /** A tug, a teaching, an exchange, the band's evening and the phrase book are played, and a script runs by itself: the keys are theirs (ft_1_90 rule 12). */
   protected override pianoFree(): boolean {
     return !(this.tug || this.teach || this.exchange || this.evening || this.book || this.opening || this.panning || (this.scripted && !this.scripted.done) || isLeaving(this));
   }

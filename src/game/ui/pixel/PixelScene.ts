@@ -8,7 +8,7 @@ import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
-import { PianoNavigator, type PianoTarget } from '../piano/PianoNavigator';
+import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
@@ -1128,8 +1128,29 @@ export abstract class PixelScene extends Phaser.Scene {
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
-    this.pianoNavigator = !this.keyboardNavigation ? null : new PianoNavigator({
-      scene: this,
+    if (this.keyboardNavigation || this.pianoPlay) this.navigatePiano();
+  }
+
+  /** Whether the keys move between the buttons here (a scene of the island, a menu). */
+  get goesByKeys(): boolean {
+    return this.keyboardNavigation;
+  }
+
+  /** What this screen does as it stops for the piano's notes; null on a screen that does not play. */
+  private pianoPlay: PianoPlay | null = null;
+
+  /** Called by a screen that plays, once a run: its student can call the notes up as well (ft_1_90 rule 11). */
+  playsPiano(play: PianoPlay): void {
+    this.pianoPlay = play;
+    this.events.once('shutdown', () => { this.pianoPlay = null; });
+    if (this.buttons.length > 0) this.navigatePiano();
+  }
+
+  private navigatePiano(): void {
+    if (this.pianoNavigator) return;
+    this.events.once('shutdown', () => { this.pianoNavigator = null; });
+    this.pianoNavigator = new PianoNavigator({
+      scene: this, plays: () => this.pianoPlay, menu: () => this.menuOpen,
       free: () => this.pianoFree(), targets: () => this.pianoTargets(), home: () => this.pianoHome(), back: () => this.pianoBack(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
@@ -1170,10 +1191,10 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
-   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 11).
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 12).
    */
   protected pianoFree(): boolean {
-    return this.keyboardNavigation;
+    return this.keyboardNavigation || this.pianoPlay !== null;
   }
 
   /** What the piano's keys can press here: the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
@@ -1189,7 +1210,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** Whether the corner's Back does what the lowest key does. */
   protected pianoBackIsCorner(): boolean {
-    return !this.menuOpen;
+    return !this.menuOpen && !this.pianoPlay;
   }
 
   /** The row the signs of the piano's end keys stand on: over the strip, in the bottom corners. */
@@ -1197,9 +1218,9 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.mainRows;
   }
 
-  /** Whether this is the room as it stands, from which there is no way back (`PianoScreen.home`). */
+  /** Whether the lowest key only puts the notes away (`PianoScreen.home`): in the room as it stands, and on a screen that plays, which goes on. */
   protected pianoHome(): boolean {
-    return false;
+    return this.pianoPlay !== null && !this.menuOpen;
   }
 
   /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */

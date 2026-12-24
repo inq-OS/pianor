@@ -1464,6 +1464,7 @@ export class PracticeScene extends PixelScene {
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
+    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back') });
     if (this.startData.teacherPlays) this.takeTeacherPlays();
     if (this.startData.homework) {
       delete this.startData.homework;
@@ -2616,8 +2617,18 @@ export class PracticeScene extends PixelScene {
    * Not when the screen is already on its way out (no next run waits) or another overlay is up.
    */
   private onBash(): void {
-    if (this.atDoor || !this.scene.isActive()) return;
-    if (this.leaving && this.loopTimer === null && this.learnAgain === null) return;
+    if (!this.scene.isActive() || !this.canHold()) return;
+    this.holdPlay();
+    void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
+  }
+
+  /** Whether the play can wait now, for Kiur at the door or the notes of the piano's keys (ft_1_90 rule 11). */
+  private canHold(): boolean {
+    return !this.atDoor && !(this.leaving && this.loopTimer === null && this.learnAgain === null);
+  }
+
+  /** Whatever the screen is doing stops and no key is judged, until `fromDoor`. */
+  private holdPlay(): void {
     // a learning run stopped: the step does not start again under Kiur, Back starts it (`fromDoor`)
     if (this.learnAgain) {
       this.loopTimer?.remove();
@@ -2635,7 +2646,6 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.say('');
     // the keys judged before the bash could be told from playing leave no mark on the staff
     this.playSession.staffView?.setPlayed(null);
-    void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
   /**

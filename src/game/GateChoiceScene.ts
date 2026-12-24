@@ -35,7 +35,7 @@ export class GateChoiceScene extends PixelScene {
   protected override sharpText = true;
   protected override framed = false;
   protected override keyboardNavigation = true;
-  /** The piano's keys are music here (ft_1_90 rule 11). */
+  /** The piano's keys are music here (ft_1_90 rule 12). */
   protected override pianoFree(): boolean {
     return false;
   }
