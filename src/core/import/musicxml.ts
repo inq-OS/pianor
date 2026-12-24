@@ -1560,7 +1560,9 @@ const beforePickup = (r: ScoreReader, { measure, at }: { measure: number; at: nu
  * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
  */
 function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'] {
-  const lost = () => r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  const lost = (): undefined => {
+    r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  };
   if (r.road.length === 0) return undefined;
   // with the endings left out (`readRepeats`) the way back would play both
   if (r.endings || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
