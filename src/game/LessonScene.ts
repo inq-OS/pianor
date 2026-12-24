@@ -590,7 +590,9 @@ export class LessonScene extends PixelScene {
    */
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), done = this.run.furthest();
-    lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right).forEach((box, i) => {
+    const boxes = lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right);
+    this.takeTop(boxes[0]?.x ?? lineRight, this.px.width);
+    boxes.forEach((box, i) => {
       const number = String(i + 1);
       const back = i === done && this.run.replaying();
       const pressable = (i < done || back) && i !== current && !this.asking;
