@@ -217,20 +217,6 @@ F | G B F A | G3/2 F/2 E F | G E F ^D | E2 z B |
 B ^G A B | c3/2 B/2 A A | D F G A | B3/2 A/2 G F | E G ^D F | E3 |]
 
 X:16
-T:Taivas on sininen ja valkoinen
-R:taivas-on-sininen
-S:traditional, collected by Wilhelm Poppius on his travels of 1854, arranged by Rudolf Lagi (died 1868); published 1855; an open score file from the PDMX dataset (QmWK7mufAwZgP8X1KLzYrZFR379ZrNAp69y3whyJNJnNVs)
-Z:public-domain
-M:2/4
-L:1/8
-Q:1/4=76
-K:Am
-V:RH clef=treble
-V:RH
-A2 A c | e e e d | c B A ^G | A2 c d | e2 e2 | f2 e d | e4 | e4 |
-e2 e2 | b3 a | g f e d | e2 A B | c d e d | c2 B2 | A4 | A4 |]
-
-X:17
 T:Song of a Finlandish peasant girl
 R:finlandish-peasant-girl
 S:traditional, collected by Giuseppe Acerbi (died 1846); published 1802; an open score file from the PDMX dataset (QmbtMJEdVeMpaguguprHWRYdyU1zhLpH2gm92eAczwezcY)
@@ -244,7 +230,7 @@ V:RH
 d e d c c B A G | B2 A2 B2 z2 | A B c d d c B A | G2 G2 G2 z2 |
 B2 B c d2 c B | c2 d e f2 z2 | f e d c c B A G | B2 A2 B2 z2 |]
 
-X:18
+X:17
 T:Den blomstertid nu kommer
 R:den-blomstertid
 S:traditional, with the words of Israel Kolmodin (died 1709); published 1697; an open score file from the PDMX dataset (QmPYBXiohiL1QFjuxKzZSdsNTTiVhS8myiQUajuhv7VQju)
@@ -259,7 +245,7 @@ e2 | e2 d2 c2 B2 | c4 c2 e2 | g2 g2 f2 f2 | e6 g2 |
 a2 g2 f2 e2 | d4 d2 e2 | f2 f2 e2 e2 | d6 d2 |
 e2 d2 c2 B2 | A4 A2 G2 | A2 c2 c2 B2 | c6 |]
 
-X:19
+X:18
 T:Suomis sång
 R:suomis-sang
 S:Fredrik Pacius (died 1891); published 1854; an open score file from the PDMX dataset (QmbtZXmVBXCRUSx5n7K9moTnYpxthVeTWkungcVDBYTpDw)
@@ -275,7 +261,7 @@ e4 c2 | B4 B ^c | d4 d2 | d4 z2 |
 B3/2 ^A/2 B3/2 A/2 B3/2 e/2 | e2 ^d2 z2 | B3/2 ^A/2 B3/2 A/2 B3/2 e/2 | e2 ^d2 B B |
 g4 f2 | e4 e f | B4 ^d2 | e4 z2 |]
 
-X:20
+X:19
 T:Björneborgarnas marsch
 R:bjorneborgarnas-marsch
 S:traditional, arranged by Fredrik Pacius (died 1891); published 1860; an open score file from the PDMX dataset (QmanR9nvQ859yW1n66NroNvRJ16wwEErfyzHaLmWGMRnRL), its first two parts

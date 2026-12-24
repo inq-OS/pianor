@@ -1773,7 +1773,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fisherman.sees.accordionist': 'Prangli lõõts mängib {place}. Jalad kuulsid enne mind.',
   'talk.fisherman.sees.scholar': 'Tartu tudeng mõõdab tuult {place}. Mina kasutan sõrme.',
   'talk.fisherman.sees.birdwatcher': 'Linnuvaatleja istub {place}. Aga kala ta ei näe.',
-  'talk.fisherman.sees.fiddler': 'Soome viiuldaja on {place}. Meie vanaisad olid sõbrad.',
+  'talk.fisherman.sees.fiddler': 'Soome viiuldaja mängib {place}. Vana sõber.',
   'talk.fisherman.askWho': 'Kes sa oled?',
   'talk.fisherman.who': 'Ma olen kalamees Pranglilt, sellelt saarelt, mida sa lõunas näed. Pranglil lauldi tööd tehes vanu regilaule: üks laulab rea ette, teised laulavad järele.',
   'talk.fisherman.askTeach': 'Õpeta mulle üks laul!',
