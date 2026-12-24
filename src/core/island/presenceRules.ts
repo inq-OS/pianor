@@ -10,6 +10,7 @@ import type { CharacterId, DayString, PieceId, SceneId, StringKey } from '../con
 import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
+import { presentAt } from './castHours';
 import { Random } from '../random';
 import { FAIR_RULES, fairGoers } from './fairDay';
 import { FIRE_RULES, fireEvening, type FireEvening } from './fireEvening';
@@ -144,13 +145,18 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
   return out;
 }
 
-/** The evening by the fire (ft_1_82 rule 22) with those the student may meet today; none on the day of the fair, whose band is on the plaza. */
+/**
+ * The evening by the fire (ft_1_82 rule 22) with those the student may meet by now and whose hours it falls in; none on the day of the
+ * fair, whose band is on the plaza. All of it as it stood when the student set out, so nobody moves while they are out
+ * (ft_1_25.AC8); a lost tug keeps nobody from it, for the tug has its own wait.
+ */
 function fireOf(input: PresenceInput, outing: Outing, rules: PresenceRules): FireEvening | null {
   const { day, fireBook, openScenes, curriculum, world } = input;
   if (!fireBook || (openScenes && !openScenes.some(({ id }) => id === FIRE_RULES.scene))) return null;
   const free = input.characters.filter((def) => {
     const cast = castSettingOf(curriculum, def.id, rules);
-    return cast.chance > 0 && mayComeOn(cast, day) && mayStandIn(def, FIRE_RULES.scene) && eligible(def, world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(world, day));
+    return cast.chance > 0 && mayComeOn(cast, day) && (outing.minute === undefined || presentAt(cast, def.id, day, outing.minute))
+      && mayStandIn(def, FIRE_RULES.scene) && eligible(def, undefined, outing.minutes, 0, hostsWon(world, day));
   });
   return fireEvening(day, outing.moment, fireBook, free.map(({ id }) => id));
 }
@@ -166,6 +172,7 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
   /** Where the music has it today, whatever its own draw says. */
   const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : undefined);
   const characters: Record<CharacterId, { where: Whereabouts; phase: 'arriving' | 'present' | 'leaving' }> = {};
+  const guests: CharacterId[] = [];
   for (const def of input.characters) {
     let where: Whereabouts = { at: 'away' };
     // the teacher's cast (ft_1_37.AC1 to AC3): off, not one of its weekdays, or its own chance
@@ -173,14 +180,16 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
     // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
     const scene = called(def.id) ?? sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
-    if (scene !== undefined && (called(def.id) !== undefined || (eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
-      && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)))) {
+    const comes = eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
+      && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome);
+    if (!comes && fire?.who.includes(def.id)) guests.push(def.id);
+    if (scene !== undefined && (called(def.id) !== undefined || comes)) {
       where = { at: 'scene', scene, place: scene };
     }
     characters[def.id] = { where, phase: 'present' };
   }
   const boat = teacherBoat(input.day, teacherDays(input.curriculum, input.day), rules);
-  return { day: input.day, characters, teacherBoat: boat, fire, headsUps: headsUps(characters, boat) };
+  return { day: input.day, characters, teacherBoat: boat, fire: fire && { ...fire, guests }, headsUps: headsUps(characters, boat) };
 }
 
 /** The first time a character is seen, and every later day (A.8 `firstDay`, `lastDay`). */

@@ -34,6 +34,9 @@ export interface FireEvening {
   readonly who: readonly CharacterId[];
 }
 
+/** The evening as it is on the island: `guests`, those of `who` whom only the music brings, and who would be nowhere today without it. */
+export interface FireHere extends FireEvening { readonly guests: readonly CharacterId[] }
+
 /** The tunes that go with such an evening. */
 export const jollyTunes = ({ tunes }: Pick<FireBook, 'tunes'>): string[] => tunes.filter(({ kind }) => FIRE_RULES.kinds.includes(kind)).map(({ id }) => id);
 

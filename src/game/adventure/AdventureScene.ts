@@ -52,7 +52,7 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
-import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
 import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
 import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
@@ -1699,8 +1699,7 @@ export class AdventureScene extends PixelScene {
    */
   private unwellNow(): Unwell | null {
     if (!this.world) return null;
-    const stands = new Set(Object.keys(this.today?.picked ?? {}));
-    const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.castScene)));
+    const { today } = this, cast = [...CHARACTERS.values()].filter((c) => (today !== null && comesToday(today, c.id)) || (this.everyoneHere && mayStandIn(c, this.castScene)));
     const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
@@ -1990,6 +1989,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit || !this.world || !wanted()) return;
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
+    this.seatByFire(here.cast);
     this.today = { ...here.cast, characters: this.withHost(keptStanding(here.cast.characters, here.cast.picked, this.guest)) };
     if (this.castDay !== day) this.helpPutOff.clear();
     this.castDay = day;
@@ -2040,6 +2040,11 @@ export class AdventureScene extends PixelScene {
     if (!this.comeAndGo(before)) return;
     this.redraw();
     this.prepareMade();
+  }
+
+  /** A power user saw everybody before the first cast was read: they take their places round the fire now (ft_1_82 rule 22). */
+  private seatByFire({ fire }: CastToday): void {
+    if (fire && this.today === null && this.everyoneHere && this.sceneData.id === FIRE_RULES.scene) this.walkers.keep([]);
   }
 
   /** The characters and wanderers the cast has here now. */

@@ -162,6 +162,18 @@ test.describe('place sounds (ft_1_40)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_82.AC28 where everybody is shown the three of the evening still sit round the fire', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1&sky=dusk&now=1998-11-26T12:00:00&wind=1');
+    await page.evaluate(() => { window.__game.registry.get('context').profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } }); });
+    // a new outing, settled with that practice
+    await open(page, 'profile');
+    await waitForScene(page, 'profile');
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { walkers: { stance(id: string): { seat?: string } | null } }).walkers.stance('fisherman')?.seat)).toBe('log');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_82.AC23 on its day the student\'s band stands on the plaza, found from the map, and plays one tune after another', async ({ page }) => {
     const errors = await openGame(page, '?actors=1&now=1998-11-28T12:00:00&wind=1');
     await page.evaluate(async () => {
