@@ -103,6 +103,14 @@ function asStudent(): SharpIcon {
   ]);
 }
 
+/** A person and a plus: who is in the scene. */
+function cast(): SharpIcon {
+  return icon(13, 11, [
+    rect(0, 4.4, 7, 6.6, K, 2.4), disc(3.5, 2.6, 2.6, K), rect(1, 5.4, 5, 4.6, W, 1.6), disc(3.5, 2.6, 1.6, W),
+    rect(8, 1, 3, 7, K, 0.4), rect(6.6, 3, 6.4, 3, K, 0.4), rect(9, 2, 1, 5, C.gold), rect(7.6, 4, 4.4, 1, C.gold),
+  ]);
+}
+
 /** A red square: stop. */
 const stop = (): SharpIcon => icon(10, 10, [rect(0, 0, 10, 10, K, 1.4), rect(1, 1, 8, 8, C.red, 0.7)]);
 
@@ -112,5 +120,5 @@ export const BUTTON_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.tiePick': tiePick, 'tool.slurPick': slurPick,
   'tool.touch': () => touched(9, [...dots, slur]), 'tool.touchStaccato': () => touched(9, dots), 'tool.touchLegato': () => touched(9, [slur]),
   'tool.touchOff': () => touched(5, []), 'tool.touchFill': touchFill,
-  'icon.dice': dice, 'icon.autoplay': autoplay, 'icon.asStudent': asStudent, 'icon.stop': stop,
+  'icon.dice': dice, 'icon.autoplay': autoplay, 'icon.asStudent': asStudent, 'icon.cast': cast, 'icon.stop': stop,
 };

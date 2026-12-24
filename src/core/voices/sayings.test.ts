@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile.ts';
-import { LINE_RULES, linesOf } from './sayings.ts';
+import { LINE_RULES, linesOf, movesIn, parseSayings, SAYINGS_SCHEMA_VERSION } from './sayings.ts';
 
 /** A synthetic tune of one hand in C. */
 function chartOf(music: string) {
@@ -32,5 +32,12 @@ describe('the lines of a tune (ft_1_82)', () => {
       expect(notes.length).toBeLessThanOrEqual(LINE_RULES.most);
       expect(notes[0]![2]).toBe(0);
     }
+  });
+
+  it('ft_1_82.AC1 tell how the tune moves: how often each degree goes to each other, in any octave', () => {
+    const lines = linesOf('test', chartOf('C D E C | D c2 z |]'));
+    const moves = movesIn(parseSayings({ schemaVersion: SAYINGS_SCHEMA_VERSION, id: 'test', lines }));
+    expect(moves.flat().reduce((a, b) => a + b, 0)).toBe(5);
+    expect([moves[0]![1], moves[1]![2], moves[2]![0], moves[1]![0]]).toEqual([2, 1, 1, 1]);
   });
 });
