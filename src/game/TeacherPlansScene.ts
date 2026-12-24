@@ -48,6 +48,8 @@ const TEMPLATES: readonly Template[] = [...OFFERED_PLANS.values()].filter(isTemp
 const STEP = { w: 22, gap: 2 } as const;
 /** The road on the left page is laid out this many times larger and drawn smaller, so a whole plan fits as on the wall chart. */
 const PREVIEW_ZOOM = 2;
+/** The most a long plan's road is made smaller to stand on the page whole; a longer one shows the page of its next step. */
+const SMALLEST_PREVIEW_ZOOM = 4;
 /** A grading button: two a row, so each word fits whole. */
 const GRADE = { w: 50, gap: 2 } as const;
 
@@ -158,7 +160,7 @@ export class TeacherPlansScene extends TeacherPage {
   /** The road drawn on the left page (the draft's, or the one asked to be taken back), for the tests. */
   get preview(): RoadLayout | null {
     const at = this.previewRoad();
-    return at ? roadLayout(at.plan, at.road, this.layoutBox()) : null;
+    return at ? this.previewLayout(at).layout : null;
   }
 
   private playerName(): string {
@@ -212,10 +214,14 @@ export class TeacherPlansScene extends TeacherPage {
     return { w: book.left.w, h: Math.max(REGISTER.row * 2, book.bottom - top - 2) };
   }
 
-  /** The box the road is laid out in: the left page's room, zoomed. */
-  private layoutBox(): { w: number; h: number } {
+  /** The road laid out for the left page, drawn as small as it takes to show the whole of it, for the teacher decides on all of it. */
+  private previewLayout(at: PlayerRoad): { layout: RoadLayout; w: number; h: number; zoom: number } {
     const box = this.previewBox();
-    return { w: box.w * PREVIEW_ZOOM, h: box.h * PREVIEW_ZOOM };
+    for (let zoom = PREVIEW_ZOOM; ; zoom += 0.25) {
+      const w = box.w * zoom, h = box.h * zoom;
+      const layout = roadLayout(at.plan, at.road, { w, h });
+      if (layout.pages === 1 || zoom >= SMALLEST_PREVIEW_ZOOM) return { layout, w, h, zoom };
+    }
   }
 
   private previewTop(book: RegisterLayout): number {
@@ -429,9 +435,8 @@ export class TeacherPlansScene extends TeacherPage {
     this.root.add(new PixelImage(this, left.x, top, ground));
     const at = this.previewRoad();
     if (!at) return;
-    const big = this.layoutBox();
-    const layout = roadLayout(at.plan, at.road, big);
-    this.root.add(new SharpImage(this, left.x, top, roadPicture(layout, big.w, big.h), new Map(), this.root.scaleX, 1 / PREVIEW_ZOOM));
+    const { layout, w, h, zoom } = this.previewLayout(at);
+    this.root.add(new SharpImage(this, left.x, top, roadPicture(layout, w, h), new Map(), this.root.scaleX, 1 / zoom));
   }
 
   private steps(x: number, y: number, steps: readonly number[], press: (by: number) => void): void {

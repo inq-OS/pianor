@@ -15,7 +15,7 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 1. Catalogs keep normal sentence case (`src/core/text/strings.et.ts`, typed, every English key has an Estonian entry with the same placeholders). The case is applied once where text is drawn (`displayText`, `PixelText`): a capital is a full capital, every other letter a small capital (d086).
 2. Language: `?lang=en` gives the English game (default Estonian, `src/core/text/language.ts`); end-to-end tests open with it (`tests/e2e/helpers.ts`).
 3. Õ Ä Ö Ü Š Ž have their marks inside the capital height in the pixel font (`src/game/ui/pixel/font.ts`).
-4. Estonian piece titles: optional `titles.et` in piece meta and chart (`src/core/text/pieceTitle.ts`; 27 pieces; generated pieces get one too). Content names are not done yet.
+4. Estonian piece titles: optional `titles.et` in piece meta and chart (`src/core/text/pieceTitle.ts`; about two pieces in three; generated pieces get one too). Content names are not done yet.
 5. A new Estonian player defaults to letter naming `H` (`defaultNoteNaming`).
 6. Note-name hints, finger numbers and section marks are not words and are never changed.
 7. Label fit is measured (`labelFit`, `tests/e2e/button-fit.spec.ts`) over menu, settings, pieces, profiles, room, admin, credits, editor, practice and the stats screen with no saved play; results, rundown and the stats numbers need saved play and are not checked.

@@ -29,4 +29,4 @@ The levels, rates and the picture on the setting are AX-3 provisional and wait f
 - AX-3 provisional: the levels of the place sounds (`src/core/sound/ambience.ts`, the mix in `AmbiencePlayer.ts`) and the setting's picture.
 - NEEDS-HUMAN: listen to the place sounds on the laptop (AC6); previews of the first round are in the project's files (`ambient-sounds/`).
 - AX-3 provisional: the main menu's wind, sea and gulls (`HIGH_WIND`, `SEA_BELOW`, `GULLS_BELOW_PER_MINUTE` in `src/core/sound/ambience.ts`).
-- IDEA: sounds for the other places as they open (the crossroads, the docks' water against the piers, the map's far sea), crickets on a summer night.
+- IDEA: sounds for the open places that are still silent (the crossroads, the plaza, the docks' water against the piers) and the map's far sea, crickets on a summer night.

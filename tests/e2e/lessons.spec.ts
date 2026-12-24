@@ -1,6 +1,7 @@
 // Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
+import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, letteredTexts, misplacedWriting, openFromStand, openGame, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
@@ -32,10 +33,14 @@ const shot = async (page: Page, name: string) => {
   if (process.env.LESSON_SHOTS) await page.screenshot({ path: `${process.env.LESSON_SHOTS}/${name}.png` });
 };
 
-const openBook = async (page: Page) => {
+/** The lessons the book's road leads through before the half step, in order. */
+const ORDER = lessonBook.nodes.filter((n) => n.kind === 'lesson').map((n) => n.id);
+const BEFORE_HALF = ORDER.slice(0, ORDER.indexOf('half-step'));
+const openBook = async (page: Page, medals: readonly string[] = []) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
+  for (const id of medals) await page.evaluate((lesson) => (window.__game.registry.get('context') as { profiles: { keepLessonMedal(id: string, medal: string): Promise<unknown> } }).profiles.keepLessonMedal(lesson, 'gold').then(() => undefined), id);
   await openFromStand(page, 'Lessons');
   await waitForScene(page, 'lessonBook');
   return errors;
@@ -43,7 +48,7 @@ const openBook = async (page: Page) => {
 
 test.describe('theory lessons (ft_1_39)', () => {
   test('ft_1_39.AC1 the book lists every topic of the open areas; a placeholder says not yet; Right turns the page', async ({ page }) => {
-    const errors = await openBook(page);
+    const errors = await openBook(page, BEFORE_HALF);
     const texts = await sceneTexts(page, 'lessonBook');
     expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
     // the book's title in the display lettering (d321), on its left page
@@ -56,7 +61,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     // a placeholder of area D
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Sharps, flats and naturals'));
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Enharmonic names'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
@@ -64,7 +69,7 @@ test.describe('theory lessons (ft_1_39)', () => {
   });
 
   test('ft_1_39.AC3 ft_1_39.AC5 ft_1_39.AC4 ft_1_39.AC7 core_17.AC1 Enter opens the suggested lesson; its six steps run on the keys and end with a medal and XP', async ({ page }) => {
-    const errors = await openBook(page);
+    const errors = await openBook(page, BEFORE_HALF);
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
     await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Half step');
@@ -126,7 +131,7 @@ test.describe('theory lessons (ft_1_39)', () => {
       const k = await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ medals: Record<string, string>; evidence: { ref: string }[] }>);
       return { medals: k.medals, refs: k.evidence.map((e) => e.ref) };
     });
-    await expect.poll(knowledge).toEqual({ medals: { 'half-step': 'gold' }, refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
+    await expect.poll(knowledge).toEqual({ medals: Object.fromEntries([...BEFORE_HALF, 'half-step'].map((id) => [id, 'gold'])), refs: ['half-step#copy', 'half-step#copy', 'half-step#pitfall', 'half-step#try', 'half-step#playAlong', 'half-step#check'] });
     // the medal just won is known at once: the Show played again from the end writes its step as ½ (ft_1_39.AC8)
     const marks = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Whole step', 'Half step', '½'].includes(text)).sort();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Play step 1 again'));
@@ -134,7 +139,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(() => sceneTexts(page, 'lesson'), { timeout: 15_000 }).toContain('8/8');
     // the end offers the book's next lesson
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next lesson'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('whole-step');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { source: { id: string } }).source.id)).toBe('sharps-and-flats');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     await shot(page, 'book-medal');
@@ -144,11 +149,11 @@ test.describe('theory lessons (ft_1_39)', () => {
       const has = (nodes: Node[]): boolean => nodes.some((o) => o.name === 'medal:gold' || (o.list !== undefined && has(o.list)));
       return has(window.__game.scene.getScene('lessonBook').children.list);
     })).toBe(true);
-    // "Next" is written after the suggested lesson: now the whole step, not the half step
+    // "Next" is written after the suggested lesson: now the sharps and flats, not the half step
     await expect.poll(async () => {
       const texts = await sceneTexts(page, 'lessonBook');
       return texts[texts.indexOf('Next') - 1];
-    }).toBe('Whole steps');
+    }).toBe('Sharps, flats and naturals');
     // the lesson again: its half step has a medal, so the Show writes ½ alone and still names the whole step (ft_1_39.AC8)
     await page.evaluate(() => {
       const book = window.__game.scene.getScene('lessonBook') as unknown as { scene: { start(key: string, data: object): void } };
@@ -159,6 +164,32 @@ test.describe('theory lessons (ft_1_39)', () => {
     // begun again from its first step, it still knows it
     await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { again(): void }).again());
     await expect.poll(marks).toEqual(['Whole step', 'Whole step', '½']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC10 ft_1_39.AC11 a new student starts at the black keys: the note with its letter, its key lit under the staff, the light gone in the check', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    const drawn = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { source: { id: string }; shownKeys: { lit: number[]; groups: number[] } | null };
+      return { id: scene.source.id, keys: scene.shownKeys };
+    });
+    await expect.poll(drawn).toMatchObject({ id: 'black-keys', keys: { groups: [2, 3, 2, 3] } });
+    await expect.poll(async () => (await run(page)).step, { timeout: 15_000 }).toBe('copy');
+    await expect.poll(async () => (await drawn()).keys?.lit).toEqual([60]);
+    for (const step of ['copy', 'pitfall']) {
+      await expect.poll(async () => (await run(page)).step).toBe(step);
+      await playItem(page);
+    }
+    await expect.poll(async () => (await run(page)).step).toBe('try');
+    await expect.poll(async () => (await drawn()).keys?.lit).toEqual([(await run(page)).current!.answer[0]]);
+    while ((await run(page)).step === 'try') await playItem(page);
+    await playItem(page);
+    await expect.poll(async () => (await run(page)).step).toBe('check');
+    await expect.poll(async () => (await drawn()).keys).toBeNull();
+    while ((await run(page)).step === 'check') await playItem(page);
+    await expect.poll(async () => (await run(page)).medal).toBe('gold');
     expectNoErrors(errors);
   });
 });

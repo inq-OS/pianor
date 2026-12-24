@@ -40,7 +40,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined };
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, tuneOf: () => null };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined, sing: () => () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -143,7 +143,7 @@ describe('where the quiet music plays (ft_1_41)', () => {
     const heard: { present: () => readonly string[] | null } = { present: () => [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined, sing: () => () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; } },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, tuneOf: (id) => `${id}'s tune` },
     });
     return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
@@ -189,6 +189,11 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(heard.present()).toEqual(['puuvaim']);
     leaveNext();
     expect(heard.present()).toEqual([]);
+  });
+
+  it('ft_1_82.AC13 which tune a character hums is known while the music is on', () => {
+    expect(withMusic(1).sounds.tuneOf('fisherman')).toBe('fisherman\'s tune');
+    expect(withMusic(0).sounds.tuneOf('fisherman')).toBeNull();
   });
 
   it('ft_1_41.AC4 the player\'s step off keeps the music silent', () => {

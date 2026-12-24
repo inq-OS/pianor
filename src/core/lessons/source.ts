@@ -6,8 +6,8 @@
  * as before. Variants, resolution by the conditions and the short form come with slice 2. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
-import type { Lesson } from './lesson';
-import { encompassesSchema, itemsSchema, keySchema, lessonSchema, markSchema, PITFALL_REASONS } from './parts';
+import type { Lesson, LessonItems } from './lesson';
+import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting } from './parts';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
 export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
@@ -51,7 +51,7 @@ export type FingerMarkBlock = z.infer<typeof fingerMarkSchema>;
 export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('say'), text: z.string().min(1), ...flags }).strict(),
   z.object({ type: z.literal('note'), text: z.string().min(1), ...flags }).strict(),
-  z.object({ type: z.literal('staff'), notes, marks: z.array(markSchema), ...flags }).strict(),
+  z.object({ type: z.literal('staff'), notes, marks: z.array(markSchema), ...staffWriting, ...flags }).strict(),
   z.object({ type: z.literal('keys'), notes, ...flags }).strict(),
   z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
   z.object({ type: z.literal('fingers'), marks: z.array(fingerMarkSchema).min(1), mode: z.enum(MARKS_MODES).optional(), ...flags }).strict(),
@@ -70,10 +70,17 @@ export const lessonSourceSchema = z.object({
   version: z.number().int().min(1),
   topic: z.string().min(1),
   needs: z.array(z.string().min(1)),
+  keyboard: keyboardSchema.exactOptional(),
+  letters: lettersSchema.exactOptional(),
   encompasses: z.array(encompassesSchema).optional(),
   steps: z.array(stepSchema).min(1),
 }).strict();
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
+
+/** How a staff writes its notes, only what it says. */
+export function writingOf(staff: { names?: string; fifths?: number }): { names?: string; fifths?: number } {
+  return { ...(staff.names === undefined ? {} : { names: staff.names }), ...(staff.fifths === undefined ? {} : { fifths: staff.fifths }) };
+}
 
 type Format1 = Omit<Lesson, 'schemaVersion'> & { schemaVersion: 1 };
 
@@ -87,13 +94,15 @@ export function migrateLesson(json: unknown): LessonSource {
     version: 1,
     topic: v1.topic,
     needs: v1.needs,
+    ...(v1.keyboard === undefined ? {} : { keyboard: v1.keyboard }),
+    ...(v1.letters === undefined ? {} : { letters: v1.letters }),
     ...(v1.encompasses === undefined ? {} : { encompasses: v1.encompasses }),
     steps: [
-      { kind: 'show', blocks: [...say(v1.show.line), { type: 'staff', notes: v1.show.notes, marks: v1.show.marks }] },
+      { kind: 'show', blocks: [...say(v1.show.line), { type: 'staff', notes: v1.show.notes, marks: v1.show.marks, ...writingOf(v1.show) }] },
       { kind: 'copy', blocks: [{ type: 'task' }] },
-      { kind: 'pitfall', blocks: [...say(v1.pitfall.line), { type: 'staff', notes: v1.pitfall.notes, marks: v1.pitfall.marks }, { type: 'task', reason: v1.pitfall.reason }] },
+      { kind: 'pitfall', blocks: [...say(v1.pitfall.line), { type: 'staff', notes: v1.pitfall.notes, marks: v1.pitfall.marks, ...writingOf(v1.pitfall) }, { type: 'task', reason: v1.pitfall.reason }] },
       { kind: 'try', blocks: [...say(v1.try.line), { type: 'task', items: v1.try.items }] },
-      { kind: 'playAlong', blocks: [...say(v1.playAlong.line), { type: 'staff', notes: v1.playAlong.notes, marks: v1.playAlong.marks }, { type: 'task' }] },
+      { kind: 'playAlong', blocks: [...say(v1.playAlong.line), { type: 'staff', notes: v1.playAlong.notes, marks: v1.playAlong.marks, ...writingOf(v1.playAlong) }, { type: 'task' }] },
       { kind: 'check', blocks: [...say(v1.check.line), { type: 'task', items: v1.check.items, count: v1.check.count }] },
     ],
   });
@@ -117,7 +126,7 @@ export function lessonFromSource(source: LessonSource): Format1 {
   const show = step('show'), pitfall = step('pitfall'), tried = step('try'), along = step('playAlong'), check = step('check');
   const staff = (s: ReturnType<typeof step>) => {
     const b = s.need('staff');
-    return { notes: b.notes, marks: b.marks };
+    return { notes: b.notes, marks: b.marks, ...writingOf(b) };
   };
   const showLine = line(show);
   return {
@@ -125,17 +134,24 @@ export function lessonFromSource(source: LessonSource): Format1 {
     id: source.id,
     topic: source.topic,
     needs: source.needs,
+    ...(source.keyboard === undefined ? {} : { keyboard: source.keyboard }),
+    ...(source.letters === undefined ? {} : { letters: source.letters }),
     ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
     show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
     pitfall: { line: needLine(source.id, 'pitfall', line(pitfall)), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
-    try: { line: needLine(source.id, 'try', line(tried)), items: tried.need('task').items ?? fail(`lesson ${source.id}: the try step's task has no items`) },
+    try: asks(source.id, 'try', line(tried), tried.need('task').items),
     playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
     check: {
-      line: needLine(source.id, 'check', line(check)),
-      items: check.need('task').items ?? fail(`lesson ${source.id}: the check step's task has no items`),
+      ...asks(source.id, 'check', line(check), check.need('task').items),
       count: check.need('task').count ?? fail(`lesson ${source.id}: the check step's task has no count`),
     },
   };
+}
+
+/** A step that asks items: notes to read may stand with no line (the staff icon says it), any other item needs its mark. */
+function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
+  if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
+  return items.kind === 'read' && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {

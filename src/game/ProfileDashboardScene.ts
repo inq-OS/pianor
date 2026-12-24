@@ -33,6 +33,7 @@ import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/sta
 import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { printedSpan } from '../core/errands/printedBars';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -833,9 +834,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return new Date(this.opened.at + Date.now() - this.opened.real);
   }
 
-  /** A young player the teacher starts on the colour row plays it at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
-  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourRow' {
-    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourRow' : target;
+  /** A young player the teacher starts on the colour row finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourShelf' {
+    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourShelf' : target;
   }
 
   /**
@@ -2086,9 +2087,12 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const goal = mission ? this.goalMark(mission.snippet, mission.progress) : '';
       // the parent's words start with a capital, as the game's own lines do, however they were typed
       const words = parentText(e.words);
-      const shown = mission ? `${words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : words;
+      const chart = mission && contextOf(this).pieces.find(mission.snippet.piece)?.chart;
+      const bars = mission && printedSpan(mission.snippet, chart ? firstPrintedBar(chart) : 1);
+      const named = bars ? `${words} ${bars.from}-${bars.to}` : words;
+      const shown = mission ? `${named} ${goal}` : words;
       const plateW = mission ? measure(drawnText(goal)) + 8 : 0;
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, mission ? `${words} ${mission.snippet.from}-${mission.snippet.to}` : words, C.ink, { maxWidth: room - (mission ? plateW + 4 : 0), shadow: false });
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, named, C.ink, { maxWidth: room - (mission ? plateW + 4 : 0), shadow: false });
       if (mission) {
         const reached = goalReached(mission.snippet, mission.progress);
         const px = x + w - SHEET.pad - SHEET.box - 4 - plateW;

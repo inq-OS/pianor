@@ -3,8 +3,8 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: the first tune stands in four parts at two levels, each a piece the game can teach (slice 1); no musician can be won yet"
-completeness: 4
+status: "in work: twelve tunes stand in four parts at two levels, each part a piece the game can teach (slice 1, and part of 6); no musician can be won yet"
+completeness: 8
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -73,9 +73,10 @@ The maintainer's idea: a character asks the student to play at its event some da
 | 3 | Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
-| 6 | More tunes, fuller parts, the fair on the plaza as the day the whole band plays | large |
+| 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
 
-- TODO(R4): have the first tune heard (a rendered clip of a few bands of it), so far only its notes were read.
+- TODO(R4): have the tunes heard by a person, so far only their notes were read.
+- IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
 - IDEA: the band the student has heard as the music of the main menu.
 
 ## Acceptance criteria
