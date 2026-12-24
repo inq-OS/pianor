@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "chords-of-a-key",
+  "version": 1,
+  "topic": "H1",
+  "needs": ["H2", "G2"],
+  "encompasses": [{"from": "H1", "to": "H2", "weight": 0.5}, {"from": "H1", "to": "G2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 62, 65, 69, 64, 67, 71, 65, 69, 72, 67, 71, 74, 69, 72, 76, 71, 74, 77], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "two"}, {"from": 6, "to": 8, "kind": "three"}, {"from": 9, "to": 11, "kind": "four"}, {"from": 12, "to": 14, "kind": "five"}, {"from": 15, "to": 17, "kind": "six"}, {"from": 18, "to": 20, "kind": "seven"}], "names": "C4 E4 G4 D4 F4 A4 E4 G4 B4 F4 A4 C5 G4 B4 D5 A4 C5 E5 B4 D5 F5", "chords": [3, 3, 3, 3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.keyChords.pitfall"},
+      {"type": "staff", "notes": [62, 66, 69, 64, 67, 71], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "two"}], "names": "D4 F#4 A4 E4 G4 B4", "chords": [3, 3], "fifths": 2},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "numeral", "chords": ["two", "three", "four", "five", "six", "seven"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 69, 72, 76, 65, 69, 72, 62, 65, 69, 67, 71, 74, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "six"}, {"from": 6, "to": 8, "kind": "four"}, {"from": 9, "to": 11, "kind": "two"}, {"from": 12, "to": 14, "kind": "five"}, {"from": 15, "to": 17, "kind": "one"}], "names": "C4 E4 G4 A4 C5 E5 F4 A4 C5 D4 F4 A4 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "numeral", "chords": ["two", "three", "four", "five", "six", "seven"]}, "count": 8}
+    ] }
+  ]
+}

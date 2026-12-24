@@ -13,7 +13,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { chordSymbol, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { chordSymbol, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -607,7 +607,7 @@ export class LessonScene extends PixelScene {
   private markText({ kind, from, to }: LessonMark, words: boolean): string {
     if (isChord(kind) || isNumeral(kind)) {
       const staff = this.run.playing()!.staff!;
-      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? 'major' : kind);
+      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? numeralKind(kind) : kind, contextOf(this).profiles.noteNaming);
       // a teacher may have changed the notes under the mark: then it says nothing
       if (!found) return '';
       const { root, symbol } = found;

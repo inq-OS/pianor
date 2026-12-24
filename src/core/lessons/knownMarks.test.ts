@@ -23,4 +23,11 @@ describe('the marks a student knows from the lessons with a medal', () => {
     expect(saysTerm('whole', scale, new Set(['whole']))).toBe(false);
     expect(saysTerm('half', everyNote, new Set())).toBe(false);
   });
+
+  it('ft_1_39.AC8 writes the seven chords of a key, and a scale up and down, by their marks alone', () => {
+    const chords = (['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const).map((kind) => ({ kind })), says = (kinds: readonly { kind: MarkKind }[]) => kinds.map(({ kind }) => saysTerm(kind, kinds, new Set()));
+    expect(says(chords)).toEqual(chords.map(() => false));
+    expect(says(chords.slice(0, 5))).toEqual([true, true, true, true, true]);
+    expect(says((['whole', 'half', 'whole', 'whole', 'whole', 'whole', 'half', 'whole'] as const).map((kind) => ({ kind }))).some(Boolean)).toBe(false);
+  });
 });
