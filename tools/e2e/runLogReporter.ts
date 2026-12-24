@@ -65,6 +65,8 @@ export default class RunLogReporter implements Reporter {
       ...result.stderr.map(String),
     ].join('\n');
     this.results.set(test, { record, detail });
+    // at once, not at the end: what passed counts also when the run is stopped (part-cli.ts)
+    if (process.env.E2E_PLAYED) appendFileSync(process.env.E2E_PLAYED, `${JSON.stringify(record)}\n`);
     if (record.status === 'failed' && result.retry === test.retries) this.teller?.tell(record);
   }
 
