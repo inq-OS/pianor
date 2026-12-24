@@ -4,10 +4,10 @@ import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../tests/fixtures/lessons-v1/half-step.json';
 import majorScale from '../../../tests/fixtures/lessons-v1/major-scale.json';
 import wholeStep from '../../../tests/fixtures/lessons-v1/whole-step.json';
-import { diatonicIndex, midiToSpelling, noteName, type Spelling } from '../chart/pitch.ts';
+import { diatonicIndex, midiToSpelling, noteName, parseNoteName, type Spelling } from '../chart/pitch.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
-import { lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, type LessonItems } from './lesson.ts';
+import { chordSymbol, lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, standingMarks, type LessonItems } from './lesson.ts';
 
 const catalog = loadCatalog(catalogJson);
 const known = (key: string) => key in strings;
@@ -64,6 +64,95 @@ describe('lessonItems', () => {
   it('asks the E and H half steps among the others, the classic mistake (pitfall)', () => {
     const starts = new Set(lessonItems(step(1, 'up'), 'y', 60).map((i) => i.shown[0]));
     expect(starts.has(64) && starts.has(71)).toBe(true);
+  });
+
+  it('asks minor scales by their steps, the seventh note raised in the harmonic one, each letter once', () => {
+    const steps = (form: 'natural' | 'harmonic') => new Set(lessonItems({ kind: 'minorScale', form }, 's', 60).map((q) => {
+      expect(q.spelled!.answer.slice(0, 7).map((n) => n.step).sort().join('')).toBe('ABCDEFG');
+      return q.answer.map((midi) => midi - q.answer[0]!).join(' ');
+    }));
+    expect([...steps('natural')]).toEqual(['0 2 3 5 7 8 10 12']);
+    expect([...steps('harmonic')]).toEqual(['0 2 3 5 7 8 11 12']);
+  });
+
+  it('asks every minor key once before one comes again', () => {
+    for (let seed = 0; seed < 40; seed++) expect(new Set(lessonItems({ kind: 'minorScale', form: 'natural' }, `${seed}`, 5).map((q) => q.sign))).toEqual(new Set(['Am▲', 'Cm▲', 'Dm▲', 'Em▲', 'Gm▲']));
+  });
+
+  it('asks the relative minor three half steps under the major key, two letters down, after the key signature', () => {
+    const asked = new Map(lessonItems({ kind: 'relativeMinor' }, 's', 100).map((q) => {
+      expect(q.shown[0]! - q.answer[0]!).toBe(3);
+      expect(q.answer[0]).toBeGreaterThanOrEqual(60);
+      return [q.fifths, [...q.spelled!.shown, ...q.spelled!.answer].map((n) => noteName(n).replace(/\d/, '')).join(' ')];
+    }));
+    expect(Object.fromEntries(asked)).toEqual({ '-3': 'Eb C', '-1': 'F D', '0': 'C A', '1': 'G E', '2': 'D B', '3': 'A F#' });
+  });
+
+  it('asks a chord on its third or fifth: the lowest note shown, the symbol names both, each inversion in every check', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const items = lessonItems({ kind: 'triad', inversions: [1, 2] }, `${seed}`, 8);
+      for (const q of items) {
+        expect(q.shown).toEqual([Math.min(...q.answer)]);
+        const [chord, lowest] = q.sign!.split('/');
+        expect(lowest).toBe(q.spelled!.answer[0]!.step);
+        expect(chord![0]).not.toBe(lowest);
+        expect(q.answer[2]! - q.answer[0]!).toBeLessThan(12);
+      }
+      const fourthUp = items.map((q) => q.answer[1]! - q.answer[0]! === 5);
+      expect(fourthUp.filter(Boolean)).toHaveLength(4);
+    }
+  });
+
+  it('asks a place of the key by its number, a note of that major scale over the first, every place in each check', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const items = lessonItems({ kind: 'place', places: [2, 3, 4, 5, 6, 7] }, `${seed}`, 8);
+      for (const q of items) expect(q.answer[0]! - q.shown[0]!, q.sign).toBe(MAJOR_SCALE[Number(q.sign!.split(' ')[1]![0]) - 1]);
+      expect(new Set(items.map((q) => q.sign!.split(' ')[1])).size).toBe(6);
+    }
+    const written = lessonItems({ kind: 'place', places: [4, 7] }, 's', 60).map((q) => `${q.sign} ${noteName(q.spelled!.answer[0]!)}`);
+    expect(written).toEqual(expect.arrayContaining(['D: 7▲ C#5', 'E♭: 4▲ Ab4', 'F: 4▲ Bb4', 'A: 7▲ G#5']));
+  });
+
+  it('asks the chords I, IV and V of a key as major chords over its first note, each in every check', () => {
+    const written = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const items = lessonItems({ kind: 'numeral' }, `${seed}`, 8);
+      for (const q of items) {
+        expect(q.answer.map((midi) => midi - q.answer[0]!)).toEqual([0, 4, 7]);
+        written.add(`${q.sign} ${q.spelled!.answer.map(noteName).join(' ')}`);
+      }
+      expect(new Set(items.map((q) => q.sign!.split(' ')[1]))).toEqual(new Set(['I', 'IV▲', 'V▲']));
+    }
+    expect([...written]).toEqual(expect.arrayContaining(['G: I G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
+  });
+
+  it('asks seventh chords by their symbol, each kind as often as the other, or each root once when there is one kind', () => {
+    const all = new Map(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh', 'majorSeventh', 'minorSeventh'] }, 's', 200).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect([all.get('C7'), all.get('Cmaj7'), all.get('Cm7'), all.get('A7'), all.get('Dm7')]).toEqual(['C4 E4 G4 Bb4', 'C4 E4 G4 B4', 'C4 Eb4 G4 Bb4', 'A4 C#5 E5 G5', 'D4 F4 A4 C5']);
+    for (let seed = 0; seed < 40; seed++) {
+      expect(lessonItems({ kind: 'seventh', kinds: ['majorSeventh', 'dominantSeventh'] }, `${seed}`, 8).filter((q) => q.sign!.includes('maj'))).toHaveLength(4);
+      expect(new Set(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh'] }, `${seed}`, 6).map((q) => q.sign)).size).toBe(6);
+    }
+  });
+
+  it('ft_1_39.AC12 a mark falls away once the teacher has changed the notes under it, and the marks still true stand', () => {
+    const chords = { notes: [60, 64, 67, 67, 71, 74, 60, 64, 67], names: 'C4 E4 G4 G4 B4 D5 C4 E4 G4' };
+    const numerals = (['one', 'four', 'five', 'one'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ ...chords, marks: numerals })).toEqual([numerals[0]]);
+    const places = (['tonic', 'supertonic', 'mediant'] as const).map((kind, i) => ({ from: i, to: i, kind }));
+    expect(standingMarks({ notes: [60, 64, 65], marks: places })).toEqual([places[0]]);
+    expect(standingMarks({ notes: [60, 62, 64], marks: places })).toEqual(places);
+  });
+
+  it('writes a chord\'s symbol from its notes, with the lowest after a stroke when it is not the root', () => {
+    const symbol = (names: string, kind: 'major' | 'minor') => chordSymbol(names.split(' ').map(parseNoteName), kind);
+    expect(symbol('C4 E4 G4', 'major')).toEqual({ root: 'C', symbol: 'C' });
+    expect(symbol('E4 G4 C5', 'major')).toEqual({ root: 'C', symbol: 'C/E' });
+    expect(symbol('F4 Bb4 D5', 'major')).toEqual({ root: 'B♭', symbol: 'B♭/F' });
+    expect(symbol('C4 E4 A4', 'minor')).toEqual({ root: 'A', symbol: 'Am/C' });
+    expect(symbol('C4 E4 A4', 'major')).toBeNull();
+    // F minor with its third written as a sharp, as notes without names are
+    expect(symbol('F4 G#4 C5', 'minor')).toBeNull();
   });
 
   it('asks perfect fourths and fifths by their half steps, and in every check the two that need a black key', () => {
@@ -182,6 +271,16 @@ describe('how a lesson\'s staff is written', () => {
     expect(load({ fingers: [1, 3] })).toThrow(/2 fingers for 3 notes/);
     expect(load({ chords: [2] })).toThrow(/chords/);
     expect(load(mark(2, 'minor'))).toThrow(/minor mark/);
+    expect(load({ notes: [64, 67, 72], names: 'E4 G4 C5', ...mark(2, 'major') })).not.toThrow();
+    expect(load({ notes: [64, 67, 71], names: 'E4 G4 B4', ...mark(2, 'major') })).toThrow(/major mark/);
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(3, 'dominantSeventh') })).not.toThrow();
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(3, 'majorSeventh') })).toThrow(/majorSeventh mark/);
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(2, 'dominantSeventh') })).toThrow(/dominantSeventh mark/);
+    expect(load(mark(2, 'one'))).not.toThrow();
+    expect(load({ fifths: 1, ...mark(2, 'four') })).not.toThrow();
+    expect(load({ fifths: 1, ...mark(2, 'one') })).toThrow(/one mark/);
+    expect(load({ fifths: 1, ...mark(0, 'subdominant') })).not.toThrow();
+    expect(load({ fifths: 1, ...mark(0, 'tonic') })).toThrow(/tonic mark/);
     expect(load(mark(1, 'majorThird'))).not.toThrow();
     expect(load(mark(1, 'minorThird'))).toThrow(/minorThird mark/);
   });
@@ -190,6 +289,12 @@ describe('how a lesson\'s staff is written', () => {
     const shown = (show: object) => ({ ...halfStep, show: { notes: [66, 67], marks: [], ...show } });
     expect(() => loadLessons([shown({ names: 'Gb4 G4' })], catalog, known)).not.toThrow();
     expect(() => loadLessons([shown({ names: 'Gb4' })], catalog, known)).toThrow(/not its notes/);
+    const two = (notes: number[], names: string, kind: string) => () => loadLessons([shown({ notes, names, marks: [{ from: 0, to: 1, kind }] })], catalog, known);
+    expect(two([66, 66], 'F#4 Gb4', 'same')).not.toThrow();
+    expect(two([66, 66], 'F#4 F#4', 'same')).toThrow(/same mark/);
+    expect(two([66, 67], 'F#4 G4', 'same')).toThrow(/same mark/);
+    expect(two([65, 68], 'F4 G#4', 'augmentedSecond')).not.toThrow();
+    expect(two([65, 68], 'F4 Ab4', 'augmentedSecond')).toThrow(/augmentedSecond mark/);
     expect(() => loadLessons([shown({ names: 'Gb4 G#4' })], catalog, known)).toThrow(/not its notes/);
     // a sign marks one note, and only one its key signature changes
     const signed = (at: number, fifths?: number) => ({ ...halfStep, show: { ...halfStep.show, notes: [62, 66], marks: [{ from: at, to: at, kind: 'sharp' }], ...(fifths === undefined ? {} : { fifths }) } });

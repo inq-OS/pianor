@@ -1,18 +1,20 @@
+import type { Hand } from '../core/contracts';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { stickerSheet } from '../core/layout/stickerSheet';
 import { clipToWidth } from '../core/text/clip';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { notesOnTheirOwn, type NoteFades } from '../core/young/fading';
 import { lightWaitOf, type LightWait } from '../core/young/lightWait';
 import { songCounts, type SongMark } from '../core/young/songRun';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songsOnStaff } from '../core/young/youngPlayer';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songsOnStaff } from '../core/young/youngPlayer';
 import { COLOUR_SETS } from '../core/young/colours';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHand, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
@@ -48,7 +50,7 @@ export class TeacherYoungScene extends TeacherPage {
   private saved: Curriculum | null = null;
   private draft: Curriculum | null = null;
   /** The student's songs and grown wait, read once; null until read or when it cannot be. */
-  private progress: { songs: Readonly<Record<string, SongMark>>; lightWait: LightWait | undefined } | null = null;
+  private progress: { songs: Readonly<Record<string, SongMark>>; lightWait: LightWait | undefined; notes: NoteFades } | null = null;
   private status = '';
   private saving = false;
   private leaving = false;
@@ -124,13 +126,28 @@ export class TeacherYoungScene extends TeacherPage {
   private steppedValue(line: YoungLine, young: Curriculum['young']): string {
     if (line === 'rowColours') return young ? String(rowColoursOf(young)) : '-';
     if (line === 'lightAfter') return young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-';
+    // how many notes stand as printed already, beside the switch that lets them
+    if (line === 'fades' && young && youngHelpOn(young, 'fades')) return this.fadedNow();
     return '';
   }
 
-  /** How many songs of the shelf the student has played, on the big staff or on the row. */
-  private songsOf(onStaff: boolean): string {
-    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff);
+  /** How many songs of the shelf the student has played, on the big staff or on the row, with the hand they are for now. */
+  private songsOf(onStaff: boolean, hand: Hand): string {
+    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff, hand);
     return played === 0 ? t('teacher.young.progress.none', { of }) : t('teacher.young.progress', { played, clean, of });
+  }
+
+  /** How many of the notes read stand on the staff as printed (rule 17); nothing before the first. */
+  private fadedNow(): string {
+    const read = notesOnTheirOwn(this.progress?.notes ?? {});
+    return read === 0 ? '' : t('teacher.young.fades.now', { n: read });
+  }
+
+  /** A line's name; the songs' says which songs are counted: the stage's, and the left hand's (rule 18). */
+  private lineName(line: YoungLine, young: Curriculum['young']): string {
+    if (line !== 'songs') return t(`teacher.young.line.${line}`);
+    if (songHand(young) === 'left') return t(songsOnStaff(young) ? 'teacher.young.line.leftStaffSongs' : 'teacher.young.line.leftSongs');
+    return t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
   }
 
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */
@@ -161,7 +178,7 @@ export class TeacherYoungScene extends TeacherPage {
       const y = first + row * REGISTER.row;
       const shown = this.steppedValue(line, young);
       this.label(left.x + left.w - this.textWidth(shown), y, shown, C.ink);
-      this.label(left.x, y, clipToWidth(t(line === 'songs' && songsOnStaff(young) ? 'teacher.young.line.staffSongs' : `teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
+      this.label(left.x, y, clipToWidth(this.lineName(line, young), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
@@ -176,6 +193,7 @@ export class TeacherYoungScene extends TeacherPage {
         { label: t('teacher.keys.no'), chosen: !youngHelpOn(young, line), onClick: () => this.change(setHelp(draft, line, false)) },
       ]);
       if (line === 'stage' && young) this.choiceBoxes(right, x, y, YOUNG_STAGES.map((stage) => ({ label: t(`teacher.young.stage.${stage}`), chosen: youngStage(young) === stage, onClick: () => this.change(setStage(draft, stage)) })));
+      if (line === 'hand' && young) this.choiceBoxes(right, x, y, (['right', 'left'] as const).map((hand) => ({ label: t(`teacher.young.hand.${hand}`), chosen: songHand(young) === hand, onClick: () => this.change(setHand(draft, hand)) })));
       if (line === 'tint' && young) this.choiceBoxes(right, x, y, STAFF_TINTS.map((tint) => ({ label: t(`teacher.young.tint.${tint || 'none'}`), chosen: staffTintOf(young) === tint, onClick: () => this.change(setTint(draft, tint)) })));
       if (line === 'colours' && young) this.choiceBoxes(right, x, y, COLOUR_SETS.map((set) => ({ label: t(`teacher.young.colours.${set}`), chosen: (young.colours ?? 'classroom') === set, onClick: () => this.change(setColours(draft, set)) })));
       if (line === 'rowColours') {
@@ -187,7 +205,7 @@ export class TeacherYoungScene extends TeacherPage {
         box('+', () => this.change(stepLightAfter(draft, 1)), !canStepLightAfter(draft, 1));
         if (young) this.label(x + STEP.gap, y, this.waitNow(young), C.umberDark);
       }
-      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young)), right.w, (v) => this.textWidth(v)), C.ink);
+      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young), songHand(young)), right.w, (v) => this.textWidth(v)), C.ink);
       if (line === 'stickers' && young) this.choiceBoxes(right, x, y, [{ label: t('teacher.young.stickers.print'), chosen: false, onClick: () => this.printStickers(young) }]);
     });
     const notes = first + lines.length * REGISTER.row;

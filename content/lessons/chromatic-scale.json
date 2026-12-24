@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "chromatic-scale",
+  "version": 1,
+  "topic": "D8",
+  "needs": ["D5", "D1"],
+  "encompasses": [{"from": "D8", "to": "D1", "weight": 0.5}, {"from": "D8", "to": "D5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 61, 62, 63, 64, 65, 64, 63, 62, 61, 60], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "half"}, {"from": 3, "to": 4, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 5, "to": 6, "kind": "half"}, {"from": 6, "to": 7, "kind": "half"}, {"from": 7, "to": 8, "kind": "half"}, {"from": 8, "to": 9, "kind": "half"}, {"from": 9, "to": 10, "kind": "half"}], "names": "C4 C#4 D4 D#4 E4 F4 E4 Eb4 D4 Db4 C4", "fingers": [1, 3, 1, 3, 1, 2, 1, 3, 1, 3, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.chromatic.pitfall"},
+      {"type": "staff", "notes": [63, 64, 65, 66], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "half"}], "names": "D#4 E4 F4 F#4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "say", "text": "lessons.chromatic.try"},
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 C#4 D4 D#4"}, {"notes": "D4 D#4 E4 F4"}, {"notes": "E4 F4 F#4 G4"}, {"notes": "G4 G#4 A4 A#4"}, {"notes": "A4 A#4 B4 C5"}, {"notes": "B4 C5 C#5 D5"}, {"notes": "D5 Db5 C5 B4"}, {"notes": "C5 B4 Bb4 A4"}, {"notes": "A4 Ab4 G4 Gb4"}, {"notes": "G4 Gb4 F4 E4"}, {"notes": "F4 E4 Eb4 D4"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [72, 71, 70, 69, 68, 67, 71, 72], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 6, "to": 7, "kind": "half"}], "names": "C5 B4 Bb4 A4 Ab4 G4 B4 C5"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "say", "text": "lessons.chromatic.try"},
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 C#4 D4 D#4"}, {"notes": "D4 D#4 E4 F4"}, {"notes": "E4 F4 F#4 G4"}, {"notes": "G4 G#4 A4 A#4"}, {"notes": "A4 A#4 B4 C5"}, {"notes": "B4 C5 C#5 D5"}, {"notes": "D5 Db5 C5 B4"}, {"notes": "C5 B4 Bb4 A4"}, {"notes": "A4 Ab4 G4 Gb4"}, {"notes": "G4 Gb4 F4 E4"}, {"notes": "F4 E4 Eb4 D4"}]}, "count": 8}
+    ] }
+  ]
+}

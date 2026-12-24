@@ -61,7 +61,7 @@ import { actorFace } from './actorFace';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { glideAt } from '../../core/layout/glide';
-import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
+import { EXIT_ARROWS, PLAY_SIGN } from '../ui/pixel/exitArrowArt';
 import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
@@ -75,7 +75,7 @@ import { bandKeeper, bandWith, persuasionOf, startBandAsk, type BandAsk } from '
 import { BandView } from './bandView';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
-import { backpackOf, keptEntries } from './backpack';
+import { backpackOf, keptEntries, toolsCarried } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
@@ -102,6 +102,8 @@ import { VOICE_RULES } from '../../core/voices/rules';
 import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
 import { loadRoad } from '../road/roadData';
+import type { StorySpot } from '../../core/story';
+import { storyBegun, storyLine, storyPuzzle, storySpots } from './storyData';
 import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
@@ -228,7 +230,7 @@ export class AdventureScene extends PixelScene {
   private looking: string | null = null;
   private lookTimer: Phaser.Time.TimerEvent | null = null;
   private lookImage: PixelImage | null = null;
-  /** The arrows of the ways out, by exit id: each shows while the pointer or the focus is on its way, or always on a touch screen. */
+  /** The arrows of the ways out and the signs of the puzzles, by id: each shows while the pointer or the focus is on its way, or always on a touch screen. */
   private exitArrows = new Map<string, PixelImage>();
   /** A touch was seen on this device: touch has no hover, so the ways' arrows show all the time from then on. */
   private touchSeen = false;
@@ -265,6 +267,8 @@ export class AdventureScene extends PixelScene {
   private castAt = 0;
   /** Away in the place's second view: under the water (`SceneLife.dive`), or up at the top of a tall picture (`SceneLife.tower`); every visit starts in the first. */
   private deep = false;
+  /** Whether a gliding view (`glide`) is on its way up or down, else null: a scene drawn again on the way is drawn where it was going. */
+  private glidingUp: boolean | null = null;
   /** A tall picture and all that lives in it, which glides as one, and what lies still over it (ways, press areas). */
   private tall: { picture: Phaser.GameObjects.Container; over: Phaser.GameObjects.GameObject[] } | null = null;
   /** The gulls and the school, kept while the scene is open so a redraw (a look, a resize) does not start them again. */
@@ -284,6 +288,8 @@ export class AdventureScene extends PixelScene {
   /** The character unwell today (ft_1_73), once the world is read, and the one just made well. */
   private unwell: { readonly id: CharacterId; readonly ailment: Ailment } | null = null;
   private helped: CharacterId | null = null;
+  /** The puzzle the student comes back from solved (ft_1_84): its line is said once the world is read, also where something new stands on its spot. */
+  private solved: string | null = null;
   /** The one made well stays for this visit, its hours over or not, so its thanks is heard. */
   private stays: CharacterId | null = null;
   /** Back from what a musician of the band asked (ft_1_83): it stays for this visit, and until `bandTold` it has yet to speak of it. */
@@ -348,14 +354,15 @@ export class AdventureScene extends PixelScene {
     this.scriptId = data?.script ?? null;
     this.wandererBack = data?.wanderer ?? null;
     this.helped = this.stays = data?.helped ?? null;
+    this.solved = data?.solved ?? null;
     this.bandBack = data?.band ?? null;
     this.bandTold = false;
   }
 
-  /** Back from Settings the place opens as it was started, but a thanks once heard is not said again (ft_1_73). */
+  /** Back from Settings the place opens as it was started, but a thanks or a solved puzzle's line once heard is not said again (ft_1_73, ft_1_84). */
   protected override settingsReturnData(): object | undefined {
     const data = super.settingsReturnData();
-    return { ...data, ...(this.stays !== null && this.helped === null ? { helped: undefined } : {}), ...(this.bandTold ? { band: undefined } : {}) };
+    return { ...data, ...(this.stays !== null && this.helped === null ? { helped: undefined } : {}), ...(this.bandTold ? { band: undefined } : {}), solved: undefined };
   }
 
   /** The script of this visit: whether one runs, is done, what it gave and the line said now. For the demo and the tests. */
@@ -372,6 +379,7 @@ export class AdventureScene extends PixelScene {
   override create(): void {
     this.look = null;
     this.deep = false;
+    this.glidingUp = null;
     this.flocks = {};
     this.panning = false;
     this.talk = null;
@@ -425,6 +433,7 @@ export class AdventureScene extends PixelScene {
       }
       if (visit !== this.talkVisit) return;
       this.bandTold = true;
+      if (this.solved && this.sys.isActive()) this.lookAt(this.solved);
       void this.askOnShoulder(visit);
     });
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
@@ -549,6 +558,8 @@ export class AdventureScene extends PixelScene {
   protected override clear(): void {
     // what is drawn anew has no pan under way
     this.panning = false;
+    this.deep = this.glidingUp ?? this.deep;
+    this.glidingUp = null;
     this.tall = null;
     this.exitArrows.clear();
     this.figures.clear();
@@ -826,14 +837,11 @@ export class AdventureScene extends PixelScene {
   private glide(up: boolean): void {
     const { tower } = this.life, { tall } = this;
     if (!tower || !tall || this.panning || this.deep === up || this.overScene.length > 0) return;
-    const arrive = (): void => {
-      this.deep = up;
-      this.redraw();
-    };
+    this.glidingUp = up;
     // what was being said of a thing down here ends as the view leaves it
     this.lookTimer?.remove();
     this.lookTimer = this.looking = null;
-    if (!motionAllowed()) return arrive();
+    if (!motionAllowed()) return this.redraw();
     const far = tower.foot - tower.top;
     this.panning = true;
     for (const over of tall.over) (over as Phaser.GameObjects.GameObject & { setVisible?(shown: boolean): unknown }).setVisible?.(false);
@@ -846,7 +854,7 @@ export class AdventureScene extends PixelScene {
       if (come < far) return;
       landed = true;
       // drawn again after this frame's animators, not in the middle of them
-      this.time.delayedCall(0, arrive);
+      this.time.delayedCall(0, () => this.redraw());
     });
   }
 
@@ -864,15 +872,25 @@ export class AdventureScene extends PixelScene {
       const box = boxOf(spot.area);
       pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
     }
+    for (const { thing, opens, line } of this.storyHere) {
+      const box = boxOf(thing.area);
+      if (opens) this.leadsOn(thing.id, box, storyLine(line), PLAY_SIGN, { x: box.x + (box.w - PLAY_SIGN.width) / 2, y: box.y + (box.h - PLAY_SIGN.height) / 2 }, () => this.openPuzzle(thing.id));
+      else pressArea(box, storyLine(line), () => this.lookAt(thing.id));
+    }
     for (const exit of this.ways()) this.way(exit.id, boxOf(exit.area), exit.arrow, lineText(exit.name), () => this.leaveBy(exit.id));
   }
 
-  /** A way on from here: a clear press area with its arrow and its name, by exit id or `look-up` and `look-down`. */
+  /** A way on from here with its arrow, by exit id or `look-up` and `look-down`; the arrow stands in `arrowIn`. */
   private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, arrowIn: Rect = box): void {
-    const art = EXIT_ARROWS[to], at = exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN);
-    const arrow = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${id}`).setVisible(this.arrowsAlways());
-    this.root.add(arrow);
-    this.exitArrows.set(id, arrow);
+    const art = EXIT_ARROWS[to];
+    this.leadsOn(id, box, label, art, exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN), onClick);
+  }
+
+  /** A place that leads on: its sign shows as the visit opens, under the pointer, and always on a touch screen. */
+  private leadsOn(id: string, box: Rect, label: string, art: Bitmap, at: { x: number; y: number }, onClick: () => void): void {
+    const sign = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${id}`).setVisible(this.arrowsAlways());
+    this.root.add(sign);
+    this.exitArrows.set(id, sign);
     this.button({
       ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick,
       onHover: (over) => {
@@ -881,6 +899,25 @@ export class AdventureScene extends PixelScene {
         this.showArrows();
       },
     });
+  }
+
+  /** What of the adventure's story stands here for this student now (ft_1_84); nothing before the world is read, nor on a visit. */
+  private get storyHere(): StorySpot[] {
+    return this.visiting || !this.world ? [] : storySpots(this.sceneData.id, this.world.flags, seesAllOfKeri(this));
+  }
+
+  /** What can be looked at here, and its line: the hotspots, and what of the story only says something. */
+  private get looks(): { id: string; area: Rect; look: string }[] {
+    const solved = this.solved === null ? undefined : storyPuzzle(this.solved);
+    return [
+      ...this.sceneData.hotspots.map(({ id, area, look }) => ({ id, area, look: lineText(look) })),
+      ...this.storyHere.filter(({ opens }) => !opens).map(({ thing, line }) => ({ id: thing.id, area: thing.area, look: storyLine(line) })),
+      ...(solved?.done ? [{ id: solved.id, area: solved.area, look: storyLine(solved.done) }] : []),
+    ];
+  }
+
+  private openPuzzle(id: string): void {
+    if (this.free) startScene(this, 'storyPuzzle', { puzzle: id, scene: this.sceneData.id as KeriScreen });
   }
 
   /** Each way's arrow shows while the pointer or the focus is on it, or all of them while `arrowsAlways`. */
@@ -899,7 +936,7 @@ export class AdventureScene extends PixelScene {
     return this.hintingWays || this.touchSeen || (typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches === true);
   }
 
-  /** The ways out whose arrow shows now, by exit id: for the tests. */
+  /** The ways out and puzzles whose sign shows now, by id: for the tests. */
   get shownArrows(): string[] {
     return [...this.exitArrows].filter(([, arrow]) => arrow.visible).map(([id]) => id);
   }
@@ -912,10 +949,10 @@ export class AdventureScene extends PixelScene {
 
   /** The line of the hotspot looked at, over its spot. */
   private lookLine(origin: { x: number; y: number }, at: Rect): void {
-    const spot = this.looking === null ? undefined : this.sceneData.hotspots.find((h) => h.id === this.looking);
+    const spot = this.looking === null ? undefined : this.looks.find((h) => h.id === this.looking);
     if (spot) {
       const box = areaBox(origin, spot.area);
-      const words = spokenLine(spokenPages(lineText(spot.look))[0] ?? [], talkColour('student'));
+      const words = spokenLine(spokenPages(spot.look)[0] ?? [], talkColour('student'));
       const head = { x: Math.round(box.x + box.w / 2) - at.x, y: Math.round(box.y) - at.y };
       const place = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
       this.lookImage = new PixelImage(this, at.x + place.x, at.y + place.y, words).setName('lookLine');
@@ -930,12 +967,12 @@ export class AdventureScene extends PixelScene {
 
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
-    const spot = this.sceneData.hotspots.find((h) => h.id === id);
+    const spot = this.looks.find((h) => h.id === id);
     if (!spot || this.overScene.length > 0 || this.scripted) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
-    this.lookTimer = this.looking === null ? null : this.time.delayedCall(readingMs(lineText(spot.look)), () => {
+    this.lookTimer = this.looking === null ? null : this.time.delayedCall(readingMs(spot.look), () => {
       this.lookTimer = null;
       this.looking = null;
       this.lookImage?.destroy();
@@ -2048,7 +2085,8 @@ export class AdventureScene extends PixelScene {
     const book: ToolbarItem[] = this.bookEntries().length > 0
       ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }]
       : [];
-    return [...book, ...backpackOf(this.world)];
+    const tools = storyBegun(seesAllOfKeri(this)) ? toolsCarried(contextOf(this).profiles.progress.skills) : [];
+    return [...book, ...tools, ...backpackOf(this.world)];
   }
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */

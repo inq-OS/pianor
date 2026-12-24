@@ -20,6 +20,8 @@ const KEYS: Readonly<Record<Kind, readonly string[]>> = {
   wait: ['at', 'after', 'clue.et', 'clue.en', 'done.et', 'done.en'],
 };
 const BEATS: readonly number[] = [0.5, 1, 1.5, 2, 3, 4];
+/** Two taps have one gap and nothing to hold it against. */
+const LEAST_TAPS = 3;
 /** Quarter notes in a bar, by the meter as written. */
 const METERS: Readonly<Record<string, number>> = { '2/4': 2, '3/4': 3, '4/4': 4 };
 
@@ -115,6 +117,8 @@ function thingOf(section: Section, part: string, file: string, wrong: Wrong): Th
   const beats = METERS[meter?.value ?? '4/4'] ?? wrong(meter!.line, `the meter is one of ${Object.keys(METERS).join(', ')}`);
   const play = written && beats !== null ? playOf(written.value, beats, written.line, wrong) : null;
   const helped = values.get('tool'), tool = helped ? toolOf(helped.value, helped.line, wrong) : undefined;
+  if (tool?.id === 'mallet' && play?.kind === 'notes') return wrong(helped!.line, 'the mallet helps with a rhythm, not with notes');
+  if (tool?.id === 'shell' && play?.kind === 'rhythm') return wrong(helped!.line, 'the shell helps with notes, not with a rhythm');
   return place && clue && play && tool !== null ? { kind: 'puzzle', ...base, ...place, clue, play, ...(tool ? { tool } : {}) } satisfies Puzzle : null;
 }
 
@@ -158,7 +162,9 @@ function playOf(value: string, beatsPerBar: number, line: number, wrong: Wrong):
     if (sum !== beatsPerBar) return wrong(line, `bar ${i + 1} holds ${sum} quarter notes, not ${beatsPerBar}`);
     bars.push(notes);
   }
-  if (!bars.some((bar) => bar.some((n) => !n.rest))) return wrong(line, 'there is nothing to play');
+  const sounds = bars.flat().filter((n) => !n.rest).length;
+  if (kind === 'rhythm' && sounds < LEAST_TAPS) return wrong(line, `a rhythm has at least ${LEAST_TAPS} notes: between fewer no length can be told from another`);
+  if (sounds === 0) return wrong(line, 'there is nothing to play');
   return { kind, bars, beatsPerBar };
 }
 

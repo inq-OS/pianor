@@ -235,6 +235,7 @@ const worldStateSchema = z.object({
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
     evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional() }).exactOptional(),
   }).exactOptional(),
 });
 
@@ -317,6 +318,10 @@ const curriculumSchema = z.object({
     hear: z.literal(false).exactOptional(),
     stripes: z.literal(true).exactOptional(),
     steady: z.literal(false).exactOptional(),
+    // ft_1_61 rule 18: absent, the songs are for the right hand
+    hand: z.literal('left').exactOptional(),
+    // ft_1_61 rule 17: absent, the colours fade as each note is learned
+    fades: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

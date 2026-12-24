@@ -1,12 +1,20 @@
 // Covers core_22.AC20: the hands ladder's finder, read once with the estimator's motions.
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { findThings, itemOfThing, parseLadder, recordItemsOf, thingsByPlace } from './index';
+import { findThings, itemOfThing, parseLadder, playsTogether, recordItemsOf, thingsByPlace } from './index';
 
 const things = (abc: string) => new Set(findThings(chartFromAbc(abc), 'hands').map((f) => f.thing));
 const two = (right: string, left: string) => `V:RH clef=treble\nV:LH clef=bass\nV:RH\n${right}\nV:LH\n${left}`;
 
 describe('what a passage holds of the hands ladder (core_22.AC20)', () => {
+  it('core_22.AC20 both hands play together only where they sound at once: not in one hand\'s chords, nor by turns', () => {
+    const together = (abc: string) => playsTogether(chartFromAbc(abc));
+    expect(together(two('C4 |]', 'C,4 |]'))).toBe(true);
+    expect(together(two('C4 |]', 'z4 |]'))).toBe(false);
+    expect(together(two('[CEG]4 |]', 'z4 |]'))).toBe(false);
+    expect(together(two('C2 z2 |]', 'z2 C,2 |]'))).toBe(false);
+  });
+
   it('core_22.AC20 names the hand of every note, by its track', () => {
     expect(things('C D E F |')).toEqual(new Set(['right hand']));
     expect(things(two('C D E F |', 'z4 |'))).toEqual(new Set(['right hand']));

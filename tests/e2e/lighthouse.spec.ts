@@ -60,6 +60,13 @@ test('ft_1_19.AC15 Esc at the top looks back down before it leaves for the map',
   await expect.poll(async () => (await footOf(page, 'lighthouse-foot')).up, { timeout: 15_000 }).toBe(true);
   await page.keyboard.press('Escape');
   await expect.poll(async () => footOf(page, 'lighthouse-foot'), { timeout: 15_000 }).toEqual({ up: false, gliding: false, y: 0 });
+  // a scene drawn again on the way (its world was read, a window resized) stands where the view was going
+  await lookUp(page, 'lighthouse-foot');
+  await expect.poll(async () => (await footOf(page, 'lighthouse-foot')).gliding).toBe(true);
+  await page.evaluate(() => (window.__game.scene.getScene('lighthouse-foot') as unknown as { redraw(): void }).redraw());
+  expect(await footOf(page, 'lighthouse-foot')).toEqual({ up: true, gliding: false, y: 0 });
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => footOf(page, 'lighthouse-foot'), { timeout: 15_000 }).toEqual({ up: false, gliding: false, y: 0 });
   await page.keyboard.press('Escape');
   await waitForScene(page, 'keriMap');
   expectNoErrors(errors);
