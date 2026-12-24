@@ -49,21 +49,29 @@ async function openRound(page: Page, done: readonly string[] = []): Promise<void
   await expect.poll(() => state(page)).toMatchObject({ phase: 'alone' });
 }
 
-/** Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. */
+/**
+ * Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. Each key carries the
+ * moment of its note, as a real MIDI message does, and is sent a little ahead of it: a timer that fires late on a busy machine
+ * then makes no key late. Done once the last one's moment has come.
+ */
 const playOnTime = (page: Page, count = Infinity, wrongAt = -1, scene = HUT) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
-  const clock = window.__game.registry.get('context').audio.clock;
-  let played = 0, last = -1;
+  const clock = window.__game.registry.get('context').audio.clock, device = window.__virtualDevice!, AHEAD_MS = 400;
+  let played = 0, last = -1, lastMs = -Infinity;
   const step = () => {
-    const scene = window.__game.scene.getScene(k) as unknown as Hut, game = scene.exchange, next = game?.studentPhrase?.notes[0];
-    if (!game || scene.boatRoundState?.phase === 'over' || played >= count || (scene.boatRoundState?.phase === 'round' && !next)) return done(played);
-    if (next && next.tick !== last && scene.boatRoundState?.phase === 'round' && (!game.transport?.started || game.transport.timeOfTick(next.tick)! <= clock.nowMs())) {
-      last = next.tick;
-      const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
-      if (played === wrongAt) press(next.midi + 1);
-      press(next.midi);
-      played += 1;
+    for (;;) {
+      const scene = window.__game.scene.getScene(k) as unknown as Hut, game = scene.exchange, notes = game?.studentPhrase?.notes ?? [], { phase } = scene.boatRoundState ?? {};
+      if (!game || phase === 'over' || played >= count || (phase === 'round' && !notes.length)) return void setTimeout(() => done(played), Math.max(0, lastMs - clock.nowMs()));
+      const { tick } = notes[0] ?? { tick: last }, atMs = game.transport?.started ? game.transport.timeOfTick(tick)! : clock.nowMs();
+      if (phase !== 'round' || tick === last || atMs > clock.nowMs() + AHEAD_MS) return void setTimeout(step, 4);
+      last = tick;
+      lastMs = atMs;
+      const press = (midi: number) => { const stamp = clock.toDomTime(atMs); device.press(midi, 80, stamp); device.release(midi, stamp); };
+      if (played === wrongAt) press(notes[0]!.midi + 1);
+      for (const { midi } of notes.filter((n) => n.tick === tick)) {
+        press(midi);
+        played += 1;
+      }
     }
-    setTimeout(step, 4);
   };
   step();
 }), { k: scene, count: Number.isFinite(count) ? count : 1e9, wrongAt });
@@ -123,9 +131,8 @@ test.describe('the boat round (ft_1_86)', () => {
     expect((await state(page))!.step).toBe('behind');
     // the boat leads by two bars
     await playOnTime(page, 1);
-    const now = (await state(page))!;
-    expect(now.played).toBe(1);
-    expect(now.boat!).toBeGreaterThanOrEqual(8 * 480 - 100);
+    expect((await state(page))!.played).toBe(1);
+    await expect.poll(async () => (await state(page))!.boat!).toBeGreaterThanOrEqual(8 * 480 - 100);
     // nobody plays: the notes go by, the boat does not stop
     await expect.poll(async () => (await state(page))!.played, { timeout: 20_000 }).toBeGreaterThan(5);
     expect((await state(page))!.amiss).toContain(0);
@@ -153,27 +160,16 @@ test.describe('the boat round (ft_1_86)', () => {
     expect(Math.max(...left)).toBeLessThan(60);
     await playWithVirtualPiano(page, left);
     await expect.poll(async () => (await state(page))?.phase).toBe('round');
-    const hands = await page.evaluate(({ k }) => new Promise<{ played: number; laps: string[] }>((done) => {
-      const clock = window.__game.registry.get('context').audio.clock, laps: string[] = [];
-      let played = 0, last = -1;
-      const step = () => {
-        const scene = window.__game.scene.getScene(k) as unknown as Hut, game = scene.exchange, now = scene.boatRoundState, notes = game?.studentPhrase?.notes ?? [];
-        if (!game || now?.phase !== 'round' || !notes.length) return done({ played, laps });
-        const { tick } = notes[0]!, due = notes.filter((n) => n.tick === tick);
-        if (tick !== last && (!game.transport?.started || game.transport.timeOfTick(tick)! <= clock.nowMs())) {
-          last = tick;
-          laps[now.lap] ??= due[0]!.midi < 60 ? 'left' : 'right';
-          for (const { midi } of due) { window.__virtualDevice!.press(midi, 80); window.__virtualDevice!.release(midi); played += 1; }
-        }
-        setTimeout(step, 4);
-      };
-      step();
-    }), { k: HUT });
-    // the hand that leads
-    expect(hands.laps).toEqual(['right', 'left']);
+    // the hand that leads each page of eight bars
+    const leads = await page.evaluate((k) => {
+      const { notes } = (window.__game.scene.getScene(k) as unknown as Hut).exchange!.studentPhrase!;
+      return [0, 8 * 1920].map((tick) => (notes.find((n) => n.tick === tick)!.midi < 60 ? 'left' : 'right'));
+    }, HUT);
+    expect(leads).toEqual(['right', 'left']);
+    const played = await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + hands.played });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + played });
     expectNoErrors(errors);
   });
 
@@ -194,7 +190,7 @@ test.describe('the boat round (ft_1_86)', () => {
     await expect.poll(async () => (await state(page))?.phase).toBe('round');
     // 6/8: the boat leads by two bars of six eighths
     await playOnTime(page, 1);
-    expect((await state(page))!.boat!).toBeGreaterThanOrEqual(6 * 480 - 100);
+    await expect.poll(async () => (await state(page))!.boat!).toBeGreaterThanOrEqual(6 * 480 - 100);
     expect(await named()).toBe(false);
     expect(await playOnTime(page)).toBe(2 * alone.length - 1);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^[78]\/8$/);
