@@ -16,9 +16,9 @@ describe('the players of the voices (ft_1_41)', () => {
   it('ft_1_41.AC6 the guitar slides up into a note from the half steps written, and plucks the others in place', async () => {
     const context = new FakeContext();
     const players = new ScenePlayers(context as unknown as BaseAudioContext, new FakeNode() as unknown as AudioNode, () => Promise.resolve(new ArrayBuffer(8)), mulberry32(1));
-    await players.load('guitar');
+    await players.load('nylon');
     const note = { length: 1, level: 0.4, slur: false };
-    players.play({ character: 'traveller', instrument: 'guitar', notes: [{ ...note, at: 1, midi: 60, slide: 2 }, { ...note, at: 2, midi: 57, slide: 0 }] });
+    players.play({ character: 'traveller', instrument: 'nylon', notes: [{ ...note, at: 1, midi: 60, slide: 2 }, { ...note, at: 2, midi: 57, slide: 0 }] });
     const [slid, plain] = context.sources;
     expect(slid!.detune.calls.map((c) => c.args[0])).toEqual([-200, -200, 0]);
     expect(plain!.detune.calls).toEqual([]);

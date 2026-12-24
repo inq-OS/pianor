@@ -4,7 +4,7 @@ title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
 status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, and night and storm change how each plays; blind readers find most of it natural and tell them apart; left: mood, the border guard, telling what was hummed, the dashboard, exchanges and trades; nobody has judged them by ear"
-completeness: 27
+completeness: 29
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -17,7 +17,7 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 
 1. **A figure is one phrase, and the next follows after a breath,** as from one person who plays a piece through, never a bar and then a gap. It is four to eleven notes over the chord sounding now, free in time (the music has no beat). It fills the time it is given: played a little slower or quicker than the character's nature, its last note held on toward the next phrase. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
 2. **Its style is its tunes' own lines.** `npm run voices:build` cuts each tune of the character's tunebook after its long notes, none of them lost, and writes the lines, counted from the home note, to `content/voices/<id>/sayings.json` (`sayings.ts`). A figure is such a line laid over the chord (**whole**), its beginning (**head**), its beginning again a step away (**twice**), or its rhythm with new notes that move as the character's tunes do (**new**, by the exact chain of core_21). **It plays on through a tune:** after a line comes the tune's next one, or the one after where that does not fit the chord, begun near the note the last one ended on; after `FIGURE_RULES.verse` lines at most, or at the tune's end, another tune begins at its beginning.
-3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how many notes), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
+3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how much it says of what there is time for), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
 4. **The moment turns the dials.** Alone, a character says more than in company. Dawn, dusk, night and a storm turn the dials by what the character feels (`feels` in its `manner.json`, `mannerNow`), each in its own way: the fisherman hums softly at night and sings against a storm, the oak spirit wakes at night and groans low in a storm, the traveler keeps small in shelter. The rain (ft_Y_14) and mood (ft_1_73) turn the same dials when they come, so there is no second set of figures for a sad day.
    **They listen to each other:** when one takes over from another, about every other time it answers the phrase just played: the same rhythm, with the same shape or that turned upside down, in notes that move as its own tunes do. An answer is not answered, and its own tune goes on after it.
 5. **One tune is its call:** about three times in ten a new tune begins with the call's first line. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same notes in the same lengths do not come again within six figures, whichever line they are of.
@@ -57,6 +57,8 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 
 **Answers** were read as phrases of two characters, the second either answering or going its own way, 18 of each, two readers to each: how much it seemed to have heard the other, from 1 to 5, was 3.8 for answers and 2.3 for the rest, and 21 of 36 readings of answers gave 4 or 5, none of the rest. With the rhythm alone, and cut to as few words as the character uses in company, it was 3.3 to 2.5: the rhythm carries it, the whole of it and the shape make it plain. **Night and storm** in passages of one character: 53 of 66 readings fine, then 61 of 66 once a phrase had four notes at least and no longer dwelt on a note that pulls against the bass (a half step or six over it); the fisherman's night was named 16 times of 16 over two rounds and his storm 9 of 14, the oak spirit's storm 10 of 14; the oak's night (since made livelier) and all of the traveler's moments were mostly guessed.
 
+**Pace and talk** were heard over only a part of their way: a slow fisherman played quicker than a quick one, and above the middle nobody said more. Now a tune in long notes and one in short notes are played nearly equally quick, and `talk` is the share said of what there is time for. Read blind, 27 passages of each, two readers to each: 53 of 54 readings fine against 47 of 54 before, mean 3.65 against 3.46, one tune going on 3.7 against 3.4 of 5.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -79,7 +81,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC1** Every voice's lines are what its tunes give, cut after the long notes and counted from the home note in any key; its call is one of them.
 - **ft_1_82.AC2** Over every chord of every tune of the quiet music a character has something to say that stays in its instrument, in the time given and in the scale (but for a short note that leans into its neighbour a half step away), and rests on the chord; where nothing fits it says nothing.
 - **ft_1_82.AC3** One seed gives one figure; the same words do not come again within six, and the call comes more than any other line.
-- **ft_1_82.AC4** Each dial moves what it names.
+- **ft_1_82.AC4** Each dial moves what it names, in every voice and in each quarter of its way from 0 to 1.
 - **ft_1_82.AC5** Alone a character says more than in company.
 - **ft_1_82.AC6** On ringing strings the chord's notes ring on over a low one, and none rings against a neighbour a half step away.
 - **ft_1_82.AC9** A character plays on: its phrases fill the time they are given but for a breath, most of them are the next line of the tune before, and hardly a second passes in which nothing of it sounds; strings pick the chord where the tune waits.
