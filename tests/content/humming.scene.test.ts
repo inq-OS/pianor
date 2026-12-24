@@ -39,7 +39,7 @@ const playedBy = ({ who, name }: (typeof COMPANIES)[number]) => {
 describe('the characters humming in a scene (ft_1_82)', () => {
   it('ft_1_82.AC8 a character hums out of the voice it asks in, a wanderer, who asks nothing, out of its own tunes', () => {
     for (const v of voices) expect(v.tunes, v.character).toBe(CHARACTERS.get(v.character)?.voice ?? v.character);
-    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician']);
+    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician', 'border-guard']);
   });
 
   it.each(HUMMERS)('ft_1_82.AC8 %s alone plays over every chord but the piano\'s, and hardly ever the same', (one) => {
