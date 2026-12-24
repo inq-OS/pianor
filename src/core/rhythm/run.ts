@@ -10,7 +10,7 @@ import { fullBarTicks, pulsesPerBar, pulseTicks } from '../chart';
 import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS, RELEASES } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
-import type { ItemAnswer } from '../trainer/noteBook';
+import type { ItemAnswer, NoteAnswer } from '../trainer/noteBook';
 import { Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
 import { bpmOf, placesOf, type RhythmPlace, type RhythmQuestion } from './question.ts';
@@ -280,6 +280,21 @@ export class RhythmRun {
       return rest.items.map((item) => ({ item, firstTry: clean(rest) && !held }));
     });
     return [...sounds, ...rests];
+  }
+
+  /**
+   * What `play` tells of reading its notes, each once a bar: missed where a wrong key was struck for it; one struck early or late was
+   * read, and one not struck at all may have been lost to the rhythm, so it tells nothing.
+   */
+  notesRead(): NoteAnswer[] {
+    if (this.question.step !== 'play') return [];
+    const read = new Map<number, boolean>();
+    this.sounds.forEach((sound, i) => {
+      const { midi } = this.question.chart.notes[sound.notes[0]!]!;
+      if (this.mistaken.has(i)) read.set(midi, false);
+      else if (this.presses.some((p) => p.sound === i)) read.set(midi, read.get(midi) ?? true);
+    });
+    return [...read].map(([midi, firstTry]) => ({ midi, firstTry }));
   }
 
   /** The bar for the round log: its step, its name and tempo, and each press as its time from the bar's start and how long it was held (ms). */

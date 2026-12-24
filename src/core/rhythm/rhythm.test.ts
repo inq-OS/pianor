@@ -419,6 +419,24 @@ describe('a round (ft_1_78 rules 8 to 10)', () => {
     expect(kept.map((n) => n > 0)).toEqual([false, false, false, true, true, true, true, ...Array(6).fill(false)]);
   });
 
+  it('ft_1_78.AC14 played notes answer for reading: a wrong key is a miss of its note, a late one was read, one not struck tells nothing', () => {
+    const run = new RhythmRun(roundBars(RHYTHM_BARS, askOf(8, { hands: 'RH', bars: 1, seed: 'n' })).at(-1)!), midis = run.asked().map(({ from }) => run.question.chart.notes.find((n) => n.tick === from)!.midi);
+    expect(midis.length).toBeGreaterThan(2);
+    const read = (how: Parameters<typeof tap>[1]) => { const again = new RhythmRun(run.question); tap(again, how); return again.notesRead(); };
+    const once = [...new Set(midis)].map((midi) => ({ midi, firstTry: true }));
+    expect([read({}), read({ late: () => 60 }), read({ late: () => null })]).toEqual([once, once, []]);
+    expect(read({ keys: (i) => [midis[i]! + (i === 0 ? 1 : 0)] })).toContainEqual({ midi: midis[0], firstTry: false });
+  });
+
+  it('ft_1_78.AC14 only the first try of play tells of its notes, in a round of both hands too', () => {
+    for (const hands of ['RH', 'both'] as const) {
+      const round = new RhythmRound(RHYTHM_BARS, askOf(8, { hands })), kept: number[] = [];
+      while (!round.over) { tap(round.run, { keys: round.run.question.step === 'play' ? undefined : () => [90] } as Tapping); round.keep(); kept.push(round.takeNotes().length); round.next(60); }
+      expect(kept.slice(0, 6).map((n) => n > 0)).toEqual([false, false, false, false, true, true]);
+      expect(kept.slice(6).every((n) => n === 0)).toBe(true);
+    }
+  });
+
   it('ft_1_78.AC4 each level adds only values its own bars hold, so its answers can pass it', () => {
     for (const level of LEVELS) {
       const own = new Set(RHYTHM_BARS.filter((b) => b.level === level).flatMap((b) => { const p = placesOf(bar(b.id).chart); return [...p.sounds, ...p.rests].flatMap((s) => s.items); }));
