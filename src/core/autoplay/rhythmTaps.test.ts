@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import numbersJson from '../../../content/dev/learners.json';
 import { askOf, RHYTHM_BARS, VALUES } from '../../../tests/helpers/rhythm';
 import { Random } from '../random';
-import { askBar, askedLevels, placesFor, RHYTHM_STEPS, RhythmRound } from '../rhythm';
+import { askBar, askedLevels, metersAt, placesFor, RHYTHM_STEPS, roundBars, RhythmRound } from '../rhythm';
 import { abilityGrade } from './grades';
 import { loadLearnerNumbers } from './learner';
 import { rhythmTrainerScreen, rhythmWays } from './rhythmTaps';
@@ -18,6 +18,11 @@ const numbers = loadLearnerNumbers(numbersJson);
 describe('simulated players of the rhythm trainer (ft_1_78 slice 3)', () => {
   it('ft_1_78.AC8 every bar the trainer asks counts however it is likely tapped right, and never with a likely mistake', () => {
     const questions = RHYTHM_BARS.filter((bar) => bar.level <= LEVELS.at(-1)!).map((bar, i) => askBar(RHYTHM_STEPS[i % 3]!, bar, 'RH', 60, PLACE, new Random(bar.id)));
+    expect(rhythmWays(questions, [60, 120], 1).map((f) => `${f.piece} ${f.detail}`)).toEqual([]);
+  });
+
+  it('ft_1_78.AC10 so does every rhythm of two and four bars, in each meter', () => {
+    const questions = LEVELS.flatMap((level) => metersAt(RHYTHM_BARS, level).flatMap((meter) => ([2, 4] as const).flatMap((bars) => roundBars(RHYTHM_BARS, askOf(level, { meter, bars })))));
     expect(rhythmWays(questions, [60, 120], 1).map((f) => `${f.piece} ${f.detail}`)).toEqual([]);
   });
 

@@ -55,7 +55,7 @@ export function phraseOf(bar: RhythmBar, count: RhythmBars, known: readonly Rhyt
   const ties = known.some((b) => b.lengths.some((l) => l.tie));
   const lengths = row.flatMap((b, i): readonly RhythmLength[] => {
     const next = row[i + 1];
-    if (!next || !ties || next.lengths[0]!.rest || !endsOnBeat(b) || !random.chance(TIED_ON)) return b.lengths;
+    if (!next || !ties || next.lengths[0]!.rest || next.lengths[0]!.tie || !endsOnBeat(b) || !random.chance(TIED_ON)) return b.lengths;
     return [...b.lengths.slice(0, -1), { ...b.lengths.at(-1)!, tie: true }];
   });
   return { id: cellIdOf(bar.meter, lengths), meter: bar.meter, lengths, level: Math.max(...row.map((b) => b.level)), weight: bar.weight };

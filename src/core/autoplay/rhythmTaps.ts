@@ -16,6 +16,7 @@ import type { SweepFinding } from './sweep';
 /** How one bar is tapped: each sound's lateness (ms) and the share of it held, null for one left out; and taps at beats of their own. */
 export interface Tapping {
   late?: (i: number) => number | null;
+  /** Left out: let go a tenth of the sound before its end, never more than a third of a beat. */
   held?: (i: number) => number;
   keys?: (i: number) => readonly number[];
   /** The keyboard sends each press twice, the second so many ms later. */
@@ -26,16 +27,17 @@ export interface Tapping {
 }
 
 /** Tap a run to its end as told; the key that starts it comes at `startMs`. */
-export function tap(run: RhythmRun, { late = () => 0, held = () => 0.9, keys, doubleMs, extra = [], source = 'test' }: Tapping = {}, startMs = 1000): void {
+export function tap(run: RhythmRun, { late = () => 0, held, keys, doubleMs, extra = [], source = 'test' }: Tapping = {}, startMs = 1000): void {
   const key = (kind: 'on' | 'off', midi: number, timeMs: number): NoteEvent => ({ timeMs, midi, kind, velocity: kind === 'on' ? 80 : 0, source });
   run.key(key('on', 48, startMs));
   run.key(key('off', 48, startMs + 100));
   const at = (tick: number) => run.transport.timeOfTick(tick)!, { notes } = run.question.chart;
+  const spare = pulseTicks(run.question.bar.meter) / 3, share = (i: number, lasts: number) => held?.(i) ?? 1 - Math.min(0.1, spare / lasts);
   const presses = run.asked().flatMap(({ from, to }, i) => {
     const off = late(i);
     if (off === null) return [];
     const midi = run.question.step === 'play' ? notes.find((n) => n.tick === from)!.midi : 60 + (i % 2);
-    const down = at(from) + off, up = down + (at(to) - at(from)) * held(i);
+    const down = at(from) + off, up = down + (at(to) - at(from)) * share(i, to - from);
     return (keys?.(i) ?? [midi]).map((m, k) => ({ midi: m, down: down + 12 * k, up }));
   });
   const events = presses.flatMap(({ midi, down, up }, i) => {

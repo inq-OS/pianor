@@ -181,11 +181,11 @@ export class RhythmRun {
     if (press.side !== 'right') return press.side;
     const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * this.beat;
     const upAt = press.offMs === null ? null : this.tick(press.offMs);
-    if (upAt !== null && to - from > this.beat && upAt < to - slack) return 'short';
+    // a sound struck a little early or late may end as much so: what counts is how long it was held
+    const off = this.tick(press.onMs) - from;
+    if (upAt !== null && to - from > this.beat && upAt < to - slack + Math.min(0, off)) return 'short';
     const silence = this.silenceAfter(to), heldTo = Math.min(this.end, upAt ?? this.tick(this.nowMs));
-    // a sound struck late may end as late: only what it was held longer than written left the rest out
-    const late = Math.max(0, this.tick(press.onMs) - from);
-    return silence > 0 && heldTo - to - late > Math.min(slack, silence / 2) ? 'long' : 'right';
+    return silence > 0 && heldTo - to - Math.max(0, off) > Math.min(slack, silence / 2) ? 'long' : 'right';
   }
 
   /** The rests from `tick` to the next sound or the bar's end, in ticks. */
