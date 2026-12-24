@@ -4,7 +4,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { learnPlan } from './plan';
 import { afterRun, DEFAULT_LEARN_SETTINGS, learnProgressSchema, sitDown, START_PROGRESS, startOver, type LearnProgress, type RunOutcome } from './progress';
 import { afterPulseRun, MAX_PULSE_TESTS, pulsePlan, START_PULSE, type PulseProgress, type PulseRun } from './pulse';
-import { hardestSteps, learnRows, pulseRows, STUCK_RULES, stuckNow, type StepRow } from './stepRows';
+import { hardestSteps, learnRows, pulseRows, STUCK_RULES, stuckNow, toldSteps, type StepRow } from './stepRows';
 
 const piece = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 4) })));
 const plan = learnPlan(piece);
@@ -87,6 +87,16 @@ describe('where the student is stuck (ft_1_64 rule 18)', () => {
     expect(hardestSteps([most, here])).toEqual([most, here]);
     expect(hardestSteps([here])).toEqual([here]);
     expect(hardestSteps([row({ most: 2 }), row({ last: 1, most: 2 })])).toEqual([row({ last: 1, most: 2 })]);
+  });
+
+  it('ft_1_64.AC14 tells the step the student is at now first with its open row, also after a longer row there, and one left behind with its longest', () => {
+    const { runs } = STUCK_RULES;
+    const left = row({ last: 1, most: runs + 9 }), again = row({ last: 2, most: runs + 5, now: runs + 2 });
+    expect(toldSteps([again])).toEqual([{ step: again, now: true, runs: runs + 2 }]);
+    expect(toldSteps([left, again])).toEqual([{ step: again, now: true, runs: runs + 2 }, { step: left, now: false, runs: runs + 9 }]);
+    const few = row({ most: 4, now: 4 }), one = row({ most: 4, now: 1 });
+    expect(toldSteps([few])).toEqual([{ step: few, now: true, runs: 4 }]);
+    expect(toldSteps([one])).toEqual([{ step: one, now: false, runs: 4 }]);
   });
 
   it('ft_1_64.AC14 a piece is marked only while the student is stuck, in either layer', () => {

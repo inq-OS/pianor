@@ -4,7 +4,7 @@ import { weekdayOf } from '../core/island/teacher';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import type { Chart } from '../core/chart';
-import { hardestSteps, isStuck, learnRows, type LearnRows, type StepRow } from '../core/learn/stepRows';
+import { isStuck, learnRows, toldSteps, type LearnRows, type ToldStep } from '../core/learn/stepRows';
 import { formatBarList } from '../core/piece/barList';
 import { timesMark } from '../core/text/marks';
 import { clipToWidth } from '../core/text/clip';
@@ -209,21 +209,18 @@ export class TeacherPieceScene extends TeacherPage {
 
   /**
    * A line of a Learn layer (ft_1_64 rule 18): its sign at the left page's edge, and on the right page the step that took the most
-   * runs in a row that did not count, with how many, then the one the student is stuck at now when that is another; red while
+   * runs in a row that did not count, with how many, and first the one the student is at now (`toldSteps`); red while
    * the student is stuck.
    */
   private drawTries({ left, right }: RegisterLayout, y: number, layer: (typeof LAYERS)[number], { rows, chart }: { rows: LearnRows; chart: Chart }): void {
-    const steps = hardestSteps(rows[layer]);
-    // the one the student is at now first; a longest row that has ended is told as before
-    const isNow = ({ most, now }: StepRow) => now > 0 && now === most;
-    const said = (step: StepRow) => {
-      const { first, last, hand, most } = step;
+    const steps = toldSteps(rows[layer]);
+    const said = ({ step: { first, last, hand }, now, runs }: ToldStep) => {
       const alone = hand ? ` ${t(hand === 'RH' ? 'homework.hand.right' : 'homework.hand.left')}` : '';
-      return `${t(isNow(step) ? 'teacher.tries.now' : 'teacher.tries.before', { bars: formatBarList([{ first, last }], chart) })}${alone} ${timesMark(most)}`;
+      return `${t(now ? 'teacher.tries.now' : 'teacher.tries.before', { bars: formatBarList([{ first, last }], chart) })}${alone} ${timesMark(runs)}`;
     };
-    const value = steps.length === 0 ? '-' : [...steps].sort((a, b) => Number(isNow(b)) - Number(isNow(a))).map(said).join(', ');
+    const value = steps.length === 0 ? '-' : steps.map(said).join(', ');
     const scale = fitScale(this.textWidth(value), right.w, SMALLEST_BUTTON_SCALE);
-    this.scaled(right.x, y, clipToWidth(value, right.w / scale + 1e-6, (v) => this.textWidth(v)), steps.some((r) => isStuck(r.now)) ? C.redDark : C.ink, scale);
+    this.scaled(right.x, y, clipToWidth(value, right.w / scale + 1e-6, (v) => this.textWidth(v)), steps.some((r) => isStuck(r.step.now)) ? C.redDark : C.ink, scale);
     const sign = { width: SIGN_H * SYMBOL_WIDTH, height: SIGN_H, parts: stageSymbol(layer, 0, 0, SIGN_H, chart.meterMap[0]!) };
     this.root.add(new SharpImage(this, left.x + left.w - sign.width, y - 1.5, sign, new Map(), this.root.scaleX).setName(`tries:${layer}`));
   }

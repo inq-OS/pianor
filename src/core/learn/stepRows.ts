@@ -99,6 +99,22 @@ export function hardestSteps(rows: readonly StepRow[]): StepRow[] {
   return [...(most ? [most] : []), ...(at && at !== most ? [at] : [])];
 }
 
+/** A step as the teacher is told it: where the student is now with its open row, or one left behind with its longest. */
+export interface ToldStep {
+  step: StepRow;
+  now: boolean;
+  runs: number;
+}
+
+/** The hardest steps in the order they are told, the one the student is at now first: stuck there, or its open row is its longest. */
+export function toldSteps(rows: readonly StepRow[]): ToldStep[] {
+  const told = hardestSteps(rows).map((step): ToldStep => {
+    const now = isStuck(step.now) || (step.now > 0 && step.now === step.most);
+    return { step, now, runs: now ? step.now : step.most };
+  });
+  return [...told.filter((s) => s.now), ...told.filter((s) => !s.now)];
+}
+
 /** Whether the student is stuck at a step of the piece now, in Notes or in Pulse. */
 export function stuckNow(progress: Pick<LearnProgress, 'rows' | 'pulse'>): boolean {
   const { notes, pulse } = learnRows(progress);
