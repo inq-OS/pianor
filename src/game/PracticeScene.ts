@@ -1653,7 +1653,7 @@ export class PracticeScene extends PixelScene {
   private lightListened(chartNotes: readonly number[]): void {
     const context = contextOf(this);
     if (!keyLightsOnDevice(context)) return;
-    context.lights.setLitKeys(chartNotes.map((i) => this.playSession.chart.notes[i]!.midi));
+    context.lights.setLitKeys(chartNotes.map((i) => this.playSession.keyOf(i)));
   }
 
   /**

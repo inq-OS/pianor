@@ -300,6 +300,30 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC12 a scale is asked by its name and a progression without its last chord, both told in full only while Try helps', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      while ((await run(page)).step !== 'try') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('modes');
+    await expect.poll(() => asked(/ = [A-G]m?: /)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G] (Dorian|Phrygian|Lydian|Mixolydian|Locrian)▲$/)).toBeTruthy();
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('common-progressions');
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi IV|ii V I|I vi IV V)$/)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi|ii V|I vi IV) \?$/)).toBeTruthy();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });

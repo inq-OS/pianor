@@ -190,7 +190,7 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
     await letGameRun(page, 3, 50);
     await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll);
     for (let i = 0; i < 6 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
-    expect(await askTune()).toEqual({ line: 'piece.puuvaim-3.about', piece: 'puuvaim-3' });
+    expect(await askTune()).toEqual({ line: 'piece.runo-song.about', piece: 'runo-song' });
 
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');

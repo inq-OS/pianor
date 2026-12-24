@@ -1,4 +1,5 @@
 import type { Chart } from '../../core/chart';
+import { onPianoKeys } from '../../core/piano/standIn';
 import { SentTwice, WaitMode, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type PieceResult, type PlayMode, type PlayState } from '../../core/judge';
 import type { KeyboardInput, Unsubscribe } from '../../io/keyboard';
 
@@ -15,7 +16,7 @@ export interface PracticeCallbacks {
 /**
  * Connects a keyboard to a play-mode judge (Wait unless another mode is given) and reports back. No Phaser and no rules
  * of its own: the judge decides, scenes draw. A mode that runs on the clock (Tempo) is told the time by `advance`, which the
- * scene calls every frame. Tested without a screen.
+ * scene calls every frame. On a piano shorter than the chart, its keys stand in for the notes it lacks (ft_1_89 rule 7). Tested without a screen.
  */
 export class PracticeController {
   private readonly mode: PlayMode;
@@ -24,8 +25,9 @@ export class PracticeController {
   private readonly afterEnd: NoteEvent[] = [];
   private readonly twice = new SentTwice();
 
-  constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode) {
-    this.mode = mode ?? new WaitMode(chart, hints ? { hints } : {});
+  constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode, standIns = true) {
+    const judge = mode ?? new WaitMode(chart, hints ? { hints } : {});
+    this.mode = standIns ? onPianoKeys(chart, judge) : judge;
     this.unsubscribe = keyboard.onNote((event) => this.hear(event));
   }
 

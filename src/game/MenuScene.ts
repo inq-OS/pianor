@@ -1297,15 +1297,16 @@ export class MenuScene extends PixelScene {
 
   /**
    * The piece's own level (ft_1_13) in the first of `places` it fits in, else not written; never over a button. A place
-   * runs from `x` up to `limit` at `y`, the level at its start, or at its end with `end`.
+   * runs from `x` up to `limit` at `y`, the level at its start, or at its end with `end`, its letters as small as `scale` says.
    */
-  private pieceLevel(button: PixelButton, record: PieceRecord, flip: (x: number, w?: number) => number, places: { x: number; y: number; limit: number; end?: boolean }[]): void {
+  private pieceLevel(button: PixelButton, record: PieceRecord, flip: (x: number, w?: number) => number, places: { x: number; y: number; limit: number; end?: boolean; scale?: number }[]): void {
     const text = t('menu.pieceLevel', { level: record.level.level });
-    const width = this.textWidth(text);
-    const place = places.find((p) => p.x + width <= p.limit);
+    const widthAt = (p: { scale?: number }) => this.textWidth(text) * (p.scale ?? 1);
+    const place = places.find((p) => p.x + widthAt(p) <= p.limit);
     if (!place) return;
+    const width = widthAt(place);
     const x = place.end ? place.limit - width : place.x;
-    const level = this.sceneText(flip(x, width), place.y, text, { color: C.umberDeep }).setName('pieceLevel');
+    const level = this.sceneText(flip(x, width), place.y, text, { color: C.umberDeep }).setScale(place.scale ?? 1).setName('pieceLevel');
     this.root.add(level);
     button.attach(level);
   }
@@ -1442,12 +1443,17 @@ export class MenuScene extends PixelScene {
     });
     const stars = this.difficultyStars(piece, { cursor, top, flip });
     this.cardButtons(piece, at, mirrored);
-    // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs
-    if (record) this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }]);
     // a song's part standing on its own in a workset names its song there, as its title alone ("Verse") does not (ft_1_65 rule 6)
     const song = this.workset === null ? undefined : contextOf(this).songs.holding(piece.chart.id);
     const under = song ? `${SONG_MARK} ${pieceTitle(song)}` : piece.composer;
-    const composer = under === undefined ? [] : [this.composerLine(under, song !== undefined, { left, top, room: firstButton - INFO_SIZE / 2 - 4 - (left + 6), flip })];
+    const secondLineEnd = firstButton - INFO_SIZE / 2 - 4;
+    const composer = under === undefined ? [] : [this.composerLine(under, song !== undefined, { left, top, room: secondLineEnd - (left + 6), flip })];
+    // the short level stands after the title on its line, well apart from it so it never reads as part of it, before the signs; with no
+    // room there, on the second line, after the composer
+    if (record) {
+      const afterComposer = composer.reduce((end, c) => end + c.width * COMPOSER.scale + LEVEL_GAP, left + 6);
+      this.pieceLevel(button, record, flip, [{ x: titleEnd + LEVEL_GAP, y: top + 4, limit: lineRoomEnd, end: true }, { x: afterComposer, y: top + COMPOSER.at, limit: secondLineEnd, scale: COMPOSER.scale }]);
+    }
     button.attach(...stars, ...signImages, ...composer);
     return button;
   }

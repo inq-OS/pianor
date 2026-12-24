@@ -234,6 +234,9 @@ const RUN_FRAME_GAP = 0.7;
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's. */
+const STAND_IN = { away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
  * awaited) and never decides correctness. The static staff is drawn once per page; notes are redrawn when a state changes.
@@ -423,6 +426,7 @@ export class StaffView {
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
+  private standInObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runValue: string | null = null;
@@ -543,7 +547,7 @@ export class StaffView {
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
-    for (const o of [...this.runObjects, ...this.spotObjects]) o.object.setVisible(this.onPage(o.system));
+    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
@@ -764,6 +768,51 @@ export class StaffView {
   setSpots(spots: readonly StaffSpot[]): void {
     this.spots = spots;
     this.drawSpots();
+  }
+
+  /**
+   * Marks the notes the piano has no key for (ft_1_89 rule 7): the octave sign's number, 8 (15 for two), and an arrow the
+   * way to its key, on that side of the note, clear of the staff and of the note's name. `octaves` per chart note: 1 an octave higher than written, -1 lower, 0 its own key.
+   * `firstOnly`: the whole piece is moved, said once by the clef of each line of music.
+   */
+  setStandIns(octaves: readonly number[], firstOnly = false): void {
+    for (const o of this.standInObjects) o.object.destroy();
+    this.standInObjects = [];
+    const S = this.layout.staffSpace;
+    if (firstOnly) {
+      const off = octaves.find((o) => o !== 0) ?? 0;
+      // by the clef, over the key and the meter, where print puts what holds for the whole line
+      if (off !== 0) for (const c of this.layout.clefs) if (c.staff === 0) this.drawStandIn(c.system, c.x + c.w + STAND_IN.gap * S, this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S, off);
+    } else {
+      for (const n of this.layout.notes) {
+        const off = octaves[n.index] ?? 0;
+        if (off === 0) continue;
+        const { topLineY, bottomLineY } = this.layout.systems[n.system]!.staves[n.staff]!;
+        const side = off > 0 ? 1 : -1;
+        const outside = off > 0 ? Math.max(n.y + STAND_IN.away * S, bottomLineY + STAND_IN.clear * S) : Math.min(n.y - STAND_IN.away * S, topLineY - STAND_IN.clear * S);
+        const onName = n.label !== '' && Math.abs(n.labelY - outside) < STAND_IN.name * S;
+        this.drawStandIn(n.system, n.x - n.headRx, onName ? n.labelY + side * STAND_IN.name * S : outside, off);
+      }
+    }
+    for (const o of this.standInObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** One octave sign in its tag, from `left` on around `y`: an instruction, so never bare as the 8 beside a wrong key is. */
+  private drawStandIn(system: number, left: number, y: number, octaves: number): void {
+    const S = this.layout.staffSpace;
+    const x0 = this.origin.x + left, cy = this.origin.y + y, h = STAND_IN.tag * S, pad = 0.3 * S, a = STAND_IN.arrow * S;
+    const text = this.own(this.scene.add.text(x0 + pad, cy, String(7 * Math.abs(octaves) + 1), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: this.theme.sectionInk }).setOrigin(0, 0.5).setDepth(1));
+    const g = this.own(this.scene.add.graphics());
+    const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
+    const ax = x0 + pad + text.width + 0.25 * S + a, tip = octaves > 0 ? -a : a;
+    g.lineStyle(this.lineWidth(), ink, 1).strokeRoundedRect(x0, cy - h / 2, ax + a + pad - x0, h, 0.35 * S);
+    g.fillStyle(ink, 1).fillTriangle(ax - a, cy - tip, ax + a, cy - tip, ax, cy + tip);
+    this.standInObjects.push({ object: text, system }, { object: g, system });
+  }
+
+  /** How many notes are marked as played on another octave's key, for tests. */
+  get standInsShown(): number {
+    return this.standInObjects.length / 2;
   }
 
   /** The mistakes marked now, for tests: the stage and count of each tag. */
@@ -1475,7 +1524,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();

@@ -98,7 +98,7 @@ export interface GameContext {
   keyboard: KeyboardInput;
   /** Where "show the next key" goes. */
   lights: KeyLightOutput;
-  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */
+  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic` and while the piano setup tries it (ft_1_89); absent without one. */
   microphone?: MicrophoneInput | null;
   /**
    * What the game awaits now (null: nothing), told by every screen that waits for keys: the microphone's ear and the

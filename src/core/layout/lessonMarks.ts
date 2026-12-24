@@ -13,6 +13,10 @@ export interface MarkSpan {
   to: number;
   /** The label's width; it is centred over the bracket. */
   width: number;
+  /** The line of music it stands on, the first when left out: only marks of one line can touch. */
+  line?: number;
+  /** Under the staff whatever its room, where a scale's name has the place over it. */
+  under?: boolean;
 }
 
 export type MarkSide = 'above' | 'below';
@@ -22,8 +26,13 @@ export const markLabelX = (mark: MarkSpan): number => Math.round((mark.from + ma
 
 /** Each mark's side, in order: above unless its label (with `brackets`, its bracket too) would touch the last one above. */
 export function markSides(marks: readonly MarkSpan[], brackets = false): MarkSide[] {
-  let lastRight = Number.NEGATIVE_INFINITY;
+  let lastRight = Number.NEGATIVE_INFINITY, line = 0;
   return marks.map((mark) => {
+    if ((mark.line ?? 0) !== line) {
+      line = mark.line ?? 0;
+      lastRight = Number.NEGATIVE_INFINITY;
+    }
+    if (mark.under) return 'below';
     const labelX = markLabelX(mark), x = brackets ? Math.min(labelX, mark.from) : labelX;
     if (x < lastRight + MARK_LABEL_GAP) return 'below';
     lastRight = Math.max(labelX + mark.width, brackets ? mark.to : Number.NEGATIVE_INFINITY);

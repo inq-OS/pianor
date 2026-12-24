@@ -1,5 +1,6 @@
 // Covers ft_1_82.AC15 and ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
 import { describe, expect, it } from 'vitest';
+import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
 import { playbackLengthMs, playbackNotes, sliceChart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
@@ -130,5 +131,23 @@ describe('the band at the staff', () => {
         }
       }
     }
+  });
+});
+
+describe('a tune of the band played where its musicians meet', () => {
+  it.each(tunes)('ft_1_82.AC21 every note of %s is in one of its stretches, on its beat', (tune, charts) => {
+    const jobs = ['tune', 'chords', 'bass'] as const, parts = jobs.map((job, i) => ({ job, character: `m${i}`, instrument: 'accordion' as const, chart: charts.get(`${tune}-${job}`)! }));
+    const { stretches } = meetingTune(tune, parts), whole = playbackLengthMs(parts[0]!.chart) / 1000, rounds = Math.round(stretches.reduce((s, { seconds }) => s + seconds, 0) / whole);
+    expect(rounds).toBeGreaterThanOrEqual(2);
+    parts.forEach(({ job, character, instrument, chart }, i) => {
+      let from = 0;
+      const heard = stretches.flatMap(({ seconds, plays }) => {
+        const own = plays.filter((p) => p.character === character).flatMap((p) => p.notes.map((n) => ({ midi: n.midi, at: from + n.at })));
+        from += seconds;
+        return own;
+      });
+      const once = playedPart(chart, instrument, 100), first = i === 0 ? 0 : 1;
+      expect(heard, job).toEqual(Array.from({ length: rounds - first }, (_, r) => once.map((n) => ({ midi: n.midi, at: expect.closeTo(n.at + (r + first) * whole, 2) }))).flat());
+    });
   });
 });

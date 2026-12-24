@@ -18,8 +18,11 @@ export type BarHand = 'RH' | 'LH';
 export interface RhythmQuestion {
   readonly step: RhythmStep;
   readonly bar: RhythmBar;
+  /** With both hands, the one that has `bar`. */
   readonly hand: BarHand;
   readonly chart: Chart;
+  /** Both hands at once (`hands.ts`): what each is asked, and `chart` then holds the two. */
+  readonly hands?: Readonly<Record<BarHand, RhythmQuestion>>;
 }
 
 /** The key a tapped bar is written and heard on: the middle line of the treble staff, the one line drawn. */
@@ -124,7 +127,10 @@ export function askBar(step: RhythmStep, bar: RhythmBar, hand: BarHand, bpm: num
 }
 
 /** The same question at another tempo. */
-export const atTempo = (question: RhythmQuestion, bpm: number): RhythmQuestion => ({ ...question, chart: { ...question.chart, tempoMap: tempoOf(question.bar.meter, bpm) } });
+export const atTempo = (question: RhythmQuestion, bpm: number): RhythmQuestion => ({
+  ...question, chart: { ...question.chart, tempoMap: tempoOf(question.bar.meter, bpm) },
+  ...(question.hands ? { hands: { RH: atTempo(question.hands.RH, bpm), LH: atTempo(question.hands.LH, bpm) } } : {}),
+});
 
 /** One sound the bar asks, or one silence: from and to in ticks, the written notes it is (none for a rest), and its items in the practice record. */
 export interface RhythmPlace {
