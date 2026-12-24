@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
 import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
-import { chartAfter, deal, isFound, LAST_WORD_RULES, linesChart, playWord, startFind, stepOf, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
+import { chartAfter, deal, isFound, keyOf, LAST_WORD_RULES, linesChart, playWord, startFind, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
 import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
@@ -14,7 +14,7 @@ import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { ICONS } from '../ui/pixel/iconArt';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
@@ -196,7 +196,7 @@ export class LastWordView {
   }
 
   private lineChart(at = this.at): Chart {
-    return linesChart([this.input.song.lines[at]!], at, this.input.ask.rhythm);
+    return linesChart([this.input.song.lines[at]!], at, this.input.ask);
   }
 
   private halt(): void {
@@ -275,7 +275,7 @@ export class LastWordView {
       if (event.kind !== 'on' || event.velocity === 0 || !this.find || this.held || this.done) return;
       this.hush();
       const before = this.find;
-      this.find = playWord(before, stepOf(event.midi));
+      this.find = playWord(before, keyOf(event.midi, this.input.ask));
       if (isFound(this.find)) return this.found();
       this.showFind();
       if (this.find.slips > before.slips) {
@@ -340,7 +340,7 @@ export class LastWordView {
     this.controller = new PracticeController(rest, this.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(rest, state, mark));
+        tellAwaited(this.scene, awaitedStep(rest, state, mark), rest);
         this.showPlayed();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -363,7 +363,7 @@ export class LastWordView {
       },
     });
     this.played = this.controller.getState();
-    tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark), rest);
     this.draw();
   }
 
@@ -426,7 +426,7 @@ export class LastWordView {
     overlayCatcher(this.scene, (o) => this.art.add(o), this.input.place.area, this.input.door, () => this.press());
     const { table, cards } = this.plan;
     const { sheet, staff } = this.phase === 'find' ? this.plan : this.plan.alone;
-    const papers = this.phase === 'find' && this.find ? this.find.deal.cards.map((line) => linesChart([line], this.at, this.input.ask.rhythm)) : [];
+    const papers = this.phase === 'find' && this.find ? this.find.deal.cards.map((line) => linesChart([line], this.at, this.input.ask)) : [];
     this.under = this.scene.add.graphics().setName('lastWordTable');
     this.under.fillStyle(LOOK.table, 1).fillRect(table.x, table.y, table.w, table.h);
     // on the sheet stands the character's line until the student's is found
@@ -439,11 +439,13 @@ export class LastWordView {
     const mine = shown % 2 === 1;
     const all = this.lineChart(Math.min(shown, this.input.song.lines.length - 1)).notes.map((_, i) => i);
     this.sheet.view.setInks(new Map(all.map((i) => [i, mine ? STUDENT_INK : VISITOR_INK])));
-    if (!mine) this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
+    if (mine) markStandIns(this.sheet.view, [{ chart: chartAfter(this.lineChart(shown), WORD), onStaff: all.slice(WORD) }]);
+    else this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
     const { line } = this.input.step;
     const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'));
     if (unseen) this.sheet.view.setHidden(all);
     this.drawRings();
+    this.art.leftHand(this.lineChart(0), this.plan.rings[0]!);
     this.drawEar(unseen);
     if (this.phase === 'sing') this.art.hum(this.input.place.head, 'lastWordHum');
     this.showFind();

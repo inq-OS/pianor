@@ -1,6 +1,7 @@
 // Covers ft_1_43 rule 3: the notes of a lesson's staff, edited as written notes.
 import { describe, expect, it } from 'vitest';
 import { blockSchema } from '../lessons/source';
+import { midiToSpelling } from '../chart/pitch';
 import { addNote, alterNote, fingerNote, keyedPitch, moveNote, removeNote, setSignature, type StaffBlock } from './staffEdit';
 
 const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67], marks: [], ...over });
@@ -74,6 +75,26 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     expect(block(made).fingers).toEqual([1, 2, 3, 5]);
     expect(removeNote(made.block, 0).block.fingers).toEqual([2, 3, 5]);
     expect(fingerNote(fingered, 1, 2).block.fingers).toEqual([1, 2, 5]);
+  });
+
+  it('ties and slurs stay with their notes, and go where they can no longer be written', () => {
+    const tied = staff({ ties: [1], slurs: [[1, 2]] });
+    expect(addNote(tied, { before: 0 }, midiToSpelling(62)).block).toMatchObject({ ties: [2], slurs: [[2, 3]] });
+    const without = removeNote(tied, 1).block;
+    expect([without.ties, without.slurs]).toEqual([undefined, undefined]);
+    // no tie or slur beside a chord
+    const chord = addNote(tied, { with: 0 }, midiToSpelling(64)).block;
+    expect([chord.ties, chord.slurs, chord.chords]).toEqual([undefined, undefined, [2, 1, 1]]);
+  });
+
+  it('a new key stays at its bar while that bar has a note, and signs the notes after it', () => {
+    const moved = staff({ notes: [60, 62, 64, 65, 67], change: [4, 1] });
+    expect(addNote(moved, { before: 0 }, midiToSpelling(59)).block.change).toEqual([4, 1]);
+    expect(removeNote(moved, 0).block.change).toBeUndefined();
+    expect(moveNote(moved, 4, -1).block.notes[4]).toBe(66);
+    expect(moveNote(moved, 2, 1).block.notes[2]).toBe(65);
+    // the first key set to the new one: no change is left
+    expect(setSignature(moved, 1).block.change).toBeUndefined();
   });
 
   it('a key signature keeps every sound; none in C', () => {

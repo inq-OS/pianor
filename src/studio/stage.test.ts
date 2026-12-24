@@ -6,6 +6,12 @@ import { PAPER, PAPER_SCALE, readPress, stagedKeys, stagedStaff } from './stage'
 const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67], marks: [], ...over });
 
 describe('the lessons desk\'s stage (ft_1_43 rule 3)', () => {
+  it('a press on the second head of a tied note chooses that note', () => {
+    const block = staff({ ties: [0] }), layout = stagedStaff(block, true), second = layout.notes.find((n) => n.index === block.notes.length)!;
+    expect(layout.ties).toHaveLength(1);
+    expect(readPress(layout, block, second.x, second.y)).toEqual({ note: 0 });
+  });
+
   it('a press on a note is read back as that note, in a chord and on both staves too', () => {
     for (const block of [staff(), staff({ chords: [3] }), staff({ notes: [48, 55, 60, 64, 72], chords: [2, 3] }), staff({ notes: [61, 63], names: 'Db4 Eb4', fifths: -4 })]) {
       const layout = stagedStaff(block, true);

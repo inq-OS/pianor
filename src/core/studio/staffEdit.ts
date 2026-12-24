@@ -1,13 +1,13 @@
 /**
  * The notes of a staff block edited as written notes (ft_1_43 rule 3): put before a strike or into its chord, taken off, given a
- * sign, moved by lines and spaces. What the block says of its notes stays with them: spellings (`names`), chords, finger numbers
- * and marks. An edit that cannot be (a key off the keyboard, a key twice in a chord, the last note taken off) gives the same
+ * sign, moved by lines and spaces. What the block says of its notes stays with them: spellings (`names`), chords, finger numbers,
+ * marks, ties and slurs (a new key stays at its bar); what no longer can be written goes. An edit that cannot be (a key off the keyboard, a key twice in a chord, the last note taken off) gives the same
  * block back. Pure: no DOM.
  */
 import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
-import { spellingsOf } from '../lessons/lesson';
-import { KEY_RANGE } from '../lessons/parts';
+import { fifthsAt, spellingsOf } from '../lessons/lesson';
+import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
 import type { Block } from '../lessons/source';
 import { strikesOf } from '../lessons/strikes';
 
@@ -36,20 +36,28 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   const flat = kept.flat(), notes = flat.map(midiOf);
   const twice = kept.some((strike) => strike.length > CHORD_MOST || new Set(strike.map(midiOf)).size < strike.length);
   if (flat.length === 0 || twice || !flat.every((note) => onKeyboard(note.spelling))) return { block, at };
-  const next: StaffBlock = {
-    ...block, notes,
-    marks: block.marks.flatMap((mark) => {
-      const from = flat.findIndex((note) => note.was === mark.from), to = flat.findIndex((note) => note.was === mark.to);
-      return from < 0 || to < 0 ? [] : [{ ...mark, from, to }];
-    }),
-  };
+  const now = (was: number) => flat.findIndex((note) => note.was === was);
+  const over = (was: { from: number; to: number }) => { const from = now(was.from), to = now(was.to); return from < 0 || to < 0 ? [] : [{ from, to }]; };
+  const next: StaffBlock = { ...block, notes, marks: block.marks.flatMap((mark) => over(mark).map((span) => ({ ...mark, ...span }))) };
   delete next.names;
   delete next.chords;
   const names = flat.map((note) => noteName(note.spelling)).join(' ');
   if (names !== notes.map((midi) => noteName(midiToSpelling(midi))).join(' ')) next.names = names;
   if (kept.some((strike) => strike.length > 1)) next.chords = kept.map((strike) => strike.length);
   if (block.fingers) next.fingers = flat.map((note) => note.finger ?? 1);
-  return { block: next, at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
+  if (block.ties) next.ties = block.ties.map(now).filter((tie) => tie >= 0);
+  if (block.slurs) next.slurs = block.slurs.flatMap(([from, to]) => over({ from, to }).map((slur): [number, number] => [slur.from, slur.to]));
+  return { block: writable(next), at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
+}
+
+/** `block` without the ties, slurs or new key that its notes no longer have a place for. */
+function writable(block: StaffBlock): StaffBlock {
+  const next = { ...block }, count = block.notes.length;
+  if (next.ties?.length === 0) delete next.ties;
+  if (next.slurs?.length === 0) delete next.slurs;
+  if (wrongArcs(count, next) !== null) { delete next.ties; delete next.slurs; }
+  if (wrongChange(count, next) !== null) delete next.change;
+  return next;
 }
 
 /** `block` with note `at` changed to `spelling`. */
@@ -86,7 +94,7 @@ export const alterNote = (block: StaffBlock, at: number, alter: number): Edited 
 /** Note `at` moved `by` lines and spaces up or down, with the key's own sign there; by an octave it keeps the one it has. */
 export const moveNote = (block: StaffBlock, at: number, by: number): Edited => respelled(block, at, (spelling) => {
   const index = diatonicIndex(spelling) + by, to = { step: STEPS[((index % 7) + 7) % 7]!, octave: Math.floor(index / 7) };
-  return by % 7 === 0 ? { ...to, alter: spelling.alter } : keyedPitch(to, block.fifths ?? 0);
+  return by % 7 === 0 ? { ...to, alter: spelling.alter } : keyedPitch(to, fifthsAt(block, at));
 });
 
 /** Note `at` played with `finger`, on a staff that has finger numbers. */
@@ -97,7 +105,8 @@ export const fingerNote = (block: StaffBlock, at: number, finger: number): Edite
 export function setSignature(block: StaffBlock, fifths: number): Edited {
   const alters = keyAlters(fifths);
   const strikes = written(block);
-  for (const note of strikes.flat()) {
+  // the notes after a new key stand under that one
+  for (const note of strikes.flat().slice(0, block.change?.[0])) {
     const midi = midiOf(note);
     if (note.spelling.alter === 0) continue;
     const own = [midiToSpelling(midi), midiToSpelling(midi, true)].find((s) => alters[s.step] === s.alter);
@@ -106,5 +115,5 @@ export function setSignature(block: StaffBlock, fifths: number): Edited {
   const { block: made } = rewritten(block, strikes, null, 0);
   const next: StaffBlock = { ...made, fifths };
   if (fifths === 0) delete next.fifths;
-  return { block: next, at: 0 };
+  return { block: writable(next), at: 0 };
 }

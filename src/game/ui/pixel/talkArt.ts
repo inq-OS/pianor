@@ -27,6 +27,11 @@ export const TALK_INK: Readonly<Record<Exclude<Speaker, 'character'>, number>> =
 export const CHARACTER_INK: Readonly<Record<string, number>> = {
   puuvaim: C.leafLight, // the tree's young leaves
   fisherman: C.orangeLight, // his oilskin's yellow
+  // the musicians of the student's band stand side by side in their colours (ft_1_83); the birdwatcher's is `teal`
+  accordionist: C.pink,
+  scholar: C.blueLight,
+  fiddler: C.purpleLight,
+  technician: C.green,
 };
 const CHARACTER_FALLBACK = C.teal;
 

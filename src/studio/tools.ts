@@ -155,7 +155,7 @@ function markTools({ choose, upTo, preview }: Desk, block: StaffBlock, note: num
   const span = markSpan(block, note, upTo), chord = chordOf(block, note), name = writtenName(written[note]!);
   const numbered = (n: number) => `${n + 1}. ${writtenName(written[n]!)}`;
   // an interval's name without its count of half steps, which its picture has
-  const says = (mark: LessonMark) => withoutSteps(markText(mark, { written, marks: [] }, true, defaultNoteNaming(language())));
+  const says = (mark: LessonMark) => withoutSteps(markText(mark, { written, marks: [], fingers: block.fingers }, true, defaultNoteNaming(language())));
   // the marks already there from this note to any other come first: one is taken off without looking for its end
   const marks = [...standingMarks(block).filter((mark) => (mark.from === note || mark.from === span.from) && !(mark.from === span.from && mark.to === span.to)), ...fittingMarks(block, span)];
   return h('div', { class: 'noteTools', 'data-part': 'marks' },

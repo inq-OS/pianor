@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addEntry, calendarDay, editEntry, lastLesson, MAX_ENTRY_TEXT, monthOf, monthWeeks, removeEntry, placeOf, restoreEntry } from './calendar';
+import { HELPERS_PLAN_ID } from '../plans/helper';
 import type { Curriculum } from './curriculum';
 
 const none: Curriculum = { base: 85, pieces: [], calendar: [] };
@@ -30,16 +31,17 @@ describe("the teacher's calendar (ft_1_26.AC4)", () => {
   });
 
   it('ft_1_26.AC4 a day holds its deadlines, its tests by time, then her lessons and notes', () => {
-    expect(calendarDay(set, '2000-01-12', '2000-01-10')).toEqual({
+    expect(calendarDay(set, '2000-01-12', '2000-01-10', 'p1')).toEqual({
       due: ['a'],
+      given: [],
       tests: [{}, { time: '09:30', piece: 'a' }, { time: '17:00' }],
       own: [{ at: 2, kind: 'lesson', text: 'Left hand alone' }, { at: 0, kind: 'note', text: 'Bring the blue book' }],
     });
   });
 
   it('shows no weekly test day before today: what they were then is not kept', () => {
-    expect(calendarDay(set, '2000-01-05', '2000-01-10').tests).toEqual([]);
-    expect(calendarDay(set, '2000-01-19', '2000-01-10').tests).toEqual([{}]);
+    expect(calendarDay(set, '2000-01-05', '2000-01-10', 'p1').tests).toEqual([]);
+    expect(calendarDay(set, '2000-01-19', '2000-01-10', 'p1').tests).toEqual([{}]);
   });
 
   it('ft_1_26.AC4 she puts on a lesson with or without words, and a note only with some', () => {
@@ -57,6 +59,14 @@ describe("the teacher's calendar (ft_1_26.AC4)", () => {
     expect(removeEntry(set, 1)).toBe(set);
     expect(editEntry(set, 1, 'x')).toBe(set);
     expect(removeEntry(set, 9)).toBe(set);
+  });
+
+  it('ft_1_26.AC4 a plan or a lesson given to the player stands on its due day, another player\'s and a helper\'s do not', () => {
+    const given = (plan: string, players: string[], due?: string) => ({ plan, players, priority: 5, grading: 'medal' as const, ...(due === undefined ? {} : { due }) });
+    const mine = given('theory', ['p1', 'p2'], '2000-01-05');
+    const with4 = { ...none, assignments: [mine, given('theory', ['p2'], '2000-01-05'), given(HELPERS_PLAN_ID, ['p1'], '2000-01-05'), given('songs', ['p1'])] };
+    expect(calendarDay(with4, '2000-01-05', '2000-01-05', 'p1').given).toEqual([mine]);
+    expect(calendarDay(with4, '2000-01-06', '2000-01-05', 'p1').given).toEqual([]);
   });
 
   it('ft_1_26.AC4 an entry is found again after another was changed or taken off, and one taken off goes back to its place', () => {

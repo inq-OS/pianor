@@ -91,6 +91,7 @@ import { TRAINER_TOUCHES, type TrainerTouch } from '../core/trainer/touchTrainer
 import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
+import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
 import { bandOf, goBackFrom, placeOf, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
@@ -124,6 +125,7 @@ import { COUNTS_FROM } from '../core/learn/performance';
 import { passHeldFor } from '../core/judge/keyBash';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { keyLightAvailability, runKindOf, type LightRun, type SanctuaryCount, type TeacherKeyLights } from '../core/lighting/keyLightPolicy';
+import { homeOf } from '../core/sound/leadIn';
 import { helpBackSeconds, lightWaitOf, lightWaitSeconds, runLightSummary, youngWaitNote, type LightWait, type YoungRunNumbers } from '../core/young/lightWait';
 import { giveLightKeepsake } from './young/lightKeepsake';
 import { colourLookOf } from '../core/young/colours';
@@ -540,6 +542,8 @@ export class PracticeScene extends PixelScene {
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
+  /** The music has led into the piece's key, and nothing else has sounded since. */
+  private ledIn = false;
   /** The song's band while it plays under the student (ft_1_81 rule 16), and whether it has this lap's notes. */
   private band: BandPlayer | null = null;
   private bandLaid = false;
@@ -1464,6 +1468,7 @@ export class PracticeScene extends PixelScene {
       this.afterLearned();
       return;
     }
+    this.leadIntoKey();
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
@@ -1474,6 +1479,25 @@ export class PracticeScene extends PixelScene {
       this.openHomework();
     }
     this.resumeAfterCreate();
+  }
+
+  /** Where the piece waits for its first note and nothing sounds yet, the music of the place just left closes on its key (ft_1_41.AC9). */
+  private leadIntoKey(): void {
+    // a lesson of the intro speaks first, and a check-up is not helped
+    this.ledIn = !this.soundsItself && !this.wrap && !this.intro && !this.checkup && this.playSettings().mode !== 'tempo';
+    if (this.ledIn) contextOf(this).placeSounds?.leadInto(homeOf(this.fullChart));
+  }
+
+  /** Whether something sounds here, or is about to, without the student: a demonstration, a click, a band. */
+  private get soundsItself(): boolean {
+    return this.hearing || this.listening || this.clickOn || this.metronomeOn || this.bandOn || this.startData.teacherPlays === true;
+  }
+
+  /** What leads into the key ends as soon as anything else sounds, whatever began it. */
+  private keepLeadAlone(): void {
+    if (!this.ledIn || !this.soundsItself) return;
+    this.ledIn = false;
+    contextOf(this).placeSounds?.giveWay();
   }
 
   /** Kuula plays the piece first: Kiur's bubble holds the sound's sign beside the piece's name, and any piano key ends it (ft_1_32 rule 25). */
@@ -2000,6 +2024,7 @@ export class PracticeScene extends PixelScene {
 
   /** Every frame in Tempo mode: let the judge's clock run, start the metronome with the count-in, move the playhead. */
   override update(): void {
+    this.keepLeadAlone();
     this.followKeyLightOffer();
     this.moveLane(contextOf(this).audio.clock.nowMs());
     if (this.listening) {
@@ -2029,6 +2054,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.tickLights(this.studentClock(now));
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
     if (!this.leaving) this.playSession.tickTouch(now, this.touchBeatMs);
+    // a young player's stripe is painted along with the held key (ft_1_61 rule 16), the last note's too while the pass that ended still shows
+    this.playSession.tickStripes(now, this.stripeBeatMs);
     // a note left waiting shows the colours it had lost again (ft_1_61 rule 17)
     if (!this.leaving && this.lightWait) this.playSession.tickColours(this.studentClock(now), helpBackSeconds(this.lightWait) * 1000);
     // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
@@ -3659,6 +3686,16 @@ export class PracticeScene extends PixelScene {
   /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
   private get touchBeatMs(): number | null {
     return !this.learn && (this.transport || this.metronomeOn) ? msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm) : null;
+  }
+
+  /** The beat (ms a quarter) a young player's stripes fill at (ft_1_61 rule 16): the tempo's or the click's, in a learning run too; none, null. */
+  private get stripeBeatMs(): number | null {
+    const { learn } = this, bpm = (percent: number, offset: number) => clickPlan(this.chart, percent, offset).bpm;
+    return stripeBeat({
+      // a lap run has its own tempo; every other clocked run (Tempo mode, Performance) goes at the screen's
+      clock: learn instanceof LapSession ? bpm(learn.tempoRun.percent, 0) : this.transport ? bpm(this.percent, this.clickOffset) : null,
+      click: !this.metronomeOn ? null : learn ? learn.pace?.beatMs ?? null : msPerBeat(bpm(this.percent, this.clickOffset)),
+    });
   }
 
   /** The student's own pace on the latest key: the learning run's, or this Wait-mode pass's; null in Tempo mode. */

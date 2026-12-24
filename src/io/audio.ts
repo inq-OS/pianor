@@ -11,6 +11,7 @@ import type { Rng } from '../core/sound/music';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
+import type { Home } from '../core/sound/leadIn';
 import type { Phrase, PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
@@ -104,6 +105,10 @@ export interface MusicSound {
   setPresent(present: () => readonly string[] | null, together?: Together): void;
   /** The student has just played `phrase` and stopped: the next of them to play answers it (ft_1_82 rule 15). */
   answer(phrase: Phrase): void;
+  /** The screen with music was left for a piece at home in `home`: two chords lead into its key in place of the fade, until the student plays (ft_1_41.AC9). */
+  leadInto(home: Home): void;
+  /** Something else begins to sound: what leads into a piece ends. */
+  giveWay(): void;
   /** Who of them is heard at this moment, if any. */
   readonly playingNow: string | null;
   /** Whether a character is heard at this moment, also one of several who play together. */
@@ -187,6 +192,8 @@ export interface BandSound {
 export interface MusiciansSound {
   /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
   load(instrument: VoiceInstrument): Promise<void>;
+  /** Whether it has been fetched and can sound; false as well where its recordings could not be. */
+  has(instrument: VoiceInstrument): boolean;
   /** Plays `notes`, their times in seconds from song time `atMs`. */
   play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
   /** Everybody falls silent, and what was still to come is dropped. */

@@ -108,19 +108,21 @@ export interface MeetingTune {
   /** Everybody who has a part in it. */
   readonly who: readonly CharacterId[];
   readonly stretches: readonly Stretch[];
+  /** How many such tunes they play before a quiet one has its turn; one when absent. */
+  readonly row?: number;
 }
 
 /**
  * The tune `id` as its musicians play it: each in the rounds the student left it in the room, or, where none were set or too few
- * would play in them, one begins and the others join in the second time round.
+ * would play in them, one begins and the others join in the second time round. A fair has them louder, and more of them in a `row`.
  */
-export function meetingTune(id: string, parts: readonly MeetingPart[]): MeetingTune {
+export function meetingTune(id: string, parts: readonly MeetingPart[], { level, row }: { readonly level: number; readonly row?: number } = MEETING_RULES): MeetingTune {
   const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
   const heard = parts.filter(({ rests }) => every.some((r) => !rests?.includes(r)));
   const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && heard.length >= MEETING_RULES.least && heard.some(({ job }) => job === 'tune');
   const plays = ({ job, rests }: MeetingPart, r: number) => (set ? !rests?.includes(r) : job === 'tune' || r > 0);
   const seconds = (tick: number) => tickToMs(tempoMap, tick, ppq) / MS_PER_SECOND;
-  const { stretchBars, longest, level } = MEETING_RULES;
+  const { stretchBars, longest } = MEETING_RULES;
   // a bar left over at the end belongs to the stretch before it
   const cuts = [...bars.filter((_, i) => i % stretchBars === 0 && (i === 0 || bars.length - i > 1)).map((b) => seconds(b.startTick)), seconds(bars.at(-1)!.endTick)], round = cuts.at(-1)! - cuts[0]!;
   const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch) }));
@@ -136,5 +138,5 @@ export function meetingTune(id: string, parts: readonly MeetingPart[]): MeetingT
     return { seconds: to - from, plays: here };
   }));
   // a round in which only the student would play is not waited through; a rest inside one is
-  return { id, leads: parts.find((p) => p.job === 'tune')!.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
+  return { ...(row === undefined ? {} : { row }), id, leads: parts.find((p) => p.job === 'tune')!.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
 }

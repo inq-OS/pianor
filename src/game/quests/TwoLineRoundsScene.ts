@@ -96,7 +96,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
       chart: judged, section: { whole: widest ?? (offPage ? both.chart : shown), first: 0 }, shown: { chart: shown, faint: [] }, gaps: true,
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
-      awaitedKeys: (step) => contextOf(this).awaited?.(step),
+      awaitedKeys: (step) => contextOf(this).awaited?.(step && { ...step, others: this.rightStarts() }),
       ...(inTime ? { tempo: { percent: this.percent, scoreView: 'off', start: 'anyKey' } } : {}),
       callbacks: {
         onJudged: (event, state) => {
@@ -108,6 +108,11 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
         onCompleted: () => this.finish(),
       },
     });
+  }
+
+  /** Every key that starts the tune right while several do, for the keys of a short piano (ft_1_89 rule 7). */
+  protected rightStarts(): number[] {
+    return [];
   }
 
   /** The right first key starts a round in time: it is counted in, and the tune comes from its first note. */

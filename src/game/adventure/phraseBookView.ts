@@ -22,7 +22,7 @@ import { PracticeController } from '../practice/PracticeController';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage, PixelText, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { C } from '../ui/pixel/palette';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { overlayCatcher } from './overlayExit';
 
@@ -252,7 +252,7 @@ export class PhraseBookView {
     this.controller = new PracticeController(turn.staff, this.input.devices.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(turn.staff, state, mark));
+        tellAwaited(this.scene, awaitedStep(turn.staff, state, mark), turn.staff);
         this.showPlayed();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -281,7 +281,7 @@ export class PhraseBookView {
         if (log) for (const event of events) log.judged(event);
       },
     });
-    tellAwaited(this.scene, awaitedStep(turn.staff, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(turn.staff, this.controller.getState(), mark), turn.staff);
     this.draw();
   }
 
@@ -357,6 +357,7 @@ export class PhraseBookView {
     const staff = this.input.staff(entry.turn.staff);
     this.staves.push(staff);
     staff.view.setInks(this.inks(entry.turn));
+    markStandIns(staff.view, [{ chart: entry.turn.staff }]);
     this.showPlayed();
     if (this.fact === null) return;
     const chip = markChipBitmap(this.fact);

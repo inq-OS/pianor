@@ -6,6 +6,7 @@
  */
 import { isBlackKey, naturalAtPosition, spellingToMidi, staffPosition, type Spelling } from '../core/chart/pitch';
 import { lessonChart, MIDDLE_C } from '../core/lessons/chart';
+import { fifthsAt } from '../core/lessons/lesson';
 import { staffItem } from '../core/lessons/run';
 import { strikesOf } from '../core/lessons/strikes';
 import { DEFAULT_RANGE } from '../core/layout/fingerMarks';
@@ -47,9 +48,13 @@ export function readPress(layout: StaffLayout, block: StaffBlock, x: number, y: 
   if (held >= 0) {
     const [on] = layout.notes.filter((n) => strikes[held]!.places.includes(n.index) && n.staff === staff.index).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y));
     if (on && Math.abs(on.y - y) <= ON_HEAD * S) return { note: on.index };
+  } else {
+    // the second head of a tied note is that note
+    const held = layout.notes.find((n) => n.index >= block.notes.length && n.system === system && Math.hypot(n.x - x, n.y - y) <= ON_STRIKE * S);
+    if (held) return { note: block.ties![held.index - block.notes.length]! };
   }
   const before = strikes.filter(({ glyph }) => glyph && (glyph.system < system || (glyph.system === system && glyph.column < x))).length;
-  const spelling = keyedPitch(naturalAtPosition(position, staff.clef), block.fifths ?? 0);
+  const spelling = keyedPitch(naturalAtPosition(position, staff.clef), fifthsAt(block, strikes[held]?.places[0] ?? strikes.slice(0, before).flatMap(({ places }) => places).length));
   // on both staves a note goes to the staff the chart puts it on, whichever one was pressed
   const both = layout.systems[system]!.staves, lands = both.length > 1 ? both[spellingToMidi(spelling) < MIDDLE_C ? 1 : 0]! : staff;
   return { place: held >= 0 ? { with: held } : { before }, spelling, x: held >= 0 ? strikes[held]!.glyph!.column : x, y: lands.bottomLineY - (staffPosition(spelling, lands.clef) * S) / 2, staff: lands };

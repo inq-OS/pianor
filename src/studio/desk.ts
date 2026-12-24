@@ -177,7 +177,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     const shownMarks = svg('g', {});
     const drawShown = (all: readonly LessonMark[], faint: LessonMark | null = null) => shownMarks.replaceChildren(drawMarks(layout, all, (mark) => {
       const words = (step.kind === 'show' || isCadence(mark.kind)) && saysTerm(mark.kind, all, new Set());
-      return { text: markText(mark, { written, marks: all }, words, defaultNoteNaming(language())), words };
+      return { text: markText(mark, { written, marks: all, fingers: block.fingers }, words, defaultNoteNaming(language())), words };
     }, faint));
     const layout = stagedStaff(block, remindsOfSigns(lesson)), S = layout.staffSpace;
     const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` },

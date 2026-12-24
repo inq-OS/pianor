@@ -5,7 +5,7 @@
 import type { Spelling } from '../core/chart/pitch';
 import { packedNumerals } from '../core/lessons/knownMarks';
 import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
-import { CADENCES, intervalOf, isCadence, isChord, isFigure, isNumeral, isPlace, isScale, isTone, NUMERALS, PLACES, type FigureKind, type MarkKind } from '../core/lessons/parts';
+import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCadence, isChord, isCompound, isFigure, isNumeral, isPlace, isScale, isSecondary, isTone, NUMERALS, PLACES, SECONDARY, type FigureKind, type MarkKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import type { NoteNaming } from '../core/text/noteName';
 import { t } from '../core/text/strings';
@@ -15,30 +15,35 @@ import { cadenceSign, scaleName } from './lessonAsk';
 export const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x4b2a8c } as const;
 export const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : kind === 'sharp' || kind === 'flat' || isChord(kind) || isNumeral(kind) || isPlace(kind) || kind === 'signature' || kind === 'flatFifth' ? 'sign' : 'interval');
 /** A mark written alone: ½, 1, or an interval's number. */
-export const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : kind === 'flatFifth' ? '♭5' : isPlace(kind) ? String(PLACES[kind]) : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : kind === 'augmentedFourth' ? '4+: ½ ½ ½ ½ ½ ½' : kind === 'diminishedFifth' ? '5°: ½ ½ ½ ½ ½ ½' : isCadence(kind) ? cadenceSign(kind) : String(intervalOf(kind)));
+export const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : kind === 'flatFifth' ? '♭5' : isPlace(kind) ? String(PLACES[kind]) : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : kind === 'augmentedFourth' ? '4+: ½ ½ ½ ½ ½ ½' : kind === 'diminishedFifth' ? '5°: ½ ½ ½ ½ ½ ½' : isCadence(kind) ? cadenceSign(kind) : isCompound(kind) ? compoundSum(COMPOUNDS[kind]) : String(intervalOf(kind)));
 
-/** The staff a mark stands on: its notes as written and all its marks. */
-export interface MarkedStaff { written: readonly Spelling[]; marks: readonly LessonMark[] }
+/** The staff a mark stands on: its notes as written, all its marks and the finger numbers at its notes. */
+export interface MarkedStaff { written: readonly Spelling[]; marks: readonly LessonMark[]; fingers?: readonly number[] | undefined }
 
 /** What a mark over a figure, a slash chord or a tone out of the chord says: its name, with the chord's symbol where the notes tell it. */
-function figureText(kind: FigureKind, written: readonly Spelling[], staff: readonly Spelling[], naming: NoteNaming): string {
-  if (isTone(kind)) return t(`lessons.mark.${kind}`);
+function figureText(kind: FigureKind, from: number, to: number, { written: staff, fingers = [] }: MarkedStaff, naming: NoteNaming): string {
+  if (isTone(kind) || kind === 'consonant' || kind === 'dissonant' || kind === 'tie') return t(`lessons.mark.${kind}`);
+  const written = staff.slice(from, to + 1);
   if (kind === 'line' || kind === 'space') {
     const number = staffPlaceOf(written[0]!, staff)!.number;
     // line 1 and space 1 are two places: a number alone does not say which
     return t(`lessons.named.${kind}`, { number });
   }
+  if (kind === 'thumbUnder' || kind === 'crossOver') return t(`lessons.mark.${kind}`, { fingers: fingers.slice(from, to + 1).join(MARK.to) });
+  if (isSecondary(kind)) return `${SECONDARY[kind].sign} = ${chordSymbol(written, 'major', naming)?.symbol ?? ''}`;
+  if (kind === 'slur') return t('lessons.mark.slur', { number: to - from + 1 });
   if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });
   return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
 }
 
 /** What a mark on a staff's `notes`, among its `marks`, says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
-export function markText({ kind, from, to }: LessonMark, { written, marks }: MarkedStaff, words: boolean, naming: NoteNaming): string {
+export function markText({ kind, from, to }: LessonMark, staff: MarkedStaff, words: boolean, naming: NoteNaming): string {
+  const { written, marks } = staff;
   if (kind === 'turned') return turnedNumbers(written.slice(from, to + 1));
-  if (isFigure(kind)) return figureText(kind, written.slice(from, to + 1), written, naming);
+  if (isFigure(kind)) return figureText(kind, from, to, staff, naming);
   if (isScale(kind)) {
     const first = letterOf(written[from]!, naming);
-    const name = scaleName(kind, kind === 'minorPentatonic' ? first.toLowerCase() : first);
+    const name = scaleName(kind, kind === 'minorPentatonic' || kind === 'minorFive' ? first.toLowerCase() : first);
     return isMode(kind) ? `${name} ${scaleTells(kind, first)}` : name;
   }
   if (kind === 'signature') return signsOfKey(written[from]!) ?? '';
@@ -57,7 +62,7 @@ export function markText({ kind, from, to }: LessonMark, { written, marks }: Mar
   }
   // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
   if (marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind))) return signOf(kind).replaceAll(' ', '');
-  return words && !isPlace(kind) && kind !== 'sharp' && kind !== 'flat' && kind !== 'flatFifth' ? t(`lessons.mark.${kind}`) : signOf(kind);
+  return words && !isPlace(kind) && !isCompound(kind) && kind !== 'sharp' && kind !== 'flat' && kind !== 'flatFifth' ? t(`lessons.mark.${kind}`) : signOf(kind);
 }
 
 /** What stands under the staff while a mark over it says its term alone: each chord's numeral of a cadence, the sign of a tritone, for name and sign together do not fit over it. */

@@ -4,6 +4,8 @@ import type { CalendarEntry, Curriculum } from '../core/curriculum/curriculum';
 import { weekdayOf } from '../core/island/teacher';
 import { monthGrid, practiceTint, shareLines } from '../core/layout/monthGrid';
 import { REGISTER, type RegisterLayout } from '../core/layout/register';
+import type { LessonSource } from '../core/lessons/source';
+import { OWN_LESSONS_PLAN } from '../core/plans/ownLessons';
 import { practiceMinutesOn } from '../core/progression/practiceTime';
 import type { PracticeLog } from '../core/progression';
 import { fitScale, noteLines, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
@@ -16,6 +18,8 @@ import { startScene } from './scenes';
 import { dayAndMonth } from './teacher/dayAndMonth';
 import { WEEK_ORDER } from './teacher/testsForm';
 import { TeacherPage } from './TeacherPage';
+import { planName } from './TeacherPlansScene';
+import { ownLessonName } from '../core/studio/names';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { CALENDAR_PALETTE, dayMark, paintDays, practiceBox, type DayMark } from './ui/pixel/paint/calendar';
@@ -51,6 +55,8 @@ export class TeacherCalendarScene extends TeacherPage {
   private day: DayString = '';
   private curriculum: Curriculum | null = null;
   private log: PracticeLog | null = null;
+  /** The lessons the teacher wrote, for the names of those given. */
+  private lessons: readonly LessonSource[] = [];
   /** The entry taken off last and its place, for Undo. */
   private taken: Taken | null = null;
   /** The curriculum as last kept, with its Undo: what is shown again when a save fails. */
@@ -86,13 +92,14 @@ export class TeacherCalendarScene extends TeacherPage {
     super.create();
     guardTeacher(this);
     const player = this.player;
-    const { profiles } = contextOf(this);
-    void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
+    const { profiles, teacher } = contextOf(this);
+    void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null), teacher.lessons().catch(() => [])]).then(([curriculum, log, lessons]) => {
       if (!this.scene.isActive() || this.player !== player) return;
       if (curriculum === null) this.status = t('admin.failed');
       this.curriculum = curriculum;
       this.kept = { curriculum, taken: null };
       this.log = log;
+      this.lessons = lessons;
       this.redraw();
     });
   }
@@ -175,9 +182,9 @@ export class TeacherCalendarScene extends TeacherPage {
     const { w, h } = boxes[0]![0]!;
     this.fineImage(left.x * 2, top * 2, paintDays(7 * w * 2 + 1, weeks.length * h * 2 + 1, days.map((day, i) => {
       const box = boxes.flat()[i]!;
-      const on = calendarDay(curriculum, day, today);
+      const on = calendarDay(curriculum, day, today, this.player);
       const marks: DayMark[] = [
-        ...(on.due.length > 0 ? ['due' as const] : []), ...(on.tests.length > 0 ? ['test' as const] : []),
+        ...(on.due.length + on.given.length > 0 ? ['due' as const] : []), ...(on.tests.length > 0 ? ['test' as const] : []),
         ...(['lesson', 'note'] as const).filter((kind) => on.own.some((e) => e.kind === kind)),
       ];
       return { box: { x: (box.x - left.x) * 2, y: (box.y - top) * 2, w: box.w * 2, h: box.h * 2 }, tint: practiceTint(minutes[i]!), marks, today: day === today, chosen: day === this.day };
@@ -193,7 +200,7 @@ export class TeacherCalendarScene extends TeacherPage {
   private drawDay(book: RegisterLayout, curriculum: Curriculum, today: DayString): void {
     const { right } = book;
     const { day } = this;
-    const on = calendarDay(curriculum, day, today);
+    const on = calendarDay(curriculum, day, today, this.player);
     const minutes = this.log === null ? 0 : Math.round(practiceMinutesOn(this.log, [day], (iso) => dayString(new Date(iso)))[0]!);
     const title = `${t(`weekday.${weekdayOf(day)}` as StringKey)} ${dayAndMonth(day)}`;
     this.label(right.x, book.top + 1, title, C.gold);
@@ -226,6 +233,10 @@ export class TeacherCalendarScene extends TeacherPage {
       const due = t('teacher.calendar.due', { title: names.fit(piece, words.w - this.textWidth(t('teacher.calendar.due', { title: '' })), (v) => this.textWidth(v)) });
       const set = curriculum.pieces.some((p) => p.piece === piece);
       line('due', due, set ? () => this.leave(() => startScene(this, 'teacherPiece', { player: this.player, piece })) : undefined);
+    }
+    for (const given of on.given) {
+      const title = given.plan === OWN_LESSONS_PLAN && given.node !== undefined ? ownLessonName(this.lessons, given.node) : planName(given.plan, curriculum);
+      line('due', t('teacher.calendar.due', { title }), () => this.leave(() => startScene(this, 'teacherPlans', { player: this.player })));
     }
     for (const test of on.tests) {
       const said = test.piece !== undefined ? t('teacher.calendar.testOf', { title: names.whole(test.piece) }) : test.time === undefined ? t('teacher.calendar.testDay') : t('teacher.calendar.test');

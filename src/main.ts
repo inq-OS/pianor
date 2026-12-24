@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { keyFor } from './core/piano/standIn';
+import { StandInKeyboard } from './io/StandInKeyboard';
 import { KeyGate } from './io/KeyGate';
 import { appConfig } from './appConfig';
 import { ArtDemoScene } from './game/ArtDemoScene';
@@ -34,6 +36,7 @@ import { PracticeScene } from './game/PracticeScene';
 import { ResultsScene } from './game/ResultsScene';
 import { AnalyzeScene } from './game/AnalyzeScene';
 import { LearnStatsScene } from './game/LearnStatsScene';
+import { PieceMapReadScene } from './game/PieceMapReadScene';
 import { PieceMapScene } from './game/PieceMapScene';
 import { StaffDemoScene } from './game/StaffDemoScene';
 import { CreditsScene } from './game/CreditsScene';
@@ -51,6 +54,8 @@ import { ColourRowScene } from './game/ColourRowScene';
 import { ColourShelfScene } from './game/ColourShelfScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
+import { BirdCallScene } from './game/BirdCallScene';
+import { SoftScene } from './game/SoftScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
 import { RhythmScene } from './game/RhythmScene';
@@ -108,6 +113,7 @@ import { TeacherScene } from './game/TeacherScene';
 import { TeacherPieceScene } from './game/TeacherPieceScene';
 import { TeacherTestsScene } from './game/TeacherTestsScene';
 import { TeacherCalendarScene } from './game/TeacherCalendarScene';
+import { TeacherRequestScene } from './game/TeacherRequestScene';
 import { TeacherStatsScene } from './game/TeacherStatsScene';
 import { TeacherSkillsScene } from './game/TeacherSkillsScene';
 import { TeacherNotesScene } from './game/TeacherNotesScene';
@@ -307,10 +313,12 @@ async function startGame(): Promise<void> {
   // Play this step (ft_1_43): a tab the studio opened starts in its lesson, saving nothing
   const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
   const gate: KeyGate = new KeyGate(inputs.keyboard, () => context.pianoEnds?.() ?? null);
+  // the calling keys are the piano's own, so the gate hears those; behind it a short piano's stand-in keys turn into the notes asked (ft_1_89 rule 7)
+  const played = new StandInKeyboard(gate);
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: gate, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked(step?.keys ?? []); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
+    keyboard: played, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked([...(step?.keys ?? []), ...(step?.strike ?? []), ...(step?.others ?? [])].map((midi) => keyFor(midi))); played.awaits(step); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     // the on-screen piano's end keys while no piano is connected (the EZ-220's); else those of the piano, null until they are known (ft_1_90)
     pianoEnds: () => (inputs.midi?.getStatus().state !== 'connected' ? { low: 36, high: 96 } : context.pianos?.keys() ?? null),
     keyboardSwitch: {
@@ -344,7 +352,102 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, RhythmScene, BackingScene, BandScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, PianoSetupScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherStatsScene, TeacherCalendarScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherSightScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    // one a line: several pull requests a day add a scene, and on one line each would conflict with all the others
+    scene: [
+      BootScene,
+      MenuScene,
+      ProfilesScene,
+      ProfileDashboardScene,
+      NoteTrainerScene,
+      EarTrainerScene,
+      ShapeTrainerScene,
+      TouchTrainerScene,
+      ColourRowScene,
+      ColourShelfScene,
+      ChordTrainerScene,
+      FirstSightScene,
+      SpotTheSlipScene,
+      MendScene,
+      MixedBarsScene,
+      WrongSignatureScene,
+      TransposeScene,
+      EndingScene,
+      BirdCallScene,
+      SoftScene,
+      ModeScene,
+      SteadyScene,
+      RhythmScene,
+      BackingScene,
+      BandScene,
+      LessonBookScene,
+      RoadScene,
+      TestScene,
+      LessonScene,
+      KiurAsksScene,
+      KiurTunesScene,
+      AdminScene,
+      AdminPlayersScene,
+      AdminPlayerScene,
+      AdminCastScene,
+      PianoSetupScene,
+      GeneratorBenchScene,
+      AdminGateScene,
+      AdminPasswordScene,
+      ProfileGateScene,
+      ProfilePasswordScene,
+      TeacherScene,
+      TeacherPieceScene,
+      TeacherTestsScene,
+      TeacherSkillsScene,
+      TeacherStatsScene,
+      TeacherCalendarScene,
+      TeacherRequestScene,
+      TeacherNotesScene,
+      TeacherPlansScene,
+      TeacherMarksScene,
+      TeacherCardsScene,
+      TeacherSnippetScene,
+      TeacherHelperScene,
+      TeacherCastScene,
+      TeacherKeyLightsScene,
+      TeacherYoungScene,
+      TeacherLearnHelpScene,
+      TeacherSightScene,
+      TeacherStartLevelsScene,
+      TeacherHomeScene,
+      TeacherGateScene,
+      PowerUserGateScene,
+      TeacherPasswordScene,
+      NameScene,
+      SongScene,
+      SongsScene,
+      CreditsScene,
+      GoodbyeScene,
+      SettingsScene,
+      BeatLanesScene,
+      PiecesScene,
+      AnalyzeScene,
+      LearnStatsScene,
+      PieceMapScene,
+      PieceMapReadScene,
+      PracticeScene,
+      ResultsScene,
+      EditorScene,
+      StaffDemoScene,
+      ArtDemoScene,
+      KiurDoorScene,
+      LearnResumeScene,
+      GateChoiceScene,
+      HomeworkCardScene,
+      TrainerSummaryScene,
+      EarSessionScene,
+      EarStatsScene,
+      EditorLeaveScene,
+      IntroScene,
+      CircleOfFifthsScene,
+      KeriMapScene,
+      ...adventureScenes(),
+    ],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes

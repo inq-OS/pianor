@@ -1,9 +1,12 @@
 import type Phaser from 'phaser';
+import type { Chart } from '../../core/chart';
 import type { Ring } from '../../core/layout/lastWordPlan';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { NOTE_ICONS } from '../ui/pixel/lengthArt';
-import { markChipBitmap } from '../ui/pixel/markChip';
+import { markChipBitmap, markTipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
+import { sharpIcon } from '../ui/sharp/sharpIcons';
+import { SharpImage } from '../ui/sharp/SharpImage';
 
 /** The paper, a ring's coin and its edge, and how strong a ring of what is done is. AX-3 provisional. */
 const LOOK = { paper: 0xf6e7bd, coin: 0xf2b630, coinEdge: 0x9a5b13, strip: 0x1a1a2e, done: 0.9, spent: 0.6 } as const;
@@ -64,6 +67,15 @@ export class SheetArt {
     return g;
   }
 
+  /** A page for the left hand alone says so beside the rings, as the young player's sheet does (ft_1_61 rule 18); the right, the usual one, has no sign. */
+  leftHand({ tracks }: Pick<Chart, 'tracks'>, { x, y, r }: Ring): void {
+    if (tracks.some(({ hand }) => hand !== 'LH')) return;
+    const icon = sharpIcon('tool.handLeft')!, zoom = this.layer.scaleX || 1, size = 3 * r, at = x - 6 * r;
+    this.sharp('leftHandCoin').fillStyle(LOOK.strip, 0.75).fillCircle(at, y, 2.2 * r);
+    const to = this.at(at - size / 2, y - size / 2);
+    this.add(new SharpImage(this.scene, to.x, to.y, icon, new Map(), zoom, size / icon.height / zoom).setName('leftHand'));
+  }
+
   /** A pennant over one ring: so many are needed. */
   pennant(name: string, { x, y, r }: Ring): void {
     const top = y - 3.4 * r, foot = y - 1.2 * r;
@@ -85,9 +97,12 @@ export class SheetArt {
     }
   }
 
-  /** The count at the end, over the middle of the sheet's top edge. */
-  fact(text: string, sheet: { readonly x: number; readonly y: number; readonly w: number }, name: string): void {
-    const chip = markChipBitmap(text), to = this.at(sheet.x + sheet.w / 2, sheet.y);
-    this.add(new PixelImage(this.scene, Math.round(to.x - chip.width / 2), Math.round(to.y) - chip.height - 3, chip).setName(name));
+  /** The count at the end, over the middle of the sheet's top edge; over it the name of the tune, where it has one. */
+  fact(text: string, sheet: { readonly x: number; readonly y: number; readonly w: number }, name: string, title?: string): void {
+    const to = this.at(sheet.x + sheet.w / 2, sheet.y), chip = markChipBitmap(text), y = Math.round(to.y) - chip.height - 3;
+    this.add(new PixelImage(this.scene, Math.round(to.x - chip.width / 2), y, chip).setName(name));
+    if (title === undefined) return;
+    const words = markTipBitmap(title);
+    this.add(new PixelImage(this.scene, Math.round(to.x - words.width / 2), y - words.height - 2, words).setName(`${name}Title`));
   }
 }

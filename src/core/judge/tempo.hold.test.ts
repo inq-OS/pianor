@@ -5,7 +5,7 @@ import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import type { Chart } from '../chart';
 import { Transport } from '../transport';
 import { TempoMode, type TempoModeOptions } from './tempo';
-import { DEFAULT_TEMPO_WINDOWS } from './timing';
+import { DEFAULT_TEMPO_WINDOWS, RELEASES } from './timing';
 import { JUDGE_EVENT_VERSION, type BarCompleted, type CorrectNoteJudged, type JudgeEvent, type NoteEvent, type PieceCompleted } from './types';
 
 // 4/4 at 120 bpm: a quarter is 500 ms, a whole note 2000 ms (full hold 1920 ms)
@@ -321,5 +321,18 @@ describe('TempoMode: hold grading off (core_01.AC9)', () => {
     const timing = mode.getState().timings![0]!;
     expect(timing).toEqual({ errorMs: 0, verdict: 'on-time', score: 100 });
     expect(bars(pressed)[0]!.result.timing).not.toHaveProperty('holds');
+  });
+
+  it('ft_Y_25.AC5: a piano heard through a microphone tells no release, so no run grades a hold', () => {
+    RELEASES.told = false;
+    try {
+      const { mode } = start(whole);
+      const pressed = mode.handle(on(60, 0));
+      mode.handle(off(60, 50));
+      expect(mode.getState().timings![0]!).toEqual({ errorMs: 0, verdict: 'on-time', score: 100 });
+      expect(bars(pressed)[0]!.result.timing).not.toHaveProperty('holds');
+    } finally {
+      RELEASES.told = true;
+    }
   });
 });

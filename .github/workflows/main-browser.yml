@@ -1,13 +1,17 @@
-# Every browser test on main, started by hand (d090): `gh api -X POST repos/inq-OS/pianor/actions/workflows/main-browser.yml/dispatches -f ref=main`.
-# Pull requests merge without them as a rule (171 of 180 changed the game, 12 ran them), so a red test is found here or in the
-# nightly run. One run at a time and on four machines, so that pull requests keep the rest. The last job plays each red test
-# again, searches the merges since the last run for the one that turned it red (tools/e2e/mainState-cli.ts), keeps one issue
-# up to date and writes the list to the branch main-browser-tests.
+# Every browser test on main, through the day (d090). Pull requests merge without them as a rule (171 of 180 changed the game,
+# 12 ran them), so a red test is found here: a push to main starts a full run when the last one began two hours ago or more,
+# one at a time and on four machines. That is about a twelfth of the machine time of a busy day; a run after every merge would
+# take half of it.
+# The last job plays each red test again, searches the merges since the last run for the one that turned it red
+# (tools/e2e/mainState-cli.ts), keeps one issue up to date and writes the list to the branch main-browser-tests.
 name: main browser tests
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
+# One run at a time; of the pushes that come meanwhile the newest waits, without a machine, and then looks at the clock.
 concurrency:
   group: main-browser
   cancel-in-progress: false
@@ -16,9 +20,39 @@ permissions:
   contents: read
 
 jobs:
+  due:
+    name: is a full run due
+    if: github.ref == 'refs/heads/main' # started by hand on another branch it would write that branch's failures down as main's
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # when the last full run began
+    outputs:
+      due: ${{ steps.clock.outputs.due }}
+    steps:
+      - name: Two hours since the last full run began
+        id: clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then echo "due=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A full run has browser jobs that ran, whatever came of them; the others only looked at the clock, some after a long wait.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/main-browser.yml/runs?status=completed&per_page=100" \
+            --jq '.workflow_runs[] | select((.updated_at | fromdate) - (.run_started_at | fromdate) > 600 and (now - (.run_started_at | fromdate)) < 7200) | .id')
+          full=0
+          for run in $runs; do
+            ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name | startswith("browser / e2e (")) and .conclusion != "skipped")] | length')
+            if [ "$ran" != 0 ]; then full=$((full + 1)); fi
+          done
+          if [ "$full" = 0 ]; then due=true; else due=false; fi
+          echo "full runs begun in the last two hours: $full, so due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
   browser:
     name: browser
-    if: github.ref == 'refs/heads/main' # started on another branch it would write that branch's failures down as main's
+    needs: due
+    if: needs.due.outputs.due == 'true'
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: true
@@ -28,8 +62,8 @@ jobs:
 
   record:
     name: what is red, and since which merge
-    needs: browser
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    needs: [due, browser]
+    if: ${{ !cancelled() && needs.due.outputs.due == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150 # the search stops by itself (SEARCH_UNTIL in mainState-cli.ts)
     permissions:

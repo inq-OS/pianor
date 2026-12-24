@@ -6,6 +6,7 @@ import { barShapes } from '../core/layout/barlines';
 import { markSides } from '../core/layout/lessonMarks';
 import { isChord, isNumeral, isScale, isTone } from '../core/lessons/parts';
 import type { LessonMark } from '../core/lessons/lesson';
+import { slurPoints, tiePoints } from '../core/layout/preview';
 import { accidentalKind, type StaffLayout } from '../core/layout/staff';
 import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, TREBLE_CLEF_STROKE, type Pt } from '../game/ui/staff/glyphs';
 import { inkOf, MARK_INK, underMark } from '../game/markText';
@@ -77,17 +78,18 @@ export function drawMarks(layout: StaffLayout, marks: readonly LessonMark[], say
   return g;
 }
 
-/** The staff with its notes, each head marked with its key (`data-note`); note `chosen` in its own colour, with a ring. */
+/** The staff with its notes, ties and slurs, each head marked with its key (`data-note`; the second head of a tied note with none); note `chosen` in its own colour, with a ring. */
 export function drawStaff(layout: StaffLayout, notes: readonly number[], chosen: number | null): SVGElement {
   const S = layout.staffSpace, thin = Math.max(1.5, S * 0.08);
-  const g = svg('g', { 'pointer-events': 'none' }, ...paper(layout));
+  const curve = (points: readonly Pt[], width: number) => stroke(points, 0, 0, 1, 1, Math.max(2, S * width));
+  const g = svg('g', { 'pointer-events': 'none' }, ...paper(layout), ...layout.ties.map((tie) => curve(tiePoints(tie), 0.13)), ...layout.slurs.map((slur) => curve(slurPoints(slur), 0.1)));
   for (const n of layout.notes) {
     const ink = n.index === chosen ? CHOSEN : INK;
     for (const l of n.ledgerLines) g.append(line(l.x1, l.y, l.x2, l.y, thin));
     if (n.stem) g.append(line(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2, Math.max(2, S * 0.13), ink));
     if (n.accidental) g.append(...accidental(n.accidental.alter, n.accidental.x, n.accidental.y, S, ink));
     const thick = n.filled ? 0 : S * (n.value === 'whole' ? 0.32 : 0.24);
-    g.append(svg('ellipse', { cx: n.x, cy: n.y, rx: n.headRx - thick / 2, ry: n.headRy - thick * 0.3, fill: n.filled ? ink : 'none', stroke: ink, 'stroke-width': thick, 'data-note': notes[n.index]!, 'data-note-at': n.index }));
+    g.append(svg('ellipse', { cx: n.x, cy: n.y, rx: n.headRx - thick / 2, ry: n.headRy - thick * 0.3, fill: n.filled ? ink : 'none', stroke: ink, 'stroke-width': thick, ...(n.index < notes.length ? { 'data-note': notes[n.index]!, 'data-note-at': n.index } : {}) }));
     if (n.index === chosen) g.append(svg('circle', { cx: n.x, cy: n.y, r: S * 0.95, fill: 'none', stroke: CHOSEN, 'stroke-width': thin * 1.5, 'data-note-chosen': notes[n.index]! }));
     if (n.headFinger !== null) g.append(svg('text', { x: n.fingerX, y: n.y + S * 0.4, 'text-anchor': 'middle', class: 'staffFinger', 'font-size': S * 1.2 }, String(n.headFinger)));
   }

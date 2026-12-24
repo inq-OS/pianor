@@ -47,9 +47,9 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
     await page.keyboard.type('pianor');
     await page.keyboard.press('Enter');
     await waitForScene(page, 'teacher');
-    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Snippet'));
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Mission'));
     await waitForScene(page, 'teacherSnippet');
-    await expect.poll(() => sceneTexts(page, 'teacherSnippet')).toContain('Snippet: pick a piece');
+    await expect.poll(() => sceneTexts(page, 'teacherSnippet')).toContain('Mission: pick a piece');
     await pickPiece(page, 'Au Clair');
     await expect.poll(async () => (await sceneTexts(page, 'teacherSnippet')).join(' ')).toContain('Tap the first bar, then the last');
     // nothing can go on before both bars are marked (no silent step, d286)
