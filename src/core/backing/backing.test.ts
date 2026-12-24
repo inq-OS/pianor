@@ -115,7 +115,7 @@ describe('the parts (ft_1_81 rule 4)', () => {
 
   it('ft_1_81.AC2 keeps the bass and the chords in their own bands, and the chords near one another', () => {
     for (const p of progressions) for (const feel of FEELS) {
-      const t = { ...trackFrom(p), feel };
+      const t = { ...trackFrom(p), feel, sound: 'piano' as const };
       for (const n of heard(t, 'bass')) expect(n.midi).toBeGreaterThanOrEqual(28);
       // a walking third may reach over the band, never into the chords' own
       for (const n of heard(t, 'bass')) expect(n.midi).toBeLessThan(50);

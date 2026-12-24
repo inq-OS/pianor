@@ -39,3 +39,12 @@ export function walkedPlaces(scene: { readonly ground?: Ground | undefined; read
   const { ground, places } = scene;
   return ground ? places.filter((p) => onGround(ground, p)) : [];
 }
+
+/**
+ * The places one whose place is `place` may stand on when it is taken: those its walkers reach, in a scene with no ground those as near to
+ * the viewer, and a place off the ground alone.
+ */
+export function placesInstead(scene: { readonly ground?: Ground | undefined; readonly places: readonly StandingPlace[] }, place: StandingPlace): StandingPlace[] {
+  const others = scene.ground ? walkedPlaces(scene) : scene.places.filter((p) => (p.scale ?? 1) === (place.scale ?? 1));
+  return others.includes(place) ? others : [place];
+}
