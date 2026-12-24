@@ -49,6 +49,11 @@ export interface StaffLayoutOptions {
    */
   aligned?: boolean;
   /**
+   * A note that fills its bar stands where the bar starts, not in its middle: its stripe of colour runs on from it
+   * (ft_1_61 rule 16).
+   */
+  fullNotesAtStart?: boolean;
+  /**
    * Lines shown at once, a page: the staff is sized so one page fits the viewport, and the lines of later pages take the
    * same places on the screen. By default every line is shown (one page).
    */
