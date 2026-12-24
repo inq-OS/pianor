@@ -4,7 +4,9 @@ import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
 import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/progress';
-import { EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { addPieceSight, EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
+import { unseenPiece, type PieceSight } from '../../core/sight/firstPlay';
+import { learnedPiece } from '../../core/sight/round';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import { betterMark, type SongMark } from '../../core/young/songRun';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -45,7 +47,7 @@ import type { RecallCard } from '../../core/recall/cards';
 import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
 import { fitDue, fitRecall } from '../../core/recall/fit';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -91,6 +93,8 @@ export interface CompletionOutcome {
   saved: boolean;
   /** After a piece (not a tug): what the history now says about it. */
   stats?: PieceStats;
+  /** The piece's first sight, when this play was the first of it ever (ft_1_49 rule 9). */
+  sight?: PieceSight;
 }
 
 /** What adding a player did: 'ok', or why nothing was added (a bad name, or the device already has MAX_PLAYERS). */
@@ -370,6 +374,37 @@ export class ProfileService {
     }
     this.active = { ...this.active, sight: log };
     return { saved: await this.persist(), levelUp };
+  }
+
+  /** Whether the active player never met the piece, so its next whole play is a first sight (ft_1_49 rule 9). */
+  isUnseen(pieceId: string): boolean {
+    return unseenPiece(pieceId, this.active);
+  }
+
+  /** The game or the teacher played the piece to the active player: an unseen piece is one no more (ft_1_49 rule 9). False when the save failed. */
+  async markHeard(pieceId: string): Promise<boolean> {
+    if (!this.isUnseen(pieceId)) return true;
+    const log = this.sightLog;
+    this.active = { ...this.active, sight: { ...log, heard: [...(log.heard ?? []), pieceId] } };
+    return this.persist();
+  }
+
+  /** A piece's first sight by the active player, or null. */
+  pieceSight(pieceId: string): PieceSight | null {
+    return this.active.sight?.pieces?.find((p) => p.piece === pieceId) ?? null;
+  }
+
+  /**
+   * Keep a piece's first play as a first sight (ft_1_49 rules 9 and 11): once a piece in the log, with its evidence for
+   * sight-reading. It pays nothing here: the play itself pays as a new piece's (ft_0_10). False when a save failed.
+   */
+  async keepPieceSight(record: PieceSight): Promise<boolean> {
+    const log = addPieceSight(this.sightLog, record);
+    if (log === this.sightLog) return true;
+    this.active = { ...this.active, sight: log };
+    const saved = this.persist();
+    const kept = await this.addEvidence([{ at: record.at, topics: TRAINER_TOPICS.sight.every, source: 'piece', ref: `${record.piece}#sight`, items: record.notes, firstTry: record.right }]);
+    return (await saved) && kept;
   }
 
   /**
@@ -981,6 +1016,12 @@ export class ProfileService {
   async practiceLogOf(id: string): Promise<PracticeLog | null> {
     if (id === this.active.id) return this.active.practice;
     return (await this.keeper.read(id))?.practice ?? null;
+  }
+
+  /** Any player's First sight log and the piece they are learning, read only (ft_1_49 rule 13); null when their save cannot be read. */
+  async sightOf(id: string): Promise<{ log: SightLog; learned: string | null } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    return profile ? { log: profile.sight ?? EMPTY_SIGHT_LOG, learned: learnedPiece(profile.learning) } : null;
   }
 
   /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */

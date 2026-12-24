@@ -542,6 +542,11 @@ export class PlaySession {
     return gate.offered(sanctuaryOpen(this.sanctuaryCount, gate.sanctuary(), bar));
   }
 
+  /** A key was lit for this pass, also when the light is switched off by now (no first sight, ft_1_49 rule 9). */
+  get keyWasLit(): boolean {
+    return this.keyLightPlay.lit;
+  }
+
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
   get keyLightUse(): KeyLightUse {
     return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
