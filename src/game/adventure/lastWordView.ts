@@ -1,13 +1,14 @@
 import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
-import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
+import { SentTwice, type JudgeEvent, type NoteJudged, type PlayState } from '../../core/judge';
 import { chartAfter, deal, isFound, LAST_WORD_RULES, linesChart, playWord, startFind, stepOf, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
 import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
 import { Random } from '../../core/random';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
@@ -61,7 +62,15 @@ interface Input {
   readonly door?: Rect;
 }
 
-type Phase = 'sing' | 'find' | 'play' | 'whole' | 'over';
+/** `next` is the breath after the student's line, before the character's next or the whole song. */
+type Phase = 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over';
+
+/** The keyboard without the presses it sent twice (`SentTwice`). */
+function onceSent(keyboard: KeyboardInput): KeyboardInput {
+  const twice = new SentTwice();
+  // the scene's keyboard outlives the game: nothing to dispose of here
+  return { id: keyboard.id, dispose: () => undefined, getStatus: () => keyboard.getStatus(), onStatus: (listener) => keyboard.onStatus(listener), onNote: (listener) => keyboard.onNote((event) => { if (!twice.again(event)) listener(event); }) };
+}
 
 /**
  * "The last word" drawn over a scene (ft_1_85): the character sings a line on the sheet in its ink; the cards are dealt
@@ -75,7 +84,9 @@ export class LastWordView {
   private at = 0;
   private find: Find | null = null;
   private readonly finds: Find[] = [];
+  /** Notes right at the first key: in the lines and words done, and in the line being played (begun again, it counts anew). */
   private firstTry = 0;
+  private lineFirstTry = 0;
   /** The rest of the student's line as judged. */
   private played: Pick<PlayState, 'noteProgress' | 'awaiting' | 'retried'> | null = null;
   private controller: PracticeController | null = null;
@@ -89,6 +100,8 @@ export class LastWordView {
   private readonly player: ChartPlayer;
   private readonly plan: LastWordPlan;
   private readonly random: Random;
+  /** Finding and playing listen in turn, so a key sent twice is told across the two. */
+  private readonly keyboard: KeyboardInput;
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private sheet: ExchangeStaff | null = null;
   private cards: ExchangeStaff[] = [];
@@ -100,6 +113,7 @@ export class LastWordView {
     this.player = new ChartPlayer(input.devices.piano, input.devices.clock);
     this.plan = lastWordPlan(input.area, input.song.lines.length, LAST_WORD_RULES.cards);
     this.random = Random.derive(input.seed, 'cards');
+    this.keyboard = onceSent(input.devices.keyboard);
   }
 
   static open(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, input: Input, handlers: LastWordHandlers): LastWordView {
@@ -138,8 +152,8 @@ export class LastWordView {
   }
 
   leave(): void {
-    // the whole song only sounds once every line was played: leaving it then is no song left early
-    this.finish(this.phase !== 'whole' && this.phase !== 'over');
+    // once every line was played, leaving is no song left early
+    this.finish(!(this.phase === 'whole' || this.phase === 'over' || (this.phase === 'next' && this.at === this.input.song.lines.length - 1)));
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): the game falls silent, and the line is begun again after. */
@@ -155,6 +169,7 @@ export class LastWordView {
     this.held = false;
     if (this.phase === 'sing') return this.sing();
     if (this.phase === 'play') return this.playOn();
+    if (this.phase === 'next') return this.goNext();
     // what the bash pressed counts nowhere
     if (this.find) this.look(startFind(this.find.deal));
   }
@@ -266,8 +281,9 @@ export class LastWordView {
       if (chart && this.find && !isFound(this.find)) tellAwaited(this.scene, { id: `${mark}:${this.find.slips}:${this.find.played}`, keys: [chart.notes[0]!.midi] });
     };
     this.stopKeys?.();
-    this.stopKeys = this.input.devices.keyboard.onNote((event) => {
-      if (event.kind !== 'on' || event.velocity === 0 || !this.find) return;
+    this.stopKeys = this.keyboard.onNote((event) => {
+      // the key that brought Kiur still comes here after the game was held
+      if (event.kind !== 'on' || event.velocity === 0 || !this.find || this.held || this.done) return;
       this.hush();
       const before = this.find;
       this.find = playWord(before, stepOf(event.midi));
@@ -309,6 +325,7 @@ export class LastWordView {
     this.handlers.playing(true);
     this.sound(word, (i) => from + i, () => {
       this.quiet();
+      this.showFind();
       this.handlers.playing(false);
       this.remind();
     });
@@ -327,9 +344,11 @@ export class LastWordView {
   private playOn(): void {
     this.phase = 'play';
     this.played = null;
+    this.lineFirstTry = 0;
+    this.controller?.dispose();
     const rest = chartAfter(this.lineChart(), WORD);
     const read = notesReadInto(this.scene, rest), mark = phraseMark('lastWord');
-    this.controller = new PracticeController(rest, this.input.devices.keyboard, {
+    this.controller = new PracticeController(rest, this.keyboard, {
       onChange: (state) => {
         this.played = state;
         tellAwaited(this.scene, awaitedStep(rest, state, mark));
@@ -337,7 +356,7 @@ export class LastWordView {
       },
       onJudged: (event: NoteJudged, state) => {
         if (event.verdict !== 'wrong') {
-          if (event.firstTry) this.firstTry += 1;
+          if (event.firstTry) this.lineFirstTry += 1;
           this.sheet?.view.setPlayed(null);
           return;
         }
@@ -345,8 +364,8 @@ export class LastWordView {
       },
       onCompleted: () => {
         this.halt();
-        this.at += 1;
-        this.after(NEXT_MS, () => (this.at < this.input.song.lines.length ? this.sing() : this.singWhole()));
+        this.phase = 'next';
+        this.after(NEXT_MS, () => this.goNext());
       },
       onEvents: (events: readonly JudgeEvent[]) => {
         read(events);
@@ -357,6 +376,14 @@ export class LastWordView {
     this.played = this.controller.getState();
     tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark));
     this.draw();
+  }
+
+  private goNext(): void {
+    this.firstTry += this.lineFirstTry;
+    this.lineFirstTry = 0;
+    if (this.at + 1 >= this.input.song.lines.length) return this.singWhole();
+    this.at += 1;
+    this.sing();
   }
 
   /** The whole song from its first line, one line after another. */
@@ -389,7 +416,7 @@ export class LastWordView {
     this.handlers.playing(false);
     // a line begun and not found counts only once a key was wrong
     const begun = this.phase === 'find' && this.find && this.find.slips > 0 ? [this.find] : [];
-    this.handlers.ended({ finds: [...this.finds, ...begun], firstTry: this.firstTry, left });
+    this.handlers.ended({ finds: [...this.finds, ...begun], firstTry: this.firstTry + this.lineFirstTry, left });
   }
 
   private mark(chart: Chart, awaiting: readonly number[], midi: number): void {
@@ -523,7 +550,7 @@ export class LastWordView {
   }
 
   private showPlayed(): void {
-    if (this.phase !== 'play' || !this.sheet || !this.played) return;
+    if ((this.phase !== 'play' && this.phase !== 'next') || !this.sheet || !this.played) return;
     const word = Array.from({ length: WORD }, () => 'correct' as const);
     const slipped = !atFirstTry(this.finds.at(-1)!);
     this.sheet.view.applyProgress([...word, ...this.played.noteProgress], this.played.awaiting.map((i) => i + WORD), [...word.map(() => slipped), ...(this.played.retried ?? [])]);

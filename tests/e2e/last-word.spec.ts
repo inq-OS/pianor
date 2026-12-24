@@ -5,10 +5,10 @@ import { LAST_WORD_RULES } from '../../src/core/lastword/game';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 
-interface LastWord { phase: 'sing' | 'find' | 'play' | 'whole' | 'over'; line: number; step: string; played: number; open: number[]; out: number[]; caught: number; fact: string | null; done: boolean }
+interface LastWord { phase: 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over'; line: number; step: string; played: number; open: number[]; out: number[]; caught: number; fact: string | null; done: boolean }
 interface Knoll {
   lastWordState: LastWord | null;
-  exchange: { studentPhrase: { notes: { midi: number }[] } | null; input: { ask: { high: number }; }; find: { deal: { cards: number[][]; right: number } } | null } | null;
+  exchange: { studentPhrase: { notes: { midi: number }[] } | null; input: { ask: { high: number }; }; find: { deal: { cards: number[][]; right: number } } | null; hold(): void; goOn(): void } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
   chooseTug(o: string): boolean;
@@ -96,6 +96,49 @@ test.describe('the last word (ft_1_85)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', of: 1, right: 1, counted: false, left: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_15.AC8 Kiur at the door in the middle of the song, or in the breath after a line: the song goes on where it was, its notes are paid once, and a finished song counts', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openSong(page);
+    const visit = (during: number[] = []) => page.evaluate(({ k, during }) => {
+      const game = (window.__game.scene.getScene(k) as unknown as Knoll).exchange!;
+      const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
+      game.hold();
+      during.forEach(press);
+      game.goOn();
+    }, { k: KNOLL, during });
+    for (let line = 0; line < LAST_WORD_RULES.lines; line += 2) {
+      await toCards(page, line);
+      // the word held in the middle is looked for again; the keys while Kiur is there count nowhere
+      if (line === 0) {
+        await playWithVirtualPiano(page, (await keys(page)).slice(0, 2));
+        await visit((await keys(page)).slice(0, 1));
+        expect(await state(page)).toMatchObject({ phase: 'find', played: 0, caught: 0, open: [0, 1, 2] });
+      }
+      await playWithVirtualPiano(page, (await keys(page)).slice(0, 3));
+      // the line held in the middle is begun again
+      if (line === 0) {
+        const rest = await keys(page);
+        await playWithVirtualPiano(page, rest.slice(0, 1));
+        await visit();
+        expect(await keys(page)).toEqual(rest);
+      }
+      // held in the breath after the line: the character's next line, or the whole song
+      const rest = await keys(page);
+      const after = await page.evaluate(({ k, rest }) => {
+        for (const m of rest) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }
+        const scene = window.__game.scene.getScene(k) as unknown as Knoll, phase = scene.lastWordState!.phase;
+        scene.exchange!.hold();
+        scene.exchange!.goOn();
+        return [phase, scene.lastWordState!.phase, scene.lastWordState!.line];
+      }, { k: KNOLL, rest });
+      expect(after).toEqual(line + 2 < LAST_WORD_RULES.lines ? ['next', 'sing', line + 2] : ['next', 'whole', 0]);
+    }
+    const notes = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { input: { song: { lines: number[][] } } } }).exchange.input.song.lines.filter((_, i) => i % 2 === 1).flat().length, KNOLL);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ of: 4, right: 4, counted: true, xp: notes });
     expectNoErrors(errors);
   });
 });
