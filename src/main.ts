@@ -155,7 +155,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, natures } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -243,6 +243,10 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
+  // how each character plays in the scenes' music, as the admin's dashboard set it (ft_1_50): read once here, then again as each scene opens
+  const castDefaults = createCastDefaults(store);
+  void castDefaults.read();
+  natures.of = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
@@ -290,7 +294,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults: createCastDefaults(store), generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

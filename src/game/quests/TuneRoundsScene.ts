@@ -1,4 +1,5 @@
-import { AILMENT_RULES, helpRound, type AilmentPicture } from '../../core/ailment/ailment';
+import { AILMENT_RULES, helpRound } from '../../core/ailment/ailment';
+import { askedRound, PERSUADE_RULES } from '../../core/band/persuade';
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
 import type { KeyboardInput } from '../../io/keyboard';
@@ -18,7 +19,7 @@ import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
-import { ailmentPicture } from '../ui/pixel/ailmentArt';
+import { ailmentPicture, type AskPicture } from '../ui/pixel/ailmentArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
@@ -41,10 +42,17 @@ const WHOLE_AFTER_MS = 900;
 const REMIND = { afterMs: 8000, times: 2 } as const;
 const STEP_CELL = { w: 16, h: 16 };
 
-/** A character who is unwell asks for the rounds (ft_1_73): who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to; `wish`, the colour it asks a tune in, where its need leaves that open. */
+/**
+ * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for a beat under
+ * that tune (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
+ * `wish`, the colour it asks a tune in, where its need leaves that open.
+ */
 export interface AskData {
-  readonly ask: { readonly character: CharacterId; readonly picture: AilmentPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number };
+  readonly ask: { readonly character: CharacterId; readonly picture: AskPicture; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen; readonly wish?: number; readonly band?: string };
 }
+
+/** The counted rounds that are enough for who asks. */
+const roundsAsked = (ask: Pick<AskData['ask'], 'band'>): number => (ask.band === undefined ? AILMENT_RULES : PERSUADE_RULES).rounds;
 
 /** What a round is about: the piece, and its bars. */
 export interface TuneRound {
@@ -80,7 +88,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected step!: Step;
   /** The step the student picked on the strip, until its row clears it; null: the first not cleared. */
   private picked: Step | null = null;
-  /** The round asks a cleared step again (ft_0_10.AC18); a visit has one such round, its first. */
+  /** The round asks a cleared step again and leaves the row of the step now alone: the visit's first (ft_0_10.AC18), or a character's whose need the step now does not fit. */
   private again = false;
   private askedAgain = false;
   protected session: PlaySession | null = null;
@@ -174,7 +182,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected drawUnder?(layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void;
 
   init(data?: Partial<AskData>): void {
-    this.ask = data?.ask ? { ...data.ask, rounds: data.ask.helped, well: data.ask.helped >= AILMENT_RULES.rounds } : null;
+    this.ask = data?.ask ? { ...data.ask, rounds: data.ask.helped, well: data.ask.helped >= roundsAsked(data.ask) } : null;
     this.keeping = Promise.resolve();
   }
 
@@ -233,6 +241,11 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return this.ask?.wish;
   }
 
+  /** The band's tune a musician asks the beat of, and how many rounds of it were counted; null for any other rounds. */
+  protected get askedBeat(): { readonly tune: string; readonly rounds: number } | null {
+    return this.ask?.band === undefined ? null : { tune: this.ask.band, rounds: this.ask.rounds };
+  }
+
   /** Back from Settings the character's help stands where it stood. */
   protected override settingsReturnData(): object | undefined {
     const { ask } = this;
@@ -258,11 +271,13 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const back = steps.filter((s) => s.id === due);
     const now = this.picked ?? steps.find((s) => s.id === stepNow(steps.map((o) => o.id), progress))!;
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
-    for (const step of [...back, now, ...steps.filter((s) => s !== now && s.id !== due)]) {
+    // for a character whose need the step now does not fit: the hardest one before it, and the student's own row stays as it is
+    const at = steps.indexOf(now), others = this.ask ? [...steps.slice(0, at).reverse(), ...steps.slice(at + 1)] : steps.filter((s) => s !== now && s.id !== due);
+    for (const step of [...back, now, ...others]) {
       const round = this.makeRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
       if (!round) continue;
       this.step = step;
-      this.again = step.id === due;
+      this.again = step.id === due || (this.ask !== null && step !== now);
       this.start(round);
       return true;
     }
@@ -397,12 +412,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { ask } = this;
     if (!ask || !counted || ask.well) return;
     ask.rounds += 1;
-    ask.well = ask.rounds >= AILMENT_RULES.rounds;
+    ask.well = ask.rounds >= roundsAsked(ask);
     const { profiles } = contextOf(this), player = profiles.profile.id;
     const keep = async (): Promise<void> => {
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
-      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, helpRound(world, ask.character, counted, ask.day, ask.picture)));
+      if (!world) return;
+      const next = ask.picture === 'net' ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
+      await this.watchSave(`world:${player}`, profiles.saveWorld(player, next));
     };
     this.keeping = this.keeping.then(keep);
   }
@@ -468,7 +485,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const step = ask
       ? this.markLine(width / 2 - 24, COUNT_Y, [{ fine: ailmentPicture(ask.picture, ask.well) }, ...sign])
       : this.markLine(width / 2 - 24, COUNT_Y, [...back, TOOL_ICONS.steps, displayText(t('sight.count', { n: steps.indexOf(this.step) + 1, of: steps.length })), ...sign], C.white);
-    const row = ask ? slipRow(ask.rounds, AILMENT_RULES.rounds, TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
+    const row = ask ? slipRow(ask.rounds, roundsAsked(ask), TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     if (this.ended && this.ended.xp > 0) {
@@ -533,7 +550,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       return;
     }
     void this.keeping.then(() => {
-      if (!isLeaving(this)) startScene(this, ask.scene, ask.well ? { helped: ask.character } : undefined);
+      if (!isLeaving(this)) startScene(this, ask.scene, !ask.well ? undefined : ask.band === undefined ? { helped: ask.character } : { band: { character: ask.character } });
     });
   }
 }
