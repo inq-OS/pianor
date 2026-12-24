@@ -17,17 +17,21 @@ function readsUpTo(knows: (thing: string) => boolean, clef: 'treble' | 'bass', l
   return high;
 }
 
-/** What the left hand can do in these games: play a tune an octave lower from the bass staff, and, reading both staves, play by turns with the right. */
-export interface LeftHand { readonly alone: boolean; readonly byTurns: boolean }
+/** What the left hand can do in these games: play a tune an octave lower from the bass staff, and, reading both staves, play by turns with the right, and against it. */
+export interface LeftHand { readonly alone: boolean; readonly byTurns: boolean; readonly together: boolean }
 
 export function leftHand(ladders: readonly Ladder[], levels: Levels): LeftHand {
   const knows = knower(ladders, levels), alone = knows('left hand') && readsUpTo(knows, 'bass', -OCTAVE) >= REACH.least - OCTAVE;
-  return { alone, byTurns: alone && knows('both staves') && knows('hands by turns') };
+  const byTurns = alone && knows('both staves') && knows('hands by turns');
+  return { alone, byTurns, together: byTurns && knows('hands contrary') };
 }
 
-/** `lower`: the left hand plays it too, so it stays where it is read an octave lower as well. */
-export function tuneRequest(ladders: readonly Ladder[], levels: Levels, lower = false): TuneRequest {
+/** `AX-3 provisional:` with both hands on it at once a tune goes no higher than B4, so they never want one key. */
+const APART = OCTAVE - 1;
+
+/** `lower`: the left hand plays it too, so it stays where it is read an octave lower as well; `apart`: at the same time as the right. */
+export function tuneRequest(ladders: readonly Ladder[], levels: Levels, { lower = false, apart = false }: { readonly lower?: boolean; readonly apart?: boolean } = {}): TuneRequest {
   const knows = knower(ladders, levels);
-  const high = Math.min(REACH.most, readsUpTo(knows, 'treble', 0), lower ? readsUpTo(knows, 'bass', -OCTAVE) + OCTAVE : REACH.most);
+  const high = Math.min(apart ? APART : REACH.most, readsUpTo(knows, 'treble', 0), lower ? readsUpTo(knows, 'bass', -OCTAVE) + OCTAVE : REACH.most);
   return { low: 0, high: Math.max(REACH.least, high), eighths: knows('note eighth') };
 }

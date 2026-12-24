@@ -2686,14 +2686,21 @@ export class AdventureScene extends PixelScene {
     const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
     if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const lower = (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, lower), Random.derive(seed, 'round'))) };
+    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
+    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
+    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+  }
+
+  /** The step of the boat round now. */
+  private boatAsk(): BoatStep {
+    const { profiles } = contextOf(this);
+    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
-    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: boatStepAfter(contextOf(this).profiles.profile.rounds ?? []) }, maker.seed);
+    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: this.boatAsk() }, maker.seed);
   }
 
   private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {
