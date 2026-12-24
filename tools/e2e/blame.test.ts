@@ -13,7 +13,7 @@ const search = (n: number, turns: Record<string, number>, { most = 20, broken = 
     const at = list.indexOf(commit);
     return broken.includes(at) ? null : new Set(tests.filter((t) => at >= turns[t]!));
   }, most);
-  return { probes, found: Object.fromEntries([...found].map(([t, m]) => [t, list.indexOf(m)])) };
+  return { probes, found: Object.fromEntries([...found].map(([t, of]) => [t, of.length === 1 ? list.indexOf(of[0]!) : of.map((m) => list.indexOf(m))])) };
 };
 
 describe('the merge that turned a browser test red', () => {
@@ -33,16 +33,16 @@ describe('the merge that turned a browser test red', () => {
 
   it('needs no probe when only one merge came in, and names nothing when none did', () => {
     expect(search(1, { a: 0 })).toEqual({ probes: 0, found: { a: 0 } });
-    expect(search(0, { a: 0 })).toEqual({ probes: 0, found: {} });
+    expect(search(0, { a: 0 })).toEqual({ probes: 0, found: { a: [] } });
   });
 
-  it('steps round a commit that does not build, and names none when that one could be it', () => {
+  it('steps round a commit that does not build, and names both when that one could be it', () => {
     expect(search(8, { a: 6 }, { broken: [3] }).found).toEqual({ a: 6 });
-    expect(search(3, { a: 1 }, { broken: [1] }).found).toEqual({});
+    expect(search(3, { a: 1 }, { broken: [1] }).found).toEqual({ a: [1, 2] });
   });
 
-  it('stops at the most probes and names no merge it is not sure of', () => {
-    expect(search(16, { a: 5 }, { most: 2 })).toEqual({ probes: 2, found: {} });
+  it('stops at the most probes and names those still possible', () => {
+    expect(search(16, { a: 5 }, { most: 2 })).toEqual({ probes: 2, found: { a: [4, 5, 6, 7] } });
   });
 });
 

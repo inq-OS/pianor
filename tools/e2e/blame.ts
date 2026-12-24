@@ -10,10 +10,11 @@ import type { RunRecord, TestRecord } from './runLog.ts';
 export type Probe<T> = (commit: Merge, tests: T[]) => ReadonlySet<T> | null;
 
 /**
- * For each test the merge from which it is red. `merges` go from the oldest to the newest; every test is green before the
- * first and red on the last. A test the search did not finish (out of probes, or only broken builds between) is left out.
+ * Which merge turned each test red. `merges` go from the oldest to the newest; every test is green before the
+ * first and red on the last. The answer is the merges it can still be: one when it is found, more when the search stopped
+ * early (out of probes, or only broken builds between), none when nothing was merged.
  */
-export function findTurns<T>(merges: Merge[], tests: T[], probe: Probe<T>, mostProbes: number): Map<T, Merge> {
+export function findTurns<T>(merges: Merge[], tests: T[], probe: Probe<T>, mostProbes: number): Map<T, Merge[]> {
   const ranges = new Map(tests.map((t) => [t, { green: -1, red: merges.length - 1 }]));
   const broken = new Set<number>();
   /** The commit nearest the middle of a range that can still tell something. */
@@ -32,7 +33,7 @@ export function findTurns<T>(merges: Merge[], tests: T[], probe: Probe<T>, mostP
     if (red === null) broken.add(at);
     else for (const t of asked) ranges.get(t)![red.has(t) ? 'red' : 'green'] = at;
   }
-  return new Map([...ranges].filter(([, r]) => r.red - r.green === 1 && r.red >= 0).map(([t, r]) => [t, merges[r.red]!]));
+  return new Map([...ranges].map(([t, r]) => [t, merges.slice(r.green + 1, r.red + 1)]));
 }
 
 /** What the shards of one full run say together: `whole` only when each came to its end and none is missing. */

@@ -17,7 +17,7 @@ import type { RunRecord, TestRecord } from './runLog.ts';
 const SHARDS = 11;
 /** More red tests than this have one cause as a rule (the game does not start): a few of them find it. */
 const MOST_TESTS = 8;
-const MOST_PROBES = 7;
+const MOST_PROBES = 12;
 /** No probe starts later than this. The last can take half an hour when every test runs into its time limit twice. */
 const SEARCH_UNTIL = Date.now() + 45 * 60_000;
 
@@ -84,8 +84,14 @@ const turns = findTurns(merges, steady, (commit, tests) => {
   return new Set(tests.filter((t) => red.has(testKey(t))));
 }, MOST_PROBES);
 
-const red = joined.failed.map((t): RedTest => knownRed.get(testKey(t)) ?? {
-  area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: !news.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always', since: turns.get(t), among: turns.has(t) ? undefined : merges,
+const red = joined.failed.map((t): RedTest => {
+  const known = knownRed.get(testKey(t));
+  if (known) return known;
+  const among = turns.get(t) ?? merges;
+  return {
+    area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: !news.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always',
+    ...(among.length === 1 && turns.has(t) ? { since: among[0]! } : { among }),
+  };
 });
 const state = nextState(before, joined, red, head, new Date());
 mkdirSync(answer, { recursive: true });
