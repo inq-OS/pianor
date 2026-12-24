@@ -65,10 +65,10 @@ interface Heard {
   readonly random: () => number;
 }
 
-/** So far a person who plays right may stray at sound `i`: no more than a third of the way to its neighbours, so the order stays. */
+/** So far a person who plays right may stray at sound `i`: a little under a third of the way to its neighbours, so the order stays and two taps never count as one. */
 const within = ({ sounds, tickMs }: Heard, i: number, ms: number): number => {
   const gaps = [sounds[i - 1], sounds[i + 1]].flatMap((s) => (s ? [Math.abs(s.from - sounds[i]!.from) * tickMs] : []));
-  return Math.sign(ms) * Math.min(Math.abs(ms), ...gaps.map((gap) => gap / 3));
+  return Math.sign(ms) * Math.min(Math.abs(ms), ...gaps.map((gap) => 0.32 * gap));
 };
 /** The rest after sound `i`, in ticks. */
 const restAfter = ({ sounds, end }: Heard, i: number): number => (sounds[i + 1]?.from ?? end) - sounds[i]!.to;
