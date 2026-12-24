@@ -437,18 +437,8 @@
           "next": "teach"
         },
         {
-          "text": "talk.accordionist.askTug",
-          "next": "exchange",
-          "when": {
-            "any": [
-              {
-                "taught": "accordionist-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
-          }
+          "text": "talk.accordionist.askPlay",
+          "next": "games"
         },
         {
           "text": "talk.accordionist.askLater",
