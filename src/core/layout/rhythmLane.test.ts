@@ -7,7 +7,7 @@ import { layoutStaff } from './staff';
 
 const viewport = { width: 1600, height: 500 };
 const questions: RhythmQuestion[] = [2, 4, 8, 12, 17].flatMap((level) => [1, 2, 3].flatMap((seed) => roundBars(RHYTHM_BARS, askOf(level, { seed: `${seed}` }))));
-const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, ...(q.step === 'play' ? { atBeats: true } : { oneLine: true }) });
+const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, ...(q.step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) });
 
 describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   it('one line with a percussion clef, every head on it, every stem and beam up; a played bar keeps its five lines', () => {

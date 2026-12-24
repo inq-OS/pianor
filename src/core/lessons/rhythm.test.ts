@@ -172,6 +172,6 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
 
   it('a new batch of bars does not open with the bar just asked', () => {
     const items = { kind: 'rhythm' as const, bars: ['4 4 2', '2 4 4', '1'] }, [last] = rhythmItems('1');
-    for (let seed = 0; seed < 50; seed++) expect(lessonItems(items, `${seed}`, 1, last!)[0]!.rhythm).not.toEqual(last!.rhythm);
+    for (let seed = 0; seed < 50; seed++) expect(lessonItems(items, `${seed}`, 1, last)[0]!.rhythm).not.toEqual(last!.rhythm);
   });
 });

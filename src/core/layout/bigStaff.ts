@@ -6,7 +6,7 @@
 import { ledgerLinePositions, midiToSpelling, naturalAtPosition, staffPosition } from '../chart/pitch';
 import type { Letter } from '../young/colours';
 import type { RowDot } from '../young/rowTunes';
-import { rowPage, type ColourRowLayout } from './colourRow';
+import { noteCells, onLine, rowPage, type ColourRowLayout, type Stripes } from './colourRow';
 import { COLOUR_STAFF } from './colourStaff';
 
 /** In staff spaces: the clef's room and how far it reaches over and under the lines, the least room of a note, Kiur over the highest note, the margin under the lowest. */
@@ -30,23 +30,23 @@ const positionOf = (dot: Pick<RowDot, 'midi'>): number => staffPosition(midiToSp
 
 /**
  * The page of `dots` that holds `focus` on the big staff; `range` the places the whole song needs; `tint` the lines and spaces
- * coloured: those of these notes, every one, or none (rule 10).
+ * coloured: those of these notes, every one, or none (rule 10); `stripes`: spaced in time, a stripe to each note (rule 16).
  */
 export function bigStaffLayout(
-  dots: readonly RowDot[], focus: number, range: { low: number; high: number }, area: { x: number; y: number; width: number; height: number }, tint: 'used' | 'all' | false,
+  dots: readonly RowDot[], focus: number, range: { low: number; high: number }, area: { x: number; y: number; width: number; height: number }, tint: 'used' | 'all' | false, stripes?: Stripes,
 ): ColourRowLayout & { staff: BigStaff } {
   const { first, count, shown } = rowPage(dots.length, focus);
+  const page = dots.slice(first, first + count);
+  const cells = noteCells(count, shown, stripes?.beats.slice(first, first + count), stripes?.least);
   // from under the clef or the lowest note to over the clef, or over Kiur on the highest note
   const low = Math.min(-BIG_STAFF.clefOver, range.low / 2 - BIG_STAFF.under);
   const high = Math.max(4 + BIG_STAFF.clefOver, range.high / 2 + BIG_STAFF.kiur);
-  const space = Math.min(area.height / (high - low), area.width / (BIG_STAFF.clef + BIG_STAFF.note * shown));
+  const space = Math.min(area.height / (high - low), area.width / (BIG_STAFF.clef + BIG_STAFF.note / cells.least));
   const yOf = (position: number): number => area.y + area.height / 2 + ((high + low) / 2 - position / 2) * space;
   const start = area.x + BIG_STAFF.clef * space;
-  const cell = (area.x + area.width - start) / shown;
-  const page = dots.slice(first, first + count);
-  const places = page.map((dot, i) => ({ x: start + cell * (i + 0.5), y: yOf(positionOf(dot)) }));
-  const tinted = tint === false ? [] : tint === 'all' ? Array.from({ length: COLOUR_STAFF.highest - COLOUR_STAFF.lowest + 1 }, (_, i) => COLOUR_STAFF.lowest + i) : [...new Set(dots.map(positionOf))].sort((a, b) => a - b);
   const radius = COLOUR_STAFF.bubble * space;
+  const places = onLine(cells, stripes !== undefined, start, area.x + area.width - start, radius).map((place, i) => ({ ...place, y: yOf(positionOf(page[i]!)) }));
+  const tinted = tint === false ? [] : tint === 'all' ? Array.from({ length: COLOUR_STAFF.highest - COLOUR_STAFF.lowest + 1 }, (_, i) => COLOUR_STAFF.lowest + i) : [...new Set(dots.map(positionOf))].sort((a, b) => a - b);
   return {
     radius, first, count, dots: places, lineY: yOf(4), left: area.x, right: area.x + area.width, markY: yOf(Math.min(0, range.low)) + radius + space * 0.45,
     staff: {

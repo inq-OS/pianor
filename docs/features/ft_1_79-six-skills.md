@@ -15,7 +15,7 @@ One total hides what was trained. AX-2: six bars of their own give the student s
 
 ## Rules
 
-1. **Six skills,** the axes of the skill chart ([ft_1_47](ft_1_47-skill-chart.md)): reading, rhythm, technique, ear, theory, pieces. All XP goes into one of them, and the player's XP is their sum, so the rank ([ft_1_09](ft_1_09-rank-shield.md)) and everything that reads it stay as they were.
+1. **Six skills,** the axes of the skill chart ([ft_1_47](ft_1_47-skill-chart.md)) without first sight, whose XP is reading's: reading, rhythm, technique, ear, theory, pieces. All XP goes into one of them, and the player's XP is their sum, so the rank ([ft_1_09](ft_1_09-rank-shield.md)) and everything that reads it stay as they were.
 2. **What trains which** (`skillOfItem`, `skillOfTopic`, `skillOfLadder` in `src/core/progression/skillLevels.ts`):
 
    | Skill | Fed by |

@@ -1,3 +1,4 @@
+import type { PlacedChord } from '../../../core/layout/chordLine';
 import type { CoverSpan } from '../../../core/layout/sightCover';
 import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
@@ -42,8 +43,8 @@ import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
-import type { ColourLook } from '../../../core/young/colours';
-import { crossOut, drawBubble, drawColourMark, drawShine, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { noteColour, type ColourLook, type ColourSet } from '../../../core/young/colours';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
@@ -52,6 +53,11 @@ type MarkObject = Phaser.GameObjects.Text | Phaser.GameObjects.Image;
 const MARK_CAP = 0.8;
 /** A section's mark (A, its tempo and lap, B) is drawn this much larger than a fold's text. */
 const SECTION_MARK_SIZE = 1.25;
+/**
+ * The names of the song's chords over the staff, in staff spaces: a little larger than the words over a bar, for they are read
+ * while playing; on a small staff up to `most`, as much as their row holds, to reach `least` CSS pixels.
+ */
+const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
 /** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
@@ -208,7 +214,7 @@ export const SCROLL_NUMBERS_MS = 5000;
 
 /**
  * How long a scroll by hand holds the sheet against the Tempo mode playhead (ft_0_16 rule 12), so the clock does not pull it
- * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s; TODO(R2) in ft_0_16.
+ * back under the finger. A key judged brings the awaited notes back at once. AX-3 provisional: 3 s, until the playtest (ft_0_16).
  */
 export const HAND_HOLD_MS = 3000;
 const SCROLL_NUMBERS_FADE_MS = 400;
@@ -270,6 +276,8 @@ export class StaffView {
    */
   private colourLook: ColourLook | null = null;
   private bubbles: NoteBubble[] = [];
+  /** Where each note's stripe runs, by chart note (ft_1_61 rule 16); empty with the stripes off. */
+  private stripes: ReadonlyMap<number, { readonly x1: number; readonly x2: number }> = new Map();
   private tints: TintBand[] = [];
   /** Each bubble's letter, by slot (null on a resting staff, or with the letters off). */
   private bubbleLetters: (Phaser.GameObjects.Text | null)[] = [];
@@ -413,6 +421,7 @@ export class StaffView {
   private runValue: string | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
+  private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
   private readonly partTexts: { text: MarkObject; system: number; value: string; bar?: number }[] = [];
   /** Chips under the page's last line (d312: a section's log as marks by the staff, not a line in the bubble). */
   private chipValues: string[] = [];
@@ -528,7 +537,7 @@ export class StaffView {
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
     for (const o of [...this.runObjects, ...this.spotObjects]) o.object.setVisible(this.onPage(o.system));
-    for (const mark of this.partTexts) mark.text.setVisible(this.onPage(mark.system));
+    for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
     for (const v of this.veils) v.image.setVisible(this.onPage(v.system));
@@ -648,7 +657,7 @@ export class StaffView {
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -809,6 +818,26 @@ export class StaffView {
     this.drawStaff();
     this.setHints(this.hints);
     this.drawLane(true);
+  }
+
+  /** The names of the song's chords in their row over the staff (ft_1_81 rule 19), each narrowed to the room before the next. */
+  setChordLine(chords: readonly PlacedChord[]): void {
+    for (const { text } of this.chordTexts) text.destroy();
+    this.chordTexts.length = 0;
+    const S = this.layout.staffSpace;
+    const size = Math.max(CHORD_SIZE.usual * S, Math.min(CHORD_SIZE.most * S, CHORD_SIZE.least / this.scene.scale.zoom));
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: this.theme.chordName };
+    for (const { x, y, room, name, system } of chords) {
+      const text = this.own(this.scene.add.text(this.origin.x + x, this.origin.y + y, name, style).setOrigin(0, 0.5));
+      text.setScale(Math.min(1, room / text.width)).setVisible(this.onPage(system));
+      this.chordTexts.push({ text, system });
+    }
+    this.drawLane(true);
+  }
+
+  /** The chord names over the staff as they read, for tests. */
+  get chordLineShown(): string[] {
+    return this.chordTexts.map(({ text }) => text.text);
   }
 
   /**
@@ -980,8 +1009,8 @@ export class StaffView {
       const shade = shades.get(n.index);
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
-      const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
-      this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
+      const { staves, chords } = this.layout.systems[n.system]!;
+      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
@@ -1232,7 +1261,7 @@ export class StaffView {
     g.clear();
     const S = this.layout.staffSpace;
     // the words over a bar (a section's A with its tempo and lap, B, a part's name) sit on the lane's row: no dot under them
-    const words = [...this.markTexts, ...this.partTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));
+    const words = [...this.markTexts, ...this.partTexts, ...this.chordTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));
     const underWords = (dot: { system: number; x: number; y: number }) => words.some((w) => w.system === dot.system && dot.x >= w.x1 && dot.x <= w.x2 && dot.y >= w.y1 && dot.y <= w.y2);
     for (const { dots, look } of this.lanes) {
       for (const dot of dots) {
@@ -1290,7 +1319,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1439,7 +1468,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1827,11 +1856,13 @@ export class StaffView {
   /**
    * A young player's colour staff (ft_1_61 rule 10), or the plain staff with null: each note a bubble of its letter's colour
    * where it is written, its letter in it (`letters`), the lines and spaces tinted (`tint`), a tick, a ring or a cross under
-   * each note played, and a wrong key as its colour crossed out. A resting staff stays plain.
+   * each note played, and a wrong key as its colour crossed out. A resting staff stays plain. `stripes`: where each note's
+   * stripe runs (`staffStripes`), while the look asks for them.
    */
-  setColourLook(look: ColourLook | null): void {
+  setColourLook(look: ColourLook | null, stripes: ReadonlyMap<number, { readonly x1: number; readonly x2: number }> = new Map()): void {
     if (JSON.stringify(look) === JSON.stringify(this.colourLook)) return;
     this.colourLook = look;
+    this.stripes = stripes;
     const letters = this.bubbleLetters.filter((text) => text !== null);
     this.scene.tweens.killTweensOf(letters);
     for (const text of letters) text.destroy();
@@ -1851,7 +1882,7 @@ export class StaffView {
   }
 
   /** The colour staff as shown (end-to-end tests): the bubbles and letters on the page, the tints, and the marks by kind. */
-  get colourShown(): { bubbles: number; letters: string[]; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>>; glows: Partial<Record<NonNullable<NoteGlow>, number>> } | null {
+  get colourShown(): { bubbles: number; letters: string[]; stripes: number; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>>; glows: Partial<Record<NonNullable<NoteGlow>, number>> } | null {
     if (!this.colourLook) return null;
     const marks: Partial<Record<NonNullable<ColourMark>, number>> = {};
     for (const mark of this.colourMarks) if (mark) marks[mark] = (marks[mark] ?? 0) + 1;
@@ -1861,6 +1892,7 @@ export class StaffView {
     return {
       bubbles: here.length,
       letters: this.bubbleLetters.filter((text) => text?.visible === true).map((text) => text!.text),
+      stripes: here.filter((b) => this.stripes.has(this.layout.notes[b.slot]!.index)).length,
       tints: this.colourLook.tint ? this.tints.filter((b) => this.onPage(b.system)).length : 0,
       marks,
       glows,
@@ -1943,6 +1975,17 @@ export class StaffView {
     for (const slur of layout.slurs) if (this.onPage(slur.system) && shown(slur.from) && shown(slur.to)) this.drawSlur(slur);
   }
 
+  /** The notes' stripes, under every bubble (ft_1_61 rule 16). */
+  private drawStripes(set: ColourSet, shown: (index: number | null) => boolean): void {
+    for (const bubble of this.bubbles) {
+      const n = this.layout.notes[bubble.slot]!;
+      const stripe = this.stripes.get(n.index);
+      if (!stripe || !this.onPage(n.system) || !shown(n.index) || this.resting(n.system, n.staff)) continue;
+      const { fill } = noteColour(bubble.letter, set);
+      drawStripe(this.notesGfx, stripe.x1, stripe.x2, bubble.y, bubble.r, fill, fill, 1);
+    }
+  }
+
   private drawNotes(): void {
     const { layout, theme } = this;
     const S = layout.staffSpace;
@@ -1954,6 +1997,7 @@ export class StaffView {
     const shown = (index: number | null) => index === null || !this.hidden.has(index);
     this.colourMarks = [];
     this.colourGlows = [];
+    if (this.colourLook && this.stripes.size > 0) this.drawStripes(this.colourLook.set, shown);
     layout.notes.forEach((n: NoteGlyph, slot) => {
       if (!this.onPage(n.system) || !shown(n.index)) return;
       const color = this.noteColor(slot);
