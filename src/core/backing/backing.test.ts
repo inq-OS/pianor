@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
 import { chordChoices, chordInKey, degreeIn, inOtherMode, numeralOf, parseNumeral } from './degree';
-import { addBar, addTurn, barsOf, fillSection, removeChord, removeTurn, setChord, setTempo, splitChord, toKey, trackFrom } from './edit';
+import { addBar, addTurn, barsOf, fillSection, inStyle, removeChord, removeTurn, setChord, setTempo, splitChord, toKey, trackFrom } from './edit';
 import { backingChart } from './feel';
 import { chordSpellings, fittingNotes } from './fittingNotes';
 import { placeAt, roundOf, shownNow } from './round';
 import { BACKING_LIMITS, FEELS, backingTrackSchema, barsText, loadProgressions, parseBars, playedBars, type BackingTrack } from './track';
 
 const progressions = loadProgressions(progressionsJson);
+/** A progression as an own track plays it: a style's own in that style's meter. */
+const tracked = (p: (typeof progressions)[number]) => (p.feel ? inStyle(trackFrom(p), p.feel, progressions) : trackFrom(p));
 const named = (id: string) => progressions.find((p) => p.id === id)!;
 const C = { fifths: 0, mode: 'major' } as const;
 const am = { fifths: 0, mode: 'minor' } as const;
@@ -146,7 +148,7 @@ describe('the parts (ft_1_81 rule 4)', () => {
 
   it('ft_1_81.AC2 keeps the bass and the chords in their own bands, and the chords near one another', () => {
     for (const p of progressions) for (const feel of FEELS) {
-      const t = { ...trackFrom(p), feel, sound: 'piano' as const };
+      const t = { ...tracked(p), feel, sound: 'piano' as const };
       for (const n of heard(t, 'bass')) expect(n.midi).toBeGreaterThanOrEqual(28);
       // a walking third may reach over the band, never into the chords' own
       for (const n of heard(t, 'bass')) expect(n.midi).toBeLessThan(50);

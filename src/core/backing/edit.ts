@@ -2,7 +2,8 @@
 import { PIECE_BPM, pulsesPerBar } from '../chart/time.ts';
 import { BACKING_LIMITS, BACKING_SCHEMA_VERSION, barsText, parseBars, type BackingBar, type BackingSection, type BackingTrack, type Feel, type Progression } from './track.ts';
 import { swingsByItself } from './feel.ts';
-import { inOtherMode, type BackingKey, type DegreeChord } from './degree.ts';
+import { FIGURES, fitsFigure, type FigureName } from './figures.ts';
+import { inOtherMode, numeralOf, type BackingKey, type DegreeChord } from './degree.ts';
 
 const BPM_STEP = 5;
 
@@ -83,6 +84,29 @@ export function removeTurn(track: BackingTrack, turn: number): BackingTrack | nu
 
 /** Played another way; the ways that ask for swing bring it, the others are even until asked. */
 export const setFeel = (track: BackingTrack, feel: Feel): BackingTrack => ({ ...track, feel, swing: swingsByItself(feel) });
+
+/** The track's bars in another meter: a bar's chords share its beats anew, and one with more chords than beats becomes two. */
+function inMeter(track: BackingTrack, meter: BackingTrack['meter']): BackingTrack {
+  const beats = pulsesPerBar(meter);
+  const sections = track.sections.map((s) => {
+    const bars = barsOf(track, s.name).flatMap((bar) => Array.from({ length: Math.ceil(bar.length / beats) }, (_, i) => bar.slice(i * beats, (i + 1) * beats)));
+    return { name: s.name, bars: bars.map((bar) => bar.map((c) => numeralOf(c.chord)).join(' ')).join(' | ') };
+  });
+  return { ...track, meter, sections };
+}
+
+/**
+ * An own track played in a style (ft_1_94): in its meter and tempo and on its instrument, over the style's own chords while
+ * nobody has set a chord or a section by hand, else over the track's.
+ */
+export function inStyle(track: BackingTrack, style: FigureName, library: readonly Progression[]): BackingTrack {
+  const { meter, bpm, sound } = FIGURES[style];
+  const own = library.find((p) => p.feel === style);
+  const untouched = track.sections.length === 1 && track.form.length === 1 && track.sections[0]!.from !== undefined;
+  const chords = own && untouched ? { ...track, meter, mode: own.mode, sections: [{ name: track.sections[0]!.name, bars: own.bars, from: own.id }] }
+    : fitsFigure(style, track.meter) ? track : inMeter(track, meter);
+  return { ...setFeel(chords, style), bpm, ...(sound === 'piano' ? { sound } : { sound: 'guitar' as const, guitar: sound }) };
+}
 
 /** Another tempo in the track's bounds, `steps` steps of five away. */
 export function setTempo(track: BackingTrack, steps: number): BackingTrack {

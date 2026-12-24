@@ -4,6 +4,7 @@ import { CHORD_TONES, chordInKey, degreeIn, type ChordSuffix } from './degree';
 import { trackFrom } from './edit';
 import { backingChart, CHORD_TRACK } from './feel';
 import { guitarShape, shapeKeys, type Shape } from './guitarShapes';
+import { FIGURES } from './figures';
 import { FEELS, loadProgressions } from './track';
 
 const C = { fifths: 0, mode: 'major' } as const;
@@ -43,7 +44,7 @@ describe('a chord as a guitarist holds it (ft_1_81 rule 5)', () => {
 
   it('ft_1_81.AC2 a guitar\'s chords stay on its strings and under the student\'s right hand', () => {
     for (const p of loadProgressions(progressionsJson)) for (const feel of FEELS) {
-      const chart = backingChart({ ...trackFrom(p), feel, sound: 'guitar' });
+      const chart = backingChart({ ...trackFrom(p), ...(p.feel ? { meter: FIGURES[p.feel].meter } : {}), feel, sound: 'guitar' });
       for (const n of chart.notes.filter((note) => note.track === CHORD_TRACK)) {
         expect(n.midi).toBeGreaterThanOrEqual(40);
         expect(n.midi).toBeLessThanOrEqual(71);

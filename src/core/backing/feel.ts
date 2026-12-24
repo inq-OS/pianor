@@ -7,6 +7,7 @@ import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { PPQ, buildBars, isCompound, pulseTicks, pulsesPerBar } from '../chart/time.ts';
 import { chordInKey, type KeyedChord } from './degree.ts';
+import { FIGURES, bassHits, chordHits, fitsFigure, isFigure, type BassSign, type FigureName } from './figures.ts';
 import { guitarShape, shapeKeys, type Shape } from './guitarShapes.ts';
 import { playedBars, type BackingTrack, type Feel } from './track.ts';
 
@@ -82,13 +83,15 @@ export function backingChart(track: BackingTrack): Chart {
   let voicing: number[] = [];
   let shape: Shape | null = null;
   let root = (BASS.low + BASS.high) / 2;
-  const hits = chords.flatMap((span, i) => {
+  const figure = isFigure(track.feel) && fitsFigure(track.feel, track.meter) ? track.feel : null;
+  const playing = chords.map((span, i): Playing => {
     if (track.sound === 'guitar') voicing = shapeKeys((shape = guitarShape(span.chord, shape)));
     else voicing = voice(span.chord, voicing);
     root = nearestKey(span.chord.tones[0]!, root, BASS);
     const next = chords[(i + 1) % chords.length]!.chord;
-    return PLAY[track.feel]({ span, voicing, root, next, beat, compound, perBar: pulsesPerBar(track.meter) });
+    return { span, voicing, root, next, beat, compound, perBar: pulsesPerBar(track.meter) };
   });
+  const hits = figure ? figured(figure, playing, beat) : playing.flatMap(isFigure(track.feel) ? turns : PLAY[track.feel]);
   const notes = hits.map((h): ChartNote => ({
     tick: h.tick, dur: h.dur, midi: h.midi, spelling: midiToSpelling(h.midi, flats), track: h.track, voice: 1,
     bar: spans.findIndex((b) => h.tick < b.endTick),
@@ -124,6 +127,15 @@ function fifthOf(p: Playing): number {
   return p.root + up - 12 >= BASS.low ? p.root + up - 12 : p.root + up;
 }
 
+/** The bass's note for a style's sign: a minor chord keeps its own third, and the sixth lies a whole step over the fifth. */
+function bassNote(p: Playing, sign: BassSign): number {
+  if (sign === 'r') return p.root;
+  if (sign === 'f') return fifthOf(p);
+  const up = sign === 's' ? 9 : pitchClass(p.span.chord.tones[1]! - p.span.chord.tones[0]!);
+  // under the chords' own keys
+  return p.root + up < CHORDS.low ? p.root + up : p.root + up - 12;
+}
+
 /** Bass on the strong beats, root and fifth in turn; the chord on the others. */
 function turns(p: Playing): Hit[] {
   const { span, beat } = p;
@@ -140,7 +152,37 @@ function turns(p: Playing): Hit[] {
     : chordAt(p, span.tick + b * beat, beat, { short: true })));
 }
 
-const PLAY: Readonly<Record<Feel, (p: Playing) => Hit[]>> = {
+/** A style's signs laid over the chords: each stroke takes the chord that sounds then, or the one it runs ahead to. */
+function figured(name: FigureName, playing: readonly Playing[], beat: number): Hit[] {
+  const figure = FIGURES[name];
+  const step = beat / figure.steps;
+  const last = playing.at(-1)!.span;
+  const total = Math.round((last.tick + last.beats * beat) / step);
+  const at = (tick: number) => playing.filter((p) => p.span.tick <= tick).length - 1;
+  const end = (p: Playing) => p.span.tick + p.span.beats * beat;
+  const begins = (i: number, tick: number) => tick === playing[i]!.span.tick && playing[i]!.span.chord.tones.join() !== playing[i - 1]?.span.chord.tones.join();
+  return [
+    ...bassHits(figure, total).map((hit) => {
+      const tick = hit.step * step;
+      const p = playing[at(tick)]!;
+      // a new chord begins on its root, whatever the turn of the figure
+      return bassAt(tick, Math.min(hit.length * step, end(p) - tick), begins(at(tick), tick) ? p.root : bassNote(p, hit.sign));
+    }),
+    ...chordHits(figure, total).flatMap(({ step: from, length, sign }) => {
+      const tick = from * step;
+      const own = at(tick);
+      const p = sign === 'n' ? playing[(own + 1) % playing.length]! : playing[own]!;
+      // a chord that stays is held over the bar line, until the hand strikes again
+      let until = own;
+      while (until + 1 < playing.length && !begins(until + 1, playing[until + 1]!.span.tick)) until++;
+      const dur = sign === 'n' ? length * step : Math.min(length * step, end(playing[until]!) - tick);
+      // a stroke of one small step is short already
+      return chordAt(p, tick, dur, sign === 'l' || sign === 'o' || sign === 'n' ? {} : { ...(dur > step ? { short: true } : {}), ...(sign === 'X' ? { accent: true } : {}) });
+    }),
+  ];
+}
+
+const PLAY: Readonly<Record<Exclude<Feel, FigureName>, (p: Playing) => Hit[]>> = {
   held: (p) => [bassAt(p.span.tick, p.span.beats * p.beat, p.root), ...chordAt(p, p.span.tick, p.span.beats * p.beat)],
   turns,
   broken: (p) => {

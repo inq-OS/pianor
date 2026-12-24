@@ -492,6 +492,21 @@ What it adds up to, with the ideas taken from it: [game-music.md](game-music.md)
 - **MeloQuest, Keys and Kingdoms.** https://newatlas.com/music/meloquest-keys-kingdoms-piano-learning (link not checked). Read: part (search summary). Found: a story game for about 6 to 15 played wholly on a keyboard; it grows easier when a child struggles; one review praises the teaching above the story. Nothing on characters who make music. For: ft_1_22, core_22. Outcome: background.
 - **Patents on music made for a player.** US 11,344,808 and 12,053,700 (Activision: from game events and player profiles), US 10,799,795 (from the songs a player listens to). Read: part (search summary, claims not read). For: ft_1_82, should the game ever be sold. Outcome: background; none seen on characters who play what a student has learned.
 
+### Styles of the world
+
+Read as search summaries for [music-styles.md](music-styles.md) (ft_1_94), unless it says otherwise.
+
+- **Soleá** and **Bulerías.** Wikipedia. https://en.wikipedia.org/wiki/Sole%C3%A1, https://en.wikipedia.org/wiki/Buler%C3%ADas. Read: abstract. Found: twelve beats, accents on 3, 6, 8, 10 and 12, 70 to 120 a minute; the bulería the same at about 200. For: ft_1_94. Outcome: used.
+- **Learn the Basic Rumba Flamenco Strumming Pattern.** Guitar World. https://guitarworld.com/acoustic-nation/learn-the-basic-rumba-flamenco-strumming-pattern. Read: abstract. Found: eight moves of the hand with a slap; says nothing of accents. For: ft_1_94, a slap on the strings. Outcome: background.
+- **Bossa Nova Guitar.** University of Illinois jazz guitar blog, 2017. https://publish.illinois.edu/illinoisjazzguitar/2017/10/22/bossa-nova-guitar/. Read: abstract. Found: the thumb steady, the fingers' first figure on one, the "and" of two and later. For: ft_1_94. Outcome: used.
+- **Bossa nova rhythm** and **blues shuffle.** Soundbrenner. https://www.soundbrenner.com/blogs/articles/bossa-nova-rhythm, https://www.soundbrenner.com/blogs/articles/blues-shuffle. Read: abstract. Found: bossa on 1, "and" of 2, 4, then 2 and "and" of 3; a slow shuffle at 40 to 70. For: ft_1_94. Outcome: used.
+- **On Rhythmic Pattern Extraction in Bossa Nova Music.** Lima, Ramalho, ISMIR 2008. https://ir.webis.de/anthology/2008.ismir_conference-2008.102/. Read: listed. For: real players' patterns, to vary ours. Outcome: not tried.
+- **The MPB Corpus.** 2026. https://arxiv.org/abs/2608.13842. Read: listed (500 pieces of Brazilian popular music: melody, rhythm, harmony). For: ft_1_94 slice 4. Outcome: not tried.
+- **Tango accompaniment.** A thesis of Leiden University, https://scholarlypublications.universiteitleiden.nl/access/item%3A2930760/view, and Adam Tully's introduction, https://adamtully.com/single-post/2017/04/27/intro-to-accompaniment-rhythm. Read: abstract. Found: 3+3+2 is marcato on the first, fourth and seventh eighth; plain marcato is about four fifths of it. For: ft_1_94. Outcome: used.
+- **Polska (dance).** Wikipedia. https://en.wikipedia.org/wiki/Polska_(dance). Read: abstract. Found: the Norwegian pols leans on one and three. For: the labajalg, for want of an Estonian source. Outcome: used.
+- **Labajalg** in Sõnaveeb, https://sonaveeb.ee/search/unif/dlall/dsall/labajalg, and a Tartu thesis on accordion players of Läänemaa, 2025 (dspace.ut.ee). Read: abstract. Found: a moderate dance in 3/4, from fiddle and bagpipe. For: ft_1_94. Outcome: background.
+- **Freepats: World and rare percussion.** https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html. Read: abstract. Found: cajón, hand clap, claves, egg shaker, CC0. For: ft_1_94 slice 2. Outcome: planned there; the site is closed to the cloud.
+
 ### Solos joined from phrases
 
 Searched for ft_1_82 slice 4: how a program joins phrases into a solo. What came of our own trial is in [joined-solos.md](joined-solos.md).
