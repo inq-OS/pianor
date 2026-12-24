@@ -7,12 +7,14 @@
  */
 import type { z } from 'zod';
 import { diatonicIndex, isWhiteKey, midiToSpelling, naturalAtPosition, noteName, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
+import type { RhythmLength } from '../rhythm';
 import { Random } from '../random';
 import { MARK } from '../text/marks';
 import { scaleSpellings, signatureAlter } from '../trainer/scaleChart';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
+import { parseRhythm, rhythmItems, strikesIn } from './rhythm';
 import { intervalOf, itemsSchema, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
@@ -36,6 +38,8 @@ export interface LessonItem {
   chords?: readonly number[];
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
+  /** A bar asked in time, whole: its lengths, and whether any key taps it or its notes are played (`rhythm.ts`). */
+  rhythm?: { lengths: readonly RhythmLength[]; tapped: boolean };
   /** The hand that plays it, when the item asks one. */
   hand?: 'R' | 'L';
   /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
@@ -111,6 +115,7 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       const { fingers, chords } = step;
       if (fingers !== undefined && fingers.length !== step.notes.length) throw new Error(`lesson ${lesson.id}: ${fingers.length} fingers for ${step.notes.length} notes`);
       if (chords !== undefined && chords.reduce((sum, n) => sum + n, 0) !== step.notes.length) throw new Error(`lesson ${lesson.id}: its chords hold other than its ${step.notes.length} notes`);
+      if (step.rhythm !== undefined && parseRhythm(step.rhythm).reduce((sum, bar) => sum + strikesIn(bar), 0) !== step.notes.length) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
@@ -212,6 +217,8 @@ function questions(items: LessonItems): LessonItem[] {
           ...(items.direction === 'up' || high > TREBLE_TOP ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}` }]),
         ];
       }));
+    case 'rhythm':
+      return items.bars.flatMap((bar) => rhythmItems(bar));
     case 'finger':
       return fingerQuestions(items.hands);
     case 'third':
@@ -243,11 +250,13 @@ export function lessonItems(items: LessonItems, seed: string, count: number, aft
   const random = Random.derive('lesson', seed);
   const all = questions(items);
   const key = (notes: readonly number[]) => notes.join(' ');
+  // a bar tapped is told by its lengths, since its notes are all one
+  const own = (q: LessonItem) => (q.rhythm ? JSON.stringify(q.rhythm.lengths) : key(q.shown));
   const out: LessonItem[] = [];
   let previous = after === null ? null : key(after);
   for (let i = 0; i < count; i++) {
-    const item = random.pick(all.filter((q) => key(q.shown) !== previous));
-    previous = key(item.shown);
+    const item = random.pick(all.filter((q) => own(q) !== previous));
+    previous = own(item);
     out.push(item);
   }
   return out;

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "rests",
+  "version": 1,
+  "topic": "C3",
+  "needs": ["C2"],
+  "encompasses": [{"from": "C3", "to": "C2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 | 4 r4 4 r4 | 2 r2" }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "staff", "notes": [71, 71], "marks": [], "rhythm": "4 r4 2" },
+      { "type": "task", "reason": "length" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 r4 4 4", "4 4 r4 4", "r4 4 4 4", "4 4 4 r4", "4 r4 4 r4", "2 r2", "r2 4 4", "2 r4 4"] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [60, 64, 67, 65, 62, 67, 64, 62, 60], "marks": [], "rhythm": "4 4 4 r4 | 4 4 2 | 4 r4 4 r4 | 2 r2" },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 r4 4 4", "4 4 r4 4", "r4 4 4 4", "4 4 4 r4", "4 r4 4 r4", "2 r2", "r2 4 4", "2 r4 4"] }, "count": 5 }
+    ] }
+  ]
+}
