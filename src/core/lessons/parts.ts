@@ -44,7 +44,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   /** A major scale from its tonic: C and four sharp keys, or with `keys` all twelve, a flat key's written in flats. */
   z.object({ kind: z.literal('majorScale'), keys: z.literal('all').exactOptional() }),
   /** Phrases read from the staff whole, each written out: the student plays every note shown. */
-  z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => p.notes)).size > 1, { message: 'two different phrases at least' }) }),
+  z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) }),
   /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
   z.object({ kind: z.literal('interval'), numbers: z.array(z.number().int().min(2).max(8)).min(1), direction: z.enum(['up', 'down', 'both']) }),
 ]);

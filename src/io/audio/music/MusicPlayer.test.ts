@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../../../content/music/tunes.json';
 import voicesJson from '../../../../content/music/voices.json';
-import { voicesFileSchema, type Hum } from '../../../core/sound/sceneVoices';
+import { voicesFileSchema, type Hum, type HumRequest, type PlaceNow } from '../../../core/sound/sceneVoices';
 import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext } from '../../../../tests/helpers/fakeAudio';
@@ -11,6 +11,7 @@ import { MusicPlayer } from './MusicPlayer';
 /** The size of a voice's file, to tell its notes from the piano's. */
 const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
+const at = (phase: PlaceNow['phase'], wind: PlaceNow['wind'] = 1) => (): PlaceNow => ({ phase, wind });
 
 function setup(hum?: Hum) {
   const context = new FakeContext();
@@ -36,7 +37,7 @@ function setup(hum?: Hum) {
 describe('the music player (ft_1_41)', () => {
   it('ft_1_41.AC4 fetches nothing and starts no tune while the music is off', async () => {
     const { player, fetched, runTo } = setup();
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(0);
     await runTo(30);
     expect(fetched).toEqual([]);
@@ -45,7 +46,7 @@ describe('the music player (ft_1_41)', () => {
 
   it('ft_1_41.AC2 plays a tune of the hour a moment after its screen opens, then rests before the next', async () => {
     const { player, runTo } = setup();
-    player.play(() => 'night');
+    player.play(at('night'));
     player.setLevel(1);
     await player.ready();
     await runTo(5);
@@ -63,13 +64,13 @@ describe('the music player (ft_1_41)', () => {
   it('ft_1_41.AC2 a screen without music fades the tune out; a new hour lets it play on', async () => {
     const { player, runTo } = setup();
     let hour: 'dawn' | 'day' = 'dawn';
-    player.play(() => hour);
+    player.play(at(hour));
     player.setLevel(1);
     await player.ready();
     await runTo(5);
     const tune = player.tune;
     hour = 'day';
-    player.play(() => hour);
+    player.play(at(hour));
     await runTo(10);
     expect(player.tune).toBe(tune);
     player.play(null);
@@ -80,7 +81,7 @@ describe('the music player (ft_1_41)', () => {
     const { context, player, instruments, runTo } = setup();
     let here: string[] | null = [];
     player.setPresent(() => here);
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(1);
     await player.ready();
     await runTo(8);
@@ -106,7 +107,7 @@ describe('the music player (ft_1_41)', () => {
   it('figures missed while the timer was held back are let go, not played at once', async () => {
     const { context, player, runTo } = setup();
     player.setPresent(() => ['fisherman', 'puuvaim']);
-    player.play(() => 'night');
+    player.play(at('night'));
     player.setLevel(1);
     await player.ready();
     await runTo(30);
@@ -121,10 +122,10 @@ describe('the music player (ft_1_41)', () => {
     const asked: string[] = [];
     const { player, runTo } = setup((voice) => {
       asked.push(voice.character);
-      return { said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
+      return { phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
     });
     player.setPresent(() => ['fisherman']);
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(1);
     await player.ready();
     await runTo(40);
@@ -132,10 +133,28 @@ describe('the music player (ft_1_41)', () => {
     expect(player.hummed).toEqual(['fisherman']);
   });
 
+  it('ft_1_82.AC11 a character is told the hour and the wind of each phrase, also when they change while a tune plays', async () => {
+    let place = at('dusk', 1)();
+    const told: HumRequest['now'][] = [];
+    const { player, runTo } = setup((_voice, { now }) => {
+      told.push(now);
+      return { phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }] };
+    });
+    player.setPresent(() => ['fisherman']);
+    player.play(() => place);
+    player.setLevel(1);
+    await player.ready();
+    await runTo(30);
+    place = { phase: 'night', wind: 3 };
+    await runTo(50);
+    expect(told[0]).toEqual({ phase: 'dusk', wind: 1 });
+    expect(told.at(-1)).toEqual(place);
+  });
+
   it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {
     const { player, runTo } = setup();
     player.setPresent(() => null);
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(0);
     await runTo(1);
     expect(player.voicesHushed).toBe(true);
@@ -147,10 +166,10 @@ describe('the music player (ft_1_41)', () => {
     const asked: number[] = [];
     const { context, player, runTo } = setup((_voice, { seconds }) => {
       asked.push(context.currentTime);
-      return { said: `${asked.length}`, tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }] };
+      return { phrase: [], said: `${asked.length}`, tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }] };
     });
     player.setPresent(() => (talking ? null : ['fisherman']));
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(1);
     await player.ready();
     await runTo(25);
@@ -166,7 +185,7 @@ describe('the music player (ft_1_41)', () => {
   it('ft_1_41.AC8 with the music off nobody\'s instrument is fetched', async () => {
     const { player, instruments, runTo } = setup();
     player.setPresent(() => ['fisherman', 'puuvaim']);
-    player.play(() => 'day');
+    player.play(at('day'));
     player.setLevel(0);
     await runTo(40);
     expect(instruments).toEqual([]);
@@ -176,7 +195,7 @@ describe('the music player (ft_1_41)', () => {
     vi.useFakeTimers();
     const context = new FakeContext();
     const player = new MusicPlayer(context as unknown as BaseAudioContext, { tunes: TUNES, sample: () => Promise.resolve(new ArrayBuffer(8)) });
-    player.play(() => 'day');
+    player.play(at('day'));
     expect(vi.getTimerCount()).toBe(1);
     player.play(null);
     expect(vi.getTimerCount()).toBe(0);

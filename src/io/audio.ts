@@ -3,10 +3,11 @@
  * One audio clock serves the whole game: song time is `AudioContext` time in milliseconds, and key events,
  * the metronome and note playback are all placed on it.
  */
+import type { Guitar } from '../core/backing/track';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { SkyPhase } from '../core/sky/skyPhase';
+import type { PlaceNow } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -86,24 +87,30 @@ export interface AmbienceSound {
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
 export interface MusicSound {
-  /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
-  play(hour: (() => SkyPhase) | null): void;
+  /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
+  play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
   setPresent(present: () => readonly string[] | null): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
 }
 
+/** An instrument of the band: it may be fetched while another plays. */
+export interface BandInstrument extends PianoSound {
+  /** It has all the recordings it will get, and there are some: `loaded` stays false when a single one is missing. */
+  readonly playable: boolean;
+}
+
 /**
- * The instruments of a backing track (ft_1_81): a guitar or a piano for its chords, a double bass, and that piano for a song's
+ * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
  */
 export interface BandSound {
-  readonly guitar: PianoSound;
+  readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;
-  /** Fetches them, the first time a backing opens; resolves when all can play. Never rejects. */
-  load(): Promise<void>;
+  /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
+  load(guitar: Guitar): Promise<void>;
 }
 
 export interface GameAudio {

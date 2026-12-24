@@ -14,6 +14,10 @@ export type Feel = (typeof FEELS)[number];
 /** What plays the chords; the bass is a double bass with either. */
 export const SOUNDS = ['guitar', 'piano'] as const;
 export type BackingInstrument = (typeof SOUNDS)[number];
+/** The guitars there are to choose from; the first is the one a track has that names none. */
+export const GUITARS = ['nylon', 'jazz', 'acoustic'] as const;
+export type Guitar = (typeof GUITARS)[number];
+export const guitarOf = (track: { readonly guitar?: Guitar | undefined }): Guitar => track.guitar ?? GUITARS[0];
 /** `AX-3 provisional:` how much a track may hold. */
 export const BACKING_LIMITS = { sections: 6, bars: 64, form: 16 } as const;
 
@@ -80,6 +84,8 @@ export const backingTrackSchema = z.object({
   /** Eighths long and short, as a chart's (`chart/swing.ts`); in a meter that cannot swing they stay even. */
   swing: z.boolean(),
   sound: z.enum(SOUNDS),
+  /** Which guitar, where the sound is one (`guitarOf`). */
+  guitar: z.enum(GUITARS).optional(),
   sections: z.array(sectionSchema).min(1).max(BACKING_LIMITS.sections),
   /** The sections in the order they are played, by name. */
   form: z.array(z.string()).min(1).max(BACKING_LIMITS.form),
