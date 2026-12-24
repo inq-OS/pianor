@@ -62,5 +62,6 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 ## TODO
 
 - TODO(R3): slice 6, the flow view (rule 10): its sketch to the maintainer before code.
+- TODO(R3): a step that asks another topic's questions files its evidence under the lesson's topic (`LessonRun.takeEvidence`); it is the questions' topic that was practised.
 - TODO(R3): a teacher's own lesson makes no recall cards yet (`lessonCards` reads format 1 only).
 - TODO(R3): slice 1's rest: a sound played as a chord (now one note after another); blocks dragged from the rail and steps dragged to reorder (now presses); the steps as small pictures; a lesson's own short form; who sees a block and its tags; sharps and flats on the staff (the stage stores pitches as MIDI and spells them sharp, so the core's staff layout and spelled pitches take over, with the bass clef). The start page's second door, the starter, comes with the plans desk (slice 3).

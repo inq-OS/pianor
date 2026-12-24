@@ -204,6 +204,16 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.getByLabel('The student plays').selectOption({ label: 'Half steps' });
     await expect(studio.locator('svg.stage')).toContainText('Half steps ×8 🏅');
     await expect(studio.locator('[data-part="no-medal"]')).toHaveCount(0);
+    // a number typed is not said to be saved, and stays when the press that leaves its box is on its own choice
+    await studio.getByLabel('How many questions').fill('12');
+    await expect(studio.locator('.saved')).toContainText('Saving');
+    await studio.locator('[data-action="counted"]').click();
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×12 🏅');
+    // the task's words on the picture choose it, also over a staff, which keeps its notes
+    await studio.locator('[data-block-type="staff"]').click();
+    await studio.locator('svg.stage').getByText('Half steps ×12').click();
+    await expect(studio.getByLabel('How many questions')).toHaveValue('12');
+    await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
     // the number typed and left by a press on Play this step: kept, and the press still lands
     const opened = studio.waitForEvent('popup');
     await studio.getByLabel('How many questions').fill('2');

@@ -83,7 +83,11 @@ function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, 
   const now = exerciseOf(block, exercises);
   const words = (key: string) => (isStringKey(key) ? t(key) : key);
   const run = block.items?.kind === 'rhythm' ? LESSON_RULES.rhythmRun : LESSON_RULES.tryRun;
-  const count = (n: number | null) => edit((l) => setBlock(l, at, i, countTask(block, n)), { chosen: i });
+  /** The count set on the task as kept: a number just typed may be newer than the one drawn. */
+  const count = (n: (task: Task) => number | null) => edit((l) => {
+    const kept = l.steps[at]?.blocks[i];
+    return kept?.type === 'task' ? setBlock(l, at, i, countTask(kept, n(kept))) : l;
+  }, { chosen: i });
   return [
     h('label', {}, t('studio.task.asks'), h('select', { 'aria-label': t('studio.task.asks'), onchange: (e) => {
       const picked = (e.target as HTMLSelectElement).value;
@@ -98,9 +102,9 @@ function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, 
       return held.length === 0 ? [] : [h('optgroup', { label: t(areaNameKey(area.id) as StringKey) }, ...held)];
     }))),
     block.items ? h('div', { class: 'choices' },
-      h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),
-      h('button', { 'aria-pressed': block.count === undefined ? 'false' : 'true', 'data-action': 'counted', onclick: () => count(block.count ?? CHECK_COUNT) }, `🏅 ${t('studio.task.counted')}`),
-      block.count !== undefined && h('input', { type: 'number', min: '1', max: String(MAX_COUNT), value: String(block.count), 'aria-label': t('studio.task.count'), onchange: (e) => count(Number((e.target as HTMLInputElement).value)) })) : null,
+      h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(() => null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),
+      h('button', { 'aria-pressed': block.count === undefined ? 'false' : 'true', 'data-action': 'counted', onclick: () => count((kept) => kept.count ?? CHECK_COUNT) }, `🏅 ${t('studio.task.counted')}`),
+      block.count !== undefined && h('input', { type: 'number', min: '1', max: String(MAX_COUNT), value: String(block.count), 'aria-label': t('studio.task.count'), onchange: (e) => { const typed = Number((e.target as HTMLInputElement).value); count(() => typed); } })) : null,
     step.kind === 'pitfall' && !block.items ? h('label', {}, t('studio.task.mistake'), h('select', { 'aria-label': t('studio.task.mistake'), onchange: (e) => {
       const reason = (e.target as HTMLSelectElement).value as PitfallReason | '';
       const next: Task = { ...block };

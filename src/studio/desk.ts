@@ -95,7 +95,6 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   stage.append(svg('text', { x: STAGE.width / 2, y: 16, 'text-anchor': 'middle', class: 'stageTitle' }, `${STEP_SYMBOL[step.kind]} ${stepName(step.kind)}`));
   stage.append(svg('text', { x: STAGE.width - 8, y: 16, 'text-anchor': 'end', class: 'stageSteps' }, lesson.steps.map((_, i) => String(i + 1)).join(' ')));
   stage.append(svg('rect', { x: 8, y: 30, width: STAGE.width - 16, height: height - 38, rx: 3, fill: '#f3e2b8', stroke: '#c9a46a' }));
-  drawTask();
   let says = 0;
   blocks.forEach((block, i) => {
     const isChosen = state.chosen === i;
@@ -151,6 +150,9 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       stage.append(g);
     }
   });
+
+  // over the staff's own presses, which reach up to it
+  drawTask();
 
   if (lastFingers && !fingersOf(blocks)) {
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });

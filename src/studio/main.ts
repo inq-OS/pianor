@@ -111,7 +111,7 @@ async function start(): Promise<void> {
 
   // text being typed is not kept yet, and the sign says so until its box is left
   page.addEventListener('input', (e) => {
-    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type === 'text')) savedSign.replaceChildren('… ', t('studio.saving'));
+    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'search')) savedSign.replaceChildren('… ', t('studio.saving'));
   });
   page.addEventListener('focusout', () => setTimeout(showSaved));
 
