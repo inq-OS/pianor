@@ -32,6 +32,12 @@ const snap = (page: Page) => page.evaluate((key) => {
   };
 }, SCENE);
 
+/** Wait until nothing sounds any more: a key played along with the bars is no answer. */
+const quiet = async (page: Page) => {
+  await expect.poll(() => snap(page).then((s) => s.open && !s.playing), { timeout: 20_000 }).toBe(true);
+  await page.waitForTimeout(300);
+};
+
 /** Open the Mend quest of the piece with `cleared` steps behind it. */
 const openQuest = async (page: Page, cleared: string[]) => {
   const errors = await openGame(page, '?device=virtual&learn=1', 'en', 'profiles');
@@ -61,6 +67,7 @@ test.describe('The bars mixed up (ft_1_68)', () => {
     await shot(page, 'mix-listen');
     await expect.poll(() => snap(page).then((s) => s.open), { timeout: 20_000 }).toBe(true);
     expect((await snap(page)).marks.sort()).toEqual([0, 1, 2, 3].map((part) => `partMark:${part}:ask`));
+    await quiet(page);
     // a bar played too soon gets its cross, and what is asked sounds again
     await playWithVirtualPiano(page, [round.parts[2]![0]!]);
     await expect.poll(() => snap(page).then((s) => [s.missed, s.marks.includes('partMark:2:cross')])).toEqual([[0], true]);
@@ -76,6 +83,9 @@ test.describe('The bars mixed up (ft_1_68)', () => {
       await page.waitForTimeout(3_000);
       expect(await snap(page)).toMatchObject({ playing: false, played: i < 2 ? 1 : 2 });
     }
+    // still thinking: the bar is not taken away yet
+    await page.waitForTimeout(3_000);
+    expect(await snap(page)).toMatchObject({ playing: false, played: 2 });
     await expect.poll(() => snap(page).then((s) => [s.playing, s.played]), { timeout: 8_000 }).toEqual([true, 0]);
     for (const [i, part] of round.parts.slice(1).entries()) {
       await playWithVirtualPiano(page, part);
@@ -99,6 +109,7 @@ test.describe('The bars mixed up (ft_1_68)', () => {
     const round = await snap(page);
     expect(round).toMatchObject({ step: 'halves', cursor: [] });
     await shot(page, 'halves-open');
+    await quiet(page);
     const other = round.parts.findIndex((part) => part[0] !== round.parts[0]![0]);
     await playWithVirtualPiano(page, [round.parts[other]![0]!]);
     await expect.poll(() => snap(page).then((s) => s.missed)).toEqual([0]);

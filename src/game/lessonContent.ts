@@ -6,8 +6,10 @@ import knowledgeJson from '../../content/curriculum/knowledge.json';
 import skillsJson from '../../content/curriculum/skills.json';
 import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
+import blackKeys from '../../content/lessons/black-keys.json';
 import halfStep from '../../content/lessons/half-step.json';
 import majorScale from '../../content/lessons/major-scale.json';
+import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
@@ -29,9 +31,11 @@ import { isStringKey } from '../core/text/strings';
  * file in `content/lessons/` and one more line here.
  */
 export const LESSON_CATALOG = loadCatalog(catalogJson);
-export const LESSONS = loadLessons([halfStep, wholeStep, majorScale], LESSON_CATALOG, isStringKey);
+/** In the order a new student meets them (`lesson-book.json`): the first is the easiest. */
+const WRITTEN = [blackKeys, stepsAndSkips, halfStep, wholeStep, majorScale];
+export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */
-export const LESSON_SOURCES = new Map([halfStep, wholeStep, majorScale].map((json) => {
+export const LESSON_SOURCES = new Map(WRITTEN.map((json) => {
   const source = lessonSourceSchema.parse(json);
   return [source.id, source] as const;
 }));

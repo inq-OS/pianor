@@ -60,7 +60,7 @@ export class TestRun {
     this.topics = Array.from({ length: spec.items }, (_, i) => topics[i % topics.length]!);
     for (let i = 0; i < spec.items; i++) {
       const generator = generators.get(this.topics[i]!)!;
-      items.push(lessonItems(generator, `${seed}:${i}`, 1, items.at(-1)?.shown[0] ?? null)[0]!);
+      items.push(lessonItems(generator, `${seed}:${i}`, 1, items.at(-1)?.shown ?? null)[0]!);
     }
     this.items = items;
     this.marks = items.map(() => 'open');
