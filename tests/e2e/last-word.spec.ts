@@ -1,5 +1,5 @@
 // Covers ft_1_85.AC7 to AC9: the last word opened from the oak spirit's talk on the knoll, reached from the menu, played to its
-// end with a wrong card on the way, its round kept and paid; and left early.
+// end with a wrong card on the way, its round kept and paid; and left early. AC10: a song for the left hand.
 import { type Page } from '@playwright/test';
 import { LAST_WORD_RULES } from '../../src/core/lastword/game';
 import { expect, test } from './fixtures';
@@ -139,6 +139,24 @@ test.describe('the last word (ft_1_85)', () => {
     const notes = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { input: { song: { lines: number[][] } } } }).exchange.input.song.lines.filter((_, i) => i % 2 === 1).flat().length, KNOLL);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ of: 4, right: 4, counted: true, xp: notes });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_85.AC10 who reads the bass staff gets every other song for the left hand: its line is found and played an octave lower', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1, hands: 2 } };
+      await profiles.logRound({ kind: 'last-word', step: 'seen', of: 4, right: 1, wrong: 5, counted: false });
+    });
+    await openSong(page);
+    await toCards(page, 0);
+    const line = await keys(page);
+    expect([Math.min(...line) >= 48, Math.max(...line) <= 60]).toEqual([true, true]);
+    await playWithVirtualPiano(page, line);
+    await expect.poll(async () => { const now = await state(page); return [now?.line, now?.phase, now?.caught]; }).toEqual([2, 'sing', 1]);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', right: 1, left: true, xp: line.length });
     expectNoErrors(errors);
   });
 });

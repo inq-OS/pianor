@@ -1,5 +1,5 @@
 // Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
-// with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student.
+// with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student. AC11: both parts, one in each hand.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
 import { expect, test } from './fixtures';
@@ -136,6 +136,42 @@ test.describe('the boat round (ft_1_86)', () => {
     await expect.poll(async () => (await state(page))?.phase, { timeout: 10_000 }).toBe('alone');
     await expect.poll(() => state(page), { timeout: 30_000 }).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC11 whose hands play together sails it alone: the tune in the left hand, then both parts on two pages', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1, hands: 6 } };
+    });
+    await openRound(page, ['waits', 'sails', 'behind']);
+    expect(await state(page)).toMatchObject({ step: 'both-hands' });
+    const left = await keys(page);
+    expect(Math.max(...left)).toBeLessThan(60);
+    await playWithVirtualPiano(page, left);
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    const hands = await page.evaluate(({ k }) => new Promise<{ played: number; laps: string[] }>((done) => {
+      const clock = window.__game.registry.get('context').audio.clock, laps: string[] = [];
+      let played = 0, last = -1;
+      const step = () => {
+        const scene = window.__game.scene.getScene(k) as unknown as Hut, game = scene.exchange, now = scene.boatRoundState, notes = game?.studentPhrase?.notes ?? [];
+        if (!game || now?.phase !== 'round' || !notes.length) return done({ played, laps });
+        const { tick } = notes[0]!, due = notes.filter((n) => n.tick === tick);
+        if (tick !== last && (!game.transport?.started || game.transport.timeOfTick(tick)! <= clock.nowMs())) {
+          last = tick;
+          laps[now.lap] ??= due[0]!.midi < 60 ? 'left' : 'right';
+          for (const { midi } of due) { window.__virtualDevice!.press(midi, 80); window.__virtualDevice!.release(midi); played += 1; }
+        }
+        setTimeout(step, 4);
+      };
+      step();
+    }), { k: HUT });
+    // the hand that leads
+    expect(hands.laps).toEqual(['right', 'left']);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + hands.played });
     expectNoErrors(errors);
   });
 });

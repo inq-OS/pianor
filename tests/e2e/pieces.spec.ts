@@ -24,9 +24,10 @@ async function openDrawerWith(page: Page, title: string): Promise<number> {
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
   // the drawer may stand on a page before this one: turn back to the first page, then on
   for (const way of ['Previous', 'Next']) {
-    for (let turn = 0; turn < 20 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
+    for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
       const button = await buttonIndex(page, 'pieces', way);
-      if (button < 0) break;
+      // on the first page Previous is drawn but pressing it does nothing, and so is Next on the last
+      if (button < 0 || (await page.evaluate((i) => (window.__game.scene.getScene('pieces').buttons[i] as { disabled: boolean }).disabled, button))) break;
       await clickButton(page, 'pieces', button);
     }
   }
@@ -60,9 +61,8 @@ test.describe('turning pieces on and off', () => {
 
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
-    // the drawers' labels are sharp text (d338), not display lettering; which letters the first drawer holds goes with the book
-    const firstDrawer = await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { drawers(): { label: string }[] }).drawers()[0]!.label);
-    expect(await sceneTexts(page, 'pieces')).toContain(firstDrawer);
+    // the drawers' labels are sharp text (d338), not display lettering
+    expect((await sceneTexts(page, 'pieces')).filter((text) => /^A[a-z]{0,2}$/.test(text))).not.toEqual([]); // A, or Al and Au as the book grows
     expect(await letteredTexts(page, 'pieces')).toEqual([]);
     const card = await openDrawerWith(page, PIECE);
     // and the piece's title on its index card, sharp too
