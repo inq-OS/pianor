@@ -1,5 +1,5 @@
 // Covers ft_1_83.AC1, ft_1_83.AC2, ft_1_83.AC4: the musicians the game ships, each with a tune its parts are written for, and the beat the fisherman asks.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
 import { characterDefSchema } from '../../src/core/character/character';
@@ -8,8 +8,10 @@ import { danceRound } from '../../src/core/band/danceRound';
 import { duetRound } from '../../src/core/band/duetRound';
 import { softRound } from '../../src/core/band/softRound';
 import { haulRound } from '../../src/core/band/haul';
-import { BAND_MOMENTS, EVENING_STAGES, type BandMoment } from '../../src/core/band/evening';
+import { BAND_MOMENTS, EVENING_STAGES, WISH_MOMENTS, type BandMoment } from '../../src/core/band/evening';
 import { ASKINGS, PERSUADE_RULES, isUnderTune, parseMusicians, musicianPart } from '../../src/core/band/persuade';
+import { TUNE_KINDS, type TuneKind } from '../../src/core/band/tune';
+import { instrumentShape } from '../../src/game/ui/sharp/wishShapes';
 import { STEADY_STEPS } from '../../src/core/steady';
 import { BAND_DIR, checkBandTune } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -40,13 +42,28 @@ describe('the musicians of the island', () => {
   });
 
   it.each(musicians.map((m) => [m.character, m] as const))('ft_1_83.AC1 %s has something to say wherever the student stands with the band', (id, musician) => {
-    if (musician.evening !== undefined) expect(read(`content/scenes/${musician.evening}.json`)).toMatchObject({ id: musician.evening });
     const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { when?: unknown }> };
     const said = Object.values(nodes).map((node) => JSON.stringify(node.when ?? null));
     // what the others ask, and what only an evening or a tune played under brings, is not its to speak of
-    const asked = ASKINGS.filter((s) => s !== musician.asks), evenings = musician.evening === undefined ? [...EVENING_STAGES, 'played' as const] : [];
-    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(isUnderTune(musician.asks) ? [] : ['more' as const]), ...(isUnderTune(musician.asks) || musician.evening !== undefined ? [] : ['apart' as const])]);
+    const { asks, evening } = musician, under = isUnderTune(asks), own = evening?.own === true;
+    const silent = new Set<BandMoment>([
+      ...ASKINGS.filter((s) => s !== asks), ...(under ? [] : ['more' as const]), ...(under || own ? [] : ['apart' as const]),
+      ...(own ? ['member' as const] : [...EVENING_STAGES, 'played' as const]), ...(evening ? [] : WISH_MOMENTS),
+    ]);
     for (const stage of BAND_MOMENTS.filter((s) => !silent.has(s))) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
+  });
+
+  it.each(musicians.flatMap((m) => (m.evening ? [[m.character, m.evening.at, m.evening.hour] as const] : [])))('ft_1_83.AC4 the evening of %s is at %s, where every musician of the band has a place to stand', (_, at) => {
+    const spots = musicians.map(({ character }) => (read(`content/characters/${character}.json`) as { places: Record<string, string> }).places[at]);
+    const { places } = read(`content/scenes/${at}.json`) as { places: { id: string }[] };
+    expect(new Set(spots).size).toBe(musicians.length);
+    for (const spot of spots) expect(places.map(({ id }) => id)).toContain(spot);
+  });
+
+  it('ft_1_83.AC4 every instrument of the band and every kind of tune has a picture, and a tune to be wished for', () => {
+    for (const { character, instrument } of musicians) expect(instrumentShape(instrument), character).not.toBeNull();
+    const all = readdirSync(BAND_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => (read(`${BAND_DIR}/${name}/tune.meta.json`) as { kind: TuneKind }).kind);
+    for (const kind of TUNE_KINDS) expect(all, kind).toContain(kind);
   });
 
   it.each(musicians.filter((m) => m.asks === 'beat').map((m) => [m.character, m] as const))('ft_1_83.AC1 the beat %s asks grows from half the tune to all of it, and the tune sounds over it', (_, { tune }) => {
