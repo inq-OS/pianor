@@ -183,6 +183,18 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.getByLabel('Mark from C4 to').selectOption('0');
     await studio.locator('[data-mark-kind="subdominant"]').click();
     await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
+    // undo goes back to the marks of the whole chord
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(1);
+    await expect(studio.getByLabel('Mark from C4 to')).toHaveValue('');
+    // a mark's button under the pointer shows its mark before it is put on
+    await studio.getByLabel('Mark from C4 to').selectOption('0');
+    await studio.locator('[data-mark-kind="subdominant"]').hover();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
+    await studio.mouse.move(2, 2);
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(1);
+    await studio.locator('[data-mark-kind="subdominant"]').click();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
     // a list in use keeps the arrows: they step through the signatures, and the note stays
     await studio.getByLabel('Key signature').focus();
     for (const fifths of ['2', '3']) {

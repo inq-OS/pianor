@@ -3231,6 +3231,7 @@ export const strings = {
   'studio.task.words': 'The words on the card above the questions are changed in Words.',
   'studio.note.keys': 'Keys: arrows, #, b, n, Page Up, Page Down, Delete',
   'studio.marks.upTo': 'Mark from {note} to',
+  'studio.marks.chord': 'the whole chord',
   'studio.marks.alone': 'this note alone',
   'studio.marks.none': 'No mark fits these notes.',
   'studio.staff.help': 'Click a line or a space to put a note there, or over a note for a chord. Click a note to change it.',

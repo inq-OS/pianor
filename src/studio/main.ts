@@ -105,7 +105,7 @@ async function start(): Promise<void> {
     // the desk goes to the step that changed, where the teacher sees what came back
     const was = open && studioLesson(before, open.id), is = open && studioLesson(history.current, open.id);
     const at = was && is ? changedStep(was.source, is.source) : null;
-    if (open && at !== null && at !== open.desk.step) open.desk = { step: at, chosen: null };
+    if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null } : { ...open.desk, upTo: null };
     keep(null);
   };
   const undo = () => step(true);

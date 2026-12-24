@@ -1,5 +1,7 @@
 // Covers ft_1_44 rule 7: marks put on a lesson's staff in the studio.
 import { describe, expect, it } from 'vitest';
+import { shippedLessonJsons } from '../../../tests/fixtures/shippedLessons';
+import { blockSchema, lessonSourceSchema } from '../lessons/source';
 import type { StaffBlock } from './staffEdit';
 import { fittingMarks, hasMark, markSpan, toggleMark } from './staffMarks';
 
@@ -19,6 +21,19 @@ describe('the marks of a lesson\'s staff (ft_1_44 rule 7)', () => {
     expect(markSpan(staff(), 3, null)).toEqual({ from: 3, to: 3 });
     expect(markSpan(staff({ chords: [3, 1] }), 1, null)).toEqual({ from: 0, to: 2 });
     expect(markSpan(staff(), 0, 3)).toEqual({ from: 0, to: 3 });
+    // a chord's upper note alone, too
+    expect(markSpan(staff({ chords: [3, 1] }), 1, 1)).toEqual({ from: 1, to: 1 });
+  });
+
+  it('every span of every shipped staff can be asked, and what is offered is a mark the lesson format takes', () => {
+    const staves = shippedLessonJsons().flatMap((json) => lessonSourceSchema.parse(json).steps).flatMap((step) => step.blocks).filter((b): b is StaffBlock => b.type === 'staff');
+    expect(staves.length).toBeGreaterThan(100);
+    for (const block of staves) {
+      block.notes.forEach((_, from) => block.notes.forEach((__, to) => {
+        if (to < from) return;
+        for (const mark of fittingMarks(block, { from, to })) if (!blockSchema.safeParse(toggleMark(block, mark)).success) throw new Error(`${mark.kind} on ${block.notes.join(' ')}`);
+      }));
+    }
   });
 
   it('a mark is put on and taken off, the marks in the order of their notes', () => {

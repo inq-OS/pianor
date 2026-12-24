@@ -5,7 +5,7 @@
 import type { Spelling } from '../core/chart/pitch';
 import { packedNumerals } from '../core/lessons/knownMarks';
 import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
-import { intervalOf, isCadence, isChord, isFigure, isNumeral, isPlace, isScale, isTone, NUMERALS, PLACES, type FigureKind, type MarkKind } from '../core/lessons/parts';
+import { CADENCES, intervalOf, isCadence, isChord, isFigure, isNumeral, isPlace, isScale, isTone, NUMERALS, PLACES, type FigureKind, type MarkKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import type { NoteNaming } from '../core/text/noteName';
 import { t } from '../core/text/strings';
@@ -58,4 +58,10 @@ export function markText({ kind, from, to }: LessonMark, { written, marks }: Mar
   // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
   if (marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind))) return signOf(kind).replaceAll(' ', '');
   return words && !isPlace(kind) && kind !== 'sharp' && kind !== 'flat' && kind !== 'flatFifth' ? t(`lessons.mark.${kind}`) : signOf(kind);
+}
+
+/** What stands under the staff while a mark over it says its term alone: each chord's numeral of a cadence, the sign of a tritone, for name and sign together do not fit over it. */
+export function underMark({ kind, from, to }: LessonMark): { text: string; from: number; to: number }[] {
+  if (isCadence(kind)) return CADENCES[kind].map((numeral, i) => ({ text: NUMERALS[numeral], from: from + 3 * i, to: from + 3 * i }));
+  return kind === 'augmentedFourth' || kind === 'diminishedFifth' ? [{ text: signOf(kind), from, to }] : [];
 }

@@ -13,11 +13,17 @@ export interface MarkSpan { from: number; to: number }
 
 const same = (a: LessonMark, b: LessonMark): boolean => a.kind === b.kind && a.from === b.from && a.to === b.to;
 
-/** The notes marked from the chosen `note`: up to `upTo` where the teacher said so, else its whole chord, else the next note. */
+/** The notes marked from the chosen `note`: up to `upTo` where the teacher said so (the note itself, that note alone), else its whole chord, else the next note. */
 export function markSpan(block: StaffBlock, note: number, upTo: number | null): MarkSpan {
-  const chord = strikesOf(block.notes.length, block.chords).find((strike) => strike.includes(note)) ?? [note];
-  const from = chord[0]!, to = chord.length > 1 ? chord.at(-1)! : Math.min(note + 1, block.notes.length - 1);
-  return upTo === null ? { from, to } : { from: upTo < from ? upTo : from, to: Math.max(upTo, from) };
+  if (upTo !== null) return { from: note, to: Math.min(Math.max(upTo, note), block.notes.length - 1) };
+  const chord = chordOf(block, note);
+  return chord ?? { from: note, to: Math.min(note + 1, block.notes.length - 1) };
+}
+
+/** The notes struck together with `note`, first and last; null for a note struck alone. */
+export function chordOf(block: StaffBlock, note: number): MarkSpan | null {
+  const strike = strikesOf(block.notes.length, block.chords).find((places) => places.includes(note)) ?? [];
+  return strike.length > 1 ? { from: strike[0]!, to: strike.at(-1)! } : null;
 }
 
 /** Every mark that is true of the notes of `span`, in the order the lessons bring them. */

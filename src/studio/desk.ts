@@ -10,7 +10,8 @@ import type { Catalog } from '../core/lessons/catalog';
 import { ledgerLinePositions, midiToSpelling, noteName, staffPosition } from '../core/chart/pitch';
 import { remindsOfSigns } from '../core/lessons/chart';
 import { saysTerm } from '../core/lessons/knownMarks';
-import { spellingsOf, standingMarks } from '../core/lessons/lesson';
+import { hasMark, toggleMark } from '../core/studio/staffMarks';
+import { spellingsOf, standingMarks, type LessonMark } from '../core/lessons/lesson';
 import { isCadence } from '../core/lessons/parts';
 import { language } from '../core/text/language';
 import { defaultNoteNaming } from '../core/text/noteName';
@@ -104,6 +105,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   stage.append(svg('text', { x: STAGE.width / 2, y: 16, 'text-anchor': 'middle', class: 'stageTitle' }, `${STEP_SYMBOL[step.kind]} ${stepName(step.kind)}`));
   stage.append(svg('text', { x: STAGE.width - 8, y: 16, 'text-anchor': 'end', class: 'stageSteps' }, lesson.steps.map((_, i) => String(i + 1)).join(' ')));
   stage.append(svg('rect', { x: 8, y: 30, width: STAGE.width - 16, height: height - 38, rx: 3, fill: '#f3e2b8', stroke: '#c9a46a' }));
+  let previewMark: (mark: LessonMark | null) => void = () => undefined;
   let says = taskRows;
   blocks.forEach((block, i) => {
     const isChosen = state.chosen === i;
@@ -172,9 +174,17 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
    */
   function drawStaffBlock(block: StaffBlock, i: number, note: number | null): SVGElement {
     const marks = standingMarks(block), written = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
+    const shownMarks = svg('g', {});
+    const drawShown = (all: readonly LessonMark[], faint: LessonMark | null = null) => shownMarks.replaceChildren(drawMarks(layout, all, (mark) => {
+      const words = (step.kind === 'show' || isCadence(mark.kind)) && saysTerm(mark.kind, all, new Set());
+      return { text: markText(mark, { written, marks: all }, words, defaultNoteNaming(language())), words };
+    }, faint));
     const layout = stagedStaff(block, remindsOfSigns(lesson)), S = layout.staffSpace;
     const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` },
-      drawStaff(layout, block.notes, note), drawMarks(layout, marks, (mark) => markText(mark, { written, marks }, (step.kind === 'show' || isCadence(mark.kind)) && saysTerm(mark.kind, marks, new Set()), defaultNoteNaming(language()))));
+      drawStaff(layout, block.notes, note), shownMarks);
+    drawShown(marks);
+    // a mark's button under the pointer shows its mark, faint, before it is put on (d286)
+    if (note !== null) previewMark = (mark) => { if (mark && hasMark(block, mark)) return; drawShown(mark ? toggleMark({ ...block, marks }, mark).marks : marks, mark); };
     const ghost = svg('g', { 'pointer-events': 'none', opacity: 0.5 });
     const hit = svg('rect', { x: 0, y: 0, width: PAPER.w * PAPER_SCALE, height: PAPER.h * PAPER_SCALE, fill: 'transparent', class: 'hit', 'data-hit': 'staff' });
     const press = (e: MouseEvent) => {
@@ -254,7 +264,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
     h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),

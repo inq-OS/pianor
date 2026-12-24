@@ -11,10 +11,11 @@ import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exerci
 import { topicName } from '../core/studio/names';
 import { removeBlock, setBlock } from '../core/studio/edit';
 import { alterNote, fingerNote, moveNote, removeNote, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
-import { fittingMarks, hasMark, markSpan, toggleMark } from '../core/studio/staffMarks';
+import { chordOf, fittingMarks, hasMark, markSpan, toggleMark } from '../core/studio/staffMarks';
 import { inkOf, MARK_INK, markText } from '../game/markText';
 import { keyTonic } from '../core/editor/key';
-import { spellingsOf, standingMarks } from '../core/lessons/lesson';
+import { MARK } from '../core/text/marks';
+import { spellingsOf, standingMarks, type LessonMark } from '../core/lessons/lesson';
 import { strikes } from '../core/lessons/rhythm';
 import { language } from '../core/text/language';
 import { defaultNoteNaming, noteLabel } from '../core/text/noteName';
@@ -38,6 +39,8 @@ export interface Desk {
   note: number | null;
   upTo: number | null;
   choose: (next: Partial<DeskState>) => void;
+  /** Shows a mark on the picture before it is put on; null, none. */
+  preview: (mark: LessonMark | null) => void;
 }
 
 /** The blocks on the rail, in its order; staff marks and free strokes come with ft_1_44's later slices. */
@@ -147,15 +150,20 @@ function staffTools(desk: Desk, block: StaffBlock, i: number): Child[] {
 }
 
 /** The marks that are true from the chosen note to another (ft_1_44 rule 7), each put on or taken off by a press; the next note, or the note's chord, until the teacher picks. */
-function markTools({ choose, upTo }: Desk, block: StaffBlock, note: number, own: (change: (block: StaffBlock) => StaffBlock) => void, i: number): HTMLElement {
+function markTools({ choose, upTo, preview }: Desk, block: StaffBlock, note: number, own: (change: (block: StaffBlock) => StaffBlock) => void, i: number): HTMLElement {
   const written = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
-  const span = markSpan(block, note, upTo);
+  const span = markSpan(block, note, upTo), chord = chordOf(block, note), name = writtenName(written[note]!);
+  const numbered = (n: number) => `${n + 1}. ${writtenName(written[n]!)}`;
+  // an interval's name without its count of half steps, which its picture has
+  const says = (mark: LessonMark) => markText(mark, { written, marks: [] }, true, defaultNoteNaming(language())).replace(/(?<=\S):?(?: ½)+$/, '');
   // the marks already there from this note to any other come first: one is taken off without looking for its end
-  const marks = [...standingMarks(block).filter((mark) => mark.from === span.from && mark.to !== span.to), ...fittingMarks(block, span)];
+  const marks = [...standingMarks(block).filter((mark) => (mark.from === note || mark.from === span.from) && !(mark.from === span.from && mark.to === span.to)), ...fittingMarks(block, span)];
   return h('div', { class: 'noteTools', 'data-part': 'marks' },
-    h('label', {}, t('studio.marks.upTo', { note: writtenName(written[span.from]!) }), h('select', { 'aria-label': t('studio.marks.upTo', { note: writtenName(written[span.from]!) }), onchange: (e) => choose({ chosen: i, note, upTo: Number((e.target as HTMLSelectElement).value) }) },
-      ...written.flatMap((spelling, n) => (n < span.from ? [] : [h('option', { value: String(n), selected: n === span.to }, n === span.from ? t('studio.marks.alone') : `${n + 1}. ${writtenName(spelling)}`)])))),
-    h('div', { class: 'choices markChoices' }, ...marks.map((mark) => h('button', { 'data-mark-kind': mark.kind, 'aria-pressed': String(hasMark(block, mark)), style: `color:${hex(MARK_INK[inkOf(mark.kind)])}`, onclick: () => own((kept) => toggleMark(kept, mark)) }, markText(mark, { written, marks: [] }, true, defaultNoteNaming(language()))))),
+    h('label', {}, t('studio.marks.upTo', { note: name }), h('select', { 'aria-label': t('studio.marks.upTo', { note: name }), onchange: (e) => { const { value } = e.target as HTMLSelectElement; choose({ chosen: i, note, upTo: value === '' ? null : Number(value) }); } },
+      chord && h('option', { value: '', selected: upTo === null }, t('studio.marks.chord')),
+      ...written.flatMap((_, n) => (n < note ? [] : [h('option', { value: String(n), selected: !(chord && upTo === null) && n === span.to }, n === note ? t('studio.marks.alone') : numbered(n))])))),
+    h('div', { class: 'choices markChoices' }, ...marks.map((mark) => h('button', { 'data-mark-kind': mark.kind, 'aria-pressed': String(hasMark(block, mark)), style: `color:${hex(MARK_INK[inkOf(mark.kind)])}`, onmouseenter: () => preview(mark), onmouseleave: () => preview(null), onclick: () => own((kept) => toggleMark(kept, mark)) },
+      `${says(mark)}${mark.to === span.to || mark.to === mark.from ? '' : ` ${MARK.to} ${numbered(mark.to)}`}`))),
     marks.length === 0 && h('p', { class: 'note' }, t('studio.marks.none')));
 }
 

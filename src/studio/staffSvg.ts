@@ -8,7 +8,7 @@ import { isChord, isNumeral, isScale, isTone } from '../core/lessons/parts';
 import type { LessonMark } from '../core/lessons/lesson';
 import { accidentalKind, type StaffLayout } from '../core/layout/staff';
 import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, TREBLE_CLEF_STROKE, type Pt } from '../game/ui/staff/glyphs';
-import { inkOf, MARK_INK } from '../game/markText';
+import { inkOf, MARK_INK, underMark } from '../game/markText';
 import { hex, svg } from './dom';
 
 export const INK = '#1d1b2a';
@@ -51,22 +51,28 @@ const MARK_LETTER = 1.5, LETTER_WIDTH = 0.6;
  * The staff's marks (ft_1_44 rule 7) as the lesson screen has them: a bracket from note to note with what it says, over the staff or
  * under it where two would touch (`markSides`); on one note or one chord no bracket, and a ring round a tone out of the chord.
  */
-export function drawMarks(layout: StaffLayout, marks: readonly LessonMark[], says: (mark: LessonMark) => string): SVGElement {
+export function drawMarks(layout: StaffLayout, marks: readonly LessonMark[], says: (mark: LessonMark) => { text: string; words: boolean }, faint: LessonMark | null = null): SVGElement {
   const S = layout.staffSpace, size = MARK_LETTER * S, g = svg('g', { 'pointer-events': 'none' });
   const scaled = marks.some((mark) => isScale(mark.kind));
   const placed = marks.flatMap((mark) => {
-    const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to), text = says(mark);
-    return a && b ? [{ mark, a, b, text, line: a.system, under: scaled && !isScale(mark.kind), from: a.x - S * 0.3, to: b.x + S * 0.3, width: text.length * size * LETTER_WIDTH }] : [];
+    const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to), { text, words } = says(mark);
+    return a && b ? [{ mark, a, b, text, beneath: words ? underMark(mark) : [], line: a.system, under: scaled && !isScale(mark.kind), from: a.x - S * 0.3, to: b.x + S * 0.3, width: text.length * size * LETTER_WIDTH }] : [];
   });
   const sides = markSides(placed, marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind)));
   placed.forEach((p, i) => {
     const { mark, a, b } = p, ink = hex(MARK_INK[inkOf(mark.kind)]), below = sides[i] === 'below', system = layout.systems[a.system]!;
     const near = layout.notes.filter((n) => n.system === a.system && ((n.index >= mark.from && n.index <= mark.to) || n.column === a.column));
     const top = Math.min(system.topLineY, ...near.map((n) => Math.min(n.y - n.headRy, n.stem?.y2 ?? n.y))), foot = Math.max(system.bottomLineY, ...near.map((n) => Math.max(n.y + n.headRy, n.stem?.y2 ?? n.y)));
-    const y = below ? Math.min(layout.height - size, foot + 1.1 * S) : Math.max(size * 1.2, top - 1.1 * S), leg = (below ? -0.6 : 0.6) * S;
-    if (Math.abs(a.x - b.x) > 2 * S && a.system === b.system) g.append(svg('path', { d: `M${p.from} ${y + leg}V${y}H${p.to}V${y + leg}`, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
-    if (isTone(mark.kind)) g.append(svg('circle', { cx: a.x, cy: a.y, r: S, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
-    g.append(svg('text', { x: (p.from + p.to) / 2, y: below ? y + size * 0.95 : y - size * 0.25, 'text-anchor': 'middle', class: 'staffMark', 'font-size': size, fill: ink, 'data-staff-mark': `${mark.kind}:${mark.from}:${mark.to}` }, p.text));
+    const y = below ? Math.min(layout.height - size, foot + (p.beneath.length > 0 ? 2.8 : 1.1) * S) : Math.max(size * 1.2, top - 1.1 * S), leg = (below ? -0.6 : 0.6) * S;
+    const mine = svg('g', { opacity: faint && faint.kind === mark.kind && faint.from === mark.from && faint.to === mark.to ? 0.5 : 1 });
+    g.append(mine);
+    if (Math.abs(a.x - b.x) > 2 * S && a.system === b.system) mine.append(svg('path', { d: `M${p.from} ${y + leg}V${y}H${p.to}V${y + leg}`, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
+    if (isTone(mark.kind)) mine.append(svg('circle', { cx: a.x, cy: a.y, r: S, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
+    mine.append(svg('text', { x: (p.from + p.to) / 2, y: below ? y + size * 0.95 : y - size * 0.25, 'text-anchor': 'middle', class: 'staffMark', 'font-size': size, fill: ink, 'data-staff-mark': `${mark.kind}:${mark.from}:${mark.to}` }, p.text));
+    for (const { text, from, to } of p.beneath) {
+      const xs = [from, to].map((at) => layout.notes.find((n) => n.index === at)!.x);
+      mine.append(svg('text', { x: (xs[0]! + xs[1]!) / 2, y: Math.min(layout.height, foot + 2 * S), 'text-anchor': 'middle', class: 'staffMark', 'font-size': size * 0.85, fill: ink }, text));
+    }
   });
   return g;
 }

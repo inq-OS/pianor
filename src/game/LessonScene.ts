@@ -1,11 +1,11 @@
 import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
-import { CADENCES, isCadence, isChord, isNumeral, isScale, isTone, NUMERALS, type MarkKind } from '../core/lessons/parts';
+import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
-import { inkOf, MARK_INK, markText, signOf } from './markText';
+import { inkOf, MARK_INK, markText, signOf, underMark } from './markText';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonPress, type LessonStep } from '../core/lessons/run';
@@ -611,12 +611,6 @@ export class LessonScene extends PixelScene {
     });
   }
 
-  /** What stands under the staff while a mark over it says its term alone: each chord's numeral of a cadence, the sign of a tritone, for name and sign together do not fit over it. */
-  private underMark({ kind, from, to }: LessonMark): { text: string; from: number; to: number }[] {
-    if (isCadence(kind)) return CADENCES[kind].map((numeral, i) => ({ text: NUMERALS[numeral], from: from + 3 * i, to: from + 3 * i }));
-    return kind === 'augmentedFourth' || kind === 'diminishedFifth' ? [{ text: signOf(kind), from, to }] : [];
-  }
-
   /** The names of the notes on the step's staff: as they are written there, else sharps for the black keys. */
   private staffNames(): readonly Spelling[] {
     const { notes, names } = this.run.playing()!.staff!;
@@ -659,7 +653,7 @@ export class LessonScene extends PixelScene {
       const inWords = (words || isCadence(mark.kind)) && saysTerm(mark.kind, marks, this.known);
       const label = this.sceneText(0, 0, markText(mark, { written: this.staffNames(), marks: this.run.playing()!.staff!.marks }, inWords, contextOf(this).profiles.noteNaming), { color: MARK_LABEL[inkOf(mark.kind)] });
       // a name with its sign under the staff is long: it is over the staff while its own notes are played, so it meets no other
-      const beneath = inWords ? this.underMark(mark) : [];
+      const beneath = inWords ? underMark(mark) : [];
       if (beneath.length > 0 && !now.some((i) => i >= mark.from && i <= mark.to)) label.setText('');
       return [{ mark, a, b, label, line: a.system, under: scaled && !isScale(mark.kind), beneath, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });

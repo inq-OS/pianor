@@ -3202,6 +3202,7 @@ export const stringsEt: Record<StringKey, string> = {
   'studio.task.words': 'Küsimuste kohal oleva kaardi sõnu saab muuta plokis Sõnad.',
   'studio.note.keys': 'Klahvid: nooled, #, b, n, Page Up, Page Down, Delete',
   'studio.marks.upTo': 'Märgi noodist {note} kuni',
+  'studio.marks.chord': 'kogu akord',
   'studio.marks.alone': 'ainult see noot',
   'studio.marks.none': 'Nende nootide kohta märki ei ole.',
   'studio.staff.help': 'Klõpsa joonel või vahel, et sinna noot panna, või noodi kohal, et teha akord. Klõpsa noodil, et seda muuta.',
