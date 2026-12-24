@@ -407,7 +407,8 @@ function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after 
   }
   const first = lines.filter((l) => l.line === 0);
   const rests = Math.min(FIGURE_RULES.rests, Math.floor(first.length / 2));
-  const rested = ({ tune }: Line) => !begun.slice(-Math.min(rests, tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
+  const lately = [...begun].reverse();
+  const rested = ({ tune }: Line) => !lately.slice(0, Math.min(rests, tune === manner.call ? FIGURE_RULES.callRests : rests)).includes(tune);
   const openings = first.filter(rested), any = lines.filter(rested);
   const call = openings.filter((l) => l.tune === manner.call);
   const borrowed = heardFrom.filter((l) => l.line === 0 && rested(l));

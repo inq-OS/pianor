@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/music/tunes.json';
 import { mulberry32 } from '../random';
 import { SKY_PHASES } from '../sky/skyPhase';
-import { LOWEST_NOTE, musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
+import { LOWEST_NOTE, PART_CHORDS, musicGain, nextTune, planTune, startTune, tuneDone, tuneSeconds, tunesFileSchema, type Tune } from './music';
 
 const file = tunesFileSchema.parse(tunesJson);
 
@@ -66,6 +66,25 @@ describe('a tune planned (ft_1_41)', () => {
     const notes = events.filter((e) => e.kind === 'note').length;
     expect(notes / tuneSeconds(tune)).toBeLessThan(1);
     expect(events.at(-1)!.at).toBeLessThanOrEqual(10 + tuneSeconds(tune));
+  });
+
+  it('ft_1_41.AC1 has a second part that is not the first again and does not end where the first begins', () => {
+    for (const { id, chords } of file.tunes) {
+      expect(chords, id).toHaveLength(2 * PART_CHORDS);
+      const [first, second] = [chords.slice(0, PART_CHORDS), chords.slice(PART_CHORDS)];
+      expect(second.map((c) => c.bass % 12), id).not.toEqual(first.map((c) => c.bass % 12));
+      expect(second.at(-1)!.bass % 12, id).not.toBe(first[0]!.bass % 12);
+      // some chord of it is new to the ear
+      expect(second.some((c) => first.every((f) => f.bass % 12 !== c.bass % 12)), id).toBe(true);
+    }
+  });
+
+  it('ft_1_41.AC1 ends with a part, however long its chords were while somebody came and went', () => {
+    for (const slow of file.tunes) for (let left = 1; left < 40; left++) {
+      const state = startTune(0);
+      planTune(slow, state, 10_000, mulberry32(4), (played) => (played < left ? 6 : slow.chordSeconds));
+      expect(state.chord, `${slow.id}, left at chord ${left}`).toBeLessThanOrEqual(240);
+    }
   });
 
   it('carries on where the last call stopped, chord by chord', () => {

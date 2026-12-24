@@ -54,6 +54,9 @@ export const tunesFileSchema = z.object({
 /** Seconds of quiet between two tunes, at least and at most: the place's own sounds have the room to themselves a while. AX-3 provisional, like every length here. */
 export const REST_S = { least: 20, most: 60 } as const;
 
+/** A tune is made of parts of so many chords, and ends with one of them. */
+export const PART_CHORDS = 4;
+
 /** How long tune `tune` plays, in seconds: once through its chords, about two minutes. */
 export function tuneSeconds(tune: Tune): number {
   return tune.chords.length * tune.chordSeconds;
@@ -96,10 +99,10 @@ export function startTune(at: number): TuneState {
   return { chord: at, played: 0, started: at };
 }
 
-/** True once the tune has had its time and its chords have come round to the end. */
+/** True once the tune has had its time and a part of it is at its end. */
 export function tuneDone(tune: Tune, state: TuneState): boolean {
   // half a second of play, for sums of fractions of a second
-  return state.played > 0 && state.played % tune.chords.length === 0 && state.chord - state.started > tuneSeconds(tune) - 0.5;
+  return state.played > 0 && state.played % PART_CHORDS === 0 && state.chord - state.started > tuneSeconds(tune) - 0.5;
 }
 
 /**

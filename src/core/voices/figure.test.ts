@@ -110,7 +110,9 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(next(['a', ...'bcdefg']).has('a')).toBe(true);
     expect(next(['call', 'a', 'b', 'c']).has('call')).toBe(false);
     expect(next(['call', 'a', 'b', 'c', 'd']).has('call')).toBe(true);
-    // of two tunes one rests
+    // the only tune of a voice never rests, of two one does
+    const one = parseSayings({ ...many, lines: [line('call', 0, [[0, 0], [2, 1], [4, 2], [7, 4], [4, 2], [0, 0]], [1, 1, 1, 1, 1, 2])] });
+    expect([...next(['call'], one)]).toEqual(['call']);
     expect([...next(['walk', 'call'], sayings)]).toEqual(['walk']);
   });
 
