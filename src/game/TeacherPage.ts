@@ -87,4 +87,14 @@ export abstract class TeacherPage extends PixelScene {
     this.scaled(page.x + page.w - wide, top, shown, valueColor, scale);
     this.label(page.x, top, name, nameColor, { maxWidth: page.w - wide - 6 });
   }
+
+  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
+  protected wholeRanges(ranges: readonly string[], room: number): string {
+    let shown = ranges[0] ?? '';
+    for (const range of ranges.slice(1)) {
+      if (this.textWidth(`${shown}, ${range}`) > room) break;
+      shown = `${shown}, ${range}`;
+    }
+    return shown;
+  }
 }

@@ -19,7 +19,7 @@ import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { talkColour } from '../ui/pixel/talkArt';
 import { outlinedNote } from '../ui/pixel/tugArt';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { BandRounds, lapsFrom } from './bandRounds';
 import type { ExchangeStaff } from './exchangeView';
 import { overlayCatcher } from './overlayExit';
@@ -134,7 +134,7 @@ export class BandView {
     audio.metronome.start(this.laps[0]!.metronome({ countInOnly: true })!);
     this.judged = new BandRounds(chart, keyboard, this.laps, phraseMark('band'), {
       changed: (round, state, awaited) => {
-        tellAwaited(this.scene, awaited);
+        tellAwaited(this.scene, awaited, chart);
         this.states[round] = state;
         if (this.shown === round) this.showJudged();
       },
@@ -264,6 +264,7 @@ export class BandView {
     const { chart, area, door, staff } = this.input;
     overlayCatcher(this.scene, (o) => this.add(o), area, door, () => this.goOn());
     this.staff = staff(chart);
+    markStandIns(this.staff.view, [{ chart }]);
     this.counted = null;
     this.showJudged();
     // "…" until the count-in; then which time round it is, the next one from the last bar on; at the end the notes that came in time, with a tick where they held the tune together
