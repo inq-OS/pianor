@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import type { Chart } from '../../core/chart';
+import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/teach';
 import type { TugRules } from '../../core/exchange/tug';
 import { studentShare, tugFact, tugFactLine } from '../../core/exchange/tugPlay';
@@ -87,6 +88,7 @@ export class TeachView {
     level: 1 | 2 | 3,
     /** The screen's corner Back, left pressable over the teaching: it leaves as Esc does. */
     private readonly door: Rect | undefined,
+    private readonly plays: Plays,
   ) {
     this.state = startTeach(chart.id, level);
     this.player = new ChartPlayer(devices.piano, devices.clock);
@@ -96,10 +98,10 @@ export class TeachView {
   static open(
     scene: Phaser.Scene,
     layer: Phaser.GameObjects.Container,
-    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'>; staff: (chart: Chart) => StaffView; door?: Rect },
+    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'>; staff: (chart: Chart) => StaffView; door?: Rect; plays?: Plays },
     handlers: TeachHandlers,
   ): TeachView {
-    const view = new TeachView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, input.staff, handlers, input.level, input.door);
+    const view = new TeachView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, input.staff, handlers, input.level, input.door, input.plays ?? playsPlainly);
     view.play();
     return view;
   }
@@ -198,7 +200,8 @@ export class TeachView {
     this.playingNow = 'character';
     this.draw();
     this.handlers.playing(true);
-    this.player.start(playbackNotes(this.chart), playbackLengthMs(this.chart), () => this.afterCharacter());
+    const { notes, lengthMs } = this.plays(this.chart);
+    this.player.start(notes, lengthMs, () => this.afterCharacter());
   }
 
   private afterCharacter(): void {
