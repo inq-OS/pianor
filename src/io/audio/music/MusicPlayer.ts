@@ -12,7 +12,7 @@ import { ScenePlayers } from './ScenePlayers';
 import { hallOf } from './hall';
 
 /** The music at full level, under the piano and the place sounds. AX-3 provisional: tuned by ear on the previews. */
-const MASTER = 0.8;
+export const MASTER = 0.8;
 /** Seconds the music takes to fade out when its screen is left, and a change of loudness. */
 const FADE_S = 2;
 const LEVEL_S = 0.4;
@@ -29,7 +29,7 @@ const TOP_UP_MS = 500;
 const LATE_S = 1;
 
 /** One tune playing: its hall, its tone and where its plan has got to. */
-class TuneVoice {
+export class TuneVoice {
   readonly state: TuneState;
   private readonly fader: GainNode;
   private readonly tone: BiquadFilterNode;
@@ -166,7 +166,7 @@ export class MusicPlayer implements MusicSound {
   /** No tune starts before this time on the audio clock (a rest between two, or the wait when a screen opens). */
   private waitUntil = 0;
   private samples: Map<number, AudioBuffer> | null = null;
-  private loading: Promise<void> | null = null;
+  private loading: Promise<Map<number, AudioBuffer>> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly players: ScenePlayers;
   private readonly turns = startVoices();
@@ -242,8 +242,8 @@ export class MusicPlayer implements MusicSound {
     this.follow();
   }
 
-  /** Loads the piano's samples once; resolves when they are in (a file that fails is left out). */
-  ready(): Promise<void> {
+  /** Loads the piano's samples once; resolves to them, by key, when they are in (a file that fails is left out). */
+  ready(): Promise<Map<number, AudioBuffer>> {
     this.loading ??= (async () => {
       const samples = new Map<number, AudioBuffer>();
       await Promise.all(SAMPLE_MIDIS.filter((m) => m >= LOWEST_NOTE - 2).map(async (midi) => {
@@ -254,6 +254,7 @@ export class MusicPlayer implements MusicSound {
         }
       }));
       this.samples = samples;
+      return samples;
     })();
     return this.loading;
   }

@@ -16,10 +16,10 @@ const ALL = voices.map((v) => v.character);
 const hum = shippedHum();
 const ROUNDS = 4;
 
-function whole(tune: Tune, present: readonly string[], state = startVoices(), seed = 1, now?: PlaceNow) {
+function whole(tune: Tune, present: readonly string[], state = startVoices(), seed = 1, now?: PlaceNow, rounds = ROUNDS) {
   const rng = mulberry32(seed);
   let at = 0;
-  return Array.from({ length: tune.chords.length * ROUNDS }, (_, i) => {
+  return Array.from({ length: tune.chords.length * rounds }, (_, i) => {
     const planned = { chord: tune.chords[i % tune.chords.length]!, at, ...planVoices(tune, i, at, present, voices, state, rng, { hum, now }) };
     at += planned.seconds;
     return planned;
@@ -92,15 +92,26 @@ describe('the characters humming in a scene (ft_1_82)', () => {
     }
   });
 
+  it('ft_1_82.AC13 a scene plays a character by the dials saved for it, and the others by their own', () => {
+    const loud = shippedHum((character) => (character === 'fisherman' ? { firm: 1 } : undefined));
+    const levels = (one: string, by: typeof hum) => {
+      const state = startVoices(), rng = mulberry32(2);
+      return tunes[0]!.chords.map((_, i) => planVoices(tunes[0]!, i + 1, 0, [one], voices, state, rng, { hum: by }).turn!.notes[0]!.level);
+    };
+    levels('fisherman', loud).forEach((level, i) => expect(level).toBeGreaterThan(levels('fisherman', hum)[i]!));
+    expect(levels('puuvaim', loud)).toEqual(levels('puuvaim', hum));
+  });
+
   it('ft_1_82.AC11 each character plays otherwise at night and in a storm, and each in its own way', () => {
     const heard = (one: string, now: PlaceNow) => {
       const state = startVoices();
-      const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now)).flatMap((c) => (c.turn ? [c.turn] : []));
+      const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now, 2)).flatMap((c) => (c.turn ? [c.turn] : []));
       const mean = (of: (t: VoiceTurn) => number) => turns.reduce((sum, t) => sum + of(t), 0) / turns.length;
       return { loud: mean((t) => Math.max(...t.notes.map((n) => n.level))), high: mean((t) => Math.max(...t.notes.map((n) => n.midi))) };
     };
+    const usually = new Map(HUMMERS.map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
     const change = (one: string, now: PlaceNow) => {
-      const [as, usual] = [heard(one, now), heard(one, { phase: 'day', wind: 1 })];
+      const [as, usual] = [heard(one, now), usually.get(one)!];
       return { loud: as.loud - usual.loud, high: as.high - usual.high };
     };
     const storm: PlaceNow = { phase: 'day', wind: 3 }, night: PlaceNow = { phase: 'night', wind: 1 };

@@ -1,9 +1,8 @@
 import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
-import voicesJson from '../content/music/voices.json';
 import { tunesFileSchema } from './core/sound/music';
-import { voicesFileSchema } from './core/sound/sceneVoices';
-import { shippedHum } from './game/humming';
+import { SCENE_VOICES, shippedHum } from './game/humming';
+import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
 import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
@@ -25,7 +24,9 @@ export interface SoundAndInputOptions {
  * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: voicesFileSchema.parse(voicesJson).voices, hum: shippedHum() });
+  // the dials the admin turned for a character (ft_1_50): none until the game has read them
+  const natures: { of: (character: string) => Nature | undefined } = { of: () => undefined };
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => natures.of(character)) });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test
@@ -52,5 +53,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch };
+  return { audio, inputs, midiLog, touch, natures };
 }
