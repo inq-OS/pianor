@@ -1,4 +1,4 @@
-// Covers ft_1_91.AC1 to AC3: the tunes the characters trade bars over, and what stands on the student's line all through a trade.
+// Covers ft_1_93.AC1 to AC3: the tunes the characters trade bars over, and what stands on the student's line all through a trade.
 import { describe, expect, it } from 'vitest';
 import musiciansJson from '../../content/band/musicians.json';
 import cellsJson from '../../content/templates/rhythm-cells.json';
@@ -21,15 +21,15 @@ const songs = musiciansJson.musicians.map(({ character, instrument, tune }) => {
   return { character, instrument: instrument as VoiceInstrument, chart, song: tradeSong(chart)! };
 });
 
-describe('bars traded with a character (ft_1_91)', () => {
-  it.each(songs)('ft_1_91.AC3 $character has a tune with chords to trade over, slower than it is played, that comes out even', ({ song, chart }) => {
+describe('bars traded with a character (ft_1_93)', () => {
+  it.each(songs)('ft_1_93.AC3 $character has a tune with chords to trade over, slower than it is played, that comes out even', ({ song, chart }) => {
     expect(TRADING_BARS % playedBars(song.track).length).toBe(0);
     expect(song.track.bpm).toBeLessThan(chart.tempoMap[0]!.bpm);
     expect(canTrade(song.track, content)).toBe(true);
     expect(tradeSong({ ...chart, chords: undefined })).toBeNull();
   });
 
-  it.each(songs)('ft_1_91.AC1 $character plays the tune\'s opening and answers by turns, on notes of its instrument', ({ song, instrument }) => {
+  it.each(songs)('ft_1_93.AC1 $character plays the tune\'s opening and answers by turns, on notes of its instrument', ({ song, instrument }) => {
     const trade = new Trade(content, 'seed', 'eighth', song.tune), round = roundOf(song.track, null, trade), own = VOICE_SAMPLES[instrument];
     trade.alternates = true;
     const told: string[] = [];
@@ -47,7 +47,7 @@ describe('bars traded with a character (ft_1_91)', () => {
     expect(new Set([told[0], told[1], told[3]]).size).toBe(3);
   });
 
-  it('ft_1_91.AC2 the student reads the chords two bars ahead at least, and the answer stays while it is taken up', () => {
+  it('ft_1_93.AC2 the student reads the chords two bars ahead at least, and the answer stays while it is taken up', () => {
     const { song } = songs.find((s) => s.character === 'scholar')!, trade = new Trade(content, 'seed', 'eighth', song.tune), round = roundOf(song.track, null, trade);
     const line = (at: number) => answerLine(trade, song.track, at);
     expect(line(0).hints.length).toBeGreaterThan(0);

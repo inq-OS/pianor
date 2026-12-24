@@ -1,5 +1,5 @@
 /**
- * The notes of the chords in the bars a player is still to answer in (ft_1_91): each chord as one held chord inside one hand,
+ * The notes of the chords in the bars a player is still to answer in (ft_1_93): each chord as one held chord inside one hand,
  * on the staff the answer is written on, so what fits is read there and played over by what the player plays. Pure.
  */
 import { spellingToMidi } from '../chart/pitch.ts';

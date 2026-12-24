@@ -63,7 +63,7 @@ type Phase = 'ready' | 'trade' | 'over';
 interface Line { readonly view: StaffView; readonly layout: StaffLayout; readonly chart: Chart; readonly key: string }
 
 /**
- * Bars traded with a character over the scene (ft_1_91): its four bars on the upper line, the student's on the lower one,
+ * Bars traded with a character over the scene (ft_1_93): its four bars on the upper line, the student's on the lower one,
  * written as they are played. The chords go on under both; in the bars ahead of the student stand the notes of each chord.
  * Nothing is judged and nobody waits. The rules are in `core/trading` and `core/backing/trade.ts`; this plays, listens and draws.
  */

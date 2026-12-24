@@ -218,7 +218,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(sax.notes).toEqual([]);
   });
 
-  it('ft_1_91.AC1 plays so many bars and no more, asks its lead nothing after them, and tells when each bar sounds', () => {
+  it('ft_1_93.AC1 plays so many bars and no more, asks its lead nothing after them, and tells when each bar sounds', () => {
     const { player, bass, run } = rig();
     const asked: [number, number][] = [];
     const lead = { notesAt: (bar: number) => { asked.push([bar, player.msOf(bar)]); return []; } };

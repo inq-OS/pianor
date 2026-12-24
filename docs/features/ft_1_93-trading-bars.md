@@ -1,5 +1,5 @@
 ---
-id: "ft_1_91"
+id: "ft_1_93"
 title: "Trading bars with a character: four of theirs, four of yours"
 scope: "The Tartu student plays four bars of a tune over piano and bass, and the student answers with four bars of their own, by turns, four answers in all. The notes of the chords stand on the student's empty bars to be read and played with, what the student plays is written there as they play it, and the character's next phrase takes up its rhythm. Nothing is judged"
 effort: "medium"
@@ -7,7 +7,7 @@ status: "built: the Tartu student, from the talk to the last chord; left: the ac
 completeness: 45
 depends_on: ["ft_1_22", "ft_1_81", "ft_1_82", "ft_1_83"]
 ---
-# ft_1_91: Trading bars with a character
+# ft_1_93: Trading bars with a character
 
 Release R2. Index: [FEATURES.md](FEATURES.md). Musicians who meet trade fours: one plays four bars, the other answers. The backing tracks have this already, with the computer as the partner ([ft_1_81](ft_1_81-backing-tracks.md) rule 10); here the partner is somebody of the island, plays its own instrument by its own nature ([ft_1_82](ft_1_82-characters-hum.md)), and begins with its own tune from the student's band ([ft_1_83](ft_1_83-students-band.md)). AX-0: the student makes up music from notes they read, and reads what they made.
 
@@ -38,9 +38,9 @@ Release R2. Index: [FEATURES.md](FEATURES.md). Musicians who meet trade fours: o
 
 ## Acceptance criteria
 
-- **ft_1_91.AC1** The character plays the tune's opening and a phrase of its own by turns, on notes its instrument has; the music ends with the last bar.
-- **ft_1_91.AC2** The chords' notes stand on the student's bars two bars ahead at least, give way to what is played, and an answer stays while it is taken up.
-- **ft_1_91.AC3** Every musician's tune has written chords to trade over, slower than it is played, and the trade comes out even with it.
-- **ft_1_91.AC4** From the menu, by the talk, the student gets to the trade and through it to the last chord; what they play is written, and no XP changes.
-- **ft_1_91.AC5** The character is seen above the sheet, both lines are as tall, and the rings stand clear of them.
-- **ft_1_91.AC6** Escape leaves at any moment, and wild playing stops nothing.
+- **ft_1_93.AC1** The character plays the tune's opening and a phrase of its own by turns, on notes its instrument has; the music ends with the last bar.
+- **ft_1_93.AC2** The chords' notes stand on the student's bars two bars ahead at least, give way to what is played, and an answer stays while it is taken up.
+- **ft_1_93.AC3** Every musician's tune has written chords to trade over, slower than it is played, and the trade comes out even with it.
+- **ft_1_93.AC4** From the menu, by the talk, the student gets to the trade and through it to the last chord; what they play is written, and no XP changes.
+- **ft_1_93.AC5** The character is seen above the sheet, both lines are as tall, and the rings stand clear of them.
+- **ft_1_93.AC6** Escape leaves at any moment, and wild playing stops nothing.

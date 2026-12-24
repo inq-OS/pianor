@@ -1,5 +1,5 @@
 /**
- * Where the parts of bars traded with a character stand (ft_1_91): the character stays seen over one sheet, a strip along
+ * Where the parts of bars traded with a character stand (ft_1_93): the character stays seen over one sheet, a strip along
  * its top for the rings, one for each of the student's turns, then the character's line and the student's. Pure; screen pixels.
  */
 import { boatRoundPlan } from './boatRoundPlan.ts';

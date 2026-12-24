@@ -139,7 +139,7 @@ export class Trade implements Lead {
   /** The rhythms of its last riffs, and whether its last turn was one: the next then takes up the player's rhythm. */
   private riffs: readonly string[] = [];
   private riffed = false;
-  /** With a tune: the game plays it only every other turn, and answers the player in the ones between (ft_1_91). */
+  /** With a tune: the game plays it only every other turn, and answers the player in the ones between (ft_1_93). */
   alternates = false;
   /** The game's turns since the trade began. */
   private told = 0;
@@ -310,7 +310,7 @@ export class Trade implements Lead {
   }
 
   /**
-   * The player's four bars with the notes of the chords where nothing is played yet (ft_1_91): from the first bar still
+   * The player's four bars with the notes of the chords where nothing is played yet (ft_1_93): from the first bar still
    * empty, or in the bar being played from its next beat. `hints`: which of the chart's notes those are.
    */
   guided(turn: TradeTurn, at: number): { readonly chart: Chart; readonly hints: readonly number[] } {

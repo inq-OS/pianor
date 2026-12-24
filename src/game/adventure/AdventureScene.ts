@@ -2813,7 +2813,7 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The conversation's `trade` outcome (ft_1_91): four bars the character's, four the student's, over the tune it plays in the band. */
+  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band. */
   private openTrade(def: CharacterDef, head: { x: number; y: number }): boolean {
     const musician = MUSICIANS.get(def.id), context = contextOf(this), { profiles, audio, pieces } = context;
     const chart = musician && pieces.find(musicianPart(musician, 'tune'))?.chart, song = chart ? tradeSong(chart) : null;

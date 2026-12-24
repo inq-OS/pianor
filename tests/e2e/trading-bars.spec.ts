@@ -1,4 +1,4 @@
-// Covers ft_1_91.AC4 to AC6: bars traded with the Tartu student on the knoll, reached from the menu, answered on the piano
+// Covers ft_1_93.AC4 to AC6: bars traded with the Tartu student on the knoll, reached from the menu, answered on the piano
 // to the last chord; and left early.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -44,8 +44,8 @@ async function askTrade(page: Page): Promise<void> {
   await expect.poll(() => state(page)).toMatchObject({ phase: 'ready' });
 }
 
-test.describe('bars traded with a character (ft_1_91)', () => {
-  test('ft_1_91.AC4 from the menu to the Tartu student: the chords\' notes stand in the student\'s bars, what is played takes their place, and the last chord ends it with no XP', async ({ page }) => {
+test.describe('bars traded with a character (ft_1_93)', () => {
+  test('ft_1_93.AC4 from the menu to the Tartu student: the chords\' notes stand in the student\'s bars, what is played takes their place, and the last chord ends it with no XP', async ({ page }) => {
     test.setTimeout(150_000);
     const errors = await openGame(page, '?device=virtual&actors=1');
     await askTrade(page);
@@ -95,7 +95,7 @@ test.describe('bars traded with a character (ft_1_91)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_91.AC6 Escape leaves at any moment, and any way of playing is an answer, never bashing', async ({ page }) => {
+  test('ft_1_93.AC6 Escape leaves at any moment, and any way of playing is an answer, never bashing', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await askTrade(page);
     await page.keyboard.press('Escape');

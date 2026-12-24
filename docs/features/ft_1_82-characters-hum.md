@@ -94,7 +94,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 7e | (built) An hour in one place: a tune rests before it comes again, and the piano's tunes have a second part | simple |
 | 7g | (built) The student's last phrase is answered | simple |
 | 7h | (built) The piece to come is hummed before it is learned | simple |
-| 7f | (built) The same in the bars a character trades, its touch as in the band, the beat everybody's ([ft_1_91](ft_1_91-trading-bars.md)) | simple |
+| 7f | (built) The same in the bars a character trades, its touch as in the band, the beat everybody's ([ft_1_93](ft_1_93-trading-bars.md)) | simple |
 | 8 | (built) Many at once with a beat: the musicians won strike up a tune together where they meet | large |
 
 - NEEDS-HUMAN: listen to the characters alone and together (clips in the project's files, `character-music/`) and say who is who, and whose dials are wrong.

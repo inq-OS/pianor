@@ -1,5 +1,5 @@
 /**
- * Bars traded with a character in a scene (ft_1_91): four bars the character's, four the student's, round a tune the
+ * Bars traded with a character in a scene (ft_1_93): four bars the character's, four the student's, round a tune the
  * character plays in the band. What is played in the student's bars is written down and judged by nobody. Here are the
  * song it goes round, how long, and what stands on the two lines at a moment; the bars themselves are `core/backing/trade.ts`. Pure.
  */

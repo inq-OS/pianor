@@ -181,7 +181,7 @@ const NAMED_AREAS: E2eArea[] = [
     ],
   },
   {
-    // Games of music traditions played from one page over a scene (ft_1_86 to ft_1_88), and bars traded there (ft_1_91).
+    // Games of music traditions played from one page over a scene (ft_1_86 to ft_1_88), and bars traded there (ft_1_93).
     name: 'games',
     specs: [
       'boat-round',

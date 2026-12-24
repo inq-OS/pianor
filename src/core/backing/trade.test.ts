@@ -290,7 +290,7 @@ describe('trading bars (ft_1_81 slice 2)', () => {
   });
 });
 
-describe('a trade with a character (ft_1_91)', () => {
+describe('a trade with a character (ft_1_93)', () => {
   const tune = { key: four, notes: [60, 62, 64, 65, 67, 65, 64, 62].flatMap((midi, i) => [{ midi, tick: i * FULL / 2, end: (i + 1) * FULL / 2 }]) };
   const track: BackingTrack = { ...four, swing: false };
   const play = (trade: Trade, bars: number, upTo?: (bar: number) => void) => {
@@ -302,7 +302,7 @@ describe('a trade with a character (ft_1_91)', () => {
   };
   const made = () => Object.assign(new Trade(content, 'partner', 'eighth', tune), { alternates: true });
 
-  it('ft_1_91.AC1 plays the tune, then takes up the rhythm of the answer, by turns', () => {
+  it('ft_1_93.AC1 plays the tune, then takes up the rhythm of the answer, by turns', () => {
     const trade = made(), told: { notes: readonly { midi: number; down: number }[] }[] = [];
     play(trade, 24, (bar) => {
       if (bar % 8 === 0) told.push(trade.now(bar).game!);
@@ -317,7 +317,7 @@ describe('a trade with a character (ft_1_91)', () => {
     expect(told[2]!.notes).toEqual(told[0]!.notes);
   });
 
-  it('ft_1_91.AC2 shows the notes of the chords where nothing is played yet, and what is played in their place', () => {
+  it('ft_1_93.AC2 shows the notes of the chords where nothing is played yet, and what is played in their place', () => {
     const trade = made();
     play(trade, 5);
     const turn = trade.now(4).player!, tones = turn.bars.map((b) => chordInKey(track, b.chords[0]!.chord).tones);

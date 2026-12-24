@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tradePlan } from './tradePlan';
 
-describe('bars traded, on the screen (ft_1_91.AC5)', () => {
+describe('bars traded, on the screen (ft_1_93.AC5)', () => {
   it('leaves the character seen over the sheet, with its line over the student\'s, as tall, and the rings over both', () => {
     for (const area of [{ x: 0, y: 90, w: 1920, h: 990 }, { x: 0, y: 60, w: 1280, h: 660 }]) {
       const { sheet, game, answer, rings } = tradePlan(area, 4);

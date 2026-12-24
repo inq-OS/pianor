@@ -87,7 +87,7 @@ export type Effect =
   | { readonly ember: true }
   /** Starts the half of a tune the character knows, or puts it to the half the student carries (ft_1_88). */
   | { readonly halves: true }
-  /** Starts bars traded over the character's tune, four and four (ft_1_91). */
+  /** Starts bars traded over the character's tune, four and four (ft_1_93). */
   | { readonly trade: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
