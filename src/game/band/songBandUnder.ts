@@ -5,7 +5,7 @@ import type { Chart, PlayChart } from '../../core/chart';
 import type { Hand } from '../../core/learn/plan';
 import type { Transport } from '../../core/transport';
 import type { BandInstrument, GameAudio } from '../../io/audio';
-import { BandPlayer } from './BandPlayer';
+import { BandPlayer, byJob } from './BandPlayer';
 import type { Instrument } from './handNote';
 
 /** What of a song the band plays under. */
@@ -51,7 +51,7 @@ export function playUnder({ piece, kept, play, firstBar, hand, percent, loops, s
   const { piano, bass } = audio.band;
   const guitar = orPiano(audio.band.guitars[guitarOf(band.track)], piano);
   const [chords, tune] = band.track.sound === 'piano' ? [piano, guitar] : [guitar, piano];
-  const player = before ?? new BandPlayer({ tune, chords, bass }, audio.clock);
+  const player = before ?? new BandPlayer(byJob({ tune, chords, bass }), audio.clock);
   player.play(score, transport, loops, swaps ? scoreFor(hand !== 'LH') : score);
   return player;
 }
