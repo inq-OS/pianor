@@ -28,7 +28,7 @@ function joined(id: string, parts: readonly { readonly chart: Chart; readonly dy
     ticks += chart.bars.at(-1)!.endTick;
     count += chart.bars.length;
     return {
-      notes: chart.notes.map(({ dynamic: _, ...n }, i) => ({ ...n, tick: n.tick + at, bar: n.bar + bar, ...(i === 0 ? { dynamic } : {}) })),
+      notes: chart.notes.map((n, i) => ({ ...n, tick: n.tick + at, bar: n.bar + bar, ...(i === 0 ? { dynamic } : {}) })),
       rests: chart.rests.map((r) => ({ ...r, tick: r.tick + at, bar: r.bar + bar })),
       bars: chart.bars.map((b, i) => ({ index: bar + i, startTick: b.startTick + at, endTick: b.endTick + at })),
     };
