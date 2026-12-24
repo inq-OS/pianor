@@ -3,7 +3,7 @@ import type { BandNote } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { JOBS, partPieceId, type PartId } from '../../core/band/tune';
 import { playbackNotes, sliceChart, type Chart } from '../../core/chart';
-import type { VoiceInstrument } from '../../core/sound/sceneVoices';
+import type { PlaceNow, VoiceInstrument } from '../../core/sound/sceneVoices';
 import type { Transport } from '../../core/transport';
 import type { GameAudio } from '../../io/audio';
 import { MUSICIANS } from '../adventure/scenesData';
@@ -18,24 +18,29 @@ const PIANO_VELOCITY = 72;
 /** `AX-3 provisional:` in the student's room no hour and no wind change how a musician plays. */
 const IN_THE_ROOM = { phase: 'day', wind: 1 } as const;
 
+/** The nature a musician plays its part by (ft_1_82 rule 11) at this hour, with the dials the admin turned; none for one without music of its own. */
+export function touchOf(scene: Phaser.Scene, character: string, now: PlaceNow): Touch | undefined {
+  return dialsNow(character, contextOf(scene).castDefaults.latest().cast.characters?.[character]?.nature, now);
+}
+
 /** What a musician plays of a tune, on its instrument. */
 export interface PartTaken {
   readonly part: PartId;
   readonly instrument: VoiceInstrument;
   readonly chart: Chart;
-  /** The nature of who plays it (ft_1_82 rule 11), with the dials the admin turned; none for one without music of its own. */
+  /** The nature of who plays it. */
   readonly touch?: Touch | undefined;
 }
 
 /** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6). */
 export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats): PartTaken[] {
-  const { pieces, profiles, castDefaults } = contextOf(scene);
+  const { pieces, profiles } = contextOf(scene);
   return JOBS.flatMap((job) => {
     const who = seats[job], musician = who === undefined || who === STUDENT ? undefined : MUSICIANS.get(who);
     if (!musician) return [];
     const full = profiles.learnProgressOf(partPieceId(tune, `${job}-full`)).learnedAt !== undefined;
     const part: PartId = full ? `${job}-full` : job, chart = pieces.find(partPieceId(tune, part))?.chart;
-    return chart ? [{ part, instrument: musician.instrument, chart, touch: dialsNow(musician.character, castDefaults.latest().cast.characters?.[musician.character]?.nature, IN_THE_ROOM) }] : [];
+    return chart ? [{ part, instrument: musician.instrument, chart, touch: touchOf(scene, musician.character, IN_THE_ROOM) }] : [];
   });
 }
 

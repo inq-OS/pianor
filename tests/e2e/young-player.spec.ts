@@ -84,6 +84,8 @@ test.describe('young player (ft_1_61)', () => {
     await shows('Songs', 'Star for a steady beat', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
     await shows('2');
+    // ft_1_61.AC23 and the hand they are for
+    await press('Left');
     await page.screenshot({ path: 'test-results/teacher-young-songs.png' });
     // the notes' on the third
     await press('Next');
@@ -98,7 +100,7 @@ test.describe('young player (ft_1_61)', () => {
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
     await press('Save');
-    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2 };
+    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2, hand: 'left' };
     await expect.poll(async () => (await curriculum(page))?.young).toEqual(saved);
     // a save says it is kept, until the next change
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('✓ Saved');
@@ -132,6 +134,15 @@ test.describe('young player (ft_1_61)', () => {
     // the big staff's songs beside its stage
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', '2 Big staff'));
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the big staff', '1 of 11, 0 with no mistakes']));
+    // ft_1_61.AC23 and the left hand's own, the whole line readable
+    const turn = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
+    for (const [hand, line, count] of [['Left', 'Left hand, big staff', 'none of 11 yet'], ['Right', 'Songs on the big staff', '1 of 11, 0 with no mistakes']] as const) {
+      await turn('Next');
+      await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Star for a steady beat');
+      await turn(hand);
+      await turn('Previous');
+      await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining([line, count]));
+    }
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Color-blind'));
     const opened = page.waitForEvent('popup');
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Print'));
@@ -497,6 +508,49 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => rowView(page, (v) => v.shown.fills[1])).toBe(1);
     expect(await rowView(page, (v) => v.shown.shining[1])).toBe(false);
     expect(await effectsPlayed(page)).toHaveLength(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC23 with the left hand chosen the songs lie an octave lower, on the row and on a big staff with the bass clef, and keep marks of their own', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&keys=1', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await makeYoung(page, 5, { stage: 'steps', hear: false, hand: 'left' });
+    await page.evaluate(() => window.__game.registry.get('context').profiles.keepYoungSong('hot-cross-buns/staff', 'clean'));
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourShelf');
+    await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.mark))).toEqual([null, null, null, null, null, null]);
+    await page.screenshot({ path: 'test-results/left-hand-shelf.png' });
+    await openFromShelf(page, 'brother-john');
+    await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
+    expect(await rowView(page, (v) => (v.rowView!.layout as unknown as { staff: { clef: { kind: string } } }).staff.clef.kind)).toBe('bass');
+    await playWithVirtualPiano(page, [48]);
+    await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    await expect.poll(() => sceneButton(page, 'colourRow', 'Show the keyboard')).toBeGreaterThan(-1);
+    if (!(await keysShown())) await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    // Kiur points at the D under middle C, and the keys end at the B under it
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(50);
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-midi="60"]')!.style.display)).toBe('none');
+    await page.screenshot({ path: 'test-results/left-hand-staff.png' });
+    const handShown = () => rowView(page, (v) => (v as unknown as { children: { getByName(name: string): unknown } }).children.getByName('leftHand') !== null);
+    expect(await handShown()).toBe(true);
+    // the row, its one octave under middle C, a song and the mix alike
+    for (const song of ['mary-had-a-little-lamb', undefined]) {
+      await page.evaluate(async (id) => {
+        const { profiles } = window.__game.registry.get('context');
+        const now = await profiles.curriculumOf(profiles.profile.id);
+        await profiles.saveCurriculum(profiles.profile.id, { ...now!, young: { lightAfterS: 5, stage: 'row', hear: false, hand: 'left' } });
+        (window.__game.scene.getScene('colourRow') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('colourRow', { song: id });
+      }, song);
+      // a song has turns, the mix has none: the screen before is not read by mistake
+      await expect.poll(() => rowView(page, (v) => (v.rowView && !('staff' in v.rowView.layout) && v.kiurShown?.pointsAt ? (v.turn ? 'song' : 'mix') : null))).toBe(song ? 'song' : 'mix');
+      expect(await rowView(page, (v) => v.kiurShown!.pointsAt!)).toBeGreaterThanOrEqual(48);
+      expect(await rowView(page, (v) => v.kiurShown!.pointsAt!)).toBeLessThan(60);
+      expect(await handShown()).toBe(true);
+    }
+    await page.screenshot({ path: 'test-results/left-hand-row.png' });
     expectNoErrors(errors);
   });
 
