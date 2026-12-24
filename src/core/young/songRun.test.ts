@@ -53,6 +53,23 @@ describe('a song of the colour row, phrase by phrase (ft_1_61)', () => {
     expect(skipPhrase(played(played(startSong(song, true), true), true)).phase).toBe('done');
   });
 
+  it('ft_1_61.AC20 a clean phrase in time earns a star, and time holds nobody back: a clean one out of time goes on too', () => {
+    let run = startSong({ phrases: [1, 2] as never }, false);
+    run = phrasePlayed(run, true, true);
+    expect(run.beads).toEqual(['steady', 'todo']);
+    run = goOn(run);
+    expect(run.phrase).toBe(1);
+    run = goOn(phrasePlayed(run, true, false));
+    expect(run).toMatchObject({ phase: 'done', beads: ['steady', 'clean'] });
+    // the song's mark is its lowest bead; in time alone earns nothing
+    expect(songMark(run)).toBe('clean');
+    expect(songMark({ beads: ['steady', 'steady'] })).toBe('steady');
+    expect(songMark({ beads: ['steady', 'played'] })).toBe('played');
+    expect(phrasePlayed(startSong({ phrases: [1] as never }, false), false, true).beads).toEqual(['todo']);
+    expect(betterMark('steady', 'clean')).toBe('steady');
+    expect(betterMark('clean', 'steady')).toBe('steady');
+  });
+
   it('ft_1_61.AC16 a card keeps its best: once clean it stays so', () => {
     expect(betterMark(undefined, 'played')).toBe('played');
     expect(betterMark('played', 'clean')).toBe('clean');
