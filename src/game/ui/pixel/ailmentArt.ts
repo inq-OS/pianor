@@ -129,6 +129,16 @@ function accordion(pen: Pen): void {
   for (const y of [7, 11, 15, 19]) for (const x of [3, 5]) { pen(x, y, C.cream); pen(x, y + 1, C.cream); }
 }
 
+/** An open notebook with two staves on each page, and the notes that stand on them. */
+function notebook(pen: Pen, heads: readonly (readonly [number, number])[]): void {
+  for (let y = 3; y <= 24; y++) for (let x = 1; x <= 34; x++) {
+    const rim = y === 3 || y === 24 || x === 1 || x === 34;
+    pen(x, y, rim ? C.brownDark : x === 17 || x === 18 ? C.buff : C.cream);
+  }
+  for (const top of [7, 16]) for (let line = 0; line < 3; line++) for (let x = 3; x <= 32; x++) if (x < 16 || x > 19) pen(x, top + 2 * line, C.dim);
+  notes(pen, heads);
+}
+
 const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   // the stump of a branch on the left, its splinters pale, and the rest hanging down from it with its leaves
   'broken-branch': (pen) => {
@@ -173,6 +183,15 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     accordion(pen);
     for (const [x, y, n] of [[17, 7, 3], [16, 8, 5], [17, 9, 3], [17, 10, 3], [18, 11, 2], [18, 12, 1]] as const) for (let i = 0; i < n; i++) pen(x + i, y, C.umberDark);
     for (const [cx, cy, rx] of [[18, 4, 1.8], [14, 2, 2.4], [22, 1.6, 2.6]] as const) blob(pen, cx, cy, rx, rx * 0.8, C.silver, C.silverDark);
+  },
+  // the ink of two notes run down the page, and drops of rain on it
+  'washed-notebook': (pen) => {
+    notebook(pen, [[4, 10], [27, 18]]);
+    for (const [cx, cy] of [[12, 11], [24, 10]] as const) {
+      blob(pen, cx, cy, 3.4, 2.4, C.blueLight, C.blue);
+      for (const [dx, long] of [[-2, 5], [0, 8], [2, 4]] as const) for (let i = 1; i <= long; i++) pen(cx + dx, cy + 1 + i, i < long ? C.blueLight : C.blue);
+    }
+    for (const [x, y] of [[6, 1], [15, 0], [21, 2], [30, 0], [10, 21], [31, 13]] as const) for (let i = 0; i < 3; i++) pen(x, y + i, C.blue);
   },
   // the net deep under the boat
   net: (pen) => net(pen, 16, false),
@@ -219,6 +238,8 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     accordion(pen);
     for (let y = 8; y <= 14; y++) for (let x = 15; x <= 21; x++) pen(x, y, (x === 15 || x === 21 || y === 8 || y === 14) && (x + y) % 2 === 0 ? C.umberDark : C.goldLight);
   },
+  // every note back on its page
+  'washed-notebook': (pen) => notebook(pen, [[4, 10], [11, 9], [22, 10], [29, 8], [5, 18], [11, 19], [21, 17], [27, 18]]),
   // the net up, with fish in it
   net: (pen) => net(pen, 8, true),
 };

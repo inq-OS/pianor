@@ -150,7 +150,7 @@ const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
 const WANDERER_WORD_ROWS = 11;
 /** The screen whose rounds answer each need (ft_1_73 rule 4). */
-const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 'steady', join: 'joined' } as const satisfies Record<AilmentNeed, string>;
+const ROUNDS_OF = { reach: 'transpose', home: 'ending', colour: 'modes', pulse: 'steady', join: 'joined', ear: 'byEar' } as const satisfies Record<AilmentNeed, string>;
 /** How long an unwell character's thought stands before it rises or sinks. */
 const THOUGHT_BOB_MS = 700;
 /** How often a place looks whether a character's hours opened or closed (ft_1_50.AC8). */

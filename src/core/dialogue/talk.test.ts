@@ -458,7 +458,7 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
-    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: ({ puuvaim: 'broken-branch', accordionist: 'leaking-bellows' } as const)[id as 'puuvaim'] ?? 'grey-sky' })!.node).not.toBe('tune');
+    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: ({ puuvaim: 'broken-branch', accordionist: 'leaking-bellows', scholar: 'washed-notebook' } as const)[id as 'puuvaim'] ?? 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 
@@ -475,6 +475,20 @@ describe('One need under two names (ft_1_73)', () => {
     const ailments = (def: { default: { ailments?: { need: string; picture: string }[] } }) => def.default.ailments ?? [];
     const [his, its] = [ailments(await import('../../../content/characters/fisherman.json')), ailments(await import('../../../content/characters/puuvaim.json'))];
     expect(his.find((a) => a.picture === 'sore-throat')?.need).toBe(its.find((a) => a.picture === 'broken-branch')?.need);
+  });
+});
+
+describe('The Tartu student\'s notebook (ft_1_73)', () => {
+  it('ft_1_73.AC13 the Tartu student asks for the notes the rain washed off, says when the page is whole, and asks for the pleasure of it once the student knows every step', async () => {
+    const conv = conversationSchema.parse((await import('../../../content/conversations/scholar.json')).default);
+    const now: TalkFacts = { ...facts, flags: ['met-scholar', 'known-scholar'], met: ['scholar'], ails: 'washed-notebook' };
+    for (const [how, line] of [['unwell', 'notebookWashed'], ['pleasure', 'pleasureNotebook']] as const) {
+      const asks = startTalk(conv, { ...now, [how]: true })!, helps = continueTalk(conv, asks, 0)!;
+      expect([asks.line, helps.line, helps.outcome]).toEqual([`talk.scholar.${line}`, 'talk.scholar.restoreNotebook', { help: true }]);
+    }
+    expect(startTalk(conv, { ...now, helped: true })!.line).toBe('talk.scholar.notebookWhole');
+    // one it has not met yet is greeted first
+    expect(startTalk(conv, { ...now, flags: [], met: [], unwell: true })!.line).toBe('talk.scholar.hello');
   });
 });
 

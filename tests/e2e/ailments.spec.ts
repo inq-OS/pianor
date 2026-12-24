@@ -1,4 +1,4 @@
-// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC3, ft_1_73.AC5, ft_1_73.AC6, ft_1_73.AC12.
+// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC3, ft_1_73.AC5, ft_1_73.AC6, ft_1_73.AC12, ft_1_73.AC13.
 // A character who is unwell asks for help in its talk; the rounds are played, and it is well (ft_1_73).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -41,7 +41,7 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     // the traveler, whose turn comes first, stays away; whoever else may be unwell was made well yesterday
     const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
     await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-    await profiles.saveWorld(profiles.profile.id, { ...world!, helped: { fisherman: { rounds: 0, wellOn: yesterday }, accordionist: { rounds: 0, wellOn: yesterday } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    await profiles.saveWorld(profiles.profile.id, { ...world!, helped: { fisherman: { rounds: 0, wellOn: yesterday }, accordionist: { rounds: 0, wellOn: yesterday }, scholar: { rounds: 0, wellOn: yesterday } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);
   if (lang === 'et') {
     await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
@@ -149,10 +149,10 @@ test.describe('A character who is unwell (ft_1_73)', () => {
   });
 });
 
-test.describe('The fisherman and the accordionist unwell (ft_1_73, ft_1_76, ft_1_91)', () => {
+test.describe('Characters unwell round the island (ft_1_73, ft_1_76, ft_1_91, ft_1_92)', () => {
   /** Who asks, and where it stands. */
-  type Who = { id: 'fisherman' | 'accordionist'; at: 'docks' | 'plaza' };
-  const FISHERMAN: Who = { id: 'fisherman', at: 'docks' }, ACCORDIONIST: Who = { id: 'accordionist', at: 'plaza' };
+  type Who = { id: 'fisherman' | 'accordionist' | 'scholar'; at: 'docks' | 'plaza' };
+  const FISHERMAN: Who = { id: 'fisherman', at: 'docks' }, ACCORDIONIST: Who = { id: 'accordionist', at: 'plaza' }, SCHOLAR: Who = { id: 'scholar', at: 'plaza' };
   type Place = { talkState: { node: string; showing: string } | null; talkTo(id: string): Promise<boolean>; root: Phaser.GameObjects.Container };
   const node = (page: Page, { at }: Who) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Place).talkState?.node ?? null, at);
   const thinks = (page: Page, who: Who) => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).root.getByName(`ailment:${id}`) !== null, who);
@@ -165,7 +165,7 @@ test.describe('The fisherman and the accordionist unwell (ft_1_73, ft_1_76, ft_1
     { wish: 'cheering up', lang: 'et', of: 'grey-sky', to: 0, asks: 'grey', thanks: 'cheered' },
   ] as const;
   /** The scene with `who` one round from well with `picture`, so the day need not draw it; `settings`, the teacher's switches. */
-  const visit = async (page: Page, who: Who, picture: string, lang: 'en' | 'et', settings: { joined?: boolean } = {}) => {
+  const visit = async (page: Page, who: Who, picture: string, lang: 'en' | 'et', settings: { joined?: boolean; byEar?: boolean } = {}) => {
     const errors = await openGame(page, '?device=virtual&actors=1', lang);
     await page.evaluate(async ({ of, who, at, switches }) => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
@@ -246,13 +246,35 @@ test.describe('The fisherman and the accordionist unwell (ft_1_73, ft_1_76, ft_1
     expectNoErrors(errors);
   });
 
-  test('ft_1_91.AC6 with the trainer switched off by the teacher the accordionist asks for nothing, though it was helped in part', async ({ page }) => {
-    const errors = await visit(page, ACCORDIONIST, 'leaking-bellows', 'en', { joined: false });
-    await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), ACCORDIONIST)).toBe(true);
-    expect(await node(page, ACCORDIONIST)).toBe('menu');
-    expect(await thinks(page, ACCORDIONIST)).toBe(false);
+  test('ft_1_73.AC13 the Tartu student, whose notebook the rain washed, asks for the missing notes by ear, and reads on', async ({ page }) => {
+    const errors = await asked(page, SCHOLAR, 'washed-notebook', 'notebook-washed', 'byEar', 'en');
+    const found = () => page.evaluate(() => {
+      const v = window.__game.scene.getScene('byEar') as unknown as { phase: string; ask: { rounds: number; well: boolean }; round: { missing: number[]; written: { notes: { midi: number }[] } } };
+      return { phase: v.phase, rounds: v.ask.rounds, well: v.ask.well, missing: v.round.missing.map((i) => v.round.written.notes[i]!.midi) };
+    });
+    const round = await found();
+    expect(round).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'washed-notebook-3-round');
+    await playWithVirtualPiano(page, round.missing);
+    await expect.poll(found).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'washed-notebook-4-well');
+    await thanked(page, SCHOLAR, 'byEar', 'notebook-whole', 'washed-notebook');
+    await shot(page, 'washed-notebook-5-thanks');
     expectNoErrors(errors);
   });
+
+  for (const { id, who, picture, off } of [
+    { id: 'ft_1_91.AC6', who: ACCORDIONIST, picture: 'leaking-bellows', off: { joined: false } },
+    { id: 'ft_1_92.AC6', who: SCHOLAR, picture: 'washed-notebook', off: { byEar: false } },
+  ]) {
+    test(`${id} with its trainer switched off by the teacher the ${who.id} asks for nothing, though it was helped in part`, async ({ page }) => {
+      const errors = await visit(page, who, picture, 'en', off);
+      await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), who)).toBe(true);
+      expect(await node(page, who)).toBe('menu');
+      expect(await thinks(page, who)).toBe(false);
+      expectNoErrors(errors);
+    });
+  }
 });
 
 test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () => {

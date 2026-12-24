@@ -3,8 +3,8 @@ id: "ft_1_92"
 title: "Notes by ear: the notes missing from a known tune"
 scope: "A trainer of the ear on real music: four bars of a tune the student knows sound whole while one note, two, or a whole bar are missing on the staff, and the student finds them on the keys, each written back as it is found; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "simple"
-status: "in progress: all four steps played from the stand (src/core/byear, src/game/ByEarScene.ts), with the count, the teacher's switch and Estonian; left: the character who asks for it, the painted picture; verified on the virtual device only, nobody has listened"
-completeness: 75
+status: "built: all four steps played from the stand (src/core/byear, src/game/ByEarScene.ts), with the count, the teacher's switch and Estonian; the Tartu student, whose notebook the rain washed, asks for it (ft_1_73); left: the painted picture; verified on the virtual device only, nobody has listened"
+completeness: 90
 depends_on: ["ft_1_68", "ft_1_72", "ft_1_75"]
 ---
 # ft_1_92: Notes by ear
@@ -31,7 +31,7 @@ AX-0: a student who can find on the keys what they hear, and sees it written, re
 |---|---|---|
 | 1 | (built) The steps, the rounds, the ways told and what counts in the core | small |
 | 2 | (built) The screen from the stand: the boxes that light up, the count, the teacher's switch, Estonian; an ergonomics review | small |
-| 3 | A character asks for it (ft_1_73) | small |
+| 3 | (built) The Tartu student asks for it, whose notebook the rain washed (ft_1_73.AC13) | small |
 
 - TODO(painter, R2): the plain first shape on the stand (`notesByEar` in `ui/pixel/standArt.ts`) painted.
 - IDEA: a fifth step whose missing notes lie in the left hand under the tune.

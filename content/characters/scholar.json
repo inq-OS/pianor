@@ -11,6 +11,7 @@
   "prizes": ["pencil-stub"],
   "lessons": ["talk.scholar.who"],
   "meet": { "practiceMinutes": 60, "cooldownCleanPlays": 3 },
+  "ailments": [{ "need": "ear", "picture": "washed-notebook" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 3, "nature": 3 },
   "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 8 } }],
