@@ -43,10 +43,13 @@ export class EarSessionScene extends PixelScene {
   protected override keyboardNavigation = true;
   /** The notes are ticked by their own keys, so only the other things stand on notes (ft_1_90 rule 12). */
   protected override pianoTargets(): PianoTarget[] {
-    return super.pianoTargets().slice(this.keyCells);
+    const all = super.pianoTargets(), cells = all.slice(this.keyCells, this.intervalsEnd), others = all.slice(this.intervalsEnd);
+    // Start and Steps, made last, come first; what is set may be set one after another
+    return [...others.slice(-2), ...[...others.slice(0, -2), ...cells].map((target) => ({ ...target, stays: true }))];
   }
   /** How many buttons are the keys of the box's keyboard: the first ones made. */
   private keyCells = 0;
+  private intervalsEnd = 0;
   protected override sharpText = true;
   private session!: EarSession;
   /** The note whose intervals show, the last one touched. */
@@ -174,6 +177,7 @@ export class EarSessionScene extends PixelScene {
       });
     }
     y += ROW_GAP;
+    this.intervalsEnd = this.buttons.length;
 
     // growth (after N), then the quiz, the shown interval and the given first note
     const g = this.session.grow;

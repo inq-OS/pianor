@@ -10,6 +10,7 @@ import { keyLightsOnDevice } from '../../keyLightsOnDevice';
 import { C, PALETTE } from '../pixel/palette';
 import { drawBubble, letterStyle } from '../young/colourDraw';
 import { SharpImage } from '../sharp/SharpImage';
+import type { SharpIcon } from '../sharp/shapes';
 import { END_SIGN, endSign, NAV_SMALL, NAV_TAG, navHead, navTag, type EndSign } from '../sharp/pianoNavShapes';
 
 /** Something on the screen the player can press, as the piano navigation sees it. */
@@ -52,6 +53,8 @@ export interface PianoScreen {
   /** Whether a menu is open over the screen: the notes then stay up for its choices. */
   menu(): boolean;
   targets(): readonly PianoTarget[];
+  /** How many of them stand on the first page at most. */
+  firstPage(): number;
   /** The screen everything else is entered from: there is nowhere to go back to, and coming home keeps the notes away, for practising freely. */
   home(): boolean;
   /** Go back one step. */
@@ -90,8 +93,12 @@ export class PianoNavigator {
   private lit = false;
   /** The `twice` thing whose note was played once. */
   private armed: string | null = null;
-  /** This screen is paused under the notes. */
+  /** The keys of this screen that plays are the notes' now. */
   private stopped = false;
+  /** This screen was paused for it (not one whose music `runs`). A pause comes only with the next step, so what was asked is kept here. */
+  private paused = false;
+  /** A play began with the notes up: they come up again after it (rule 7). */
+  private after = false;
   /** A thing chosen on a screen that plays: pressed once the screen runs again, `steps` later looked at for what came of it. */
   private chosen: { readonly target: PianoTarget; steps: number } | null = null;
   /** When the sign of the calling keys shows, once the playing has paused. */
@@ -106,7 +113,11 @@ export class PianoNavigator {
     // the game's step, not the screen's: a paused screen has none
     scene.game.events.on('poststep', update);
     // the hand is on the mouse, the glass or the laptop's keys: the notes go away
-    const away = () => this.close();
+    const away = () => {
+      this.after = false;
+      scene.registry.remove(CARRY_KEY);
+      this.close();
+    };
     // on the window: a paused screen hears no pointer; the on-screen piano is no part of the picture
     const pressed = (e: PointerEvent) => { if (e.target === scene.game.canvas) away(); };
     window.addEventListener('pointerdown', pressed, true);
@@ -179,7 +190,8 @@ export class PianoNavigator {
     this.stopped = true;
     contextOf(this.screen.scene).keyboard.shut?.(true);
     play.held?.();
-    if (!play.runs) this.screen.scene.scene.pause();
+    this.paused = play.runs !== true;
+    if (this.paused) this.screen.scene.scene.pause();
   }
 
   /** The screen runs again; `back`: and goes on with its play. */
@@ -187,7 +199,8 @@ export class PianoNavigator {
     if (!this.stopped) return;
     this.stopped = false;
     contextOf(this.screen.scene).keyboard.shut?.(false);
-    if (this.screen.scene.sys.isPaused()) this.screen.scene.scene.resume();
+    if (this.paused) this.screen.scene.scene.resume();
+    this.paused = false;
     if (back) this.screen.plays()?.back?.();
   }
 
@@ -210,6 +223,7 @@ export class PianoNavigator {
     // the play was left and its screen is still here: what comes after it has its notes up (rule 7)
     const play = this.screen.plays();
     if (play && !this.screen.menu()) return play.back?.();
+    if (!play && this.screen.home()) return;
     this.state = navOpened(this.state, performance.now());
     this.stop();
   }
@@ -236,6 +250,7 @@ export class PianoNavigator {
       if (this.stopped && target?.twice && armed !== target.name) {
         // its ring and its lit note stay: the same key again goes there
         this.armed = target.name;
+        this.showTags();
         return;
       }
       this.point(null);
@@ -285,7 +300,16 @@ export class PianoNavigator {
     this.pointed?.point(false);
     this.pointed = at === null ? null : this.targetAt(at) ?? null;
     this.pointed?.point(true);
-    for (const tag of this.tags) tag.note.show(navTag(tag.midi, this.targets[tag.at] === this.pointed, this.coloured()), new Map());
+    this.showTags();
+  }
+
+  private showTags(): void {
+    for (const tag of this.tags) tag.note.show(this.tagOf(tag.midi, tag.at), new Map());
+  }
+
+  private tagOf(midi: number, at: number): SharpIcon {
+    const target = this.targets[at]!;
+    return navTag(midi, target === this.pointed, this.coloured(), target.twice && this.stopped ? (this.armed === target.name ? 1 : 0) : null);
   }
 
   private coloured(): boolean {
@@ -309,11 +333,12 @@ export class PianoNavigator {
     if (this.shown !== '') {
       // a note played as the things change could be meant for another one
       this.pointed = null;
-      this.state = navOpened(this.state, performance.now());
+      // the page stays where a band plays on: its screen changes by itself
+      this.state = { ...navOpened(this.state, performance.now()), page: this.stopped && !this.paused ? this.state.page : 0 };
     }
     this.wipe();
     this.shown = shown;
-    this.pages = tagPages(this.targets.map((t) => ({ ...t.rect, disabled: t.disabled === true })), chooseKeys(ends).length);
+    this.pages = tagPages(this.targets.map((t) => ({ ...t.rect, disabled: t.disabled === true })), chooseKeys(ends).length, this.screen.firstPage());
     if (this.state.page >= this.pages.length) this.state = { ...this.state, page: 0 };
   }
 
@@ -329,8 +354,16 @@ export class PianoNavigator {
     }
     // a screen that plays never comes with its notes up, but one that is all choices does
     if (this.state.open && !this.stopped && this.screen.plays()) {
-      if (this.screen.home()) this.close();
-      else this.stop();
+      if (this.screen.home()) {
+        this.close();
+        this.after = true;
+      } else this.stop();
+    }
+    // the band has ended under the notes: its keys are the screen's again
+    if (this.stopped && !this.paused && (this.screen.plays()?.when?.() ?? this.screen.plays() !== null) === false) this.close();
+    if (this.after && !this.stopped && !this.screen.plays()) {
+      this.after = false;
+      if (!this.screen.home()) this.state = navOpened(this.state, now);
     }
     if (this.state.open) {
       // a play that waits goes on only when somebody is there
@@ -386,7 +419,7 @@ export class PianoNavigator {
     // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting; a screen that is all choices needs neither
     if (this.stopped && this.screen.home()) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
     layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
-    const taken = [this.sign('low', { does: this.screen.home() ? 'away' : 'back' })];
+    const taken = [this.sign('low', { does: !this.screen.home() ? 'back' : this.paused ? 'on' : 'away' })];
     if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));
     const boxes = page.map((at): Rect => { const { x, y, width: w, height: h } = this.targets[at]!.rect; return { x, y, w, h }; });
     const coloured = this.coloured();
@@ -395,7 +428,7 @@ export class PianoNavigator {
       const middle = this.targets[at]!.smallTagAt, k = middle ? NAV_SMALL : 1;
       const place = middle ? { x: middle.x - (NAV_TAG.w * k) / 2, y: middle.y - (NAV_TAG.h * k) / 2 } : spots[i]!;
       const midi = keys[i]!, box = scene.add.container(place.x, place.y).setScale(k);
-      const note = new SharpImage(scene, 0, 0, navTag(midi, false, coloured), new Map(), scale);
+      const note = new SharpImage(scene, 0, 0, this.tagOf(midi, at), new Map(), scale);
       box.add(note);
       if (coloured) box.add(this.bubble(midi, scale));
       layer.add(box);

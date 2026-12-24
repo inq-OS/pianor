@@ -1177,7 +1177,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), targets: () => this.pianoTargets(), home: () => this.pianoHome(), back: () => this.pianoBack(),
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), back: () => this.pianoBack(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
         x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
@@ -1232,6 +1232,11 @@ export abstract class PixelScene extends Phaser.Scene {
       press: () => button.press(),
       point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
     }));
+  }
+
+  /** How many things stand on the first page of notes: as many as there are notes, unless a full screen keeps it to the most wanted. */
+  protected pianoFirstPage(): number {
+    return Infinity;
   }
 
   /** Whether the corner's Back does what the lowest key does. */

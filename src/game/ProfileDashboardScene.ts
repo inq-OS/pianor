@@ -530,7 +530,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   protected override focusables(): PixelButton[] {
-    if (this.tug || this.talk) return [];
+    // under the tug the corner is still the way out, ringed when its note points at it
+    if (this.tug) return this.toolbarButtons.back ? [this.toolbarButtons.back] : [];
+    if (this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;

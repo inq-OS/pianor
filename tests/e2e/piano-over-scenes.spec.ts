@@ -45,8 +45,20 @@ test('ft_1_90.AC12 a tug stops under the notes, the lowest key plays the same tu
   await expect.poll(() => paused(page, knoll)).toBe(false);
   await expect.poll(async () => (await tug(page))?.who ?? null).not.toBeNull();
   expect((await tug(page))!.turn).toBe(turn);
+  // stopped in the middle of the student's phrase, nothing of it stands on the staff as the turn begins again
+  await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
+  await expect.poll(async () => (await tug(page))?.who ?? null).toBe('student');
+  const right = () => page.evaluate((k) => { const t = (window.__game.scene.getScene(k) as unknown as { tug: { live: { right: number }; judged: unknown } }).tug; return { right: t.live.right, judged: t.judged !== null }; }, knoll);
+  const first = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugPhrase: { notes: { midi: number }[] } }).tugPhrase.notes[0]!.midi, knoll);
+  await tap(page, first);
+  await expect.poll(right).toMatchObject({ judged: true });
+  await call(page, knoll);
+  await key(page, LOW);
+  await expect.poll(async () => (await tug(page))?.who ?? null).toBe('student');
+  expect(await right()).toEqual({ right: 0, judged: false });
   await call(page, knoll);
   await choose(page, knoll, /./);
+  await shot(page, '24-tug-again');
   await letGameRun(page, 3, 50);
   expect(await tug(page)).not.toBeNull();
   await choose(page, knoll, /./);
@@ -144,5 +156,39 @@ test('ft_1_90.AC13 the band of the backing tracks plays on under the notes, and 
   await expect.poll(async () => (await nav(page, 'backing')).open).toBe(false);
   await tap(page, 60);
   expect((await shown()).playing).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC12 a click in the very moment the notes come up leaves no screen standing still', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&actors=1');
+  await openTug(page, true);
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const d = window.__virtualDevice!;
+    d.press(36, 70); d.press(38, 70); d.release(38); d.release(36);
+    document.querySelector('canvas')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  });
+  await letGameRun(page, 5, 50);
+  expect(await paused(page, knoll)).toBe(false);
+  expect((await nav(page, knoll)).open).toBe(false);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC13 in the box of an ear session the notes are ticked by their own keys, and Start stands on the first page', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual');
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('earSession', { session: null }); });
+  await waitForScene(page, 'earSession');
+  const session = () => page.evaluate(() => (window.__game.scene.getScene('earSession') as unknown as { session: { notes: { midi: number }[]; quiz: boolean } }).session);
+  await tap(page, 62);
+  await expect.poll(async () => (await session()).notes.map((n) => n.midi)).toContain(62);
+  const { notes, quiz } = await session();
+  await call(page, 'earSession');
+  expect(Object.values((await nav(page, 'earSession')).on)).toContain('Start');
+  await letGameRun(page, 3, 50);
+  await shot(page, '25-ear-box');
+  await choose(page, 'earSession', /quiz/i);
+  await expect.poll(async () => (await session()).quiz).toBe(!quiz);
+  await expect.poll(async () => (await nav(page, 'earSession')).open).toBe(true);
+  expect((await session()).notes).toEqual(notes);
   expectNoErrors(errors);
 });

@@ -227,6 +227,9 @@ export class TugView {
     if (this.done || this.closing || this.saying !== null) return;
     this.held = true;
     this.halt();
+    // the turn is played again from its start, so nothing of it stands on the staff
+    this.judged = null;
+    this.live = { right: 0, wrong: 0, notes: 0 };
     this.handlers.playing(false);
   }
 

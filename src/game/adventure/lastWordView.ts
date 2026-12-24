@@ -153,7 +153,7 @@ export class LastWordView {
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): the game falls silent, and the line is begun again after. */
   hold(): void {
-    if (this.done || this.phase === 'whole' || this.phase === 'over') return;
+    if (this.done || this.phase === 'over') return;
     this.held = true;
     this.halt();
     this.handlers.playing(false);
@@ -162,6 +162,7 @@ export class LastWordView {
   goOn(): void {
     if (!this.held || this.done) return;
     this.held = false;
+    if (this.phase === 'whole') return this.singWhole(this.at);
     if (this.phase === 'sing') return this.sing();
     if (this.phase === 'play') return this.playOn();
     if (this.phase === 'next') return this.goNext();

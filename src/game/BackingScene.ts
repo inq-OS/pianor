@@ -400,6 +400,10 @@ export class BackingScene extends PixelScene {
     return all.map((target) => (steps.includes(target.name) ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
   }
 
+  protected override pianoFirstPage(): number {
+    return this.menuOpen ? Infinity : 4;
+  }
+
   protected override toolbarItems(): ToolbarItem[] {
     const { profiles } = contextOf(this);
     const { track } = this;

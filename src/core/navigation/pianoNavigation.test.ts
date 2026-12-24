@@ -113,5 +113,7 @@ describe('piano navigation', () => {
     const at = (x: number, disabled = false) => ({ x, y: 0, width: 10, height: 10, disabled });
     expect(tagPages([at(50), at(10), at(30), at(20, true), at(0)], 3)).toEqual([[1, 2, 0], [4]]);
     expect(tagPages([], 8)).toEqual([]);
+    expect(tagPages([at(50), at(10), at(30), at(20), at(0)], 3, 1)).toEqual([[0], [1, 3, 2], [4]]);
+    expect(tagPages([at(50), at(10)], 3, 9)).toEqual([[1, 0]]);
   });
 });

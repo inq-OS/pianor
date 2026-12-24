@@ -139,12 +139,14 @@ export function pageKeys(ends: EndKeys, count: number): number[] {
 /**
  * Which thing stands on which note, a page at a time: the things in the order the screen made them (what matters most comes
  * first) are cut into pages of `perPage`, and on a page the notes go up as the things go right, as the keys do. Each entry
- * is the thing's index in `things`; one that takes no press is left out.
+ * is the thing's index in `things`; one that takes no press is left out. `first`: a screen with much on it keeps the first
+ * page to its few most wanted things.
  */
-export function tagPages(things: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly disabled?: boolean }[], perPage: number): number[][] {
+export function tagPages(things: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number; readonly disabled?: boolean }[], perPage: number, first = perPage): number[][] {
   const able = things.flatMap((t, i) => (t.disabled ? [] : [i]));
   if (perPage <= 0 || able.length === 0) return [];
   const middle = (i: number) => things[i]!.x + things[i]!.width / 2;
-  return Array.from({ length: Math.ceil(able.length / perPage) }, (_, p) =>
-    able.slice(p * perPage, (p + 1) * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
+  const head = Math.min(first, perPage), rest = Math.max(0, able.length - head);
+  return Array.from({ length: 1 + Math.ceil(rest / perPage) }, (_, p) =>
+    able.slice(p === 0 ? 0 : head + (p - 1) * perPage, head + p * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
 }
