@@ -13,7 +13,7 @@ async function openRoom(page: Page, xp: Readonly<Record<string, number>> = {}) {
   await page.evaluate(async (earned) => {
     const { profiles } = window.__game.registry.get('context') as { profiles: { addTrainerXp(skill: string, xp: number): Promise<unknown>; active: Record<string, unknown> } };
     for (const [skill, amount] of Object.entries(earned)) await profiles.addTrainerXp(skill, amount);
-    profiles.active = { ...profiles.active, ladderLevels: { reading: 3, values: 1, ear: 2 } }; // the one reading level of a save from before the branches
+    profiles.active = { ...profiles.active, ladderLevels: { reading: 3, values: 1, ear: 2, hands: 5 } }; // the one reading level of a save from before the branches
   }, xp);
   return errors;
 }
@@ -42,6 +42,9 @@ test.describe('the six skills (ft_1_79)', () => {
     expect(await named(page, 'ladder')).toContain('card:ladder:reading-c4:3');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Rhythm'));
     await expect.poll(() => named(page, 'ladder')).toEqual(['card:ladder:values:1']);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Technique'));
+    await expect.poll(() => named(page, 'ladder')).toEqual(['card:ladder:hands:5']);
+    await page.screenshot({ path: 'test-results/skills-card-technique.png' });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Pieces'));
     await expect.poll(() => named(page, 'ladder')).toEqual([]);
     expect(await sceneTexts(page, 'profile')).toEqual(expect.arrayContaining(['Pieces played', 'Times played through', 'Pieces with five stars', 'Wins against characters']));

@@ -25,9 +25,11 @@ const SYMBOLS: Readonly<Record<SkillAxisId, () => Bitmap>> & Readonly<Record<str
   ear: () => ICONS.ear,
   theory: () => TOOL_ICONS.bookOpen,
   repertoire: () => TOOL_ICONS.songs,
-  // the concept ladders' rows on the player's card (d361): note values as the rhythm axis, steps and leaps as two notes apart
+  // the concept ladders' rows on the player's card (d361): note values as the rhythm axis, steps and leaps as two notes apart,
+  // the hands together as a hand beside a hand
   values: () => TOOL_ICONS.tempo,
   intervals: () => SIGHT_ICONS.intervals,
+  hands: () => TOOL_ICONS.handsPair,
 };
 
 type Canvas = { width: number; height: number; pixels: Uint8Array };
