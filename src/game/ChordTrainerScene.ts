@@ -1,4 +1,5 @@
 import chordsJson from '../../content/trainer/chords.json';
+import { keyFor } from '../core/piano/standIn';
 import { CHORD_LIVES, ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -160,7 +161,8 @@ export class ChordTrainerScene extends PixelScene {
     // the chord awaited, for the power user's auto-player (ft_1_57.AC5)
     const asked = state.over ? null : { keys: this.round.awaitedKeys(), id: `${this.roundCount}:${state.solved}:${this.round.target().name}` };
     contextOf(this).awaited?.(asked);
-    this.light.ask(asked);
+    // any octave of a letter is right, so on a short piano a key past its end lights on one it has
+    this.light.ask(asked, keyFor);
     // a drill has no lives: the chords still to play stand where the hearts are (ft_1_51 rule 5)
     const left = this.round.drillLeft();
     if (left === null) {

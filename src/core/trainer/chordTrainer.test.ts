@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
+import { keyFor } from '../piano/standIn.ts';
 import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, itemOfChord, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
@@ -37,6 +38,19 @@ describe('chord content (ft_1_29.AC5)', () => {
     expect(new Set(asked(['chord:G-major', 'chord:C-major']).filter((_, i) => i % 2 === 0))).toEqual(new Set(['G', 'C']));
     // one the step does not hold changes nothing
     expect(asked(['chord:D-major'])).toEqual(asked([]));
+  });
+
+  it('ft_1_61.AC25 the keys a chord lights are right on a piano of 25 keys too, in every step', () => {
+    const keys = { low: 48, high: 72 };
+    content.steps.forEach((_, step) => {
+      const round = new ChordRound(content, step, 's');
+      for (let i = 0; i < 30; i++) {
+        const lit = [...new Set(round.awaitedKeys().map((midi) => keyFor(midi, keys)))];
+        expect(lit.every((midi) => midi >= keys.low && midi <= keys.high)).toBe(true);
+        expect(press(round, lit).at(-1)?.verdict).toBe('correct');
+        for (const midi of lit) round.press(off(midi));
+      }
+    });
   });
 
   it('loads and checks the dictionary and the steps; every chord of every step is a name the dictionary knows', () => {
