@@ -202,11 +202,13 @@ describe('the student\'s hands level rises by the pieces played (core_22.AC25)',
     expect(riseLevel(reading, steady([[C4, day, 20, 0], [D4, day, 20, 0], [F4, day, 20, 0]]), 0)).toBe(1);
   });
 
-  it('core_22.AC25 a level asked often enough, or mostly missed, is never passed over', () => {
-    const with_ = (row: [string, string, number, number]) => record([...['right-hand', 'left-hand', 'parallel'].flatMap((item) => [[`hands:${item}`, day, 60, 0], [`hands:${item}`, '1998-10-02', 60, 0]] as [string, string, number, number][]), row]);
-    expect(riseLevel(hands, with_(['hands:by-turns', day, 4, 0]), 0)).toBe(4);
-    expect(riseLevel(hands, with_(['hands:by-turns', day, 4, 3]), 0)).toBe(2);
-    expect(riseLevel(hands, with_(['hands:by-turns', day, 20, 6]), 0)).toBe(2);
+  it('core_22.AC25 a level asked often enough, or missed more than once in ten, is never passed over', () => {
+    const levelAfter = (asked: number, missed: number) => riseLevel(hands, record([
+      ...['right-hand', 'left-hand', 'parallel'].flatMap((item) => [[`hands:${item}`, day, 60, 0], [`hands:${item}`, '1998-10-02', 60, 0]] as [string, string, number, number][]),
+      ['hands:by-turns', day, asked, missed],
+    ]), 0);
+    expect([levelAfter(4, 0), levelAfter(4, 1), levelAfter(19, 1)]).toEqual([4, 4, 4]);
+    expect([levelAfter(1, 1), levelAfter(2, 2), levelAfter(4, 3), levelAfter(19, 9), levelAfter(20, 3)]).toEqual([2, 2, 2, 2, 2]);
   });
 });
 

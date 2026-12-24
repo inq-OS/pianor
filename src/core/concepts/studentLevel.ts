@@ -54,15 +54,15 @@ export function itemDemand(ladder: Ladder, item: string): number | null {
   return null;
 }
 
-/** Asked and right at the first try, over the given items, on the given days. */
-function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string>): { asked: number; right: number; days: Set<string> } {
+/** Asked and right at the first try, over the given items, on the given days (null: every day). */
+function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string> | null): { asked: number; right: number; days: Set<string> } {
   let asked = 0, right = 0;
   const seen = new Set<string>();
   for (const item of items) {
     const stat = record.items[item];
     if (!stat) continue;
     for (const [day, [n, missed]] of Object.entries(stat.days)) {
-      if (!days.has(day) || n === 0) continue;
+      if ((days && !days.has(day)) || n === 0) continue;
       asked += n;
       right += Math.max(0, n - missed);
       seen.add(day);
@@ -139,13 +139,17 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
 }
 
 /**
- * Whether a level of the hands ladder may be passed over: its new thing is asked too seldom to be judged (the hands by turns
- * stand in one piece in ten, a few places each) and is not mostly missed. On every other ladder no level is.
+ * Whether a level of the hands ladder is asked too seldom to be judged: the hands by turns stand in one piece in ten, a few
+ * places each. A level that passed by itself never is, for it had the answers. On every other ladder no level is.
  */
-function seldomAsked(ladder: Ladder, record: PracticeRecord, level: number): boolean {
-  if (ladder.kind !== 'hands') return false;
-  const added = addedItems(ladder, level);
-  return added.reduce((sum, item) => sum + answersOf(record, item), 0) < LEVEL_RISE.newAnswers && !added.some((item) => mostlyMissed(record, item));
+export const seldomAsked = (ladder: Ladder, record: PracticeRecord, level: number): boolean =>
+  ladder.kind === 'hands' && count(record, new Set(addedItems(ladder, level)), null).asked < LEVEL_RISE.newAnswers;
+
+/** Whether such a level may be passed over: its few answers are right too, one slip allowed. */
+function mayPassOver(ladder: Ladder, record: PracticeRecord, level: number): boolean {
+  if (!seldomAsked(ladder, record, level)) return false;
+  const { asked, right } = count(record, new Set(addedItems(ladder, level)), null);
+  return asked - right <= Math.max(1, (1 - LEVEL_RISE.newFirstTry) * asked) && right >= LEVEL_RISE.itemFirstTry * asked;
 }
 
 /**
@@ -159,7 +163,7 @@ export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number, 
   let level = Math.max(0, from);
   for (;;) {
     if (passes(level + 1)) level += 1;
-    else if (seldomAsked(ladder, record, level + 1) && passes(level + 2)) level += 2;
+    else if (mayPassOver(ladder, record, level + 1) && passes(level + 2)) level += 2;
     else return level;
   }
 }

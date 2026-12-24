@@ -6,7 +6,7 @@
 import { median } from '../median.ts';
 import type { PracticeRecord } from '../trainer/noteBook.ts';
 import { recordItemsOf, type Ladder } from './ladder.ts';
-import { LEVEL_RISE } from './studentLevel.ts';
+import { LEVEL_RISE, seldomAsked } from './studentLevel.ts';
 
 /** AX-3 provisional: how many cold answers say anything, and how many days back are read. */
 export const COLD_RULES = {
@@ -24,7 +24,7 @@ export const coldVerdict = (asked: number, right: number): ColdVerdict =>
 
 export interface ColdRow {
   readonly level: number;
-  /** The student is held at this level or above it. */
+  /** The student is held at this level or above it, and the level was not passed over (core_22 rule 14). */
   readonly held: boolean;
   /** Cold answers on the items the level adds, and those right at the first try. */
   readonly asked: number;
@@ -45,6 +45,6 @@ export function coldRows(ladder: Ladder, record: PracticeRecord, held: number, s
     // a key found in a piece keeps its time under its own kind (ft_1_61 rule 3)
     const times = items.flatMap((item) => (item.startsWith('note:') ? coldOf(item.replace('note:', 'reach:')) : coldOf(item))).flatMap(([, ms]) => (ms === null ? [] : [ms]));
     const verdict = coldVerdict(answers.length, right);
-    return [{ level, held: level <= held, asked: answers.length, right, ms: median(times), verdict }];
+    return [{ level, held: level <= held && !seldomAsked(ladder, record, level), asked: answers.length, right, ms: median(times), verdict }];
   });
 }
