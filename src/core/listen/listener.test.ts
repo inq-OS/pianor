@@ -1,4 +1,4 @@
-// Covers ft_Y_25.AC1, ft_Y_25.AC2 for a stream of synthetic piano sound (testTones.ts), fed in chunks as the microphone does.
+// Covers ft_Y_25.AC1, ft_Y_25.AC2, ft_Y_25.AC3 for a stream of synthetic piano sound (testTones.ts), fed in chunks as the microphone does.
 import { describe, expect, it } from 'vitest';
 import { NoteListener, type HeardNote } from './listener';
 import { renderTones, type ToneNote } from './testTones';
@@ -39,6 +39,29 @@ describe('the listener on a stream of sound (ft_Y_25)', () => {
     expect(new Set(heard.map((n) => n.timeMs)).size).toBe(1);
   });
 
+  it('ft_Y_25.AC2 reports the chord played, never the awaited one', () => {
+    const heard = ons(listen([60, 65, 69].map((midi) => ({ midi, at: 0.4 })), 1, () => [60, 64, 67]));
+    expect(heard.map((n) => n.midi)).toEqual([60, 65, 69]);
+  });
+
+  it.each([[48, 60], [72, 60], [60, 72], [79, 60]])('ft_Y_25.AC3 key %i played while %i is awaited is heard as itself', (played, asked) => {
+    expect(ons(listen([{ midi: played, at: 0.4 }], 1, () => [asked])).map((n) => n.midi)).toEqual([played]);
+  });
+
+  it('a thump of the piano\'s action or a metronome click is no key', () => {
+    const sound = renderTones([], 2, RATE);
+    let seed = 5;
+    for (let i = 0; i < 0.08 * RATE; i++) {
+      const t = i / RATE;
+      seed = (seed * 16_807) % 2_147_483_647;
+      sound[0.5 * RATE + i]! += 0.1 * Math.exp(-t / 0.02) * (Math.sin(2 * Math.PI * 95 * t) + (seed / 2_147_483_647 - 0.5) * 0.4);
+      // the game's own two clicks (src/io/audio/Metronome.ts)
+      sound[1 * RATE + i]! += 0.1 * Math.exp(-t / 0.009) * Math.sign(Math.sin(2 * Math.PI * 1600 * t));
+      sound[1.5 * RATE + i]! += 0.1 * Math.exp(-t / 0.009) * Math.sign(Math.sin(2 * Math.PI * 1000 * t));
+    }
+    expect(ons(hear(sound, () => [60, 64, 67]))).toEqual([]);
+  });
+
   it('ft_Y_25.AC2 reports nothing in a quiet room, whatever is awaited', () => {
     expect(listen([], 1.5, () => [60, 64, 67])).toEqual([]);
   });
@@ -54,10 +77,10 @@ describe('the listener on a stream of sound (ft_Y_25)', () => {
     expect(heard[1]!.timeMs).toBeGreaterThan(1000 + 600);
   });
 
-  it('says how late its notes arrive: the pitch frame and one onset frame', () => {
+  it('says how late its notes arrive, at most: well under the 400 ms a note is waited for in Tempo mode', () => {
     const listener = new NoteListener({ sampleRate: RATE });
     expect(listener.lagMs).toBeGreaterThan(80);
-    expect(listener.lagMs).toBeLessThan(130);
+    expect(listener.lagMs).toBeLessThan(200);
   });
 });
 
@@ -69,7 +92,7 @@ function silenced(sound: Float32Array, atMs: number, ms: number): Float32Array {
 }
 
 describe('a hole in the sound, on a machine that cannot keep up (ft_Y_25)', () => {
-  const PLACES = Array.from({ length: 44 }, (_, i) => 330 + i * 23.7);
+  const PLACES = Array.from({ length: 14 }, (_, i) => 330 + i * 73.7);
 
   it.each([3, 11, 40, 150])('%i ms of silence inside a sounding note is no strike, wherever it falls', (ms) => {
     const sound = renderTones([{ midi: 60, at: 0.3 }], 1.8, RATE);

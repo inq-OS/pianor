@@ -3,8 +3,8 @@ id: "ft_Y_25"
 title: "Hearing an acoustic piano"
 scope: "An acoustic piano plays the game through a microphone (built-in or USB) or a pickup on the soundboard: the game hears which keys were struck and when, tested against the keys it awaits, and sends them as ordinary note events; a key sensor strip under the keys (bought or built) needs no game change because it is a USB-MIDI keyboard"
 effort: "large"
-status: "started: slice 1 built (the listener in core, the microphone as a keyboard, the admin page's acoustic piano turns it on, Wait mode and the note trainer give it the awaited keys); tested on synthetic sound only, never on a real piano"
-completeness: 25
+status: "started: the listener reads single notes of a real upright it never heard (offline, on open recordings), its keys play Wait mode and the note trainer; chords are read less surely, Tempo mode does not take it yet, and nobody has tried it on a piano in the room"
+completeness: 35
 depends_on: ["ft_0_06", "ft_0_08", "core_01", "ft_Y_06"]
 ---
 # ft_Y_25: Hearing an acoustic piano
@@ -55,19 +55,18 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    speakers while its MIDI is recorded (exact labels for free), then an acoustic piano: every key once, slow scales,
    the level 1 pieces, chords, each with the laptop's microphone and a USB microphone on the music desk. With
    them, measure the detector offline: keys right, keys missed, keys invented, octave mistakes, timestamp error.
-1. **Built.** The listener in `src/core/listen/` (spectral-flux onsets, inharmonic key combs read from spectral peaks, an
-   octave check by odd partials, iterative cancellation, the awaited keys' lower bar, a key left out where it is only the
-   leftover of a lower key's partials, releases by a -20 dB fall), tested on synthetic piano sound (`testTones.ts`); the
-   `MicrophoneKeyboard` in `src/io/audio/mic/` (a capture worklet on the audio thread, the listener on the main thread: a
-   Worker was not needed at this cost); the admin page's acoustic piano turns it on and says whether the browser allowed
-   it; practice (Wait mode) and the note trainer give it the awaited keys; the game's piano never sounds its keys. The
-   seam is `MicrophoneInput` (d341). Not done here: the time a microphone adds before a sample reaches the browser is
-   not taken off yet (it needs the calibration of slice 2, and Wait mode does not judge timing), and the metronome's click
-   and the game's own notes can still be heard as keys (rule 6, slice 2): until then, play with the click off or with
-   headphones. NEEDS-HUMAN: Little Steps in Wait mode on a real acoustic piano with the laptop's microphone and with a
-   USB one (AC7).
-1b. TODO(R3): settle the listener's provisional numbers on the spike's recordings: `ONSET_RULES`, `PITCH_RULES` and the
-   inharmonicity curve (`keys.ts`, fitted per key from "every key once" once calibration has it).
+1. **Built.** The listener in `src/core/listen/`: every 11 ms the sound is gathered into bands a third of a half step wide
+   (`bands.ts`), a small trained detector (`detector.ts`, about 4,500 numbers) gives each key a chance that it was just struck, and
+   `listener.ts` sends the keys that are sure enough 32 ms after the first sign of a strike, awaited keys on less, timed
+   where the sound rose most; a key is let go on a -20 dB fall. The `MicrophoneKeyboard` in `src/io/audio/mic/` (a capture
+   worklet on the audio thread, the listener on the main thread); the admin page's acoustic piano turns it on and says
+   whether the browser allowed it; practice (Wait mode) and the note trainer give it the awaited keys; the game's piano
+   never sounds its keys. The seam is `MicrophoneInput` (d341). What it reads right and wrong on real pianos is in the study,
+   section 8. Not done here: the time a microphone adds before a sample reaches the browser is not taken off yet (Wait mode
+   does not judge timing), and the game's own notes can still be heard as keys (rule 6, slice 2). NEEDS-HUMAN: Little Steps
+   in Wait mode on a real acoustic piano with the laptop's microphone and with a USB one (AC7).
+1b. TODO(R3): surer chords. The awaited keys need less to show, and that same help lets a key of the chord that was not struck
+   pass now and then; a larger check run once a strike would need no such help. Measure it as in the study, section 8.
 1c. TODO(R3): while the acoustic piano is chosen and the microphone is not on (refused, none, failed), the practice and
    trainer screens show a crossed-microphone symbol (d312), so a student is never left playing to a game that cannot
    hear (ergonomics review of slice 1). It waits on a sketch the maintainer has seen (d282). Until then only the admin
