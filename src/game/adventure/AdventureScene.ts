@@ -93,6 +93,12 @@ import type { TurnGame } from '../../core/turns';
 import { boatStepAfter, leftHand, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
 import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
+import { TradeView } from './tradeView';
+import { phraseContent } from '../backing/phraseContent';
+import { touchOf } from '../band/musiciansUnder';
+import { musicianPart } from '../../core/band/persuade';
+import { answerLineLayout } from '../../core/trainer/staffFrame';
+import { tradeSong } from '../../core/trading';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
 import { companyOf } from '../../core/templates';
@@ -233,7 +239,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | TradeView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -551,7 +557,8 @@ export class AdventureScene extends PixelScene {
     }
     // key bashing while a character's exchange or teaching is open brings Kiur to the door (ft_1_15 rule 6)
     watchKeyBash(this, contextOf(this).keyboard, () => void this.leaveForRoom(), {
-      when: () => this.exchange !== null || this.teach !== null,
+      // in bars traded the student makes up what they like, and no way of playing is bashing
+      when: () => (this.exchange !== null && !(this.exchange instanceof TradeView)) || this.teach !== null,
       held: () => { this.exchange?.hold(); this.teach?.hold(); },
       back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
     });
@@ -1611,6 +1618,7 @@ export class AdventureScene extends PixelScene {
     if ('boatRound' in outcome) return this.openBoatRound(def, head);
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
+    if ('trade' in outcome) return this.openTrade(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
     if ('playTune' in outcome) return facts.tuneMissed !== undefined && this.playTuneFor(def.id, facts.tuneMissed);
     return 'band' in outcome && this.openBand(def.id, outcome.band);
@@ -2805,6 +2813,39 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
+  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band. */
+  private openTrade(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const musician = MUSICIANS.get(def.id), context = contextOf(this), { profiles, audio, pieces } = context;
+    const chart = musician && pieces.find(musicianPart(musician, 'tune'))?.chart, song = chart ? tradeSong(chart) : null;
+    if (!musician || !song) return false;
+    const door = this.cornerDoor;
+    context.placeSounds?.setPlaying(true);
+    audio.band.setVolume(bandGain(profiles.backings));
+    this.exchange = TradeView.open(this, (this.talkLayer ??= this.overlayLayer()), {
+      song, seed: `${def.id}|${new Date().toISOString()}`,
+      phrases: phraseContent(profiles.ladderLevels, song.track.meter),
+      instrument: musician.instrument, touch: touchOf(this, def.id, this.lookNow()), audio,
+      area: this.gameArea(door),
+      place: { area: this.lineArea(), head },
+      devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, metronome: audio.metronome, naming: profiles.noteNaming },
+      page: (page, rect) => this.pageStaff(page, rect),
+      line: (line, rect) => {
+        const layout = answerLineLayout(line, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, chordRoom: true });
+        return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout };
+      },
+      ...(door ? { door } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: () => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+      },
+    });
+    return true;
+  }
+
   /** What a game drawn on a sheet over the scene may cover: all under the top bar or the corner door. */
   private gameArea(door: Rect | undefined): Rect {
     const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
@@ -2902,6 +2943,11 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
   }
 
+  /** The bars traded now, for the tests. */
+  get tradeState(): TradeView['view'] | null {
+    return this.exchange instanceof TradeView ? this.exchange.view : null;
+  }
+
   /** The game of rounds open now (the ember, the two halves), for the tests and the self-playing demo. */
   get turnsState(): TurnsView['view'] | null {
     return this.exchange instanceof TurnsView ? this.exchange.view : null;
@@ -2943,7 +2989,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);
