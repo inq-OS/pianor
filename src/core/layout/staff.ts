@@ -18,6 +18,7 @@ import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
+import { isJump } from '../chart/roadMap.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
@@ -712,6 +713,8 @@ interface Frame {
   keys: KeyPlan;
   /** Per bar with a key or meter change: the room its signs and time signature take at the start of the bar when it is inside a line, in staff spaces. */
   keyRoomOf: Map<number, number>;
+  /** The bars a *Fine*, a D.C. or a D.S. ends (core_09.AC91): a double bar line closes them. */
+  roadEnds: ReadonlySet<number>;
 }
 
 /** The meter changes the staff draws (core_09.AC78): per bar where the meter changes, the new meter. */
@@ -994,7 +997,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf, roadEnds: new Set((chart.roadMap ?? []).filter((s) => s.sign === 'fine' || isJump(s.sign)).map((s) => s.bar)) };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -1019,7 +1022,7 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     out.clefs.push(clef === 'treble'
       ? { system: s, staff: i, clef: 'treble', x: staffLeft + GLYPH.clefX * S, y: topLineY - GLYPH.trebleClef.above * S, w: GLYPH.trebleClef.width * S, h: GLYPH.trebleClef.height * S }
       : { system: s, staff: i, clef: 'bass', x: staffLeft + GLYPH.clefX * S, y: topLineY, w: GLYPH.bassClef.width * S, h: GLYPH.bassClef.height * S });
-    // The key signature follows the clef on every staff and system (docs/notation.md section 5).
+    // The key signature follows the clef on every staff and system (docs/notation.md section 5), a Fine and a D.C. or D.S. (core_09.AC91).
     keySignaturePositions(fifths, clef).forEach(({ alter, position }, k) => out.keySignature.push({
       system: s, staff: i, alter, x: staffLeft + (KEY_START + KEY_HALF + k * KEY_STEP) * S, y: bottomLineY - (position * S) / 2,
     }));
@@ -1111,7 +1114,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
       x += width;
       const isLast = index === barCount - 1;
       // a double bar line closes the bar before a key change (docs/notation.md section 5)
-      out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind: isLast ? 'final' : frame.keys.changes.has(index + 1) ? 'double' : 'single' });
+      out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind: isLast ? 'final' : frame.keys.changes.has(index + 1) || frame.roadEnds.has(index) ? 'double' : 'single' });
     }
   }
   if (request.scroll) {

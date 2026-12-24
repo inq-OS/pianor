@@ -43,9 +43,9 @@ export function oneHand(chart: Chart, hand: 'RH' | 'LH'): Chart {
   };
 }
 
-/** The bars played once through: a repeat inside them would ask the same place twice. */
+/** The bars played once through: a repeat or a D.C. inside them would ask the same place twice. */
 export function once(chart: Chart): Chart {
-  return { ...chart, repeats: undefined };
+  return { ...chart, repeats: undefined, ...(chart.roadMap ? { roadMap: undefined } : {}) };
 }
 
 /** The tracks of the hand that has the melody in these bars: one hand sounds, so the ear has one line to follow. */

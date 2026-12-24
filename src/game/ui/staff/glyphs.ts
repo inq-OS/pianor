@@ -51,6 +51,18 @@ export const BASS_CLEF_STROKE: readonly Pt[] = smoothPath([
 export const BASS_CLEF_BALL = { x: 0.6, y: 1.0, r: 0.42 };
 export const BASS_CLEF_DOTS: readonly Pt[] = [{ x: 2.8, y: 0.5 }, { x: 2.8, y: 1.5 }];
 
+/** The segno, 1.8 staff spaces high round its middle: an S, a slanted stroke through it and two dots. */
+export const SEGNO_STROKE: readonly Pt[] = smoothPath([
+  { x: 0.32, y: -0.42 }, { x: 0.2, y: -0.72 }, { x: -0.2, y: -0.78 }, { x: -0.42, y: -0.48 }, { x: -0.2, y: -0.15 },
+  { x: 0.2, y: 0.15 }, { x: 0.42, y: 0.48 }, { x: 0.2, y: 0.78 }, { x: -0.2, y: 0.72 }, { x: -0.32, y: 0.42 },
+], 6);
+export const SEGNO_SLASH: readonly Pt[] = [{ x: 0.55, y: -0.9 }, { x: -0.55, y: 0.9 }];
+export const SEGNO_DOTS: readonly Pt[] = [{ x: -0.55, y: 0.12 }, { x: 0.55, y: -0.12 }];
+
+/** The coda, 1.9 staff spaces high round its middle: an upright oval and a cross through it. */
+export const CODA_OVAL = { width: 0.95, height: 1.25 };
+export const CODA_CROSS: readonly (readonly Pt[])[] = [[{ x: 0, y: -0.95 }, { x: 0, y: 0.95 }], [{ x: -0.8, y: 0 }, { x: 0.8, y: 0 }]];
+
 /** Quarter rest zig-zag in a 1 x 3 box (top to bottom), centred on the middle line. */
 export const QUARTER_REST_STROKE: readonly Pt[] = smoothPath([
   { x: 0.25, y: 0.1 }, { x: 0.75, y: 0.7 }, { x: 0.3, y: 1.3 }, { x: 0.75, y: 1.9 }, { x: 0.2, y: 2.3 },

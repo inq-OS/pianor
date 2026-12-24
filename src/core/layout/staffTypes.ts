@@ -261,11 +261,13 @@ export interface HairpinGlyph {
 
 /** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
 export interface WordGlyph {
-  /** Index into `chart.directions`. */
-  index: number;
+  /** Index into `chart.directions`; absent for a sign of the road (core_09.AC91). */
+  index?: number;
   system: number;
   staff: number;
   text: string;
+  /** The segno or the coda drawn at the right end of the text, or alone. */
+  sign?: 'segno' | 'coda';
   x: number;
   y: number;
   width: number;

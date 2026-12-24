@@ -1,5 +1,5 @@
 import { tempoMapWith } from '../chart/words.ts';
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
@@ -32,6 +32,16 @@ export interface CompileResult {
 
 const DEFAULT_BPM = 80;
 const VOICE_IDS = ['RH', 'LH', 'ACC'] as const;
+
+/** What the chart's check says of a piece: the signs of the road are the writer's to mend, the rest is the compiler's own fault. */
+const chartFault = ({ path, message }: { path: readonly PropertyKey[]; message: string }): string =>
+  path[0] === 'roadMap' ? message : `internal error, the compiled chart is invalid: ${path.join('.')}: ${message}`;
+
+/** The signs of the road (core_09.AC91): one hand is enough for a sign, and written in both it is one; the chart's own check says when they lead nowhere. */
+function roadOf(voices: readonly AbcVoice[]): Pick<Chart, 'roadMap'> {
+  const signs = inRoadOrder(voices.flatMap((v) => v.roadMap)).filter((s, i, all) => all.findIndex((o) => o.sign === s.sign && o.bar === s.bar) === i);
+  return signs.length > 0 ? { roadMap: signs } : {};
+}
 
 /**
  * Compile `piece.abc` plus `piece.meta.json` into the chart the game loads (docs/authoring/au03-chart-format.md).
@@ -175,6 +185,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...pairsField(meta.pairs, firstPrinted),
     ...chordsField(meta.chords),
     ...(repeats.length > 0 ? { repeats } : {}),
+    ...roadOf(voices.map((v) => v.voice)),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
@@ -184,7 +195,7 @@ export function compilePiece(input: CompileInput): CompileResult {
 
   const checked = chartSchema.safeParse(chart);
   if (!checked.success) {
-    for (const issue of checked.error.issues) error(abcFile, `internal error, the compiled chart is invalid: ${issue.path.join('.')}: ${issue.message}`);
+    for (const issue of checked.error.issues) error(abcFile, chartFault(issue));
     return failedMeta;
   }
   return { chart: checked.data, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };

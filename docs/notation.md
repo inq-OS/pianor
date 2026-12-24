@@ -39,6 +39,11 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - A clef that changes inside the music is drawn at about three quarters of the size of the one at the line's start (Gould, section 0), before the accidentals and graces of the note it stands before; at a bar line it stands before the line. At a line's end it warns of the next line's clef.
 - An accidental holds for its pitch to the end of the bar also after the clef has changed.
 
+### Signs that send the player around (core_09.AC91, AC92)
+
+- The segno and the coda stand over the bar line that starts their bar; *Fine*, *To Coda*, D.C. and D.S. end at the bar line that ends theirs. All stand over the top staff.
+- After a D.C. (from the start) or D.S. (from the segno) repeats are not played again, and of two endings the second is taken.
+
 ## 4. Accidentals
 
 - Spelling is stored as a step (`C` to `B`) plus an alteration: `-2` double flat, `-1` flat, `0` natural, `+1` sharp, `+2` double sharp (`pitch.ts`). The same pitch can be spelled two ways (C# or Db); the spelling is part of the data.

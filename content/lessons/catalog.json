@@ -157,8 +157,8 @@
     { "id": "M", "topics": [
       { "id": "M1", "status": "drawn" },
       { "id": "M2", "status": "drawn" },
-      { "id": "M3", "status": "needs drawing" },
-      { "id": "M4", "status": "needs drawing" },
+      { "id": "M3", "status": "drawn" },
+      { "id": "M4", "status": "drawn" },
       { "id": "M5", "status": "needs drawing" },
       { "id": "M6", "status": "drawn" }
     ] },

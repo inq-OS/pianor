@@ -135,6 +135,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   let high = -Infinity;
   let tick = 0;
   let songBar = 1;
+  let road: Chart['roadMap'];
 
   const pushChange = <T extends { tick: number }>(map: T[], entry: T, same: (a: T, b: T) => boolean) => {
     const last = map[map.length - 1];
@@ -162,6 +163,8 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
       const shift = (s: { startBar: number; endBar: number }) => ({ startBar: s.startBar + b0, endBar: s.endBar + b0 });
       out.repeats.push({ ...shift(r), ...(r.endings ? { endings: { first: shift(r.endings.first), second: shift(r.endings.second) } } : {}) });
     }
+    // a D.C. goes back to the start of its own part: only a song of one part keeps it (core_09.AC92)
+    road = b0 === 0 ? chart.roadMap : undefined;
     for (const s of chart.slurs ?? []) out.slurs.push({ ...s, startTick: s.startTick + t0, endTick: s.endTick + t0 });
     for (const g of chart.graces ?? []) out.graces.push({ ...g, tick: g.tick + t0 });
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
@@ -251,6 +254,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     tracks,
     ...(clefChanges ? { clefChanges } : {}),
     ...(repeats.length > 0 ? { repeats } : {}),
+    ...(road ? { roadMap: road } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),

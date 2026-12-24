@@ -2,6 +2,7 @@ import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticks
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
+import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { abcSpan, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
@@ -100,6 +101,8 @@ export interface AbcVoice {
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
   /** Directions along the staff: hairpins, from `!<(!` to where the note before `!<)!` ends (core_09.AC86), and words, `"^dolce"` (core_09.AC88). */
   directions: Omit<Direction, 'track'>[];
+  /** The signs of the road, `!D.C.alfine!`, `!fine!` (core_09.AC91). */
+  roadMap: RoadMark[];
   /** The clefs written inside the music, `[K:clef=bass]` or a K: line, from where they stand on (core_09.AC90). */
   clefChanges: { tick: number; clef: Clef }[];
   /** Where the V: line was written. */
@@ -550,16 +553,31 @@ class MusicLine {
     const ornament = ABC_ORNAMENTS[name];
     const mark = ABC_ARTICULATIONS[name];
     const span = abcSpan(name);
+    const road = Object.hasOwn(ABC_ROAD_SIGNS, name) ? ABC_ROAD_SIGNS[name] : undefined;
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
+    else if (road) this.readRoadSign(road, this.i + 1, close + 1);
     else if ((isDynamic(name) || isSudden(name)) && this.dynamic && (isSudden(name) || isSudden(this.dynamic.value))) this.error(this.i + 1, `a note takes one loudness mark, not ${this.dynamic.value} and ${name}`);
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda)`);
     this.i = close + 1;
     return true;
+  }
+
+  /** A sign of the road (core_09.AC91): the segno and the coda right after a bar line, the others right before the one that ends their bar. */
+  private readRoadSign(sign: RoadSign, column: number, after: number): void {
+    const v = this.voice;
+    const starts = atBarStart(sign);
+    // a whole-bar rest closes its bar itself
+    const rested = /Z\d*\s*(![A-Za-z.]+!\s*)*$/.test(this.s.slice(0, column - 1)) && v.tick === v.barStart;
+    const begun = rested || v.tick !== v.barStart || v.layer === 2;
+    const endsBar = /^(\s|![A-Za-z.]+!)*([|:]|$)/.test(this.s.slice(after));
+    if (starts && begun) this.error(column, `${abcRoadSign(sign)} stands right after the bar line that starts its bar`);
+    else if (!starts && !(begun && endsBar)) this.error(column, `${abcRoadSign(sign)} stands right before the bar line that ends its bar`);
+    else v.roadMap.push({ sign, bar: rested ? v.bars - 1 : v.bars });
   }
 
   /** `"^dolce"`: words over the note after them (core_09.AC88); `"_..."` reads the same, the staff has its own place for each kind. */
@@ -935,7 +953,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1354,7 +1372,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const meterChanges = checkMeterChanges([...voices.values()], error);
   const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;

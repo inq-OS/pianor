@@ -22,7 +22,7 @@ import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
-import { WORD_SIZE } from '../../../core/layout/words';
+import { ROAD_SIGN_WIDTH, WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
@@ -34,7 +34,7 @@ import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
 import { isSudden, type Dynamic, type Sudden } from '../../../core/chart/dynamics';
-import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, CODA_CROSS, CODA_OVAL, DIGITS, QUARTER_REST_STROKE, SEGNO_DOTS, SEGNO_SLASH, SEGNO_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
 import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
@@ -401,6 +401,11 @@ export class StaffView {
     return this.wordTexts.filter((w) => w.text.visible).map((w) => w.text.text);
   }
 
+  /** The segnos and codas drawn on the page shown (for tests). */
+  get roadSignsShown(): readonly string[] {
+    return this.roadSignsDrawn;
+  }
+
   /** The articulation marks drawn on the page shown (for tests: what is drawn, not only the layout). */
   get articulationsShown(): readonly { note: number; x: number; y: number; kind: string }[] {
     return this.articulationsDrawn;
@@ -409,6 +414,7 @@ export class StaffView {
   /** The ornament signs drawn on the page shown (core_09.AC60). */
   private ornamentsDrawn: { index: number; x: number; y: number; kind: string }[] = [];
   private articulationsDrawn: { note: number; x: number; y: number; kind: string }[] = [];
+  private roadSignsDrawn: string[] = [];
   private swingDrawn = false;
   private readonly fingerTexts: LazyTexts;
   /** Where the hand moves along the keyboard (ft_1_30.AC10): an arrow above the staff over the note, shown with the finger numbers. */
@@ -560,9 +566,11 @@ export class StaffView {
       }
     }
     for (const w of layout.words ?? []) {
+      if (w.text === '') continue;
+      const room = w.width - (w.sign ? ROAD_SIGN_WIDTH * layout.staffSpace : 0);
       const look = { fontFamily: STAFF_FONT, fontStyle: w.strong ? 'bold' : 'italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
       const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
-      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system });
+      this.wordTexts.push({ text: text.setScale(Math.min(1, room / text.width)), system: w.system });
     }
     for (const g of layout.graces) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
@@ -1830,6 +1838,7 @@ export class StaffView {
       g.strokePath();
     }
     for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
+    this.roadSignsDrawn = here(layout.words ?? []).flatMap((w) => (w.sign ? [this.drawRoadSign(g, w.sign, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y)] : []));
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
@@ -1886,6 +1895,21 @@ export class StaffView {
     this.stroke(g, BASS_CLEF_STROKE, clef.x, clef.y, S * 0.32, S);
     g.fillStyle(this.theme.ink, 1).fillCircle(clef.x + BASS_CLEF_BALL.x * S, clef.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
     for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
+  }
+
+  /** The segno or the coda round its middle (core_09.AC91). */
+  private drawRoadSign(g: Phaser.GameObjects.Graphics, sign: 'segno' | 'coda', x: number, y: number): 'segno' | 'coda' {
+    const S = this.layout.staffSpace;
+    if (sign === 'segno') {
+      this.stroke(g, SEGNO_STROKE, x, y, S * 0.2);
+      this.stroke(g, SEGNO_SLASH, x, y, S * 0.13);
+      g.fillStyle(this.theme.ink, 1);
+      for (const dot of SEGNO_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.13);
+      return sign;
+    }
+    g.lineStyle(S * 0.2, this.theme.ink, 1).strokeEllipse(x, y, CODA_OVAL.width * S, CODA_OVAL.height * S);
+    for (const line of CODA_CROSS) this.stroke(g, line, x, y, S * 0.13);
+    return sign;
   }
 
   private stroke(g: Phaser.GameObjects.Graphics, path: readonly Pt[], x0: number, y0: number, width: number, S = this.layout.staffSpace): void {

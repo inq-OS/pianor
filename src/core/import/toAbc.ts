@@ -21,6 +21,7 @@ import { tupletOf } from '../chart/tuplets';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
+import { abcRoadSign, atBarStart, type RoadMark } from '../chart/roadMap';
 import { abcBarLine } from '../editor/repeats';
 import { abcKey } from '../editor/key';
 import { cleanTitle } from '../editor/abc';
@@ -124,6 +125,8 @@ interface Frame {
   printedOffset: number;
   tracks: Map<EditorHand, Chart['tracks'][number]>;
   repeats: { startBar: number; endBar: number }[];
+  /** The signs of the road (core_09.AC91), written in the first hand. */
+  roadMap: readonly RoadMark[];
   /** The key each bar changes to, as the `K:` line that starts it. */
   keyChanges: Map<number, string>;
   /** The meter each bar changes to, as the `M:` line that starts it (core_09.AC78). */
@@ -237,7 +240,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (bar > 0) meterChanges.set(bar, meterName(m));
   }
   if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
-  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
+  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -918,7 +921,13 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
   return tokens.join(' ');
 }
 
-function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], tempoLines: ReadonlyMap<number, string>): string {
+/** The signs of the road (core_09.AC91) round the text of bar `b`: the segno and the coda before its notes, the others after them. */
+function withRoadSigns(roadMap: Frame['roadMap'], b: number, text: string): string {
+  const signs = (starts: boolean) => roadMap.filter((s) => s.bar === b && atBarStart(s.sign) === starts).map((s) => abcRoadSign(s.sign));
+  return [...signs(true), text, ...signs(false)].join(' ');
+}
+
+function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], tempoLines: ReadonlyMap<number, string>, roadMap: Frame['roadMap']): string {
   const counter = (onsets: readonly Onset[]) => {
     const accidentals = accidentalsOf(onsets, keyMap);
     let next = 0;
@@ -934,7 +943,8 @@ function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], 
   });
   const n = bars.length;
   const parts: string[] = [];
-  bars.forEach((text, b) => {
+  bars.forEach((notes, b) => {
+    const text = withRoadSigns(roadMap, b, notes);
     const line = abcBarLine(frame.repeats, b, n);
     const key = frame.keyChanges.get(b);
     const meter = frame.meterChanges.get(b);
@@ -980,6 +990,6 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
     `Q:${tempoLines.get(0)!}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode)}`,
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
-  for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap, tempoLines));
+  for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap, tempoLines, hand === hands[0] ? frame.roadMap : []));
   return { ok: true, abc: `${lines.join('\n')}\n`, hands, warnings, gaps };
 }

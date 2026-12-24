@@ -64,6 +64,25 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC91, core_09.AC92) a D.S. al Coda is drawn, and the virtual player follows it to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Road Sampler');
+    const drawn = await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      const words = (view.layout.words as { text: string; sign?: string; system: number }[]).filter((w) => view.onPage(w.system));
+      return { signs: view.roadSignsShown as string[], layout: words.flatMap((w) => w.sign ?? []), words: view.wordsShown as string[] };
+    });
+    expect(drawn.signs).toEqual(drawn.layout);
+    expect(drawn.signs).toContain('segno');
+    expect(drawn.words).toContain('To Coda');
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    expect(at.at(-1)![0]).toBe(11 * 1920);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');

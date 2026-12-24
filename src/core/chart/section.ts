@@ -59,6 +59,8 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
       const span = (b: { startBar: number; endBar: number }) => ({ startBar: b.startBar - firstBar, endBar: b.endBar - firstBar });
       return { ...span(r), ...(r.endings ? { endings: { first: span(r.endings.first), second: span(r.endings.second) } } : {}) };
     }),
+    // the signs of the road hold for the whole piece: a section is played straight through (core_09.AC92)
+    ...(chart.roadMap && (firstBar > 0 || lastBar < chart.bars.length - 1) ? { roadMap: undefined } : {}),
     // a slur the section holds whole is kept and moved; one it cuts is left out, as its ends must be notes (core_09.AC26)
     ...(chart.slurs ? { slurs: chart.slurs.filter((s) => s.startTick >= offset && s.endTick < end).map((s) => ({ ...s, startTick: s.startTick - offset, endTick: s.endTick - offset })) } : {}),
     // a grace goes with its main note: kept and moved when that note is in the section (core_09.AC32)

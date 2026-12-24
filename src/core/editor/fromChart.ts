@@ -281,6 +281,7 @@ class Taker {
   repeats(): void {
     const repeats = (this.chart.repeats ?? []).filter((r) => r.endBar < this.frame.bars);
     if (repeats.length > 0) this.piece = { ...this.piece, repeats };
+    if (this.chart.roadMap) this.warnings.push('the D.C. or D.S. and its signs the piece maker cannot write yet left out: the bars count once, as written');
   }
 }
 

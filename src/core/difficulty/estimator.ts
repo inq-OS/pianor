@@ -479,7 +479,7 @@ export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
     tick = joined.bars.at(-1)!.endTick;
     bar = joined.bars.length;
   }
-  return { ...joined, clefChanges: undefined, ...withClefs(joined.tracks, clefs) };
+  return { ...joined, ...(joined.roadMap ? { roadMap: undefined } : {}), clefChanges: undefined, ...withClefs(joined.tracks, clefs) };
 }
 
 /** The written bar of each bar of `passageChart(chart, ranges)`, in its order. */

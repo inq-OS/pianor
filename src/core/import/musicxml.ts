@@ -19,6 +19,7 @@ import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '
 import { isDynamic, isSudden } from '../chart/dynamics.ts';
 import { withClefs, type ClefChange } from '../chart/clefs.ts';
 import type { Direction, Hairpin } from '../chart/directions.ts';
+import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
@@ -157,9 +158,18 @@ interface Mark<T> {
 type Meter = { num: number; den: number };
 type Key = { fifths: number; mode: 'major' | 'minor' };
 
-/** The jumps a `<sound>` can ask for, and the words a score writes for them. */
-const JUMPS = ['dacapo', 'dalsegno', 'segno', 'coda', 'tocoda', 'fine'] as const;
-const JUMP_WORDS = /(?<![\w.])D(?:\.\s*)?[CS]\b|\bda\s*capo\b|\bdal\s+segno\b|\b(?:to|al)\s+coda\b|^\W*(?:al\s+)?fine\W*$/i;
+/** The words a score writes for the signs of the road (core_09.AC91). */
+const ROAD_WORDS = { capo: /(?<![\w.])D(?:\.\s*)?C\b|\bda\s*capo\b/i, segno: /(?<![\w.])D(?:\.\s*)?S\b|\bdal\s+segno\b/i, toCoda: /\b(?:to|al)\s+coda\b/i, coda: /^\W*coda\W*$/i, fine: /^\W*(?:al\s+)?fine\W*$/i };
+
+/** The sign of the road a `<direction>` or `<sound>` writes, by its words, its drawn signs and what it says for playing. */
+function roadSignOf(text: string, drawn: ReadonlySet<string>, sound: Readonly<Record<string, string>>): RoadSign | undefined {
+  const jump = sound.dacapo !== undefined || ROAD_WORDS.capo.test(text) ? 'D.C.' : sound.dalsegno !== undefined || ROAD_WORDS.segno.test(text) ? 'D.S.' : undefined;
+  if (jump) return /\bfine\b/i.test(text) ? `${jump} al Fine` : /\bcoda\b/i.test(text) ? `${jump} al Coda` : jump;
+  if (sound.tocoda !== undefined || ROAD_WORDS.toCoda.test(text)) return 'toCoda';
+  if (sound.fine !== undefined || ROAD_WORDS.fine.test(text)) return 'fine';
+  if (sound.coda !== undefined || drawn.has('coda') || ROAD_WORDS.coda.test(text)) return 'coda';
+  return sound.segno !== undefined || drawn.has('segno') ? 'segno' : undefined;
+}
 
 /** What was left out or guessed, each once with how often. */
 class Warnings {
@@ -379,6 +389,8 @@ class ScoreReader {
   readonly staves = new Map<number, number>();
   /** Each staff's clef where the reading has got to (`clefs` keeps the first). */
   readonly clefNow = new Map<string, 'treble' | 'bass'>();
+  /** The signs of the road (core_09.AC91), where they are written. */
+  readonly road: { measure: number; at: number; sign: RoadSign }[] = [];
   /** Every clef after a staff's first, where it stands (core_09.AC90). */
   readonly clefChanges: { track: string; measure: number; at: number; clef: 'treble' | 'bass' }[] = [];
   /** Each measure's printed width in tenths, where the first part gives it. */
@@ -571,10 +583,12 @@ class ScoreReader {
     const sound = el.name === 'sound' ? el : child(el, 'sound');
     const tempo = Number(sound?.attrs.tempo);
     if (Number.isFinite(tempo) && tempo > 0) mark(tempo, true);
-    if (JUMPS.some((jump) => sound?.attrs[jump] !== undefined)) this.warnJump();
+    const types = childrenOf(el, 'direction-type');
+    const road = roadSignOf(types.flatMap((x) => childrenOf(x, 'words')).map(textOf).join(' '), new Set(types.flatMap((x) => (['segno', 'coda'] as const).filter((sign) => child(x, sign)))), sound?.attrs ?? {});
+    if (road) this.road.push({ measure: this.measure, at, sign: road });
     if (el.name !== 'direction') return;
     const track = `${this.part}:${textOf(child(el, 'staff')) || '1'}`;
-    for (const type of childrenOf(el, 'direction-type')) {
+    for (const type of types) {
       for (const marks of childrenOf(type, 'dynamics')) this.addDynamics(marks, track, at);
       const wedge = child(type, 'wedge')?.attrs.type;
       if (wedge !== undefined && wedge in WEDGES) this.dynamics.push({ track, measure: this.measure, at, value: WEDGES[wedge]! });
@@ -589,15 +603,10 @@ class ScoreReader {
       for (const words of childrenOf(type, 'words')) {
         const bpm = tempoFromWords(textOf(words));
         if (bpm !== undefined) mark(bpm, false);
-        if (JUMP_WORDS.test(textOf(words))) this.warnJump();
         const text = textOf(words).trim().replace(/\s+/g, ' ').replace(/"/g, '');
         if (wordKind(text)) this.words.push({ track, measure: this.measure, at, text });
       }
     }
-  }
-
-  private warnJump(): void {
-    this.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
   }
 
   /** A page or system break (Audiveris writes one where each printed page and system starts). */
@@ -1339,7 +1348,8 @@ function emptyRepeatSeams(r: ScoreReader): void {
   // a measure's new number; what ends in a dropped measure ends in the one before it
   const to = (m: number) => m - dropped.filter((d) => d < m).length;
   const toEnd = (m: number) => (dropped.includes(m) ? to(m) - 1 : to(m));
-  for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets]) for (const x of list) x.measure = to(x.measure);
+  for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets, r.words, r.clefChanges]) for (const x of list) x.measure = to(x.measure);
+  for (const x of r.road) x.measure = (atBarStart(x.sign) ? to : toEnd)(x.measure);
   for (const x of r.rehearsals) x.bar = to(x.bar);
   // a rehearsal mark moved onto a bar that has one gives way to it
   const kept = r.rehearsals.filter((x, i) => r.rehearsals.findIndex((y) => y.bar === x.bar) === i);
@@ -1539,6 +1549,28 @@ function changeMap<T extends object>(marks: { tick: number; value: T }[], first:
   }
   // a later mark at the same tick can bring a change back to what was before it
   return out.filter((entry, i) => i === 0 || !same(out[i - 1]!, entry));
+}
+
+/**
+ * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
+ * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
+ */
+function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'] {
+  const signs: RoadMark[] = [];
+  const add = (sign: RoadSign, bar: number) => {
+    if (!signs.some((s) => s.sign === sign && s.bar === bar)) signs.push({ sign, bar });
+  };
+  // a segno or a coda written past the middle of its bar belongs to the bar line after it
+  const startOf = (x: { measure: number; at: number }) => (x.at > 0 && x.at * 2 >= r.contentLength[x.measure]! ? x.measure + 1 : x.measure);
+  for (const x of r.road) add(x.sign, atBarStart(x.sign) ? startOf(x) : x.measure);
+  const codas = signs.filter((s) => s.sign === 'coda').sort((a, b) => a.bar - b.bar);
+  if (codas.length === 2 && codas[0]!.bar > 0 && !signs.some((s) => s.sign === 'toCoda')) Object.assign(codas[0]!, { sign: 'toCoda', bar: codas[0]!.bar - 1 });
+  // a Fine at the end of the coda says no more than the last bar line
+  const kept = codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
+  if (kept.length === 0) return undefined;
+  if (roadProblem(kept, repeats, r.measureCount) === undefined) return inRoadOrder(kept);
+  r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  return undefined;
 }
 
 /** Plain repeat pairs that follow each other; with first and second endings the written bars count once. */
@@ -1822,6 +1854,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const repeats = readRepeats(r);
+  const roadMap = readRoadMap(r, repeats);
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
@@ -1843,6 +1876,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     bars,
     phrases: [],
     ...(repeats ? { repeats } : {}),
+    ...(roadMap ? { roadMap } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
     ...(graces.length > 0 ? { graces } : {}),

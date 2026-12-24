@@ -1,5 +1,6 @@
 import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn, type Direction } from './directions.ts';
+import { playedRanges } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
 /** One stretch of written bars in play order: the written ticks `writtenStart` to `writtenEnd` played from `playStart`. */
@@ -21,27 +22,6 @@ export interface PlayChart {
   /** For each play bar, its written bar. */
   writtenBar: number[];
   segments: PlaySegment[];
-}
-
-/**
- * The written bar ranges in play order: each repeat `{ startBar, endBar }` is played twice; with endings the second pass
- * stops before the first ending and plays the second ending instead (core_09.AC46).
- */
-function barRanges(chart: Chart): [number, number][] {
-  const out: [number, number][] = [];
-  let next = 0;
-  for (const r of [...(chart.repeats ?? [])].sort((a, b) => a.startBar - b.startBar)) {
-    const e = r.endings;
-    if (e) {
-      out.push([next, r.endBar], [r.startBar, e.first.startBar - 1], [e.second.startBar, e.second.endBar]);
-      next = e.second.endBar + 1;
-      continue;
-    }
-    out.push([next, r.endBar], [r.startBar, r.endBar]);
-    next = r.endBar + 1;
-  }
-  if (next < chart.bars.length) out.push([next, chart.bars.length - 1]);
-  return out.filter(([a, b]) => a <= b);
 }
 
 /** A tick map (tempo, meter, key) for the play chart: per segment the entry in effect at its start, then the ones inside. */
@@ -98,11 +78,11 @@ function playedDirections(written: readonly Direction[], segments: readonly Play
 
 /**
  * The flat chart the judge, the audio and the Tempo transport play: the written bars with each repeat played twice
- * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46). A chart without repeats comes back as it is. The staff keeps drawing the written chart.
+ * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46), and the way a D.C. or D.S. sends the player (core_09.AC92). A chart without either comes back as it is. The staff keeps drawing the written chart.
  */
 export function unrollRepeats(chart: Chart): PlayChart {
-  const ranges = barRanges(chart);
-  if (!chart.repeats?.length) {
+  const ranges = playedRanges(chart);
+  if (!chart.repeats?.length && !chart.roadMap?.length) {
     return { chart, writtenNote: chart.notes.map((_, i) => i), writtenBar: chart.bars.map((_, i) => i), segments: [{ firstBar: 0, lastBar: chart.bars.length - 1, writtenStart: 0, writtenEnd: chart.bars.at(-1)!.endTick, playStart: 0, firstNote: 0 }] };
   }
   const segments: PlaySegment[] = [];
@@ -162,6 +142,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const play: Chart = {
     ...chart,
     repeats: undefined,
+    ...(chart.roadMap ? { roadMap: undefined } : {}),
     // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread
     pairs: undefined,
     // so do its written chords (ft_1_81 rule 7), a bar of them for every written bar

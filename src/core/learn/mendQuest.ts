@@ -225,7 +225,7 @@ export function fallenChart({ written, missing }: Pick<MendRound, 'written' | 'm
     ...written, tempoMap: [written.tempoMap[0]!], meterMap: [{ ...meter, tick: 0 }], keyMap: [{ ...keyAt(written.keyMap, note.tick), tick: 0 }],
     notes: [{ tick: 0, dur: note.dur, midi, spelling, track: note.track, voice: 1, bar: 0 }], rests: [],
     bars: [{ index: 0, startTick: 0, endTick: end }], phrases: [{ name: 'fallen', startBar: 0, endBar: 0 }],
-    repeats: undefined, slurs: undefined, tuplets: undefined, graces: undefined, ornaments: undefined, directions: undefined,
+    repeats: undefined, roadMap: undefined, slurs: undefined, tuplets: undefined, graces: undefined, ornaments: undefined, directions: undefined,
     tracks: written.tracks.map((t) => ({ ...t, clef: clefsOf(written)(t.id, note.tick) })), clefChanges: undefined, range: { low: midi, high: midi },
   };
 }
