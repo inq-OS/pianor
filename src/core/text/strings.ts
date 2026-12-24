@@ -933,6 +933,7 @@ export const strings = {
   'pianoSetup.later': 'Not now',
   'pianoSetup.unnamed': 'MIDI piano',
   'pianoSetup.none': 'Connect a piano by USB and switch it on.',
+  'pianoSetup.noneHint': 'Use the cable even if the piano has Bluetooth: on Windows the browser does not see a Bluetooth piano by itself. On a Mac, connect it in Audio MIDI Setup.',
   'pianoSetup.micStart': 'No cable: use the microphone',
   'pianoSetup.micAsking': 'Allow the microphone in the browser',
   'pianoSetup.micDenied': 'The browser refused the microphone',
@@ -2395,6 +2396,7 @@ export const strings = {
   'lessons.cadence.interruptedCadence': 'interrupted',
   // the one-time tips that name a mark the first time a player sees it (d312)
   'marks.octaveTip': '8: the same letter, an octave higher or lower',
+  'marks.shiftTip': 'The piano is shifted. Ask a grown-up to set its Transpose to 0.',
   'marks.halfTip': '½: the key right next door, a half step away',
   'lessons.line.playAlong': '▶',
   'lessons.line.done': '{right}/{of}',

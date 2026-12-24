@@ -915,6 +915,7 @@ export const stringsEt: Record<StringKey, string> = {
   'pianoSetup.later': 'Mitte praegu',
   'pianoSetup.unnamed': 'MIDI-klaver',
   'pianoSetup.none': 'Ühenda klaver USB-kaabliga ja lülita see sisse.',
+  'pianoSetup.noneHint': 'Kasuta kaablit ka siis, kui klaveril on Bluetooth: Windowsis ei näe brauser Bluetooth-klaverit ise. Macis ühenda see rakenduses Audio MIDI Setup.',
   'pianoSetup.micStart': 'Kaablit pole: kasuta mikrofoni',
   'pianoSetup.micAsking': 'Luba brauseris mikrofon',
   'pianoSetup.micDenied': 'Brauser keelas mikrofoni',
@@ -2367,6 +2368,7 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.cadence.interruptedCadence': 'katkestatud',
   // the one-time tips that name a mark the first time a player sees it (d312)
   'marks.octaveTip': '8: sama täht, oktavi võrra kõrgemal või madalamal',
+  'marks.shiftTip': 'Klaver on nihkes. Palu täiskasvanul Transpose nulli panna.',
   'marks.halfTip': '½: kõrvalklahv, pooltooni võrra eemal',
   'lessons.line.playAlong': '▶',
   'lessons.line.done': '{right}/{of}',
