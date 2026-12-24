@@ -286,7 +286,7 @@ test.describe('young player (ft_1_61)', () => {
     await makeYoung(page, 3, { grows: false });
     await page.evaluate(async () => {
       const at = (step: number, recent = '') => ({ step, recent, day: '2000-01-01' });
-      await window.__game.registry.get('context').profiles.keepYoungNotes({ 'treble:C4': at(4), 'treble:D4': at(3), 'treble:E4': at(2, '1111111111'), 'treble:F4': at(1) } as never);
+      await window.__game.registry.get('context').profiles.keepYoungNotes({ 'treble:C4': at(4), 'treble:D4': at(3), 'treble:E4': at(2, '1111111111'), 'treble:F4': at(1) });
     });
     await openPiece(page, 'Little Steps');
     type Shown = { bubbles: number; heads: number; letters: string[]; tints: number } | null;
