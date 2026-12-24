@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { lineSpot, type Point } from '../../core/layout/talk';
+import type { PianoTarget } from '../ui/piano/PianoNavigator';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { createBitmap, blit, type Bitmap } from '../ui/pixel/bitmap';
 import { panelBitmap } from '../ui/pixel/frames';
@@ -55,6 +56,8 @@ export class RoomTalkView {
   private line = 0;
   private page = 0;
   private done = false;
+  /** Where the line stands now, in art pixels of the main area. */
+  private place: PianoTarget['rect'] | null = null;
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -101,6 +104,12 @@ export class RoomTalkView {
     return true;
   }
 
+  /** What the piano's keys press (ft_1_90): the line showing, which goes on. */
+  pianoTargets(): PianoTarget[] {
+    const { place } = this;
+    return this.done || !place ? [] : [{ name: `${this.line}:${this.page}`, rect: place, press: () => this.press(), point: () => undefined }];
+  }
+
   /** Draws the line showing now on `layer`; the scene calls it from its `draw`. */
   drawIn(layer: Phaser.GameObjects.Container, place: RoomTalkPlace): void {
     this.clear();
@@ -124,11 +133,13 @@ export class RoomTalkView {
     const under = lineSpot({ head: { x: head.x, y: head.y - top }, size: { w: plate.width, h: plate.height }, area: { w: area.w, h: area.h - top } });
     const spot = { x: under.x, y: under.y + top };
     const image = new PixelImage(this.scene, spot.x, spot.y, plate).setName('roomLine');
+    this.place = { ...spot, width: plate.width, height: plate.height };
     layer.add(image);
     this.objects.push(image);
   }
 
   clear(): void {
+    this.place = null;
     this.objects.forEach((o) => o.destroy());
     this.objects.length = 0;
   }
