@@ -275,6 +275,12 @@
     "plain": [
       "talk.puuvaim.recall.plain",
       "talk.puuvaim.menu"
+    ],
+    "hummed": [
+      "talk.puuvaim.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.puuvaim.recall.hummedBook"
     ]
   },
   "sees": {

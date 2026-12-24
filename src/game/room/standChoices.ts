@@ -13,7 +13,7 @@ import { chordBoard, colourDots, evenBeats, guitar, lessonKeys, listeningEar, no
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'backing' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourShelf' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'backing' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -31,8 +31,8 @@ const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'chords', scene: 'chordTrainer', name: 'room.chords', picture: chordBoard },
   // touch (ft_1_60): three notes with a dot under each and one slur, portato
   { id: 'touch', scene: 'touchTrainer', name: 'room.touch', picture: touchSlur },
-  // the colour row for the youngest (ft_1_61 slice 3): three coloured dots on a line
-  { id: 'colours', scene: 'colourRow', name: 'room.colourRow', picture: colourDots },
+  // the songs of the colour row for the youngest (ft_1_61): three coloured dots on a line
+  { id: 'colours', scene: 'colourShelf', name: 'room.colourRow', picture: colourDots },
   // First sight (ft_1_49 rule 13): an eye over a staff
   { id: 'sight', scene: 'firstSight', name: 'room.sight', picture: eyeOverStaff },
   // transposing (ft_1_72 rule 7): a grey note on a staff, an arrow up, and the same note in ink higher

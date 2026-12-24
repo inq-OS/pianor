@@ -599,6 +599,12 @@
     "plain": [
       "talk.fisherman.recall.plain",
       "talk.fisherman.menu"
+    ],
+    "hummed": [
+      "talk.fisherman.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.fisherman.recall.hummedBook"
     ]
   },
   "sees": {
