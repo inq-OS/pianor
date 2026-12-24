@@ -68,6 +68,12 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await rows.nth(0).locator('[data-action="duplicate"]').click();
     await expect(name(0)).toHaveValue('Tritones for Tuesday');
     await expect(name(1)).toHaveValue('Tritones for Tuesday (copy)');
+    // Ctrl+Z in a text box is the box's own, and a name being typed is not said to be saved
+    await name(1).pressSequentially('x');
+    await expect(studio.locator('.saved')).toContainText('Saving');
+    await studio.keyboard.press('Control+z');
+    await expect(rows).toHaveCount(2);
+    await name(1).fill('Tritones for Tuesday (copy)');
     await rows.nth(0).locator('[data-action="remove"]').click();
     await expect(rows).toHaveCount(1);
     await studio.locator('[data-part="removed"] button').click();
@@ -183,6 +189,42 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // nothing is kept from a lesson played from the studio
     const evidence = await game.evaluate(async () => (await (window.__game.registry.get('context').profiles.knowledge() as Promise<{ evidence: unknown[] }>)).evidence.length);
     expect(evidence).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43.AC8 a check asks a number of a topic\'s questions and gives its medal in the lesson screen', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    await expect(studio.locator('[data-part="no-medal"]')).toBeVisible();
+    await studio.locator('[data-step="5"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    // with nothing to ask yet the picture says so
+    await expect(studio.locator('svg.stage')).toContainText('Nothing to play yet');
+    await studio.getByLabel('The student plays').selectOption({ label: 'Half steps' });
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×8 🏅');
+    await expect(studio.locator('[data-part="no-medal"]')).toHaveCount(0);
+    // the number typed and left by a press on Play this step: kept, and the press still lands
+    const opened = studio.waitForEvent('popup');
+    await studio.getByLabel('How many questions').fill('2');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×2 🏅');
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const run = () => game.evaluate(() => {
+      const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; counted(): { at: number; of: number } | null; current(): { answer: number[]; played: number } | null; medal(): string | null } }).run;
+      return { step: r.step(), counted: r.counted(), current: r.current(), medal: r.medal() };
+    });
+    expect((await run()).counted).toEqual({ at: 1, of: 2 });
+    for (let i = 0; i < 2; i++) {
+      const { current } = await run();
+      for (const midi of current!.answer.slice(current!.played)) await game.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
+    }
+    await expect.poll(async () => (await run()).medal).toBe('gold');
     expectNoErrors(errors);
   });
 

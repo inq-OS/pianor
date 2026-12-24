@@ -5,9 +5,10 @@
  */
 import './page.css';
 import type { LessonSource } from '../core/lessons/source';
+import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { draftLesson, lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
-import { drawDesk, type DeskState } from './desk';
+import { drawDesk } from './desk';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
@@ -18,9 +19,11 @@ import { chooseStore } from '../profileSetup';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
 import { drawStartPage, type StartPage } from './startPage';
+import type { DeskState } from './tools';
 import { History } from './view';
 
 const SHIPPED = [...LESSON_SOURCES.values()];
+const EXERCISES = exercisesOf(SHIPPED);
 const params = new URLSearchParams(location.search);
 const lang = params.get('lang') === 'en' ? 'en' : 'et';
 setLanguage(lang);
@@ -146,7 +149,7 @@ async function start(): Promise<void> {
         (next) => { if (open) open.desk = { ...open.desk, ...next }; draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }));
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG }));
       return;
     }
     open = null;

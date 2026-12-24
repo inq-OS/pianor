@@ -1,5 +1,5 @@
 /** The studio's one way to make an element (ft_1_43, d328: plain DOM): its attributes, `on...` listeners and children. */
-type Child = Node | string | null | false;
+export type Child = Node | string | null | false;
 type Props = Record<string, string | boolean | undefined | ((e: Event) => void)>;
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -12,4 +12,3 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   for (const child of children) if (child !== null && child !== false) node.append(child);
   return node;
 }
-export type H = typeof h;

@@ -30,11 +30,11 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .primary { background: linear-gradient(#ffe39a, var(--brass)); border-color: var(--ink); }
 .newLesson select, .stepTools select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 360px; }
 #page:has(.desk) { max-width: none; padding: 12px 14px 12px 70px; }
-.desk { display: grid; grid-template-columns: 96px 1fr 300px; grid-template-rows: auto 1fr auto; gap: 12px; min-height: calc(100vh - 90px); }
+.desk { display: grid; grid-template-columns: 112px 1fr 300px; grid-template-rows: auto 1fr auto; gap: 12px; min-height: calc(100vh - 90px); }
 .deskHead { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; }
 .deskHead h2 { margin: 0; font-size: 20px; }
 .rail { display: flex; flex-direction: column; gap: 8px; }
-.railItem { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; font-size: 12px; min-height: 60px; }
+.railItem { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 12px; min-height: 60px; }
 .railItem .sym { font-size: 22px; }
 .stageWrap { border: 3px solid var(--ink); border-radius: 6px; background: #2b1d12; align-self: start; }
 .stage { display: block; width: 100%; height: auto; }
@@ -77,3 +77,11 @@ summary { cursor: pointer; padding: 10px 0; font-weight: 700; border-top: 1px so
 details .row { padding: 4px 0 4px 18px; }
 .signs { letter-spacing: 2px; flex: 1; }
 .copies { font-size: 13px; }
+
+/* a block's tools: a choice in a pair of buttons, the pressed one filled */
+.side label { display: flex; flex-direction: column; gap: 4px; }
+.side select { min-height: 40px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 100%; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.choices button { font-size: 13px; padding: 4px 8px; }
+button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass)); }
+.choices input { width: 70px; }
