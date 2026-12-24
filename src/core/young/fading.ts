@@ -31,8 +31,7 @@ export const placeLetter = (place: string): Letter => place.slice(place.indexOf(
 export type NoteFades = Readonly<Record<string, NoteFade>>;
 
 /**
- * `AX-3 provisional:` one help less once 9 of the last 10 were right at the first key in less than 3 s
- * (the shortest wait of the key light, so a lit key never counts), the last help back below 6
+ * `AX-3 provisional:` one help less once 9 of the last 10 were right at the first key in less than 3 s, the last help back below 6
  * of 10. At most one step on a day: a piece played over and over is known by the fingers, not read. Read at call time (the
  * admin's system settings).
  */
@@ -51,19 +50,41 @@ export function fadeCounts(young: YoungPlayer, wait: LightWait | undefined): boo
   return youngHelpOn(young, 'fades') && (wait === undefined || wait.waitS === null || !youngHelpOn(young, 'grows'));
 }
 
-/** One note read: `reachMs` its time to the right key, `null` when a wrong key came first. What the note is now, and its step before if that changed. */
-export function recordFadeNote(before: NoteFade | undefined, reachMs: number | null, day: DayString, steps: readonly FadeStep[]): { fade: NoteFade; from: FadeStep | null } {
+/** One awaited single note as it was played: its time to the right key counts from the key before it. */
+export interface NotePlayed {
+  /** No wrong key came first. */
+  readonly firstTry: boolean;
+  readonly reachMs: number;
+  /** How long the note before it lasts, its rests too, at the piece's tempo: time spent holding, not reading. `null` for the first note of a run. */
+  readonly afterMs: number | null;
+  /** Its key lit, or its colours came back, before it was played. */
+  readonly helped: boolean;
+}
+
+/**
+ * Whether the note was read (`FADE_RULE.withinMs`, past the length of the note before it); `null` when it tells nothing: the
+ * run's first note, for which the student was still settling, and one that got help while the note before it was still held.
+ */
+export function noteWasRead({ firstTry, reachMs, afterMs, helped }: NotePlayed): boolean | null {
+  if (!firstTry) return false;
+  if (afterMs === null) return null;
+  if (reachMs >= FADE_RULE.withinMs + afterMs) return false;
+  return helped ? null : true;
+}
+
+/** One note more, read or not (`noteWasRead`). What the note is now, and its step before if that changed. */
+export function recordFadeNote(before: NoteFade | undefined, read: boolean, day: DayString, steps: readonly FadeStep[]): { fade: NoteFade; from: FadeStep | null } {
   const now: NoteFade = before ?? { step: FADE_STEPS.full, recent: '' };
-  const { window, onAt, backBelow, withinMs } = FADE_RULE;
-  const recent = (now.recent + (reachMs !== null && reachMs < withinMs ? '1' : '0')).slice(-window);
+  const { window, onAt, backBelow } = FADE_RULE;
+  const recent = (now.recent + (read ? '1' : '0')).slice(-window);
   const stay = { fade: { ...now, recent }, from: null };
   if (recent.length < window) return stay;
-  const read = [...recent].filter((c) => c === '1').length;
-  if (read >= onAt) {
+  const right = [...recent].filter((c) => c === '1').length;
+  if (right >= onAt) {
     const next = steps.find((s) => s > now.step);
     return next === undefined || now.day === day ? stay : { fade: { step: next, recent: '', day }, from: now.step };
   }
-  if (read >= backBelow) return stay;
+  if (right >= backBelow) return stay;
   const last = steps.filter((s) => s < now.step).at(-1);
   // the day of the step on is kept: a note that slipped does not go on again on the same day
   return last === undefined ? stay : { fade: { ...now, step: last, recent: '' }, from: now.step };

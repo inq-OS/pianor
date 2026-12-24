@@ -329,22 +329,29 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     return { session, keyboard, clock, counted, lit };
   }
 
-  it('ft_1_61.AC22 a note read is told by its place on the staff, light or no light, and null after a wrong key', () => {
+  /** The notes told as read or not while the chart is played with `mistakes`, `gapMs` between two events of the keyboard. */
+  function readNotes(gapMs: number, mistakes: NonNullable<Parameters<typeof composePerformance>[1]>['mistakes'] = []): [string, boolean][] {
     const { scene } = fakeScene();
-    const keyboard = new ScriptedKeyboard(composePerformance(chart, { mistakes: [{ stepIndex: 1, kind: 'neighbour-key', count: 1 }] }));
+    const keyboard = new ScriptedKeyboard(composePerformance(chart, { mistakes }));
     const clock = { ms: 0 };
-    const read: [string, number | null][] = [];
+    const read: [string, boolean][] = [];
     const session = new PlaySession(scene, {
-      chart, keyboard, now: () => clock.ms, noteRead: (place, ms) => read.push([place, ms]),
+      chart, keyboard, now: () => clock.ms, noteRead: (place, was) => read.push([place, was]),
       callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
     });
     session.drawStaff(area, prefs);
-    clock.ms = 700;
-    for (let i = 0; i < 6 && read.length < 2; i++) keyboard.step();
-    expect(read).toHaveLength(2);
-    expect(read[0]).toEqual([expect.stringMatching(/^treble:[A-G]\d$/), 700]);
-    expect(read[1]![1]).toBeNull();
+    for (let i = 0; i < 8; i++) { clock.ms += gapMs; keyboard.step(); }
     session.destroy();
+    return read;
+  }
+
+  it('ft_1_61.AC22 a note is told by its place on the staff and whether it was read, light or no light, the run\'s first note not at all', () => {
+    const quick = readNotes(300);
+    expect(quick.length).toBeGreaterThan(1);
+    expect(quick.every(([place, was]) => /^(treble|bass):[A-G]\d$/.test(place) && was)).toBe(true);
+    // the same keys far too slow, and one note after a wrong key
+    expect(readNotes(9000).map(([, was]) => was)).toEqual(quick.map(() => false));
+    expect(readNotes(300, [{ stepIndex: 1, kind: 'neighbour-key', count: 1 }])[0]).toEqual([quick[0]![0], false]);
   });
 
   it('ft_1_61.AC6 the ring\'s fraction runs with the wait and is gone once the key lights', () => {

@@ -1870,7 +1870,6 @@ export class StaffView {
     for (const text of letters) text.destroy();
     this.bubbleLetters = [];
     this.bubbles = look ? noteBubbles(this.layout) : [];
-    this.tints = look?.tint ? tintBands(this.layout, look.tint, (place) => (look.fades?.[place] ?? FADE_STEPS.full) >= FADE_STEPS.noTint) : [];
     this.placeSteps();
     if (look?.letters) {
       this.bubbleLetters = this.bubbles.map((b) => {
@@ -1891,14 +1890,18 @@ export class StaffView {
   setColoursBack(notes: readonly number[]): void {
     if (!this.colourLook?.fades || (notes.length === this.coloursBack.size && notes.every((n) => this.coloursBack.has(n)))) return;
     this.coloursBack = new Set(notes);
+    const before = this.tints.length;
     this.placeSteps();
+    if (this.tints.length !== before) this.drawStaff();
     this.drawNotes();
   }
 
-  /** How far each bubble's colours have faded now, and what that makes of the stems and beams. */
+  /** How far each bubble's colours have faded now, and what that makes of the tints, the stems and the beams. */
   private placeSteps(): void {
-    const fades = this.colourLook?.fades;
+    const { tint, fades } = this.colourLook ?? {};
     this.fadeSteps = fades ? this.bubbles.map((b) => (this.coloursBack.has(this.layout.notes[b.slot]!.index) ? FADE_STEPS.full : fades[b.place] ?? FADE_STEPS.full)) : [];
+    const back = new Set(this.bubbles.filter((b) => this.coloursBack.has(this.layout.notes[b.slot]!.index)).map((b) => b.place));
+    this.tints = tint ? tintBands(this.layout, tint, (place) => !back.has(place) && (fades?.[place] ?? FADE_STEPS.full) >= FADE_STEPS.noTint) : [];
     this.printed = fades ? printedStems(this.layout, (slot) => this.printedHead(slot)) : null;
   }
 

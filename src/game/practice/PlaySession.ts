@@ -1,5 +1,6 @@
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
+import { noteWasRead } from '../../core/young/fading';
 import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
@@ -16,7 +17,7 @@ import { markedTouches, touchCount, type NoteTouch, type PieceTouch, type Touch 
 import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
-import { meterAt } from '../../core/chart/time';
+import { meterAt, tickToMs } from '../../core/chart/time';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
@@ -181,10 +182,10 @@ export interface PlaySessionOptions {
     waitNote?: (reachMs: number | null) => void;
   };
   /**
-   * Told each awaited single note read in Wait mode, light or no light (ft_1_61 rule 17): its place on the staff
-   * (`fadePlace`) and its time to the right key, `null` after a wrong key first. A young player's colours fade by it.
+   * Told each awaited single note of a Wait-mode run that tells whether it was read (ft_1_61 rule 17, `noteWasRead`): its
+   * place on the staff (`fadePlace`), and whether it was. A young player's colours fade by it.
    */
-  noteRead?: (place: string, reachMs: number | null) => void;
+  noteRead?: (place: string, read: boolean) => void;
   /**
    * Told the keys the judge awaits whenever they change, and none at the end: the microphone's ear for an acoustic piano
    * (ft_Y_25 rule 3). It only guides what the listener tests first; the judge still decides.
@@ -244,6 +245,11 @@ export class PlaySession {
   private layoutNow: StaffLayout | null = null;
   /** The awaited notes as the staff drawn numbers them. */
   private awaitedShown: readonly number[] = [];
+  /** The tick awaited, and how long after the one before it comes at the piece's tempo: `null` for a run's first (ft_1_61 rule 17). */
+  private awaitedTick: number | null = null;
+  private awaitedAfterMs: number | null = null;
+  /** The step whose notes got their faded colours back. */
+  private colouredStep: number | null = null;
   /** The beat lanes as the player tuned them (core_13 rules 2 and 10), and the latest right key: its tick on the staff and its time. */
   private laneLooks: readonly LaneLook[] = [];
   private laneAnchor: { tick: number; atMs: number } | null = null;
@@ -415,6 +421,7 @@ export class PlaySession {
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
+    this.awaitedTick = this.awaitedAfterMs = this.colouredStep = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -460,7 +467,8 @@ export class PlaySession {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
           if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
           const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
-          if (place !== undefined) this.options.noteRead?.(place, reachMs);
+          const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helped: this.litStep === event.stepIndex || this.colouredStep === event.stepIndex });
+          if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
         }
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
         this.followKey(event);
@@ -504,8 +512,14 @@ export class PlaySession {
     const now = this.options.now;
     if (!now || state.done || state.awaiting.length === 0) return;
     const at = now();
-    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
     this.awaitedShown = this.toWritten(state).awaiting;
+    if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
+      const { tempoMap, ppq } = this.chart;
+      const tick = this.chart.notes[state.awaiting[0]!]!.tick;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      this.awaitedTick = tick;
+    }
+    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
   }
 
@@ -545,7 +559,9 @@ export class PlaySession {
     if (this.destroyed || this.transport || !this.colourLook?.fades) return;
     const state = this.controllerNow.getState();
     const { awaited } = this.keyLightPlay;
-    this.view?.setColoursBack(awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs ? this.awaitedShown : []);
+    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
+    this.colouredStep = back ? state.stepIndex : null;
+    this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
 
   /** Light again from the state as it is: the teacher's policy was read after the first key was awaited. */

@@ -1143,13 +1143,15 @@ export class PracticeScene extends PixelScene {
   private faded: readonly FadeChange[] = [];
 
   /** One note of a young player's staff read (ft_1_61 rule 17): its colours fade or come back by it, seen from the next run on. */
-  private noteRead(place: string, reachMs: number | null): void {
+  private noteRead(place: string, read: boolean): void {
     const context = contextOf(this);
     const look = colourLookOf(this.young);
-    // a lap of a missed note's loop is no reading of it (ft_1_32 rule 24)
-    if (!look || !this.young || this.looping || !fadeCounts(this.young, keyLightsOnDevice(context) ? this.lightWait : undefined)) return;
+    // a lap of a missed note's loop is no reading of it (ft_1_32 rule 24), nor is the auto-player's
+    if (!look || !this.young || this.looping || this.autoPlaying()) return;
+    // with no lights, or the student's switch off, there is no wait to grow out of first
+    if (!fadeCounts(this.young, keyLightsOnDevice(context) && context.profiles.keyLights.enabled ? this.lightWait : undefined)) return;
     const fades = this.fades ?? context.profiles.youngNotes;
-    const { fade, from } = recordFadeNote(fades[place], reachMs, localDay(new Date()), fadeSteps(look));
+    const { fade, from } = recordFadeNote(fades[place], read, localDay(new Date()), fadeSteps(look));
     this.fades = { ...fades, [place]: fade };
     if (from !== null) this.faded = addFadeChange(this.faded, { place, from, to: fade.step });
   }
@@ -1204,7 +1206,7 @@ export class PracticeScene extends PixelScene {
     const intro = this.intro && this.introLearning ? { intro: { ...this.intro, learning: this.introLearning } } : {};
     const pace = this.learn?.paceToCarry ?? null;
     // a lap left with something wrong in it is a missed one, whatever starts it over (core_03 rule 11)
-    return { lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.faded.length > 0 ? { faded: this.faded } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
+    return { lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), faded: this.faded, ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
   }
 
   /** Whether the click begins on: as the student left it, else in Tempo mode, where the band keeps the time instead when it plays. */
@@ -1239,7 +1241,7 @@ export class PracticeScene extends PixelScene {
       ...this.resumeOption(play),
       ...this.keyLightOption(),
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      noteRead: (place, reachMs) => this.noteRead(place, reachMs),
+      noteRead: (place, read) => this.noteRead(place, read),
       // when each note began to be awaited: a young player's light after a wait, and the time to the right key (ft_1_61)
       now: () => this.studentClock(contextOf(this).audio.clock.nowMs()),
       // the notes read go to the player's note record (ft_1_51 rule 1)

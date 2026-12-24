@@ -1,25 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteFade } from './fading';
-import { addFadeChange, FADE_RULE, FADE_STEPS, fadeCounts, fadeSteps, notesOnTheirOwn, placeLetter, recordFadeNote } from './fading';
+import { addFadeChange, FADE_RULE, FADE_STEPS, fadeCounts, fadeSteps, notesOnTheirOwn, noteWasRead, placeLetter, recordFadeNote } from './fading';
 import { colourLookOf } from './colours';
 
 const ALL = fadeSteps({ tint: 'used', letters: true });
-const quick = 800;
-/** `notes` read one after the other on `day`, each by its time to the key (`null`, a wrong key first). */
-const read = (from: NoteFade | undefined, notes: readonly (number | null)[], day: string, steps = ALL): NoteFade =>
-  notes.reduce<NoteFade | undefined>((fade, ms) => recordFadeNote(fade, ms, day, steps).fade, from)!;
-const times = (n: number, ms: number | null = quick) => Array.from({ length: n }, () => ms);
+/** `notes` played one after the other on `day`, each read or not. */
+const read = (from: NoteFade | undefined, notes: readonly boolean[], day: string, steps = ALL): NoteFade =>
+  notes.reduce<NoteFade | undefined>((fade, ok) => recordFadeNote(fade, ok, day, steps).fade, from)!;
+const times = (n: number, ok = true) => Array.from({ length: n }, () => ok);
 
 describe('a note\'s colours fade as it is learned (ft_1_61 rule 17)', () => {
   it('ft_1_61.AC22 a note loses one help after nine of its last ten were right at once and quick', () => {
     expect(read(undefined, times(9), '2000-01-01').step).toBe(0);
     expect(read(undefined, times(10), '2000-01-01').step).toBe(1);
-    expect(read(undefined, [null, ...times(9)], '2000-01-01').step).toBe(1);
-    expect(read(undefined, [null, null, ...times(8)], '2000-01-01').step).toBe(0);
+    expect(read(undefined, [false, ...times(9)], '2000-01-01').step).toBe(1);
+    expect(read(undefined, [false, false, ...times(8)], '2000-01-01').step).toBe(0);
   });
 
-  it('ft_1_61.AC22 a slow key is right but not yet read', () => {
-    expect(read(undefined, times(20, FADE_RULE.withinMs), '2000-01-01').step).toBe(0);
+  it('ft_1_61.AC22 a note is read when its key comes right at once and quickly; a slow key is right but not yet read', () => {
+    const note = { firstTry: true, reachMs: 1200, afterMs: 500, helped: false };
+    expect(noteWasRead(note)).toBe(true);
+    expect(noteWasRead({ ...note, firstTry: false })).toBe(false);
+    expect(noteWasRead({ ...note, reachMs: FADE_RULE.withinMs + 500 })).toBe(false);
+  });
+
+  it('ft_1_61.AC22 a long note or a rest before it is no slow reading', () => {
+    // a whole note held in time at 66 beats a minute, then the next key at once
+    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helped: false })).toBe(true);
+    // the key lit while the note before was still held: it tells nothing
+    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helped: true })).toBeNull();
+    expect(noteWasRead({ firstTry: true, reachMs: 9000, afterMs: 3636, helped: true })).toBe(false);
+  });
+
+  it('ft_1_61.AC22 the first note of a run tells nothing when right, however long the student settled, and is a miss when wrong', () => {
+    expect(noteWasRead({ firstTry: true, reachMs: 20_000, afterMs: null, helped: true })).toBeNull();
+    expect(noteWasRead({ firstTry: false, reachMs: 900, afterMs: null, helped: false })).toBe(false);
   });
 
   it('ft_1_61.AC22 at most one help goes a day, however often the piece is played', () => {
@@ -30,9 +45,9 @@ describe('a note\'s colours fade as it is learned (ft_1_61 rule 17)', () => {
 
   it('ft_1_61.AC22 a note that slips gets its last help back, on the same day too, and never below all its help', () => {
     const learned = read(undefined, times(10), '2000-01-01');
-    const slipped = read(learned, [...times(5, null), ...times(5)], '2000-01-01');
+    const slipped = read(learned, [...times(5, false), ...times(5)], '2000-01-01');
     expect(slipped.step).toBe(0);
-    expect(read(slipped, times(30, null), '2000-01-03').step).toBe(0);
+    expect(read(slipped, times(30, false), '2000-01-03').step).toBe(0);
   });
 
   it('ft_1_61.AC22 counting starts afresh after each change', () => {
