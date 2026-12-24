@@ -235,23 +235,46 @@ export function chordBoard(): Bitmap {
   return bitmap;
 }
 
-/**
- * Backing tracks (ft_1_81): a guitar lying aslant, its waisted body, sound hole, neck and head. AX-3 provisional: a first
- * sketch from shapes; the painter draws the real one (the TODO in the feature file).
- */
+/** The guitar's own directions: u runs along the strings from the end of the body to the head, v across them, down to the right. */
+const alongGuitar = (x: number, y: number) => ({ u: (x - 20) * 0.88 - (y - 30) * 0.47 + 13, v: (x - 20) * 0.47 + (y - 30) * 0.88 });
+
+/** The guitar's body: the wide lower part and the shoulders, with the waist between them. */
+function inGuitarBody(x: number, y: number): boolean {
+  const { u, v } = alongGuitar(x, y);
+  return within(u, v, 13, 0, 13, 14.5) || within(u, v, 27.5, 0, 9.5, 11) || (u > 16 && u < 27 && Math.abs(v) < 9.6);
+}
+
+/** The top of the body at (u, v), `deep` pixels in from its edge: dark binding, the wood lit from the upper left, the sound hole and the bridge. */
+function guitarTop(u: number, v: number, deep: number): number {
+  if (Math.abs(u - 9.5) < 1.4 && Math.abs(v) < 6.5) return u > 9.9 ? C.brown : C.brownDark;
+  const hole = Math.hypot(u - 25.5, v);
+  if (hole < 5) return u - 25.5 - v > 2.6 ? C.brown : C.brownDark;
+  if (hole < 6 || deep < 2) return C.orangeDark;
+  const lit = -v * 0.8 - (u - 14) * 0.35;
+  return lit > 7 ? C.goldLight : lit < -8.5 ? C.orange : C.orangeLight;
+}
+
+/** The neck with its frets, and the head, a little wider, with the nut and the pegs; `clear` beside them. */
+function guitarNeck(u: number, v: number): number {
+  const out = Math.abs(v);
+  if (u > 30.5 && u < 51.5 && out <= 2.6) return (u - 30.5) % 5.5 < 1.1 ? C.silver : v < -1.4 ? C.brown : C.brownDark;
+  if (u >= 51.5 && u < 59.5 && out <= 3.8) return u < 52.6 ? C.cream : v < -1.8 ? C.brownLight : C.brown;
+  return u >= 53 && u < 59 && out > 3.8 && out <= 6 && (u - 53) % 3.4 < 1.8 ? C.silver : C.clear;
+}
+
+/** Backing tracks (ft_1_81): a nylon-string guitar lying aslant, seen from the front, the side of its body dark under the top. */
 export function guitar(): Bitmap {
   const { bitmap, pen } = canvas();
-  // along the string from the bridge (0) to the head: u the way up the neck, v across it
+  const top = depthIn(inGuitarBody);
   for (let y = 0; y < STAND_ART.h; y++) for (let x = 0; x < STAND_ART.w; x++) {
-    const u = (x - 20) * 0.88 - (y - 30) * 0.47, v = (x - 20) * 0.47 + (y - 30) * 0.88;
-    const body = (u / 13) ** 2 + (v / 15) ** 2 <= 1 || ((u - 15) / 10) ** 2 + (v / 11.5) ** 2 <= 1;
-    if (body) pen(x, y, v < -6 ? C.orangeLight : C.orange);
-    if ((u - 13) ** 2 + v ** 2 <= 22) pen(x, y, C.brownDark);
-    if (u > 17 && u < 44 && Math.abs(v) <= 2.4) pen(x, y, Math.abs(((u + 1) % 5) - 1) < 0.6 ? C.silver : C.brown);
-    if (u >= 44 && u < 51 && Math.abs(v) <= 4) pen(x, y, C.brown);
-    if (Math.abs(u + 4) < 1.2 && Math.abs(v) < 6) pen(x, y, C.brownDark);
+    const { u, v } = alongGuitar(x, y), deep = top[y * STAND_ART.w + x]!;
+    if (deep > 0) pen(x, y, guitarTop(u, v, deep));
+    else if ([[1, 1], [1, 2], [0, 2], [2, 3]].some(([dx, dy]) => inGuitarBody(x - dx!, y - dy!))) pen(x, y, C.brownDark);
+    const neck = guitarNeck(u, v);
+    if (neck !== C.clear) pen(x, y, neck);
   }
-  rimmed(bitmap, (c) => (c === C.orange || c === C.orangeLight ? C.orangeDark : C.brownDark));
+  // one glint at the upper left
+  for (let i = 0; i < 4; i++) pen(13 + i, 21 - i, C.white);
   return bitmap;
 }
 
