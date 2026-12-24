@@ -109,6 +109,15 @@ function teachesAllowed(node: ConversationNode | undefined, f: TalkFacts): boole
   return (node.effects ?? []).every((e) => !('teach' in e) || teachable.includes(e.teach));
 }
 
+/** `conv` with every node that teaches teaching `piece` and saying `line` of it (ft_1_22.AC19): its talk is written with the first of a character's tunes. */
+export function talkTeaching(conv: Conversation, { piece, line }: { readonly piece: PieceId; readonly line: StringKey }): Conversation {
+  const nodes = Object.entries(conv.nodes).map(([id, node]) => {
+    if (!node.effects?.some((e) => 'teach' in e)) return [id, node];
+    return [id, { ...node, line, effects: node.effects.map((e) => ('teach' in e ? { teach: piece } : e)) }];
+  });
+  return { ...conv, nodes: Object.fromEntries(nodes) as Conversation['nodes'] };
+}
+
 /** Show `id`, skipping nodes whose condition fails to their `next`; null when the talk ends on the way. */
 function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): TalkStep | null {
   const skipped = new Set<NodeId>();

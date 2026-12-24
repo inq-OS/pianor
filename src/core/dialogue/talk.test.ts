@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import placeholderConversation from '../../../tests/fixtures/contracts/placeholder.conversation.json';
 import { strings } from '../text/strings';
 import { conversationSchema, type Conversation, type ConversationNode } from './conversation';
-import { conditionHolds, continueTalk, lintConversation, startTalk, type TalkFacts } from './talk';
+import { conditionHolds, continueTalk, lintConversation, startTalk, talkTeaching, type TalkFacts } from './talk';
 
 const facts: TalkFacts = { flags: [], items: [], met: [], taught: [], knowledge: false };
 
@@ -363,6 +363,22 @@ describe('a choice that leads to teaching a piece not in the game', () => {
     expect(startTalk(c, { ...facts, teachable: [] })!.choices.map((ch) => ch.next)).toEqual(['bye']);
     expect(startTalk(c, { ...facts, teachable: ['draft-piece'] })!.choices.map((ch) => ch.next)).toEqual(['teach', 'bye']);
     expect(startTalk(c, facts)!.choices.map((ch) => ch.next)).toEqual(['teach', 'bye']);
+  });
+});
+
+describe('a character that teaches another tune than the one its talk is written with (ft_1_22)', () => {
+  const c = conv({
+    menu: say('l.menu', { choices: [{ text: 'l.teach', next: 'teach' }, { text: 'l.bye', next: 'bye' }] }),
+    teach: say('piece.first.about', { effects: [{ teach: 'first' }] }),
+    bye: say('l.bye', { effects: [{ leave: true }] }),
+  });
+
+  it('ft_1_22.AC19 tells the story of the tune it teaches, not of the one written there', () => {
+    const teaching = talkTeaching(c, { piece: 'second', line: 'piece.second.about' });
+    const asked = continueTalk(teaching, startTalk(teaching, { ...facts, teachable: ['second'] })!, 0)!;
+    expect(asked).toMatchObject({ node: 'teach', line: 'piece.second.about', outcome: { teach: 'second' }, end: true });
+    expect(teaching.nodes['bye']).toEqual(c.nodes['bye']);
+    expect(c.nodes['teach']!.line).toBe('piece.first.about');
   });
 });
 
