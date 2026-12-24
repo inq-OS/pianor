@@ -4,7 +4,7 @@ summary: "Tunes of the student's band (`content/band/<id>/`): four jobs at two l
 ---
 # au13: Tunes of the band
 
-Part of [piece authoring](AUTHORING.md). What a band is: [ft_1_83](../features/ft_1_83-students-band.md). The example is `content/band/up-she-rises/`.
+Part of [piece authoring](AUTHORING.md). What a band is: [ft_1_83](../features/ft_1_83-students-band.md). The example is `content/band/up-she-rises/`, with a pick-up `content/band/greensleeves/`.
 
 One folder a tune, `content/band/<id>/`, with two files. The compiler cuts it into eight pieces, `<id>-<part>`, which are learned, judged and paid as any piece is; they are found by their ids and stand in no list.
 
@@ -19,9 +19,9 @@ One folder a tune, `content/band/<id>/`, with two files. The compiler cuts it in
 
 `tune.meta.json`: `schemaVersion` (1), `id`, `title`, `titles`, `status`, `phrases`, `chords` (needed here: one entry a bar, as [au01](au01-piece-files.md) says), `styles`, `source` and `license` mean what they do in a piece; `levels` gives each of the eight voices the level it is linted against.
 
-**One round** is 8 to 16 bars, with no repeat and no pick-up: the band plays it round and round, so the last bar leads into the first, and it can also end there.
+**One round** is 8 to 16 bars, with no repeat: the band plays it round and round, so the last bar leads into the first, and it can also end there. A song that begins before the bar keeps its pick-up beside them, the tune's alone, and its last bar is short by as much (au02).
 
-**Any band must sound right.** Whoever is missing is missing, so a tune is not whole only when all play: any one voice, and any two of different jobs, stand by themselves. The student plays one of them at level 2 or 3, so at least one plain voice is that easy.
+**Any band must sound right.** Whoever is missing is missing, so a tune is not whole only when all play: any one voice, and any two of different jobs, stand by themselves. A first-year student plays one of them at level 2 or 3, so the band's tunes hold some with a plain voice that easy (Up She Rises); not every tune must.
 
 `npm run piece:lint` reads these folders too. It lints each voice as a piece, then holds every two voices of different jobs against each other (`src/core/band/fit.ts`); where no two clash, no band does. It refuses:
 
