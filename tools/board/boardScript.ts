@@ -3,53 +3,89 @@
  * in the page's own database (`claude.use('db')`), one document a step or a line. With no database (the file opened from
  * disk) the answers last until the page is closed, and "Copy my answers" gives them as text.
  */
+/**
+ * What keeps the answers, apart from the page so that it can be tested. `keeper(show, state)` gives `put(name, id, fields)`
+ * for an answer, `open(db)` once there is a database, and `data`, what stands now. Only the fields answered on this page and
+ * not yet stored are its own: they stay over anything read, are written once the stored document is known (a write replaces
+ * a whole document), one write at a time for each document, and tried again after a failure.
+ */
+export const KEEPER = String.raw`const keeper = (show, state, again = (f, ms) => setTimeout(f, ms)) => {
+  const data = { answers: {}, lines: {} };
+  const stored = new Map(), mine = new Map(), busy = new Set(), read = new Set();
+  let db = null, failed = false, broken = false;
+  const tell = () => state(broken ? 'broken' : failed ? 'failed' : db === null || read.size < 2 ? 'opening' : mine.size > 0 ? 'saving' : 'saved');
+  const flush = async (path) => {
+    const [name, id] = path.split('/');
+    if (db === null || !read.has(name) || busy.has(path) || !mine.has(path)) return;
+    busy.add(path);
+    const sent = { ...mine.get(path) }, whole = { ...stored.get(path), ...sent };
+    let ok = true;
+    tell();
+    try { await db.doc(name + '/' + id).set(whole); } catch { ok = false; }
+    busy.delete(path);
+    failed = !ok;
+    if (ok) {
+      stored.set(path, whole);
+      const left = Object.fromEntries(Object.entries(mine.get(path)).filter(([k, v]) => sent[k] !== v));
+      if (Object.keys(left).length > 0) mine.set(path, left);
+      else mine.delete(path);
+      // one that failed before gets its turn now that writing works
+      for (const other of [...mine.keys()]) void flush(other);
+    } else again(() => { void flush(path); }, 5000);
+    tell();
+  };
+  return {
+    data,
+    put(name, id, fields) {
+      const path = name + '/' + id;
+      data[name][id] = { ...data[name][id], ...fields };
+      mine.set(path, { ...mine.get(path), ...fields });
+      show(name, id);
+      void flush(path);
+      if (db !== null) tell();
+    },
+    open(opened) {
+      db = opened;
+      tell();
+      for (const name of ['answers', 'lines']) {
+        db.collection(name).onSnapshot((snap) => {
+          for (const d of snap.docs) {
+            const path = name + '/' + d.id;
+            stored.set(path, d.data());
+            data[name][d.id] = { ...d.data(), ...mine.get(path) };
+            show(name, d.id);
+          }
+          if (!snap.metadata?.fromCache) read.add(name);
+          for (const path of [...mine.keys()]) void flush(path);
+          tell();
+        }, () => { broken = true; tell(); });
+      }
+    },
+  };
+};`;
+
 export const BOARD_SCRIPT = String.raw`{
+  ${KEEPER}
   const all = (sel, from = document) => [...from.querySelectorAll(sel)];
   const state = document.getElementById('state');
-  const answers = {}, lines = {};
-  let db = null, writing = 0, failed = false;
-  // what is stored has been read, by collection: nothing is written before, or an early answer would replace a whole document
-  const read = { answers: false, lines: false }, touched = { answers: new Set(), lines: new Set() };
-
-  const showState = () => {
-    state.textContent = failed ? 'The last answer was not saved. Copy your answers to be safe.'
-      : db === null ? 'Not saved here. Copy your answers when you are done.'
-      : !read.answers || !read.lines ? 'Opening your answers…' : writing > 0 ? 'Saving…' : 'Saved.';
+  const SAID = {
+    opening: 'Opening your answers…', saving: 'Saving…', saved: 'Saved.',
+    failed: 'An answer is not saved yet, trying again. Copy your answers to be safe.',
+    broken: 'Your answers cannot be kept here now. Copy them before you close the page.',
   };
-  // One write at a time for each document, always its newest contents.
-  const queue = new Map();
-  const save = (path, data) => {
-    const [name, id] = path.split('/');
-    if (db === null || !read[name]) { touched[name].add(id); return; }
-    const waiting = queue.get(path);
-    if (waiting) { waiting.next = data; return; }
-    const job = { next: data };
-    queue.set(path, job);
-    writing += 1;
-    showState();
-    (async () => {
-      try {
-        while (job.next) { const now = job.next; job.next = null; await db.doc(path).set(now); }
-        failed = false;
-      } catch { failed = true; }
-      queue.delete(path);
-      writing -= 1;
-      showState();
-    })();
-  };
+  const kept = keeper((name, id) => (name === 'answers' ? showStep(id) : showLine(id)), (now) => { state.textContent = SAID[now]; });
+  const { answers, lines } = kept.data;
 
   const showStep = (id) => {
-    const kept = answers[id] ?? {};
-    for (const b of all('button[data-doc="' + id + '"]')) b.setAttribute('aria-pressed', String(kept[b.dataset.q] === b.dataset.a));
-    for (const f of all('input[data-doc="' + id + '"]')) if (f !== document.activeElement) f.value = kept[f.dataset.q] ?? '';
+    const said = answers[id] ?? {};
+    for (const b of all('button[data-doc="' + id + '"]')) b.setAttribute('aria-pressed', String(said[b.dataset.q] === b.dataset.a));
+    for (const f of all('input[data-doc="' + id + '"]')) if (f !== document.activeElement) f.value = said[f.dataset.q] ?? '';
     const step = document.querySelector('[data-step="' + id + '"]');
-    if (step) step.classList.toggle('done', Object.values(kept).some((v) => v !== ''));
+    if (step) step.classList.toggle('done', Object.values(said).some((v) => v !== ''));
   };
   const answer = (id, q, value) => {
     if ((answers[id]?.[q] ?? '') === value) return;
-    answers[id] = { ...answers[id], [q]: value };
-    showStep(id);
-    save('answers/' + id, answers[id]);
+    kept.put('answers', id, { [q]: value });
   };
 
   const lineOf = (id) => document.querySelector('[data-line="' + id + '"]');
@@ -69,9 +105,7 @@ export const BOARD_SCRIPT = String.raw`{
   };
   const say = (id, et) => {
     if (lines[id]?.et === et || (lines[id] === undefined && et === was.get(id) && !lineOf(id).querySelector('.new'))) return;
-    lines[id] = { key: lineOf(id).dataset.key, was: was.get(id), et };
-    showLine(id);
-    save('lines/' + id, lines[id]);
+    kept.put('lines', id, { key: lineOf(id).dataset.key, was: was.get(id), et });
   };
   const editLine = (li) => {
     if (li.querySelector('textarea')) return;
@@ -125,7 +159,7 @@ export const BOARD_SCRIPT = String.raw`{
 
   document.getElementById('copy').addEventListener('click', async (e) => {
     const text = [
-      ...Object.entries(answers).map(([id, kept]) => id + ': ' + Object.entries(kept).filter(([, v]) => v !== '').map(([q, v]) => q + ' ' + v).join('; ')),
+      ...Object.entries(answers).map(([id, said]) => id + ': ' + Object.entries(said).filter(([, v]) => v !== '').map(([q, v]) => q + ' ' + v).join('; ')),
       ...Object.values(lines).map((l) => l.key + ': ' + l.et),
     ].join('\n');
     try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'The browser refused to copy'; }
@@ -134,27 +168,11 @@ export const BOARD_SCRIPT = String.raw`{
 
   turn(pages[0].dataset.page);
   (async () => {
-    const late = setTimeout(() => { if (db === null) state.textContent = 'Still opening your answers. You can start.'; }, 10000);
+    let db = null;
+    const late = setTimeout(() => { state.textContent = 'Still opening your answers. You can start.'; }, 10000);
     try { db = (await window.claude?.use('db')) ?? null; } catch { db = null; }
     clearTimeout(late);
-    showState();
-    if (db === null) return;
-    const follow = (name, into, show) => {
-      db.collection(name).onSnapshot((snap) => {
-        for (const d of snap.docs) {
-          // what is still on its way out is newer than what comes in
-          if (queue.has(name + '/' + d.id)) continue;
-          into[d.id] = read[name] ? d.data() : { ...d.data(), ...into[d.id] };
-          show(d.id);
-        }
-        if (read[name] || snap.metadata?.fromCache) return;
-        read[name] = true;
-        // answered while the stored ones were still being read
-        for (const id of touched[name]) save(name + '/' + id, into[id]);
-        showState();
-      }, () => { failed = true; showState(); });
-    };
-    follow('answers', answers, showStep);
-    follow('lines', lines, showLine);
+    if (db === null) state.textContent = 'Not saved here. Copy your answers when you are done.';
+    else kept.open(db);
   })();
 }`;

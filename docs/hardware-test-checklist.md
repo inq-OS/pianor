@@ -2,7 +2,7 @@
 
 What only a person at the real keyboard can answer (ft_0_01, ft_0_07, ft_1_81, ft_1_89 and others), in the order to do it: one step sets up the next, and what frees other work comes first. `npm run human:board` turns this file into the first pages of the maintainer's board, where each question is answered with a press ([how-we-work.md](how-we-work.md)). The Estonian lines to read are in [estonian-to-read.md](estonian-to-read.md).
 
-**Keeping it in step.** An answered step leaves this file in the pull request that takes the answer in: the fact goes to [hardware-notes.md](hardware-notes.md) or the feature's file, and the `NEEDS-HUMAN` tag named under `Covers` goes too. A step whose questions change gets a new id, or an old answer would stand under a new question. Only what a simulated keyboard cannot tell belongs here. The browser tests already watch these: no click, preview or band part goes out on the channel that lights keys; the click and the band move to the laptop when the cable is out and back when it is in; the setup finds a piano that sends notes back; the Transpose sign comes and goes.
+**Keeping it in step.** An answered step leaves this file in the pull request that takes the answer in: the fact goes to [hardware-notes.md](hardware-notes.md) or the feature's file, and the `NEEDS-HUMAN` tag named under `Covers` goes too. A step whose questions change gets a new id, or an old answer would stand under a new question. A step names a tag under `Covers` only when it asks all of it. Only what a simulated keyboard cannot tell belongs here. The browser tests already watch these: no click, preview or band part goes out on the channel that lights keys; the click and the band move to the laptop when the cable is out and back when it is in; the setup finds a piano that sends notes back; the Transpose sign comes and goes.
 
 Format: `## Part`, `### <id>: <title>`, then list items `Press`, `Expect`, `Ask` (a question, its answers in square brackets split by `/`), `Frees`, `Sound` (a clip in the project's files), `Covers` (a feature's `NEEDS-HUMAN` tag, by its file and some of its words).
 
@@ -12,17 +12,16 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 
 ### setup: Set the piano up (5 min)
 
-- Press: On the first screen the gear, "Haldus", your password, then the small piano at the end of the bottom row ("Seadista klaver"). Follow the page: lowest key, highest key, the lit keys, the four notes, the four clicks, the taps.
+- Press: On the first screen the gear, "Haldus", your password, then the small piano at the end of the bottom row ("Seadista klaver"). Follow the page: lowest key, highest key, the lit keys, the four notes, the four clicks, the taps. End with "Salvesta".
 - Expect: It counts 61 keys, C2 to C7. A key lights without a sound. The four notes and the four drum clicks come from the keyboard itself.
 - Ask: Did every page fit what the keyboard did? [yes / no]
 - Ask: What does the last page say for the delay, in ms?
 - Frees: the lights, the game's notes and the click for every later step, and whether effects sent to the keyboard come back as if played.
-- Covers: ft_1_89 "the setup on the real EZ-220"
 - Covers: ft_1_61 "check that the sparkle's notes are not sent back"
 
 ### delay: The delay twice more, and the cable (2 min)
 
-- Press: "Viivituse test" on that last page, two times. Then "Alusta uuesti", play the lowest key, pull the USB cable, put it back.
+- Press: Open "Seadista klaver" from "Haldus" again: it shows what was saved. "Viivituse test" two times. Then "Alusta uuesti", play the lowest key, pull the USB cable, put it back.
 - Expect: The delays stay within about 15 ms of each other. With the cable back, the page goes on at the same question.
 - Ask: The two numbers, in ms?
 - Ask: Did it go on where it was after the cable? [yes / no]
@@ -30,11 +29,12 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 
 ### click: The click from the keyboard (3 min)
 
-- Press: In the room the piano ("Klaver"), the piece "Väikesed sammud", then the metronome on the bottom row. Play the piece with it.
+- Press: In the room the piano ("Klaver"), the piece "Selge kuuvalgus", then the metronome on the bottom row. Play the piece with it. To try other drums: "Haldus", the gear on the bottom row ("Süsteemi seaded"), `KEYBOARD_CLICK`, first the note of the bar's first beat, then the other beats'.
 - Expect: The click comes from the keyboard, no key lights up and no wrong note shows.
 - Ask: How loud is it beside your playing? [too soft / right / too loud]
 - Ask: Can you hear which click is the first of the bar? [yes / no]
-- Ask: Does the drum sound please as a click, or should another be tried? [keep / try another]
+- Ask: Which drums click best? [36 and 38, as now / 22 and 21 / 37 / not tried]
+- Ask: Did one of them stay silent, and which?
 - Frees: the click's drums and loudness for every screen with a metronome.
 - Covers: ft_0_07 "which drums sound best as the click"
 
@@ -44,12 +44,12 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 - Expect: The game's notes come from the keyboard, their keys light, and all stops at once. After the second wrong key the right one lights without a sound, and goes dark when you play it.
 - Ask: Did the notes stop at once, with no light left on? [yes / no]
 - Ask: Did the right key light, and silently? [yes / lit but sounded / no light]
-- Ask: The keyboard switched off and on again in the middle of a piece: does the game go on with it, with no note hanging? [yes / no]
+- Ask: The keyboard switched off and on again while the click runs: does the click move to the laptop and back, with no note hanging? [yes / no]
 
 ### transpose: Transpose left on (3 min)
 
-- Press: Set Transpose on the keyboard to +2 and open "Väikesed sammud" again. For each note play the written key first (it reads as wrong), then the key two to the left, black ones counted, to go on. Then set Transpose back to 0 and play on.
-- Expect: After about five notes a sign "+2→0" stands over the clef. It goes after a few right keys once Transpose is at 0.
+- Press: Set Transpose on the keyboard to +2 and open "Selge kuuvalgus" again. For each note play the written key first (it reads as wrong), then the key two to the left, black ones counted, to go on. Then set Transpose back to 0 and play on.
+- Expect: After about five notes a sign "+2→0" stands by the clef. It goes after a few right keys once Transpose is at 0.
 - Ask: Did the sign come, and go again? [both / came, stayed / never came]
 - Ask: Could a player who never saw it guess what it means? [yes / no]
 
@@ -74,8 +74,11 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Does the low part sound like a double bass? [yes / no]
 - Ask: The bass against the chords? [too soft / right / too loud]
 - Ask: Which of the five loudness steps sits right beside your playing? [1 / 2 / 3 / 4 / 5]
+- Ask: Are the softest and the loudest step far enough from it? [yes / no]
+- Ask: With "Neli takti kordamööda" on, do the game's four bars sound as a guitar over the piano? [yes / no]
 - Ask: Are band and keys exactly together when you play on the beat? [yes / band early / band late]
-- Ask: The cable pulled and put back while it plays: silent and in order after? [yes / no]
+- Ask: The keyboard switched off, then on, while it plays: does the band move to the laptop and back? [yes / no]
+- Ask: The cable pulled and put back while it plays: is everything silent and in order after? [yes / no]
 - Frees: the loudness of every band, and the game's musicians through the keyboard.
 - Covers: ft_1_81 "the band on the real EZ-220"
 - Covers: ft_1_81 "how the guitar, the bass and their loudness"
@@ -133,8 +136,9 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 
 ### shapes: Scales and chords (3 min)
 
-- Press: "Harjutused", "Gammad ja akordid". One scale and one triad with each hand, then a few chords from their names.
+- Press: "Harjutused", "Gammad ja akordid". One scale and one triad with each hand, then a few chords from their names. Change the scale with its own button, and hold a chord to read its name.
 - Ask: Was every key of the chords read, also when they fall a little apart? [yes / no]
+- Ask: Were changing the scale, and the names of the chords you held, clear and right? [yes / no]
 - Covers: ft_1_29 "play a scale and a triad on the EZ-220"
 
 ### ornaments: Grace notes and trills (2 min)
@@ -152,8 +156,10 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 
 ### learn: Learn, in all its layers (5 min)
 
-- Press: "Loo kaart" in the room on a piece you half know: a bar or two of the pulse layer, the tempo layer, the performance, and one quest for touch (long and short notes).
+- Press: The map in the corner of the room, on a piece you half know: a bar or two of the pulse layer, the tempo layer, the performance, then a step of each quest: touch (long and short notes), ear and mend.
 - Ask: Does the tempo layer stop at the right places, and is its fix short enough? [yes / no]
+- Ask: Were long and short keys in the touch quest read as you played them? [yes / no]
+- Ask: The ear and mend quests: do they sound right and play well? [yes / no]
 - Ask: Are the accuracy lines fair? [too strict / right / too easy]
 - Covers: ft_1_35 "try the Tempo layer on one learned piece"
 - Covers: ft_1_68 "a Touch run on the real EZ-220"
@@ -170,10 +176,17 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Do they lie well under the hands? [yes / no]
 - Covers: ft_1_58 "how the ten arrangements sound"
 
+### other-piano: Any other piano (5 min, only if there is one)
+
+- Press: Another piano or keyboard on the cable: the first screen offers to set it up. One without MIDI: no cable at all, "Seadista klaver", "Kaablit pole: kasuta mikrofoni".
+- Ask: On the cable, did every page fit it? [yes / no / none here]
+- Ask: Through the microphone, was each key heard right? [yes / some wrong / none here]
+- Covers: ft_1_89 "the setup on the real EZ-220"
+
 ### bench: On the test page, any time (10 min)
 
 - Press: The hardware test page ("Haldus", "Riistvara test"), steps in the appendix under "The keyboard's own metronome", "The other browser" and "Recordings for the tests".
-- Ask: The keyboard's own metronome on: does the log show clock messages (F8)? [yes / no]
+- Ask: Does the log show anything new when you start and stop the keyboard's own metronome (FA, FC)? [yes / no]
 - Ask: The same page in Edge: ports, keys and lights as in Chrome? [yes / no]
 - Frees: the click driven by the keyboard, or the keyboard's click driven by the game.
 

@@ -2,7 +2,7 @@
 
 Lines of the game no native reader has gone through yet, grouped by the screen they stand on (ft_0_18.AC3). `npm run human:board` takes the words themselves from `src/core/text/strings.et.ts` and shows them on the maintainer's board, where a line is corrected in place; the lines doubted here come first. The sitting at the keyboard is in [hardware-test-checklist.md](hardware-test-checklist.md).
 
-**Keeping it in step.** New student-facing text joins its group here (often a pattern below takes it by itself). A group that was read leaves this file in the pull request that puts the corrections in, and the `NEEDS-HUMAN` tag named under `Covers` goes too. Grown-ups' screens (teacher, home, piece maker, admin, test pages) are left out. A line without letters, and one that is the same in both languages, is left out by the tool.
+**Keeping it in step.** New student-facing text joins its group here (often a pattern below takes it by itself). A group that was read leaves this file in the pull request that puts the corrections in, and the `NEEDS-HUMAN` tag named under `Covers` goes too (only a tag the group asks about whole; one that also wants a look at the screen keeps its own place on the board). Grown-ups' screens (teacher, home, piece maker, admin, test pages) are left out. A line without letters, and one that is the same in both languages, is left out by the tool.
 
 Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` for any part), `Titles` (a content file whose `titles.et` are read), `Covers`, and `Doubt` (a key, the suggested line in quotes, and the reason).
 
@@ -55,7 +55,7 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 ### others: Other people of the island, Kiur and the traveler
 
 - Where: every place, and the room
-- Keys: `talk.*`, `character.*`, `kiur.*`, `wanderer.*`, `tug.*`
+- Keys: `talk.*`, `character.*`, `kiur.*`, `wanderer.*`, `tug.*`, `piece.*.about`
 - Doubt: `kiur.headsUp.fisherman` "Kalamees seisab {place}. Kas keegi Pranglilt?" Everywhere else this person is "Kalamees".
 
 ### piano: Setting up a piano
@@ -89,7 +89,6 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 - Where: "Analüüs", first sight and the ear trainers
 - Keys: `analyze.*`, `sight.*`, `ear.*`, `chords.*`
 - Covers: core_10 "the maintainer reads the Estonian wording"
-- Covers: ft_1_10 "a native speaker's check of the Estonian strings"
 - Doubt: `sight.againTip` "Sama lõik uuesti: ei lähe arvesse" "Ei loe" can be read as "does not read".
 - Doubt: `sight.focus.staves` "Mõlemad käed" As the rhythm trainer says it.
 
@@ -105,14 +104,12 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 
 - Where: the first start of a new player
 - Keys: `intro.*`, `road.*`, `door.*`, `goodbye.*`
-- Covers: ft_1_31 "check its Estonian wording"
 
 ### young-songs: Names of the young players' songs
 
 - Where: the shelf of songs in young player mode
 - Titles: `content/young/songs.json`
 - Keys: `young.*`
-- Covers: ft_1_61 "which Estonian children's songs to add"
 
 ### lessons: Lesson topics
 
@@ -142,4 +139,3 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 
 - Where: the room, the menu, practice, songs, results, circle of fifths, settings, lessons
 - Keys: `menu.*`, `map.*`, `scene.*`, `practice.*`, `song.*`, `songs.*`, `results.*`, `circle.*`, `settings.*`, `item.*`, `rundown.*`, `lessons.*`, `errands.*`, `stats.*`, `info.*`
-- Covers: ft_0_18 "the native-speaker check of the wording"
