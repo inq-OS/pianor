@@ -73,7 +73,9 @@ export class BackingPlayer {
     this.coming = null;
     this.last = null;
     this.lead = null;
-    for (const player of [...Object.values(this.players), ...Object.values(this.keyboard() ?? {})]) player.allNotesOff();
+    const keys = this.keyboard();
+    for (const player of Object.values(this.players)) player.allNotesOff();
+    if (keys) for (const player of [keys.piano, keys.bass, keys.lead]) player.allNotesOff();
   }
 
   /** The changed round takes over at the next bar, on the same bar of the form (a shorter one begins again) or on bar `to`. */
