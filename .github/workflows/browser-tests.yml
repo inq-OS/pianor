@@ -20,7 +20,7 @@ on:
         default: 10
 
 # No permissions here: the jobs get what the caller gives. CI and "PR labels and edits" also give `pull-requests: write`, so that
-# a failed test is told on the pull request at once (tools/e2e/teller.ts); the runs on main only read.
+# a failed test is told on the pull request at once (tools/e2e/teller.ts); the two-hourly run on main only reads, and no run on main tells anybody (there is no pull request).
 
 jobs:
   # The browser tests (Playwright, Chromium), screenshot tests included: every run compares the one baseline per screen (d289).
