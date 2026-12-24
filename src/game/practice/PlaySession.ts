@@ -1,3 +1,4 @@
+import { keyPlanOf, octavesOff, onPianoKeys, plannedKey, type KeyPlan } from '../../core/piano/standIn';
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
 import { noteWasRead } from '../../core/young/fading';
@@ -18,7 +19,7 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -372,6 +373,20 @@ export class PlaySession {
   }
 
   /** The judge of the round on screen. */
+  /** How the piece is played on a piano too short for it (ft_1_89 rule 7); a section goes as its whole piece does. */
+  private get keyPlan(): KeyPlan | null {
+    this.keyPlanNow ??= { plan: keyPlanOf(this.options.section?.whole ?? this.options.shown?.chart ?? this.chart) };
+    return this.keyPlanNow.plan;
+  }
+
+  /** Worked out once for this session: a piano set up or plugged in under it counts from the next. */
+  private keyPlanNow: { plan: KeyPlan | null } | null = null;
+
+  /** The key that plays a note of the chart on this piano, for the lights. */
+  keyOf(noteIndex: number): number {
+    return plannedKey(this.chart.notes[noteIndex]!.midi, this.keyPlan);
+  }
+
   get controller(): PracticeController {
     return this.controllerNow;
   }
@@ -416,18 +431,18 @@ export class PlaySession {
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
-    this.touchWatch = new TouchWatch(this.chart);
+    this.touchWatch = new TouchWatch(this.chart, (midi) => plannedKey(midi, this.keyPlan));
     this.touchLive = new Map();
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
-    let mode = this.transport
-      ? new TempoMode(this.chart, this.transport, {
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    let mode: PlayMode = this.transport
+      ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
         ...(this.options.tempo?.follow ? { follow: DEFAULT_FOLLOW_RULES } : {}),
-      })
+      }), this.keyPlan)
       : waitMode();
     this.resumed = false;
     if (resume && !this.transport && resume.keys.length > 0) {
@@ -545,7 +560,7 @@ export class PlaySession {
       if (this.options.now) this.helped(this.options.now());
     }
     this.litStep = lit ? state.stepIndex : null;
-    lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
+    lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.keyOf(i)) : []);
   }
 
   /**
@@ -766,6 +781,7 @@ export class PlaySession {
     if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
+    this.view.setStandIns(octavesOff(drawn, this.keyPlan), this.keyPlan?.move !== 0);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }

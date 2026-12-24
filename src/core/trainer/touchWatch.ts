@@ -29,7 +29,8 @@ export class TouchWatch {
   private readonly wrongs: number[] = [];
   private over = false;
 
-  constructor(readonly chart: Chart) {
+  /** `keyOf`: the key a note is played on, another than its own on a short piano (ft_1_89 rule 7). */
+  constructor(readonly chart: Chart, private readonly keyOf: (midi: number) => number = (midi) => midi) {
     this.played = chart.notes.map(() => null);
   }
 
@@ -58,19 +59,26 @@ export class TouchWatch {
     return false;
   }
 
+  /** The key pressed for a note the judge tells of. */
+  private pressedFor(midi: number): number {
+    const key = this.keyOf(midi);
+    return this.keys.has(key) ? key : midi;
+  }
+
   /** The judge's events: a right note takes its key's last press (and its release, when the judge came after it). */
   judged(events: readonly JudgeEvent[]): void {
     for (const e of events) {
       if (e.type === 'PieceCompleted') this.over = true;
       if (e.type === 'NoteJudged' && e.verdict === 'wrong') {
-        const at = this.keys.get(e.midi)?.onMs;
+        const at = this.keys.get(this.pressedFor(e.midi))?.onMs;
         if (at !== undefined && at !== this.wrongs.at(-1)) this.wrongs.push(at);
       }
       if (e.type !== 'NoteJudged' || e.verdict !== 'correct' || this.played[e.noteIndex]) continue;
-      const k = this.keys.get(e.midi);
+      const key = this.pressedFor(e.midi);
+      const k = this.keys.get(key);
       if (!k) continue;
       this.played[e.noteIndex] = { pressMs: k.onMs, releaseMs: k.offMs };
-      if (k.offMs === null) this.down.set(e.midi, e.noteIndex);
+      if (k.offMs === null) this.down.set(key, e.noteIndex);
     }
   }
 
