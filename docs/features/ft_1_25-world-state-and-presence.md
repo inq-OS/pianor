@@ -31,7 +31,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 - **ft_1_25.AC1** The world document (core_11) holds flags, items, characters met with what they taught, cool-down starts and the teacher's visits; what can be derived from the logs is not stored.
 - **ft_1_25.AC2** Presence is a pure function of (player, date, practice records, world document, curriculum) to each character's place today; the same day gives the same answer; a character appears only after its practice threshold and at most three days in a row without appearing once eligible.
-- **ft_1_25.AC3** After a lost tug the character is absent until the piece has been played clean three more times in the room (practice records, never hours).
+- **ft_1_25.AC3** After a lost tug the character is absent until the piece has been played clean three more times in the room (practice records, never hours); a musician of the student's band still comes to its day on the plaza (ft_1_82 rule 19).
 - **ft_1_25.AC4** The teacher's boat has a place on the map from the next curriculum deadline; she lands on the deadline day (or the day the student asks for the test).
 - **ft_1_25.AC5** Kiur gives one heads-up per visit to the room about a present character and the scene ("I saw someone with a guitar case at the docks"), through string keys.
 - **ft_1_25.AC6** A simulator (`tools/`) runs 30 days of a made-up student's practice and prints who appeared where, to tune the numbers.

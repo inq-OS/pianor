@@ -10,6 +10,7 @@ import { runScore, wholePiecePlays } from '../curriculum/fromLog';
 import type { PieceStatus } from '../curriculum/play';
 import type { PracticeLog } from '../progression/practiceLog';
 import { kiurAdvice, kiurSays, type AssignedReminder, type KiurLine, type KiurRules } from './kiur';
+import { FAIR_BAND, FAIR_RULES, fairGoers } from './fairDay';
 import { headsUpLine, headsUps, teacherBoat, type PresenceRules } from './presenceRules';
 import { arrivalLine, checkupsDue, checkupVerdict, nextTestTime, passedPieces, recordCheckup, teacherDays, type CheckupVerdict, type TeacherLine } from './teacher';
 import type { WorldState } from './worldState';
@@ -31,7 +32,7 @@ export interface RoomTalkInput {
   /** Visits to the room today before this one. */
   readonly visit: number;
   readonly kiurRules: KiurRules;
-  readonly presenceRules: Pick<PresenceRules, 'boatDays'>;
+  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance'>;
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;
@@ -84,10 +85,12 @@ export function roomTalk(input: RoomTalkInput): RoomTalk {
 /**
  * The character Kiur tells of, so a student who wants it finds it (ft_1_25.AC5): on each return to the room the first one he
  * has not told of where it stands now, one not told of today before one that moved on; then nobody, until one has moved on (AC8), so the room does not say the same all day.
- * AX-3 provisional. The helper's note goes first.
+ * AX-3 provisional. The helper's note goes first. The band that plays on the plaza is told of as one, before anybody else (ft_1_82 rule 19).
  */
-function characterHere({ occasion, here = {}, toldHere = {}, helper }: RoomTalkInput): RoomTalk['tellsOf'] {
-  const news = Object.entries(here).filter(([id, scene]) => toldHere[id] !== scene);
+function characterHere({ occasion, here = {}, toldHere = {}, helper, world, curriculum, day, presenceRules }: RoomTalkInput): RoomTalk['tellsOf'] {
+  const { scene: plaza, least } = FAIR_RULES, band = fairGoers({ world, curriculum, day }, presenceRules).filter((id) => here[id] === plaza);
+  const told = band.length < least ? here : { [FAIR_BAND]: plaza, ...Object.fromEntries(Object.entries(here).filter(([id]) => !band.includes(id))) };
+  const news = Object.entries(told).filter(([id, scene]) => toldHere[id] !== scene);
   const found = occasion !== 'room' || helper ? undefined : news.find(([id]) => toldHere[id] === undefined) ?? news[0];
   return found ? { id: found[0], scene: found[1] } : null;
 }

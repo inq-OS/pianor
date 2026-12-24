@@ -112,6 +112,16 @@ export function mixTuneForHand(tune: RowTune, hand: Hand): RowTune {
   return lower(tune, places.reduce((best, p) => (p.farthest < best.farthest || (p.farthest === best.farthest && p.all < best.all) ? p : best)).by);
 }
 
+/** A tune of the mix sticks out of the left hand's place by at most half an octave. */
+const LEFT_HAND_OVER = 7;
+
+/** The tunes of the mix for one hand (rule 18): for the left without those that stick out too far wherever they lie. */
+export function mixForHand(tunes: readonly RowTune[], hand: Hand): RowTune[] {
+  if (hand === 'right') return [...tunes];
+  const [low, high] = [60 - LEFT_HAND_DOWN - LEFT_HAND_OVER, 71 - LEFT_HAND_DOWN + LEFT_HAND_OVER];
+  return tunes.map((tune) => mixTuneForHand(tune, hand)).filter(({ dots }) => dots.every(({ midi }) => midi >= low && midi <= high));
+}
+
 /** The song for one hand (rule 18): for the left the same letters an octave lower, its chords then over the tune. */
 export const songForHand = (song: YoungSong, hand: Hand): YoungSong => ({ ...song, hand, phrases: song.phrases.map((p) => tuneForHand(p, hand)) });
 

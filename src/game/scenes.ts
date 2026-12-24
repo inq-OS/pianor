@@ -21,6 +21,7 @@ import type { BeatLanesData } from './BeatLanesScene';
 import type { PiecesData } from './PiecesScene';
 import type { AnalyzeData } from './AnalyzeScene';
 import type { LearnStatsData } from './LearnStatsScene';
+import type { PieceMapReadData } from './PieceMapReadScene';
 import type { PieceMapData } from './PieceMapScene';
 import type { AdminData } from './AdminScene';
 import type { AdminPlayersData } from './AdminPlayersScene';
@@ -150,6 +151,7 @@ export interface SceneData {
   'analyze': AnalyzeData;
   'learn-stats': LearnStatsData;
   'pieceMap': PieceMapData | undefined;
+  'pieceMapRead': PieceMapReadData;
   'editor': EditorData;
   'preview': PreviewData;
   'staff-demo': undefined;
