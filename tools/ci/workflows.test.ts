@@ -295,6 +295,30 @@ describe('the CI workflows (d042, d090)', () => {
     expect(scan).toContain('security-events: write');
   });
 
+  it('runs every browser test on main when the last full run began two hours ago or more, one at a time (d090)', () => {
+    const text = file('main-browser.yml');
+    expect(triggers('main-browser.yml')).toContain('branches: [main]');
+    expect(text).toMatch(/group: main-browser\n {2}cancel-in-progress: false/);
+    expect(job('main-browser.yml', 'browser')).toMatch(/if: needs\.due\.outputs\.due == 'true'[\s\S]*full: true\n {6}e2e: true\n {6}visual: true/);
+    const clock = shell(job('main-browser.yml', 'due'), 'Two hours since');
+    const due = (runs: string, browserJobs: string, event = 'push') =>
+      runStep(clock, `case "$2" in */main-browser.yml/runs*) ${runs} ;; */runs/7/jobs*) echo ${browserJobs} ;; *) exit 1 ;; esac`, { EVENT: event });
+    expect(due('true', '0').output).toContain('due=true');
+    expect(due('echo 7', '10').output).toContain('due=false');
+    expect(due('echo 7', '0').output).toContain('due=true'); // it waited long and only looked at the clock
+    expect(due('exit 1', '0').status).not.toBe(0);
+    expect(due('exit 1', '0', 'workflow_dispatch').output).toContain('due=true');
+  });
+
+  it('a pull request is not held by a browser test that is red on main too, and main itself excuses nothing', () => {
+    for (const [id, step] of [['e2e', 'End-to-end tests, the affected areas'], ['visual', 'Screenshot tests']] as const) {
+      const text = job('browser-tests.yml', id).split('\n      - ').find((part) => part.startsWith(`name: ${step}`)) ?? '';
+      expect(text).toContain('redOnMain-cli.ts "$BASE"');
+    }
+    expect(job('browser-tests.yml', 'e2e').split('name: End-to-end tests, every area')[1]!.split('- name:')[0]).not.toContain('redOnMain');
+    expect(job('browser-tests.yml', 'visual')).toContain('[ -n "$BASE" ] &&');
+  });
+
   it('runs the smoke tests on every push to main, and a red one or a red nightly run opens an issue (d090)', () => {
     const smoke = file('main-smoke.yml');
     expect(triggers('main-smoke.yml')).toContain('branches: [main]');
