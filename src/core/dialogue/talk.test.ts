@@ -303,7 +303,7 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     const ask = menuOf({ ...facts, flags: ['met-puuvaim'] })!;
     expect(ask.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askWho', 'talk.puuvaim.askTeach', 'talk.puuvaim.askLater']);
     const who = continueTalk(puuvaim, ask, 0)!;
-    expect(who).toMatchObject({ node: 'who', line: 'talk.puuvaim.who', end: false });
+    expect(who).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who', end: false });
     expect(who.facts.flags).toContain('known-puuvaim');
     expect(who.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTeach', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
     // talking and leaving is not enough: picking Later leaves him unknown
@@ -316,6 +316,15 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(first).toMatchObject({ node: 'taught', end: true, outcome: { leave: true } });
     expect(first.facts.flags).toContain('puuvaim-taught-said');
     expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
+  });
+
+  it('ft_1_22.AC3 taught his phrase, a student who has not asked who he is yet still gets to the tug in one talk', () => {
+    const ask = menuOf({ ...facts, flags: ['met-puuvaim', 'puuvaim-taught-said'], taught: ['both-hands'] })!;
+    const who = continueTalk(puuvaim, ask, ask.choices.findIndex((c) => c.next === 'who'))!;
+    expect(who).toMatchObject({ node: 'who', line: 'talk.puuvaim.who' });
+    expect(who.facts.flags).toContain('known-puuvaim');
+    expect(who.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+    expect(continueTalk(puuvaim, who, 0)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
   });
 
   it('ft_1_21.AC26 with enough pairs to be asked, taking turns is the exchange in place of the tug; with too few it is still the tug', () => {
