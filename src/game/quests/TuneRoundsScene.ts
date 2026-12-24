@@ -486,6 +486,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const row = ask ? slipRow(ask.rounds, roundsAsked(ask), TICK) : slipRow(this.ended?.row ?? (this.again ? 0 : rowToward(this.progress, this.step.id)), this.again ? 1 : need(), TICK);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
+    this.takeTop(x, row.width);
     if (this.ended && this.ended.xp > 0) {
       const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
       this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);

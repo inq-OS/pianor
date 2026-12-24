@@ -117,6 +117,7 @@ import { TeacherHelperScene } from './game/TeacherHelperScene';
 import { TeacherSnippetScene } from './game/TeacherSnippetScene';
 import { TeacherHomeScene } from './game/TeacherHomeScene';
 import { TeacherCastScene } from './game/TeacherCastScene';
+import { PianoSetupScene } from './game/PianoSetupScene';
 import { AdminCastScene } from './game/AdminCastScene';
 import { GeneratorBenchScene } from './game/GeneratorBenchScene';
 import { TeacherKeyLightsScene } from './game/TeacherKeyLightsScene';
@@ -159,7 +160,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch, cast } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, cast, pianos } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -168,6 +169,7 @@ async function startGame(): Promise<void> {
   // Drafts: on in a dev server (not `npm run start`), and in `npm run start` only when the admin page turned them on.
   const admin = createAdminAccess(store);
   const adminSettings = await admin.settings();
+  await pianos.load(store);
   // the System config page's values (ft_1_63, d368) go into the rules before any of them runs
   // a value being tried (rule 9) is live from the moment the System config page tries it, in this tab too, and the game asks
   // when its time is up; an unanswered question reverts it
@@ -300,7 +302,7 @@ async function startGame(): Promise<void> {
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
-    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
+    keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),
@@ -332,7 +334,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, RhythmScene, BackingScene, BandScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherSightScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, RhythmScene, BackingScene, BandScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, PianoSetupScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherSightScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
@@ -363,7 +365,7 @@ async function startGame(): Promise<void> {
     }
   });
   inputs.keyboard.onNote((event) => {
-    if (event.kind === 'on') placeSounds.noteHeard();
+    if (event.kind === 'on') placeSounds.noteHeard({ midi: event.midi, atMs: event.timeMs });
   });
   debug?.watch(game, inputs.keyboard);
   // Dev only: lets browser checks and e2e tests look at the running game and drive the virtual EZ-220.

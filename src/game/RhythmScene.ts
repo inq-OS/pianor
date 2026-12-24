@@ -296,6 +296,7 @@ export class RhythmScene extends PixelScene {
     const row = roundRow(this.phase === 'over' ? null : run.question.step, round.boxes());
     const x = Math.round((width - row.width) / 2);
     this.root.add(new SharpImage(this, x, ROW_Y, row, new Map(), this.root.scaleX).setName('roundRow'));
+    this.takeTop(x, row.width);
     if (this.ended && this.ended.xp > 0) {
       const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
       this.markLine(x + row.width + 8 + this.markWidth(paid) / 2, ROW_Y + 3, paid, C.white);

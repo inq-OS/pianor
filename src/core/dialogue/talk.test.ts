@@ -315,7 +315,7 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     const first = startTalk(puuvaim, taught)!;
     expect(first).toMatchObject({ node: 'taught', end: true, outcome: { leave: true } });
     expect(first.facts.flags).toContain('puuvaim-taught-said');
-    expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+    expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
   });
 
   it('ft_1_22.AC3 taught his phrase, a student who has not asked who he is yet still gets to the tug in one talk', () => {
@@ -336,11 +336,19 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(continueTalk(puuvaim, playOf({ ...ready, exchange: false })!, 0)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
   });
 
-  it('ft_1_85.AC7 "Let\'s play something!" offers the song to everyone, and leaving', () => {
-    const games = playOf({ ...facts, flags: ['met-puuvaim', 'known-puuvaim'] })!;
-    expect(games.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+  it('ft_1_85.AC7 ft_1_88.AC4 "Let\'s play something!" offers the song and the tune in two halves to everyone; leaving is in the list before', () => {
+    const known = { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] };
+    expect(startTalk(puuvaim, known)!.choices.map((c) => c.text)).toContain('talk.puuvaim.askLater');
+    const games = playOf(known)!;
+    expect(games.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askSong', 'talk.puuvaim.askHalves']);
     expect(continueTalk(puuvaim, games, 0)).toMatchObject({ node: 'song', end: true, outcome: { lastWord: true } });
-    expect(continueTalk(puuvaim, games, 1)).toMatchObject({ node: 'bye', outcome: { leave: true } });
+    expect(continueTalk(puuvaim, games, 1)).toMatchObject({ node: 'halves-first', outcome: { halves: true } });
+  });
+
+  it('ft_1_88.AC4 of the tune in two halves he says what fits: his half is carried already, or the other one\'s has come', () => {
+    const said = (half: 'none' | 'mine' | 'other') => continueTalk(puuvaim, playOf({ ...facts, half, flags: ['met-puuvaim', 'known-puuvaim'] })!, 1);
+    expect(['none', 'mine', 'other'].map((half) => said(half as 'none')?.node)).toEqual(['halves-first', 'halves-mine', 'halves-other']);
+    expect(said('other')).toMatchObject({ end: true, outcome: { halves: true } });
   });
 });
 
@@ -407,6 +415,32 @@ describe('The fisherman under a grey sky (ft_1_73)', async () => {
       expect(helps.outcome).toEqual({ help: true });
       expect([asks.line, helps.line, startTalk(fisherman, { ...known, helped: true, ails })!.line]).toEqual(says[ails]);
     }
+  });
+});
+
+describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
+  const talks = await Promise.all((['puuvaim', 'fisherman'] as const).map(async (id) => ({ id, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
+  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1'] });
+
+  it('ft_1_22.AC17 missing a tune it asks first; playing it opens the piano, something else is its menu, and missing none it says nothing of it', () => {
+    for (const { id, conv } of talks) {
+      const asks = startTalk(conv, { ...knows(id), tuneMissed: 'both-hands' })!;
+      expect(asks).toMatchObject({ node: 'tune', line: `talk.${id}.tuneAgain` });
+      expect(continueTalk(conv, asks, 0)!.outcome).toEqual({ playTune: true });
+      expect(continueTalk(conv, asks, 1)!.node).toBe('menu');
+      expect(startTalk(conv, knows(id))!.node).toBe('menu');
+    }
+  });
+
+  it('ft_1_22.AC17 after the play it says how many notes were right first try, and the talk ends', () => {
+    for (const { id, conv } of talks) {
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 9, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneSlips`, words: { right: 9, total: 12 }, end: true });
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 12, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneWhole`, words: { total: 12 }, end: true });
+    }
+  });
+
+  it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
+    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 

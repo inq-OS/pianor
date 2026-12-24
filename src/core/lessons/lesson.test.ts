@@ -126,6 +126,45 @@ describe('lessonItems', () => {
     expect([...written]).toEqual(expect.arrayContaining(['G: I G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
   });
 
+  it('asks the seven chords of a key by their numerals, each as its place in the major scale makes it, none over C6', () => {
+    const chords = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const, all = lessonItems({ kind: 'numeral', chords: [...chords] }, 's', 400);
+    const in_ = (key: string) => Object.fromEntries(all.filter((q) => q.sign!.startsWith(`${key}: `)).map((q) => [q.sign!.split(' ')[1]!.replace('▲', ''), q.spelled!.answer.map(noteName).join(' ')]));
+    expect(in_('C')).toEqual({ I: 'C4 E4 G4', ii: 'D4 F4 A4', iii: 'E4 G4 B4', IV: 'F4 A4 C5', V: 'G4 B4 D5', vi: 'A4 C5 E5', 'vii°': 'B4 D5 F5' });
+    expect(in_('D')).toMatchObject({ ii: 'E4 G4 B4', iii: 'F#4 A4 C#5', 'vii°': 'C#5 E5 G5' });
+    expect(in_('E♭')).toMatchObject({ ii: 'F4 Ab4 C5', 'vii°': 'D5 F5 Ab5' });
+    expect(in_('A')['vii°']).toBeUndefined();
+    expect(Math.max(...all.flatMap((q) => q.answer))).toBeLessThanOrEqual(84);
+    for (let seed = 0; seed < 30; seed++) expect(new Set(lessonItems({ kind: 'numeral', chords: ['two', 'three', 'six', 'seven'] }, `${seed}`, 4).map((q) => q.sign!.split(' ')[1])).size).toBe(4);
+  });
+
+  it('a numeral\'s mark stands on the chord its place makes and no other', () => {
+    const names = 'D4 F4 A4 D4 F#4 A4 B4 D5 F5', notes = [62, 65, 69, 62, 66, 69, 71, 74, 77];
+    const marks = (['two', 'two', 'seven'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ notes, names, marks })).toEqual([marks[0], marks[2]]);
+    expect(standingMarks({ notes, names, marks, fifths: 1 })).toEqual([]);
+  });
+
+  it('asks the melodic minor up with its sixth and seventh raised and down without', () => {
+    const all = new Map(lessonItems({ kind: 'minorScale', form: 'melodic' }, 's', 40).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(all.get('Am▲▼')).toBe('A4 B4 C5 D5 E5 F#5 G#5 A5 G5 F5 E5 D5 C5 B4 A4');
+    expect(all.get('Cm▲▼')).toBe('C4 D4 Eb4 F4 G4 A4 B4 C5 Bb4 Ab4 G4 F4 Eb4 D4 C4');
+    expect(all.size).toBe(5);
+  });
+
+  it('asks the half-diminished and the diminished seventh, no sign on a white key', () => {
+    const all = new Map(lessonItems({ kind: 'seventh', kinds: ['halfDiminishedSeventh', 'diminishedSeventh'] }, 's', 400).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(Object.fromEntries(all)).toEqual({
+      'Cm7♭5': 'C4 Eb4 Gb4 Bb4', 'Dm7♭5': 'D4 F4 Ab4 C5', 'Em7♭5': 'E4 G4 Bb4 D5', 'Gm7♭5': 'G4 Bb4 Db5 F5', 'Am7♭5': 'A4 C5 Eb5 G5',
+      'C♯dim7': 'C#4 E4 G4 Bb4', 'D♯dim7': 'D#4 F#4 A4 C5', Edim7: 'E4 G4 Bb4 Db5', 'F♯dim7': 'F#4 A4 C5 Eb5', 'G♯dim7': 'G#4 B4 D5 F5', Adim7: 'A4 C5 Eb5 Gb5',
+    });
+  });
+
+  it('writes a chord\'s root in the letters the player reads', () => {
+    const written = ['B4', 'D5', 'F5'].map(parseNoteName);
+    expect(['B', 'H'].map((naming) => chordSymbol(written, 'diminished', naming as 'B' | 'H')!.symbol)).toEqual(['Bdim', 'Hdim']);
+    expect(chordSymbol(['Bb4', 'D5', 'F5'].map(parseNoteName), 'major', 'H')!.symbol).toBe('B');
+  });
+
   it('asks seventh chords by their symbol, each kind as often as the other, or each root once when there is one kind', () => {
     const all = new Map(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh', 'majorSeventh', 'minorSeventh'] }, 's', 200).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
     expect([all.get('C7'), all.get('Cmaj7'), all.get('Cm7'), all.get('A7'), all.get('Dm7')]).toEqual(['C4 E4 G4 Bb4', 'C4 E4 G4 B4', 'C4 Eb4 G4 Bb4', 'A4 C#5 E5 G5', 'D4 F4 A4 C5']);
@@ -310,5 +349,39 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: twice } }], catalog, known)).toThrow(/two different phrases/);
     expect(() => loadLessons([shown({ names: 'Q4 G4' })], catalog, known)).toThrow(/note names/);
     expect(() => loadLessons([shown({ names: 'Gb4 G4', marks: [{ from: 0, to: 1, kind: 'third' }] })], catalog, known)).toThrow(/third mark/);
+  });
+});
+
+describe('the tritone and the cadences (ft_1_39.AC12)', () => {
+  it('asks the augmented fourth and the diminished fifth over white keys, six half steps both, none on a white key with a sign, among perfect ones', () => {
+    const all = lessonItems({ kind: 'tritone' }, 'seed', 160), items = all.filter((q) => /[+°]/.test(q.sign!));
+    expect(new Set(all.slice(0, 8).map((q) => q.sign))).toEqual(new Set(['4+▲', '5°▲', '4▲', '5▲']));
+    expect(items).toHaveLength(80);
+    expect(items.every((q) => q.answer[0]! - q.shown[0]! === 6)).toBe(true);
+    const written = new Map(items.map((q) => [`${noteName(q.spelled!.shown[0]!)} ${q.sign}`, noteName(q.spelled!.answer[0]!)]));
+    expect([written.get('F4 4+▲'), written.get('C4 4+▲'), written.get('C4 5°▲'), written.get('B4 5°▲'), written.has('F4 5°▲'), written.has('B4 4+▲')]).toEqual(['B4', 'F#4', 'Gb4', 'F5', false, false]);
+  });
+
+  it('asks every cadence by name in a check, its two chords in the key shown, none over C6', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const items = lessonItems({ kind: 'cadence' }, `${seed}`, 6);
+      expect(new Set(items.map((q) => q.cadence)).size).toBe(4);
+      expect(items.every((q) => q.answer.length === 6 && Math.max(...q.answer) <= 84)).toBe(true);
+    }
+    const inG = lessonItems({ kind: 'cadence' }, 'seed', 200).filter((q) => q.sign === 'G:');
+    const notes = new Map(inG.map((q) => [q.cadence, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(notes).toEqual(new Map([
+      ['perfectCadence', 'D5 F#5 A5 G4 B4 D5'], ['plagalCadence', 'C5 E5 G5 G4 B4 D5'], ['imperfectCadence', 'G4 B4 D5 D5 F#5 A5'], ['interruptedCadence', 'D5 F#5 A5 E5 G5 B5'],
+    ]));
+  });
+
+  it('a cadence\'s mark stands over its own two chords only', () => {
+    const load = (kind: string, notes: number[], to = 5) => () => loadLessons([{ ...halfStep, show: { notes, marks: [{ from: 0, to, kind }] } }], catalog, known);
+    const five = [67, 71, 74], one = [60, 64, 67], six = [69, 72, 76];
+    expect(load('perfectCadence', [...five, ...one])).not.toThrow();
+    expect(load('interruptedCadence', [...five, ...six])).not.toThrow();
+    expect(load('perfectCadence', [...five, ...six])).toThrow(/perfectCadence mark/);
+    expect(load('imperfectCadence', [...five, ...one])).toThrow(/imperfectCadence mark/);
+    expect(load('perfectCadence', [...five, ...one], 4)).toThrow(/perfectCadence mark/);
   });
 });

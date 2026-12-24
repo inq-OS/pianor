@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
-import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from '../../../core/layout/rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
 import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
@@ -62,14 +62,16 @@ export class RhythmBarView {
     const { chart, step } = run.question, { top, width, height, zoom, scale, noteNaming } = place;
     const options = { viewport: { width, height: height * SHARES.staff }, ...staffSpaceLimits(zoom), noteNaming };
     // the sheet goes on under the staff, for the lanes
-    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...(step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) }), height };
+    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...rhythmStaff(run.question) }), height };
     this.staff = new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const S = layout.staffSpace;
     this.lane = { game: height * SHARES.game, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2), height: Math.min(LANE * S, height * 0.09) };
     this.lanes = scene.add.graphics().setPosition(0, top);
     if (place.numbers) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.25)}px`, color: DEFAULT_THEME.hint };
-      for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers, sign.text, style).setOrigin(0.5).setName('beatNumber'));
+      // the dots are small in the font: twice as big and in the ink of the notes, they are seen between the numbers
+      const dot = { ...style, fontSize: `${Math.round(S * 2.5)}px`, color: DEFAULT_THEME.chordName };
+      for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers, sign.text, sign.text === '·' ? dot : style).setOrigin(0.5).setName('beatNumber'));
     }
     const k = this.lane.height * 1.6 / (12 * scale);
     const sign = (who: 'game' | 'student', y: number) => {
@@ -106,7 +108,7 @@ export class RhythmBarView {
       this.shownMarks = key;
       staff.setPaceColours(new Map(marks.flatMap((colour, i) => (colour === null ? [] : [[i, colour] as const]))));
     }
-    const beat = running ? run.transport.countIn(now) : null, plays = step === 'hear' && beat !== null && beat.beat !== beat.inBar;
+    const beat = running ? run.transport.countIn(now) : null, plays = running && run.playing(now);
     const count = beat === null || plays ? null : beat.inBar + 1;
     if (count !== this.shownCount) {
       this.shownCount = count;

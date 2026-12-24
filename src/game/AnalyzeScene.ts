@@ -25,7 +25,7 @@ export interface AnalyzeData {
   /** The piece that is analysed, for the active player (or `teacher`'s). */
   chartId: string;
   /** How the piece was being practised (its section, hand, tempo, the song it was opened from): Back opens it so again. */
-  from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong'>;
+  from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong' | 'lap'>;
   /** Opened by the teacher from This week (ft_1_26.AC12) for this player, who need not be the active one: Back goes there. */
   teacher?: string;
 }
