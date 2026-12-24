@@ -29,7 +29,7 @@ function phrases(character: string) {
       vi.mocked(jazzLine).mockClear();
       const { seconds, turn } = planVoices(tune, i, at, [character], voices, state, rng, { hum });
       at += seconds;
-      return { before, notes: state.phrase?.notes ?? [], outside: (turn?.notes ?? []).filter((n) => !scale.has(n.midi)).length, own: turn !== null && turn.tune === undefined, lines: vi.mocked(jazzLine).mock.calls.length };
+      return { before, notes: state.phrase?.notes ?? [], outside: (turn?.notes ?? []).filter((n) => !scale.has(n.midi)).length, own: turn !== null && turn.tune === undefined, levels: turn?.notes.map((n) => n.level) ?? [], lines: vi.mocked(jazzLine).mock.calls.length };
     }).slice(1);
   });
 }
@@ -50,6 +50,13 @@ describe('the jazz player in a scene (ft_1_82 slice 4)', () => {
     const taken = next.filter((p) => opening(p.notes) === opening(p.before!)).length;
     // without it about one in eleven begins alike by chance
     expect(taken / next.length).toBeGreaterThan(0.14);
+  });
+
+  it('ft_1_82.AC22 it leans on the notes off the beat', () => {
+    // each note against the mean of its phrase, the last one left out, which is played softer
+    const against = (off: boolean) => own.flatMap(({ notes, levels }) => levels.slice(0, -1).flatMap((l, i) => (notes[i]!.at % 1 > 0.4 === off ? [(l * levels.length) / levels.reduce((a, b) => a + b, 0)] : [])));
+    const mean = (of: readonly number[]) => of.reduce((a, b) => a + b, 0) / of.length;
+    expect(mean(against(true)) / mean(against(false))).toBeGreaterThan(1.06);
   });
 
   it('ft_1_82.AC22 it searches a few lines at most for one phrase, so the game never stands still for it', () => {
