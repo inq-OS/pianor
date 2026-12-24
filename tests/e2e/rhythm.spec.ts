@@ -157,7 +157,7 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     await shot(page, '8-level-5');
     // a level that came back to be asked again stays when the hand is changed before the first count
     const again = (set = false) => page.evaluate(([key, put]) => {
-      const scene = window.__game.scene.getScene(key as string) as unknown as { again: boolean; picked: number | null };
+      const scene = window.__game.scene.getScene(key) as unknown as { again: boolean; picked: number | null };
       if (put) Object.assign(scene, { again: true, picked: null });
       return scene.again;
     }, [SCENE, set] as const);
