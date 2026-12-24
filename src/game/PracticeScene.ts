@@ -14,11 +14,12 @@ import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '..
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { backingOn, learnBeatFlash, learnBeatLanes, learnBeatLine, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
+import { barFlash, flashLight } from '../core/layout/beatHelpers';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
@@ -3242,8 +3243,8 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The settings bar (ft_1_20.AC31, d282): the preferences of the play, at the right end of the strip, each a group whose
-   * settings open above its button and step on with each press (d323), the key light's switch before them. Beat: the click
-   * and the beat dots; Hints: note names and fingers; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
+   * settings open above its button and step on with each press (d323), the key light's switch before them. Beat: the click,
+   * the beat dots, the moving line and the first-beat light; Hints: note names and fingers; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
    * A group is lit while any of its switches is on, so what is on stays in sight. `AX-3 provisional:` the groups and their order.
    */
   protected override settingsItems(): ToolbarItem[] {
@@ -3291,11 +3292,11 @@ export class PracticeScene extends PixelScene {
     const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
     const lanes = this.laneChoice();
     if (this.asWritten) return [hints, staff];
-    if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
-    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
+    if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
+    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
     const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }, ...(this.bandOn ? [this.volumeItem('softer'), this.volumeItem('louder')] : [])] : [];
-    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes] : [])]);
+    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes, ...this.beatSwitches()] : [])]);
     // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
     const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
     return [heard, hints, staff];
@@ -3320,6 +3321,22 @@ export class PracticeScene extends PixelScene {
   private laneChoice(): MenuItem | null {
     const lane = this.laneItem();
     return lane ? { label: lane.label, ...(lane.icon ? { icon: lane.icon } : {}), ...(lane.tooltip ? { tooltip: lane.tooltip } : {}), ...(lane.disabled ? { disabled: true } : {}), onPick: lane.onClick } : null;
+  }
+
+  /**
+   * The line's and the first-beat light's switches in the Beat group (core_13 rule 6): each a picture, struck through while
+   * off. The line runs in Tempo mode only: dim in Wait mode, and not offered in a learning run, which has no Tempo clock.
+   */
+  private beatSwitches(): MenuItem[] {
+    const { profiles } = contextOf(this);
+    const learn = profiles.learnSettings;
+    const item = (name: string, on: boolean, tooltip: string, icon: Bitmap, save: () => Promise<boolean>, disabled = false): MenuItem =>
+      ({ label: name, icon, active: on && !disabled, stay: true, disabled, tooltip, onPick: () => { void save().then(() => this.redraw()); } });
+    const [line, flash] = [learnBeatLine(learn), learnBeatFlash(learn)];
+    return [
+      ...(this.learn ? [] : [item(t('lanes.line'), line, t('lanes.lineTip'), LANE_ICONS[line ? 'line' : 'lineOff'], () => profiles.updateLearnSettings({ beatLine: !line }), !this.transport)]),
+      item(t('lanes.flash'), flash, t('lanes.flashTip'), LANE_ICONS[flash ? 'flash' : 'flashOff'], () => profiles.updateLearnSettings({ beatFlash: !flash })),
+    ];
   }
 
   /**
@@ -3654,7 +3671,20 @@ export class PracticeScene extends PixelScene {
     const clickMs = !this.metronomeOn ? null : this.learn ? this.learn.pace?.beatMs ?? null : msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm);
     const click = clickMs === null ? null : { beat: this.heardBeat, msPerQuarter: clickMs };
     this.playSession.moveLane(nowMs, waveQuarterMs(clicking, this.livePace), this.paceMarks, click);
+    this.moveBeatHelp(nowMs);
   }
+
+  /** The line and the first-beat flash (core_13 rules 3 and 5): each only while its switch is on and the click runs, none in a draft preview. */
+  private moveBeatHelp(nowMs: number): void {
+    const { audio, profiles } = contextOf(this);
+    const clicks = !this.preview && this.metronomeOn && audio.metronome.running;
+    const learn = profiles.learnSettings;
+    // each bar's first click is followed also while the flash is off, so one switched on lights with the next bar
+    this.flashedAtMs = barFlash(this.flashedAtMs, this.heardBeat);
+    this.playSession.moveBeatHelp(nowMs, clicks && learnBeatLine(learn), clicks && learnBeatFlash(learn) ? flashLight(this.flashedAtMs, nowMs) : 0);
+  }
+  /** When the staff's frame last lit; kept over a start again, so two flashes always stand apart. */
+  private flashedAtMs: number | null = null;
 
   /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
   private get touchBeatMs(): number | null {
