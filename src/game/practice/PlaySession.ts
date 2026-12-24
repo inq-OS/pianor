@@ -231,9 +231,9 @@ export class PlaySession {
   readonly transport: Transport | null;
   private controllerNow!: PracticeController;
   /** Tempo mode: every key pressed in this run, as the judge heard it (a slip's cause, ft_1_67 rule 9). */
+  private readonly keysOfRun: { midi: number; timeMs: number }[] = [];
   /** The judge of this run. */
   private modeNow: PlayMode | null = null;
-  private readonly keysOfRun: { midi: number; timeMs: number }[] = [];
   private colourLook: ColourLook | null = null;
   /**
    * This run's own mark on the steps it tells (ft_1_57): a looped section's next lap is a new run, so its first step is new to
@@ -509,7 +509,7 @@ export class PlaySession {
         if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
-    }, this.hints, mode, this.options.asWritten !== true);
+    }, this.hints, mode, false);
     this.noteAwaited(this.controllerNow.getState());
     this.lightAwaited(this.controllerNow.getState());
     this.tellAwaited(this.controllerNow.getState());
@@ -525,7 +525,10 @@ export class PlaySession {
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
     const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
-    this.options.awaitedKeys?.(step && { ...step, keys: step.keys.map((midi) => plannedKey(midi, this.keyPlan)) });
+    if (!step || !this.keyPlan) { this.options.awaitedKeys?.(step); return; }
+    // two notes of a chord on one key are one press
+    const keys = step.keys.map((midi) => plannedKey(midi, this.keyPlan)), first = keys.map((key, i) => keys.indexOf(key) === i);
+    this.options.awaitedKeys?.({ ...step, keys: keys.filter((_, i) => first[i]), ...(step.keyHands ? { keyHands: step.keyHands.filter((_, i) => first[i]) } : {}) });
   }
 
   /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */

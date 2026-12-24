@@ -83,6 +83,16 @@ describe('ft_1_89.AC9 a note the piano has no key for', () => {
     }
   });
 
+  it('ft_1_89.AC9 a slower bounce is one press also where the next note lies on the same key, and a real repeat is two', () => {
+    for (const [first, second] of [[84, 72], [72, 84]] as const) {
+      for (const mode of both(chartWith([{ ...HIGH, midi: first }, { tick: 480, dur: 480, midi: second }, LOW]))) {
+        const events = [on(72, 1000), off(72, 1030), on(72, 1040), off(72, 1400)].flatMap((e) => mode.handle(e));
+        expect(verdicts(events)).toEqual([`correct ${first}`]);
+        expect(verdicts(mode.handle(on(72, 1500)))).toEqual([`correct ${second}`]);
+      }
+    }
+  });
+
   it('ft_1_89.AC9 a note tied over is not asked again on its stand-in key', () => {
     const chart = chartWith([{ ...HIGH, tieNext: true }, { tick: 480, dur: 480, midi: 84 }, { tick: 480, dur: 480, midi: 72, track: 'lh' }, LOW]);
     for (const mode of both(chart)) {

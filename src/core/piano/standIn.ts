@@ -4,11 +4,10 @@
  * every note, and no piece can stop them. The judges know nothing of
  * it: a key that stands in reaches them as the note it stands for.
  */
-import type { Chart } from '../chart';
-import { DOUBLE_PRESS_MS } from '../judge/sentTwice';
+import { heardMs, type Chart } from '../chart';
 import { buildSteps, type PlayStep } from '../judge/steps';
 import type { Hints, JudgeEvent, NoteEvent, PlayMode, PlayState } from '../judge/types';
-import { BOUNCE_MS } from '../judge/wait';
+import { doublePressMs } from '../judge/wait';
 
 export interface PianoKeys {
   readonly low: number;
@@ -83,7 +82,7 @@ export function octavesOff(chart: Chart, plan: KeyPlan | null, resting: readonly
  */
 export class StandInMode implements PlayMode {
   /** What each key last pressed stood for, and when: its release is theirs, and so is the same press sent twice. */
-  private readonly last = new Map<number, { notes: readonly number[]; timeMs: number }>();
+  private readonly last = new Map<number, { notes: readonly number[]; timeMs: number; tick: number | null }>();
   /** Every press as the note the judge heard. */
   readonly presses: { midi: number; timeMs: number }[] = [];
   private readonly steps: PlayStep[];
@@ -102,26 +101,30 @@ export class StandInMode implements PlayMode {
     }
     // the clock first: the step awaited when the key came may not be the one of the last picture
     const events = this.advance(event.timeMs);
-    const notes = this.written(event.midi, event.timeMs);
-    this.last.set(event.midi, { notes, timeMs: event.timeMs });
+    const { notes, tick } = this.written(event.midi, event.timeMs);
+    this.last.set(event.midi, { notes, tick, timeMs: event.timeMs });
     this.presses.push({ midi: notes[0]!, timeMs: event.timeMs });
     return events.concat(notes.flatMap((midi) => this.mode.handle({ ...event, midi })));
   }
 
   /**
-   * The notes of the step awaited that `key` plays, or the note it is by itself: in a piece moved whole, moved back, so a
-   * wrong key is shown where the piece is written. A key beyond the piano's ends (its octave button) is what it says.
+   * The notes of the step awaited that `key` plays and that step's tick, or the note it is by itself: in a piece moved whole,
+   * moved back, so a wrong key is shown where the piece is written. A key beyond the piano's ends (its octave button) is
+   * what it says.
    */
-  private written(key: number, timeMs: number): readonly number[] {
+  private written(key: number, timeMs: number): { notes: readonly number[]; tick: number | null } {
     const { keys, move } = this.plan;
-    if (key < keys.low || key > keys.high) return [key];
-    if (move !== 0) return [key - move];
-    const step = this.steps[this.mode.getState().stepIndex]?.noteIndices ?? [];
-    const notes = step.map((i) => this.chart.notes[i]!.midi).filter((midi) => plannedKey(midi, this.plan) === key);
+    if (key < keys.low || key > keys.high) return { notes: [key], tick: null };
+    if (move !== 0) return { notes: [key - move], tick: null };
+    const step = this.steps[this.mode.getState().stepIndex];
+    const notes = (step?.noteIndices ?? []).map((i) => this.chart.notes[i]!.midi).filter((midi) => plannedKey(midi, this.plan) === key);
+    const tick = step && notes.length > 0 ? step.tick : null;
+    // one press sent twice is the note it was, though the step has gone on; the judge, which tells it by the note, then drops
+    // it. Two notes written close together on this key are two presses sooner, as the judge has it for a repeated note
     const last = this.last.get(key);
-    // one press sent twice is the note it was, though the step has gone on; the judge then drops it
-    if (last && timeMs - last.timeMs < (notes.length > 0 ? BOUNCE_MS : DOUBLE_PRESS_MS)) return last.notes;
-    return notes.length > 0 ? notes : [key];
+    const gapMs = last && last.tick !== null && tick !== null && tick > last.tick ? heardMs(this.chart, tick) - heardMs(this.chart, last.tick) : null;
+    if (last && timeMs - last.timeMs < doublePressMs(gapMs)) return last;
+    return { notes: notes.length > 0 ? notes : [key], tick };
   }
 
   advance(nowMs: number): JudgeEvent[] {
