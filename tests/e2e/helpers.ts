@@ -927,3 +927,10 @@ export const roundsKept = (page: Page) => page.evaluate(() => {
   const rounds = (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; plays?: number; left?: true }[];
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });
+
+/** How many loudnesses the phrase a character plays now has, in the scene's exchange, teaching or tug: one when it is played plainly. */
+export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach' | 'tug'): Promise<number> =>
+  page.evaluate(([key, of]) => {
+    const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
+    return new Set(player.notes.map((n) => n.velocity)).size;
+  }, [scene, view]);

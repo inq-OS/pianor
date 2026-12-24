@@ -3,6 +3,7 @@ export * from './figure.ts';
 export * from './hum.ts';
 export * from './manner.ts';
 export * from './pack.ts';
+export * from './playing.ts';
 export * from './rules.ts';
 export * from './sayings.ts';
 export * from './voiced.ts';

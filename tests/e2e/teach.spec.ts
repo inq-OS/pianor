@@ -2,7 +2,7 @@
 // and ft_1_32.AC15 (with learning on, his teaching is learning bar by bar, and back to the knoll).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
 interface Teach { who: 'character' | 'student' | null; piece: string; level: number; tries: boolean[]; outcome?: 'heard' | 'notYet'; saying: string | null; closing: boolean; staff: boolean; notFirst: number[]; nudging: boolean }
@@ -56,9 +56,10 @@ async function tryIt(page: Page, notes: number[]): Promise<Teach> {
 }
 
 test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
-  test('ft_1_22.AC3 he plays it with the staff shown; a missed try, then one that passes: the phrase is heard and kept with him', async ({ page }) => {
+  test('ft_1_22.AC3 he plays it with the staff shown, by his nature (ft_1_82.AC14); a missed try, then one that passes: the phrase is heard and kept with him', async ({ page }) => {
     const errors = await openTeach(page);
     expect(await teach(page)).toMatchObject({ who: 'character', piece: 'both-hands', level: 1, tries: [], staff: true });
+    expect(await loudnessesOf(page, knoll, 'teach')).toBeGreaterThan(1);
     // the fact is the count (d312): the staff shows the wrong keys
     const missed = await tryIt(page, MISSED);
     expect(missed).toMatchObject({ tries: [false], saying: '13/26' });

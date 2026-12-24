@@ -103,7 +103,7 @@ import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
-import { asInBook, tuneTitle } from '../humming';
+import { asInBook, playsLike, tuneTitle } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
@@ -1299,6 +1299,12 @@ export class AdventureScene extends PixelScene {
     return title === null ? null : asInBook(title, pieces.list(), profiles.hiddenPieces);
   }
 
+  /** The hour and the wind the scene shows. */
+  private lookNow(): Pick<SceneLook, 'phase' | 'wind'> {
+    const { sky } = contextOf(this).flags;
+    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+  }
+
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
   private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
     const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
@@ -1310,7 +1316,7 @@ export class AdventureScene extends PixelScene {
     const cleanDays = (piece: PieceId) => cleanPlayDays(profile.practice, piece, context.pieces.find(piece)?.chart.bars.length ?? 0, dayOf);
     // a phrase from a save without the day it was taught has no fixed day it became mine, so it is not told of
     const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
-    const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
+    const { phase, wind } = this.lookNow();
     return {
       recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
       // the same line for a whole hour, so a talk opened again at once does not change its mind
@@ -1791,6 +1797,7 @@ export class AdventureScene extends PixelScene {
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
       // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
       staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
+      plays: playsLike(def.voice, this.lookNow(), { keepsTime: true }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
@@ -1837,6 +1844,7 @@ export class AdventureScene extends PixelScene {
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard },
       staff: (c) => this.teachStaff(c),
+      plays: playsLike(def.voice, this.lookNow()),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
@@ -2067,6 +2075,7 @@ export class AdventureScene extends PixelScene {
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
       // the staff under the strip that holds the level and the tally
       staff: (c, level) => this.exchangeStaff(c, exchangeStrip, level),
+      plays: playsLike(def.voice, this.lookNow()),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
       ...(asked.concept ? { concept: this.conceptShown(asked.concept) } : {}),
       // Kiur shows the exchange the first time (ft_1_21.AC27)

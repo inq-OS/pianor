@@ -1,7 +1,7 @@
-/** What the characters hum with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
+/** What the characters hum and play with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
 import { pieceTitle } from '../core/text/pieceTitle';
-import type { Hum } from '../core/sound/sceneVoices';
-import { humFrom, parseManner, parseSayings } from '../core/voices';
+import type { Hum, PlaceNow } from '../core/sound/sceneVoices';
+import { humFrom, mannerNow, parseManner, parseSayings, playsAs, playsPlainly, type Plays } from '../core/voices';
 import { piecesThatAreOn, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -14,6 +14,12 @@ const repertoires = new Map(Object.entries(sayingsFiles).map(([path, lines]) => 
 
 export function shippedHum(): Hum {
   return humFrom(repertoires);
+}
+
+/** How a character with this voice plays written music here and now (rule 11); one without a voice plays it plainly. */
+export function playsLike(voice: string | undefined, now: PlaceNow, options?: { keepsTime?: boolean }): Plays {
+  const own = voice === undefined ? undefined : repertoires.get(voice);
+  return own ? playsAs(mannerNow(own.manner, now), options) : playsPlainly;
 }
 
 /** The title of a tune a character hums, by its id. */
