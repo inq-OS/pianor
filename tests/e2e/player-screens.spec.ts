@@ -615,6 +615,11 @@ test.describe('admin gate, pages and password', () => {
     await openProfiles(page);
     await openAdminPage(page);
     const sound = () => page.evaluate(() => (window.__game.registry.get('context') as { audio: { piano: { sound: string } } }).audio.piano.sound);
+    expect(await sound()).toBe('auto');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: keyboard'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: full');
     expect(await sound()).toBe('full');
     await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
@@ -637,7 +642,7 @@ test.describe('admin gate, pages and password', () => {
       const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
       admin.setPianoSound = (to) => free.then(() => save(to));
     });
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await page.keyboard.press('Escape');
     const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
     await expect.poll(shown).toEqual(['profiles']);
@@ -651,9 +656,7 @@ test.describe('admin gate, pages and password', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: light'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
     // the virtual EZ-220 is attached: a note the game plays goes to it on channel 1 (0x91), and none on the light channel 0
     const sent = await page.evaluate(() => {
