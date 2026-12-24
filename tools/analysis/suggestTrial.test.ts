@@ -5,7 +5,7 @@ import { offeredPieces, suggestJourney, suggestStudents, type SuggestRow } from 
 
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands', 'ear');
 const offered = offeredPieces(ladders);
-const journey = (name: string, exercises = true) => suggestJourney(offered, ladders, suggestStudents(ladders).find((s) => s.name === name)!, { days: 45, seed: 1, theory: 'fading', numbers: readNumbers(NUMBERS_HOME), exercises });
+const journey = (name: string, exercises = true, days = 45) => suggestJourney(offered, ladders, suggestStudents(ladders).find((s) => s.name === name)!, { days, seed: 1, theory: 'fading', numbers: readNumbers(NUMBERS_HOME), exercises });
 
 describe('the suggestion on simulated students (core_26 rule 8)', () => {
   it('core_26.AC1 a beginner always has something to play and meets the left hand within the first weeks', () => {
@@ -22,7 +22,8 @@ describe('the suggestion on simulated students (core_26 rule 8)', () => {
   });
 
   it('core_26.AC7 the exercises bring the reading up to the pieces, and cost no day of playing', () => {
-    const [trained, without] = [true, false].map((on) => journey('new, never wins the later stages', on)) as [SuggestRow, SuggestRow];
+    // two months: the left hand and its clef come in the third week, and reading them takes the exercises some weeks
+    const [trained, without] = [true, false].map((on) => journey('new, never wins the later stages', on, 60)) as [SuggestRow, SuggestRow];
     expect(trained.noteLag).toBeLessThan(without.noteLag / 2);
     expect(trained.empty).toBe(0);
   });
