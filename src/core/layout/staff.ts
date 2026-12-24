@@ -1804,11 +1804,12 @@ const ONE_LINE_REACH = 1;
 
 /** Of each staff only its middle line, short bar lines on it, and the percussion clef where the clef stood (ft_1_78 rule 6). */
 function onOneLine(layout: StaffLayout): StaffLayout {
-  const S = layout.staffSpace, middle = (system: number, staff = 0) => layout.systems[system]!.staves[staff]!.bottomLineY - 2 * S, reach = ONE_LINE_REACH * S;
+  const S = layout.staffSpace, last = layout.systems[0]!.staves.length - 1, middle = (system: number, staff = 0) => layout.systems[system]!.staves[staff]!.bottomLineY - 2 * S, reach = ONE_LINE_REACH * S;
   return {
     ...layout,
     staffLines: layout.staffLines.filter((l) => Math.abs(l.y - middle(l.system, l.staff)) < 0.01),
-    barlines: layout.barlines.map((b) => ({ ...b, y1: middle(b.system) - reach, y2: middle(b.system) + reach })),
+    barlines: layout.barlines.map((b) => ({ ...b, y1: middle(b.system) - reach, y2: middle(b.system, last) + reach })),
+    braces: layout.braces.map((b) => ({ ...b, y1: middle(b.system) - reach, y2: middle(b.system, last) + reach })),
     clefs: [],
     percussion: layout.clefs.map((c) => ({ system: c.system, x: c.x + c.w / 2, y: middle(c.system, c.staff), h: 2 * reach })),
   };

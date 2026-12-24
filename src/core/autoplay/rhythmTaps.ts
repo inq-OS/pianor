@@ -7,9 +7,8 @@ import { beatQuarters, PPQ, pulseTicks } from '../chart';
 import { ExerciseSitting } from '../progression/exercisePay';
 import { mulberry32 } from '../random';
 import { emptyRecord } from '../trainer/practiceRecord';
-import { rhythmItem, RhythmRound, type RhythmAsk, type RhythmBar, type RhythmQuestion } from '../rhythm';
+import { BAR_HANDS, handRuns, HandsRun, rhythmItem, RhythmRound, runOf, type RhythmAsk, type RhythmBar, type BarHand, type BarRun, type RhythmQuestion } from '../rhythm';
 import { atTempo } from '../rhythm/question';
-import { RhythmRun } from '../rhythm/run';
 import type { TrainerScreen } from './screenRun';
 import type { SweepFinding } from './sweep';
 
@@ -26,19 +25,20 @@ export interface Tapping {
   source?: string;
 }
 
-/** Tap a run to its end as told; the key that starts it comes at `startMs`. */
-export function tap(run: RhythmRun, { late = () => 0, held, keys, doubleMs, extra = [], source = 'test' }: Tapping = {}, startMs = 1000): void {
-  const key = (kind: 'on' | 'off', midi: number, timeMs: number): NoteEvent => ({ timeMs, midi, kind, velocity: kind === 'on' ? 80 : 0, source });
-  run.key(key('on', 48, startMs));
-  run.key(key('off', 48, startMs + 100));
+type KeyAt = (kind: 'on' | 'off', midi: number, timeMs: number) => NoteEvent;
+
+/** One hand's keys for its part of a run, as told. */
+function handKeys(run: ReturnType<typeof handRuns>[number], left: boolean, { late = () => 0, held, keys, doubleMs, extra = [] }: Tapping, key: KeyAt): NoteEvent[] {
   const at = (tick: number) => run.transport.timeOfTick(tick)!, { notes } = run.question.chart;
   const spare = pulseTicks(run.question.bar.meter) / 3, share = (i: number, lasts: number) => held?.(i) ?? 1 - Math.min(0.1, spare / lasts);
+  // the left hand of two has the lower half of the keyboard
+  const shift = left ? 24 : 0;
   const presses = run.asked().flatMap(({ from, to }, i) => {
     const off = late(i);
     if (off === null) return [];
-    const midi = run.question.step === 'play' ? notes.find((n) => n.tick === from)!.midi : 60 + (i % 2);
+    const midi = run.question.step === 'play' ? notes.find((n) => n.tick === from)!.midi : 60 + (i % 2) - shift;
     const down = at(from) + off, up = down + (at(to) - at(from)) * share(i, to - from);
-    return (keys?.(i) ?? [midi]).map((m, k) => ({ midi: m, down: down + 12 * k, up }));
+    return (keys?.(i).map((m) => m - shift) ?? [midi]).map((m, k) => ({ midi: m, down: down + 12 * k, up }));
   });
   const events = presses.flatMap(({ midi, down, up }, i) => {
     // a key goes up before it is pressed again
@@ -49,10 +49,21 @@ export function tap(run: RhythmRun, { late = () => 0, held, keys, doubleMs, extr
     ];
   });
   // by the beat's own length: the transport's times end at the bar's start
-  const beatMs = at(PPQ) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs;
-  for (const beat of extra) events.push(key('on', 90, beatAt(beat)), key('off', 90, beatAt(beat) + 60));
+  const beatMs = at(PPQ) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs, stray = left ? 40 : 90;
+  for (const beat of extra) events.push(key('on', stray, beatAt(beat)), key('off', stray, beatAt(beat) + 60));
+  return events;
+}
+
+/** Tap a run to its end as told, both hands of it alike or each its own way; the key that starts it comes at `startMs`. */
+export function tap(run: BarRun, how: Tapping | Readonly<Record<BarHand, Tapping>> = {}, startMs = 1000): void {
+  const ways = 'RH' in how ? how : { RH: how, LH: how }, source = ways.RH.source ?? 'test';
+  const key: KeyAt = (kind, midi, timeMs) => ({ timeMs, midi, kind, velocity: kind === 'on' ? 80 : 0, source });
+  run.key(key('on', 48, startMs));
+  run.key(key('off', 48, startMs + 100));
+  const two = run instanceof HandsRun;
+  const events = handRuns(run).flatMap((one) => handKeys(one, two && one.question.hand === 'LH', ways[one.question.hand], key));
   for (const event of events.sort((a, b) => a.timeMs - b.timeMs || (a.kind === 'off' ? -1 : 1))) run.key(event);
-  run.advance(at(run.length) + 1);
+  run.advance(run.transport.timeOfTick(run.length)! + 1);
 }
 
 /** What a way of tapping needs to know of the rhythm: its sounds, its end and its beat in ticks, the ms of a tick, whether its notes are given, and chance. */
@@ -115,21 +126,22 @@ export function rhythmWays(questions: readonly RhythmQuestion[], tempi: readonly
   for (const asked of questions) {
     for (const bpm of tempi) {
       const question = atTempo(asked, bpm);
-      const tapped = (way: (heard: Heard) => Tapping | null) => {
-        const run = new RhythmRun(question);
-        const how = way({ sounds: run.asked(), end: run.length, beat: pulseTicks(question.bar.meter), tickMs: 60_000 / (bpm * beatQuarters(question.bar.meter)) / PPQ, played: question.step === 'play', random: mulberry32(seed) });
-        if (how === null) return null;
-        tap(run, how);
-        return run;
-      };
-      const tell = (name: string, run: RhythmRun, what: string) => findings.push({ piece: `rhythm ${question.bar.id}`, mode: 'tempo', kind: 'human', step: -1, bar: null, grades: [], detail: `${question.step} at ${bpm}, ${name}: ${what}, its sounds ${run.marks().join(' ')}` });
+      const heardOf = (run: BarRun): Heard[] => handRuns(run).map((one) => (
+        { sounds: one.asked(), end: run.length, beat: pulseTicks(question.bar.meter), tickMs: 60_000 / (bpm * beatQuarters(question.bar.meter)) / PPQ, played: question.step === 'play', random: mulberry32(seed) }));
+      const tell = (name: string, run: BarRun, what: string) => findings.push({ piece: `rhythm ${question.bar.id}`, mode: 'tempo', kind: 'human', step: -1, bar: null, grades: [], detail: `${question.step} at ${bpm}, ${name}: ${what}, its sounds ${handRuns(run).map((one) => one.marks().join(' ')).join(' / ')}` });
       for (const [name, way] of Object.entries(RIGHT_WAYS)) {
-        const run = tapped(way);
-        if (run && !run.counts) tell(name, run, 'tapped right and not counted');
+        const run = runOf(question), ways = heardOf(run).map(way);
+        tap(run, { RH: ways[0]!, LH: ways.at(-1)! });
+        if (!run.counts) tell(name, run, 'tapped right and not counted');
       }
+      // with both hands a mistake of either one is enough, the other right
       for (const [name, way] of Object.entries(WRONG_WAYS)) {
-        const run = tapped(way);
-        if (run?.counts) tell(name, run, 'a mistake that counted');
+        for (const hand of question.hands ? BAR_HANDS : [question.hand]) {
+          const run = runOf(question), heard = heardOf(run), wrong = way(heard[question.hands && hand === 'LH' ? 1 : 0]!);
+          if (wrong === null) continue;
+          tap(run, { RH: {}, LH: {}, [hand]: wrong });
+          if (run.counts) tell(`${name} (${hand})`, run, 'a mistake that counted');
+        }
       }
     }
   }
@@ -144,7 +156,7 @@ export function rhythmTrainerScreen(bars: readonly RhythmBar[], ask: RhythmAsk):
   const round = new RhythmRound(bars, ask);
   let bar = 0, right = 0, lost = 0;
   // paid as a new student's first round of the level: a missed one pays too
-  const paid = () => { const answer = round.payAnswer(false); return new ExerciseSitting('2000-01-01').answer(rhythmItem(ask.level), answer, null, emptyRecord()) * answer.full; };
+  const paid = () => { const answer = round.payAnswer(false); return new ExerciseSitting('2000-01-01').answer(rhythmItem(ask), answer, null, emptyRecord()) * answer.full; };
   return {
     round,
     awaited: () => (round.over ? null : round.run.awaited(`rhythm:${bar}`)),

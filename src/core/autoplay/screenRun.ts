@@ -2,7 +2,7 @@ import type { NoteEvent } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { flatExercisePay } from '../progression/exercisePay';
 import { mulberry32 } from '../random';
-import { askedLevels, placesFor, type RhythmBar } from '../rhythm';
+import { askedLevels, placesFor, type RhythmAsk, type RhythmBar } from '../rhythm';
 import { CHORD_LIVES, ChordRound, type ChordContent } from '../trainer/chordTrainer';
 import { earAnswer, pickQuestion, pressEar, startQuestion, type EarQuestion, type EarRow } from '../trainer/earTrainer';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type TrainerRange, type TrainerRound } from '../trainer/noteTrainer';
@@ -267,11 +267,14 @@ export function shapeTrainerCases(): TrainerCase[] {
   return cases;
 }
 
-/** Every level a rhythm round can be about, by each hand button and three tempi (ft_1_78.AC8). */
+/** Every level a rhythm round can be about, by each hand button and a tempo, and both hands, one keeping the beat and each its own rhythm (ft_1_78.AC8, AC12). */
 export function rhythmTrainerCases(bars: readonly RhythmBar[]): TrainerCase[] {
   const places = { RH: placesFor('RH', () => true), LH: placesFor('LH', () => true) };
-  return askedLevels(bars).flatMap((level) => ([['RH', 60], ['LH', 90], ['turns', 120]] as const).map(([hands, bpm]) => ({
-    id: `rhythm level ${level} ${hands} at ${bpm}`, open: (seed: string) => rhythmTrainerScreen(bars, { level, hands, bpm, seed, places }),
+  const asks: readonly (Pick<RhythmAsk, 'hands' | 'bpm' | 'ways'>)[] = [
+    { hands: 'RH', bpm: 60 }, { hands: 'LH', bpm: 90 }, { hands: 'turns', bpm: 120 }, { hands: 'both', bpm: 90, ways: ['beat', 'apart'] },
+  ];
+  return askedLevels(bars).flatMap((level) => asks.map((ask) => ({
+    id: `rhythm level ${level} ${ask.hands} at ${ask.bpm}`, open: (seed: string) => rhythmTrainerScreen(bars, { level, seed, places, ...ask }),
   })));
 }
 

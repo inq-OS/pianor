@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
-import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX } from '../../../core/layout/rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX, type LaneBox } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
-import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
+import { handRuns, type BarHand, type BarRun, type RhythmMark, type RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
 import { motionAllowed } from '../../motion';
 import { clickSign, laneSign } from '../sharp/rhythmShapes';
@@ -45,7 +45,8 @@ export interface RhythmBarPlace {
 
 /**
  * A rhythm, one bar or up to four on one line, as it is heard, tapped or played (ft_1_78 rule 6): the notes on one line, or on the staff in `play`; the beats'
- * numbers; and a lane under them with each press where it came and as long as it was held, in `hear` the game's own above it. It
+ * numbers; and a lane under them with each press where it came and as long as it was held, in `hear` the game's own above it. With
+ * both hands each has a line and a lane, the right one's above, and in `hear` the game's playing fills the same lanes first. It
  * draws a `RhythmRun` and decides nothing, so any screen that asks a rhythm shows it alike.
  */
 export class RhythmBarView {
@@ -54,17 +55,19 @@ export class RhythmBarView {
   private readonly lanes: Phaser.GameObjects.Graphics;
   /** The middles of the game's lane and the student's, their height and that of the signs before them, in pixels of the sheet. */
   private readonly lane: { readonly game: number; readonly student: number; readonly height: number; readonly sign: number };
-  private readonly signs: { readonly game: SharpImage | null; readonly student: SharpImage };
+  private readonly signs: { readonly game: SharpImage | null; readonly student: readonly SharpImage[] };
+  /** The hands asked, each with the middle of its lane. */
+  private readonly hands: readonly { readonly run: RhythmRun; readonly y: number }[];
   /** The click over each measure, where it falls silent in some. */
   private readonly clicks: readonly (SharpImage | Phaser.GameObjects.Graphics)[];
   private readonly numbers: Phaser.GameObjects.Text[] = [];
-  /** Where the hand's picture stands beside the student's lane, in the layer's art pixels. */
-  readonly handAt: { readonly x: number; readonly y: number };
+  /** Where each hand's picture stands beside its lane, in the layer's art pixels. */
+  readonly handsAt: readonly { readonly hand: BarHand; readonly x: number; readonly y: number }[];
   private shownMarks = '';
   private shownCount: number | null = null;
   private turn = '';
 
-  constructor(scene: Phaser.Scene, private readonly run: RhythmRun, private readonly place: RhythmBarPlace) {
+  constructor(scene: Phaser.Scene, private readonly run: BarRun, private readonly place: RhythmBarPlace) {
     const { chart, step } = run.question, { top, width, height, zoom, scale, noteNaming } = place;
     const options = { ...staffSpaceLimits(zoom), noteNaming };
     // the sheet goes on under the staff, for the lanes
@@ -78,6 +81,8 @@ export class RhythmBarView {
     this.staff = new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const S = layout.staffSpace;
     this.lane = { game: height * SHARES.game - drop, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2) - drop, height: Math.min(Math.max(LANE * S, height * LEAST.lane), height * 0.09), sign: Math.min(LANE * S, height * 0.09) * 1.6 };
+    const runs = handRuns(run), two = runs.length > 1;
+    this.hands = runs.map((one, i) => ({ run: one, y: two && i === 0 ? this.lane.game : two ? height * SHARES.student - drop : this.lane.student }));
     this.lanes = scene.add.graphics().setPosition(0, top);
     if (place.numbers) {
       const size = Math.max(S * 1.25, height * LEAST.numbers), style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: DEFAULT_THEME.hint };
@@ -102,19 +107,19 @@ export class RhythmBarView {
       const line = scene.add.graphics().setPosition(0, top).lineStyle(Math.max(1, S * 0.08), COLOURS.faint, 0.8).lineBetween(from + 9 * k * scale, clicksAt, to, clicksAt);
       return [image, line];
     });
-    this.signs = { game: step === 'hear' ? sign('game', this.lane.game) : null, student: sign('student', this.lane.student) };
-    this.handAt = { x: this.signs.student.x - 14, y: this.signs.student.y + 6 * k - 5 };
+    this.signs = { game: step === 'hear' && !two ? sign('game', this.lane.game) : null, student: this.hands.map(({ y }) => sign('student', y)) };
+    this.handsAt = this.signs.student.map((image, i) => ({ hand: runs[i]!.question.hand, x: image.x - 14, y: image.y + 6 * k - 5 }));
   }
 
   destroy(): void {
     this.staff.destroy();
-    for (const drawn of [this.lanes, ...this.numbers, ...this.clicks, this.signs.game, this.signs.student]) drawn?.destroy();
+    for (const drawn of [this.lanes, ...this.numbers, ...this.clicks, this.signs.game, ...this.signs.student]) drawn?.destroy();
   }
 
   /** What moves: the marks of the notes, the count, the lanes and the line of now; `running` while the bar is asked, `asks` where a key is waited for to go on. */
   paint(now: number, { running, asks }: { readonly running: boolean; readonly asks: boolean }): void {
     const { run, layout, staff, lanes: g } = this, { chart } = run.question;
-    const S = layout.staffSpace, { game, student, height } = this.lane;
+    const S = layout.staffSpace, { game, height } = this.lane, lowest = this.hands.at(-1)!.y;
     const tick = running ? run.tickAt(now) : run.length, waiting = run.waiting(now) && running;
     const marks = run.noteMarks().map(colourOf), key = marks.join();
     if (key !== this.shownMarks) {
@@ -133,7 +138,7 @@ export class RhythmBarView {
     // the line keeps the beat as the click does, so it goes with it
     if (running && tick !== null && (plays || !waiting) && !run.silentAt(plays ? tick + run.length : tick)) {
       const x = rhythmX(layout, chart, plays ? tick + run.length : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
-      g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays ? game : student) + height * 0.8);
+      g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays && this.signs.game ? game : lowest) + height * 0.8);
     }
   }
 
@@ -143,44 +148,60 @@ export class RhythmBarView {
     if (this.turn !== turn) {
       this.turn = turn;
       signs.game?.show(laneSign('game', turn === 'game'), new Map());
-      signs.student.show(laneSign('student', turn === 'student' || asks), new Map());
+      // with both hands the game plays on the same lanes: their signs tell whose turn it is
+      const who = turn === 'game' && !signs.game ? 'game' : 'student';
+      for (const image of signs.student) image.show(laneSign(who, turn === who || asks), new Map());
     }
     if (!asks) return;
-    const { student, height, sign: size } = this.lane, wave = motionAllowed() ? 0.5 - 0.5 * Math.cos(now / 250) : 0.5, out = height * (0.12 + 0.14 * wave);
+    const { height, sign: size } = this.lane, wave = motionAllowed() ? 0.5 - 0.5 * Math.cos(now / 250) : 0.5, out = height * (0.12 + 0.14 * wave);
     g.lineStyle(Math.max(3, height * 0.08), COLOURS.line, 1);
-    g.strokeRoundedRect(signs.student.x * this.place.scale - out, student - size / 2 - out, size + 2 * out, size + 2 * out, height * 0.15);
+    this.hands.forEach(({ y }, i) => g.strokeRoundedRect(signs.student[i]!.x * this.place.scale - out, y - size / 2 - out, size + 2 * out, size + 2 * out, height * 0.15));
   }
 
-  /** The lanes at `tick` of the bar: the game's in `hear`, filling as its notes sound, and the student's with each press. */
+  /** The lanes at `tick` of the bar: the game's in `hear`, filling as its notes sound, and each hand's with each press. */
   private paintLanes(tick: number | null, boxes: boolean): void {
-    const { run, layout, lanes: g } = this, { chart } = run.question, S = layout.staffSpace, { game, student, height } = this.lane;
-    const asked = askedBoxes(layout, chart, run.asked()), ends = beatMarks(layout, chart);
-    const lane = (y: number) => {
+    const { run, layout, lanes: g } = this, { chart } = run.question, S = layout.staffSpace, { game, height } = this.lane;
+    const ends = beatMarks(layout, chart);
+    const lane = (y: number, asked: readonly LaneBox[]) => {
       g.lineStyle(Math.max(1, S * 0.05), COLOURS.faint, 0.6);
       for (const x of ends) g.lineBetween(x, y - height * 0.72, x, y + height * 0.72);
       if (boxes) for (const box of asked) this.dashed(box.x, y - height / 2, box.w, height, S);
     };
-    if (run.question.step === 'hear') {
-      lane(game);
-      // the game's boxes fill as they sound
+    // the game's boxes fill as they sound
+    const heard = (y: number, asked: readonly LaneBox[]) => {
       const until = tick === null ? -Infinity : rhythmX(layout, chart, tick + run.length);
       g.fillStyle(COLOURS.game, 1);
-      for (const box of asked) if (until > box.x) g.fillRoundedRect(box.x, game - height / 2, Math.min(box.w, until - box.x), height, Math.min(height, box.w) * 0.15);
+      for (const box of asked) if (until > box.x) g.fillRoundedRect(box.x, y - height / 2, Math.min(box.w, until - box.x), height, Math.min(height, box.w) * 0.15);
+    };
+    for (const { run: one, y } of this.hands) {
+      const asked = askedBoxes(layout, chart, one.asked());
+      if (run.question.step === 'hear') {
+        if (this.signs.game) {
+          lane(game, asked);
+          heard(game, asked);
+        } else if (tick !== null && tick < 0) heard(y, asked);
+      }
+      lane(y, asked);
+      this.paintPresses(one, y, asked, tick);
     }
-    lane(student);
+  }
+
+  /** One hand's presses on its lane, and the sounds that never came. */
+  private paintPresses(run: RhythmRun, y: number, asked: readonly LaneBox[], tick: number | null): void {
+    const { layout, lanes: g } = this, { chart } = this.run.question, S = layout.staffSpace, { height } = this.lane;
     // a sound that never came: a cross in its box, so it does not hang on the colour alone
-    run.marks().forEach((mark, i) => { if (mark === 'missed') this.cross(asked[i]!.x + asked[i]!.w / 2, student, height * 0.24, COLOURS.wrong, S); });
+    run.marks().forEach((mark, i) => { if (mark === 'missed') this.cross(asked[i]!.x + asked[i]!.w / 2, y, height * 0.24, COLOURS.wrong, S); });
     for (const press of pressBoxes(layout, chart, run.lane(), tick ?? 0)) {
       const colour = colourOf(press.mark)!;
-      g.fillStyle(colour, 1).fillRoundedRect(press.x, student - height / 2, press.w, height, Math.min(height, press.w) * 0.15);
+      g.fillStyle(colour, 1).fillRoundedRect(press.x, y - height / 2, press.w, height, Math.min(height, press.w) * 0.15);
       // let go too soon: strokes over what is missing of the sound
       const box = asked.filter((b) => b.x <= press.x + press.w / 2).at(-1), lack = box && lackOf(box, press);
-      if (lack) this.strokes(lack.x, student - height / 2, lack.w, height, colour, S);
-      if (press.mark === 'extra') this.cross(press.x + press.w / 2, student, Math.min(height, press.w) * 0.24, 0xffffff, S);
+      if (lack) this.strokes(lack.x, y - height / 2, lack.w, height, colour, S);
+      if (press.mark === 'extra') this.cross(press.x + press.w / 2, y, Math.min(height, press.w) * 0.24, 0xffffff, S);
       if (press.arrow !== 0) {
         // the arrow over the press points back for early, on for late
-        const y = student - height * 0.95, r = height * 0.28, tip = press.x + press.arrow * 2.2 * r;
-        g.fillTriangle(press.x, y - r, press.x, y + r, tip, y);
+        const over = y - height * 0.95, r = height * 0.28, tip = press.x + press.arrow * 2.2 * r;
+        g.fillTriangle(press.x, over - r, press.x, over + r, tip, over);
       }
     }
   }

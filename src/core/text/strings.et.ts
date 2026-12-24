@@ -3159,6 +3159,7 @@ export const stringsEt: Record<StringKey, string> = {
   'rhythm.hand.RH': 'Parem käsi',
   'rhythm.hand.LH': 'Vasak käsi',
   'rhythm.hand.turns': 'Kordamööda',
+  'rhythm.hand.both': 'Mõlemad käed',
   'steady.listen': 'Kuula kõikuvat viisi',
   'steady.whole': 'Kuula viisi oma tempos',
   'mend.listen': 'Kuula uuesti: mängi puuduvad noodid',

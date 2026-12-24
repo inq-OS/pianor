@@ -4,8 +4,8 @@ import type { NoteEvent } from '../core/judge';
 import { rhythmCountOn } from '../core/learn/progress';
 import { stepWorth, type ExercisePay } from '../core/progression/exercisePay';
 import {
-  afterRhythmRound, askedLevels, lessonAt, levelToAsk, metersAt, numbersStand, placesFor, RHYTHM_HANDS, RHYTHM_LENGTHS, RHYTHM_TEMPI, RHYTHM_TRAINER, rhythmBars, rhythmItem, RhythmRound, TAP_MIDI,
-  type RhythmBar, type RhythmBars, type RhythmHands, type RhythmMeter, type RhythmProgress, type RhythmRun,
+  afterRhythmRound, askedLevels, handsWays, lessonAt, levelForBoth, levelToAsk, metersAt, numbersStand, placesFor, RHYTHM_HANDS, RHYTHM_LENGTHS, RHYTHM_TEMPI, RHYTHM_TRAINER, rhythmBars, rhythmItem, RhythmRound,
+  type BarRun, type RhythmBar, type RhythmBars, type RhythmHands, type RhythmMeter, type RhythmProgress,
 } from '../core/rhythm';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -135,14 +135,15 @@ export class RhythmScene extends PixelScene {
     return this.progress.bpm ?? RHYTHM_TRAINER.bpm;
   }
 
-  private get run(): RhythmRun | null {
+  private get run(): BarRun | null {
     return this.round?.run ?? null;
   }
 
-  /** The level the answers ask for now, beside those cleared before it. */
+  /** The level the answers ask for now, for both hands the one below it, beside those cleared before it. */
   private levels(): { all: readonly number[]; now: number } {
     const all = askedLevels(allBars());
-    return { all, now: levelToAsk(allBars(), VALUES_LADDER, this.record, contextOf(this).profiles.ladderLevel(VALUES_LADDER.id), this.progress.level) };
+    const now = levelToAsk(allBars(), VALUES_LADDER, this.record, contextOf(this).profiles.ladderLevel(VALUES_LADDER.id), this.progress.level);
+    return { all, now: this.hands === 'both' ? levelForBoth(allBars(), now) : now };
   }
 
   /** A new round; `same`: the one on the screen anew, about its own level, as nothing of it was answered. */
@@ -150,7 +151,7 @@ export class RhythmScene extends PixelScene {
     const { profiles } = contextOf(this), { all, now } = this.levels(), last = this.round?.ask.level;
     this.logLeft();
     // a level known on an earlier day comes back for the visit's first round, if it still holds XP
-    const due = same && this.again ? String(last) : this.picked !== null || this.askedAgain ? null : profiles.stepToAskAgain('rhythm', all.filter((l) => l < now).map(String));
+    const due = this.hands === 'both' ? null : same && this.again ? String(last) : this.picked !== null || this.askedAgain ? null : profiles.stepToAskAgain('rhythm', all.filter((l) => l < now).map(String));
     this.askedAgain = true;
     this.again = due !== null;
     const reads = branchItems(READING_LADDERS, profiles.ladderLevels), known = (midi: number) => reads.has(`note:${midi}`);
@@ -160,7 +161,7 @@ export class RhythmScene extends PixelScene {
     if (level !== last) this.numbers = null;
     const { bars, meter } = this.progress;
     this.round = new RhythmRound(allBars(), {
-      level, hands: this.hands, bpm: this.bpm, bars, meter, seed: `${Date.now().toString(36)}-${this.seeds}`,
+      level, hands: this.hands, ways: handsWays(this.progress), bpm: this.bpm, bars, meter, seed: `${Date.now().toString(36)}-${this.seeds}`,
       places: { RH: placesFor('RH', known), LH: placesFor('LH', known) },
     });
     this.ended = null;
@@ -225,10 +226,10 @@ export class RhythmScene extends PixelScene {
 
   /** The round is over: its level is paid and kept once, and the round goes to the log. */
   private roundOver(round: RhythmRound): void {
-    const { profiles } = contextOf(this), before = profiles.progress, { level } = round.ask, item = rhythmItem(level);
+    const { profiles } = contextOf(this), before = profiles.progress, { level } = round.ask, item = rhythmItem(round.ask);
     const xp = this.pay(item, round.payAnswer(this.again));
     void profiles.keepAnswers([{ item, firstTry: round.counted }], false);
-    void profiles.saveRhythm(afterRhythmRound(this.progress, level, round.clean, this.picked === null && !this.again));
+    void profiles.saveRhythm(afterRhythmRound(this.progress, { level, clean: round.clean, counted: round.counted, own: this.picked === null && !this.again, hands: round.ask.hands }));
     this.ended = { xp, rose: this.risen(before) ?? [] };
     void profiles.logRound({ ...round.logged(), ms: Math.round(performance.now() - this.startedMs), xp });
     // the next round's level goes by these answers too
@@ -280,8 +281,8 @@ export class RhythmScene extends PixelScene {
       }
       const heard = run.heardAt();
       for (let next = heard[this.sounded]; next && next.fromMs <= now + AHEAD_MS; next = heard[this.sounded]) {
-        audio.piano.noteOn(TAP_MIDI, GAME_VELOCITY, Math.max(now, next.fromMs));
-        audio.piano.noteOff(TAP_MIDI, next.toMs - LET_GO * (next.toMs - next.fromMs));
+        audio.piano.noteOn(next.midi, GAME_VELOCITY, Math.max(now, next.fromMs));
+        audio.piano.noteOff(next.midi, next.toMs - LET_GO * (next.toMs - next.fromMs));
         this.sounded += 1;
       }
     }
@@ -304,7 +305,7 @@ export class RhythmScene extends PixelScene {
     const { width, scale } = this.px, { round, run } = this;
     this.sky();
     if (!round || !run) return;
-    this.drawPot(stepWorth(rhythmItem(round.ask.level)));
+    this.drawPot(stepWorth(rhythmItem(round.ask)));
     const row = roundRow(this.phase === 'over' ? null : run.question.step, round.boxes());
     const x = Math.round((width - row.width) / 2);
     this.root.add(new SharpImage(this, x, ROW_Y, row, new Map(), this.root.scaleX).setName('roundRow'));
@@ -314,12 +315,12 @@ export class RhythmScene extends PixelScene {
       this.markLine(x + row.width + 8 + this.markWidth(paid) / 2, ROW_Y + 3, paid, C.white);
     }
     const top = this.mainTop + STAFF_TOP * scale, height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
-    const layer = this.overStaff(), { hand } = run.question;
+    const layer = this.overStaff();
     this.view = new RhythmBarView(this, run, {
       top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer, layerTop: STAFF_TOP, noteNaming: contextOf(this).profiles.noteNaming, numbers: this.numbersShown,
     });
     // which hand, by its picture at the lane, never judged (rule 4)
-    layer.add(this.iconObject(this.view.handAt.x, this.view.handAt.y, hand === 'RH' ? TOOL_ICONS.handRight : TOOL_ICONS.handLeft).setTint(0x5a4630).setName(`hand:${hand}`));
+    for (const { hand, x: left, y } of this.view.handsAt) layer.add(this.iconObject(left, y, hand === 'RH' ? TOOL_ICONS.handRight : TOOL_ICONS.handLeft).setTint(0x5a4630).setName(`hand:${hand}`));
     this.paint(contextOf(this).audio.clock.nowMs());
   }
 
@@ -415,10 +416,10 @@ export class RhythmScene extends PixelScene {
 
   /** The settings bar (ft_1_20.AC31): the hand, the beats' numbers and the click. */
   protected override settingsItems(): ToolbarItem[] {
-    const { hands } = this, icons = { RH: TOOL_ICONS.handRight, LH: TOOL_ICONS.handLeft, turns: TOOL_ICONS.handsPair };
+    const { hands } = this, icons = { RH: TOOL_ICONS.handRight, LH: TOOL_ICONS.handLeft, turns: RHYTHM_ICONS.turns, both: RHYTHM_ICONS.both };
     const hand = t('rhythm.handTip', { hand: t(`rhythm.hand.${hands}`) }), numbers = t('rhythm.numbersTip'), click = t('sight.clickTip');
     return [
-      { label: hand, icon: icons[hands], tooltip: hand, onClick: () => undefined, menu: { items: () => RHYTHM_HANDS.map((h) => ({ label: t(`rhythm.hand.${h}`), icon: icons[h], active: h === hands, tooltip: t(`rhythm.hand.${h}`), onPick: () => this.setHands(h) })), cell: CELL, columns: 3 } },
+      { label: hand, icon: icons[hands], tooltip: hand, onClick: () => undefined, menu: { items: () => RHYTHM_HANDS.map((h) => ({ label: t(`rhythm.hand.${h}`), icon: icons[h], active: h === hands, tooltip: t(`rhythm.hand.${h}`), onPick: () => this.setHands(h) })), cell: CELL, columns: RHYTHM_HANDS.length } },
       ...(rhythmCountOn(contextOf(this).profiles.learnSettings) ? [{ label: numbers, icon: RHYTHM_ICONS.numbers, tooltip: numbers, active: this.numbersShown, onClick: () => { this.numbers = !this.numbersShown; this.redraw(); } }] : []),
       { label: click, icon: TOOL_ICONS.click, tooltip: click, active: this.clickOn, onClick: () => this.toggleClick() },
     ];
