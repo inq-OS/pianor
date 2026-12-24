@@ -384,7 +384,7 @@ describe('Puuvaim unwell (ft_1_73)', async () => {
 describe('a character whose rounds the student knows to the last step (ft_1_73)', () => {
   it('ft_1_73.AC11 asks for the pleasure of it, not for help, and the same rounds follow', async () => {
     const load = async (id: 'puuvaim' | 'fisherman') => conversationSchema.parse((id === 'puuvaim' ? await import('../../../content/conversations/puuvaim.json') : await import('../../../content/conversations/fisherman.json')).default);
-    for (const [id, ails, line, how] of [['puuvaim', 'broken-branch', 'pleasure', 'help'], ['fisherman', 'lone-boat', 'pleasureGrey', 'keepCompany'], ['fisherman', 'grey-sky', 'pleasureBright', 'cheerUp']] as const) {
+    for (const [id, ails, line, how] of [['puuvaim', 'broken-branch', 'pleasure', 'pleasureHelp'], ['fisherman', 'lone-boat', 'pleasureGrey', 'keepCompany'], ['fisherman', 'grey-sky', 'pleasureBright', 'cheerUp']] as const) {
       const c = await load(id), known: TalkFacts = { ...facts, flags: [`met-${id}`, `known-${id}`], met: [id] };
       const asks = startTalk(c, { ...known, pleasure: true, ails })!;
       expect(asks.line).toBe(`talk.${id}.${line}`);

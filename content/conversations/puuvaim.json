@@ -58,7 +58,7 @@
       "choices": [
         {
           "text": "talk.puuvaim.askPleasure",
-          "next": "help"
+          "next": "pleasure-help"
         },
         {
           "text": "talk.puuvaim.askOther",
@@ -300,6 +300,15 @@
     "help": {
       "speaker": "character",
       "line": "talk.puuvaim.help",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.puuvaim.pleasureHelp",
       "effects": [
         {
           "help": true
