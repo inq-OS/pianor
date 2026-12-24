@@ -24,8 +24,8 @@ export interface PianoTarget {
   readonly smallTagAt?: { readonly x: number; readonly y: number };
   /** On a screen that plays, chosen by its note twice in a row: the way out, whose note may be the piece's own. */
   readonly twice?: boolean;
-  /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). */
-  readonly stays?: boolean;
+  /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). `first`: on their first page, as other things have them then. */
+  readonly stays?: boolean | 'first';
   /** Its place among the notes where that is not from left to right: the bars of a staff follow one another over its lines. */
   readonly order?: number;
   press(): void;
@@ -258,7 +258,7 @@ export class PianoNavigator {
       this.point(null);
       this.carry();
       if (this.stopped) {
-        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, at: performance.now() });
+        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: target.stays === 'first' ? 0 : this.state.page, at: performance.now() });
         this.state = navClosed(this.state);
         this.wipe();
         this.go(false);

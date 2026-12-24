@@ -794,6 +794,7 @@ export class PracticeScene extends PixelScene {
     // a section's tempo ramp may go past the -/+ range, up to RAMP_MAX_PERCENT
     this.percent = data.section && percent > TEMPO_PERCENT.max ? Math.min(RAMP_MAX_PERCENT, percent) : clampTempoPercent(percent);
     this.percent = this.learnPercent() ?? this.percent;
+    this.runAfterMarking = false;
     this.picking = null;
     this.chord = IDLE;
     this.chordTimer = null;
@@ -2663,9 +2664,17 @@ export class PracticeScene extends PixelScene {
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();
     // the bars of a section are marked by their notes too, so these come up again after it
-    const mark = (target: PianoTarget): PianoTarget => (target.name === t('practice.section') && this.picking === null ? { ...target, stays: true } : target);
+    const mark = (target: PianoTarget): PianoTarget => (target.name === t('practice.section') && this.picking === null ? { ...target, stays: 'first' } : target);
     if (this.menuOpen) return all.map(mark);
-    if (this.picking !== null) return [...this.barTargets(), ...all.filter(({ name }) => name === t('practice.pagePrevious') || name === t('practice.pageNext')).map((target) => ({ ...target, stays: true }))];
+    if (this.picking !== null) return [...this.barTargets(), ...all.filter(({ name }) => name === t('practice.pagePrevious') || name === t('practice.pageNext')).map((target): PianoTarget => ({
+      ...target, stays: 'first',
+      // at once: the screen stops again under the notes, and a glide with it
+      press: () => {
+        target.press();
+        const staff = this.playSession.staffView;
+        staff?.scrollTo(staff.scrollGoal);
+      },
+    }))];
     const { settings, keys, items } = this.toolbarButtons;
     const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
@@ -2680,15 +2689,15 @@ export class PracticeScene extends PixelScene {
     return layout.bars.flatMap((bar) => {
       const system = layout.systems[bar.system]!, y = system.topLineY - staffView.scrollY, height = system.bottomLineY - system.topLineY;
       if (system.page !== staffView.currentPage || y < 0 || y + height > view) return [];
+      const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
       return [{
-        name: String(bar.index + 1), order: bar.index - layout.bars.length, stays: !last, press: () => this.pickBar(bar.index),
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, stays: !last || !sectionHasNotes(this.fullChart, from, to), press: () => this.pickBar(bar.index),
         rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
         // where its number would stand, clear of the notes
         smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },
         point: (on: boolean) => {
           if (!on) return this.markSection();
-          const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
-          staffView.setSectionMarks({ tint: Array.from({ length: to - from + 1 }, (_, i) => from + i), letters: [{ bar: from, text: t('practice.markStart') }] });
+          staffView.setSectionMarks({ tint: Array.from({ length: to - from + 1 }, (_, i) => from + i), letters: [{ bar: from, text: t('practice.markStart') }, ...(last ? [{ bar: to, text: t('practice.markEnd') }] : [])] });
         },
       }];
     });
@@ -2711,6 +2720,8 @@ export class PracticeScene extends PixelScene {
 
   /** From `holdPlay` to `fromDoor`: no clock runs the play on, though a thing chosen by a note is pressed in between. */
   private playWaits = false;
+  /** The notes were put away in the middle of marking a section, over a run that starts anew after them: it does so when the marking is given up. */
+  private runAfterMarking = false;
 
   /** Whatever the screen is doing stops and no key is judged, until `fromDoor`. */
   private holdPlay(): void {
@@ -2729,7 +2740,8 @@ export class PracticeScene extends PixelScene {
     this.guarded.setMuted(true);
     this.stopMetronome();
     // a pass's score stays for the rest of its wait after Back
-    if (!this.leaving) this.playSession.say('');
+    // and so does what is asked while a section is being marked
+    if (!this.leaving && this.picking === null) this.playSession.say('');
     // the keys judged before the bash could be told from playing leave no mark on the staff
     this.playSession.staffView?.setPlayed(null);
   }
@@ -2874,6 +2886,11 @@ export class PracticeScene extends PixelScene {
     this.playSession.controller.resumed();
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
+      if (this.picking !== null) {
+        this.runAfterMarking = this.playWaits = true;
+        this.guarded.setMuted(true);
+        return;
+      }
       restartScene(this, { ...this.startData, ...this.carry() });
       return;
     }
@@ -4488,7 +4505,10 @@ export class PracticeScene extends PixelScene {
     this.chord = IDLE;
     this.chordTimer?.remove();
     this.say('');
-    this.redraw();
+    const runs = this.runAfterMarking && !this.atDoor;
+    this.runAfterMarking = false;
+    if (runs) restartScene(this, { ...this.startData, ...this.carry() });
+    else this.redraw();
   }
 
   /** A tap on the staff: while marking a section the first, then the last bar (then the scene starts over on that part); otherwise the play starts from the bar. */
@@ -4539,7 +4559,7 @@ export class PracticeScene extends PixelScene {
 
   /** The top of the staff's picture, in screen pixels. */
   private staffTop(): number {
-    return this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
+    return this.staffOrigin ?? this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
   }
 
   /** The first, then the last bar of the section being marked. */

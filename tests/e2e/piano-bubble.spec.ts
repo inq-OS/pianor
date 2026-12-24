@@ -65,6 +65,48 @@ test('ft_1_90.AC15 a section is marked from the bubble by the notes on its bars,
   expectNoErrors(errors);
 });
 
+test('ft_1_90.AC15 the page is turned while a section is marked: the bars further on have their notes at once', async ({ page }) => {
+  const errors = await openGame(page);
+  await openPiece(page, 'Hot Cross Buns');
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+  await call(page, 'practice');
+  await choose(page, 'practice', /^more/i);
+  await expect.poll(() => names(page, 'practice')).toContain('Section');
+  await choose(page, 'practice', /^Section$/);
+  await expect.poll(() => names(page, 'practice')).toContain('1');
+  const before = await names(page, 'practice');
+  await choose(page, 'practice', /^Next page$/);
+  await expect.poll(async () => (await names(page, 'practice')).filter((name) => /^\d+$/.test(name) && !before.includes(name)).length).toBeGreaterThan(1);
+  await letGameRun(page, 3, 50);
+  await shot(page, '34-section-next');
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC15 in Tempo mode a marking left by its notes is not lost: the run waits until it is given up', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
+  await openPiece(page, 'Hot Cross Buns');
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+  await call(page, 'practice');
+  await choose(page, 'practice', /^more/i);
+  await expect.poll(() => names(page, 'practice')).toContain('Section');
+  await choose(page, 'practice', /^Section$/);
+  await expect.poll(() => names(page, 'practice')).toContain('1');
+  // three keys that stand on nothing put the notes away
+  await page.waitForTimeout(300);
+  for (const midi of [41, 43, 45]) await page.evaluate((m) => { window.__virtualDevice!.press(m, 70); window.__virtualDevice!.release(m); }, midi);
+  await expect.poll(async () => (await nav(page, 'practice')).open).toBe(false);
+  await letGameRun(page, 5, 50);
+  expect(await marking(page)).toEqual({ picking: 'first', section: null, paused: false });
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await marking(page)).picking).toBeNull();
+  const waits = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playWaits: boolean }).playWaits);
+  await expect.poll(waits).toBe(false);
+  expectNoErrors(errors);
+});
+
 test('ft_1_90.AC15 on the circle of fifths a played key still chooses a key, and the notes turn the chords on and close it', async ({ page }) => {
   const errors = await openGame(page);
   await openPiece(page, 'Hot Cross Buns');

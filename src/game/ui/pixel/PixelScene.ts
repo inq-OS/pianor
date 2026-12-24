@@ -209,7 +209,7 @@ const AUTO_STOP_AT = 12;
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
 /** A book page's turned-up corner (the pager, ft_1_12 rule 1) takes a press this many cells on a side, its corner on the page's. */
-const FOLD = { size: 17 } as const;
+export const FOLD = { size: 17 } as const;
 /** The bar of a step's XP at the top left of a trainer (`drawPot`), art pixels. */
 const POT = { x: 6, y: 5, w: 72, h: 5 } as const;
 /** A book page's number stands this many cells over the page's foot. */
