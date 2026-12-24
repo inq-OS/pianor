@@ -426,8 +426,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
-  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `lights` is the button lit while it is open. */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; lights?: PixelButton; slider?: OpenSlider } | null = null;
+  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1190,7 +1190,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
    * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; groups?: readonly number[]; lights?: PixelButton; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; groups?: readonly number[]; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
@@ -1235,8 +1235,8 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.lights ? { lights: options.lights } : {}) };
-    options.lights?.setActive(true);
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}) };
+    options.shows?.(true);
     this.buttons.push(...buttons);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
@@ -1257,7 +1257,7 @@ export abstract class PixelScene extends Phaser.Scene {
       menu.slider.item.cancel?.();
     }
     for (const preview of menu.previews ?? []) preview(false);
-    if (menu.lights && this.buttons.includes(menu.lights)) menu.lights.setActive(false);
+    menu.shows?.(false);
     this.buttons = this.buttons.filter((b) => !menu.buttons.includes(b));
     menu.buttons.forEach((b) => b.destroy());
     menu.container.destroy(true);

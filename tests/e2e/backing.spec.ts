@@ -108,13 +108,17 @@ test.describe('backing tracks (ft_1_81)', () => {
     expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { buttons: { labelFit(): { label: string; overflow: number } }[] }).buttons.map((b) => b.labelFit()).filter((f) => f.overflow > 0))).toEqual([]);
     // the last bar stands twice, and the lines turn to the new one
     await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
-    // under the last of three rows too, the menu leaves the chord it changes in sight, and that chord alone is lit
-    expect(await page.evaluate(() => {
-      interface Shape { active: boolean; rect: { y: number; height: number } }
-      const { menu, buttons } = window.__game.scene.getScene('backing') as unknown as { menu: { buttons: Shape[] }; buttons: Shape[] };
-      const lit = buttons.filter((b) => b.active && !menu.buttons.includes(b) && b.rect.y > 40);
-      return { lit: lit.length, clear: menu.buttons.every((b) => b.rect.y > lit[0]!.rect.y + lit[0]!.rect.height) };
-    })).toEqual({ lit: 1, clear: true });
+    // under the last of three rows too, the menu leaves the chord it changes in sight, framed until it closes
+    interface Menued { menu: { buttons: { rect: { y: number } }[] } | null; boxes: { box: { y: number; h: number } }[]; changedBox: { commandBuffer: unknown[] } }
+    const menued = () => page.evaluate(() => {
+      const { menu, boxes, changedBox } = window.__game.scene.getScene('backing') as unknown as Menued;
+      const foot = Math.max(...boxes.map(({ box }) => box.y + box.h));
+      return { framed: changedBox.commandBuffer.length > 0, clear: menu === null || menu.buttons.every((b) => b.rect.y >= foot - 1) };
+    });
+    expect(await menued()).toEqual({ framed: true, clear: true });
+    await page.keyboard.press('Escape');
+    await expect.poll(menued).toEqual({ framed: false, clear: true });
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
     await press(page, 'One more bar like this one');
     await expect.poll(async () => (await section(page, 'A'))?.split('|').map((bar) => bar.trim()).slice(-2)).toEqual([last, last]);
     await expect.poll(shown).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);

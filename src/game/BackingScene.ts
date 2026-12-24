@@ -32,7 +32,6 @@ import { ICONS } from './ui/pixel/iconArt';
 import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
 import { C, PALETTE } from './ui/pixel/palette';
-import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { SharpText, type SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -51,6 +50,8 @@ const LEAD_IN_MS = 200;
 const NOTE_FAINT = 0x9c8660;
 const RING = 0x2f6fd6;
 const NOW = 0xffd24a;
+/** The chord whose menu is open. */
+const CHANGED = 0x8c1c34;
 const FEEL_ICONS = { held: 'feelHeld', turns: 'feelTurns', broken: 'feelBroken', pompe: 'feelPompe', walk: 'feelWalk' } as const satisfies Record<Feel, keyof typeof TOOL_ICONS>;
 /** Over the staff, which draws at depth 8 to 10. */
 const STAFF_OVER = 11;
@@ -132,6 +133,7 @@ export class BackingScene extends PixelScene {
   private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; looked: number; moved: boolean; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
+  private changedBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
   /** The bar and chord lit now. */
   private lit: string | null = null;
@@ -336,6 +338,7 @@ export class BackingScene extends PixelScene {
     this.rings?.destroy();
     this.rings = null;
     this.nowBox = null;
+    this.changedBox = null;
     this.shownChord = null;
     for (const line of this.lines) {
       line.view?.destroy();
@@ -479,7 +482,8 @@ export class BackingScene extends PixelScene {
     undo.setDisabled(this.past.length === 0);
 
     this.nowBox = this.add.graphics();
-    this.root.add(this.nowBox);
+    this.changedBox = this.add.graphics();
+    this.root.add([this.nowBox, this.changedBox]);
     this.drawBars(layout.bars, bars, name);
 
     const onScreen = (room: Rect): Rect => ({ x: this.root.x + room.x * scale, y: this.root.y + room.y * scale, w: room.w * scale, h: room.h * scale });
@@ -515,6 +519,7 @@ export class BackingScene extends PixelScene {
       let x = box.x;
       bars[bar]!.forEach(({ chord, beats: own }, place) => {
         const w = (box.w * own) / beats;
+        const share = { x, y: box.y, w, h: box.h };
         const read = readBars?.[bar]?.[place];
         const guessed = read && numeralOf(read.chord) === numeralOf(chord) && this.read!.sure[name]![bar]![place]! < SURE_FROM;
         const label = this.chordLabel(chord);
@@ -523,7 +528,7 @@ export class BackingScene extends PixelScene {
         const doubt = !guessed || this.trade ? '' : w < DOUBT_ROOM ? '?' : ' ?';
         const button = this.button({
           x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(named ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
-          big: w > 60 && box.h > 26, onClick: () => this.openChords(button, name, bar, place, chord),
+          big: w > 60 && box.h > 26, onClick: () => this.openChords(button, share, name, bar, place, chord),
         });
         x += w;
       });
@@ -559,9 +564,10 @@ export class BackingScene extends PixelScene {
     }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
   }
 
-  private openChords(pressed: PixelButton, name: string, bar: number, place: number, now: DegreeChord): void {
+  private openChords(anchor: MenuAnchor, share: Rect, name: string, bar: number, place: number, now: DegreeChord): void {
     const { track } = this;
     const choices = chordChoices(track.mode);
+    const columns = choices[0]!.length;
     const chords = choices.flat().map((chord): MenuItem => ({
       label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
       active: numeralOf(chord) === numeralOf(now), onPick: () => this.changeBar(setChord(this.track, name, bar, place, chord), name, bar),
@@ -569,12 +575,22 @@ export class BackingScene extends PixelScene {
     // under the chords, what is done with this one and its bar
     const does = (label: string, icon: Bitmap, next: BackingTrack | null, look = bar): MenuItem => ({ label, icon, tooltip: label, disabled: next === null, onPick: () => next && this.changeBar(next, name, look) });
     const alone = barsOf(track, name)[bar]!.length === 1;
-    this.openMenu(pressed, [
+    this.openMenu(anchor, [
       ...chords,
       does(t('backing.splitChord'), TOOL_ICONS.halves, splitChord(track, name, bar, place)),
       does(t('backing.addBar'), TOOL_ICONS.add, addBar(track, name, bar), bar + 1),
+      // at the far end, clear of the other two: it takes away
+      ...Array.from({ length: columns - 3 }, () => null),
       does(t(alone ? 'backing.removeBar' : 'backing.removeChord'), TOOL_ICONS.trash, removeChord(track, name, bar, place)),
-    ], { cell: CHORD_CELL, least: CHORD_CELL_LEAST, columns: 7, groups: [OWN_ROWS, choices.length], lights: pressed });
+    ], { cell: CHORD_CELL, least: CHORD_CELL_LEAST, columns, groups: [OWN_ROWS, choices.length], shows: (open) => this.markChanged(open ? share : null) });
+  }
+
+  /** A frame round the chord whose menu is open: the pointer has left it for the menu, and still it is seen which one changes. */
+  private markChanged(share: Rect | null): void {
+    const g = this.changedBox?.clear();
+    if (!g || !share) return;
+    g.fillStyle(CHANGED, 0.18).fillRect(share.x, share.y, share.w, share.h);
+    g.lineStyle(1.5, CHANGED, 1).strokeRect(share.x + 1, share.y + 1, share.w - 2, share.h - 2);
   }
 
   /** A bar of the section changed: it stays in sight, with the notes that fit it. */
