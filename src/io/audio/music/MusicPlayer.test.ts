@@ -235,7 +235,7 @@ describe('the music player (ft_1_41)', () => {
     expect(asked.at(-1)).toBe(false);
   });
 
-  it('ft_1_82.AC19 the answer comes within six seconds of the music coming back, wherever in a chord the student began to play', async () => {
+  it('ft_1_82.AC19 the answer comes within four seconds of the music coming back, wherever in a chord the student began to play', async () => {
     for (const began of [12, 13, 14, 15, 16, 17, 18]) {
       const answers: number[] = [];
       const { context, player, runTo } = setup((_voice, { asked }) => {
@@ -253,24 +253,36 @@ describe('the music player (ft_1_41)', () => {
       player.answer([60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi })));
       await runTo(began + 20);
       // it is planned two seconds ahead
-      expect(answers[0]! + 2 - (began + 8), `${began}`).toBeLessThanOrEqual(6);
+      expect(answers[0]! + 2 - (began + 8), `${began}`).toBeLessThanOrEqual(4);
     }
   });
 
-  it('ft_1_82.AC19 played between two tunes, the student\'s phrase brings the next tune at once where somebody can answer', async () => {
+  it.each([['while a tune rings out', 3, false], ['between two tunes', 12, false], ['between two tunes, just before a talk', 12, true]] as const)('ft_1_82.AC19 a phrase played %s brings the next tune at once, where somebody can answer', async (_, after, talk) => {
     const student = [60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi }));
-    for (const [present, soon] of [[['fisherman'], true], [[], false]] as const) {
-      const { player, runTo } = setup();
+    for (const someone of [true, false]) {
+      const asked: number[] = [];
+      const { context, player, runTo } = setup((_voice, request) => {
+        if (request.asked) asked.push(context.currentTime);
+        return { phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }], answered: request.asked === true };
+      });
+      let present: string[] | null = someone ? ['fisherman'] : [];
       player.setPresent(() => present);
       player.play(at('day'));
       player.setLevel(1);
       await player.ready();
-      await runTo(5);
-      let t = 5;
-      while (player.tune !== null) await runTo(t += 0.5);
+      const first = player as unknown as { current: { done: boolean; end: number } | null };
+      let t = 0;
+      while (!(first.current?.done && t >= first.current.end + 0.5)) await runTo(t += 0.5);
+      await runTo(t += after);
+      if (talk) present = null;
       player.answer(student);
-      await runTo(t + 1);
-      expect(player.tune !== null).toBe(soon);
+      if (talk) {
+        await runTo(t += 8);
+        expect(player.tune).toBeNull();
+        present = someone ? ['fisherman'] : [];
+      }
+      await runTo(t + 15);
+      expect(asked.length > 0, `${someone}`).toBe(someone);
     }
   });
 

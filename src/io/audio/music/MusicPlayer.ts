@@ -249,9 +249,12 @@ export class MusicPlayer implements MusicSound {
 
   /** The next of those present who can answers `phrase`, unless a minute goes by first; between two tunes it brings the next one sooner. */
   answer(phrase: Phrase): void {
-    const now = this.context.currentTime;
-    this.asked = { phrase, until: now + ANSWER_S };
-    if (!this.current && this.present()?.length) this.waitUntil = Math.min(this.waitUntil, now);
+    this.asked = { phrase, until: this.context.currentTime + ANSWER_S };
+  }
+
+  /** Whether the student waits for an answer at `now` that somebody here could give. */
+  private owes(now: number): boolean {
+    return this.asked !== null && now < this.asked.until && (this.present()?.length ?? 0) > 0;
   }
 
   /** The tune of its own `character` was heard playing just now, by id; null for a phrase it made up, one still to come or one of a while ago. */
@@ -296,7 +299,10 @@ export class MusicPlayer implements MusicSound {
     this.players.hush(this.present() === null);
     if (this.current) {
       this.scheduleTune(this.current, now);
-      if (this.current.done && now >= this.current.end + RING_S) {
+      if (this.current.done && now >= this.current.end && this.owes(now)) {
+        this.current.fadeOut(FADE_S);
+        this.current = null;
+      } else if (this.current.done && now >= this.current.end + RING_S) {
         this.current.dispose();
         this.current = null;
         this.waitUntil = now + REST_S.least + this.rng() * (REST_S.most - REST_S.least);
@@ -304,7 +310,7 @@ export class MusicPlayer implements MusicSound {
       return;
     }
     // a muted player starts nothing, and nothing is fetched for it
-    if (this.level === 0 || now < this.waitUntil) return;
+    if (this.level === 0 || (now < this.waitUntil && !this.owes(now))) return;
     if (!this.samples) {
       void this.ready();
       return;
