@@ -49,6 +49,12 @@ async function openRound(page: Page, done: readonly string[] = []): Promise<void
   await expect.poll(() => state(page)).toMatchObject({ phase: 'alone' });
 }
 
+/** Before the first key: the tick of the student's first note, and how far the boat is ahead of the round's own clock (below 0 in the count-in). */
+const start = (page: Page) => page.evaluate((k) => {
+  const { exchange, boatRoundState } = window.__game.scene.getScene(k) as unknown as Hut;
+  return { first: exchange!.studentPhrase!.notes[0]!.tick, ahead: boatRoundState!.boat! - Math.max(0, boatRoundState!.tick) };
+}, HUT);
+
 /**
  * Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. Each key carries the
  * moment of its note, as a real MIDI message does, and is sent a little ahead of it: a timer that fires late on a busy machine
@@ -129,10 +135,10 @@ test.describe('the boat round (ft_1_86)', () => {
     await playWithVirtualPiano(page, await keys(page));
     await expect.poll(async () => (await state(page))?.phase).toBe('round');
     expect((await state(page))!.step).toBe('behind');
-    // the boat leads by two bars
+    // the boat goes from the round's first tick, the student comes in two bars behind it
+    expect(await start(page)).toEqual({ first: 8 * 480, ahead: 0 });
     await playOnTime(page, 1);
     expect((await state(page))!.played).toBe(1);
-    await expect.poll(async () => (await state(page))!.boat!).toBeGreaterThanOrEqual(8 * 480 - 100);
     // nobody plays: the notes go by, the boat does not stop
     await expect.poll(async () => (await state(page))!.played, { timeout: 20_000 }).toBeGreaterThan(5);
     expect((await state(page))!.amiss).toContain(0);
@@ -166,8 +172,11 @@ test.describe('the boat round (ft_1_86)', () => {
       return [0, 8 * 1920].map((tick) => (notes.find((n) => n.tick === tick)!.midi < 60 ? 'left' : 'right'));
     }, HUT);
     expect(leads).toEqual(['right', 'left']);
+    expect((await state(page))!.lap).toBe(0);
     const played = await playOnTime(page);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
+    // the view turned to the second page
+    expect((await state(page))!.lap).toBe(1);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + played });
     expectNoErrors(errors);
@@ -189,10 +198,9 @@ test.describe('the boat round (ft_1_86)', () => {
     await playWithVirtualPiano(page, alone);
     await expect.poll(async () => (await state(page))?.phase).toBe('round');
     // 6/8: the boat leads by two bars of six eighths
-    await playOnTime(page, 1);
-    await expect.poll(async () => (await state(page))!.boat!).toBeGreaterThanOrEqual(6 * 480 - 100);
+    expect(await start(page)).toEqual({ first: 6 * 480, ahead: 0 });
     expect(await named()).toBe(false);
-    expect(await playOnTime(page)).toBe(2 * alone.length - 1);
+    expect(await playOnTime(page)).toBe(2 * alone.length);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^[78]\/8$/);
     expect(await named()).toBe(true);
     await page.keyboard.press('Escape');
