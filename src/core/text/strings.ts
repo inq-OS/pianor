@@ -834,6 +834,8 @@ export const strings = {
   'teacher.young.line.hear': 'Songs played first',
   'teacher.young.line.steady': 'Star for a steady beat',
   'teacher.young.line.stripes': 'Lengths as stripes',
+  'teacher.young.line.fades': 'Colors fade as learned',
+  'teacher.young.fades.now': '{n} as printed',
   'teacher.young.line.rowColours': 'Colors per tune',
   'teacher.young.line.staffColours': 'Colored notes',
   'teacher.young.line.tint': 'Tinted lines and spaces',

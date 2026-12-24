@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { shapePoints, type Point } from '../../../core/layout/colourRow';
 import type { TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
+import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
 import type { Bead } from '../../../core/young/songRun';
 import { STAFF_FONT } from '../staff/staffFont';
 
@@ -72,6 +73,19 @@ export function letterStyle(letter: Letter, set: ColourSet, r: number): Phaser.T
   const { ink } = noteColour(letter, set);
   const light = ink === 0xffffff;
   return { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(r * 1.1)}px`, color: hex(ink), ...(light ? { stroke: hex(YOUNG_INK.ink), strokeThickness: Math.max(2, r * 0.14) } : {}) };
+}
+
+/**
+ * A note as far as its colours have faded (rule 17), for a small picture of it: its bubble over its tint, the bubble, the
+ * bubble alone, a real head in its colour, the head as printed. Its letter, where it still has one, is the caller's text.
+ */
+export function drawFadedNote(g: Phaser.GameObjects.Graphics, letter: Letter, set: ColourSet, step: FadeStep, x: number, y: number, r: number): void {
+  if (step === FADE_STEPS.full) g.fillStyle(noteColour(letter, set).fill, TINT_ALPHA).fillRect(x - r * 1.5, y - r * 0.6, r * 3, r * 1.2);
+  if (step < FADE_STEPS.head) return drawBubble(g, letter, set, x, y, r, false);
+  const [rx, ry] = [r * 0.72, r * 0.52];
+  g.fillStyle(YOUNG_INK.ink, 1).fillEllipse(x, y + r * 0.5, rx * 2, ry * 2);
+  if (step === FADE_STEPS.head) g.fillStyle(noteColour(letter, set).fill, 1).fillEllipse(x, y + r * 0.5, rx * 2 - r * 0.24, ry * 2 - r * 0.24);
+  g.lineStyle(r * 0.18, YOUNG_INK.ink, 1).lineBetween(x + rx - r * 0.09, y + r * 0.5, x + rx - r * 0.09, y - r * 1.1);
 }
 
 /** The light of a shine (ft_1_61 rule 11): a warm white burst and a gold halo, plain shapes of the application layer. */
