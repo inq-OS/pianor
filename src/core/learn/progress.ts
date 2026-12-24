@@ -237,6 +237,12 @@ export const learnSettingsSchema = z.object({
    */
   paceClick: z.boolean().optional(),
   /**
+   * The line that runs through the music in Tempo mode, and the frame of the staff lit on each bar's first beat (core_13
+   * rules 3 and 5), each while the click runs. Absent or false: off. Optional fields, no version bump (d069.3).
+   */
+  beatLine: z.boolean().optional(),
+  beatFlash: z.boolean().optional(),
+  /**
    * The help click of Learn's Pulse layer (ft_1_64 rule 10) after uneven runs of a step: the teacher's switch per player.
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
@@ -327,6 +333,16 @@ export function pulseHelpLanes(settings: LearnSettings, helped: boolean): LaneLo
 /** Whether a learning run clicks at the student's own pace: only when the player turned it on (core_13.AC6). */
 export function learnPaceClick(settings: LearnSettings): boolean {
   return settings.paceClick === true;
+}
+
+/** Whether the line runs through the music in Tempo mode: only when the player turned it on (core_13.AC2). */
+export function learnBeatLine(settings: LearnSettings): boolean {
+  return settings.beatLine === true;
+}
+
+/** Whether the staff's frame lights on each bar's first beat: only when the player turned it on (core_13.AC2). */
+export function learnBeatFlash(settings: LearnSettings): boolean {
+  return settings.beatFlash === true;
 }
 
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */

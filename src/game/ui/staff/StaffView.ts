@@ -16,6 +16,7 @@ import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
 import { wordFits, wordWidth } from '../../../core/layout/dynamicWords';
 import type { PlayedMark } from '../../../core/layout/playedMark';
+import { frameOf } from '../../../core/layout/beatHelpers';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
@@ -98,6 +99,9 @@ export interface StaffTheme {
 
 /** The light of a note's head as a blinking lane's wave passes it (core_13 rule 10): a warm gold. */
 const LANE_BLINK = 0xf5b700;
+/** The line and the first-beat flash (core_13 rules 3 and 5). `AX-3 provisional:` colours, widths and strengths. */
+const BEAT_LINE = { colour: 0x2f6fed, alpha: 0.55, width: 0.14 } as const;
+const BEAT_FLASH = { colour: 0xd98a00, alpha: 0.75, width: 0.26, corner: 0.7 } as const;
 
 /** High-contrast defaults for a small student on a laptop screen. */
 export const DEFAULT_THEME: StaffTheme = {
@@ -1364,6 +1368,34 @@ export class StaffView {
     this.drawLane(false);
   }
 
+  /**
+   * The two other helpers of the beat (core_13 rules 3 and 5): the line where it stands now (null hides it), and how brightly
+   * the frame of its line of music shines (null: not lit). Drawn with the lanes, under the staff lines and the notes.
+   */
+  setBeatHelp(line: Playhead | null, flash: { system: number; light: number } | null): void {
+    this.beatLineAt = line;
+    this.beatFlash = flash && flash.light > 0 ? flash : null;
+    this.drawLane(false);
+  }
+  private beatLineAt: Playhead | null = null;
+  private beatFlash: { system: number; light: number } | null = null;
+
+  /** Where the line stands on the page shown and how brightly the frame shines (end-to-end tests). */
+  beatHelpShown(): { line: number | null; system: number | null; flash: number } {
+    const line = this.beatLineAt && this.onPage(this.beatLineAt.system) ? this.beatLineAt : null;
+    return { line: line?.x ?? null, system: line?.system ?? null, flash: this.beatFlash && this.onPage(this.beatFlash.system) ? this.beatFlash.light : 0 };
+  }
+
+  private drawBeatHelp(g: Phaser.GameObjects.Graphics): void {
+    const S = this.layout.staffSpace;
+    const { beatFlash: flash, beatLineAt: line } = this;
+    if (flash && this.onPage(flash.system)) {
+      const frame = frameOf(this.layout, flash.system);
+      g.lineStyle(Math.max(2, BEAT_FLASH.width * S), BEAT_FLASH.colour, BEAT_FLASH.alpha * flash.light).strokeRoundedRect(frame.x, frame.y, frame.w, frame.h, BEAT_FLASH.corner * S);
+    }
+    if (line && this.onPage(line.system)) g.lineStyle(Math.max(1.5, BEAT_LINE.width * S), BEAT_LINE.colour, BEAT_LINE.alpha).lineBetween(line.x, line.y1, line.x, line.y2);
+  }
+
   /** How many lane dots this page shows, how many the wave lifts now and how many keys are coloured (end-to-end tests). */
   laneShown(): { lanes: number; dots: number; lifted: number; coloured: number; blinking: number } {
     const here = this.lanes.flatMap((lane) => lane.dots.filter((d) => this.onPage(d.system) && dotLook(d, lane.look).strength > 0).map((d) => ({ d, look: lane.look })));
@@ -1399,11 +1431,12 @@ export class StaffView {
    */
   private drawLane(force: boolean): void {
     const round = (w: number | null | undefined) => (w === null || w === undefined ? '' : Math.round(w));
-    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}`;
+    const shows = `${this.page}|${round(this.laneWave)}|${round(this.clickWave)}|${this.laneMarks.size}|${this.beatLineAt ? `${this.beatLineAt.system}:${this.beatLineAt.x.toFixed(1)}` : ''}|${this.beatFlash ? `${this.beatFlash.system}:${this.beatFlash.light.toFixed(2)}` : ''}`;
     if (!force && shows === this.laneDrawn) return;
     this.laneDrawn = shows;
     const g = this.laneGfx;
     g.clear();
+    this.drawBeatHelp(g);
     const S = this.layout.staffSpace;
     // the words over a bar (a section's A with its tempo and lap, B, a part's name) sit on the lane's row: no dot under them
     const words = [...this.markTexts, ...this.partTexts, ...this.chordTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));

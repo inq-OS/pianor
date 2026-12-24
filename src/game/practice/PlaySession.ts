@@ -23,6 +23,7 @@ import { meterAt, tickToMs } from '../../core/chart/time';
 import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
+import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
 import { placeChords, type NamedChord } from '../../core/layout/chordLine';
 import { placeOfNote, staffStripes } from '../../core/layout/colourStaff';
@@ -34,7 +35,7 @@ import type { PrizeFocus } from '../../core/learn/view';
 import { passScorePlace } from '../../core/layout/passScore';
 import { GRADE_STARS } from '../../core/scoring/stars';
 import { durationMarks, type DurationHelp } from '../../core/layout/durationHelp';
-import { playheadAt } from '../../core/layout/playhead';
+import { playheadAt, type Playhead } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
 import { followOf, layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
@@ -738,10 +739,29 @@ export class PlaySession {
     this.view.moveLane(wave, marks, click ? clickWaveTick(bar, click.beat, click.msPerQuarter, nowMs, drawn.ppq, beatQuarters(drawn.meterMap[0]!, drawn.ppq)) : undefined);
   }
 
-  /** Tempo mode: move the playhead to where the piece is at `nowMs`. */
+  /**
+   * The line and the first-beat flash at `nowMs` (core_13 rules 3 and 5): with `line`, the line where Tempo mode's clock is,
+   * on the staff as drawn (a repeat goes back with it; none in the count-in and none in Wait mode); `light` is how brightly
+   * the frame shines (0 to 1) round the line of music being played, in Wait mode the one of the next note.
+   */
+  moveBeatHelp(nowMs: number, line: boolean, light: number): void {
+    const { view, layoutNow: layout, drawn } = this;
+    if (!view || !layout) return;
+    const playTick = this.transport?.tickAt(this.controllerNow.standsAt(nowMs)) ?? null;
+    const at = playTick === null || playTick < 0 ? null : this.staffTick(playTick);
+    if (line && at !== null && this.lineWay?.layout !== layout) this.lineWay = { layout, at: beatLine(layout, drawn) };
+    this.lineNow = line && at !== null ? this.lineWay!.at(at) : null;
+    const system = light > 0 ? flashSystem(layout, drawn, at ?? (this.transport ? 0 : this.cursorTick ?? 0)) : 0;
+    view.setBeatHelp(this.lineNow, light > 0 ? { system, light } : null);
+  }
+  /** The line's way through the staff drawn, made when it is first shown on it. */
+  private lineWay: { layout: StaffLayout; at: (tick: number) => Playhead | null } | null = null;
+  private lineNow: Playhead | null = null;
+
+  /** Tempo mode: move the playhead to where the piece is at `nowMs`; with the line shown, the grey ends at the line. */
   movePlayhead(nowMs: number): void {
     const tick = this.transport?.tickAt(this.controllerNow.standsAt(nowMs)) ?? null;
-    if (tick !== null && this.layoutNow) this.view?.setPlayhead(playheadAt(this.layoutNow, this.written, writtenTick(this.play, tick)));
+    if (tick !== null && this.layoutNow) this.view?.setPlayhead(this.lineNow ?? playheadAt(this.layoutNow, this.written, writtenTick(this.play, tick)));
   }
 
   setHints(hints: Hints): void {
