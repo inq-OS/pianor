@@ -49,6 +49,8 @@ export interface LessonItem {
   slurs?: readonly (readonly [number, number])[];
   /** The note a new key signature stands before, and that signature (`StaffWriting`). */
   change?: readonly [number, number];
+  /** The staff the notes stand on, where the lesson says it (`StaffWriting`). */
+  clefs?: 'treble' | 'bass' | 'both';
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */

@@ -83,7 +83,7 @@ export const lessonSourceSchema = z.object({
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 /** How a staff writes its notes, only what it says. */
-export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change }: StaffWriting): StaffWriting {
+export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar, ties, slurs, change, clefs }: StaffWriting): StaffWriting {
   return {
     ...(names === undefined ? {} : { names }),
     ...(fifths === undefined ? {} : { fifths }),
@@ -94,6 +94,7 @@ export function writingOf({ names, fifths, fingers, chords, rhythm, measure, fir
     ...(firstBar === undefined ? {} : { firstBar }),
     ...(ties === undefined ? {} : { ties: [...ties] }),
     ...(change === undefined ? {} : { change: [...change] }),
+    ...(clefs === undefined ? {} : { clefs }),
     ...(slurs === undefined ? {} : { slurs: slurs.map(([from, to]): [number, number] => [from, to]) }),
   };
 }

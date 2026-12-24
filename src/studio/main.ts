@@ -17,6 +17,10 @@ import { t } from '../core/text/strings';
 import { LESSON_CATALOG, LESSON_SOURCES } from '../game/lessonContent';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
 import { chooseStore } from '../profileSetup';
+import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
+import { MidiUnavailableError, WebMidiKeyboard } from '../io/midi/WebMidiKeyboard';
+import { VirtualEz220 } from '../io/mock/VirtualEz220';
+import { playKey } from './playIn';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
 import { drawStartPage, type StartPage } from './startPage';
@@ -85,6 +89,7 @@ async function start(): Promise<void> {
   const openLesson = (id: string) => {
     const held = studioLesson(history.current, id);
     if (!held) return;
+    piano.on = false;
     open = { id, desk: { step: 0, chosen: null }, opened: held.source };
     draw();
   };
@@ -98,6 +103,39 @@ async function start(): Promise<void> {
   };
   // the start's own version is kept as an edit is, so Saved shows only once it is in the store
   const keepStart = () => { if (started !== read.studio) keep(null); else draw(); };
+  /** The piano writes into the block chosen while this is on; it is asked for at the first press, not before. */
+  const piano = { on: false, trouble: null as 'none' | 'denied' | null, asked: false, lastMs: -Infinity };
+  const listen = async () => {
+    piano.asked = true;
+    // the browser tests' own piano, as in the game
+    const device = import.meta.env.DEV && params.get('device') === 'virtual' ? new VirtualEz220() : null;
+    if (device) Object.assign(window, { __virtualDevice: device });
+    try {
+      const keyboard = await WebMidiKeyboard.create({ ...(device ? { requestAccess: () => Promise.resolve(device.access) } : {}), preferName: KNOWN_KEYBOARD_NAME });
+      const follow = () => { piano.trouble = keyboard.getStatus().state === 'connected' ? null : 'none'; if (piano.on) draw(); };
+      keyboard.onStatus(follow);
+      keyboard.onNote((event) => {
+        const held = open && studioLesson(history.current, open.id);
+        if (event.kind !== 'on' || !piano.on || !open || !held) return;
+        const played = playKey(held.source, open.desk, event.midi, event.timeMs - piano.lastMs);
+        piano.lastMs = event.timeMs;
+        if (!played) return;
+        open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...played.then };
+        keep(draftLesson(history.current, played.lesson));
+      });
+      follow();
+    } catch (error) {
+      piano.trouble = error instanceof MidiUnavailableError && error.reason === 'denied' ? 'denied' : 'none';
+      // asked again at the next press
+      piano.asked = false;
+      draw();
+    }
+  };
+  const togglePiano = () => {
+    piano.on = !piano.on;
+    if (piano.on && !piano.asked) void listen();
+    draw();
+  };
   const step = (back: boolean) => {
     const before = history.current;
     if (back) history.undo(); else history.redo();
@@ -179,14 +217,14 @@ async function start(): Promise<void> {
       const back = focused();
       page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
         (change, then) => {
-          if (open) open.desk = { ...open.desk, note: null, upTo: null, ...then };
+          if (open) open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...then };
           const now = studioLesson(history.current, held.source.id);
           if (now) keep(draftLesson(history.current, change(now.source)));
         },
-        (next) => { if (open) open.desk = { ...open.desk, note: null, upTo: null, ...next }; draw(); },
+        (next) => { if (open) open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG }));
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano } }));
       // the step's card is brought into its row, the page itself staying where it is
       const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
       if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;

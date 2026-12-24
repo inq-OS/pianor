@@ -28,7 +28,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { h, hex, svg } from './dom';
 import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
 import { INK, drawMarks, drawStaff } from './staffSvg';
-import { RAIL, blockName, blockTools, editStaff, writtenName, type DeskState, type Fingers } from './tools';
+import { RAIL, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -65,7 +65,7 @@ function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement
  * `change` makes it from the one kept now (text just typed may be newer than what is drawn), `choose` moves to another step or block, `leave` goes back,
  * `play` plays the lesson from a step in the lesson screen; `exercises` are the questions a task can ask, by the catalog's areas.
  */
-export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog }: { exercises: readonly Exercise[]; catalog: Catalog }): HTMLElement {
+export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing }: { exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing'] }): HTMLElement {
   const medalAt = medalStepOf(lesson);
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
   const at = lesson.steps.indexOf(step);
@@ -93,7 +93,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     onclick: () => {
       const held = blocks.findIndex((b) => b.type === type);
       if (held >= 0 && type !== 'say' && type !== 'note') return choose({ chosen: held });
-      edit((l) => addBlock(l, at, emptyBlock(type, notesHere, chordsBefore)), { chosen: blocks.length });
+      edit((l) => addBlock(l, at, emptyBlock(type, notesHere, chordsBefore)), { chosen: blocks.length, fresh: type === 'staff' && notesHere.length === 0 });
       // words are typed at once, when the desk is drawn with their box
       if (type === 'say' || type === 'note') setTimeout(() => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-part="${type === 'say' ? 'tools' : 'teacher-notes'}"] textarea`)].at(-1)?.focus());
     },
@@ -264,7 +264,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
     h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),

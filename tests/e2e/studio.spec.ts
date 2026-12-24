@@ -385,6 +385,32 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 3: a staff is written by playing the piano, on the staff the teacher chooses', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.goto(`${studio.url()}&device=virtual`);
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    await studio.locator('[data-block-type="staff"]').click();
+    await studio.locator('[data-action="play-in"]').click();
+    await expect(studio.locator('[data-action="play-in"]')).toHaveAttribute('aria-pressed', 'true');
+    await studio.waitForFunction(() => window.__virtualDevice);
+    const play = (keys: [number, number][]) => studio.evaluate((all) => {
+      const device = window.__virtualDevice!, from = performance.now();
+      for (const [midi, at] of all) { device.press(midi, 80, from + at); device.release(midi, from + at + 20); }
+    }, keys);
+    const notes = () => studio.locator('svg.stage [data-note]').evaluateAll((all) => all.map((n) => Number(n.getAttribute('data-note'))));
+    await play([[48, 0], [52, 500], [55, 510], [60, 1000]]);
+    await expect.poll(notes).toEqual([48, 52, 55, 60]);
+    await expect(studio.locator('[data-note-chosen="60"]')).toHaveCount(1);
+    await studio.getByLabel('Staff', { exact: true }).selectOption('bass');
+    await expect.poll(notes).toEqual([48, 52, 55, 60]);
+    // off again: the piano writes nothing
+    await studio.locator('[data-action="play-in"]').click();
+    await play([[62, 0]]);
+    await studio.waitForTimeout(200);
+    expect(await notes()).toEqual([48, 52, 55, 60]);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_44.AC2 ft_1_44.AC3 finger marks put on the keys in the studio fade step by step in the lesson screen, each finger that moves tied', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.locator('#topic').selectOption('D1');

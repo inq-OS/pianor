@@ -73,9 +73,9 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs } = staff;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -92,8 +92,8 @@ export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]):
   const from = staffs.map((_, i) => staffs.slice(0, i).reduce((sum, s) => sum + s.notes.length, 0));
   const ties = staffs.flatMap((s, i) => (s.ties ?? []).map((at) => from[i]! + at));
   const slurs = staffs.flatMap((s, i) => (s.slurs ?? []).map(([a, b]) => [from[i]! + a, from[i]! + b] as const));
-  const fifths = staffs[0]?.fifths;
-  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(ties.length > 0 ? { ties } : {}), ...(slurs.length > 0 ? { slurs } : {}), ...(fifths === undefined ? {} : { fifths }) };
+  const { fifths, clefs } = staffs[0]!;
+  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(ties.length > 0 ? { ties } : {}), ...(slurs.length > 0 ? { slurs } : {}), ...(fifths === undefined ? {} : { fifths }), ...(clefs !== undefined && staffs.every((s) => s.clefs === clefs) ? { clefs } : {}) };
 }
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */

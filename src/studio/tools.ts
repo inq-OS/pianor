@@ -10,7 +10,7 @@ import { MARKS_MODES } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
 import { removeBlock, setBlock } from '../core/studio/edit';
-import { alterNote, fingerNote, moveNote, removeNote, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
+import { alterNote, fingerNote, moveNote, removeNote, setClefs, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
 import { chordOf, fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from '../core/studio/staffMarks';
 import { inkOf, MARK_INK, markText } from '../game/markText';
 import { keyTonic } from '../core/editor/key';
@@ -26,7 +26,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, hex, type Child } from './dom';
 
 /** What is chosen on the desk: the step, its block, and a staff's note. */
-export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null }
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. */ fresh?: boolean }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -39,6 +39,8 @@ export interface Desk {
   note: number | null;
   upTo: number | null;
   choose: (next: Partial<DeskState>) => void;
+  /** Whether the piano writes into the chosen block, and what stands in its way. */
+  playing: { on: boolean; trouble: 'none' | 'denied' | null; toggle: () => void };
   /** Shows a mark on the picture before it is put on; null, none. */
   preview: (mark: LessonMark | null) => void;
 }
@@ -65,7 +67,7 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   if (chosen.type === 'say') tools.push(h('textarea', { 'aria-label': blockName('say'), placeholder: '…', onchange: (e) => edit((l) => setBlock(l, at, i, { ...chosen, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: i }) }, chosen.text === '…' ? '' : chosen.text));
   if (chosen.type === 'staff') tools.push(...staffTools(desk, chosen, i));
   if (chosen.type === 'keys' || chosen.type === 'sound') {
-    tools.push(h('p', { class: 'note' }, t('studio.keys.help')));
+    tools.push(playButton(desk, 'keys'), h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.keys' : 'studio.keys.help')));
     tools.push(h('button', { disabled: chosen.notes.length <= 1, onclick: () => edit((l) => setBlock(l, at, i, { ...chosen, notes: chosen.notes.slice(0, -1) }), { chosen: i }) }, '⌫ ', t('studio.lastNote')));
   }
   if (chosen.type === 'fingers') {
@@ -99,6 +101,13 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   return tools;
 }
 
+/** The switch that lets the piano write into the chosen block, and what keeps it from being heard. */
+function playButton({ playing }: Desk, into: 'staff' | 'keys'): HTMLElement {
+  return h('div', { class: 'playIn', 'data-part': 'play-in' },
+    h('button', { 'data-action': 'play-in', 'aria-pressed': String(playing.on), title: t(`studio.play.${into}`), onclick: playing.toggle }, playing.on ? '● ' : '○ ', t('studio.play')),
+    playing.on && playing.trouble !== null && h('p', { class: 'note', role: 'alert' }, t(`studio.play.${playing.trouble}`)));
+}
+
 /** A note's name as the teacher reads it: F♯4. */
 export const writtenName = (spelling: Spelling): string => `${noteLabel(spelling, defaultNoteNaming(language())).replaceAll('#', '♯').replace(/(?<=.)b/g, '♭')}${spelling.octave}`;
 /** Every key signature, from seven flats to seven sharps, in the order a circle of fifths has them. */
@@ -116,13 +125,16 @@ function staffTools(desk: Desk, block: StaffBlock, i: number): Child[] {
   const picked = (e: Event) => (e.target as HTMLSelectElement).value;
   const spelling = note === null ? undefined : (spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi)))[note];
   const tools: Child[] = [
-    note === null && h('p', { class: 'note' }, t('studio.staff.help')),
+    playButton(desk, 'staff'),
+    (note === null || desk.playing.on) && h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.staff' : 'studio.staff.help')),
     h('div', { class: 'pair' }, h('label', {}, `${t('studio.staff.signature')} `, h('select', { 'aria-label': t('studio.staff.signature'), onchange: (e) => { const fifths = Number(picked(e)); own((kept) => setSignature(kept, fifths).block); } },
       ...SIGNATURES.map((fifths) => { const [major, minor] = (['major', 'minor'] as const).map((mode) => keyTonic(fifths, mode, naming, language()).replace('#', '♯')); return h('option', { value: String(fifths), selected: fifths === (block.fifths ?? 0) }, `${signsOf(fifths)}  ${major} · ${minor}`); }))),
     h('label', {}, `${t('studio.staff.lengths')} `, h('select', { 'aria-label': t('studio.staff.lengths'), onchange: (e) => {
       const measure = picked(e) as NonNullable<StaffBlock['measure']> | '';
       own((kept) => setMeasure(kept, measure === '' ? null : measure));
     } }, ...(['', 'three', 'whole'] as const).map((measure) => h('option', { value: measure, selected: measure === (block.measure ?? '') }, t(`studio.staff.lengths.${measure || 'four'}`)))))),
+    h('label', {}, `${t('studio.staff.clefs')} `, h('select', { 'aria-label': t('studio.staff.clefs'), onchange: (e) => { const clefs = picked(e) as NonNullable<StaffBlock['clefs']> | ''; own((kept) => setClefs(kept, clefs === '' ? null : clefs)); } },
+      ...(['', 'treble', 'bass', 'both'] as const).map((clefs) => h('option', { value: clefs, selected: clefs === (block.clefs ?? '') }, t(`studio.staff.clefs.${clefs || 'auto'}`))))),
     block.rhythm !== undefined && h('p', { class: 'note', 'data-part': 'staff-rhythm' }, t(strikes(block.rhythm, block.notes) ? 'studio.staff.rhythm' : 'studio.staff.rhythmOff', { rhythm: block.rhythm })),
   ];
   if (note === null || !spelling) return tools;

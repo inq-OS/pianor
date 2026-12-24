@@ -101,6 +101,23 @@ export const moveNote = (block: StaffBlock, at: number, by: number): Edited => r
 export const fingerNote = (block: StaffBlock, at: number, finger: number): Edited =>
   ({ block: block.fingers ? { ...block, fingers: block.fingers.map((f, i) => (i === at ? finger : f)) } : block, at });
 
+/** A black key as the signature itself writes it; undefined when it has no sign for it. */
+const ownSpelling = (midi: number, alters: ReturnType<typeof keyAlters>): Spelling | undefined => [midiToSpelling(midi), midiToSpelling(midi, true)].find((s) => alters[s.step] === s.alter);
+
+/** Key `midi` played on the piano and written as a strike after the one note `after` is in (null, after the last), or with `joins` into that chord. */
+export function playNote(block: StaffBlock, midi: number, after: number | null, joins: boolean): Edited {
+  const strikes = strikesOf(block.notes.length, block.chords), found = strikes.findIndex((places) => after !== null && places.includes(after));
+  const at = found < 0 ? strikes.length - 1 : found, fifths = fifthsAt(block, strikes[at]!.at(-1)!);
+  return addNote(block, joins ? { with: at } : { before: at + 1 }, ownSpelling(midi, keyAlters(fifths)) ?? midiToSpelling(midi, fifths < 0));
+}
+
+/** The staff the notes stand on; null, as the notes need. */
+export function setClefs(block: StaffBlock, clefs: StaffBlock['clefs'] | null): StaffBlock {
+  const next = { ...block };
+  if (clefs) next.clefs = clefs; else delete next.clefs;
+  return next;
+}
+
 /** The key signature set: every sound stays, and a black key of the new signature is written as the signature has it. */
 export function setSignature(block: StaffBlock, fifths: number): Edited {
   const alters = keyAlters(fifths);
@@ -109,8 +126,7 @@ export function setSignature(block: StaffBlock, fifths: number): Edited {
   for (const note of strikes.flat().slice(0, block.change?.[0])) {
     const midi = midiOf(note);
     if (note.spelling.alter === 0) continue;
-    const own = [midiToSpelling(midi), midiToSpelling(midi, true)].find((s) => alters[s.step] === s.alter);
-    if (own) note.spelling = own;
+    note.spelling = ownSpelling(midi, alters) ?? note.spelling;
   }
   const { block: made } = rewritten(block, strikes, null, 0);
   const next: StaffBlock = { ...made, fifths };

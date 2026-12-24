@@ -20,7 +20,7 @@ export const remindsOfSigns = (source: Pick<LessonSource, 'steps'>): boolean => 
 
 /**
  * The notes of `now` on the staff: quarters in 4/4 (or as its `measure` says), written as the item spells them (else sharps for the black keys) under its
- * key signature; notes far on both sides of middle C on the grand staff.
+ * key signature; notes far on both sides of middle C on the grand staff, unless the lesson names the staff (`clefs`).
  */
 export function lessonChart(now: LessonItem & { played: number }, asked: boolean): Chart {
   const write = (midis: readonly number[], spelled: readonly Spelling[] | undefined, fingers: readonly number[] | undefined) => midis.map((midi, i) => ({ midi, spelling: spelled?.[i] ?? midiToSpelling(midi), ...(fingers?.[i] === undefined ? {} : { finger: fingers[i] }) }));
@@ -45,10 +45,10 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
   // a slash chord is asked with both staves there from the start: its bass has a place to be read in
-  const grand = (question && now.turns === 'overBass') || (low <= GRAND_FROM && high >= MIDDLE_C);
+  const grand = now.clefs ? now.clefs === 'both' : (question && now.turns === 'overBass') || (low <= GRAND_FROM && high >= MIDDLE_C);
   const tracks: Chart['tracks'] = grand
     ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
-    : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
+    : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: now.clefs === 'bass' || (now.clefs === undefined && high < MIDDLE_C) ? 'bass' : 'treble' }];
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
     ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), tick: k * STRIKE, dur: STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
