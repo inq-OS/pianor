@@ -1,9 +1,10 @@
-// Covers ft_1_60.AC8, ft_1_60.AC12, ft_1_60.AC14.
+// Covers ft_1_60.AC8, ft_1_60.AC12, ft_1_60.AC14, ft_1_89.AC9.
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { NoteEvent } from '../judge/types.ts';
 import { WaitMode } from '../judge/wait.ts';
 import type { Chart } from '../chart/schema.ts';
+import { keyPlanOf, onPianoKeys, plannedKey } from '../piano/standIn.ts';
 import { TouchWatch, pieceLive, pieceTouches } from './touchWatch.ts';
 
 const on = (midi: number, timeMs: number): NoteEvent => ({ kind: 'on', midi, velocity: 64, timeMs, source: 'test' });
@@ -126,6 +127,19 @@ describe('touch over a piece (ft_1_60.AC8)', () => {
     const t = pieceTouches(chart, played, ['portato', null, null, null, null], false);
     expect(t[0]).toMatchObject({ kind: 'judged' });
     expect(t[1]).toBeNull();
+  });
+});
+
+describe('touch on a piano too short for the piece', () => {
+  it('ft_1_89.AC9 one key played for two notes of a chord ends both', () => {
+    const chart = chartWith([{ tick: 0, dur: 480, midi: 36, track: 'lh' }, { tick: 0, dur: 480, midi: 48, track: 'lh' }, { tick: 480, dur: 480, midi: 72 }]);
+    const plan = keyPlanOf(chart, { low: 48, high: 72 });
+    const watch = new TouchWatch(chart, (midi) => plannedKey(midi, plan)), mode = onPianoKeys(chart, new WaitMode(chart), plan);
+    for (const k of [on(48, 0), off(48, 420), on(72, 600), off(72, 1020)]) {
+      watch.key(k);
+      watch.judged(mode.handle(k));
+    }
+    expect(watch.touches('portato').map(kind)).toEqual(['portato', 'portato', 'portato']);
   });
 });
 

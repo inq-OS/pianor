@@ -224,7 +224,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     const { written, hand } = this.round;
     this.session?.destroy();
     const resting = hand ? written.tracks.filter((track) => track.role === 'play' && track.hand !== hand).map((track) => track.id) : [];
-    this.session = new PlaySession(this, { hints: { noteNames: false, fingers: false }, ...(resting.length > 0 ? { restingTracks: resting } : {}), ...options });
+    this.session = new PlaySession(this, { asWritten: true, hints: { noteNames: false, fingers: false }, ...(resting.length > 0 ? { restingTracks: resting } : {}), ...options });
   }
 
   /** Play `chart` over the staff, stopping what sounds. */
