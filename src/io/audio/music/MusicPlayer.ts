@@ -31,6 +31,8 @@ const LATE_S = 1;
 const JUST_HEARD_S = 20;
 /** What the student played is answered within this time, also after a talk; later nobody would hear it as an answer. `AX-3 provisional.` */
 const ANSWER_S = 60;
+/** While nobody hears the music its chords go by this fast, so that one begins soon after it comes back and the student is not left waiting for an answer. */
+const UNHEARD_S = 2;
 
 /** One tune playing: its hall, its tone and where its plan has got to. */
 export class TuneVoice {
@@ -324,7 +326,8 @@ export class MusicPlayer implements MusicSound {
     const present = this.present();
     const here = (this.options.voices ?? []).filter((v) => present?.includes(v.character));
     // somebody talks, or the student plays: nothing is fetched, no turn is used up, and the voices come back with the next phrase
-    if (!present || (this.level === 0 && here.length > 0)) return phraseSeconds(tune);
+    if (here.length > 0 && this.level === 0) return UNHEARD_S;
+    if (!present) return phraseSeconds(tune);
     if (here.length === 0) return tune.chordSeconds;
     for (const { instrument } of here) void this.players.load(instrument);
     const student = this.asked && at < this.asked.until ? this.asked.phrase : undefined;

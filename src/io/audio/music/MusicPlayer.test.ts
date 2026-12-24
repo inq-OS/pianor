@@ -235,6 +235,28 @@ describe('the music player (ft_1_41)', () => {
     expect(asked.at(-1)).toBe(false);
   });
 
+  it('ft_1_82.AC19 the answer comes within six seconds of the music coming back, wherever in a chord the student began to play', async () => {
+    for (const began of [12, 13, 14, 15, 16, 17, 18]) {
+      const answers: number[] = [];
+      const { context, player, runTo } = setup((_voice, { asked }) => {
+        if (asked) answers.push(context.currentTime);
+        return { phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }], answered: asked === true };
+      });
+      player.setPresent(() => ['fisherman']);
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      await runTo(began);
+      player.setLevel(0);
+      await runTo(began + 8);
+      player.setLevel(1, 3);
+      player.answer([60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi })));
+      await runTo(began + 20);
+      // it is planned two seconds ahead
+      expect(answers[0]! + 2 - (began + 8), `${began}`).toBeLessThanOrEqual(6);
+    }
+  });
+
   it('ft_1_82.AC19 played between two tunes, the student\'s phrase brings the next tune at once where somebody can answer', async () => {
     const student = [60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi }));
     for (const [present, soon] of [[['fisherman'], true], [[], false]] as const) {
