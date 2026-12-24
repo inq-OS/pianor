@@ -1,5 +1,6 @@
 // Covers ft_1_02d.AC56, ft_1_02d.AC57, ft_Y_04.AC27, ft_Y_04.AC29, ft_Y_04.AC30, ft_1_02e.AC1, ft_1_02e.AC2, ft_1_02e.AC3, ft_1_02e.AC4, ft_1_02e.AC5, ft_1_02e.AC6, ft_1_02e.AC7, ft_1_02e.AC8, ft_1_02d.AC25, ft_1_02d.AC34, ft_1_02d.AC35, ft_1_02d.AC36, ft_1_02d.AC37, ft_1_02d.AC38, ft_1_02d.AC39, ft_1_02d.AC31, ft_1_02d.AC32, ft_1_02d.AC33, ft_1_29.AC4, ft_1_02d.AC24, ft_1_33.AC1, ft_1_33.AC3, ft_Y_04.AC16, ft_Y_04.AC17, ft_Y_04.AC26, ft_1_02d.AC19, ft_1_02d.AC14, ft_1_02d.AC15, ft_1_02d.AC16, ft_1_02d.AC17, ft_1_02d.AC18, ft_1_02a.AC3, ft_1_02a.AC10, ft_1_02a.AC11, ft_1_02a.AC12, ft_1_02b.AC4, ft_1_02d.AC3, ft_1_02d.AC8, ft_1_02d.AC9, ft_1_02d.AC10, ft_1_02d.AC11, ft_1_02d.AC12, core_09.AC8, core_09.AC35, core_09.AC36, core_09.AC30, ft_1_02a.AC14, ft_1_02a.AC18.
 import { readFileSync } from 'node:fs';
+import { PASTE_CONFIRM_MS } from '../../src/core/editor/bars';
 import { musicXmlToChart } from '../../src/core/import/musicxml';
 import { encode as encodePng } from 'fast-png';
 import { type Page } from '@playwright/test';
@@ -10,6 +11,17 @@ import { activeScenes, buttonPoint, clickButton, clickToolbar, bubbleOpen, close
 const EDITOR = '?device=virtual';
 
 type Step = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
+
+/**
+ * The paste's warning has stood long enough for the same paste to be a yes. Its time runs on the game's clock, which on a slow
+ * machine lags a frame or more behind the test's, so the test waits on that clock.
+ */
+async function pasteWarned(page: Page): Promise<void> {
+  await page.waitForFunction((ms) => {
+    const editor = window.__game.scene.getScene('editor') as unknown as { pasteWarn: { atMs: number } | null; time: { now: number } };
+    return editor.pasteWarn !== null && editor.time.now - editor.pasteWarn.atMs >= ms;
+  }, PASTE_CONFIRM_MS);
+}
 
 /** The page position of where a right-hand note at this bar, eighth and pitch goes. */
 async function canvasPoint(page: Page, place: { bar: number; start: number; step: Step; octave?: number }): Promise<{ x: number; y: number }> {
@@ -2804,8 +2816,7 @@ test.describe('piece maker: the cursor follows the pointer, the bubble offers wh
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
-    // the warning has to stand a moment before the same paste is taken as a yes
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -3118,7 +3129,7 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.press('Control+KeyV');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
@@ -3170,7 +3181,7 @@ test.describe('piece maker: leaving, Listen, pages and the keys that went nowher
     await page.keyboard.type('ggyyjwvp');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:G:quarter']);
     expect(await status(page)).toContain('Notes this paste writes over (red): 1.');
-    await page.waitForTimeout(500);
+    await pasteWarned(page);
     await page.keyboard.type('p');
     expect(await notes(page)).toEqual(['0:0:E:quarter', '1:0:E:quarter']);
     expectNoErrors(errors);
