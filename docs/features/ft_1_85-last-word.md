@@ -18,9 +18,9 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 1. **The chain.** A song has eight lines of two bars (four in the shorter meters), the character's and the student's by turns. Every line begins with the last three notes, the **word**, of the line before it. No word is called twice in a song.
 2. **The song is made for the student** each time (`src/core/lastword/song.ts`), a little in every frame while they still talk, so the picture never waits. The lines end on a plan of away and home, half way home at the fourth line and home at the last; the bars stand on chords; a figure of the first line comes back; there is one high point; what the readers of the blind boards called weak is a rule in `RULES`. The steps the character's own tunes like (its voice pack, ft_1_70) count too.
 3. **It suits the student** by the concept ladders (core_22): the white keys of the treble staff they read, C4 to A4 at least and E5 at most; the note values they know (quarters, a waltz, eighths, dotted); steps between notes no wider than they read, thirds at the least.
-4. **The cards.** Three lines of the same rhythm, one begins with the word; the other two are as well made, and one begins on the same key, so no single key tells. The student plays the word: its notes turn green on every card they still fit, the cards that no longer fit stand back. **A wrong key crosses out the card it belongs to** and the word begins again; a wrong key of no card crosses out nothing. A press on the screen, a wrong key, or eight quiet seconds (twice at most) sounds the word again.
+4. **The cards.** Three lines of the same rhythm, one begins with the word; the other two are as well made, and one begins on the same key, so no single key tells. The student plays the word: its notes turn green on every card they still fit, the cards that no longer fit stand back. **A wrong key crosses out the card it belongs to** and the word begins again; a wrong key of no card crosses out nothing. A press on the screen, a wrong key, or eight quiet seconds (then sixteen, and so on up to about a minute) sounds the word again.
 5. **The line found** comes up large, its word played, and the student plays it to the end in Wait mode, with the marks of a lesson.
-6. **The screen:** the character stays seen; under it a table with the sheet, and the cards only while a line is looked for. A row of rings is the song so far, one a line in the ink of who sings it; a line found at the first try holds a coin. While the student plays there is no sentence (d312). At the end the whole song sounds and the count is shown (`3/4`).
+6. **The screen:** the character stays seen, notes rising from it while it sings; under it a table with the sheet, and the cards only while a line is looked for. A row of rings is the song so far, one a line in the ink of who sings it; a line found at the first try holds a coin. The three notes fly from the character's line to the beginning of every card, where a frame waits for each; an ear says that a press sounds the word again, large on the empty staff where the line is not read. A wrong key is marked in every step. While the student plays there is no sentence (d312). At the end the whole song sounds and the count is shown (`3/4`).
 7. **Six steps,** kept as rounds in the log (core_24), never a level that locks: the line stays written, goes once it is sung, or is only heard; each first with beginnings that differ in two notes or more, then in one. Three lines of four found at the first try move on; no song moves back.
 8. **Pay:** a note right at the first key pays as in a lesson, a song left early too; an unfinished song never counts for a step.
 9. **Where:** the oak spirit offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on.
@@ -29,7 +29,18 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 
 ## How good the songs are
 
-Read blind as notes by reviewer agents, two to a song, new songs among real folk tunes and spoiled ones: BOARD_NUMBERS
+Read blind as notes by reviewer agents, two to a song, new songs among real folk tunes:
+
+| | Readings marked fine | Weak | Refused |
+|---|---|---|---|
+| Songs exactly as the game asks for them, all levels | 33 of 40 | 6 | 1 |
+| The same after four rules were changed | 21 of 24 | 3 | 0 |
+| A song with another card's line in the place of its own | 20 of 28 | 8 | 0 |
+| Real folk tunes | 11 of 12 | 1 | 0 |
+
+- The refused one leapt from F to B between two long notes; that step, a word that only turns round (E F E), and an opening that never returns weigh more since.
+- About half of the weak ones are in quarters on six keys, right but dull; the others are waltzes that wander. Songs with eighths are the best liked; the first rough lines, made one at a time without a plan, were fine 0 times in 12.
+- One song takes about 400 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices
 

@@ -465,16 +465,16 @@ export class LastWordView {
   }
 
   /** A bitmap in the layer's own pixels with its middle at a point of the screen. */
-  private picture(bitmap: Bitmap, x: number, y: number, name: string): PixelImage {
+  private picture(bitmap: Bitmap, x: number, y: number, name: string, times = 1): PixelImage {
     const scale = this.layer.scaleX || 1;
-    return this.add(new PixelImage(this.scene, Math.round((x - this.layer.x) / scale - bitmap.width / 2), Math.round((y - this.layer.y) / scale - bitmap.height / 2), bitmap).setName(name));
+    return this.add(new PixelImage(this.scene, Math.round((x - this.layer.x) / scale - (times * bitmap.width) / 2), Math.round((y - this.layer.y) / scale - (times * bitmap.height) / 2), bitmap).setScale(times).setName(name));
   }
 
   /** The ear: listen. On the empty staff where the line is not read, else beside the rings while a press sounds the word again. */
   private drawEar(unseen: boolean): void {
     if (this.phase !== 'find' && !unseen) return;
     const { staff, rings, sheet } = this.plan, large = this.phase === 'sing' ? this.plan.alone.staff : staff;
-    if (unseen) this.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar');
+    if (unseen) this.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar', 2);
     else this.picture(ICONS.ear, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, 'lastWordEar');
   }
 
