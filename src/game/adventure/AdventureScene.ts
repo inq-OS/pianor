@@ -72,7 +72,10 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { gateContent, GENERATOR_LADDERS } from '../generatorContent';
+import { LAST_WORD_RULES, roundOf, songRequest, stepAfter } from '../../core/lastword';
+import { LastWordView } from './lastWordView';
+import { SongMaker } from './songMaker';
+import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
 import { tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
@@ -104,6 +107,8 @@ import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf } from '../../core/dialogue/recall';
 import type { TalkFacts } from '../../core/dialogue/talk';
+import type { Conversation } from '../../core/dialogue/conversation';
+import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -186,8 +191,8 @@ export class AdventureScene extends PixelScene {
   private tug: TugView | null = null;
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
-  /** The exchange of question and answer over the scene (ft_1_21.AC26), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | null = null;
+  /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
+  private exchange: ExchangeView | LastWordView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -1232,6 +1237,7 @@ export class AdventureScene extends PixelScene {
     const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.recallFacts(def, before) };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
+    this.prepareSong(conversation, def);
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
       effects: (effects) => {
         if (!this.world) return;
@@ -1255,6 +1261,7 @@ export class AdventureScene extends PixelScene {
         if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
         if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
         if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
+        if (outcome && 'lastWord' in outcome && this.openLastWord(def)) return;
         if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
@@ -2058,6 +2065,54 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
+  /** The song of the last word (ft_1_85), made while the character talks: when its talk can come to one. */
+  private songMaker: SongMaker | null = null;
+  private prepareSong(conversation: Conversation, def: CharacterDef): void {
+    this.songMaker?.stop();
+    this.songMaker = null;
+    const voice = def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice);
+    if (!voice || !Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'lastWord' in e))) return;
+    const { profiles } = contextOf(this);
+    // another song every time; the round log keeps the seed
+    const seed = `${def.id}|${new Date().toISOString()}`;
+    this.songMaker = new SongMaker(this, songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask')), seed);
+  }
+
+  /** The conversation's `lastWord` outcome (ft_1_85): the character and the student sing a song by turns; what was played is kept in the round log and pays. */
+  private openLastWord(def: CharacterDef): boolean {
+    const { songMaker: maker, talkLayer } = this;
+    if (!maker || !talkLayer) return false;
+    const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
+    const step = stepAfter(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
+    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
+    context.placeSounds?.setPlaying(true);
+    this.exchange = LastWordView.open(this, talkLayer, {
+      ask: maker.ask, song: maker.song(), step, seed: maker.seed,
+      area: { x: 0, y: top, w: this.scale.width, h: this.scale.height - top },
+      place: { area: { w: this.px.width, h: this.mainRows } },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
+      staff: (chart, rect) => this.bookStaff(chart, rect),
+      ...(door ? { door } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: ({ finds, firstTry, left }) => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepLastWord(def, roundOf(step, finds, left), maker.seed, firstTry, Math.round(performance.now() - startedMs));
+      },
+    });
+    return true;
+  }
+
+  /** A note right at the first key pays as in a lesson (AX-3 provisional), a song left early too (AX-1.1). */
+  private async keepLastWord(def: CharacterDef, round: ReturnType<typeof roundOf>, asked: string, firstTry: number, ms: number): Promise<void> {
+    const { profiles } = contextOf(this);
+    if (firstTry > 0) await profiles.addTrainerXp('reading', firstTry);
+    await this.watchSave('last-word', profiles.logRound({ ...round, asked, by: def.id, ms, ...(firstTry > 0 ? { xp: firstTry } : {}) }));
+  }
+
   /** The Notes spots of its piece that an answer played right are cleared, as a Notes run clears them (ft_1_52 rule 10); a made pair's piece has none. */
   private clearAnswered(events: readonly JudgeEvent[], turn: TurnCharts): void {
     const { profiles, pieces } = contextOf(this);
@@ -2117,12 +2172,17 @@ export class AdventureScene extends PixelScene {
 
   /** The exchange open now, for the tests and the self-playing demo. */
   get exchangeState(): ExchangeView['view'] | null {
-    return this.exchange?.view ?? null;
+    return this.exchange instanceof ExchangeView ? this.exchange.view : null;
   }
 
   /** The answer the student plays now in the exchange, for the self-playing demo; null in the visitor's turn. */
   get exchangePhrase(): Chart | null {
     return this.exchange?.studentPhrase ?? null;
+  }
+
+  /** The last word open now, for the tests and the self-playing demo. */
+  get lastWordState(): LastWordView['view'] | null {
+    return this.exchange instanceof LastWordView ? this.exchange.view : null;
   }
 
   /** The teaching open now, for the tests and the self-playing demo. */
@@ -2161,7 +2221,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);
