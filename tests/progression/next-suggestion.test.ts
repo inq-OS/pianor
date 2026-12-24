@@ -9,7 +9,7 @@ import { ProfileRepository, parseProgressionConfig } from '../../src/core/progre
 import type { GameContext } from '../../src/game/context';
 import type { Piece } from '../../src/game/pieceList';
 import { readExercise } from '../../src/game/pieceMap/exercise';
-import { readHand } from '../../src/game/pieceMap/hand';
+import { comingPieces, readHand } from '../../src/game/pieceMap/hand';
 import { EAR_LADDER, READING_LADDERS } from '../../src/game/profile/ladders';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { shapeChart } from '../../src/core/trainer/shapeTrainer';
@@ -100,6 +100,40 @@ describe('the piece suggested to play next', () => {
     goOn();
     expect(await again).toEqual({ held: null, next: null });
     expect(others.suggestions).toEqual([]);
+  });
+
+  it('ft_1_82.AC20 the pieces before the student are those their map showed last: the one in hand, then the one suggested, only what is still to learn', async () => {
+    const { profiles, hand } = await game(), coming = () => comingPieces(profiles).map((c) => c.id);
+    expect(coming()).toEqual([]);
+    await hand();
+    expect(coming()).toEqual(['easy']);
+    await profiles.holdPiece('middle');
+    await hand(day(9));
+    expect(coming()).toEqual(['middle', 'easy']);
+    // every step done, and no day kept of it, as in an old save
+    await profiles.saveLearnProgress('middle', { ...START_PROGRESS, step: 99 });
+    expect(coming()).toEqual(['easy']);
+  });
+
+  it('ft_1_82.AC20 another player has their own pieces before them, also when the map of the one who left is read late', async () => {
+    const { profiles, context, hand } = await game(), coming = () => comingPieces(profiles).map((c) => c.id);
+    const first = profiles.profile.id;
+    await profiles.createPlayer('OTHER');
+    const other = profiles.profiles.find((p) => p.name === 'OTHER')!.id;
+    await profiles.switchTo(first);
+    await hand();
+    const read = profiles.curriculumOf.bind(profiles);
+    let goOn = () => {};
+    profiles.curriculumOf = async (id) => { await new Promise<void>((resolve) => { goOn = resolve; }); return read(id); };
+    const late = readHand(context, NOW), release = goOn;
+    profiles.curriculumOf = read;
+    await profiles.switchTo(other);
+    expect(coming()).toEqual([]);
+    await hand();
+    expect(coming()).toEqual(['easy']);
+    release();
+    await late;
+    expect(coming()).toEqual(['easy']);
   });
 
   it('core_26.AC4 a piece just picked or being worked on stands alone; one left for days has the next piece beside it', async () => {

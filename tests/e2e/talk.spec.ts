@@ -284,7 +284,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   });
 
   /** From the menu to the knoll with only the oak spirit there, known already; back once a tune of its own, or of the student's, sounds. There every throw of the dice is the same one, so that a tune soon comes: whatever the chord it is the student's where there is one. */
-  const untilItHums = async (page: Page, learned: readonly string[] = []) => {
+  const untilItHums = async (page: Page, learned: readonly string[] = [], which = /./) => {
     await page.addInitScript(() => {
       const dice = Math.random;
       Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
@@ -295,9 +295,12 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(async ({ pieces, characters }) => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      // with tunes of their own these tests listen for those, so no piece is suggested that would be hummed first (ft_1_82.AC20)
+      if (pieces.length > 0) await profiles.updateLearnSettings({ suggest: false });
       for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters } });
-      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      // made well today, so nobody is unwell: the day's draw goes by the player, and an unwell character speaks of that first
+      await profiles.saveWorld(id, { ...world, helped: { puuvaim: { rounds: 0, wellOn: '1998-11-20' } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
     }, { pieces: learned, characters: away });
     // from the menu: the room, its door, the map, the knoll
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
@@ -310,7 +313,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(() => { (window as { sameThrow?: number }).sameThrow = 0.47; });
     // the music begins after a moment, and its first chord is the piano's
     const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tuneOf('puuvaim') as string | null);
-    await expect.poll(tune, { timeout: 40_000 }).not.toBeNull();
+    await expect.poll(tune, { timeout: 60_000 }).toMatch(which);
     return { errors, tune: await tune() };
   };
 
@@ -334,11 +337,19 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   });
 
   test('ft_1_82.AC17 a tune the student has learned goes round the knoll, and the character says whose it is', async ({ page }) => {
-    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f']);
+    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f'], /^yours:/);
     expect(tune).toMatch(/^yours:/);
     const told = await pressed(page);
     expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedYours/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed-yours.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC20 the piece suggested to a new student goes round the knoll, and the character says it is in the book', async ({ page }) => {
+    const { errors, tune } = await untilItHums(page, [], /^next:/);
+    const told = await pressed(page);
+    expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedBook/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
+    expect(tune).toMatch(/^next:/);
     expectNoErrors(errors);
   });
 
