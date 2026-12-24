@@ -96,7 +96,7 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wanderersAiling(sent, day, [], rules)).toEqual([]);
     // each has its own words
     const words = ['far-home', 'rough-sea'].map((picture) => wandererWords(rules, id, picture)!);
-    expect(new Set(words.flatMap((w) => [w.ask, w.well])).size).toBe(4);
+    expect(new Set(words.flatMap((w) => [w.ask, w.pleasure, w.well])).size).toBe(6);
     expect(wandererWords(rules, id, 'grey-sky')).toBeUndefined();
     expect(wanderersAiling(sendWanderer(plain, id, day, 'twinkle'), day, [id], rules)).toEqual([]);
     expect(wanderersAiling(setCast(sent, id, { piece: 'lullaby' }), day, [id], rules)).toEqual([]);
