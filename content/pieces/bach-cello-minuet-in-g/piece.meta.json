@@ -1,0 +1,52 @@
+{
+  "id": "bach-cello-minuet-in-g",
+  "title": "Cello Minuet in G",
+  "titles": {
+    "et": "Tšellomenuett G-duur"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The leap and the steps",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Away, and darker",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Up again, and home",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "eighths",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Suite No. 1 for cello alone, BWV 1007, Menuet I, for the left hand alone; from the Schirmer edition of 1916 as typeset by the Mutopia Project, public domain; the lowest note of one big chord and the trill left out, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

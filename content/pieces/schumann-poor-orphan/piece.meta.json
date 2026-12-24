@@ -1,0 +1,74 @@
+{
+  "id": "schumann-poor-orphan",
+  "title": "Poor Orphan",
+  "titles": {
+    "et": "Vaene orb"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The sad song",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A question",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The song comes back",
+      "bars": [
+        13,
+        20
+      ]
+    },
+    {
+      "name": "The question again",
+      "bars": [
+        21,
+        24
+      ]
+    },
+    {
+      "name": "The last time",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "two-beats",
+    "sixteenths",
+    "thirds",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 6, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmZKna9E8zfnV3rG3KeNafWy2rqXcBiaQwxci1Z8BjuTNH.mxl), every note compared with a second typesetting; the finger numbers of our own where the file has none",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

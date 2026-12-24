@@ -1,0 +1,52 @@
+{
+  "id": "bach-cello-bourree-in-c-minor",
+  "title": "Cello Bourrée in C minor",
+  "titles": {
+    "et": "Tšellobourrée c-moll"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Soft steps",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Looking around",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Going home",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-minor",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Suite No. 3 for cello alone, BWV 1009, Bourrée II, for the left hand alone; from the Bach-Gesellschaft edition as typeset by the Mutopia Project, public domain; the trill left out, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

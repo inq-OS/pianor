@@ -1,0 +1,59 @@
+{
+  "id": "bach-cello-bourree-in-c",
+  "title": "Cello Bourrée in C",
+  "titles": {
+    "et": "Tšellobourrée C-duur"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Two steps and a landing",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Asking again",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Running",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        21,
+        28
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "pick-up",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Suite No. 3 for cello alone, BWV 1009, Bourrée I, for the left hand alone; from the Bach-Gesellschaft edition as typeset by the Mutopia Project, public domain; the lowest notes of two big chords left out, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -1,0 +1,27 @@
+X:283
+T:Little Study
+M:6/8
+L:1/8
+Q:3/8=72
+K:G
+% One long wave: the left hand starts it and the right hand brings it down.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z3 !p!!5!B !3!G !1!D | z3 !5!c !2!G !1!E | z3 !5!e !3!c !1!A | z3 !4!d !2!B !1!G |
+z3 !5!g !3!d !1!B | z3 !4!^d !2!B !1!G | z3 !5!e !3!c !1!G | z3 !5!c !2!G !1!E |
+z3 !5!A !2!E !1!C | z3 !5!A E C | z3 !5!c !3!A !1!D | z3 !5!B =F D |
+z3 A E !1!C | z3 !5!E !2!A, !1!G, | z3 !5!A D !2!C | z3 !1!D !2!F !4!^A |
+z3 !5!B !3!G !1!D | z3 !5!c !2!G !1!E | z3 !5!e !3!c !1!A | z3 !4!d !2!B !1!G |
+z3 !5!g !3!d !1!B | z3 !4!^d !2!B !1!G | z3 !5!e !3!c !1!G | z3 !4!B ^G !1!D |
+z3 !5!c A !1!E | z3 !4!^G E D | z3 !5!A E !1!C | z3 !5!E !2!A, !1!G, |
+z3 !5!A !1!D !2!C | z3 !5!B D C | z3 !5!G !2!D !1!B, | Z |]
+V:LH
+!5!G, !3!B, !1!D z3 | !5!G, !2!C !1!E z3 | G, !2!C !1!F z3 | G, !3!B, !1!G z3 |
+G, B, G z3 | !5!B, ^D !1!G z3 | !5!C E G z3 | !4!B, C E z3 |
+!5!A, !3!C !1!E z3 | !5!G, !2!C !1!E z3 | !5!F, A, !1!D z3 | !4!^G, B, D z3 |
+!5!A, !3!C !1!E z3 | !5!C, !2!G, A, z3 | !4!D, F, A, z3 | !5!D, F, !2!^A, z3 |
+!5!G, !3!B, !1!D z3 | !5!G, !2!C !1!E z3 | G, C !1!F z3 | G, B, !1!G z3 |
+G, B, G z3 | !5!B, ^D !1!G z3 | C E G z3 | !3!B, !2!D E z3 |
+!5!A, !3!C !1!E z3 | !4!B, !2!D !1!E z3 | !5!C, E, !1!A, z3 | !5!^C, !2!G, A, z3 |
+!4!D, !2!G, !1!C z3 | !5!D, F, !1!C z3 | !5!G, !3!B, !1!D z3 | !5!G,, z4 z |]

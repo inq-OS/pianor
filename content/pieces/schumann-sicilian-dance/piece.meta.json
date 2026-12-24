@@ -1,0 +1,54 @@
+{
+  "id": "schumann-sicilian-dance",
+  "title": "Sicilian Dance",
+  "titles": {
+    "et": "Sitsiilia tants"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A long note and three steps",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Higher and louder",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Back again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "six-eight",
+    "eighths",
+    "repeated-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 11, public domain; from an open score file of the PDMX dataset (CC0-1.0, Qmepg1r1PyQ5N2bT28PjPV6ZRVVBNopDd8nHJjbcJc3np9.mxl), every note compared with a second typesetting; only its first part, which also ends the piece; its repeats and its middle in 2/4 left out; the finger numbers of our own where the file has none",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
