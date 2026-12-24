@@ -4,8 +4,8 @@
   "titles": {
     "et": "Kägu, kägu"
   },
-  "level": 1,
-  "status": "draft",
+  "level": 3,
+  "status": "approved",
   "difficulty": 1,
   "hands": [
     "RH"
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "name": "Spring is near",
+      "name": "The answer",
       "bars": [
         5,
         8

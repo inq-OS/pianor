@@ -2064,7 +2064,7 @@ export const strings = {
   'talk.birdwatcher.together': 'You your part, I mine, twice through. If you lose me, listen, and come in again.',
   'talk.birdwatcher.band.call': 'I can play what the birds sing, but no bird ever answers my flute. Would you?',
   'talk.birdwatcher.band.askCall': 'I will answer!',
-  'talk.birdwatcher.band.starts': 'Three calls in all, each a little longer. I play one, and you see its first note. Find the others by ear. Take your time: birds call again, and so do I.',
+  'talk.birdwatcher.band.starts': 'Three calls in all, each a little harder. I play one, and you see its first note. Find the others by ear: a call counts when most of them come at the first key. If you wait, I call again.',
   'talk.birdwatcher.band.part': 'Three calls answered. You have ears. Now take a part of "Aura Lee" for good, a song with a blackbird in it, and we play it together.',
   'talk.birdwatcher.band.askSecond': 'The second voice.',
   'talk.birdwatcher.band.askTune': 'The tune.',

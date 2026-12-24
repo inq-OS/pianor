@@ -14,5 +14,5 @@
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "nature": 6, "water": 4 },
   "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 1, "water": 0, "village": 8 } }],
-  "places": { "knoll": "left-of-the-fire", "crossroads": "spot-5", "plaza": "by-the-bed" }
+  "places": { "knoll": "by-the-path", "crossroads": "spot-5", "plaza": "on-the-cobbles" }
 }

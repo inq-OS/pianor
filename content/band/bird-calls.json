@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "calls": [
     { "tune": "cuckoo-cuckoo", "round": 1, "fifths": 0, "meter": [3, 4], "bpm": 112, "notes": [[67, 2], [64, 2], [null, 2], [67, 2], [64, 2], [null, 2]] },
-    { "tune": "eagles-whistle", "round": 1, "fifths": 0, "meter": [3, 4], "bpm": 92, "notes": [[64, 2], [67, 1], [64, 1], [62, 1], [60, 1]] },
-    { "tune": "chirping-of-the-nightingale", "round": 1, "fifths": 0, "meter": [6, 8], "bpm": 92, "notes": [[72, 2], [72, 1], [72, 1.5], [71, 0.5], [69, 1]] },
-    { "tune": "if-i-were-a-little-bird", "round": 2, "fifths": 0, "meter": [3, 4], "bpm": 92, "notes": [[60, 2], [60, 2], [60, 2], [64, 3], [62, 1], [60, 2]] },
+    { "tune": "if-i-were-a-little-bird", "round": 1, "fifths": 0, "meter": [3, 4], "bpm": 92, "notes": [[60, 2], [60, 2], [60, 2], [64, 3], [62, 1], [60, 2]] },
+    { "tune": "little-red-bird", "round": 1, "fifths": 0, "meter": [6, 8], "bpm": 84, "notes": [[60, 1], [60, 1], [60, 1], [60, 2], [64, 1], [67, 2], [67, 1], [67, 2], [67, 1]] },
+    { "tune": "eagles-whistle", "round": 2, "fifths": 0, "meter": [3, 4], "bpm": 92, "notes": [[64, 2], [67, 1], [64, 1], [62, 1], [60, 1]] },
+    { "tune": "chirping-of-the-nightingale", "round": 2, "fifths": 0, "meter": [6, 8], "bpm": 92, "notes": [[72, 2], [72, 1], [72, 1.5], [71, 0.5], [69, 1], [71, 2], [72, 1]] },
     { "tune": "claire-fontaine", "round": 2, "fifths": 0, "meter": [2, 4], "bpm": 84, "notes": [[60, 2], [60, 1], [64, 1], [64, 1], [62, 1], [64, 1], [60, 1]] },
-    { "tune": "little-red-bird", "round": 2, "fifths": 0, "meter": [6, 8], "bpm": 84, "notes": [[60, 1], [60, 1], [60, 1], [60, 2], [64, 1], [67, 3], [67, 3]] },
     { "tune": "all-the-birds", "round": 3, "fifths": 0, "meter": [4, 4], "bpm": 100, "notes": [[60, 3], [64, 1], [67, 2], [72, 2], [69, 2], [72, 1], [69, 1], [67, 4]] },
     { "tune": "sumer-is-icumen-in", "round": 3, "fifths": 0, "meter": [6, 8], "bpm": 96, "notes": [[72, 2], [71, 1], [69, 2], [71, 1], [72, 2], [72, 1], [71, 1], [69, 1], [67, 1]] },
     { "tune": "hush-a-ba-birdie", "round": 3, "fifths": 1, "meter": [6, 8], "bpm": 72, "notes": [[71, 1.5], [69, 0.5], [67, 1], [64, 1], [67, 1], [69, 1], [71, 3], [74, 3]] }

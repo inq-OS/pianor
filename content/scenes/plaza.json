@@ -31,7 +31,8 @@
       "y": 268,
       "facing": "left",
       "scale": 0.36
-    }
+    },
+    { "id": "on-the-cobbles", "x": 390, "y": 250, "facing": "left", "scale": 0.35 }
   ],
   "ground": {
     "ways": [

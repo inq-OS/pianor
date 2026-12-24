@@ -2039,7 +2039,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.birdwatcher.together': 'Sina oma osa, mina enda oma, kaks korda läbi. Kui kaotad mu ära, kuula ja tule jälle sisse.',
   'talk.birdwatcher.band.call': 'Ma oskan mängida seda, mida linnud laulavad, aga ükski lind pole mu flöödile vastanud. Kas sina vastaksid?',
   'talk.birdwatcher.band.askCall': 'Mina vastan!',
-  'talk.birdwatcher.band.starts': 'Kokku kolm hüüdu, iga järgmine natuke pikem. Mina mängin ja sina näed esimest nooti. Teised leia kuulmise järgi. Aega on: linnud hüüavad uuesti ja mina ka.',
+  'talk.birdwatcher.band.starts': 'Kokku kolm hüüdu, iga järgmine natuke raskem. Mina mängin ja sina näed esimest nooti. Teised leia kuulmise järgi: hüüd loeb, kui enamik neist tuleb esimese klahviga. Kui ootad, hüüan uuesti.',
   'talk.birdwatcher.band.part': 'Kolm hüüdu said vastuse. Sul on kõrvad. Õpi nüüd üks osa laulust "Aura Lee" päriselt selgeks, seal on musträstas sees, ja mängime koos.',
   'talk.birdwatcher.band.askSecond': 'Teine hääl.',
   'talk.birdwatcher.band.askTune': 'Viis.',

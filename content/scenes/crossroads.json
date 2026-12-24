@@ -30,12 +30,7 @@
       "y": 230,
       "facing": "left"
     },
-    {
-      "id": "spot-5",
-      "x": 230,
-      "y": 250,
-      "facing": "right"
-    }
+    { "id": "spot-5", "x": 230, "y": 250, "facing": "right", "scale": 1.13 }
   ],
   "ground": {
     "ways": [

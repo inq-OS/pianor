@@ -14,7 +14,7 @@ import { PlaySession } from './practice/PlaySession';
 import { TuneRoundsScene, type AskData, type TrainerKind } from './quests/TuneRoundsScene';
 import type { MissMark } from './ui/sharp/transposeShapes';
 
-const STEPS = [{ id: 'short' }, { id: 'longer' }, { id: 'long' }] as const;
+const STEPS = [{ id: 'first' }, { id: 'second' }, { id: 'third' }] as const;
 type CallStepId = (typeof STEPS)[number]['id'];
 
 /**
@@ -68,7 +68,12 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      callbacks: { onJudged: (event, state) => { this.session?.feedback(event, state); this.answered(event); }, onCompleted: () => this.finish() },
+      callbacks: { onJudged: (event, state) => {
+          // the note given, played to start from, is no answer
+          if (event.verdict !== 'correct' && this.found === 0 && event.midi === written.notes[0]!.midi) return;
+          this.session?.feedback(event, state);
+          this.answered(event);
+        }, onCompleted: () => this.finish() },
     });
   }
 
@@ -81,6 +86,11 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
   protected counts(): boolean {
     const { length } = this.round.missing;
     return length - this.missed.size >= pageNeeds(length);
+  }
+
+  /** No tick stands at the end of a call that does not count. */
+  protected override get allCame(): boolean {
+    return this.counts();
   }
 
   protected chartOf(): Chart {
