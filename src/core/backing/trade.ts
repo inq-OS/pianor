@@ -141,6 +141,7 @@ export class Trade implements Lead {
     let turn = this.turns.at(-1);
     // other chords or a jump: what was begun fits no more, and the game begins again
     const broken = !turn || this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
+    if (broken) this.riffed = false;
     if (broken || bar >= turn!.from + TRADE_BARS) {
       turn = this.begin(broken || turn!.who === 'player' ? 'game' : 'player', bar, place, track);
       this.turns = [...this.turns.slice(-3), turn];
@@ -192,7 +193,7 @@ export class Trade implements Lead {
 
   private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] {
     const takenUp = this.takenUp(track);
-    const riffs = this.riffed && takenUp ? null : this.riffsOver(track, place, from);
+    const riffs = this.riffed && takenUp ? null : this.riffsOver(track, bars, place, from);
     this.riffed = riffs !== null;
     if (riffs) return riffs;
     const phrase = makePhrase(track, bars.map((b) => b.chords), this.content, Random.derive(this.seed, from), takenUp);
@@ -200,19 +201,17 @@ export class Trade implements Lead {
   }
 
   /** The saxophone's own bars: a riff the student reads, said over each chord; null where none fits, and a phrase is made. */
-  private riffsOver(track: BackingTrack, place: number, from: number): TakeKey[] | null {
+  private riffsOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] | null {
     if (!this.blown || !canSolo(track) || !this.content.riffs?.length) return null;
     const full = ticksPerBar(track.meter, PPQ);
-    const letters = (n: { tick: number; midi: number }, bars: readonly PlayedBar[]) => {
+    const letters = (n: { tick: number; midi: number }) => {
       const s = spellOver(track, chordAtTick(bars.map((b) => b.chords), track.meter, n.tick), n.midi);
       return s.octave * STEPS.length + STEPS.indexOf(s.step);
     };
-    const all = playedBars(track);
-    const bars = Array.from({ length: TRADE_BARS }, (_, i) => all[(place + i) % all.length]!);
     const made = makeRiffs({
-      chords: chordsFrom(soloChords(track), place * full, TRADE_BARS * full, all.length * full), cells: this.content.riffs, range: RIFF_RANGE,
+      chords: chordsFrom(soloChords(track), place * full, TRADE_BARS * full, playedBars(track).length * full), cells: this.content.riffs, range: RIFF_RANGE,
       home: chordInKey(track, { degree: 1, alter: 0, suffix: '' }).tones[0]!, key: STEPS.map((step) => pitchClass(STEP_SEMITONES[step] + keyAlters(track.fifths)[step])), heard: this.riffs,
-      reads: (notes) => notes.every((n, i) => i === 0 || Math.abs(letters(n, bars) - letters(notes[i - 1]!, bars)) <= this.content.widest),
+      reads: (notes) => notes.every((n, i) => i === 0 || Math.abs(letters(n) - letters(notes[i - 1]!)) <= this.content.widest),
     }, Random.derive(this.seed, `riff-${from}`));
     if (!made) return null;
     this.riffs = [made.rhythm, ...this.riffs].slice(0, REMEMBERS);

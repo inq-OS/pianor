@@ -95,7 +95,7 @@ function spread(marks: readonly number[], u: number): number {
 
 export const chordAt = (chords: readonly SoloChord[], tick: number): SoloChord => chords.find((c) => tick < c.tick + c.ticks) ?? chords.at(-1)!;
 const scaleHas = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].scale.includes(pitchClass(midi - c.root));
-export const restsOn = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.includes(pitchClass(midi - c.root));
+const restsOn = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.includes(pitchClass(midi - c.root));
 
 /**
  * An idea `shift` ticks later over the chords there, begun near `near`: the same rhythm and shape, each note moved to where it

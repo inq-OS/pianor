@@ -52,7 +52,7 @@ export interface RiffRequest {
   readonly key: readonly number[];
   /** Rhythms of riffs heard lately: others come first. */
   readonly heard: readonly string[];
-  /** Whether the student reads the moves of a line. */
+  /** Whether the student reads the moves of a bar; a move from bar to bar may be wider, as a rest or a bar line parts it. */
   readonly reads: (notes: readonly SoloNote[]) => boolean;
 }
 
@@ -90,6 +90,7 @@ export function makeRiffs(r: RiffRequest, random: Random): { readonly notes: rea
       return out;
     });
   };
+  const spelled = (moved: SoloNote[] | null) => (moved && spells(moved, r.chords, r.key) ? moved : null);
   /** A riff in a bar, another than those of `but`; moved to fit where the bar has a second chord. */
   const riff = (start: number, near: number | null, but: readonly string[]): SoloNote[] | null => {
     const all = ways(['riff', 'easy'], start, near);
@@ -97,7 +98,7 @@ export function makeRiffs(r: RiffRequest, random: Random): { readonly notes: rea
     if (all.length === 0) return null;
     const { notes } = random.weighted((fresh.length > 0 ? fresh : all).map((w) => [w, w.weight] as const));
     const whole = chordAt(r.chords, start) === chordAt(r.chords, start + BAR - 1);
-    return whole ? notes : movedOver(notes, 0, r.chords, notes[0]!.midi, plays, random);
+    return whole ? notes : spelled(movedOver(notes, 0, r.chords, notes[0]!.midi, plays, random));
   };
   const close = (start: number, near: number): SoloNote[] | null => {
     // the root of a chord at rest closes as home does, and a clipped last note is no question
@@ -115,10 +116,7 @@ export function makeRiffs(r: RiffRequest, random: Random): { readonly notes: rea
     const first = riff(0, null, r.heard);
     if (!first) return null;
     const rhythm = rhythmOf(first);
-    const again = (bar: number) => {
-      const moved = movedOver(first, bar * BAR, r.chords, first[0]!.midi, plays, random);
-      return moved && spells(moved, r.chords, r.key) ? moved : null;
-    };
+    const again = (bar: number) => spelled(movedOver(first, bar * BAR, r.chords, first[0]!.midi, plays, random));
     const second = random.chance(OTHER_SHARE) ? riff(BAR, first.at(-1)!.midi, [rhythm, ...r.heard]) : again(1);
     const third = again(2);
     const last = third && close(3 * BAR, third.at(-1)!.midi);
@@ -126,7 +124,7 @@ export function makeRiffs(r: RiffRequest, random: Random): { readonly notes: rea
     const bars = [first, second, third, last];
     const leaps = bars.slice(1).map((b, i) => Math.abs(b[0]!.midi - bars[i]!.at(-1)!.midi));
     const notes = bars.flat();
-    return Math.max(...leaps) > WIDEST || !r.reads(notes) ? null : { notes, rhythm, cost: leaps.reduce((a, b) => a + b, 0) + COPY * [same(first, second), same(first, third), same(second, third)].filter(Boolean).length };
+    return Math.max(...leaps) > WIDEST || !bars.every(r.reads) ? null : { notes, rhythm, cost: leaps.reduce((a, b) => a + b, 0) + COPY * [same(first, second), same(first, third), same(second, third)].filter(Boolean).length };
   };
   let best: ReturnType<typeof draft> = null;
   for (let i = 0; i < DRAFTS; i++) {

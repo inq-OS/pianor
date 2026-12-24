@@ -209,6 +209,32 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(played(false)[0]).not.toEqual(first);
   });
 
+  it('ft_1_81.AC20 trades riffs with a student who reads no more than a third, over the chords that sound, from any bar of a form and round its end', () => {
+    const easy = loadCells(soloJson).filter((c) => c.role === 'easy' || (c.role === 'close' && c.notes.every((n) => n.len >= PPQ)));
+    for (const id of ['round-of-four', 'home-and-fifth', 'stairs', 'blues', 'minor-swing']) {
+      const track: BackingTrack = { ...named(id), swing: true };
+      const all = playedBars(track);
+      let riffs = 0, begun = 0;
+      for (let place = 0; place < all.length; place++) for (let seed = 0; seed < 6; seed++) {
+        const trade = new Trade({ ...content, widest: 2, riffs: easy }, `${id}-${seed}`, 'eighth');
+        trade.blown = true;
+        ask(trade, roundOf(track, null, trade), 0, 4, place);
+        const said = line(trade, 'game', 1);
+        begun++;
+        // the made phrase begins on the beat and fills its bars; a riff's rhythm comes again in the third bar, and its last bar is short
+        const rhythm = (bar: number) => said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).map(([, tick, dur]) => `${tick! % FULL}:${dur}`).join(' ');
+        if (rhythm(0) !== rhythm(2) || said.at(-1)![1]! + said.at(-1)![2]! > 3 * FULL + 3 * PPQ) continue;
+        riffs++;
+        for (let bar = 0; bar < TRADE_BARS; bar++) {
+          const { tones } = chordInKey(track, all[(place + bar) % all.length]!.chords[0]!.chord);
+          const sixth = pitchClass(tones[0]! + 9), seventh = pitchClass(tones[0]! + 10);
+          expect(said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).some(([midi]) => [...tones, sixth, seventh].includes(pitchClass(midi!))), `${id} from ${place}, bar ${bar}`).toBe(true);
+        }
+      }
+      expect(riffs / begun, id).toBeGreaterThan(0.6);
+    }
+  });
+
   it('stays on a turn\'s last bar when the next turn is asked for late, as after a stutter', () => {
     const { trade, round } = trading();
     ask(trade, round, 0, 4);
