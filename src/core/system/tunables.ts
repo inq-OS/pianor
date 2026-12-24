@@ -276,7 +276,7 @@ export const TUNABLES: readonly Tunable[] = [
     row: { feature: 'ft_1_92', note: 'Notes by ear: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
     firstTry: { feature: 'ft_1_92', note: 'Notes by ear: share of the missing notes right at the first key for a round to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
     help: { feature: 'ft_1_92', note: 'Notes by ear: wrong keys for one note before an arrow shows the way', unit: 'count', min: 1, max: 10, step: 1 },
-  }),
+  }, { context: ['TRANSPOSE_RULES'] }),
   ...fieldsOf('learn', 'JOINED_RULES', 'joined', JOINED_RULES, {
     row: { feature: 'ft_1_91', note: 'Joining notes: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TOUCH_RULES'] }),
