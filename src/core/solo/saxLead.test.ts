@@ -6,7 +6,7 @@ import { roundOf, type BackingTune, type LeadNote } from '../backing/round';
 import { loadProgressions, playedBars, type BackingTrack } from '../backing/track';
 import { Random } from '../random';
 import { loadCells } from './cells';
-import { SAX_RANGE, SaxLead, canSolo, soloChords, speak } from './saxLead';
+import { SAX_RANGE, SaxLead, canSolo, oneAtATime, soloChords, speak } from './saxLead';
 
 const PROGRESSIONS = loadProgressions(progressionsJson);
 const cells = loadCells(raw);
@@ -75,6 +75,42 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     const own = played(lead, track, 16, 4);
     expect(own.length).toBeGreaterThan(20);
     expect(played(lead, track, 4, 20).map((n) => n.midi)).toEqual([64, 67, 69, 67]);
+  });
+
+  it('ft_1_81.AC16 never sounds two notes at once, broken into by other chords, by the tune or at the end of a chorus', () => {
+    const tune: BackingTune = { key: minor, notes: Array.from({ length: 32 }, (_, i) => ({ tick: i * 960, end: i * 960 + 1400, midi: i % 2 ? 60 : 70 })) };
+    for (let seed = 0; seed < 150; seed++) {
+      const lead = new SaxLead(cells, `s${seed}`, seed % 3 === 0 ? tune : null);
+      const { barMs } = roundOf(minor);
+      const cut = 3 + (seed % 11);
+      const notes = played(lead, minor, cut);
+      if (seed % 3 === 1) lead.tune = tune;
+      if (seed % 3 === 2) lead.tune = null;
+      const changed = seed % 2 ? { ...minor, fifths: 3 } : minor;
+      notes.push(...played(lead, changed, 40, cut, cut).map((n) => ({ ...n, startMs: n.startMs + cut * barMs, endMs: n.endMs + cut * barMs })));
+      notes.forEach((n, i) => { if (notes[i + 1]) expect(n.endMs, `seed ${seed} note ${i}`).toBeLessThanOrEqual(notes[i + 1]!.startMs + 1); });
+    }
+  });
+
+  it('ft_1_81.AC16 leaves the song\'s tune at the next bar when it is switched off', () => {
+    const tune: BackingTune = { key: minor, notes: Array.from({ length: 16 }, (_, i) => ({ tick: i * 1920, end: i * 1920 + 1920, midi: 60 })) };
+    const lead = new SaxLead(cells, 'off', tune);
+    expect(new Set(played(lead, minor, 4).map((n) => n.midi))).toEqual(new Set([60]));
+    lead.tune = null;
+    expect(new Set(played(lead, minor, 8, 4, 4).map((n) => n.midi)).size).toBeGreaterThan(3);
+  });
+
+  it('makes a very long form up in parts, chords and all, without a hole where they meet', () => {
+    const long: BackingTrack = { ...minor, sections: [{ name: 'A', bars: Array.from({ length: 25 }, () => 'i | iv | V7 | i').join(' | ') }] };
+    const bars = playedBars(long).length;
+    expect(bars).toBe(100);
+    const notes = played(new SaxLead(cells, 'long'), long, bars);
+    const { barMs } = roundOf(long);
+    for (let b = 0; b < bars; b += 4) expect(notes.some((n) => n.startMs >= b * barMs && n.startMs < (b + 4) * barMs), `bars ${b}`).toBe(true);
+  });
+
+  it('lets a held note of a written line give way to the next one', () => {
+    expect(oneAtATime([{ tick: 0, dur: 960, midi: 60 }, { tick: 480, dur: 480, midi: 72 }]).map((n) => n.dur)).toEqual([480, 480]);
   });
 
   it('swings its eighths and leaves triplets even', () => {

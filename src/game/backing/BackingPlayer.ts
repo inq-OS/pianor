@@ -184,8 +184,8 @@ export class BackingPlayer {
   /** A note of the lead: a saxophone still being fetched leaves it to the guitar or the piano. */
   private sing(round: Round, note: LeadNote, base: number): void {
     const { sax } = this.players;
-    if (!round.lead!.blown || !sax.playable) return this.hand(leaderOf(round), note, base);
-    const { from, intoMs, scoop } = note.blown ?? {};
+    if (!note.blown || !sax.playable) return this.hand(leaderOf(round), note, base);
+    const { from, intoMs, scoop } = note.blown;
     sax.blow({ midi: note.midi, velocity: note.velocity, atMs: base + note.startMs, endMs: base + note.endMs, ...(from === undefined ? {} : { from }), ...(intoMs === undefined ? {} : { intoMs: base + intoMs }), scoop: scoop ?? 0 });
   }
 

@@ -5,7 +5,7 @@
  */
 import { pitchClass } from '../chart/pitch.ts';
 import { swungTick } from '../chart/swing.ts';
-import { PPQ, msPerBeat, ticksPerBar } from '../chart/time.ts';
+import { PPQ, msPerBeat } from '../chart/time.ts';
 import { Random } from '../random.ts';
 import { chordInKey, type KeyedChord } from '../backing/degree.ts';
 import { canSwing } from '../backing/feel.ts';
@@ -14,13 +14,15 @@ import { chordsShape, playedBars, type BackingTrack } from '../backing/track.ts'
 import { colourOf, type Cell } from './cells.ts';
 import { makeSolo, type SoloChord, type SoloNote } from './solo.ts';
 
-/** The keys a tenor saxophone plays here, as they sound: its cells within `solo`, a song's tune up to `top`. `AX-3 provisional:` */
-export const SAX_RANGE = { low: 48, high: 76, top: 78 } as const;
+/** The keys a tenor saxophone plays here, as they sound: what it makes up lies from `low` to `high`, a written line reaches `top`. `AX-3 provisional:` */
+export const SAX_RANGE = { low: 48, high: 76, top: 80 } as const;
 /** `AX-3 provisional:` how the choruses are made and spoken. */
 const MANNER = {
   talk: 0.5, develop: 0.6,
   /** A form shorter than this is played round as one chorus, so that an idea has room to come back. */
   bars: 16,
+  /** A form longer than this is made up in parts: a whole one would hold the band up while it is made. */
+  part: 64,
   velocity: { base: 66, height: 26, offBeat: 8, long: 8, spread: 6 },
   /** How often a note off the beat is joined to the one before, and the widest joined move in half steps. */
   joined: 0.35, widest: 7,
@@ -30,6 +32,7 @@ const MANNER = {
   last: 0.55, lastLong: 0.9, apart: 0.8, sounds: 0.94,
 } as const;
 const EIGHTH = PPQ / 2;
+const BAR = 4 * PPQ;
 /** Chords are followed in halves of a bar. */
 const HALF = 2 * PPQ;
 
@@ -62,6 +65,14 @@ export function soloChords(track: BackingTrack): SoloChord[] {
   });
   return out;
 }
+
+/** A written line, one note at a time: a note still held when the next begins gives way to it. */
+export const oneAtATime = (notes: readonly SoloNote[]): SoloNote[] =>
+  notes.flatMap((n, i) => {
+    const next = notes[i + 1];
+    const dur = next ? Math.min(n.dur, next.tick - n.tick) : n.dur;
+    return dur > 0 ? [{ ...n, dur }] : [];
+  });
 
 /** A phrase as it is spoken, in heard ticks: triplets and sixteenths lie even in a beat, eighths swing. */
 export interface Spoken extends Pick<LeadNote, 'midi' | 'velocity'> {
@@ -109,9 +120,17 @@ export const spokenBar = (notes: readonly Spoken[], start: number, full: number,
     blown: { ...(n.from === null ? {} : { from: n.from }), ...(n.into === null ? {} : { intoMs: (n.into - start) * msPerTick }), ...(n.scoop ? { scoop: n.scoop } : {}) },
   }));
 
+/** What is played from bar `from` of the play on: its notes' ticks count from there. */
+interface Chorus {
+  readonly from: number;
+  readonly bars: number;
+  readonly notes: readonly Spoken[];
+  /** The tune that was switched on when it began. */
+  readonly tune: BackingTune['notes'] | undefined;
+}
+
 export class SaxLead implements Lead {
-  readonly blown = true;
-  private chorus: { from: number; bars: number; phrases: readonly (readonly Spoken[])[] } | null = null;
+  private chorus: Chorus | null = null;
   /** The bar, its place in the form and the chords the next bar asked for should have. */
   private next: { bar: number; place: number; shape: string } | null = null;
   private choruses = 0;
@@ -128,39 +147,54 @@ export class SaxLead implements Lead {
       return [];
     }
     const shape = chordsShape(track);
-    const broken = this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
-    if (broken || bar >= this.chorus!.from + this.chorus!.bars) this.chorus = this.begin(bar, place, track);
+    const { chorus, next } = this;
+    const goesOn = next?.bar === bar;
+    const fits = goesOn && next.place === place && next.shape === shape && chorus!.tune === this.tune?.notes;
+    // the note it was on when it was broken into is played out first
+    if (!fits || bar >= chorus!.from + chorus!.bars) this.chorus = this.begin(bar, place, track, goesOn ? this.soundsInto(bar) : 0);
     this.next = { bar: bar + 1, place: (place + 1) % round.bars, shape };
-    const full = ticksPerBar(track.meter, PPQ);
-    return spokenBar(this.chorus!.phrases.flat(), (bar - this.chorus!.from) * full, full, msPerBeat(track.bpm) / PPQ);
+    return spokenBar(this.chorus!.notes, (bar - this.chorus!.from) * BAR, BAR, msPerBeat(track.bpm) / PPQ);
   }
 
-  /** What it plays from bar `bar` on; broken into, in the middle of the form too, it goes on with whole phrases only. */
-  private begin(bar: number, place: number, track: BackingTrack): NonNullable<SaxLead['chorus']> {
+  /** How many ticks of bar `bar` the notes of the bars before it still sound. */
+  private soundsInto(bar: number): number {
+    const start = (bar - this.chorus!.from) * BAR;
+    return Math.max(0, ...this.chorus!.notes.filter((n) => n.tick < start).map((n) => n.end - start));
+  }
+
+  /** The song's tune from the form's beginning, or a chorus of its own from any bar of it, quiet for the first `quiet` ticks. */
+  private begin(from: number, place: number, track: BackingTrack, quiet: number): Chorus {
     const random = Random.derive(this.seed, this.choruses++);
     const form = playedBars(track).length;
-    const from = bar - place;
     const tune = this.tune && place === 0 && !this.onTune ? this.tuneOver(track) : null;
     this.onTune = tune !== null;
-    if (tune) return { from, bars: form, phrases: [speak(tune, random)] };
-    const rounds = Math.max(1, Math.ceil(MANNER.bars / form));
+    const asked = this.tune?.notes;
+    if (tune) return { from, bars: form, notes: speak(tune.filter((n) => n.tick >= quiet), random), tune: asked };
+    const end = Math.min(place + MANNER.part, Math.max(1, Math.ceil(MANNER.bars / form)) * form);
     const once = soloChords(track);
-    const chords = Array.from({ length: rounds }, (_, r) => once.map((c) => ({ ...c, tick: c.tick + r * form * 4 * PPQ }))).flat();
-    const phrases = makeSolo({ chords, cells: this.cells, range: SAX_RANGE, talk: MANNER.talk, develop: MANNER.develop }, random)
-      .map((p) => p.notes).filter((notes) => notes[0]!.tick >= place * 4 * PPQ);
-    return { from, bars: rounds * form, phrases: phrases.map((notes) => speak(notes, random)) };
+    const chords = Array.from({ length: Math.ceil(end / form) }, (_, r) => once.map((c) => ({ ...c, tick: c.tick + r * form * BAR }))).flat()
+      .flatMap((c) => {
+        const tick = Math.max(c.tick, place * BAR);
+        const ticks = Math.min(c.tick + c.ticks, end * BAR) - tick;
+        return ticks > 0 ? [{ ...c, tick: tick - place * BAR, ticks }] : [];
+      });
+    const bars = end - place;
+    const notes = makeSolo({ chords, cells: this.cells, range: SAX_RANGE, talk: MANNER.talk, develop: MANNER.develop }, random)
+      .filter((p) => p.notes[0]!.tick >= quiet)
+      .flatMap((p) => speak(p.notes.map((n) => ({ ...n, dur: Math.min(n.dur, bars * BAR - n.tick) })), random));
+    return { from, bars, notes, tune: asked };
   }
 
-  /** The song's tune in the saxophone's range: by octaves, so that its key stays the track's. */
+  /** The song's tune in the saxophone's range: by octaves, so that its key stays the track's; null where it is too wide for one. */
   private tuneOver(track: BackingTrack): SoloNote[] | null {
     const shift = tuneShift(this.tune!, track);
-    const total = playedBars(track).length * 4 * PPQ;
-    const notes = this.tune!.notes.filter((n) => n.tick < total).map((n) => ({ tick: n.tick, dur: Math.min(n.end, total) - n.tick, midi: n.midi + shift }));
+    const total = playedBars(track).length * BAR;
+    const notes = oneAtATime(this.tune!.notes.filter((n) => n.tick < total).map((n) => ({ tick: n.tick, dur: Math.min(n.end, total) - n.tick, midi: n.midi + shift })));
     if (notes.length === 0) return null;
     const midis = notes.map((n) => n.midi);
-    const top = Math.max(...midis);
-    const down = 12 * Math.ceil(Math.max(0, top - SAX_RANGE.top) / 12);
-    const up = Math.min(...midis) - down < SAX_RANGE.low ? null : down;
-    return up === null ? null : notes.map((n) => ({ ...n, midi: n.midi - down }));
+    const low = Math.min(...midis), top = Math.max(...midis);
+    const octaves = top > SAX_RANGE.top ? -Math.ceil((top - SAX_RANGE.top) / 12) : Math.ceil(Math.max(0, SAX_RANGE.low - low) / 12);
+    const fits = low + 12 * octaves >= SAX_RANGE.low && top + 12 * octaves <= SAX_RANGE.top;
+    return fits ? notes.map((n) => ({ ...n, midi: n.midi + 12 * octaves })) : null;
   }
 }

@@ -238,9 +238,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   feelBroken: art(['.........ww.', '.........ww.', '......ww....', '......ww....', '............', '...ww.......', '...ww.......', 'gg..........', 'gg..........']),
   feelPompe: art(['w..ww.w..ww.', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'w..ww.w..ww.', '............', 'gg....gg....', 'gg....gg....']),
   feelWalk: art(['...ww....ww.', '...ww....ww.', '............', '.........gg.', '......gggg..', '......gg....', '...gg.......', 'gggg........', 'gg..........']),
-  /** Trading bars (ft_1_81): one way in gold, the answer back in white. */
   // a saxophone: the neck and mouthpiece, the long body, the bell turned up
   saxophone: art(['.www......', 'ww.ww.....', '....w.....', '....ww....', '....gw..ww', '....ww.www', '....gw.ww.', '....wwwww.', '....wwwww.', '.....www..']),
+  /** Trading bars (ft_1_81): one way in gold, the answer back in white. */
   trade: art(['.......g....', '........gg..', 'gggggggggggg', '........gg..', '.......g....', '....w.......', '..ww........', 'wwwwwwwwwwww', '..ww........', '....w.......']),
   /** Start over (practice, the score's Play again, a trainer's new round): a loop with an arrow. */
   repeat: art(REPEAT),

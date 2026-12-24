@@ -20,7 +20,7 @@ import { canSwing } from './feel.ts';
 import { chordSpellings } from './fittingNotes.ts';
 import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase.ts';
 import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from './round.ts';
-import { canSolo, speak, spokenBar, type Spoken } from '../solo/saxLead.ts';
+import { SAX_RANGE, canSolo, oneAtATime, speak, spokenBar, type Spoken } from '../solo/saxLead.ts';
 import { chordsShape, playedBars, type BackingTrack, type PlayedBar } from './track.ts';
 
 /** The game's own voice over the band. `AX-3 provisional:` */
@@ -112,7 +112,7 @@ export class Trade implements Lead {
   /** Whether each bar of the play is heard swung: a switch may be pressed in the middle of a turn. */
   private readonly swung = new Map<number, boolean>();
   /** The game's bars as a saxophone says them, once for each turn. */
-  private readonly spoken = new WeakMap<TradeTurn, readonly Spoken[]>();
+  private readonly spoken = new WeakMap<TradeTurn, readonly Spoken[] | null>();
   private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
 
   /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars; `blown`, a saxophone says them. */
@@ -137,16 +137,19 @@ export class Trade implements Lead {
     const full = ticksPerBar(track.meter, PPQ);
     const start = (bar - turn!.from) * full;
     const msPerTick = msPerBeat(track.bpm) / PPQ;
-    if (this.blown && canSolo(track)) return spokenBar(this.said(turn!), start, full, msPerTick);
+    const said = this.blown && canSolo(track) ? this.said(turn!) : null;
+    if (said) return spokenBar(said, start, full, msPerTick);
     const heard = (tick: number) => (swings(track) ? swungTick(tick) : tick);
     return turn!.notes.filter((n) => n.down >= start && n.down < start + full)
       .map((n) => ({ midi: n.midi, velocity: VELOCITY, startMs: (heard(n.down) - start) * msPerTick, endMs: (heard(n.up!) - start) * msPerTick }));
   }
 
-  private said(turn: TradeTurn): readonly Spoken[] {
+  /** The turn on the saxophone, at the pitches the line shows; null where they lie outside its range, and the guitar or piano plays them. */
+  private said(turn: TradeTurn): readonly Spoken[] | null {
     const known = this.spoken.get(turn);
-    if (known) return known;
-    const spoken = turn.notes.length === 0 ? [] : speak(turn.notes.map((n) => ({ midi: n.midi, tick: n.down, dur: n.up! - n.down })), Random.derive(this.seed, `said-${turn.from}`));
+    if (known !== undefined) return known;
+    const reaches = turn.notes.every((n) => n.midi >= SAX_RANGE.low && n.midi <= SAX_RANGE.top);
+    const spoken = !reaches ? null : speak(oneAtATime(turn.notes.map((n) => ({ midi: n.midi, tick: n.down, dur: n.up! - n.down }))), Random.derive(this.seed, `said-${turn.from}`));
     this.spoken.set(turn, spoken);
     return spoken;
   }

@@ -40,14 +40,15 @@ export interface Blown {
 }
 
 /** A note of the voice over the band, in ms from the start of the bar it begins in. */
-export type LeadNote = Omit<RoundNote, 'part'> & { readonly blown?: Blown };
+export type LeadNote = Omit<RoundNote, 'part'> & {
+  /** Played on the saxophone; else on the one of guitar and piano that does not play the chords. */
+  readonly blown?: Blown;
+};
 
 /** A voice that plays something new each time round (the game when it trades bars): asked once for every bar, in order. */
 export interface Lead {
   /** `bar` counts from the start of the play, `place` is that bar in the round. */
   notesAt(bar: number, place: number, round: Round): readonly LeadNote[];
-  /** Played on the saxophone; else on the one of guitar and piano that does not play the chords. */
-  readonly blown?: boolean;
 }
 
 export interface Round {

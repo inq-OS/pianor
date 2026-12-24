@@ -207,7 +207,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     const { player, piano, sax, run } = rig();
     const blown = [{ midi: 60, velocity: 90, startMs: 0, endMs: 400, blown: { intoMs: 420, scoop: 1 } }, { midi: 62, velocity: 90, startMs: 420, endMs: 800, blown: { from: 60 } }];
     sax.playable = false;
-    player.start({ ...round(2), lead: { blown: true, notesAt: () => blown } }, 1000);
+    player.start({ ...round(2), lead: { notesAt: () => blown } }, 1000);
     run(1000);
     expect(piano.ons.map((n) => n.midi)).toEqual([60]);
     sax.playable = true;

@@ -448,8 +448,6 @@ export class BackingScene extends PixelScene {
 
   private toggleTune(): void {
     this.tuneOn = !this.tuneOn;
-    // the chorus it is in goes too, or it would play the tune to its end
-    this.sax = null;
     this.compose();
     this.player.change(this.round);
     this.redraw();
