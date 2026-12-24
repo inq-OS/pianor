@@ -102,7 +102,7 @@
     { "from": "half-step", "to": "chromatic-scale", "kind": "needs" },
     { "from": "sharp-signatures", "to": "relative-minor", "kind": "needs" },
     { "from": "flat-signatures", "to": "relative-minor", "kind": "needs" },
-    { "from": "thirds", "to": "relative-minor", "kind": "needs" },
+    { "from": "triads", "to": "relative-minor", "kind": "needs" },
     { "from": "relative-minor", "to": "natural-minor", "kind": "needs" },
     { "from": "natural-minor", "to": "harmonic-minor", "kind": "needs" }
   ]

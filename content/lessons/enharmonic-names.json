@@ -20,16 +20,16 @@
     ] },
     { "kind": "try", "blocks": [
       {"type": "say", "text": "lessons.enharmonic.try"},
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "A#4 Bb4 A4"}, {"notes": "Gb4 F#4 F4"}, {"notes": "Db5 C#5 D5"}, {"notes": "Bb4 A#4 A4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}]}}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}, {"notes": "F#4 G4 Gb4"}, {"notes": "G#4 A4 Ab4"}, {"notes": "C#5 D5 Db5"}, {"notes": "D#4 E4 Eb4"}, {"notes": "E4 F4 Fb4"}, {"notes": "F4 E4 E#4"}, {"notes": "G#4 Gb4 G4"}, {"notes": "A#4 Ab4 A4"}]}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [67, 66, 67, 69, 67, 66, 65, 64], "marks": [], "names": "G4 F#4 G4 A4 G4 Gb4 F4 E4"},
+      {"type": "staff", "notes": [64, 65, 66, 67, 66, 65, 62, 60], "marks": [{"from": 2, "to": 4, "kind": "same"}], "names": "E4 F4 F#4 G4 Gb4 F4 D4 C4"},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
       {"type": "say", "text": "lessons.enharmonic.try"},
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "A#4 Bb4 A4"}, {"notes": "Gb4 F#4 F4"}, {"notes": "Db5 C#5 D5"}, {"notes": "Bb4 A#4 A4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}]}, "count": 8}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}, {"notes": "F#4 G4 Gb4"}, {"notes": "G#4 A4 Ab4"}, {"notes": "C#5 D5 Db5"}, {"notes": "D#4 E4 Eb4"}, {"notes": "E4 F4 Fb4"}, {"notes": "F4 E4 E#4"}, {"notes": "G#4 Gb4 G4"}, {"notes": "A#4 Ab4 A4"}]}, "count": 8}
     ] }
   ]
 }

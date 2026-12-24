@@ -23,7 +23,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [60, 64, 67, 60, 65, 69, 62, 67, 71, 64, 67, 72], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "major"}], "names": "C4 E4 G4 C4 F4 A4 D4 G4 B4 E4 G4 C5", "chords": [3, 3, 3, 3]},
+      {"type": "staff", "notes": [64, 67, 72, 62, 67, 71, 60, 65, 69, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "major"}], "names": "E4 G4 C5 D4 G4 B4 C4 F4 A4 C4 E4 G4", "chords": [3, 3, 3, 3]},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [

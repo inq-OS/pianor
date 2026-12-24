@@ -75,13 +75,17 @@ describe('lessonItems', () => {
     expect([...steps('harmonic')]).toEqual(['0 2 3 5 7 8 11 12']);
   });
 
+  it('asks every minor key once before one comes again', () => {
+    for (let seed = 0; seed < 40; seed++) expect(new Set(lessonItems({ kind: 'minorScale', form: 'natural' }, `${seed}`, 5).map((q) => q.sign))).toEqual(new Set(['Am▲', 'Cm▲', 'Dm▲', 'Em▲', 'Gm▲']));
+  });
+
   it('asks the relative minor three half steps under the major key, two letters down, after the key signature', () => {
     const asked = new Map(lessonItems({ kind: 'relativeMinor' }, 's', 100).map((q) => {
       expect(q.shown[0]! - q.answer[0]!).toBe(3);
       expect(q.answer[0]).toBeGreaterThanOrEqual(60);
       return [q.fifths, [...q.spelled!.shown, ...q.spelled!.answer].map((n) => noteName(n).replace(/\d/, '')).join(' ')];
     }));
-    expect(Object.fromEntries(asked)).toEqual({ '-3': 'Eb C', '-2': 'Bb G', '-1': 'F D', '0': 'C A', '1': 'G E', '2': 'D B', '3': 'A F#' });
+    expect(Object.fromEntries(asked)).toEqual({ '-3': 'Eb C', '-1': 'F D', '0': 'C A', '1': 'G E', '2': 'D B', '3': 'A F#' });
   });
 
   it('asks a chord on its third or fifth: the lowest note shown, the symbol names both, each inversion in every check', () => {
