@@ -46,7 +46,7 @@ export class KeyGate implements KeyboardInput, KeyWatch {
   shut(shut: boolean): void {
     this.closed = shut;
     if (!shut) return;
-    for (const event of this.hold.drop()) if (event.kind === 'on') this.kept.add(event.midi);
+    for (const event of this.hold.answered()) if (event.kind === 'on') this.kept.add(event.midi);
   }
 
   private hear(event: NoteEvent): void {

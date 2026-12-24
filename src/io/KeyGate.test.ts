@@ -41,6 +41,20 @@ describe('the keyboard as the screens hear it', () => {
     expect(heard).toEqual([]);
   });
 
+  it('ft_1_90.AC10 a second call after an answered one is held back as the first was', () => {
+    const { gate, heard, key } = setUp();
+    for (let i = 0; i < 2; i++) {
+      key('on', 36);
+      key('on', 38);
+      key('off', 38);
+      gate.shut(true);
+      key('off', 36);
+      gate.shut(false);
+      vi.advanceTimersByTime(1000);
+    }
+    expect(heard).toEqual([]);
+  });
+
   it('ft_1_90.AC10 a lone lowest key is heard a moment later, and at once where the piece asks for it or the screen does not play', () => {
     const { gate, heard, key } = setUp();
     key('on', 36);

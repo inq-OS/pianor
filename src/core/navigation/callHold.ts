@@ -11,7 +11,7 @@ interface Key<E> {
 /**
  * The calling keys on a screen that plays (ft_1_90 rule 11): pressed in a quiet moment they are held back until it is clear
  * that they are music, so a call is never judged as wrong notes. Every other key goes through at once. Pure; the caller asks
- * `release` when `dueMs` comes, and `drop` when the call was answered.
+ * `release` when `dueMs` comes, and `answered` when the keys called.
  */
 export class CallHold<E> {
   private waiting: Key<E>[] = [];
@@ -50,6 +50,12 @@ export class CallHold<E> {
   /** The keys whose wait is over at `ms`. */
   release(ms: number): E[] {
     return this.dueMs !== null && ms >= this.dueMs ? this.drop() : [];
+  }
+
+  /** The keys go elsewhere from now on: what was held back, and nothing counts as down after it. */
+  answered(): E[] {
+    this.down.clear();
+    return this.drop();
   }
 
   /** Everything held back, which is no longer. */

@@ -61,6 +61,7 @@ test('ft_1_90.AC10 ft_1_90.AC11 in Wait mode the call and the choices are no wro
   await expect.poll(async () => (await practice(page)).paused).toBe(false);
   expect(await practice(page)).toEqual(before);
   await call(page, 'practice');
+  expect({ ...await practice(page), paused: false }).toEqual(before);
   await choose(page, 'practice', /click|metronome|beat/i);
   await letGameRun(page, 8, 50);
   if ((await nav(page, 'practice')).open) {

@@ -61,7 +61,7 @@ const DEPTH = 1500;
 /** A choice made from the piano keeps the notes up on the screen it opens, when that comes this soon. */
 const CARRY_MS = 4000;
 const EDGE = 2;
-const VEIL = 0.6;
+const VEIL = 0.4;
 /** Registry key: when a choice was last made from the piano (page time). */
 const CARRY_KEY = 'pianoNavPressedAt';
 
