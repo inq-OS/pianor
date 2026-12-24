@@ -22,9 +22,23 @@ export interface TeacherPieceData {
   player: string;
   piece?: string;
   page?: number;
-  /** The piece as she was setting it, unsaved, handed back by the learning stats (ft_1_32.AC25) so a look there loses no change. */
-  draft?: CurriculumPiece;
+  /** The page as she left it for a look elsewhere, handed back so the look loses no change. */
+  left?: TeacherPieceLeft;
 }
+
+/**
+ * Her page as it stands, nothing saved: the player, the piece as she is setting it, her Tempo target once she moved it, and
+ * More open or not. The learning stats (ft_1_32.AC25) and the player's map (ft_1_62.AC13) take it along and hand it back.
+ */
+export interface TeacherPieceLeft {
+  readonly player: string;
+  readonly draft: CurriculumPiece;
+  readonly tempoTarget?: number;
+  readonly more: boolean;
+}
+
+/** The page's data for the way back to it as she left it. */
+export const backToPiece = (left: TeacherPieceLeft): TeacherPieceData => ({ player: left.player, piece: left.draft.piece, left });
 
 /** A step button's width and the room between two (an inked box each, d130). */
 const STEP = { w: 22, gap: 4 } as const;
@@ -66,7 +80,7 @@ export class TeacherPieceScene extends TeacherPage {
 
   init(data: TeacherPieceData): void {
     this.start = data;
-    this.more = false;
+    this.more = data.left?.more ?? false;
     this.curriculum = null;
     this.draft = null;
     this.status = '';
@@ -83,7 +97,7 @@ export class TeacherPieceScene extends TeacherPage {
       if (curriculum === null) this.status = t('admin.failed');
       else {
         this.curriculum = curriculum;
-        if (this.start.draft !== undefined) this.draft = this.start.draft;
+        if (this.start.left !== undefined) this.draft = this.start.left.draft;
         else if (piece !== undefined) this.draft = curriculum.pieces.find((p) => p.piece === piece) ?? newCurriculumPiece(piece, dayString(new Date()));
       }
       if (this.draft !== null) this.readTempo(player, this.draft.piece);
@@ -99,7 +113,7 @@ export class TeacherPieceScene extends TeacherPage {
     void Promise.all([profiles.learnProgressFor(player, pieceId), profiles.practiceLogOf(player).catch(() => null)]).then(([progress, log]) => {
       if (!this.scene.isActive() || progress === null || this.draft?.piece !== pieceId) return;
       const target = tempoTargetOf(progress);
-      this.tempo = { saved: target, draft: target, missed: formatBarList(missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart.bars.length), chart) };
+      this.tempo = { saved: target, draft: this.start.left?.tempoTarget ?? target, missed: formatBarList(missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart.bars.length), chart) };
       this.redraw();
     });
   }
@@ -201,15 +215,20 @@ export class TeacherPieceScene extends TeacherPage {
   protected override toolbarItems(): ToolbarItem[] {
     const { draft, curriculum } = this;
     if (draft === null || curriculum === null) return [];
+    const left = (): TeacherPieceLeft => {
+      // a target not read yet is still the one she came back with; one she has not moved is read anew
+      const moved = this.tempo === null ? this.start.left?.tempoTarget : this.tempo.draft === this.tempo.saved ? undefined : this.tempo.draft;
+      return { player: this.start.player, draft, more: this.more, ...(moved === undefined ? {} : { tempoTarget: moved }) };
+    };
     const on = curriculum.pieces.some((p) => p.piece === draft.piece);
     return [
       { label: t('teacher.save'), onClick: () => void this.save(withPiece(curriculum, draft, new Date().toISOString())) },
       { label: t(this.more ? 'teacher.less' : 'teacher.more'), onClick: () => { this.more = !this.more; this.redraw(); } },
       ...(on ? [{ label: t('teacher.remove'), onClick: () => void this.save(withoutPiece(curriculum, draft.piece)) }] : []),
       // the player's learning records of the piece, as the student's own learning stats show them (ft_1_32.AC25)
-      { label: t('teacher.learning'), onClick: () => startScene(this, 'learn-stats', { chartId: draft.piece, forTeacher: { player: this.start.player, draft } }) },
+      { label: t('teacher.learning'), onClick: () => startScene(this, 'learn-stats', { chartId: draft.piece, forTeacher: left() }) },
       // the student's map of the piece, only looked at (ft_1_62 rule 9)
-      { label: t('teacher.map'), onClick: () => startScene(this, 'pieceMapRead', { from: 'teacherPiece', player: this.start.player, draft }) },
+      { label: t('teacher.map'), onClick: () => startScene(this, 'pieceMapRead', { from: 'teacherPiece', left: left() }) },
     ];
   }
 

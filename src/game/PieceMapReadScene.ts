@@ -1,16 +1,16 @@
 import type { Chart } from '../core/chart';
-import type { CurriculumPiece } from '../core/curriculum/curriculum';
 import { t } from '../core/text/strings';
 import { guardPowerUser, guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { PieceMapScene } from './PieceMapScene';
 import { gatesFrom, questsFrom, type PieceRecords } from './pieceMap/pieceInHand';
 import { startScene } from './scenes';
+import { backToPiece, type TeacherPieceLeft } from './TeacherPieceScene';
 import { C } from './ui/pixel/palette';
 
 /** Whose map is read, and from where: a piece on the teacher's piece page, or every player's piece from a power user's errand manager. */
 export type PieceMapReadData =
-  | { readonly from: 'teacherPiece'; readonly player: string; readonly draft: CurriculumPiece }
+  | { readonly from: 'teacherPiece'; readonly left: TeacherPieceLeft }
   | { readonly from: 'teacherHome'; readonly room: boolean };
 
 /** The players' names over the map: their row's top and height, the room between two and the room beside a name, in layout cells. */
@@ -37,7 +37,7 @@ export class PieceMapReadScene extends PieceMapScene {
   override init(data?: object): void {
     super.init();
     this.opened = data as PieceMapReadData;
-    this.player = this.opened.from === 'teacherPiece' ? this.opened.player : '';
+    this.player = this.opened.from === 'teacherPiece' ? this.opened.left.player : '';
     this.records = undefined;
   }
 
@@ -49,7 +49,7 @@ export class PieceMapReadScene extends PieceMapScene {
 
   protected override readMap(): void {
     const { profiles } = contextOf(this);
-    this.show(this.opened.from === 'teacherPiece' ? this.opened.player : profiles.profile.id);
+    this.show(this.opened.from === 'teacherPiece' ? this.opened.left.player : profiles.profile.id);
   }
 
   /** Reads `player`'s records and draws their map; a look asked for meanwhile wins. */
@@ -58,7 +58,7 @@ export class PieceMapReadScene extends PieceMapScene {
     this.player = player;
     this.records = undefined;
     this.redraw();
-    void profiles.pieceRecordsOf(player, this.opened.from === 'teacherPiece' ? this.opened.draft.piece : undefined).then((found) => {
+    void profiles.pieceRecordsOf(player, this.opened.from === 'teacherPiece' ? this.opened.left.draft.piece : undefined).then((found) => {
       if (!this.scene.isActive() || this.player !== player) return;
       const chart = found?.piece === undefined ? undefined : pieces.find(found.piece)?.chart;
       this.records = found === null ? 'failed' : chart ? { chart, of: found } : null;
@@ -68,7 +68,7 @@ export class PieceMapReadScene extends PieceMapScene {
 
   protected override back(): void {
     const { opened } = this;
-    if (opened.from === 'teacherPiece') startScene(this, 'teacherPiece', { player: opened.player, piece: opened.draft.piece, draft: opened.draft });
+    if (opened.from === 'teacherPiece') startScene(this, 'teacherPiece', backToPiece(opened.left));
     else startScene(this, 'teacherHome', { back: opened.room ? 'profile' : 'profiles' });
   }
 

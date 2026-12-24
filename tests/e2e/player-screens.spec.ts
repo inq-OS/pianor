@@ -930,6 +930,13 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '+1'))[1]!);
     const priority = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { priority: number } | null }).draft?.priority);
     await expect.poll(priority).toBe(6);
+    // her Tempo target and More left open survive the look too
+    const target = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { tempoTarget: number | null }).tempoTarget);
+    await expect.poll(target).toBe(100);
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '-5'))[0]!);
+    await expect.poll(target).toBe(95);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'More'));
+    await expect.poll(() => sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Map'));
     await waitForScene(page, 'pieceMapRead');
     // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
@@ -939,6 +946,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherPiece');
     await expect.poll(priority).toBe(6);
+    await expect.poll(target).toBe(95);
+    expect(await sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 
