@@ -7,6 +7,10 @@ import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, pressOf
 interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
+// The walking pictures are painted in the game's spare moments, one character after the other: 45 s for the last of them on an idle
+// machine without a graphics card, over a minute on CI, and more with everyone who joins.
+test.slow();
+
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
 
 /** The plaza with the fisherman on it (`?actors=1`). */
