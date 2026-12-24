@@ -4,7 +4,7 @@
  */
 import type { CharacterDef } from '../character/character';
 import type { SceneData, StandingPlace } from '../scene/scene';
-import { walkedPlaces } from '../scene/ground';
+import { placesInstead } from '../scene/ground';
 import type { CastToday } from './castToday';
 import { characterPlace, mayStandIn, wandererPlace, type Roamer } from './haunts';
 
@@ -51,11 +51,10 @@ export function withChanges(cast: CastToday, at: CastScene, people: readonly Sce
   return { ...cast, characters, picked, wanderers };
 }
 
-/** How each of `people` stands to the scene, `here` being those in it: a place is free for one while nobody holds it, or while one can walk on to a free one. */
+/** How each of `people` stands to the scene, `here` being those in it: a place is free for one while nobody holds it, or while there is a free one instead (`placesInstead`). */
 export function castStates(scene: Pick<SceneData, 'places' | 'ground'>, people: readonly ScenePerson[], here: ReadonlySet<string>): Map<string, CastState> {
-  const walked = walkedPlaces(scene), homes = people.flatMap((p) => (here.has(p.id) && p.place ? [p.place] : []));
-  const walking = homes.filter((h) => walked.includes(h)).length;
-  const fits = (place: StandingPlace) => (walked.includes(place) ? walking < walked.length : !homes.includes(place));
+  const homes = people.flatMap((p) => (here.has(p.id) && p.place ? [p.place] : []));
+  const fits = (place: StandingPlace) => { const instead = placesInstead(scene, place); return homes.filter((h) => instead.includes(h)).length < instead.length; };
   return new Map(people.map(({ id, place }) => [id, here.has(id) ? 'here' : !place ? 'never' : fits(place) ? 'free' : 'full']));
 }
 
