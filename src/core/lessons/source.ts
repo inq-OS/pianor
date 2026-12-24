@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import type { Lesson, LessonItems } from './lesson';
-import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting } from './parts';
+import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting, type StaffWriting } from './parts';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
 export const STEP_KINDS = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check', 'recap', 'listen', 'explain'] as const;
@@ -78,8 +78,13 @@ export const lessonSourceSchema = z.object({
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 /** How a staff writes its notes, only what it says. */
-export function writingOf(staff: { names?: string; fifths?: number }): { names?: string; fifths?: number } {
-  return { ...(staff.names === undefined ? {} : { names: staff.names }), ...(staff.fifths === undefined ? {} : { fifths: staff.fifths }) };
+export function writingOf({ names, fifths, fingers, chords }: StaffWriting): StaffWriting {
+  return {
+    ...(names === undefined ? {} : { names }),
+    ...(fifths === undefined ? {} : { fifths }),
+    ...(fingers === undefined ? {} : { fingers: [...fingers] }),
+    ...(chords === undefined ? {} : { chords: [...chords] }),
+  };
 }
 
 type Format1 = Omit<Lesson, 'schemaVersion'> & { schemaVersion: 1 };

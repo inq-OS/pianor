@@ -97,9 +97,9 @@ export class SongTurns {
     return this.tune.dots[0]!.letter === letter ? 'play' : 'turn';
   }
 
-  /** The student played the phrase to its end. */
-  played(clean: boolean, nowMs: number): void {
-    this.run = phrasePlayed(this.run, clean);
+  /** The student played the phrase to its end, `clean` with no slip and `steady` in time too. */
+  played(clean: boolean, steady: boolean, nowMs: number): void {
+    this.run = phrasePlayed(this.run, clean, steady);
     this.sinceMs = nowMs;
   }
 

@@ -40,6 +40,37 @@
           "leave": true
         }
       ],
+      "next": "evening-played"
+    },
+    "evening-played": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.played",
+      "when": {
+        "band": "played"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "evening-apart"
+    },
+    "evening-apart": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.apart",
+      "when": {
+        "band": "apart"
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.evening.askAgain",
+          "next": "evening-plays"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-again"
     },
     "band-again": {
@@ -368,6 +399,122 @@
           "next": "ask"
         }
       ],
+      "next": "evening-asks"
+    },
+    "evening-asks": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.asks",
+      "when": {
+        "all": [
+          {
+            "band": "asks"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.evening.askYes",
+          "next": "evening-agreed"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "evening-nears"
+    },
+    "evening-nears": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.nears",
+      "when": {
+        "all": [
+          {
+            "band": "nears"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.evening.askTry",
+          "next": "evening-tries"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "evening-tonight"
+    },
+    "evening-tonight": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.tonight",
+      "when": {
+        "all": [
+          {
+            "band": "tonight"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.evening.askPlay",
+          "next": "evening-plays"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "evening-kept"
+    },
+    "evening-kept": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.kept",
+      "when": {
+        "all": [
+          {
+            "band": "kept"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.evening.askPlay",
+          "next": "evening-plays"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "hello"
     },
     "hello": {
@@ -603,6 +750,33 @@
       "effects": [
         {
           "band": "play"
+        }
+      ]
+    },
+    "evening-agreed": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "evening-tries": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.tries",
+      "effects": [
+        {
+          "band": "rehearse"
+        }
+      ]
+    },
+    "evening-plays": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.plays",
+      "effects": [
+        {
+          "band": "evening"
         }
       ]
     }

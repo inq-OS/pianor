@@ -36,8 +36,8 @@ jobs:
         run: |
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId,conclusion --jq '.[0] | select(.conclusion == "failure") | .databaseId')
           [ -n "$run" ] || { echo "no failed CI run on $SHA"; exit 0; }
-          quick=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "quick checks") | .conclusion')
-          if [ "$quick" != success ]; then gh run rerun -R "$GITHUB_REPOSITORY" "$run" --failed; fi
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select((.name == "static checks" or .name == "unit tests") and .conclusion == "success")] | length')
+          if [ "$passed" != 2 ]; then gh run rerun -R "$GITHUB_REPOSITORY" "$run" --failed; fi
 
   # The label taken off a pull request whose browser tests failed: the check job alone runs again and reads that (ci.yml).
   # While the CI run still goes, its check job is yet to come and reads the labels itself.
@@ -59,7 +59,7 @@ jobs:
           [ -n "$run" ] || { echo "no finished CI run on $SHA"; exit 0; }
           jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | "\(.conclusion) \(.id) \(.name)"')
           check=$(sed -nE 's/^(failure|cancelled) ([0-9]+) check$/\2/p' <<< "$jobs")
-          if [ -n "$check" ] && grep -qE '^success [0-9]+ quick checks$' <<< "$jobs"; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$check/rerun"; fi
+          if [ -n "$check" ] && [ "$(grep -cE '^success [0-9]+ (static checks|unit tests)$' <<< "$jobs")" = 2 ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$check/rerun"; fi
 
   when:
     name: browser tests now or after the quick checks
@@ -71,10 +71,11 @@ jobs:
     outputs:
       start: ${{ steps.when.outputs.start }}
     steps:
-      # The quick checks job reads the labels when it runs, so one that has not begun will see this label. While it runs, wait
-      # the few seconds until CI's browser job shows whether it did. CI's browser tests are never started a second time while
-      # they go: the newer would cancel the older, and with it the check. Failed quick checks start nothing: their rerun or the
-      # next push reads the label. With no CI run, or no answer, start: twice is better than never. A draft has no quick checks.
+      # The static checks and the unit tests read the labels as their last step, so while one of them has that step ahead, CI
+      # will see this label. While the last one reads, wait the few seconds until CI's browser job shows whether it did. CI's
+      # browser tests are never started a second time while they go: the newer would cancel the older, and with it the check.
+      # Failed quick checks start nothing: their rerun or the next push reads the label. With no CI run, or no answer, start:
+      # twice is better than never. A draft has no quick checks.
       - name: Does the CI run of the head commit start them
         id: when
         shell: bash
@@ -88,16 +89,15 @@ jobs:
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event pull_request -L 1 --json databaseId --jq '.[0].databaseId // empty') || run=
           if [ "$DRAFT" != true ] && [ -n "$run" ]; then
             for try in $(seq 20); do
-              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | "\(.status) \(.conclusion // "-") \(.name)"') || break
-              # a job is not listed before the jobs it needs are done, so none means: still waiting
-              quick=$(sed -n 's/ quick checks$//p' <<< "$jobs")
-              echo "quick checks of run $run: ${quick:-wait for the jobs they need}"
-              case "$quick" in
-                "completed success") if grep -qE '^[a-z_]+ [a-z_-]+ browser' <<< "$jobs"; then break; fi ;;
-                "completed skipped") break ;;
-                in_progress*) ;;
-                *) start=false; break ;;
-              esac
+              # each job, and for the two that read the labels a line on that step: asked <its status, - before the job runs;
+              # completed for a finished job without the step, from a branch older than it>
+              jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | "\(.status) \(.conclusion // "-") \(.name)", (select(.name == "static checks" or .name == "unit tests") | "asked \([.steps[]? | select(.name == "Are the browser tests asked for") | .status][0] // (if .status == "completed" then "completed" else "-" end)) \(.name)")') || break
+              quick=$(grep -E '^[a-z_]+ [a-z_-]+ (static checks|unit tests)$' <<< "$jobs" | grep -v '^asked ' || true)
+              echo "quick checks of run $run: ${quick:-not listed yet}"
+              if grep -q '^completed skipped' <<< "$quick"; then break; fi
+              if grep '^completed ' <<< "$quick" | grep -qv '^completed success'; then start=false; break; fi
+              if [ "$(grep -cE '^asked (in_progress|completed) ' <<< "$jobs")" != 2 ]; then start=false; break; fi
+              if [ "$(grep -c '^completed success' <<< "$quick")" = 2 ] && grep -qE '^[a-z_]+ [a-z_-]+ browser' <<< "$jobs"; then break; fi
               sleep "${WAIT:-5}"
             done
             if grep -E "^(queued|in_progress|waiting|pending|requested) [a-z_-]+ browser( / ${LABEL#ci:}( |\$)|\$)" <<< "$jobs"; then start=false; fi

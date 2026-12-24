@@ -4,7 +4,7 @@
  * 10x dev part) draws each step and hands the effects to the world state and the exchange.
  */
 import type { AilmentPicture } from '../ailment/ailment';
-import type { BandStage } from '../band/persuade';
+import type { BandMoment } from '../band/evening';
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
 import { Random } from '../random';
 import { ofTheMoment, type Recall } from './recall';
@@ -32,7 +32,7 @@ export interface TalkFacts {
   /** The student comes back from playing it: the notes right first try of its notes. */
   readonly tunePlayed?: { readonly right: number; readonly total: number };
   /** Where the student stands with it as a musician of their band (ft_1_83); absent: it does not think of one. */
-  readonly band?: BandStage | 'again';
+  readonly band?: BandMoment;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
   readonly teachable?: readonly PieceId[];
   /** What the character remembers, the strongest first, and what holds of the moment (ft_1_22.AC14); absent: nothing. */

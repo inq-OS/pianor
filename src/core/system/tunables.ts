@@ -37,6 +37,7 @@ import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
 import { SHELF_RULES } from '../young/shelf';
+import { SONG_TIME_RULES } from '../young/steady';
 import { SONG_RULES } from '../young/songRun';
 import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
@@ -283,6 +284,9 @@ export const TUNABLES: readonly Tunable[] = [
     againAfterMs: { feature: 'ft_1_61', note: 'The game plays the phrase again after this long with no key', unit: 'ms', min: 4000, max: 60000, step: 1000 },
     leaveAfterMs: { feature: 'ft_1_61', note: 'A song left alone this long goes back to the shelf', unit: 'ms', min: 15000, max: 300000, step: 5000 },
   }, { context: ['ROW_RULES', 'SHELF_RULES'] }),
+  ...fieldsOf('young', 'SONG_TIME_RULES', 'songTime', SONG_TIME_RULES, {
+    band: { feature: 'ft_1_61', note: 'A phrase is in time with every note within this share of a beat of the student\'s own pace', unit: 'beats', min: 0.1, max: 0.45, step: 0.05 },
+  }, { context: ['PULSE_RULES', 'SONG_RULES'] }),
   ...fieldsOf('young', 'SHELF_RULES', 'shelf', SHELF_RULES, {
     againFromMs: { feature: 'ft_1_61', note: 'The same key again this soon after lifting a card is one double strike and does not open it', unit: 'ms', min: 0, max: 1500, step: 50 },
     againWithinMs: { feature: 'ft_1_61', note: 'A card lifted on the shelf of songs waits this long for the second press', unit: 'ms', min: 2000, max: 30000, step: 500 },
@@ -313,7 +317,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('exchange', 'TUNE_ASK_RULES', 'tuneAsk', TUNE_ASK_RULES, {
     asks: { feature: 'ft_1_22', note: 'A character asks for a tune it taught once it has not been played for some days (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
     days: { feature: 'ft_1_22', note: 'The days without the tune, from when it was taught or last played whole, before the character asks', unit: 'days', min: 1, max: 60, step: 1 },
-  }),
+  }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
     share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },
   }, { context: ['CONCEPT_RULES'] }),
