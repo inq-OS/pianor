@@ -278,6 +278,7 @@ export class ChordTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = noteTrainerLayout(note.midi, [STAFF_RANGE], 0, options, { ...profiles.staffSettings, lines: 1 }, note.spelling);
     this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setStandIns([(keyFor(note.midi) - note.midi) / 12]);
   }
 
   /**

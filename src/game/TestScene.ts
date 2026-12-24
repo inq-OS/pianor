@@ -1,3 +1,4 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -6,7 +7,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
-import { strikeBegun } from '../core/lessons/strikes';
+import { strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
@@ -143,7 +144,7 @@ export class TestScene extends PixelScene {
     const run = this.run;
     if (!run) return;
     const awaited = run.awaited();
-    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], id: `${this.runMark}:${awaited.id}` } : null);
+    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], strike: strikeOthers({ ...run.current()!.item, played: run.current()!.played }), id: `${this.runMark}:${awaited.id}` } : null);
     this.drawDots(run.dots());
     if (this.result) {
       this.drawResult(this.result);
@@ -161,6 +162,7 @@ export class TestScene extends PixelScene {
     const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     const given = now.item.shown.length;

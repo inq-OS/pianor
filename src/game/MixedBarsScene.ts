@@ -60,7 +60,7 @@ export class MixedBarsScene extends MendQuestScene<MixStep, MixRound> {
     this.place = place;
     this.shown = mixedChart(shown, parts, liesNow(this.round, this.placed));
     this.show({
-      chart: judged, section: { whole: this.shown, first: 0 }, shown: { chart: this.shown, faint: [] }, noCursor: true,
+      chart: judged, section: { whole: this.shown, first: 0 }, shown: { chart: this.shown, faint: [] }, noCursor: true, asWritten: true,
       done: written.notes.flatMap((_, i) => { const part = partOf(this.round, i); return part >= 0 && part < this.placed ? [place[i]!] : []; }),
       keyboard: this.open ? this.heardKeys() : NO_KEYS,
       ...(this.open ? { awaitedKeys: (step) => contextOf(this).awaited?.(step) } : {}),

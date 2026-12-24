@@ -30,8 +30,13 @@ import { circleItem } from './CircleOfFifthsScene';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
+import { watchPianoShift } from './pianoShift';
+import { PIANO_SHIFT } from '../core/piano/shiftWatch';
+import type { NoteEvent } from '../core/judge/types';
 
 /** The one line under the hearts: the round's result once it is over, else a new player level. */
+/** A tip's plate stands between the hearts and the paper, clear of both. */
+const TIP_Y = 22;
 const LINE_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
@@ -172,7 +177,7 @@ export class NoteTrainerScene extends PixelScene {
     // its number and a sparkle (d312: no sentence; a wrong key is shown on the staff)
     if (this.round.over) this.label(0, LINE_Y, roundResultLine({ unit: 'notes', right: this.round.found, xp: this.round.xp }), C.white).centerAt(width / 2);
     else if (this.levelUp !== null) this.markLine(width / 2, LINE_Y, [SPARKLE, ...this.levelUp, SPARKLE], C.gold);
-    else if (this.markTip !== null) this.markTipAt(width / 2, LINE_Y, this.markTip);
+    else if (this.markTip !== null) this.markTipAt(width / 2, TIP_Y, this.markTip);
     // the XP the last name paid, a number only: it grows with the run of right names (ft_0_17.AC13)
     else if (this.lastEarned > 0) this.label(0, LINE_Y, `+${this.lastEarned}`, C.gold).centerAt(width / 2);
 
@@ -193,6 +198,7 @@ export class NoteTrainerScene extends PixelScene {
     contextOf(this).awaited?.(asked);
     this.light.ask(asked, keyFor);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setPianoShift(PIANO_SHIFT.shift);
     this.staff.setStandIns([(keyFor(this.round.target) - this.round.target) / 12]);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
@@ -244,7 +250,7 @@ export class NoteTrainerScene extends PixelScene {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
       // a key pressed with the one that lost the last life can still be the right one (AC8), so the rule hears it first
-      if (this.press(event.midi, event.timeMs) === 'over') this.againIfOver();
+      if (this.press(event) === 'over') this.againIfOver();
     });
     this.redraw();
   }
@@ -349,15 +355,16 @@ export class NoteTrainerScene extends PixelScene {
    * One key press goes to the rule, with its time so keys pressed together are one press (AC8). A wrong press puts the name
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
-  private press(key: number, atMs: number): PressVerdict {
-    const midi = noteOfKey(key, this.round.target);
+  private press({ midi: key, timeMs, source }: NoteEvent): PressVerdict {
+    const { target, found } = this.round, midi = noteOfKey(key, target);
     const before = contextOf(this).profiles.progress;
     // a key that was lit is given away, as a name is (ft_1_61 rule 20)
     const { given } = this.light;
-    const result = pressKey(given ? giveKey(this.round) : this.round, midi, atMs);
+    const result = pressKey(given ? giveKey(this.round) : this.round, midi, timeMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
     this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
+    this.markTip = watchPianoShift(this, { source, midi, verdict: result.verdict, stepIndex: found, run: `notes${this.roundCount}` }, target, keyFor(target)) ?? this.markTip;
     if (result.verdict === 'wrong' && result.reason) {
       this.wrong = { reason: result.reason, midi };
       this.evidence?.miss();
