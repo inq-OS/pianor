@@ -38,8 +38,14 @@ test.describe('backing tracks (ft_1_81)', () => {
     // a walking bass swings by itself; the switch evens it out
     await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: true, sound: 'guitar' });
     await press(page, 'Swing');
-    await press(page, 'The chords are played on: Guitar');
-    await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: false, sound: 'piano' });
+    await pick(page, 'The chords are played on: Nylon strings', 'Jazz guitar');
+    await expect.poll(() => track(page)).toMatchObject({ feel: 'walk', swing: false, sound: 'guitar', guitar: 'jazz' });
+    // a guitar is fetched only when it is picked
+    const playable = (guitar: string) => page.evaluate((name) => (window.__game.scene.getScene('backing') as unknown as { player: { players: Record<string, { playable: boolean }> } }).player.players[name]?.playable, guitar);
+    await expect.poll(() => playable('jazz'), { timeout: 15_000 }).toBe(true);
+    expect(await playable('acoustic')).toBe(false);
+    await pick(page, 'The chords are played on: Jazz guitar', 'Piano');
+    await expect.poll(() => track(page)).toMatchObject({ sound: 'piano' });
 
     // a section taken out by a slip comes back whole
     const whole = await track(page);

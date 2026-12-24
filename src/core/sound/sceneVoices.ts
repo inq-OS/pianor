@@ -8,10 +8,10 @@ import { z } from 'zod';
 import { pitchClass } from '../chart/pitch';
 import type { Rng, Tune } from './music';
 
-/** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number; the guitar is the backing band's (ft_1_81). */
+/** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
 export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80], guitar: [48, 51, 54, 57, 60, 63, 66, 69, 72] } as const;
 export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
-/** Where a recorded note is, under `public/audio/`; of the guitar's two takes a voice uses the first. */
+/** Where a recorded note is, under `public/audio/`. */
 export const voiceFile = (instrument: VoiceInstrument, midi: number): string => `${instrument}/${midi}${instrument === 'guitar' ? '-1' : ''}.mp3`;
 
 const figureNoteSchema = z.object({
