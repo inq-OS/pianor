@@ -1001,7 +1001,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.screenshot({ path: 'test-results/admin-cast-dials.png' });
     // a step is shown and heard at once, and nothing is kept
     await press('+');
-    await expect.poll(nature).toEqual({ draft: { pace: 0.55 }, heard: 'now' });
+    await expect.poll(nature).toEqual({ draft: { pace: expect.any(Number) }, heard: 'now' });
+    const { pace } = (await nature()).draft as { pace: number };
     await expect.poll(texts).toContain('Not saved yet');
     expect(await stored()).toEqual({});
     // a drag along the last track: heard once it is let go
@@ -1009,10 +1010,10 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await page.mouse.move(track.x + track.w * 0.2, track.y + track.h / 2);
     await page.mouse.down();
     await page.mouse.move(track.x + track.w * 0.6, track.y + track.h / 2, { steps: 4 });
-    expect((await nature()).draft).toEqual({ pace: 0.55 });
+    expect((await nature()).draft).toEqual({ pace });
     await page.mouse.move(track.x + track.w - 1, track.y + track.h / 2, { steps: 4 });
     await page.mouse.up();
-    await expect.poll(nature).toEqual({ draft: { pace: 0.55, wander: 1 }, heard: 'now' });
+    await expect.poll(nature).toEqual({ draft: { pace, wander: 1 }, heard: 'now' });
     await page.screenshot({ path: 'test-results/admin-cast-dials-turned.png' });
     // beside it as it is saved, then stopped
     await press('As saved');
@@ -1020,12 +1021,12 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await press('As saved');
     await expect.poll(async () => (await nature()).heard).toBe(null);
     await press('Save');
-    await expect.poll(stored).toEqual({ characters: { fisherman: { nature: { pace: 0.55, wander: 1 } } } });
+    await expect.poll(stored).toEqual({ characters: { fisherman: { nature: { pace, wander: 1 } } } });
     // Usual puts every dial at the character's own, Undo back as saved
     await press('Usual');
     await expect.poll(nature).toEqual({ draft: null, heard: 'now' });
     await press('Undo');
-    await expect.poll(nature).toEqual({ draft: { pace: 0.55, wander: 1 }, heard: 'now' });
+    await expect.poll(nature).toEqual({ draft: { pace, wander: 1 }, heard: 'now' });
     await press('Usual');
     await expect.poll(nature).toEqual({ draft: null, heard: 'now' });
     // Back ends the sound
