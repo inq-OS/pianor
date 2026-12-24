@@ -35,8 +35,11 @@ export const ailmentSchema: z.ZodType<Ailment> = z.strictObject({ need: z.enum(N
 /** All a character may be unwell with, one of them on a day. */
 export const ailmentsSchema: z.ZodType<readonly Ailment[]> = z.array(ailmentSchema).min(1).refine((all) => new Set(all.map((a) => a.picture)).size === all.length, 'each ailment of a character has its own picture');
 
-/** AX-3 provisional: a character is well after `rounds` counted rounds, and asks again `wellDays` days after that at the earliest. */
-export const AILMENT_RULES = { rounds: 3, wellDays: 3 };
+/**
+ * AX-3 provisional: a character is well after `rounds` counted rounds, and asks again `wellDays` days after that at the
+ * earliest. One helped in part is the one who asks on the day of the last round and up to `waitDays` days in all; then others have their turn too.
+ */
+export const AILMENT_RULES = { rounds: 3, wellDays: 3, waitDays: 3 };
 
 /** What of a character this reads. */
 export interface Ailing {
@@ -51,9 +54,15 @@ export function helpedWith(world: WorldState, id: CharacterId): number {
   return world.helped?.[id]?.rounds ?? 0;
 }
 
+/** Whether `id` was helped in part within the last `AILMENT_RULES.waitDays` days, `day` counted: it is the one who asks. Help from before its day was kept (`on`) is long ago. */
+export function helpGoesOn(world: WorldState, id: CharacterId, day: DayString): boolean {
+  const on = world.helped?.[id]?.on;
+  return helpedWith(world, id) > 0 && on !== undefined && dayNumber(day) - dayNumber(on) < AILMENT_RULES.waitDays;
+}
+
 /**
  * The one character unwell on `day` among those standing on the island, whose need the student can answer (`can`); null when
- * nobody is, or when one was made well today. One helped in part comes first, then a visitor; else the day draws one, the same all day.
+ * nobody is, or when one was made well today. One helped in part these days (`helpGoesOn`) comes first, the last helped of two, then a visitor; else the day draws one, the same all day.
  */
 export function unwellToday(cast: Iterable<Ailing>, world: WorldState, day: DayString, can: ReadonlySet<AilmentNeed>, player: string): CharacterId | null {
   const today = dayNumber(day), since = (id: CharacterId) => { const well = world.helped?.[id]?.wellOn; return well === undefined ? Infinity : today - dayNumber(well); };
@@ -61,7 +70,8 @@ export function unwellToday(cast: Iterable<Ailing>, world: WorldState, day: DayS
   const ailing = [...cast].filter((c) => c.ailments?.some((a) => can.has(a.need)) && since(c.id) >= AILMENT_RULES.wellDays);
   if (ailing.length === 0) return null;
   const sorted = (of: readonly Ailing[]) => of.map((c) => c.id).sort(), visitors = sorted(ailing.filter((c) => c.visitor === true));
-  return sorted(ailing).find((id) => helpedWith(world, id) > 0) ?? new Random(`unwell#${player}#${day}`).pick(visitors.length > 0 ? visitors : sorted(ailing));
+  const begun = sorted(ailing).filter((id) => helpGoesOn(world, id, day)), lastOn = (id: CharacterId) => dayNumber(world.helped![id]!.on!);
+  return begun.sort((a, b) => lastOn(b) - lastOn(a))[0] ?? new Random(`unwell#${player}#${day}`).pick(visitors.length > 0 ? visitors : sorted(ailing));
 }
 
 /**
@@ -89,6 +99,6 @@ export function lastAilment(who: Ailing, world: WorldState): Ailment | null {
 export function helpRound(world: WorldState, id: CharacterId, counted: boolean, day: DayString, of: AilmentPicture): WorldState {
   if (!counted) return world;
   const kept = world.helped?.[id], rounds = (kept?.rounds ?? 0) + 1;
-  const next = rounds >= AILMENT_RULES.rounds ? { rounds: 0, wellOn: day, of } : { ...kept, rounds, of };
+  const next = rounds >= AILMENT_RULES.rounds ? { rounds: 0, wellOn: day, of } : { ...kept, rounds, on: day, of };
   return { ...world, helped: { ...world.helped, [id]: next } };
 }

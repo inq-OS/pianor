@@ -45,9 +45,22 @@ describe('who is unwell today (ft_1_73 rule 3)', () => {
     expect(unwellToday([oak, guest], after(empty, 'oak', DAY, 1), DAY, can, 'p')).toBe('oak');
   });
 
-  it('a character helped in part is the one who asks until it is well', () => {
-    const begun = after(empty, 'singer', DAY, 1);
-    for (let i = 10; i < 28; i++) expect(unwellToday([oak, singer], begun, `2000-05-${i}`, can, 'p')).toBe('singer');
+  it('ft_1_73.AC9 a character helped in part is the one who asks for some days, then it takes its turn with the others, its count kept', () => {
+    const begun = after(empty, 'singer', DAY, 1), asks = Array.from({ length: 18 }, (_, i) => unwellToday([oak, singer], begun, `2000-05-${10 + i}`, can, 'p'));
+    expect(asks.slice(0, AILMENT_RULES.waitDays)).toEqual(Array.from({ length: AILMENT_RULES.waitDays }, () => 'singer'));
+    expect(new Set(asks.slice(AILMENT_RULES.waitDays))).toEqual(new Set(['oak', 'singer']));
+    expect(helpedWith(begun, 'singer')).toBe(1);
+  });
+
+  it('ft_1_73.AC9 with two helped in part, the one helped last asks first', () => {
+    const both = after(after(empty, 'singer', DAY, 1), 'oak', '2000-05-11', 1);
+    expect(unwellToday([oak, singer], both, '2000-05-12', can, 'p')).toBe('oak');
+    expect(unwellToday([oak, singer], after(after(empty, 'oak', DAY, 1), 'singer', '2000-05-11', 1), '2000-05-12', can, 'p')).toBe('singer');
+  });
+
+  it('ft_1_73.AC9 help begun before its day was kept holds nobody back', () => {
+    const old: WorldState = { ...empty, helped: { singer: { rounds: 1, of: 'sore-throat' } } };
+    expect(new Set(Array.from({ length: 18 }, (_, i) => unwellToday([oak, singer], old, `2000-05-${10 + i}`, can, 'p')))).toEqual(new Set(['oak', 'singer']));
   });
 });
 
@@ -98,7 +111,7 @@ describe('what it is unwell with today (ft_1_73 rules 4 and 9)', () => {
 describe('helping (ft_1_73 rule 2)', () => {
   it('ft_1_73.AC1 every counted round helps, and the last of them makes the character well', () => {
     const almost = after(empty, 'oak', DAY, AILMENT_RULES.rounds - 1);
-    expect(almost.helped?.oak).toEqual({ rounds: AILMENT_RULES.rounds - 1, of: 'broken-branch' });
+    expect(almost.helped?.oak).toEqual({ rounds: AILMENT_RULES.rounds - 1, on: DAY, of: 'broken-branch' });
     expect(helpRound(almost, 'oak', true, DAY, 'broken-branch').helped?.oak).toEqual({ rounds: 0, wellOn: DAY, of: 'broken-branch' });
   });
 
@@ -116,7 +129,7 @@ describe('helping (ft_1_73 rule 2)', () => {
 
   it('the help is kept in the world save, and a save from before it reads as none', () => {
     const world = after(empty, 'oak', DAY, AILMENT_RULES.rounds + 1);
-    expect(worldDocument.parse(JSON.stringify({ schemaVersion: 1, ...world })).helped).toEqual({ oak: { rounds: 1, wellOn: DAY, of: 'broken-branch' } });
+    expect(worldDocument.parse(JSON.stringify({ schemaVersion: 1, ...world })).helped).toEqual({ oak: { rounds: 1, on: DAY, wellOn: DAY, of: 'broken-branch' } });
     const old = worldDocument.parse(JSON.stringify({ schemaVersion: 1, ...empty }));
     expect(old.helped).toBeUndefined();
     expect(helpedWith(old, 'oak')).toBe(0);
