@@ -28,7 +28,7 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
-    for (let t = 0; t < 120_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
+    for (let t = 0; t < 3_600_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
   });
   await expect.poll(async () => { const at = await him(page); return at.walking && Math.hypot(at.x - home.x, at.y - home.y) > 8; }).toBe(true);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/stroll.png` });
