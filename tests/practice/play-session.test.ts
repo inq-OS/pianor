@@ -32,6 +32,8 @@ class FakeStaff {
   durationMarks: { bands: unknown[]; ghosts: unknown[] }[] = [];
   standIns: readonly number[] = [];
   setStandIns(octaves: readonly number[]) { this.standIns = octaves; }
+  shift = 0;
+  setPianoShift(semitones: number) { this.shift = semitones; }
   setDurationMarks(marks: { bands: unknown[]; ghosts: unknown[] }) { this.durationMarks.push(marks); }
   handShifts: ReadonlyMap<number, 'up' | 'down'>[] = [];
   setHandShifts(shifts: ReadonlyMap<number, 'up' | 'down'>) { this.handShifts.push(shifts); }

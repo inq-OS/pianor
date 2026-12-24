@@ -26,7 +26,7 @@ import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK, timesMark } from '../../../core/text/marks';
+import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
 import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
@@ -233,8 +233,8 @@ const RUN_FRAME_GAP = 0.7;
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's. */
-const STAND_IN = { away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `beside`: room for one sign by the clef before the next. */
+const STAND_IN = { beside: 3.2, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -425,6 +425,10 @@ export class StaffView {
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
+  /** The sign of a piano on Transpose (`setPianoShift`), and whether a sign of `setStandIns` stands by the clef before it. */
+  private shiftSignObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
+  private pianoShift = 0;
+  private standInsByClef = false;
   private standInObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
@@ -546,7 +550,7 @@ export class StaffView {
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
-    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects]) o.object.setVisible(this.onPage(o.system));
+    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
@@ -777,6 +781,7 @@ export class StaffView {
   setStandIns(octaves: readonly number[], firstOnly = false): void {
     for (const o of this.standInObjects) o.object.destroy();
     this.standInObjects = [];
+    this.standInsByClef = firstOnly && octaves.some((o) => o !== 0);
     const S = this.layout.staffSpace;
     if (firstOnly) {
       const off = octaves.find((o) => o !== 0) ?? 0;
@@ -807,6 +812,42 @@ export class StaffView {
     g.lineStyle(this.lineWidth(), ink, 1).strokeRoundedRect(x0, cy - h / 2, ax + a + pad - x0, h, 0.35 * S);
     g.fillStyle(ink, 1).fillTriangle(ax - a, cy - tip, ax + a, cy - tip, ax, cy + tip);
     this.standInObjects.push({ object: text, system }, { object: g, system });
+  }
+
+  /**
+   * The piano sends every key `semitones` beside its own (ft_1_89 rule 9; 0: it does not): on each line of music a little
+   * keyboard and by how much, "+2", over the clef as what holds for the whole line stands.
+   */
+  setPianoShift(semitones: number): void {
+    this.pianoShift = semitones;
+    for (const o of this.shiftSignObjects) o.object.destroy();
+    this.shiftSignObjects = [];
+    if (semitones === 0) return;
+    const S = this.layout.staffSpace;
+    const h = STAND_IN.tag * S, pad = 0.3 * S, key = 0.42 * S;
+    // the sign for a piece moved whole stands here too, on a short piano
+    const beside = this.standInsByClef ? STAND_IN.beside * S : 0;
+    const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
+    for (const c of this.layout.clefs) {
+      if (c.staff !== 0) continue;
+      const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S + beside;
+      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S;
+      const g = this.own(this.scene.add.graphics());
+      const top = cy - h * 0.3, tall = h * 0.6;
+      g.lineStyle(this.lineWidth(), ink, 1);
+      for (let i = 0; i < 3; i++) g.strokeRect(x0 + pad + i * key, top, key, tall);
+      g.fillStyle(ink, 1);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - key * 0.3, top, key * 0.6, tall * 0.6);
+      const text = this.own(this.scene.add.text(x0 + 2 * pad + 3 * key, cy, shiftMark(semitones), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: this.theme.sectionInk }).setOrigin(0, 0.5).setDepth(1));
+      g.strokeRoundedRect(x0, cy - h / 2, text.x + text.width + pad - x0, h, 0.35 * S);
+      this.shiftSignObjects.push({ object: g, system: c.system }, { object: text, system: c.system });
+    }
+    for (const o of this.shiftSignObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The piano's shift the staff says now, for tests; 0: none. */
+  get pianoShiftShown(): number {
+    return this.shiftSignObjects.length > 0 ? this.pianoShift : 0;
   }
 
   /** How many notes are marked as played on another octave's key, for tests. */
@@ -1523,7 +1564,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();

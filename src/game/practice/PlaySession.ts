@@ -1,4 +1,5 @@
 import { keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
+import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
 import { noteWasRead } from '../../core/young/fading';
@@ -80,6 +81,8 @@ export interface WrongKey {
 /** How long a wrong note flashes, how long its feedback stays in the bubble, and how long Kiur looks puzzled. */
 const WRONG_FLASH_MS = 700;
 export const MESSAGE_MS = 3500;
+/** The words about a piano on Transpose stay longer: they ask for something to be done at the piano. */
+const SHIFT_TIP_MS = 9000;
 export const HMM_MS = 2500;
 /** The pass's stars, in staff spaces across (as big as a notehead's two spaces); its numbers' ink, the ghost head's red. */
 const PASS_STAR = 1.6;
@@ -481,6 +484,7 @@ export class PlaySession {
       },
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
+        this.watchShift(event, state);
         const now = this.options.now;
         const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
         if (answer && event.type === 'NoteJudged') {
@@ -513,6 +517,15 @@ export class PlaySession {
     this.noteAwaited(this.controllerNow.getState());
     this.lightAwaited(this.controllerNow.getState());
     this.tellAwaited(this.controllerNow.getState());
+  }
+
+  /** A piano on Transpose is noticed (ft_1_89 rule 9); the quests that ask for other keys than the written ones tell nothing. */
+  private watchShift(event: NoteJudged, state: PlayState): void {
+    if (this.options.asWritten) return;
+    if (!PIANO_SHIFT.judged(event, state.awaiting.map((i) => this.chart.notes[i]!.midi), String(this.runMark))) return;
+    this.view?.setPianoShift(PIANO_SHIFT.shift);
+    const tip = PIANO_SHIFT.shift === 0 ? null : markTipFor(this.scene, 'shift');
+    if (tip !== null) this.say(tip, SHIFT_TIP_MS, true);
   }
 
   /** The notes read and chords played so far to the practice record (ft_1_51 rule 1), each once. */
@@ -791,6 +804,7 @@ export class PlaySession {
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     this.view.setStandIns(octavesOff(drawn, this.keyPlan, this.options.restingTracks), this.keyPlan?.move !== 0);
+    if (!this.options.asWritten) this.view.setPianoShift(PIANO_SHIFT.shift);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }

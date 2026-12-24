@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { NoteEvent } from '../core/judge/types';
 import { midiToSpelling } from '../core/chart/pitch';
+import { shiftMark } from '../core/text/marks';
 import { noteLabel } from '../core/text/noteName';
 import { pianoPicture } from '../core/layout/pianoPicture';
 import type { Rect } from '../core/layout/rect';
@@ -391,6 +392,7 @@ export class PianoSetupScene extends PixelScene {
     if (!this.piano || !this.connected) {
       if (this.mic) return this.drawMic(this.mic);
       this.label(MARGIN, QUESTION_Y, t('pianoSetup.none'), C.white, { maxWidth: width - 2 * MARGIN });
+      this.label(MARGIN, HINT_Y, t('pianoSetup.noneHint'), C.cream, { maxWidth: width - 2 * MARGIN });
       // which keyboard this computer hears is the admin page's to choose
       if (this.from === 'admin' && contextOf(this).microphone) this.answers([{ key: 'pianoSetup.micStart', onClick: () => this.startMic() }]);
       return;
@@ -433,8 +435,7 @@ export class PianoSetupScene extends PixelScene {
       case 'ends': {
         const { keys, odd, shift } = readEnds(walk.low!, walk.high!);
         const hint = odd ? 'pianoSetup.oddHint' : shift % 12 === 0 ? 'pianoSetup.octaveHint' : 'pianoSetup.shiftedHint';
-        const n = shift > 0 ? `+${shift}` : `−${-shift}`;
-        return this.question(odd ? t('pianoSetup.odd', { keys }) : t('pianoSetup.shifted', { n }), t(hint),
+        return this.question(odd ? t('pianoSetup.odd', { keys }) : t('pianoSetup.shifted', { n: shiftMark(shift) }), t(hint),
           [{ key: 'pianoSetup.endsAgain', onClick: no.onClick }, { key: 'pianoSetup.keep', onClick: yes.onClick }]);
       }
       case 'hasLights': return this.question(t('pianoSetup.hasLights'), t('pianoSetup.hasLightsHint'), [yes, no]);
