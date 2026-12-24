@@ -125,6 +125,8 @@ export interface BandSound {
   readonly bass: PianoSound;
   /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
   load(guitar: Guitar): Promise<void>;
+  /** How loud the whole band is, 1 as it was balanced; heard at once, what sounds now too. */
+  setVolume(volume: number): void;
 }
 
 /** The musicians of the student's band (ft_1_83): each plays the notes of its part at their exact times. */

@@ -65,6 +65,16 @@ describe('dropMenuLayout', () => {
     expect(dropMenuLayout({ ...tall, cell: { w: 32, h: 12 }, least: 5 }).cells[0]!.h).toBe(12);
   });
 
+  it('ft_1_81.AC21 sets the last cells in one row of the menu\'s width under a list of one column', () => {
+    const { cells, panel } = dropMenuLayout(spec({ count: 9, columns: 1, cell: { w: 96, h: 15 }, groups: [4], foot: 5 }));
+    const [list, foot] = [cells.slice(0, 4), cells.slice(4)];
+    expect(new Set(list.map((c) => c.x)).size).toBe(1);
+    expect(new Set(foot.map((c) => c.y)).size).toBe(1);
+    expect(foot[0]!.y).toBeGreaterThan(rectBottom(list[3]!));
+    foot.slice(1).forEach((c, i) => expect(c.x).toBeGreaterThan(rectRight(foot[i]!)));
+    for (const cell of cells) expect(inside(cell, panel)).toBe(true);
+  });
+
   it('property: every cell is inside the panel, the panel is on the screen and never covers its button', () => {
     for (let ax = 0; ax <= 364; ax += 13) {
       for (let ay = -18; ay <= 200; ay += 17) {

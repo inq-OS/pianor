@@ -952,6 +952,7 @@ export const strings = {
   'practice.listenStop': 'Stop',
   'practice.click': 'Click',
   'practice.band': 'Band',
+  'practice.bandVolume': 'Band volume {level}/{most}',
   'practice.bandTip': 'The song\'s chords under your playing; the music does not wait',
   // the click button's tooltip adds why the click keys do nothing now (d312: a tooltip, not a line in play)
   'practice.clickTempoMode': 'In Tempo mode the click follows the music.',

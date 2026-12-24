@@ -33,6 +33,8 @@ const VOLUME = { guitar: 0.95, piano: 0.6, bass: 0.9 } as const;
 const PLACE = { guitar: -0.35, bass: 0.12 } as const;
 /** A sound placed between two speakers is shared out between them: this makes it as loud as it was from both. */
 const PLACED_GAIN = Math.SQRT2;
+/** A new loudness is glided to, so it does not click. */
+const VOLUME_GLIDE_S = 0.03;
 /** The guitar's strings stop as fast as a hand lifts off them. */
 const HAND_LIFT_S = 0.035;
 /**
@@ -75,9 +77,15 @@ export class Band implements BandSound {
   readonly guitars: Readonly<Record<Guitar, SamplerPiano>>;
   readonly piano: SamplerPiano;
   readonly bass: SamplerPiano;
+  /** All of them pass here: how loud the student set the band. */
+  private readonly all: GainNode;
+  private readonly context: AudioContext;
 
   constructor(context: AudioContext, options: { baseUrl: string; pianoUrl: string; output: AudioNode; fetchFn?: typeof fetch }) {
-    const player = (own: Omit<SamplerOptions, 'output' | 'deferLoad' | 'fetchFn'>, volume: number, output = options.output) => {
+    this.all = context.createGain();
+    this.all.connect(options.output);
+    this.context = context;
+    const player = (own: Omit<SamplerOptions, 'output' | 'deferLoad' | 'fetchFn'>, volume: number, output: AudioNode = this.all) => {
       const sampler = new SamplerPiano(context, { ...own, output, deferLoad: true, ...(options.fetchFn ? { fetchFn: options.fetchFn } : {}) });
       sampler.setVolume(volume);
       return sampler;
@@ -85,7 +93,7 @@ export class Band implements BandSound {
     const hall = context.createConvolver();
     hall.normalize = false;
     hall.buffer = room(context);
-    hall.connect(options.output);
+    hall.connect(this.all);
     /** A place in the room: heard straight from there, and a share of it from the walls. */
     const placed = (at: keyof typeof PLACE): AudioNode => {
       const pan = context.createStereoPanner();
@@ -95,7 +103,7 @@ export class Band implements BandSound {
       const wet = context.createGain();
       wet.gain.value = ROOM[at] * PLACED_GAIN;
       pan.connect(straight);
-      straight.connect(options.output);
+      straight.connect(this.all);
       pan.connect(wet);
       wet.connect(hall);
       return pan;
@@ -111,6 +119,10 @@ export class Band implements BandSound {
     this.bass = player({ baseUrl: `${options.baseUrl}bass/`, recordings: { midis: BASS_MIDIS, names: twoTakes } }, VOLUME.bass, placed('bass'));
     // the light sound: the student's own piano holds the full one already
     this.piano = player({ baseUrl: options.pianoUrl, sound: 'light' }, VOLUME.piano);
+  }
+
+  setVolume(volume: number): void {
+    this.all.gain.setTargetAtTime(volume, this.context.currentTime, VOLUME_GLIDE_S);
   }
 
   async load(guitar: Guitar): Promise<void> {

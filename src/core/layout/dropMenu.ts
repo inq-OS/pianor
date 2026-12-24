@@ -13,6 +13,8 @@ export interface DropMenuSpec {
   least?: number;
   /** Cells, empty ones included (a gap in a grid keeps a column lined up). */
   count: number;
+  /** So many of the last cells share one row of the menu's width, however many columns the others have: a short scale under a list. */
+  foot?: number;
   /** Cells per row; rows fill left to right, top to bottom. */
   columns: number;
   /** Between cells, and from the panel's frame to the cells. */
@@ -43,8 +45,10 @@ const GROUP = 3;
  */
 export function dropMenuLayout(spec: DropMenuSpec): DropMenuLayout {
   const { anchor, count, gap, pad, bounds } = spec;
-  const columns = Math.max(1, Math.min(spec.columns, count));
-  const rows = Math.max(1, Math.ceil(count / columns));
+  const foot = spec.foot ?? 0;
+  const listed = count - foot;
+  const columns = Math.max(1, Math.min(spec.columns, listed));
+  const rows = Math.max(1, Math.ceil(listed / columns) + (foot > 0 ? 1 : 0));
   const apart = (row: number): number => GROUP * (spec.groups ?? []).filter((first) => first > 0 && first <= row).length;
   const right = bounds.x + bounds.w;
   const bottom = bounds.y + bounds.h;
@@ -59,11 +63,10 @@ export function dropMenuLayout(spec: DropMenuSpec): DropMenuLayout {
   const below = anchor.y + anchor.h + DROP;
   const above = anchor.y - DROP - h;
   const y = spec.open === 'above' ? (above >= bounds.y ? above : below) : below + h <= bottom ? below : Math.max(bounds.y, above);
-  const cells = Array.from({ length: count }, (_, i) => ({
-    x: x + pad + (i % columns) * (cell.w + gap),
-    y: y + pad + Math.floor(i / columns) * (cell.h + gap) + apart(Math.floor(i / columns)),
-    w: cell.w,
-    h: cell.h,
-  }));
+  const rowY = (row: number): number => y + pad + row * (cell.h + gap) + apart(row);
+  const shared = Math.floor((w - 2 * pad - (foot - 1) * gap) / foot);
+  const cells = Array.from({ length: count }, (_, i) => (i < listed
+    ? { x: x + pad + (i % columns) * (cell.w + gap), y: rowY(Math.floor(i / columns)), w: cell.w, h: cell.h }
+    : { x: x + pad + (i - listed) * (shared + gap), y: rowY(rows - 1), w: shared, h: cell.h }));
   return { panel: { x, y, w, h }, cells };
 }

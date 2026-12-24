@@ -1,5 +1,5 @@
 import progressionsJson from '../../content/backing/progressions.json';
-import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
+import { trackAt, withTrack, bandGain, levelOf, BAND_LEVELS, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
 import { chordText } from '../core/backing/chordNames';
 import { chordChoices, numeralOf, type DegreeChord } from '../core/backing/degree';
 import { addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, setTempo, splitChord, toKey, trackFrom } from '../core/backing/edit';
@@ -180,6 +180,7 @@ export class BackingScene extends PixelScene {
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
     this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
     this.compose();
+    audio.band.setVolume(bandGain(profiles.backings));
     void audio.band.load(guitarOf(this.track));
     const unsubscribe = keyboard.onNote((event) => {
       const at = this.player.barOf(event.timeMs);
@@ -318,7 +319,8 @@ export class BackingScene extends PixelScene {
     this.place = before.place;
     this.read = before.read;
     this.show(before.track, this.playing && !jump ? this.turn : before.turn, jump, before.looked);
-    void this.keep(before.book);
+    // how loud the band is belongs to no change
+    void this.keep({ ...before.book, level: levelOf(contextOf(this).profiles.backings) });
   }
 
   /** A long key or a quick tempo narrows the strip's cells, so that no way of playing falls off the settings bar. */
@@ -387,13 +389,27 @@ export class BackingScene extends PixelScene {
     this.openMenu(anchor, FEELS.map((feel) => ({ label: t(`backing.feel.${feel}`), active: feel === this.track.feel, onPick: () => this.change(setFeel(this.track, feel)) })), { cell: FEEL_CELL, columns: 1, open: 'above' });
   }
 
-  /** What plays the chords, by name: the guitars, and the piano. */
+  /** What plays the chords, by name: the guitars, and the piano; under them how loud the band is, in five steps. */
   private openSounds(anchor: MenuAnchor): void {
     const now = soundNow(this.track);
-    this.openMenu(anchor, [...GUITARS, 'piano' as const].map((sound) => ({
+    const { audio, profiles } = contextOf(this);
+    const sounds = [...GUITARS, 'piano' as const].map((sound): MenuItem => ({
       label: t(`backing.sound.${sound}`), active: sound === now,
       onPick: () => this.change(sound === 'piano' ? { ...this.track, sound } : { ...this.track, sound: 'guitar', guitar: sound }),
-    })), { cell: FEEL_CELL, columns: 1, open: 'above' });
+    }));
+    const levels = BAND_LEVELS.map((level): MenuItem => {
+      const label = t('practice.bandVolume', { level, most: BAND_LEVELS.length });
+      return {
+        label, icon: TOOL_ICONS[`volume${level}`], tooltip: label, active: level === levelOf(profiles.backings),
+        onPick: () => {
+          const book = { ...profiles.backings, level };
+          audio.band.setVolume(bandGain(book));
+          // the menu stays, for the ear to try another
+          void this.keep(book).then(() => { if (this.sys.isActive() && !this.menuOpen) this.openSounds(anchor); });
+        },
+      };
+    });
+    this.openMenu(anchor, [...sounds, ...levels], { cell: FEEL_CELL, columns: 1, open: 'above', groups: [sounds.length], foot: levels.length });
   }
 
   /** The player's own tracks: one opens, a new one begins, the open one goes. */

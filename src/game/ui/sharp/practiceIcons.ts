@@ -51,6 +51,9 @@ const repeatLoop = (): Parts => [
   polygon([pt(8, 3.7), pt(13, 3.7), pt(10.5, 6.8)], W),
 ];
 
+/** Rising bars, `level` of the five at their height and the rest a stub. */
+const volume = (level: number): Parts => [0, 1, 2, 3, 4].map((i) => { const h = i < level ? 2 + 2 * i : 1; return rect(2.55 * i, 10 - h, 1.8, h, W, 0.3); });
+
 /** The hourglass of Wait and of the deadline, its glass between two plates. */
 const hourglass = (width: number, height: number, sand: number): Parts => {
   const mid = height / 2, right = width - 0.9;
@@ -218,6 +221,11 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the same guitar, sounding: the song's band
   'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  'tool.volume1': () => icon(12, 10, volume(1)),
+  'tool.volume2': () => icon(12, 10, volume(2)),
+  'tool.volume3': () => icon(12, 10, volume(3)),
+  'tool.volume4': () => icon(12, 10, volume(4)),
+  'tool.volume5': () => icon(12, 10, volume(5)),
   'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
   'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short

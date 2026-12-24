@@ -59,4 +59,16 @@ describe('Band (ft_1_81 rule 5)', () => {
     const [soft, hard] = context.filters.map((f) => f.frequency.value);
     expect(soft).toBeLessThan(hard!);
   });
+
+  it('ft_1_81.AC21 its loudness is one volume that every instrument passes, glided to so it does not click', () => {
+    const context = new FakeContext();
+    const speakers = context.createGain();
+    const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: speakers as unknown as AudioNode });
+    band.setVolume(1.6);
+    const all = context.gains.filter((gain) => gain.connections.includes(speakers));
+    expect(all).toHaveLength(1);
+    expect(all[0]!.gain.calls.map(({ type, args }) => [type, args[0]])).toEqual([['target', 1.6]]);
+    // nothing else of the band reaches the speakers
+    expect([...context.panners, ...context.filters].filter((node) => node.connections.includes(speakers))).toEqual([]);
+  });
 });

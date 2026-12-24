@@ -480,4 +480,35 @@ test.describe('backing tracks (ft_1_81)', () => {
     })).toEqual({ kept: [], made: false });
     expectNoErrors(errors);
   });
+
+  test('ft_1_81.AC21 the band is set louder or softer where its sound is chosen and beside its switch, and stays so for every track', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const level = () => page.evaluate(() => window.__game.registry.get('context').profiles.backings.level as number | undefined);
+    const gain = () => page.evaluate(() => Math.round((window.__game.registry.get('context').audio.band as { all: GainNode }).all.gain.value * 100) / 100);
+    await expect.poll(gain).toBe(1);
+    const sound = (await track(page)).sound;
+    await pick(page, 'The chords are played on: Nylon strings', 'Band volume 5/5');
+    await expect.poll(level).toBe(5);
+    await expect.poll(gain).toBe(2.5);
+    // the menu stays for the ear to try another, and the instrument is the one it was
+    await press(page, 'Band volume 2/5');
+    await expect.poll(gain).toBe(0.63);
+    expect((await track(page)).sound).toBe(sound);
+    await page.keyboard.press('Escape');
+    // a change taken back leaves the loudness alone
+    await press(page, 'Faster');
+    await press(page, 'Undo');
+    expect(await level()).toBe(2);
+    // the band under a song is as loud, and its switch has the loudness beside it
+    await openGame(page);
+    await openPiece(page, 'Jingle Bells');
+    await pickChoice(page, 'practice', 'Beat', 'Band');
+    await expect.poll(gain).toBe(0.63);
+    await expect.poll(() => sceneButton(page, 'practice', 'Band volume 2/5')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Band volume 2/5'));
+    await expect.poll(gain).toBe(1);
+    expect(await level()).toBe(3);
+    expectNoErrors(errors);
+  });
 });
