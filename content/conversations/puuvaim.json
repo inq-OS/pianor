@@ -300,8 +300,8 @@
           "next": "song"
         },
         {
-          "text": "talk.puuvaim.askLater",
-          "next": "bye"
+          "text": "talk.puuvaim.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -360,6 +360,41 @@
       "effects": [
         {
           "help": true
+        }
+      ]
+    },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.puuvaim.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.puuvaim.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.puuvaim.halvesFirst",
+      "effects": [
+        {
+          "halves": true
         }
       ]
     },

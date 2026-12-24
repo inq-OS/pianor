@@ -15,6 +15,8 @@ import { paintCrossroads } from '../src/game/ui/pixel/keri/crossroadsPicture.ts'
 import { packDocks } from '../src/game/ui/pixel/keri/docksPack.ts';
 import { paintDocks } from '../src/game/ui/pixel/keri/docksPicture.ts';
 import { paintHutInside } from '../src/game/ui/pixel/keri/hutInside.ts';
+import { packFoot } from '../src/game/ui/pixel/keri/footPack.ts';
+import { paintFoot } from '../src/game/ui/pixel/keri/footPicture.ts';
 import { packHut, packHutOutside } from '../src/game/ui/pixel/keri/hutPack.ts';
 import { paintHut } from '../src/game/ui/pixel/keri/hutPicture.ts';
 import { packLantern } from '../src/game/ui/pixel/keri/lanternPack.ts';
@@ -50,6 +52,8 @@ export const PICTURE_ENTRIES: Record<string, readonly string[]> = {
   docks: ['src/game/ui/pixel/keri/docksPicture.ts', 'src/game/ui/pixel/keri/docksPack.ts', 'src/core/layout/docks.ts'],
   'docks-hut': ['src/game/ui/pixel/keri/hutPicture.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
   'docks-hut-inside': ['src/game/ui/pixel/keri/hutInside.ts', 'src/game/ui/pixel/keri/hutPack.ts', 'src/core/layout/docksHut.ts'],
+  'lighthouse-foot': ['src/game/ui/pixel/keri/footPicture.ts', 'src/game/ui/pixel/keri/footPack.ts', 'src/core/layout/lighthouseFoot.ts'],
+  'lighthouse-back': ['src/game/ui/pixel/keri/footPicture.ts', 'src/game/ui/pixel/keri/footPack.ts', 'src/core/layout/lighthouseFoot.ts'],
   crossroads: ['src/game/ui/pixel/keri/crossroadsPicture.ts', 'src/game/ui/pixel/keri/crossroadsPack.ts', 'src/core/layout/crossroads.ts'],
   plaza: ['src/game/ui/pixel/keri/plazaPicture.ts', 'src/game/ui/pixel/keri/plazaPack.ts', 'src/core/layout/plaza.ts'],
   lantern: ['src/game/ui/pixel/keri/lanternPicture.ts', 'src/game/ui/pixel/keri/lanternPack.ts', 'src/core/layout/lantern.ts'],
@@ -99,6 +103,9 @@ const PAINTERS = {
   // the docks' hut, from the sea and from inside with no sign out on its floor yet, ft_1_19
   'docks-hut': () => (phase: SkyPhase) => packHutOutside(paintHut(phase)),
   'docks-hut-inside': () => (phase: SkyPhase) => packHut(paintHutInside(phase)),
+  // the lighthouse's foot, at the iron doors and at the anchor round the tower, ft_1_19
+  'lighthouse-foot': () => (phase: SkyPhase) => packFoot(paintFoot(phase, 'doors')),
+  'lighthouse-back': () => (phase: SkyPhase) => packFoot(paintFoot(phase, 'back')),
   // the crossroads, the path's fork by the green hut (d113)
   crossroads: ({ world }: Sources) => {
     const plan = crossroadsPlan();

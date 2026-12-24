@@ -39,10 +39,10 @@ describe('a scene that is a part of another', () => {
 });
 
 describe('Keri as shipped', () => {
-  it('opens to players only the scenes the maintainer confirmed: the knoll, the docks with their hut, the crossroads and the plaza', async () => {
+  it('opens to players only the scenes the maintainer confirmed: the knoll, the docks with their hut, the crossroads and the plaza with the lighthouse\'s foot', async () => {
     const { loadWorld } = await import('./world');
     const keri = loadWorld((await import('../../../content/world/keri.json')).default);
-    expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'docks', 'docks-hut', 'docks-hut-inside', 'crossroads', 'plaza']);
+    expect(openScenes(keri.scenes ?? [])).toEqual(['knoll', 'docks', 'docks-hut', 'docks-hut-inside', 'lighthouse-foot', 'lighthouse-back', 'crossroads', 'plaza']);
   });
 });
 

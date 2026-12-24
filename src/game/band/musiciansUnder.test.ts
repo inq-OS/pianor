@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { Transport } from '../../core/transport';
-import { playTogether, type PartTaken } from './musiciansUnder';
+import { playTogether, touchOf, type PartTaken } from './musiciansUnder';
 import { RoundsHeard } from './RoundsHeard';
 
 /** Two bars of 4/4 at 60: a beat is a second, a bar four. */
@@ -33,6 +33,26 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     timers.advance(15_000);
     expect(blown.map(([, at]) => at)).toEqual([5000, 9000]);
     expect(pressed).toEqual([]);
+  });
+
+  it('ft_1_82.AC15 play by their own nature, with the dials the admin turned', () => {
+    const turned: { characters?: Record<string, { nature: { firm: number } }> } = {};
+    const scene = { registry: { get: () => ({ castDefaults: { latest: () => ({ cast: turned }) } }) } } as unknown as Phaser.Scene;
+    const day = { phase: 'day', wind: 1 } as const, own = touchOf(scene, 'fisherman', day)!;
+    expect(touchOf(scene, 'accordionist', day)).not.toEqual(own);
+    expect(touchOf(scene, 'nobody', day)).toBeUndefined();
+    turned.characters = { fisherman: { nature: { firm: 1 } } };
+    const firm = touchOf(scene, 'fisherman', day)!;
+    expect(firm).toEqual({ ...own, firm: 1 });
+    const loudness = (touch: typeof own) => {
+      const { audio, timers } = rig(), levels: number[] = [], transport = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
+      (audio as unknown as { musicians: { play: unknown } }).musicians.play = (_: string, notes: readonly { level: number }[]) => { for (const n of notes) levels.push(n.level); };
+      playTogether({ parts: [{ ...PARTS[0]!, touch }], percent: 100, loops: false }, transport, audio, null);
+      transport.start(0);
+      timers.advance(9000);
+      return levels[0]!;
+    };
+    expect(loudness(firm)).toBeGreaterThan(loudness(own));
   });
 
   it('ft_1_83.AC2 play only the bars practiced, from their first beat', () => {
