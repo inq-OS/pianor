@@ -78,7 +78,7 @@ export interface Figure extends TunePlace {
 /** `AX-3 provisional:` all of it, by ear and by the blind boards (ft_1_82). A pair is a dial's value at 0 and at 1. */
 export const FIGURE_RULES = {
   /** Seconds a beat of its tunes lasts. */
-  beat: [0.95, 0.3],
+  beat: [0.9, 0.3],
   /** How far a tune in long notes and one in short notes are played equally quick: 0 as written, 1 alike. */
   even: 0.8,
   /** The fewest and the most notes that make a phrase. */
