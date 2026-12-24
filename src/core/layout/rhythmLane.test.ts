@@ -1,6 +1,7 @@
 // Covers ft_1_78.AC6's drawing: the one-line staff, and the lanes and numbers that stand under its notes.
 import { describe, expect, it } from 'vitest';
 import { askOf, RHYTHM_BARS } from '../../../tests/helpers/rhythm';
+import { rhythmItems, rhythmQuestion } from '../lessons/rhythm';
 import { roundBars, type RhythmQuestion } from '../rhythm';
 import { askedBoxes, beatMarks, beatNumber, countSigns, lackOf, pressBoxes, rhythmX } from './rhythmLane';
 import { layoutStaff } from './staff';
@@ -33,6 +34,15 @@ describe('a rhythm on one line (ft_1_78 rule 6)', () => {
       const layout = lay(q);
       layout.notes.forEach((n) => expect(n.x, q.bar.id).toBeCloseTo(rhythmX({ layout, chart: q.chart }, q.chart.notes[n.index]!.tick)));
       layout.rests.forEach((r) => expect(r.x, q.bar.id).toBeCloseTo(rhythmX({ layout, chart: q.chart }, q.chart.rests[r.index]!.tick)));
+    }
+  });
+});
+
+describe('a tie on the one line', () => {
+  it('every tie bows under the notes, away from their stems', () => {
+    for (const text of ['4 4~ 4 4', '2~ 4 4', '4~ 8 8 2']) {
+      const layout = layoutStaff(rhythmQuestion(rhythmItems(text)[0]!, 60).chart, { viewport, oneLine: true });
+      expect(layout.ties.map((tie) => tie.up), text).toEqual([false]);
     }
   });
 });

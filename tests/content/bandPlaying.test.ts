@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
 import { describe, expect, it } from 'vitest';
-import { octaveFor, playedPart } from '../../src/core/band/playing';
-import { playbackLengthMs, playbackNotes } from '../../src/core/chart';
+import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
+import { playbackLengthMs, playbackNotes, sliceChart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
@@ -33,6 +33,38 @@ describe('a musician playing its part', () => {
     expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
     expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
     expect(octaveFor('nylon', [60, 62, 74])).toBe(0);
+  });
+});
+
+describe('a part breath by breath', () => {
+  it.each(tunes)('ft_1_83.AC2 the breaths of %s together are the whole part, each beginning on a note of the page and none running into the next', (tune, charts) => {
+    for (const job of ['tune', 'second', 'chords'] as const) {
+      const chart = charts.get(`${tune}-${job}`)!, whole = playedPart(chart, 'harmonica', 80), breaths = breathsOf(chart, 'harmonica', 80);
+      expect(breaths.flatMap((b) => b.notes.map((n) => n.midi))).toEqual(whole.map((n) => n.midi));
+      let i = 0;
+      for (const [k, { tick, end, notes }] of breaths.entries()) {
+        expect(notes[0]!.at).toBe(0);
+        // joined inside, never to the breath before
+        expect(notes.map((n) => n.slur)).toEqual(notes.map((_, at) => at > 0));
+        const start = whole[i]!.at;
+        for (const n of notes) expect(start + n.at).toBeCloseTo(whole[i++]!.at, 6);
+        expect(chart.notes.some((n) => n.tick === tick)).toBe(true);
+        expect(end).toBeGreaterThan(tick);
+        const next = breaths[k + 1];
+        if (next && next.tick !== tick) expect(end).toBeLessThanOrEqual(next.tick);
+      }
+    }
+  });
+
+  it.each(tunes)('ft_1_83.AC2 some bars of %s sound on the keys they have in the whole tune, however low the bars by themselves', (tune, charts) => {
+    for (const job of ['tune', 'second'] as const) {
+      const chart = charts.get(`${tune}-${job}`)!, whole = breathsOf(chart, 'harmonica', 80).flatMap((b) => b.notes.map((n) => n.midi)), move = moveOf(chart, 'harmonica');
+      for (let bar = 0; bar < chart.bars.length; bar++) {
+        const slice = sliceChart(chart, bar, bar), heard = breathsOf(slice, 'harmonica', 80, move).flatMap((b) => b.notes.map((n) => n.midi));
+        expect(heard).toEqual(playbackNotes(slice).filter((n) => n.noteIndexes.length > 0).map((n) => n.midi + move));
+        for (const midi of heard) expect(whole).toContain(midi);
+      }
+    }
   });
 });
 

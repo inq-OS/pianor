@@ -303,7 +303,7 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     const ask = menuOf({ ...facts, flags: ['met-puuvaim'] })!;
     expect(ask.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askWho', 'talk.puuvaim.askTeach', 'talk.puuvaim.askLater']);
     const who = continueTalk(puuvaim, ask, 0)!;
-    expect(who).toMatchObject({ node: 'who', line: 'talk.puuvaim.who', end: false });
+    expect(who).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who', end: false });
     expect(who.facts.flags).toContain('known-puuvaim');
     expect(who.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTeach', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
     // talking and leaving is not enough: picking Later leaves him unknown
@@ -316,6 +316,15 @@ describe('Puuvaim\'s conversation: learn before show (ft_1_22.AC3, d135)', async
     expect(first).toMatchObject({ node: 'taught', end: true, outcome: { leave: true } });
     expect(first.facts.flags).toContain('puuvaim-taught-said');
     expect(playOf(first.facts)!.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+  });
+
+  it('ft_1_22.AC3 taught his phrase, a student who has not asked who he is yet still gets to the tug in one talk', () => {
+    const ask = menuOf({ ...facts, flags: ['met-puuvaim', 'puuvaim-taught-said'], taught: ['both-hands'] })!;
+    const who = continueTalk(puuvaim, ask, ask.choices.findIndex((c) => c.next === 'who'))!;
+    expect(who).toMatchObject({ node: 'who', line: 'talk.puuvaim.who' });
+    expect(who.facts.flags).toContain('known-puuvaim');
+    expect(who.choices.map((c) => c.text)).toEqual(['talk.puuvaim.askTug', 'talk.puuvaim.askSong', 'talk.puuvaim.askLater']);
+    expect(continueTalk(puuvaim, who, 0)).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
   });
 
   it('ft_1_21.AC26 with enough pairs to be asked, taking turns is the exchange in place of the tug; with too few it is still the tug', () => {
@@ -390,7 +399,8 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
   const fisherman = conversationSchema.parse((await import('../../../content/conversations/fisherman.json')).default);
   const known: TalkFacts = { ...facts, flags: ['met-fisherman', 'known-fisherman', 'fisherman-taught-said'], met: ['fisherman'] };
   const turns = (now: Partial<TalkFacts>) => {
-    const menu = startTalk(fisherman, { ...known, ...now })!;
+    const top = startTalk(fisherman, { ...known, ...now })!;
+    const menu = continueTalk(fisherman, top, top.choices.findIndex((c) => c.text === 'talk.fisherman.askPlay'))!;
     const at = menu.choices.findIndex((c) => c.text === 'talk.fisherman.askTug');
     return at < 0 ? null : continueTalk(fisherman, menu, at);
   };
@@ -400,5 +410,18 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
     expect(turns({ exchange: true })).toMatchObject({ node: 'exchange' });
     expect(turns({ taught: ['fisherman-1'] })).toMatchObject({ node: 'tug', outcome: { tug: 1 } });
     expect(turns({})).toBeNull();
+  });
+
+  it('ft_1_86.AC7 "Let\'s play something!" offers the round to everyone, also to who only now asks who he is', () => {
+    const round = (from: TalkFacts, ...choices: string[]) => choices.reduce((step, text) => continueTalk(fisherman, step, step.choices.findIndex((c) => c.text === text))!, startTalk(fisherman, from)!);
+    const outcome = { node: 'round', end: true, outcome: { boatRound: true } };
+    expect(round(known, 'talk.fisherman.askPlay', 'talk.fisherman.askRound')).toMatchObject(outcome);
+    expect(round({ ...known, flags: ['met-fisherman'] }, 'talk.fisherman.askWho', 'talk.fisherman.askRound')).toMatchObject(outcome);
+  });
+
+  it('ft_1_22.AC10 asked who he is, he offers the tug too once his phrase is learned', () => {
+    const start = startTalk(fisherman, { ...known, flags: ['met-fisherman', 'fisherman-taught-said'], taught: ['fisherman-1'] })!;
+    const who = continueTalk(fisherman, start, start.choices.findIndex((c) => c.text === 'talk.fisherman.askWho'))!;
+    expect(who.choices.map((c) => c.text)).toEqual(['talk.fisherman.askTeach', 'talk.fisherman.askTug', 'talk.fisherman.askRound']);
   });
 });

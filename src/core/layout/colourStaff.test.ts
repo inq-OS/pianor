@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import handsTogether from '../../../tests/golden/hands-together.chart.json';
 import { chartWith } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { COLOUR_STAFF, markPlace, noteBubbles, staffStripes, tintBands } from './colourStaff';
+import { COLOUR_STAFF, fadePlace, markPlace, noteBubbles, placeOfNote, printedStems, staffStripes, tintBands } from './colourStaff';
 import { layoutStaff } from './staff';
 
 const view = { viewport: { width: 1366, height: 768 } };
@@ -50,6 +50,32 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     expect(tintBands(resting).some((b) => b.staff === 1)).toBe(false);
   });
 
+  it('ft_1_61.AC22 names a note by its clef and where it is written, the same place for every bubble there', () => {
+    expect(fadePlace('treble', 0)).toBe('treble:E4');
+    expect(fadePlace('bass', 0)).toBe('bass:G2');
+    expect(placeOfNote(tune, 2)).toBe('treble:E4');
+    expect(placeOfNote(tune, 99)).toBeUndefined();
+    expect(noteBubbles(tune).map((b) => b.place)).toEqual(['treble:C4', 'treble:D4', 'treble:E4', 'treble:F4', 'treble:G4', 'treble:C5', 'treble:C5']);
+  });
+
+  it('ft_1_61.AC22 leaves the line or space of a note that needs no tint bare, the others tinted', () => {
+    const all = tintBands(tune, 'used');
+    const bare = tintBands(tune, 'used', (place) => place === 'treble:G4');
+    expect(all.map((b) => b.letter)).toContain('G');
+    expect(bare.map((b) => b.letter)).not.toContain('G');
+    expect(bare).toEqual(all.filter((b) => b.letter !== 'G'));
+  });
+
+  it('ft_1_61.AC22 a beamed group with one real head shows its beam and every stem, the others none', () => {
+    const layout = layoutStaff(chartWith([0, 240, 480, 960].map((tick, i) => ({ tick, dur: i < 2 ? 240 : 480, midi: 64 + i }))), view);
+    expect(layout.beams.length).toBeGreaterThan(0);
+    const { stems, beams } = printedStems(layout, (slot) => slot === 0);
+    expect(beams.size).toBe(1);
+    expect([...stems].sort()).toEqual([0, 1]);
+    expect(printedStems(layout, () => false)).toEqual({ stems: new Set(), beams: new Set() });
+    expect(printedStems(layout, (slot) => slot === 3).stems).toEqual(new Set([3]));
+  });
+
   it('ft_1_61.AC10 puts a played note\'s mark under its column, where the awaited note\'s arrow stands', () => {
     const place = markPlace(tune, 2)!;
     const staff = tune.systems[0]!.staves[0]!;
@@ -89,6 +115,17 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     const layout = layoutStaff(chart, view);
     const last = Math.max(...layout.notes.map((n) => n.x));
     expect(staffStripes(layout, chart).get(layout.notes.find((n) => chart.notes[n.index]!.midi === 60)!.index)!.x2).toBeGreaterThan(last);
+  });
+
+  it('ft_1_61.AC21 a stripe stays clear of a next chord whose second hangs left of its column', () => {
+    // the stem goes down, so the lower head of the second stands left of it
+    const chart = chartWith([[0, 240, 81], [240, 240, 81], [240, 240, 83], [480, 480, 81]].map(([tick, dur, midi]) => ({ tick: tick!, dur: dur!, midi: midi! })));
+    const layout = layoutStaff(chart, view);
+    const bubbles = noteBubbles(layout);
+    const chord = bubbles.filter((b) => chart.notes[layout.notes[b.slot]!.index]!.tick === 240);
+    expect(new Set(chord.map((b) => b.x)).size).toBe(2);
+    const first = layout.notes.find((n) => chart.notes[n.index]!.tick === 0)!.index;
+    expect(staffStripes(layout, chart).get(first)!.x2).toBeLessThanOrEqual(Math.min(...chord.map((b) => b.x - b.r)));
   });
 
   it('ft_1_61.AC21 a note that fills its bar stands at the start of its stripe, not in the middle of the bar', () => {

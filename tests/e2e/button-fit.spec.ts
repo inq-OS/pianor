@@ -160,7 +160,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
     });
     const found: string[] = [];
     const screens: [string, object][] = [
-      ['generatorBench', {}], ['backing', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
+      ['generatorBench', {}], ['backing', {}], ['band', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
       ['teacherCards', { player }], ['teacher', { view: 'setup', player }], ['teacher', { view: 'homework', player }],
     ];
     for (const [key, data] of screens) {

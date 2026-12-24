@@ -33,6 +33,7 @@ import { LAP_BOUNDS, LAP_RULES } from '../transport/lapStreak';
 import { MIDI_LATENCY } from '../transport/latency';
 import { KEYBOARD_CLICK } from '../sound/keyboardClick';
 import { HOLD_RULES } from '../young/hold';
+import { FADE_RULE } from '../young/fading';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
 import { SHELF_RULES } from '../young/shelf';
@@ -268,6 +269,12 @@ export const TUNABLES: readonly Tunable[] = [
     topS: { feature: 'ft_1_61', note: 'Past this wait (or the teacher\'s start, if higher) the key light goes off', unit: 's', min: 2, max: 60, step: 1 },
     stepS: { feature: 'ft_1_61', note: 'Seconds the wait grows or shrinks at a time', unit: 's', min: 1, max: 10, step: 1 },
   }, { context: ['YOUNG_DEFAULTS', 'LIGHT_AFTER_SECONDS'] }),
+  ...fieldsOf('young', 'FADE_RULE', 'fade', FADE_RULE, {
+    window: { feature: 'ft_1_61', note: 'Latest readings of a note that decide whether one of its colour helps goes (a profile keeps at most 20)', unit: 'count', min: 5, max: 20, step: 1 },
+    onAt: { feature: 'ft_1_61', note: 'One help goes once this many of them were right at the first key and quick', unit: 'count', min: 1, max: 20, step: 1 },
+    backBelow: { feature: 'ft_1_61', note: 'The last help comes back once fewer than this many were', unit: 'count', min: 0, max: 20, step: 1 },
+    withinMs: { feature: 'ft_1_61', note: 'A note is read when its key comes sooner than this, past the length of the note before it', unit: 'ms', min: 1000, max: 10000, step: 250 },
+  }, { context: ['LIGHT_WAIT_RULE'] }),
   ...fieldsOf('young', 'HOLD_RULES', 'hold', HOLD_RULES, {
     beatMs: { feature: 'ft_1_61', note: 'A beat of the colour row: a dot of one beat fills its bubble in this time held', unit: 'ms', min: 300, max: 3000, step: 50 },
     fullAt: { feature: 'ft_1_61', note: 'A hold of this share of the dot\'s length counts as full (the bubble fills at it)', unit: 'share', min: 0.3, max: 1, step: 0.05 },
@@ -322,6 +329,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
     rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
     wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },
+    waitDays: { feature: 'ft_1_73', note: 'A character helped in part is the only one who asks for this many days; then others have their turn too, and the count is kept', unit: 'days', min: 1, max: 30, step: 1 },
   }, { context: ['TRANSPOSE_RULES'] }),
 ];
 
@@ -345,6 +353,7 @@ export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['learn.autotrain.fixWaitAfter', 'learn.autotrain.lapsMax'],
   // the light's wait shrinks below and grows at a count within the notes looked at
   ['young.lightWait.backBelow', 'young.lightWait.growAt'],
+  ['young.fade.backBelow', 'young.fade.onAt', 'young.fade.window'],
   ['young.row.minNotes', 'young.row.maxNotes'],
   // a keyboard's softest press below its hardest, or every key would be silent or full
   ...KEYBOARD_MODELS.map((model) => ['soft', 'loud'].map((end) => ['input', 'velocity', model, end].join('.'))),

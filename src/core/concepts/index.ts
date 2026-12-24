@@ -3,7 +3,7 @@
  * Imports run one way: concepts, then difficulty, then templates; concepts imports neither.
  */
 export { demandOf, findThings, soundsOn, thingsByPlace } from './find.ts';
-export { HANDS_THINGS, handMotion, handsThings } from './hands.ts';
+export { HANDS_THINGS, handMotion, handsThings, playsTogether } from './hands.ts';
 export type { HandMotion, HandsFound, HandsThing } from './hands.ts';
 export { itemOfThing, ladderProblems, levelsByThing, parseLadder, readingAllowed, recordItemsOf, spelledToMidi, thingsOf } from './ladder.ts';
 export type { Ladder } from './ladder.ts';

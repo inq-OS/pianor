@@ -5,7 +5,7 @@
  * content/world/wanderers.json. Pure. AX-3 provisional.
  */
 import { z } from 'zod';
-import { ailmentSchema, helpedWith, unwellToday, type Ailing, type AilmentNeed } from '../ailment/ailment';
+import { ailmentSchema, helpGoesOn, unwellToday, type Ailing, type AilmentNeed } from '../ailment/ailment';
 import { idSchema, stringKeySchema, type DayString, type ItemId, type PieceId } from '../contracts';
 import type { RecallInput } from '../dialogue/recall';
 import type { Curriculum } from '../curriculum/curriculum';
@@ -108,14 +108,14 @@ function sentToday(curriculum: Curriculum, wanderer: string, day: DayString) {
 
 /**
  * The wanderers who come today by themselves, unsent (ft_1_73, d298): each only to be helped with its ailment, so only when it
- * would be the one unwell among `others` (`unwellToday`), on `chance` of the days, or on every day once it is helped in part.
+ * would be the one unwell among `others` (`unwellToday`), on `chance` of the days, or on every day while its help goes on (`helpGoesOn`).
  * One made well today is still here.
  */
 export function wanderersAlone(curriculum: Curriculum, day: DayString, others: readonly Ailing[], world: WorldState, can: ReadonlySet<AilmentNeed>, player: string, rules: Pick<WandererRules, 'wanderers'>): Set<string> {
   const out = new Set<string>();
   for (const { id, unwell } of rules.wanderers) {
     if (!unwell || sentToday(curriculum, id, day) !== undefined || namedPiece(curriculum, id, day) !== undefined) continue;
-    const comes = helpedWith(world, id) > 0 || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
+    const comes = helpGoesOn(world, id, day) || Random.derive('wanderer-visit', player, id, dayNumber(day)).next() < unwell.chance;
     const self: Ailing = { id, ailments: unwell.ailments.map((a) => a.ailment), visitor: true };
     if (world.helped?.[id]?.wellOn === day || (comes && unwellToday([...others, self], world, day, can, player) === id)) out.add(id);
   }
@@ -175,7 +175,7 @@ export function wandererPiece(curriculum: Curriculum, wanderer: string, day: Day
  * waits for (ft_1_25.AC10; `learned` null, not known), then that it gave its keepsake today (`kept`) or is passing by.
  */
 export function wandererIdle(rules: Pick<WandererRules, 'wanderers'>, id: string, { kept, learned, said, hummed }: { readonly kept: boolean; readonly learned: number | null; readonly said: boolean; readonly hummed?: RecallInput['hummed'] }): { readonly key: string; readonly left?: number; readonly tune?: string } {
-  if (hummed) return { key: hummed.inBook ? 'wanderer.hummedBook' : 'wanderer.hummed', tune: hummed.title };
+  if (hummed) return { key: `wanderer.${hummed.as}`, tune: hummed.title };
   const who = rules.wanderers.find((w) => w.id === id);
   const left = who?.waits === undefined || learned === null || said ? null : tunesAwaited(who, learned);
   return left === null ? { key: kept ? 'wanderer.thanks' : 'wanderer.passing' } : { key: who!.waits!, left };
