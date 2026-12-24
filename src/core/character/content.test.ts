@@ -66,10 +66,13 @@ describe('every character keeps the character rules (ft_1_22.AC10)', () => {
       for (const [id] of naming) {
         expect(id, `${c.id}: the talk opens on its naming node`).not.toBe(conv.start);
         // reached only by a choice the student picks, never by walking on (talking and leaving is not enough)
-        const walkedInto = Object.entries(conv.nodes).filter(([, n]) => n.next === id).map(([from]) => from);
+        // or skipped into from another way the same answer goes, itself held to this
+        const walkedInto = Object.entries(conv.nodes).filter(([from, n]) => n.next === id && !naming.some(([other]) => other === from)).map(([from]) => from);
         expect(walkedInto, `${c.id}: ${id} is reached without a choice`).toEqual([]);
-        expect(Object.values(conv.nodes).some((n) => (n.choices ?? []).some((ch) => ch.next === id)), `${c.id}: a choice leads to ${id}`).toBe(true);
+        const asked = Object.values(conv.nodes).some((n) => (n.choices ?? []).some((ch) => ch.next === id)), skipped = naming.some(([, n]) => n.next === id);
+        expect(asked || skipped, `${c.id}: a choice leads to ${id}`).toBe(true);
       }
+      expect(naming.some(([id]) => Object.values(conv.nodes).some((n) => (n.choices ?? []).some((ch) => ch.next === id))), `${c.id}: a choice asks who it is`).toBe(true);
       expect(lintConversation(conv, { hasKey: (k) => k in strings }), `${c.id}: the AX-0 test`).toEqual([]);
     }
   });

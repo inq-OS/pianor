@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { GAME_GATE, learnPiece, type LearnerNumbers, type LearnerTheory } from '../../src/core/autoplay';
 import type { Chart } from '../../src/core/chart';
-import { demandOf, readingBranches, type Ladder } from '../../src/core/concepts';
+import { demandOf, playsTogether, readingBranches, type Ladder } from '../../src/core/concepts';
 import { difficultyOf } from '../../src/core/difficulty';
 import { shiftDay } from '../../src/core/plans/give';
 import { Random } from '../../src/core/random';
@@ -24,7 +24,7 @@ export function offeredPieces(ladders: readonly Ladder[], dir = 'content/pieces'
   return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().flatMap((id) => {
     const meta = JSON.parse(readFileSync(`${dir}/${id}/piece.meta.json`, 'utf8')) as { status: string; tags?: string[]; styles?: string[] };
     const chart = meta.status === 'approved' && suggestable(meta) ? pieceChart(id) : null;
-    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta) }] : [];
+    return chart ? [{ id, chart, demand: demandOf(chart, ladders).demand, points: difficultyOf(chart).points, study: isStudy(meta), together: playsTogether(chart) }] : [];
   });
 }
 
@@ -58,7 +58,7 @@ export interface SuggestRow {
   readonly sameInARow: number;
   /** Pieces suggested, each once. */
   readonly named: number;
-  /** The biggest step taken, and the day, from 1, the first piece of each skill was taken; null for never. */
+  /** The biggest step taken, and the day, from 1, the first piece of each skill was taken (the left hand alone, both hands together); null for never. */
   readonly biggest: number;
   readonly leftHand: number | null;
   readonly twoHands: number | null;
@@ -137,7 +137,7 @@ export function suggestJourney(offered: readonly (OfferedPiece & { readonly char
     const piece = offered.find((p) => p.id === found.shown.piece)!;
     biggest = Math.max(biggest, found.shown.step);
     if ((piece.demand.hands ?? 0) === 2) first.left ??= day + 1;
-    if ((piece.demand.hands ?? 0) >= 3) first.two ??= day + 1;
+    if (piece.together) first.two ??= day + 1;
     const took = known.has(piece.id) ? 0 : learnPiece(piece.chart, { pieceId: piece.id, numbers, theory, seed: seed * 100 + known.size, gate: GAME_GATE, days: days - day, firstSight: firstSight(found.shown.step) }).learnedOn ?? days;
     hand = { piece: piece.id, learnedOn: day + took };
     if (student.stagesIn !== null) wins.set(day + Math.max(1, took + student.stagesIn), piece.id);

@@ -130,6 +130,7 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
+import { yourLines } from './game/humming';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
 import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
@@ -158,7 +159,7 @@ async function startGame(): Promise<void> {
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch, natures } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, cast } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -249,9 +250,11 @@ async function startGame(): Promise<void> {
   // how each character plays in the scenes' music, as the admin's dashboard set it (ft_1_50): read once here, then again as each scene opens
   const castDefaults = createCastDefaults(store);
   void castDefaults.read();
-  natures.of = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
+  cast.natureOf = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
+  // the characters hum the tunes the active player has learned (ft_1_82.AC17)
+  cast.tunes = () => yourLines(pieces.list(), profiles.hiddenPieces, profiles.profile.learning ?? {});
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);

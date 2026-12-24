@@ -115,6 +115,40 @@
     "who": {
       "speaker": "character",
       "line": "talk.puuvaim.who",
+      "when": {
+        "any": [
+          {
+            "taught": "both-hands"
+          },
+          {
+            "exchange": true
+          }
+        ]
+      },
+      "effects": [
+        {
+          "setFlag": "known-puuvaim"
+        }
+      ],
+      "choices": [
+        {
+          "text": "talk.puuvaim.askTug",
+          "next": "exchange"
+        },
+        {
+          "text": "talk.puuvaim.askSong",
+          "next": "song"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "who-new"
+    },
+    "who-new": {
+      "speaker": "character",
+      "line": "talk.puuvaim.who",
       "effects": [
         {
           "setFlag": "known-puuvaim"
@@ -298,6 +332,9 @@
     ],
     "hummedBook": [
       "talk.puuvaim.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.puuvaim.recall.hummedYours"
     ]
   },
   "sees": {

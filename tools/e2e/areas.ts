@@ -52,6 +52,14 @@ export const E2E_AREAS: E2eArea[] = [
     sources: ['src/game/PreviewScene.ts', 'src/game/preview/', 'tools/piece/', 'tools/vite-pieces.ts', 'src/core/import/'],
   },
   {
+    // Games of music traditions played from one page over a scene (ft_1_86, ft_1_87).
+    name: 'games',
+    specs: ['boat-round', 'pass-the-ember'],
+    sources: [
+      'src/core/boatround/', 'src/core/ember/', 'src/core/lastword/', 'src/core/dialogue/', 'src/game/adventure/', 'src/game/ui/staff/', 'content/scenes/', 'content/conversations/',
+    ],
+  },
+  {
     name: 'dev',
     specs: ['autoplay', 'spike', 'debug-log', 'timing', 'system'],
     sources: ['src/dev/', 'content/dev/', 'src/spike/', 'spike.html', 'src/debugSetup.ts', 'src/core/debug/', 'src/timing/', 'timing.html', 'src/core/timing/', 'src/sysconfig/', 'system.html', 'src/core/system/'],
