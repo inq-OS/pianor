@@ -41,6 +41,7 @@
       "facing": "left"
     },
     { "id": "by-the-path", "x": 440, "y": 225, "facing": "left", "scale": 1.15 },
+    { "id": "down-the-path", "x": 490, "y": 265, "facing": "left", "scale": 1.39 },
     {
       "id": "on-the-left-log",
       "x": 226,

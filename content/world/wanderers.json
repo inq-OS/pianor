@@ -14,8 +14,6 @@
           { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.traveller.seasick", "pleasure": "wanderer.traveller.walkAlong", "well": "wanderer.traveller.steady" }
         ]
       } },
-    { "id": "fiddler", "name": "wanderer.fiddler.name", "actor": "fiddler", "likes": { "water": 4, "village": 3 },
-      "habits": [{ "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } }, { "when": { "winds": [3] }, "likes": { "fire": 1, "water": 1, "village": 10 } }] },
     { "id": "technician", "name": "wanderer.technician.name", "actor": "technician", "likes": { "village": 6, "water": 3 },
       "habits": [{ "when": { "phases": ["night"] }, "likes": { "fire": 5 } }, { "when": { "winds": [3] }, "likes": { "fire": 1, "water": 1, "village": 10 } }] }
   ]

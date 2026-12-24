@@ -450,6 +450,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'pearl-button': pearlButton,
   'pencil-stub': pencilStub,
   'blue-eggshell': blueEggshell,
+  rosin,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -468,6 +469,14 @@ function glassBead(): Bitmap {
 function pearlButton(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
+  return out;
+}
+
+/** The fiddler's rosin (`rosin`): an amber cake with a groove worn by the bow across it, in a fold of blue cloth. */
+function rosin(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
+  blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
   return out;
 }
 

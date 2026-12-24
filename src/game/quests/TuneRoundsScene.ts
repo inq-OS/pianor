@@ -183,9 +183,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get unseen(): number[] {
     return this.missing;
   }
-  /** A key about to be judged, and one that was. */
   /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
   protected isGiven?(midi: number): boolean;
+  /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
   /** What stands under the empty places, and what else the staff shows. */

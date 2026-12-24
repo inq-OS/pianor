@@ -5,9 +5,10 @@ import { chartSchema } from '../../src/core/chart';
 import { characterDefSchema } from '../../src/core/character/character';
 import { DEFAULT_PRESENCE_RULES, presence } from '../../src/core/island/presenceRules';
 import { danceRound } from '../../src/core/band/danceRound';
+import { duetRound } from '../../src/core/band/duetRound';
 import { haulRound } from '../../src/core/band/haul';
 import { BAND_MOMENTS, EVENING_STAGES, type BandMoment } from '../../src/core/band/evening';
-import { ASKINGS, PERSUADE_RULES, parseMusicians, musicianPart } from '../../src/core/band/persuade';
+import { ASKINGS, PERSUADE_RULES, isUnderTune, parseMusicians, musicianPart } from '../../src/core/band/persuade';
 import { STEADY_STEPS } from '../../src/core/steady';
 import { BAND_DIR, checkBandTune } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -41,9 +42,9 @@ describe('the musicians of the island', () => {
     if (musician.evening !== undefined) expect(read(`content/scenes/${musician.evening}.json`)).toMatchObject({ id: musician.evening });
     const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { when?: unknown }> };
     const said = Object.values(nodes).map((node) => JSON.stringify(node.when ?? null));
-    // what the others ask, and what only an evening or a dance brings, is not its to speak of
+    // what the others ask, and what only an evening or a tune played under brings, is not its to speak of
     const asked = ASKINGS.filter((s) => s !== musician.asks), evenings = musician.evening === undefined ? [...EVENING_STAGES, 'played' as const] : [];
-    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(musician.asks === 'dance' ? [] : ['more' as const]), ...(musician.asks === 'dance' || musician.evening !== undefined ? [] : ['apart' as const])]);
+    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(isUnderTune(musician.asks) ? [] : ['more' as const]), ...(isUnderTune(musician.asks) || musician.evening !== undefined ? [] : ['apart' as const])]);
     for (const stage of BAND_MOMENTS.filter((s) => !silent.has(s))) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
   });
 
@@ -79,6 +80,17 @@ describe('the musicians of the island', () => {
       // the lowest key asked never leaps
       const lowest = round.bars.map((_, bar) => Math.min(...round.notes.filter((n) => n.bar === bar).map((n) => n.midi)));
       lowest.slice(1).forEach((midi, bar) => expect(Math.abs(midi - lowest[bar]!)).toBeLessThanOrEqual(2));
+    }
+  });
+
+  it.each(musicians.filter((m) => m.asks === 'duet').map((m) => [m.character, m] as const))('ft_1_83.AC1 the voice %s asks for goes under the tune, slower than it and never on the same keys, half of the dance, the other half, then all', (_, { tune }) => {
+    const charts = chartsOf(tune), second = charts.get(`${tune}-second`)!, over = charts.get(`${tune}-tune`)!;
+    const rounds = Array.from({ length: PERSUADE_RULES.rounds }, (_, i) => duetRound({ second, tune: over }, i));
+    expect(rounds.map((r) => r.second.bars.length)).toEqual([over.bars.length / 2, over.bars.length / 2, over.bars.length]);
+    for (const { second: asked, tune: sounds } of rounds) {
+      expect(chartSchema.safeParse(asked).error?.issues).toBeUndefined();
+      expect(asked.notes.length).toBeLessThan(sounds.notes.length);
+      for (const note of asked.notes) for (const other of sounds.notes.filter((n) => n.tick < note.tick + note.dur && note.tick < n.tick + n.dur)) expect(other.midi, `bar ${note.bar + 1}`).toBeGreaterThan(note.midi);
     }
   });
 });
