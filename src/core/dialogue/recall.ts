@@ -86,10 +86,11 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   if (learned) found.push(learned.title.length > TITLE_FITS ? { kind: 'newTune' } : { kind: 'learned', words: { piece: learned.title } });
   if (sinceDay(input.wellOn)) found.push({ kind: 'healed' });
   const played = input.exchanges.filter((e) => e.visitor === input.character && e.outcome !== 'left' && since(e.at)).at(-1);
-  if (played?.outcome === 'won') found.push({ kind: 'answers', words: { right: played.turns.filter((t) => t.token === 'student').length, total: played.turns.length } });
-  if (played?.outcome === 'lost') found.push({ kind: 'unfinished' });
   const tug = input.tugs.filter((r) => r.characterId === input.character && since(r.at)).at(-1);
-  if (tug) found.push({ kind: tug.won ? 'tugWon' : 'tugLost' });
+  // both say how it went last time, so only the later of the two is told
+  if (tug && (played === undefined || Date.parse(tug.at) > Date.parse(played.at))) found.push({ kind: tug.won ? 'tugWon' : 'tugLost' });
+  else if (played?.outcome === 'won') found.push({ kind: 'answers', words: { right: played.turns.filter((t) => t.token === 'student').length, total: played.turns.length } });
+  else if (played?.outcome === 'lost') found.push({ kind: 'unfinished' });
   const days = dayNumber(today) - dayNumber(met.lastDay);
   if (days >= AWAY_DAYS) found.push({ kind: 'away', words: { days } });
   return found;

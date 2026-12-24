@@ -86,13 +86,14 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     }
   });
 
-  it('ft_1_22.AC14 it remembers how the last tug went, its own only, once, and after an exchange', () => {
+  it('ft_1_22.AC14 it remembers how the last tug went, its own only, once, and of a tug and an exchange the later one', () => {
     const tug = (day: string, won: boolean, characterId = 'oak') => ({ at: `${day}T10:00:00Z`, characterId, won });
     expect(kinds({ tugs: [tug('2000-01-10', false), tug('2000-01-11', true)] })).toEqual(['tugWon', 'plain']);
     expect(kinds({ tugs: [tug('2000-01-11', false)] })).toEqual(['tugLost', 'plain']);
     expect(kinds({ tugs: [tug('2000-01-11', true, 'kiur')] })).toEqual(['plain']);
     expect(kinds({ tugs: [tug('2000-01-11', true)], met: { ...met, toldAt: '2000-01-11T12:00:00Z' } })).toEqual(['plain']);
-    expect(kinds({ tugs: [tug('2000-01-11', true)], exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'tugWon', 'plain']);
+    expect(kinds({ tugs: [tug('2000-01-11', true)], exchanges: [at('2000-01-10', 'won')] })).toEqual(['tugWon', 'plain']);
+    expect(kinds({ tugs: [tug('2000-01-10', true)], exchanges: [at('2000-01-11', 'won')] })).toEqual(['answers', 'plain']);
   });
 
   it('ft_1_22.AC14 a tune whose title is too long for a line is told without it', () => {
