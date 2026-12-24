@@ -29,6 +29,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   pairs?: [{ question: { startBar: int>=0, endBar: int>=0 }, answer: { startBar: int>=0, endBar: int>=0 } }]
   chords?: string
   repeats?: [{ startBar: int>=0, endBar: int>=0, endings?: { first: { startBar: int>=0, endBar: int>=0 }, second: { startBar: int>=0, endBar: int>=0 } } }]
+  dynamicsBefore?: [{ track: string, dynamic: "pp" | "p" | "mp" | "mf" | "f" | "ff" }]
   slurs?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0 }]
   graces?: [{ track: string, voice: int>=1, tick: int>=0, pitch: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, slash: boolean }]
   ornaments?: [{ track: string, voice: int>=1, tick: int>=0, kind: "trill" | "upperMordent" | "lowerMordent" | "turn", upper?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, lower?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } } }]

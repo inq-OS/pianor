@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "fiddler",
+  "kind": "visitor",
+  "name": { "kind": "generic", "name": "character.fiddler.name" },
+  "styles": ["folk"],
+  "musicTie": "character.fiddler.music",
+  "actor": "fiddler",
+  "conversation": "fiddler",
+  "phrases": { "1": ["fiddler-1"] },
+  "prizes": ["rosin"],
+  "lessons": ["talk.fiddler.who"],
+  "meet": { "practiceMinutes": 120, "cooldownCleanPlays": 3 },
+  "scenes": ["knoll", "crossroads", "plaza"],
+  "likes": { "water": 4, "village": 3 },
+  "habits": [
+    { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } },
+    { "when": { "winds": [3] }, "likes": { "fire": 1, "water": 1, "village": 10 } }
+  ],
+  "places": { "knoll": "down-the-path", "crossroads": "spot-6", "plaza": "behind-the-bed" }
+}

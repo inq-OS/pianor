@@ -192,6 +192,8 @@ export interface BandSound {
 export interface MusiciansSound {
   /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
   load(instrument: VoiceInstrument): Promise<void>;
+  /** Whether it has been fetched and can sound; false as well where its recordings could not be. */
+  has(instrument: VoiceInstrument): boolean;
   /** Plays `notes`, their times in seconds from song time `atMs`. */
   play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
   /** Everybody falls silent, and what was still to come is dropped. */

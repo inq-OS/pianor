@@ -233,6 +233,8 @@ export interface MenuItem {
   keepCase?: boolean;
   /** A sharp drawing in place of an icon (d338), centred on the choice: a line of signs too wide for one. */
   drawing?: SharpIcon;
+  /** A sharp picture at the left end of the choice, before its words. */
+  beside?: SharpIcon;
   /** The icon is on the fine grid (d110): an item's picture (`itemArt.ts`). */
   fineIcon?: boolean;
   /** The key that picks this choice while the menu is open from the keyboard (a digit): drawn on its cell. */
@@ -1314,6 +1316,12 @@ export abstract class PixelScene extends Phaser.Scene {
         const drawing = new SharpImage(this, middle.x - item.drawing.width / 2, middle.y - item.drawing.height / 2, item.drawing, new Map(), this.px.scale);
         container.add(drawing);
         button.attach(drawing);
+      }
+      if (item.beside) {
+        const cell = layout.cells[i]!, scale = (cell.h - 2) / item.beside.height;
+        const picture = new SharpImage(this, cell.x + 3, cell.y + 1, item.beside, new Map(), this.px.scale, scale);
+        container.add(picture);
+        button.attach(picture);
       }
       if (item.marked) {
         const cell = layout.cells[i]!;

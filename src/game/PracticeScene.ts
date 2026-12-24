@@ -93,6 +93,7 @@ import { TRAINER_TOUCHES, type TrainerTouch } from '../core/trainer/touchTrainer
 import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
+import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
 import { bandOf, goBackFrom, placeOf, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
@@ -2065,6 +2066,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.tickLights(this.studentClock(now));
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
     if (!this.leaving) this.playSession.tickTouch(now, this.touchBeatMs);
+    // a young player's stripe is painted along with the held key (ft_1_61 rule 16), the last note's too while the pass that ended still shows
+    this.playSession.tickStripes(now, this.stripeBeatMs);
     // a note left waiting shows the colours it had lost again (ft_1_61 rule 17)
     if (!this.leaving && this.lightWait) this.playSession.tickColours(this.studentClock(now), helpBackSeconds(this.lightWait) * 1000);
     // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
@@ -3736,6 +3739,16 @@ export class PracticeScene extends PixelScene {
   /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
   private get touchBeatMs(): number | null {
     return !this.learn && (this.transport || this.metronomeOn) ? msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm) : null;
+  }
+
+  /** The beat (ms a quarter) a young player's stripes fill at (ft_1_61 rule 16): the tempo's or the click's, in a learning run too; none, null. */
+  private get stripeBeatMs(): number | null {
+    const { learn } = this, bpm = (percent: number, offset: number) => clickPlan(this.chart, percent, offset).bpm;
+    return stripeBeat({
+      // a lap run has its own tempo; every other clocked run (Tempo mode, Performance) goes at the screen's
+      clock: learn instanceof LapSession ? bpm(learn.tempoRun.percent, 0) : this.transport ? bpm(this.percent, this.clickOffset) : null,
+      click: !this.metronomeOn ? null : learn ? learn.pace?.beatMs ?? null : msPerBeat(bpm(this.percent, this.clickOffset)),
+    });
   }
 
   /** The student's own pace on the latest key: the learning run's, or this Wait-mode pass's; null in Tempo mode. */

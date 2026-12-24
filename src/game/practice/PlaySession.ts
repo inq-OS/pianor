@@ -1,8 +1,9 @@
-import { keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
+import { asWrittenPlan, awaitedKeys, keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
 import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
 import { noteWasRead } from '../../core/young/fading';
+import { HeldKeys, stripeFills } from '../../core/young/heldStripes';
 import { SCORE_SEPARATOR, scoreLines } from '../../core/timing/scoreText';
 import { buildSteps } from '../../core/judge/steps';
 import { awaitedStep } from '../../core/autoplay';
@@ -121,7 +122,7 @@ export interface PlaySessionOptions {
   chart: Chart;
   /** While a section is played: the whole piece (it sets the size of the staff) and the section's first bar (its bar numbers). */
   section?: { whole: Chart; first: number };
-  /** Every note is asked on its own key, also on a piano too short for it (ft_1_89 rule 7): a quest that hears the keys itself. */
+  /** A quest that hears the keys itself: on a piano too short for a note, the keyboard gives the stand-in key as that note (`StandInKeys`, ft_1_89 rule 7), never the judge. */
   asWritten?: boolean;
   /** Tracks drawn grey on their own staves and not played: the resting hand of a hand step in learning (ft_1_32.AC18). */
   restingTracks?: readonly string[];
@@ -325,6 +326,9 @@ export class PlaySession {
   private keysOfPass: NoteEvent[] = [];
   /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
   private touchWatch!: TouchWatch;
+  /** The keys the notes were played with, for the colour staff's stripes (ft_1_61 rule 16), and the frame's time (ms). */
+  private heldKeys = new HeldKeys();
+  private stripeNowMs = 0;
   private touchAsked: PieceTouch | null = null;
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
@@ -419,6 +423,15 @@ export class PlaySession {
   /** Worked out once for this session: a piano set up or plugged in under it counts from the next. */
   private keyPlanNow: { plan: KeyPlan | null } | null = null;
 
+  /** What the piano attached asks of the hands: the octave of the notes it lacks, and its Transpose to put right. */
+  private drawPianoSigns(drawn: Chart): void {
+    const { asWritten, restingTracks } = this.options, plan = asWritten ? asWrittenPlan() : this.keyPlan;
+    // a quest's missing notes are the student's to find by ear: a mark would tell where they lie, and the others are not played
+    const octaves = asWritten && this.options.gaps ? [] : octavesOff(drawn, plan, restingTracks), { faint = [] } = this.options.shown ?? {};
+    this.view?.setStandIns(octaves.map((off, i) => (asWritten && faint.some(({ from, to }) => drawn.notes[i]!.bar >= from && drawn.notes[i]!.bar <= to) ? 0 : off)), plan !== null && plan.move !== 0);
+    if (!asWritten) this.view?.setPianoShift(PIANO_SHIFT.shift);
+  }
+
   /** The key that plays a note of the chart on this piano, for the lights. */
   keyOf(noteIndex: number): number {
     return plannedKey(this.chart.notes[noteIndex]!.midi, this.keyPlan);
@@ -475,6 +488,7 @@ export class PlaySession {
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
+    this.heldKeys = new HeldKeys((midi) => plannedKey(midi, this.keyPlan));
     this.shiftPass++;
     this.touchWatch = new TouchWatch(this.chart, (midi) => plannedKey(midi, this.keyPlan));
     this.touchLive = new Map();
@@ -509,6 +523,7 @@ export class PlaySession {
         else this.keysOfRun.push(event);
         // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
         const held = this.touchWatch.key(event);
+        this.heldKeys.key(event);
         listener(event);
         if (held) this.drawTouch();
       }),
@@ -543,6 +558,7 @@ export class PlaySession {
         // every judge event, missed notes and the piece's end too, goes to the MIDI timing log (ft_Y_27)
         if (this.timingLog) for (const event of events) this.timingLog.judged(event);
         this.touchWatch.judged(events);
+        this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
         for (const event of events) {
           this.notesRead.judged(event);
@@ -582,10 +598,7 @@ export class PlaySession {
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
     const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
-    if (!step || !this.keyPlan) { this.options.awaitedKeys?.(step); return; }
-    // two notes of a chord on one key are one press
-    const keys = step.keys.map((midi) => plannedKey(midi, this.keyPlan)), first = keys.map((key, i) => keys.indexOf(key) === i);
-    this.options.awaitedKeys?.({ ...step, keys: keys.filter((_, i) => first[i]), ...(step.keyHands ? { keyHands: step.keyHands.filter((_, i) => first[i]) } : {}) });
+    this.options.awaitedKeys?.(awaitedKeys(step, this.keyPlan));
   }
 
   /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */
@@ -866,8 +879,7 @@ export class PlaySession {
     if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
-    this.view.setStandIns(octavesOff(drawn, this.keyPlan, this.options.restingTracks), this.keyPlan?.move !== 0);
-    if (!this.options.asWritten) this.view.setPianoShift(PIANO_SHIFT.shift);
+    this.drawPianoSigns(drawn);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }
@@ -914,6 +926,7 @@ export class PlaySession {
     const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
     this.colourLook = look;
     this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
+    if (this.view) this.paintStripes(this.controllerNow.getState());
     return moved;
   }
 
@@ -1031,15 +1044,38 @@ export class PlaySession {
     const shown = this.toWritten(state);
     const { done } = this.options;
     const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
+    this.paintStripes(state);
     this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
     if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
+  }
+
+  /** Every frame: with holding on, the stripe of a note whose key is down is painted along, at `beatMs` a quarter or else the set beat (ft_1_61 rule 16). */
+  tickStripes(nowMs: number, beatMs: number | null): void {
+    this.stripeNowMs = nowMs;
+    this.heldKeys.beatMs = beatMs;
+    if (this.view && this.colourLook?.stripes && this.colourLook.holds) this.paintStripes(this.controllerNow.getState());
+  }
+
+  /** The drawn notes' stripes as far as they are painted (`stripeFills`): worked out on the notes the judge plays, as only they say what is asked. */
+  private paintStripes(state: PlayState): void {
+    const look = this.colourLook;
+    if (!look?.stripes || !this.view) return;
+    const { done } = this.options;
+    const played = stripeFills(this.chart, state.noteProgress, look.holds ? this.heldKeys : null, this.stripeNowMs);
+    const plays = this.play.chart === this.written ? null : this.shownPlays(state);
+    this.view.setStripeFills(this.drawn.notes.map((_, i) => (done?.includes(i) ? 1 : played[plays ? plays[i] ?? -1 : i] ?? 0)));
+  }
+
+  /** The play note each written note stands for now: the pass that is on (core_09.AC18). */
+  private shownPlays(state: PlayState): number[] {
+    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
+    return writtenView(this.play, this.written.notes.length, position);
   }
 
   /** The judge's state (play notes) as the written notes the staff draws: the pass that is on (core_09.AC18). */
   private toWritten(state: PlayState): Pick<PlayState, 'noteProgress' | 'awaiting' | 'timings' | 'retried'> {
     if (this.play.chart === this.written) return state;
-    const position = state.awaiting.length > 0 ? Math.min(...state.awaiting) : this.chart.notes.length;
-    const shown = writtenView(this.play, this.written.notes.length, position);
+    const shown = this.shownPlays(state);
     const timings = state.timings;
     const retried = state.retried;
     return {

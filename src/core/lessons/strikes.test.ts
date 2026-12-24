@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseNoteName, spellingToMidi } from '../chart/pitch';
 import { lessonItems, type LessonItem } from './lesson';
-import { asWritten, strikeLeft, strikesOf, takeKey, strikeBegun } from './strikes';
+import { PIANO_KEYS } from '../piano/standIn';
+import { StandInKeys } from '../piano/standInKeys';
+import { asWritten, strikeBegun, strikeLeft, strikeOthers, strikesOf, takeKey } from './strikes';
 
 const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n));
 const chord: LessonItem = { shown: [60], answer: spelled.map(spellingToMidi), spelled: { shown: [spelled[0]!], answer: spelled }, chords: [3] };
@@ -123,5 +125,30 @@ describe('notes struck together', () => {
     // its root stays the lowest, as in every chord asked by its symbol
     expect(takeKey(chord('Cadd9'), 0, 72)).toBeNull();
     expect(takeKey(chord('C6'), 0, 72)).toBeNull();
+  });
+});
+
+describe('a chord on a piano too short for it', () => {
+  it('ft_1_89.AC12 may begin with the stand-in key of any of its notes', () => {
+    const wide: LessonItem = { shown: [67], answer: [67, 71, 74], chords: [3] };
+    PIANO_KEYS.now = { low: 48, high: 72 };
+    const keys = new StandInKeys();
+    let item = wide;
+    // D is played on D4, now the lowest of the three, so it comes first
+    [62, 67, 71].forEach((midi, played) => {
+      keys.awaits({ keys: [item.answer[played]!], strike: strikeOthers({ ...item, played }), id: played });
+      const [heard] = keys.heard({ kind: 'on', midi, velocity: 70, timeMs: played * 40, source: 'midi' });
+      const taken = takeKey(item, played, heard!.midi);
+      expect(taken).not.toBeNull();
+      item = taken!;
+    });
+    PIANO_KEYS.now = null;
+    expect(item.answer).toEqual([74, 67, 71]);
+    // two notes of it on one key are one press
+    PIANO_KEYS.now = { low: 53, high: 84 };
+    keys.awaits({ keys: [52], strike: [60, 64, 67], id: 'next' });
+    expect(keys.heard({ kind: 'on', midi: 64, velocity: 70, timeMs: 900, source: 'midi' }).map((e) => e.midi)).toEqual([52, 64]);
+    PIANO_KEYS.now = null;
+    expect(strikeOthers({ ...wide, played: 1 })).toEqual([74]);
   });
 });

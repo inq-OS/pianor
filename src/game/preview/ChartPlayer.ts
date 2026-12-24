@@ -1,6 +1,9 @@
 import type { PlaybackNote } from '../../core/chart';
 import type { PianoSound, SongClock } from '../../io/audio';
 
+/** What a tune is played on: the piano, or a musician of the island (`musicianKeys`). */
+export type TuneSound = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+
 export interface PlayerTimers {
   setInterval(run: () => void, ms: number): unknown;
   clearInterval(handle: unknown): void;
@@ -33,7 +36,7 @@ export class ChartPlayer {
   private onEnd: (() => void) | undefined;
 
   constructor(
-    private readonly piano: PianoSound,
+    private readonly piano: TuneSound,
     private readonly clock: SongClock,
     private readonly timers: PlayerTimers = realTimers,
   ) {}

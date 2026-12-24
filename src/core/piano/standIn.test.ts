@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { TempoMode, WaitMode, type JudgeEvent, type NoteEvent } from '../judge';
 import { Transport } from '../transport';
-import { keyFor, keyPlanOf, noteOfKey, octavesOff, onPianoKeys, PIANO_KEYS, plannedKey, StandInMode } from './standIn';
+import { keyFor, keyPlanOf, noteOfKey, octavesOff, octavesTo, onPianoKeys, PIANO_KEYS, plannedKey, StandInMode } from './standIn';
 
 const SHORT = { low: 48, high: 72 };
 const on = (midi: number, timeMs = 0): NoteEvent => ({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
 const off = (midi: number, timeMs = 0): NoteEvent => ({ kind: 'off', midi, velocity: 0, timeMs, source: 'test' });
 const verdicts = (events: JudgeEvent[]) => events.flatMap((e) => (e.type === 'NoteJudged' ? [`${e.verdict} ${e.midi}`] : []));
+
+describe('ft_1_89.AC12 notes asked as written', () => {
+  it('each say how many octaves away their key is', () => {
+    expect(octavesTo([43, 55, 60, 71, 72], { low: 60, high: 71 })).toEqual([2, 1, 0, 0, -1]);
+    expect(octavesTo([43, 60], null)).toEqual([0, 0]);
+  });
+});
 
 describe('ft_1_89.AC9 a note the piano has no key for', () => {
   it('ft_1_89.AC9 is played on the same letter in the nearest octave there is', () => {
