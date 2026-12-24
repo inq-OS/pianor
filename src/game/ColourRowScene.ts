@@ -1,7 +1,7 @@
 import type { Hand } from '../core/contracts';
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
-import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage, stripesOf } from '../core/layout/colourRow';
+import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage, stripesOf, type ColourRowLayout } from '../core/layout/colourRow';
 import { bigStaffLayout, staffNeeds } from '../core/layout/bigStaff';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
@@ -9,11 +9,11 @@ import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
 import { pointedKey, RowPlay, rowKeys, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
 import { mixTuneForHand } from '../core/young/songs';
-import { rowGoesOn, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
+import { rowGoesOn, rowNotes, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
 import { playedSteady } from '../core/young/steady';
 import { songKey, songMark } from '../core/young/songRun';
 import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
-import { lightSettingsFor, rowColoursOf, songHand, songsOnStaff, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { lightSettingsFor, rowColoursOf, songHand, songsOnStaff, songWay, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
@@ -120,14 +120,14 @@ export class ColourRowScene extends PixelScene {
   }
 
   /** What the row shows now (the marks under the page's dots and how full each is), for the tests. */
-  get shown(): { marks: DotMark[]; fills: number[]; texts: string[]; shining: boolean[] } {
-    return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [], shining: this.rowView?.shining ?? [] };
+  get shown(): { marks: DotMark[]; fills: number[]; texts: string[]; shining: boolean[]; half: string | null } {
+    return { marks: this.rowView?.marks ?? [], fills: this.rowView?.fillsShown ?? [], texts: this.rowView?.textsShown ?? [], shining: this.rowView?.shining ?? [], half: this.rowView?.halfShown ?? null };
   }
 
   /** The dot Kiur stands on and whether he is hopping, for the tests; null while he is not shown. */
-  get kiurShown(): { dot: number; hopping: boolean; pointsAt: number | null } | null {
+  get kiurShown(): { dot: number; hopping: boolean; pointsAt: number | null; points: readonly number[] } | null {
     const dot = this.kiur?.dot ?? null;
-    return dot === null ? null : { dot, hopping: this.kiur!.hopping, pointsAt: this.kiur!.pointsAt };
+    return dot === null ? null : { dot, hopping: this.kiur!.hopping, pointsAt: this.kiur!.pointsAt[0] ?? null, points: this.kiur!.pointsAt };
   }
 
   /** A wrong key is shown crossed out over the awaited dot, for the tests. */
@@ -177,7 +177,7 @@ export class ColourRowScene extends PixelScene {
       showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom', this.letters);
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
       if (!this.onStaff) contextOf(this).keyboardSwitch.setRange?.(rowKeys(this.hand));
-      const song = youngSong(this.songId, this.hand);
+      const song = youngSong(this.songId, songWay(this.young));
       if (song) {
         const { piano, clock } = contextOf(this).audio;
         this.turns = new SongTurns(song, !this.young || youngHelpOn(this.young, 'hear'), new ChartPlayer(piano, clock));
@@ -204,6 +204,11 @@ export class ColourRowScene extends PixelScene {
   /** Every note of the song, or of a tune of the mix: what the staff and its keys must hold. */
   private songDots(tune: RowTune): readonly RowDot[] {
     return this.turns ? this.turns.song.phrases.flatMap((p) => p.dots) : tune.dots;
+  }
+
+  /** The song has two notes at once somewhere (rule 19), so its row keeps room for a second bubble. */
+  private hasPairs(tune: RowTune): boolean {
+    return this.songDots(tune).some((dot) => dot.under !== undefined);
   }
 
   /** Each note drags a stripe as long as it lasts (rule 16). */
@@ -260,26 +265,31 @@ export class ColourRowScene extends PixelScene {
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
     if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, 'row');
     this.showRow(now);
-    // Kiur stands on the awaited bubble in place of the arrow and hops on as each is played; at the end, on the last one
-    const place = layout.dots[at.dot - layout.first];
-    if (kiur && place) (this.kiur ??= new KiurHopper(this)).standOn(at.dot, layout.first, place.x, place.y, layout.radius);
-    else this.kiur?.hide();
-    this.awaitedAt = place && (play.awaiting !== null || at.sounding) ? { x: place.x, y: place.y, r: layout.radius, foot: this.scale.height - 1 } : null;
-    this.pointKey();
+    this.standKiur(kiur, layout, at.dot, play.awaiting !== null || at.sounding !== null);
     // the counts only with the teacher's marks on (rule 11): a clean tune otherwise says so in light and sound
     if (this.result !== null && this.feedback.marks) {
       const { right, full, notes } = this.result;
-      this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * (this.onStaff ? 0.95 : 0.82));
+      this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * (this.onStaff || this.hasPairs(at.tune) ? 0.95 : 0.82));
     }
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const asked = at.sounding ? null : play.awaiting;
-    contextOf(this).awaited?.(asked === null ? null : { keys: [play.tune.dots[asked]!.midi], id: `${play.tune.id}:${this.tuneAt}:${asked}` });
+    contextOf(this).awaited?.(asked === null ? null : { keys: rowNotes([play.tune.dots[asked]!]).map((note) => note.midi), id: `${play.tune.id}:${this.tuneAt}:${asked}` });
+  }
+
+  /** Kiur on bubble `dot` in place of the arrow, hopping on as each is played (at the end he stays on the last), pointing at its key while it is `asked`. */
+  private standKiur(shown: boolean, layout: ColourRowLayout, dot: number, asked: boolean): void {
+    const place = layout.dots[dot - layout.first];
+    const r = place?.r ?? layout.radius;
+    if (shown && place) (this.kiur ??= new KiurHopper(this)).standOn(dot, layout.first, place.x, place.y + layout.radius - r, layout.radius);
+    else this.kiur?.hide();
+    this.awaitedAt = place && asked ? { x: place.x, y: place.under ?? place.y, r, foot: this.scale.height - 1 } : null;
+    this.pointKey();
   }
 
   /** Where the page's bubbles stand in `room`: on the row, or at their height on the big staff of the hand that plays. */
   private placeDots({ tune, dot }: { tune: RowTune; dot: number }, room: { x: number; y: number; width: number; height: number }): ConstructorParameters<typeof ColourRowView>[1] {
     const stripes = this.stripes ? stripesOf(tune.dots, (this.turns ? this.turns.song.phrases : [tune]).map((p) => p.dots)) : undefined;
-    if (!this.onStaff) return colourRowLayout(tune.dots.length, dot, room, stripes);
+    if (!this.onStaff) return colourRowLayout(tune.dots.length, dot, room, stripes, this.hasPairs(tune) ? tune.dots.map((d) => d.under !== undefined) : undefined);
     const clef = this.hand === 'left' ? 'bass' : 'treble';
     return bigStaffLayout(tune.dots, dot, staffNeeds(this.songDots(tune), clef), room, staffTintOf(this.young!), clef, stripes);
   }
@@ -295,7 +305,7 @@ export class ColourRowScene extends PixelScene {
     const page = Array.from({ length: per.count }, (_, i) => per.first + i);
     const ticks = this.feedback.marks;
     const marks: DotMark[] = page.map((i) => (i === play.awaiting ? 'await' : !ticks ? null : play.rightAtFirst(i) === true ? 'tick' : play.rightAtFirst(i) === false ? 'ring' : null));
-    this.rowView.show(page.map((i) => play.fill(i, now)), marks, play.wrong ?? undefined, page.map((i) => this.shineOf(i, now)));
+    this.rowView.show(page.map((i) => play.fill(i, now)), marks, play.wrong ?? undefined, page.map((i) => this.shineOf(i, now)), play.half(now));
   }
 
   /** The game's turn: the dots it has played are full, the one sounding fills as it sounds. */
@@ -356,7 +366,7 @@ export class ColourRowScene extends PixelScene {
   private newTurn(turns: SongTurns): void {
     const { run } = turns;
     const mark = songMark(run);
-    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(songKey(turns.song.id, this.onStaff, this.hand), mark);
+    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(songKey(turns.song.id, songWay(this.young)), mark);
     if (run.phase === 'done') { this.leave(); return; }
     this.startTune();
     if (run.phase === 'whole') this.kiur?.setMood('cheer', 3000);
@@ -373,11 +383,11 @@ export class ColourRowScene extends PixelScene {
     this.offered = seen && settings.enabled;
     this.keyLight = keyLightAwaited(this.keyLight, at, play.awaitedSinceMs);
     const lit = this.offered && keyLitNow(this.keyLight, settings, at, now);
-    context.lights.setLitKeys(lit ? [play.tune.dots[at]!.midi] : []);
+    context.lights.setLitKeys(lit ? rowNotes([play.tune.dots[at]!]).map((note) => note.midi) : []);
   }
 
   /**
-   * Kiur points from the awaited bubble down to its key while the on-screen keys show (the maintainer's ask; ft_1_61 rule 9),
+   * Kiur points from the awaited bubble down to its key (a pair's two) while the on-screen keys show (the maintainer's ask; ft_1_61 rule 9),
    * each frame, as the keys can be shown, hidden or moved at any time; the pointer redraws only when it changes.
    */
   private pointKey(): void {
@@ -385,15 +395,20 @@ export class ColourRowScene extends PixelScene {
     const on = this.onDot();
     const place = this.awaitedAt;
     if (!kiur || kiur.dot === null || !on || !place) { kiur?.clearPoint(); return; }
-    const dot = on.tune.dots[on.dot]!;
-    const key = pointedKey(dot.midi, this.onStaff, this.hand);
-    const rect = contextOf(this).keyboardSwitch.keyRect?.(key) ?? null;
-    const width = this.scale.width;
-    const x = rect ? Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width))) : 0;
-    const pointer = rect ? keyPointer(place, place.r, { x, y: place.foot }) : null;
-    if (!pointer) { kiur.clearPoint(); return; }
-    const colour = noteColour(dot.letter, this.young?.colours ?? 'classroom');
-    kiur.pointAt(key, pointer, colour.fill, YOUNG_INK.ink);
+    const context = contextOf(this);
+    const { width } = this.scale;
+    // of a pair both keys at once, and once the first is down only the other
+    const down = this.play?.half(performance.now()) ?? null;
+    const targets = rowNotes([on.tune.dots[on.dot]!]).filter((note) => note.letter !== down).flatMap(({ letter, midi }) => {
+      const key = pointedKey(midi, this.onStaff, this.hand);
+      const rect = context.keyboardSwitch.keyRect?.(key);
+      if (!rect) return [];
+      const x = Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width)));
+      const pointer = keyPointer(place, place.r, { x, y: place.foot });
+      return pointer ? [{ key, pointer, colour: noteColour(letter, this.young?.colours ?? 'classroom').fill }] : [];
+    });
+    if (targets.length === 0) kiur.clearPoint();
+    else kiur.pointAt(targets, YOUNG_INK.ink);
   }
 
   /** A new tune (the current one again, or the next): the arrow on the first dot. */
@@ -403,7 +418,7 @@ export class ColourRowScene extends PixelScene {
     this.result = null;
     const tune = this.turns ? this.turns.tune : this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
     contextOf(this).keyboardSwitch.setPale?.(this.turns?.run.phase === 'listen');
-    if (this.onStaff && tune) contextOf(this).keyboardSwitch.setRange?.(staffKeys(this.songDots(tune), this.hand));
+    if (this.onStaff && tune) contextOf(this).keyboardSwitch.setRange?.(staffKeys(rowNotes(this.songDots(tune)), this.hand));
     this.drawnDot = '';
     this.shimmered = new Set();
     this.sweepAtMs = null;
@@ -428,7 +443,8 @@ export class ColourRowScene extends PixelScene {
         this.keyLight = keyLightAfterEvent(this.keyLight, { type: 'NoteJudged', verdict: 'wrong', stepIndex: result.dot });
         this.kiur?.setMood('hmm', 700);
       }
-      if (result.verdict === 'right' && offered) this.countWait(result.reachMs);
+      // a pair's keys may come one by one, so like a chord of a piece it keeps no time (rule 3)
+      if (result.verdict === 'right' && offered && !this.play.tune.dots[result.dot]!.under) this.countWait(result.reachMs);
       if (result.verdict !== 'ignored') this.redraw();
     });
     this.redraw();
