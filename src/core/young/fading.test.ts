@@ -18,7 +18,7 @@ describe('a note\'s colours fade as it is learned (ft_1_61 rule 17)', () => {
   });
 
   it('ft_1_61.AC22 a note is read when its key comes right at once and quickly; a slow key is right but not yet read', () => {
-    const note = { firstTry: true, reachMs: 1200, afterMs: 500, helped: false };
+    const note = { firstTry: true, reachMs: 1200, afterMs: 500, helpAtMs: null };
     expect(noteWasRead(note)).toBe(true);
     expect(noteWasRead({ ...note, firstTry: false })).toBe(false);
     expect(noteWasRead({ ...note, reachMs: FADE_RULE.withinMs + 500 })).toBe(false);
@@ -26,15 +26,19 @@ describe('a note\'s colours fade as it is learned (ft_1_61 rule 17)', () => {
 
   it('ft_1_61.AC22 a long note or a rest before it is no slow reading', () => {
     // a whole note held in time at 66 beats a minute, then the next key at once
-    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helped: false })).toBe(true);
+    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helpAtMs: null })).toBe(true);
     // the key lit while the note before was still held: it tells nothing
-    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helped: true })).toBeNull();
-    expect(noteWasRead({ firstTry: true, reachMs: 9000, afterMs: 3636, helped: true })).toBe(false);
+    expect(noteWasRead({ firstTry: true, reachMs: 3640, afterMs: 3636, helpAtMs: 3000 })).toBeNull();
+    expect(noteWasRead({ firstTry: true, reachMs: 9000, afterMs: 3636, helpAtMs: 3000 })).toBe(false);
+  });
+
+  it('ft_1_61.AC22 a note whose key lit once the note before was over is not read, even if it came soon after', () => {
+    expect(noteWasRead({ firstTry: true, reachMs: 3500, afterMs: 900, helpAtMs: 3000 })).toBe(false);
   });
 
   it('ft_1_61.AC22 the first note of a run tells nothing when right, however long the student settled, and is a miss when wrong', () => {
-    expect(noteWasRead({ firstTry: true, reachMs: 20_000, afterMs: null, helped: true })).toBeNull();
-    expect(noteWasRead({ firstTry: false, reachMs: 900, afterMs: null, helped: false })).toBe(false);
+    expect(noteWasRead({ firstTry: true, reachMs: 20_000, afterMs: null, helpAtMs: 3000 })).toBeNull();
+    expect(noteWasRead({ firstTry: false, reachMs: 900, afterMs: null, helpAtMs: null })).toBe(false);
   });
 
   it('ft_1_61.AC22 at most one help goes a day, however often the piece is played', () => {
@@ -69,11 +73,12 @@ describe('a note\'s colours fade as it is learned (ft_1_61 rule 17)', () => {
 
   it('ft_1_61.AC22 one help at a time: nothing fades until the key light has gone off, unless the teacher keeps its wait fixed', () => {
     const young = { lightAfterS: 5 };
-    expect(fadeCounts(young, { startS: 5, waitS: 9, recent: '' })).toBe(false);
-    expect(fadeCounts(young, { startS: 5, waitS: null, recent: '' })).toBe(true);
-    expect(fadeCounts({ ...young, grows: false }, { startS: 5, waitS: 5, recent: '' })).toBe(true);
-    expect(fadeCounts(young, undefined)).toBe(true); // a keyboard with no lights
-    expect(fadeCounts({ ...young, fades: false }, { startS: 5, waitS: null, recent: '' })).toBe(false);
+    expect(fadeCounts(young, { startS: 5, waitS: 9, recent: '' }, true)).toBe(false);
+    expect(fadeCounts(young, { startS: 5, waitS: null, recent: '' }, true)).toBe(true);
+    expect(fadeCounts({ ...young, grows: false }, { startS: 5, waitS: 5, recent: '' }, true)).toBe(true);
+    // the keyboard has no lights, or the student's switch is off
+    expect(fadeCounts(young, { startS: 5, waitS: 9, recent: '' }, false)).toBe(true);
+    expect(fadeCounts({ ...young, fades: false }, { startS: 5, waitS: null, recent: '' }, true)).toBe(false);
   });
 
   it('ft_1_61.AC22 the score screen shows a note that changed twice once, and not at all when it came back', () => {

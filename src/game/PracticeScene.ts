@@ -1148,8 +1148,7 @@ export class PracticeScene extends PixelScene {
     const look = colourLookOf(this.young);
     // a lap of a missed note's loop is no reading of it (ft_1_32 rule 24), nor is the auto-player's
     if (!look || !this.young || this.looping || this.autoPlaying()) return;
-    // with no lights, or the student's switch off, there is no wait to grow out of first
-    if (!fadeCounts(this.young, keyLightsOnDevice(context) && context.profiles.keyLights.enabled ? this.lightWait : undefined)) return;
+    if (!fadeCounts(this.young, this.lightWait, keyLightsOnDevice(context) && context.profiles.keyLights.enabled)) return;
     const fades = this.fades ?? context.profiles.youngNotes;
     const { fade, from } = recordFadeNote(fades[place], read, localDay(new Date()), fadeSteps(look));
     this.fades = { ...fades, [place]: fade };

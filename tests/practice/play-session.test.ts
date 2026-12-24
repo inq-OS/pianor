@@ -330,13 +330,13 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
   }
 
   /** The notes told as read or not while the chart is played with `mistakes`, `gapMs` between two events of the keyboard. */
-  function readNotes(gapMs: number, mistakes: NonNullable<Parameters<typeof composePerformance>[1]>['mistakes'] = []): [string, boolean][] {
+  function readNotes(gapMs: number, mistakes: NonNullable<Parameters<typeof composePerformance>[1]>['mistakes'] = [], played = chart): [string, boolean][] {
     const { scene } = fakeScene();
-    const keyboard = new ScriptedKeyboard(composePerformance(chart, { mistakes }));
+    const keyboard = new ScriptedKeyboard(composePerformance(played, { mistakes }));
     const clock = { ms: 0 };
     const read: [string, boolean][] = [];
     const session = new PlaySession(scene, {
-      chart, keyboard, now: () => clock.ms, noteRead: (place, was) => read.push([place, was]),
+      chart: played, keyboard, now: () => clock.ms, noteRead: (place, was) => read.push([place, was]),
       callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
     });
     session.drawStaff(area, prefs);
@@ -351,6 +351,10 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     expect(quick.every(([place, was]) => /^(treble|bass):[A-G]\d$/.test(place) && was)).toBe(true);
     // the same keys far too slow, and one note after a wrong key
     expect(readNotes(9000).map(([, was]) => was)).toEqual(quick.map(() => false));
+    // a second and a half past the limit of 3 s, but the note before lasts as long and more: read only with its length allowed for
+    const slow = { ...chart, tempoMap: [{ tick: 0, bpm: 20 }] };
+    expect(readNotes(2250, [], slow).map(([, was]) => was)).toEqual(quick.map(() => true));
+    expect(readNotes(2250).map(([, was]) => was)).toEqual(quick.map(() => false));
     expect(readNotes(300, [{ stepIndex: 1, kind: 'neighbour-key', count: 1 }])[0]).toEqual([quick[0]![0], false]);
   });
 

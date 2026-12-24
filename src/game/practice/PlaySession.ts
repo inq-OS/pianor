@@ -248,8 +248,8 @@ export class PlaySession {
   /** The tick awaited, and how long after the one before it comes at the piece's tempo: `null` for a run's first (ft_1_61 rule 17). */
   private awaitedTick: number | null = null;
   private awaitedAfterMs: number | null = null;
-  /** The step whose notes got their faded colours back. */
-  private colouredStep: number | null = null;
+  /** When the awaited step first got help, a lit key or its faded colours back, from when it was awaited. */
+  private helpAtMs: number | null = null;
   /** The beat lanes as the player tuned them (core_13 rules 2 and 10), and the latest right key: its tick on the staff and its time. */
   private laneLooks: readonly LaneLook[] = [];
   private laneAnchor: { tick: number; atMs: number } | null = null;
@@ -421,7 +421,7 @@ export class PlaySession {
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
-    this.awaitedTick = this.awaitedAfterMs = this.colouredStep = null;
+    this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
     const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
     let mode = this.transport
       ? new TempoMode(this.chart, this.transport, {
@@ -467,7 +467,7 @@ export class PlaySession {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
           if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
           const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
-          const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helped: this.litStep === event.stepIndex || this.colouredStep === event.stepIndex });
+          const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helpAtMs: this.helpAtMs });
           if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
         }
         if (event.type === 'NoteJudged' && event.verdict === 'wrong') this.sanctuaryCount = countSanctuaryWrong(this.sanctuaryCount, this.options.keyLights?.gate?.sanctuary(), event.bar);
@@ -518,9 +518,16 @@ export class PlaySession {
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
       this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
       this.awaitedTick = tick;
+      this.helpAtMs = null;
     }
     this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
+  }
+
+  /** The awaited step got help at `nowMs`; its first counts. */
+  private helped(nowMs: number): void {
+    const { awaited } = this.keyLightPlay;
+    if (awaited) this.helpAtMs ??= nowMs - awaited.atMs;
   }
 
   /**
@@ -533,7 +540,10 @@ export class PlaySession {
     const offered = !state.done && state.awaiting.length > 0 && lights.seen() && lights.settings().enabled && this.lightsOffered(lights, state);
     this.offeredStep = offered ? state.stepIndex : null;
     const lit = offered && keyLitNow(this.keyLightPlay, lights.settings(), state.stepIndex, this.options.now?.());
-    if (lit) this.keyLightPlay = markKeyLit(this.keyLightPlay);
+    if (lit) {
+      this.keyLightPlay = markKeyLit(this.keyLightPlay);
+      if (this.options.now) this.helped(this.options.now());
+    }
     this.litStep = lit ? state.stepIndex : null;
     lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
   }
@@ -560,7 +570,7 @@ export class PlaySession {
     const state = this.controllerNow.getState();
     const { awaited } = this.keyLightPlay;
     const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
-    this.colouredStep = back ? state.stepIndex : null;
+    if (back) this.helped(nowMs);
     this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
 

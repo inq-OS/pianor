@@ -44,10 +44,10 @@ export function fadeSteps(look: Pick<ColourLook, 'tint' | 'letters'>): FadeStep[
 
 /**
  * Whether the notes read now count: one help goes at a time, so the key light's wait grows to its end first (rule 4); a wait
- * the teacher keeps fixed never ends, so there the notes count beside it, and so they do where no key lights (`wait` left out).
+ * the teacher keeps fixed never ends, so there the notes count beside it, and so they do where no key lights: the keyboard has no lights, or the student's switch is off (`lights` false).
  */
-export function fadeCounts(young: YoungPlayer, wait: LightWait | undefined): boolean {
-  return youngHelpOn(young, 'fades') && (wait === undefined || wait.waitS === null || !youngHelpOn(young, 'grows'));
+export function fadeCounts(young: YoungPlayer, wait: LightWait | undefined, lights: boolean): boolean {
+  return youngHelpOn(young, 'fades') && (!lights || wait === undefined || wait.waitS === null || !youngHelpOn(young, 'grows'));
 }
 
 /** One awaited single note as it was played: its time to the right key counts from the key before it. */
@@ -57,19 +57,21 @@ export interface NotePlayed {
   readonly reachMs: number;
   /** How long the note before it lasts, its rests too, at the piece's tempo: time spent holding, not reading. `null` for the first note of a run. */
   readonly afterMs: number | null;
-  /** Its key lit, or its colours came back, before it was played. */
-  readonly helped: boolean;
+  /** When its key lit or its colours came back before it was played, from the key before it; `null` without help. */
+  readonly helpAtMs: number | null;
 }
 
 /**
  * Whether the note was read (`FADE_RULE.withinMs`, past the length of the note before it); `null` when it tells nothing: the
  * run's first note, for which the student was still settling, and one that got help while the note before it was still held.
  */
-export function noteWasRead({ firstTry, reachMs, afterMs, helped }: NotePlayed): boolean | null {
+export function noteWasRead({ firstTry, reachMs, afterMs, helpAtMs }: NotePlayed): boolean | null {
   if (!firstTry) return false;
   if (afterMs === null) return null;
   if (reachMs >= FADE_RULE.withinMs + afterMs) return false;
-  return helped ? null : true;
+  if (helpAtMs === null) return true;
+  // help that came once the note before was over was waited for
+  return helpAtMs < afterMs ? null : false;
 }
 
 /** One note more, read or not (`noteWasRead`). What the note is now, and its step before if that changed. */
