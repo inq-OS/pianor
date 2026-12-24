@@ -3055,6 +3055,8 @@ export const strings = {
   'band.play': 'Play with the band',
   'band.resting': 'Rests: give it a job',
   'band.who': 'Who plays this?',
+  'band.roundPlays': 'Plays in round {n}',
+  'band.roundRests': 'Rests in round {n}',
   'room.steady': 'A steady beat: play the tune evenly',
   'room.rhythm': 'Rhythm: hear it, tap it, play it',
   'rhythm.levelTip': 'Level of the rhythms',
