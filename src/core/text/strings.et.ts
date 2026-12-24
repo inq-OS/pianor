@@ -1793,7 +1793,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fisherman.askLater': 'Ma tulen hiljem.',
   'talk.fisherman.bye': 'Kalad ei oota. Näeme!',
   'talk.fisherman.taught': 'Nüüd oskad sa minu laulu. Harjuta seda ja tule mõnel päeval jälle minu juurde.',
-  'talk.fisherman.tuneAgain': 'Paadis on vaikne. Kas mängid mulle jälle minu laulu?',
+  'talk.fisherman.tuneAgain': 'Tahaksin oma laulu jälle kuulda. Kas mängid selle mulle?',
   'talk.fisherman.playTune': 'Ma mängin selle.',
   'talk.fisherman.listening': 'Ma hoian aerud paigal.',
   'talk.fisherman.tuneWhole': 'Kõik {total} {total|noot|nooti}. Midagi ei kukkunud üle parda.',

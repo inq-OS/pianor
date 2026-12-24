@@ -1816,7 +1816,7 @@ export const strings = {
   'talk.fisherman.askLater': 'I will come later.',
   'talk.fisherman.bye': 'The fish won\'t wait. See you!',
   'talk.fisherman.taught': 'Now you know my song. Practice it, and come and see me again some day.',
-  'talk.fisherman.tuneAgain': 'It is quiet in the boat. Will you play my song again?',
+  'talk.fisherman.tuneAgain': 'I would like to hear my song again. Will you play it?',
   'talk.fisherman.playTune': 'I will play it.',
   'talk.fisherman.listening': 'I will hold the oars still.',
   'talk.fisherman.tuneWhole': 'All {total} {total|note|notes}. Nothing fell overboard.',
