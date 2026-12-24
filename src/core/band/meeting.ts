@@ -133,7 +133,9 @@ export function meetingTune(id: string, parts: readonly MeetingPart[], { level, 
   const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch) }));
   // the student's own three are kept, however long the tune
   const rounds = set ? ROUNDS : Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
-  const { chords, scale, pulse } = chordsOf(parts);
+  const { chords, scale, pulse, downbeat } = chordsOf(parts);
+  // the student may let whoever has the tune rest at first: it is heard as written when it first comes
+  const lead = parts.find((p) => p.job === 'tune')!, begins = every.find((r) => plays(lead, r));
   const all = Array.from({ length: rounds }, (_, r) => cuts.slice(1).map((to, i): Stretch => {
     const from = cuts[i]!;
     const here = played.filter(({ part }) => plays(part, r)).flatMap(({ part: { job, character, instrument, habits = [] }, notes }): StretchPlay[] => {
@@ -141,8 +143,8 @@ export function meetingTune(id: string, parts: readonly MeetingPart[], { level, 
       const own = notes.filter(({ at }) => at >= from - 0.001 && at < to - 0.001).map((n) => ({ ...n, at: Math.max(0, n.at - from), level: n.level * level }));
       return own.length > 0 ? [{ job, habits, character, instrument, notes: own }] : [];
     });
-    return { seconds: to - from, plays: dressStretch(here, { round: r, stretch: i, seconds: to - from, chords: chords.map((c) => ({ ...c, from: c.from - from, to: c.to - from })), scale, pulse }, new Random(`${id} ${r} ${i}`)) };
+    return { seconds: to - from, plays: dressStretch(here, { first: r === begins && i === 0, again: r > (begins ?? 0), downbeat: downbeat - from, seconds: to - from, chords: chords.map((c) => ({ ...c, from: c.from - from, to: c.to - from })), scale, pulse }, new Random(`${id} ${r} ${i}`)) };
   }));
   // a round in which only the student would play is not waited through; a rest inside one is
-  return { ...(row === undefined ? {} : { row }), id, leads: parts.find((p) => p.job === 'tune')!.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
+  return { ...(row === undefined ? {} : { row }), id, leads: lead.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
 }

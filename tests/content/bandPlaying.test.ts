@@ -140,8 +140,8 @@ describe('a tune of the band played where its musicians meet', () => {
   it.each(tunes)('ft_1_82.AC25 the habits of whoever plays %s leave its tune and its beat, and never rub against it', (tune, charts) => {
     const could = MUSICIANS.filter((m) => m.jobs.includes('tune')), chartOf = (job: string) => charts.get(`${tune}-${job}`)!;
     let changed = 0;
-    for (const lead of could) for (const other of MUSICIANS.filter((m) => m !== lead && m.jobs.includes('second'))) {
-      const part = (job: 'tune' | 'second', m: typeof lead) => ({ job, character: m.character, instrument: m.instrument, chart: chartOf(job) });
+    for (const grown of ['', '-full']) for (const lead of could) for (const other of MUSICIANS.filter((m) => m !== lead && m.jobs.includes('second'))) {
+      const part = (job: 'tune' | 'second', m: typeof lead) => ({ job, character: m.character, instrument: m.instrument, chart: chartOf(`${job}${grown}`) });
       const habitsOf = (m: typeof lead) => SCENE_VOICES.find((v) => v.character === m.character)!.habits;
       const plain = meetingTune(tune, [part('tune', lead), part('second', other)]);
       const dressed = meetingTune(tune, [{ ...part('tune', lead), habits: habitsOf(lead) }, { ...part('second', other), habits: habitsOf(other) }]);
@@ -165,6 +165,33 @@ describe('a tune of the band played where its musicians meet', () => {
       }));
     }
     expect(changed).toBeGreaterThan(0);
+  });
+
+  it('ft_1_82.AC25 what is put under a tune with a pick-up falls on its beats', () => {
+    const charts = new Map(tunes).get('greensleeves')!, part = (job: string) => charts.get(`greensleeves-${job}`)!;
+    const { stretches } = meetingTune('greensleeves', [{ job: 'tune', character: 'one', instrument: 'harmonica', chart: part('tune'), habits: ['vamp'] }, { job: 'second', character: 'two', instrument: 'clarinet', chart: part('second'), rests: [1] }]);
+    const written = playedPart(part('tune'), 'harmonica', 100), bar = part('tune').bars, whole = playbackLengthMs(part('tune')) / 1000;
+    const beat = (whole / bar.at(-1)!.endTick) * 720, downbeat = (whole / bar.at(-1)!.endTick) * bar[0]!.endTick;
+    let from = 0, added = 0;
+    for (const { seconds, plays } of stretches) {
+      for (const n of plays.find((p) => p.character === 'one')?.notes ?? []) {
+        const at = (from + n.at) % whole;
+        if (written.some((w) => Math.abs(w.at - at) < 0.01)) continue;
+        added++;
+        const beats = (at - downbeat) / beat;
+        expect(Math.abs(beats - Math.round(beats)), `${at}`).toBeLessThan(0.02);
+      }
+      from += seconds;
+    }
+    expect(added).toBeGreaterThan(0);
+  });
+
+  it('ft_1_82.AC25 a tune whose player rests at first is as written when it first comes', () => {
+    const charts = new Map(tunes).get('aura-lee')!, all = (habits?: ['drone', 'turn', 'bend']) => meetingTune('aura-lee', [{ job: 'tune', character: 'one', instrument: 'fiddle', chart: charts.get('aura-lee-tune')!, rests: [0], habits }, { job: 'second', character: 'two', instrument: 'clarinet', chart: charts.get('aura-lee-second')!, rests: [2] }]).stretches.map((s) => s.plays.find((p) => p.character === 'one')?.notes);
+    const plain = all(), dressed = all(['drone', 'turn', 'bend']), first = plain.findIndex((n) => n !== undefined);
+    expect(first).toBeGreaterThan(0);
+    expect(dressed[first]).toEqual(plain[first]);
+    expect(dressed).not.toEqual(plain);
   });
 
   it.each(tunes)('ft_1_82.AC21 every note of %s is in one of its stretches, on its beat', (tune, charts) => {

@@ -4,7 +4,7 @@
  * puts something under it, in the later rounds it touches its long notes, and at the end of a line the one with the
  * second part fills the tune's held note. Pure.
  */
-import { isCompound, meterAt, pulseTicks, tickToMs, MS_PER_SECOND } from '../chart';
+import { isCompound, meterAt, pickupTicks, pulseTicks, tickToMs, MS_PER_SECOND } from '../chart';
 import { pitchClass } from '../chart/pitch.ts';
 import type { CharacterId } from '../contracts';
 import type { Random } from '../random';
@@ -32,16 +32,22 @@ interface Harmony {
   readonly chords: readonly SpanS[];
   /** The pitch classes of the tune and its chords. */
   readonly scale: ReadonlySet<number>;
+  /** When the first whole bar begins, after a pick-up: beats are counted from there. */
+  readonly downbeat: number;
   /** The beat the foot taps, and the short notes it is made of. */
   readonly pulse: { readonly seconds: number; readonly parts: 2 | 3 };
 }
 
 export interface StretchNow extends Harmony {
-  /** Which time round and which stretch of it, from 0. */
-  readonly round: number;
-  readonly stretch: number;
+  /** The tune is heard for the first time: it stays as written. */
+  readonly first: boolean;
+  /** It has gone round before. */
+  readonly again: boolean;
   readonly seconds: number;
 }
+
+/** The tick the first whole bar begins on. */
+const firstWholeBar = ({ bars, meterMap, ppq }: MeetingPart['chart']): number => bars[pickupTicks(bars, meterMap, ppq) > 0 ? 1 : 0]!.startTick;
 
 /** The chords written for the tune, along its time; none where they cannot be read: then nothing is added that needs one. */
 export function chordsOf(parts: readonly MeetingPart[]): Harmony {
@@ -52,6 +58,7 @@ export function chordsOf(parts: readonly MeetingPart[]): Harmony {
   return {
     chords,
     scale: new Set([...chords.flatMap(({ tones }) => tones), ...chart.notes.map((n) => pitchClass(n.midi))]),
+    downbeat: seconds(firstWholeBar(chart)),
     pulse: { seconds: seconds(pulseTicks(meter)) - seconds(0), parts: isCompound(meter) ? 3 : 2 },
   };
 }
@@ -66,11 +73,9 @@ const voiced = (notes: readonly FigureNote[]): VoiceNote[] => notes.map((n) => (
 /** Some bars of the tune as those who play them do, each with what of its habits has room there. */
 export function dressStretch(plays: readonly StretchPlay[], now: StretchNow, random: Random): Omit<StretchPlay, 'job' | 'habits'>[] {
   const lead = plays.find(({ job }) => job === 'tune');
-  // the first bars of all are the tune, so that it is known
-  const plain = now.round === 0 && now.stretch === 0;
   const filler = plays.find(({ job }) => job === 'second');
-  const fill = lead && filler && now.round > 0 && random.chance(TOGETHER_HABITS.fills) ? filling(lead, filler, now, random) : null;
-  const notesOf = (play: StretchPlay) => (play === lead && !plain ? ledBy(lead, plays.length === 1, now, random) : play === filler ? fill ?? play.notes : play.notes);
+  const fill = lead && filler && now.again && random.chance(TOGETHER_HABITS.fills) ? filling(lead, filler, now, random) : null;
+  const notesOf = (play: StretchPlay) => (play === lead && !now.first ? ledBy(lead, plays.length === 1, now, random) : play === filler ? fill ?? play.notes : play.notes);
   return plays.map((play) => ({ character: play.character, instrument: play.instrument, notes: notesOf(play) }));
 }
 
@@ -82,14 +87,15 @@ function ledBy({ habits, instrument, notes }: StretchPlay, alone: boolean, now: 
     return { habits, talk: 1, scale, held, plain: held, bass: tones[0] ?? 0, seconds: now.seconds, beats, borrowed: false, whole: true };
   };
   let line: FigureNote[] = [...notes];
-  if (now.round > 0 && random.chance(TOGETHER_HABITS.touches)) {
+  if (now.again && random.chance(TOGETHER_HABITS.touches)) {
     if (habits.includes('turn')) line = turned(line, line, round({ tones: [] }, []), random);
     if (habits.includes('tongue')) line = tongued(line);
     if (habits.includes('bend')) line = line.map((n) => (!n.slur && n.length >= HABIT_RULES.bend.least ? { ...n, slide: HABIT_RULES.bend.by } : n));
   }
   const habit = alone ? UNDER.find((h) => habits.includes(h)) : undefined;
   if (habit === undefined) return voiced(line);
-  const beats = Array.from({ length: Math.ceil(now.seconds / now.pulse.seconds) }, (_, i) => i * now.pulse.seconds);
+  const { seconds: beat } = now.pulse, on = ((now.downbeat % beat) + beat) % beat;
+  const beats = Array.from({ length: Math.ceil(now.seconds / beat) }, (_, i) => on + i * beat).filter((at) => at < now.seconds);
   // chord by chord, for what fits under one rubs against the next; a note held over a change is cut there
   const added = now.chords.flatMap((chord) => {
     const over = line.filter((n) => n.at >= chord.from - 0.001 && n.at < chord.to - 0.001).map((n, i) => ({ ...n, length: Math.min(n.length, chord.to - n.at), slur: i > 0 && n.slur }));
