@@ -82,6 +82,7 @@ export const strings = {
   'road.lesson': 'Lesson',
   'road.piece': 'Piece',
   'road.test': 'Test',
+  'road.rhythm': 'Rhythm trainer',
   'road.review': 'Review',
   'road.helper': 'Helper',
   'road.milestone': 'Prize',

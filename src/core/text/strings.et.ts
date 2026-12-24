@@ -75,6 +75,7 @@ export const stringsEt: Record<StringKey, string> = {
   'road.lesson': 'Tund',
   'road.piece': 'Pala',
   'road.test': 'Kontroll',
+  'road.rhythm': 'Rütmiharjutus',
   'road.review': 'Kordamine',
   'road.helper': 'Abiline',
   'road.milestone': 'Auhind',

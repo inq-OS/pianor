@@ -178,7 +178,7 @@ test.describe('the student\'s road (ft_1_45)', () => {
     await waitForScene(page, 'road');
     await expect.poll(shown).toEqual([['by-ear', 'done'], ['new-music', 'suggested'], ['keep-the-beat', 'done']]);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/road.png` });
-    await clickButton(page, 'road', await sceneButton(page, 'road', 'Rhythm: hear it, tap it, play it'));
+    await clickButton(page, 'road', await sceneButton(page, 'road', 'Rhythm trainer'));
     await waitForScene(page, 'rhythm');
     expectNoErrors(errors);
   });

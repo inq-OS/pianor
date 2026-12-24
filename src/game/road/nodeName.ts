@@ -28,7 +28,8 @@ export function nodeName(plan: Plan, id: string, pieces: Pick<GameContext['piece
     const piece = pieces.find(node.ref);
     if (piece) return pieceTitle(piece.chart);
   }
-  if (node.kind === 'trainer') return t(trainerChoice(node.ref).name);
+  // the rhythm trainer's name on the stand says what one does there: too long after "next on your road"
+  if (node.kind === 'trainer') return t(node.ref === 'rhythm' ? 'road.rhythm' : trainerChoice(node.ref).name);
   return t(`road.${node.kind}` as 'road.test');
 }
 
