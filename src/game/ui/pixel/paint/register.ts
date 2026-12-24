@@ -36,7 +36,7 @@ export function paintRuling(width: number, height: number, ruling: Ruling): Bitm
 }
 
 /** A dot of `colour` with a rim of ink, `size` fine pixels across: a piece's status in the register (d139), or its medal. */
-export function inkDot(colour: number, size = 11): Bitmap {
+export function inkDot(colour: number, size = 11, ticked = false): Bitmap {
   const out = createBitmap(size, size);
   const c = (size - 1) / 2, r = size / 2;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -44,6 +44,8 @@ export function inkDot(colour: number, size = 11): Bitmap {
     if (d > r - 0.2) continue;
     out.pixels[y * size + x] = d > r - 1.4 ? C.ink : colour;
   }
+  // a tick across the middle, two pixels thick, so the dot reads without its colour
+  if (ticked) for (const [x, y] of [[-3, 0], [-2, 1], [-1, 2], [0, 1], [1, 0], [2, -1]] as const) for (const dy of [0, -1]) out.pixels[(c + y + dy) * size + c + x] = C.white;
   return out;
 }
 

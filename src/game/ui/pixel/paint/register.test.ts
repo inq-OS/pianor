@@ -38,6 +38,10 @@ describe('the teacher\'s pages', () => {
     expect(dot.pixels[5 * 11 + 5]).toBe(C.purple);
     expect(dot.pixels[5 * 11]).toBe(C.ink);
     expect(dot.pixels[0]).toBe(0);
+    // a ticked one reads without its colour, its rim whole
+    const ticked = inkDot(C.green, 11, true);
+    expect(ticked.pixels.filter((p) => p === C.white).length).toBeGreaterThan(8);
+    expect(Array.from(ticked.pixels).map((p) => p === C.ink)).toEqual(Array.from(dot.pixels).map((p) => p === C.ink));
   });
 });
 
