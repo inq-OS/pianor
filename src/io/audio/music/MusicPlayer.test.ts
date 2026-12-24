@@ -281,7 +281,7 @@ describe('the music player (ft_1_41)', () => {
         expect(player.tune).toBeNull();
         present = someone ? ['fisherman'] : [];
       }
-      await runTo(t + 15);
+      await runTo(t + 8);
       expect(asked.length > 0, `${someone}`).toBe(someone);
     }
   });
