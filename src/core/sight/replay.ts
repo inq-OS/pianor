@@ -5,11 +5,10 @@
  */
 import type { Chart } from '../chart';
 import { hashSeed } from '../random';
-import type { PoolContext } from '../templates';
 import { focusOfId } from './focus';
 import type { SightRecord } from './log';
 import { sightMeasures, type BarMeasure } from './measures';
-import { composePassage, PassageError, pieceTraits, type Passage } from './passage';
+import { composePassage, PassageError, pieceTraits, type Passage, type PassageContext } from './passage';
 
 /** A short mark of a passage's notes: the same for the same music written the same way. */
 export const passagePrint = (chart: Chart): number => hashSeed(chart.notes.map((n) => `${n.tick}:${n.dur}:${n.midi}:${n.spelling.step}${n.spelling.alter}:${n.track}:${n.voice}`).join(' '));
@@ -18,7 +17,7 @@ export const passagePrint = (chart: Chart): number => hashSeed(chart.notes.map((
  * The very passage of `record`, or null when it can no longer be made: its piece is gone, or the generator writes
  * something else from its seed. A record from before the print cannot be told the same, so it is null too.
  */
-export function passageAgain(record: SightRecord, context: PoolContext, chartOf: (piece: string) => Chart | undefined): Passage | null {
+export function passageAgain(record: SightRecord, context: PassageContext, chartOf: (piece: string) => Chart | undefined): Passage | null {
   const focus = focusOfId(record.focus);
   if (focus === null || record.print === undefined) return null;
   const piece = focus.kind === 'piece' ? chartOf(focus.id) : undefined;

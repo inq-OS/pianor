@@ -6,6 +6,7 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { PASSAGES_A_DAY, sightToday } from '../core/sight/assigned';
+import { STYLES } from '../core/solo/chorus';
 import { focusOfId } from '../core/sight/focus';
 import { localDay, pulseShare, type SightLog, type SightRecord } from '../core/sight/log';
 import type { Passage } from '../core/sight/passage';
@@ -167,6 +168,7 @@ export class TeacherSightScene extends TeacherPage {
     ], false);
     PLAIN.forEach((kinds, i) => line(i === 0 ? t('teacher.sight.focus') : focus.kind === 'piece' && !off ? this.theirPiece(left.w - INDENT) : '', i, kinds.map((kind) => ({ label: t(`teacher.sight.${kind}`), chosen: focus.kind === kind, onClick: () => this.change({ focus: { kind } }) }))));
     line(t('teacher.sight.intervals'), 1, WIDEST.map((widest) => ({ label: String(widest + 1), chosen: focus.kind === 'intervals' && focus.widest === widest, onClick: () => this.change({ focus: { kind: 'intervals', widest } }) })));
+    line(t('teacher.sight.style'), 1, STYLES.map((style) => ({ label: t(`teacher.sight.${style}`), chosen: focus.kind === 'style' && focus.style === style, onClick: () => this.change({ focus: { kind: 'style', style } }) })));
     const key = focus.kind === 'key' ? focus : null;
     const step = (by: -1 | 0 | 1) => () => this.change({ focus: stepKey(focus, by) });
     line(t('teacher.sight.key'), 1, [
@@ -237,6 +239,7 @@ export class TeacherSightScene extends TeacherPage {
     switch (focus.kind) {
       case 'piece': return t('teacher.sight.like', { piece: pieceNames(pieces).fit(focus.id, room - this.textWidth(t('teacher.sight.like', { piece: '' })), (value) => this.textWidth(value)) });
       case 'intervals': return t('sight.focus.intervals', { n: focus.widest + 1 });
+      case 'style': return t(`sight.focus.${focus.style}`);
       case 'key': return keyName(focus.fifths, 'major', profiles.noteNaming);
       default: return t(`teacher.sight.${focus.kind}`);
     }

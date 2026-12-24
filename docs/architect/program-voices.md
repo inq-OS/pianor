@@ -30,7 +30,7 @@ Each reads the voice's set and its anticorpus: the teaching books plus every oth
 
 ## 3. The voice pack
 
-One JSON file per voice, `content/voices/<id>.json`, with a `schemaVersion`: traits (A5), profile targets (A1), figures, cells and endings with support, ratio and stated demand (A2, core_21 rule 26), signatures (A3), motif moves (A4), model counts and the mixing weight (A6), and provenance as counts only. The hand-entered figures of ft_1_58 enter with "entered by hand" as their source. A set with protected pieces builds a private pack under `private/`; its public pack holds only shapes of a few notes met in at least three pieces, held by a test (d365).
+One JSON file per voice, `content/voices/<id>.json`, with a `schemaVersion`: traits (A5), profile targets (A1), figures, cells and endings with support, ratio and stated demand (A2, core_21 rule 26), signatures (A3), motif moves (A4), model counts and the mixing weight (A6), and provenance as counts only. The jazz cells written by hand (ft_1_58 rule 1) enter with "entered by hand" as their source. A set with protected pieces builds a private pack under `private/`; its public pack holds only shapes of a few notes met in at least three pieces, held by a test (d365).
 
 ## 4. Generation: plan, then fill
 
@@ -45,7 +45,7 @@ The constrained chain stays the engine (Pachet, Roy and Barbieri 2011: exact sam
 
 | # | Check | Passes when |
 |---|---|---|
-| M1 | Pattern recall | At least 7 of the 9 hand-entered manouche figures are among A2's top patterns on the border guard's set |
+| M1 | Pattern recall | At least 10 of the 14 riffs over a minor sixth chord in `content/solo/manouche-cells.json` are among A2's top patterns on the border guard's set |
 | M2 | Prediction | The voice model predicts each left-out piece of its set better than the books' model |
 | M3 | Profile | A character's made phrases are nearer its set than plain made phrases, on every viewpoint its traits name |
 | M4 | Which character | The readable classifier names the right character for most made phrases at the same levels |
