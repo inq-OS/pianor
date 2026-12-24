@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAKE_RATE, FakeContext, FakeSource, fakeFetch, urlOf, type FakeBuffer } from '../../../tests/helpers/fakeAudio';
-import { SAMPLE_MIDIS, velocityToGain } from './mapping';
+import { SAMPLE_MIDIS, pianoTrim, velocityToGain } from './mapping';
 import { SamplerPiano } from './SamplerPiano';
 
 async function setup(options: { maxVoices?: number; failFor?: (url: string) => boolean } = {}) {
@@ -74,6 +74,13 @@ describe('SamplerPiano notes', () => {
     const gain = ctx.gains.at(-1)!;
     expect(gain.gain.calls[0]).toEqual({ type: 'set', args: [velocityToGain(100), 1.5] });
     expect(source.connections).toContain(gain);
+  });
+
+  it('ft_0_07.AC8 plays a recording louder than its neighbours softer', async () => {
+    const { ctx, piano } = await setup();
+    piano.noteOn(87, 100);
+    expect(pianoTrim(87)).toBeLessThan(0.7);
+    expect(ctx.gains.at(-1)!.gain.calls[0]!.args[0]).toBeCloseTo(velocityToGain(100) * pianoTrim(87));
   });
 
   it('plays a sampled note at its natural speed', async () => {
