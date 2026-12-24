@@ -1,10 +1,10 @@
-// Covers ft_1_24.AC10 and AC11: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
+// Covers ft_1_24.AC10 to AC12: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
 // spoken to where it stands and goes on after; with reduced motion everybody stays.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
-interface Stance { x: number; y: number; walking: boolean; seat?: string }
+interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
@@ -186,5 +186,32 @@ test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({
   await letGameRun(page, 10, 1000);
   expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.size)).toBe(0);
   expect(await him(page)).toMatchObject({ x: 400, y: 296, walking: false });
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC12 while the student talks with one the others turn to it and listen, and look their own way after', async ({ page }) => {
+  const errors = await openPlaza(page);
+  type Company = Scene & { today: { wanderers: object }; redraw(): void; bearingOf(id: string): string; };
+  // the day's cast is read, or it would take the traveler out again
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
+  // the traveler stands to the right of the fisherman, looking away from him
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Company & { today: object; walkers: { walkers: Map<string, { place: object; walk: null }> } };
+    scene.today = { ...scene.today, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } } };
+    scene.redraw();
+    const { x, y } = scene.stanceOf('fisherman')!;
+    Object.assign(scene.walkers.walkers.get('traveller')!, { place: { id: 'beside', x: x + 60, y, facing: 'right' }, walk: null });
+  });
+  const traveler = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Company;
+    return [scene.stanceOf('traveller')!.facing, scene.bearingOf('traveller')];
+  });
+  expect(await traveler()).toEqual(['right', 'idle']);
+  await clickButton(page, 'plaza', await sceneButton(page, 'plaza', '???'));
+  await expect.poll(traveler).toEqual(['left', 'listen']);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/listens.png` });
+  await page.mouse.move(5, 5);
+  await page.keyboard.press('Escape');
+  await expect.poll(traveler, { timeout: 15_000 }).toEqual(['right', 'idle']);
   expectNoErrors(errors);
 });

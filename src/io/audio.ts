@@ -93,6 +93,8 @@ export interface MusicSound {
   play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
   setPresent(present: () => readonly string[] | null): void;
+  /** Who of them is heard at this moment, if any. */
+  readonly playingNow: string | null;
   /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
   tuneOf(character: string): string | null;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */

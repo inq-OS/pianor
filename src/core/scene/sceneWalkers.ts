@@ -18,8 +18,8 @@ export const STROLL = {
   depth: 1.5,
   /** How long one rests on a place, ms; the first rest of a visit is shorter, so a visit sees somebody walk. */
   rest: { from: 20_000, to: 50_000 }, firstRest: { from: 8_000, to: 25_000 },
-  /** How much likelier one goes back to its own place, and to a seat, than to another place; and how long one sits. */
-  home: 3, seat: 2, sit: { from: 40_000, to: 90_000 },
+  /** How much likelier one goes back to its own place, to a seat, and to a seat with somebody sitting by, than to another place; and how long one sits. */
+  home: 3, seat: 2, together: 6, sit: { from: 40_000, to: 90_000 },
   /** Nobody is walked through: the way keeps this far (fine pixels at life size) from who stands. */
   room: 24,
   /** The way is read this far before and behind the feet to see which way one turns, and a turn is kept this long (ms). */
@@ -169,7 +169,14 @@ export class SceneWalkers {
     walker.rest = walker.random.int(STROLL.rest.from, STROLL.rest.to);
     if (!ground || !this.walked.includes(walker.place) || others.some((w) => w.walk)) return;
     const free = this.walked.filter((p) => p !== walker.place && !others.some((w) => w.place === p) && this.clear(groundWay(ground, walker.place, p), others.map((w) => w.place)));
-    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, p === walker.home ? STROLL.home : p.seat ? STROLL.seat : 1] as const)));
+    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, this.draw(walker, p, others)] as const)));
+  }
+
+  /** How likely `walker` strolls to `place`, against another's 1. */
+  private draw(walker: Walker, place: StandingPlace, others: readonly Walker[]): number {
+    if (place === walker.home) return STROLL.home;
+    if (!place.seat) return 1;
+    return others.some((w) => w.place.seat) ? STROLL.together : STROLL.seat;
   }
 
   /** Whether `way` keeps clear of everybody standing on `places`. */
