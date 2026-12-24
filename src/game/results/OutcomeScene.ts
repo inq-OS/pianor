@@ -11,7 +11,7 @@ import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { paintSeal } from '../ui/pixel/paint/card';
 import { risenMarks } from '../ui/pixel/risenMarks';
-import { goBackFrom, type SongReturn } from '../songReturn';
+import { bandOf, goBackFrom, type SongReturn } from '../songReturn';
 
 /** The big XP line and the steps after it; the level line, the gap to its bar and the gap under the bar. */
 /** How far a bar written on a card stays in from the card's torn edge, in cells. */
@@ -69,7 +69,7 @@ export abstract class OutcomeScene extends PixelScene {
 
   /** The back button's name: to the pieces, or to the song or songs list a song's play started from. */
   private backLabel(): string {
-    return t(this.fromSong === undefined ? 'results.pieces' : this.fromSong === 'songs' ? 'results.songs' : 'results.song');
+    return t(this.fromSong === undefined ? 'results.pieces' : this.fromSong === 'songs' ? 'results.songs' : bandOf(this.fromSong) ? 'results.band' : 'results.song');
   }
 
   /** A piece's title as the menu shows it, or its id when it is not on offer. */
