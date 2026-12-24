@@ -40,7 +40,9 @@ jobs:
   check:
     name: check
     needs: [static, unit, browser]
-    if: ${{ always() && !github.event.pull_request.draft }}
+    # not always(): the check of a run that a new push replaced would still queue for a machine, and the new push waits for it.
+    # Without it GitHub marks this job cancelled, not skipped, so it never counts as passed.
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -148,7 +150,7 @@ jobs:
     name: unit tests
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 1 # TRIAL
     outputs:
       e2e: ${{ steps.labels.outputs.e2e }}
       visual: ${{ steps.labels.outputs.visual }}
