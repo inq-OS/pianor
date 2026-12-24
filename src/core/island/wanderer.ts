@@ -159,14 +159,15 @@ export function wandererWords(rules: Pick<WandererRules, 'wanderers'>, id: strin
 /**
  * The piece a wanderer sent for today, or come by itself (`alone`), asks for (ft_1_37.AC6): the one the teacher named when sending it, else its piece in
  * the cast, else one of the student's learned
- * pieces drawn for the day (the same whatever their order); none when it was not sent or nothing is learned.
+ * pieces drawn for the day (the same whatever their order), another than the one it was `last` played (ft_1_22.AC16) if there is one; none when it was not sent or nothing is learned.
  */
-export function wandererPiece(curriculum: Curriculum, wanderer: string, day: DayString, learned: readonly PieceId[], alone: ReadonlySet<string> = NOBODY): PieceId | undefined {
+export function wandererPiece(curriculum: Curriculum, wanderer: string, day: DayString, learned: readonly PieceId[], alone: ReadonlySet<string> = NOBODY, last?: PieceId): PieceId | undefined {
   if (sentToday(curriculum, wanderer, day) === undefined && !alone.has(wanderer)) return undefined;
   const named = namedPiece(curriculum, wanderer, day);
   if (named !== undefined) return named;
   if (learned.length === 0) return undefined;
-  return Random.derive('wanderer-piece', wanderer, dayNumber(day)).pick([...new Set(learned)].sort());
+  const pieces = [...new Set(learned)].sort(), others = pieces.filter((p) => p !== last);
+  return Random.derive('wanderer-piece', wanderer, dayNumber(day)).pick(others.length > 0 ? others : pieces);
 }
 
 /**
@@ -191,9 +192,19 @@ export function keptToday(world: WorldState, wanderer: string, day: DayString): 
   return (world.wandererGifts ?? []).some((g) => g.wanderer === wanderer && g.day === day);
 }
 
-/** The world with one keepsake from `wanderer` for `day` (ft_1_37.AC9), drawn per wanderer and day; unchanged if it gave one already. */
-export function giveKeepsake(world: WorldState, wanderer: string, day: DayString, rules: Pick<WandererRules, 'keepsakes'>): WorldState {
+/** The piece `wanderer` gave its last keepsake for before `day` (ft_1_22.AC16); undefined when there is none, or it was not kept then. */
+export function playedFor(world: WorldState, wanderer: string, day: DayString): PieceId | undefined {
+  return (world.wandererGifts ?? []).filter((g) => g.wanderer === wanderer && g.day < day).sort((a, b) => a.day.localeCompare(b.day)).at(-1)?.piece;
+}
+
+/** The lines a wanderer may ask for `piece` with, the one to say first where it fits: with a word of the piece it was `last` played (ft_1_22.AC16), then without. */
+export function wandererAsks(piece: PieceId, last: PieceId | undefined): readonly ('wanderer.ask' | 'wanderer.askAfter' | 'wanderer.askAgain')[] {
+  return last === undefined ? ['wanderer.ask'] : [last === piece ? 'wanderer.askAgain' : 'wanderer.askAfter', 'wanderer.ask'];
+}
+
+/** The world with one keepsake from `wanderer` for `day` (ft_1_37.AC9), drawn per wanderer and day, with the `piece` it was given for; unchanged if it gave one already. */
+export function giveKeepsake(world: WorldState, wanderer: string, day: DayString, rules: Pick<WandererRules, 'keepsakes'>, piece?: PieceId): WorldState {
   if (keptToday(world, wanderer, day)) return world;
   const item: ItemId = Random.derive('wanderer-keepsake', wanderer, dayNumber(day)).pick(rules.keepsakes);
-  return { ...world, items: [...world.items, item], wandererGifts: [...(world.wandererGifts ?? []), { day, wanderer, item }] };
+  return { ...world, items: [...world.items, item], wandererGifts: [...(world.wandererGifts ?? []), { day, wanderer, item, ...(piece === undefined ? {} : { piece }) }] };
 }

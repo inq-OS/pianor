@@ -3,8 +3,8 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: twelve tunes stand in four parts at two levels, each part a piece the game can teach (slice 1, and part of 6); no musician can be won yet"
-completeness: 8
+status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), and the fisherman can be won by one of them; nobody is heard as a band yet"
+completeness: 14
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -36,6 +36,17 @@ Everything here is a proposal, `AX-3 provisional:`.
    | 5 | leads: tune, beat and chords, and the band answers | all of them |
 
 8. **Playing in a band pays like the playing it is:** a part is judged as a piece; choosing and listening pay nothing, as with a backing track (d379).
+
+### The first musician, as built
+
+The fisherman, `AX-3 provisional:` in every number and in the order. Who can be won, on which instrument, for which jobs and by which tune is `content/band/musicians.json`; where the student stands with each is `persuasion` (`src/core/band/persuade.ts`), read from the learning and the practice log, so the save keeps only what no log tells: the rounds of his asking, the day he joined and his job.
+
+1. **He asks for nothing before he has taught the student a phrase of his own.** From then on his talk opens on the band until he has joined; "not now" is always one of the answers and leads to his other talk.
+2. **The beat:** three rounds of the steady beat trainer (ft_1_77) over the bass of his tune, its first half, its second half and all of it, at the student's own step of that trainer. A step his bass cannot ask gives way to the hardest one before it that it can, and the student's own row stays as it was. A round counts when the trainer counts it; one that does not is played again and costs nothing. The rounds counted are kept when the student leaves between them. After a counted round the tune is heard over the beat just played. Where the teacher has the steady beat off, he goes straight to his part.
+3. **His part:** the student picks the voice under the tune (the easier) or the tune, and Learn opens on it. Left halfway, it is remembered: he offers to go on where it stopped, or the other part. Learned, he says at once to let it rest: he hears it on another day.
+4. **He hears it** once through, on the practice screen without its helps, as Kiur's checkup is. With a wrong key he says so and asks again, as often as the student likes, or opens it to practice first; clean, he is in the band, on the job whose part it was, for good.
+
+Who learned a part some other way and has played it clean on a later day finds him joining at the next talk.
 
 ## Seats, and who sits in them
 
@@ -76,12 +87,15 @@ The maintainer's idea: a character asks the student to play at its event some da
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
 
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
+- TODO(R4): the tune over the beat sounds on the piano; let it be the fisherman's harmonica once the band plays in time (slice 1b).
+- TODO(painter, R2): the net in the water over his rounds (`net` in `ailmentArt.ts`) is a plain first picture, in its steps from sunk to hauled.
+- NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`).
 - IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
 - IDEA: the band the student has heard as the music of the main menu.
 
 ## Acceptance criteria
 
-- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band.
+- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band. Built for the fisherman.
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
 - **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing.
