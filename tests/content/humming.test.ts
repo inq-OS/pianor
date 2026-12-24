@@ -103,6 +103,7 @@ describe('the characters\' humming (ft_1_82)', () => {
         const second = own.second!(other);
         if (!second) continue;
         seconds++;
+        expect(chord.notes.map((n) => n % 12), `the end over ${tune.id}`).toContain(second.at(-1)!.midi % 12);
         for (const n of second) for (const m of own.notes) {
           if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.31) expect([1, 11], `${lead.character} and ${other.character}, ${tune.id}`).not.toContain(Math.abs(n.midi - m.midi) % 12);
         }

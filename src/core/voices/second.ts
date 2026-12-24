@@ -83,9 +83,9 @@ export function makeSecond(request: SecondRequest): FigureNote[] | null {
   return places.map(({ on, midi }, i) => {
     const at = moments[on]!.at, before = places[i - 1];
     const length = (places[i + 1] ? moments[places[i + 1]!.on]!.at : end) - at;
-    // a string rings on until its own line goes on by step, or a note of the tune would rub against it
+    // a string rings on until its own line goes on by step, or a note of the tune would rub against it or lie below it
     const own = places.slice(i + 1).filter((p) => Math.abs(p.midi - midi) <= 2).map((p) => moments[p.on]!.at);
-    const theirs = request.sounding.filter((n) => n.at > at && besides(n.midi, midi)).map((n) => n.at);
+    const theirs = [...request.sounding.filter((n) => besides(n.midi, midi)), ...melody.filter((n) => n.midi <= midi)].filter((n) => n.at > at).map((n) => n.at);
     const free = Math.min(seconds, ...own, ...theirs) - at;
     return { at, length: rings ? Math.max(length, Math.min(free, SECOND_RULES.ring)) : length, midi, level, slur: !rings && before !== undefined && before.midi !== midi };
   });
@@ -135,7 +135,7 @@ function going(from: number, to: number, tuneFrom: number, tuneTo: number): numb
   return (step === 0 ? SECOND_RULES.again : step <= 2 ? 0 : step * SECOND_RULES.leaping) + (hollow ? SECOND_RULES.hollow : 0);
 }
 
-/** The cheapest way along under the tune: with which of its notes to move, and where to. Null where none fits. */
+/** The cheapest way along under the tune: with which of its notes to move, and where to. One way is kept to each note, so a seesaw is weighed against the best way there only. Null where none fits. */
 function way(moments: readonly Moment[], scale: readonly number[], request: SecondRequest): Place | null {
   const { manner } = request;
   const { listens, moves, waits } = SECOND_RULES;
@@ -157,6 +157,6 @@ function way(moments: readonly Moment[], scale: readonly number[], request: Seco
     }
   }
   const end = endOf(request);
-  const ends = places.map((p) => ({ ...p, cost: p.cost + cost(p.midi, moments[p.on]!, end, request) + waiting(end - moments[p.on]!.at) })).filter((p) => p.cost < Infinity);
+  const ends = places.map((p) => ({ ...p, cost: p.cost + cost(p.midi, moments[p.on]!, end, request) + waiting(end - moments[p.on]!.at) })).filter((p) => p.cost < Infinity && request.chord.notes.some((n) => pitchClass(n - p.midi) === 0));
   return ends.sort((a, b) => a.cost - b.cost)[0] ?? null;
 }

@@ -77,11 +77,12 @@ export class ScenePlayers {
     else this.fade(on ? 0 : BUS, HUSH_S);
   }
 
-  play(turn: VoiceTurn): void {
+  play(turn: VoiceTurn): boolean {
     // the whole figure goes: half of it, or all at once, would be no figure
-    if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
+    if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return false;
     this.openHall();
     turn.notes.forEach((note, i) => (turn.instrument === 'harmonica' ? this.blow(note, turn.notes[i - 1], turn.notes[i + 1]) : this.pluck(turn.instrument, note)));
+    return true;
   }
 
   /** Fades out over `seconds` and drops every note, those still to come too; ready to play again at once after. */

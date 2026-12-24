@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Random } from '../random.ts';
 import { makeSecond, type SecondRequest } from './index.ts';
 
 const C = { bass: 36, notes: [60, 64, 67] };
@@ -45,6 +46,15 @@ describe('a second voice under another character\'s tune (ft_1_82.AC15)', () => 
   it('lets no string ring into the next step of its own line', () => {
     const second = makeSecond(request({ rings: true }))!;
     for (const [i, n] of second.entries()) for (const next of second.slice(i + 1)) if (Math.abs(next.midi - n.midi) <= 2) expect(n.at + n.length).toBeLessThanOrEqual(next.at + 0.001);
+  });
+
+  it('lets no string ring on above a tune that goes down past it', () => {
+    const random = new Random('falls');
+    for (let k = 0; k < 200; k++) {
+      const tune = sung(...[0, 1, 2, 3, 4, 5].map((i): [number, number, number] => [i * 0.7, i === 5 ? 2.5 : 0.7, random.pick([60, 62, 64, 65, 67, 69, 71, 72, 74, 76])]));
+      const second = makeSecond(request({ melody: tune, sounding: tune, rings: true, manner: { pace: 1, firm: 0.5 } }));
+      for (const n of second ?? []) for (const m of tune) if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.01) expect(n.midi).toBeLessThan(m.midi);
+    }
   });
 
   it('is played by the player\'s nature: a quick one moves oftener, a firm one is louder', () => {

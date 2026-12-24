@@ -306,8 +306,8 @@ export class MusicPlayer implements MusicSound {
     if (here.length === 0) return tune.chordSeconds;
     for (const { instrument } of here) void this.players.load(instrument);
     const { seconds, turn, joins } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum, now: this.place?.() });
-    if (turn) this.players.play(turn);
-    if (joins) this.players.play(joins);
+    // nobody plays along with a phrase that came too late to be played
+    if (turn && this.players.play(turn) && joins) this.players.play(joins);
     if (turn) this.tunes.set(turn.character, [...(this.tunes.get(turn.character) ?? []).slice(-2), { tune: turn.tune ?? null, at: turn.notes[0]!.at }]);
     return seconds;
   }
