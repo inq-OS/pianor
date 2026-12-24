@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { DEFAULT_EVALUATION_RULES, playScore } from './evaluate';
 import { appendBarPlays } from '../progression/recordBars';
-import { cleanPlayDays, cleanPlaysSince, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
+import { cleanPlayDays, cleanPlaysSince, lastPlayDay, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
 
 function bar(b: number, extra: Partial<BarPlay> = {}): BarPlay {
   return {
@@ -118,6 +118,17 @@ describe('cleanPlayDays: the days a piece was played clean (ft_1_22.AC5)', () =>
     ] };
     expect(cleanPlayDays(log, 'p', 3, dayOf)).toEqual(['1998-11-18', '1998-11-23']);
     expect(cleanPlayDays({ bars: [] }, 'p', 3, dayOf)).toEqual([]);
+  });
+});
+
+describe('lastPlayDay: the day a piece was last played whole (ft_1_22.AC17)', () => {
+  const play = (day: string, extra: Partial<BarPlay> = {}, bars = 3) =>
+    Array.from({ length: bars }, (_, b) => bar(b, { at: `${day}T10:00:0${b}.000Z`, ...extra }));
+
+  it('ft_1_22.AC17 counts a whole play with slips too, never a partial one or the auto-player\'s', () => {
+    const log: PracticeLog = { bars: [...play('1998-11-18'), ...play('1998-11-19', { firstTry: 1 }), ...play('1998-11-20', {}, 2), ...play('1998-11-21', { auto: true })] };
+    expect(lastPlayDay(log, 'p', 3, dayOf)).toBe('1998-11-19');
+    expect(lastPlayDay({ bars: [] }, 'p', 3, dayOf)).toBeNull();
   });
 });
 
