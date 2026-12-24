@@ -35,6 +35,7 @@
     "sharps": ["E3"],
     "flats": ["E4"],
     "chromatic": ["D3"],
-    "staves": ["B4"]
+    "staves": ["B4"],
+    "style": ["C16", "D3"]
   }
 }

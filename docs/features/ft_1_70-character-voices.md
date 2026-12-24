@@ -15,7 +15,7 @@ AX-0: a voice changes how a character's phrases sound, never what they ask; the 
 
 ## Rules
 
-1. **A voice comes from a set of pieces:** the character's own tunes and the pieces the maintainer adds that fit it, each following the character rules (public domain or CC0, its source named). The one exception is one player's style (rule 8): a set with pieces protected outside the EU stays private (d365). The first sets: the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes, the border guard's public-domain jazz tunes with the hand-entered manouche figures of ft_1_58. A set is a tunebook, `content/voices/<id>/tunes.abc`: per tune its id, its source, its licence and the key it stands in; `npm run voices:build` reads it into the pack, and a test holds the two together. One song under two names is refused, by its runs of eight notes.
+1. **A voice comes from a set of pieces:** the character's own tunes and the pieces the maintainer adds that fit it, each following the character rules (public domain or CC0, its source named). The one exception is one player's style (rule 8): a set with pieces protected outside the EU stays private (d365). The first sets: the fisherman's sea songs and regilaul lines, the oak spirit's old folk tunes, the border guard's public-domain jazz tunes with the manouche cells of ft_1_58. A set is a tunebook, `content/voices/<id>/tunes.abc`: per tune its id, its source, its licence and the key it stands in; `npm run voices:build` reads it into the pack, and a test holds the two together. One song under two names is refused, by its runs of eight notes.
 2. **The concept says what a phrase asks, the voice how it sounds.** The concept and the student's levels set the demand as now (core_21 rule 26); the voice sets the weights, motifs, signatures and endings inside it. A character with no voice draws the same phrases as before.
    - **How it is drawn** (`voicedPool`, `src/core/voices/`; core_21 rule 37): each template's chance is mixed, `VOICE_RULES.share` of the voice's to the rest of the books'; a shape the voice plays more than the books and the other voices gains by that much; among 48 tunes the one whose moves between degrees the voice likes is likelier; minor keys come as often as the set has them; a phrase ends on a note on the beat.
    - **The load stays:** the pairs kept are those nearest the usual load of plain pairs at the same request.
@@ -41,7 +41,7 @@ Each slice puts something in the game that can be heard, and the analysers come 
 | 5 | Quotes with their piece's name, and the copy guard while drawing | medium |
 | 6 | "How do you play?" and "What was that?" in each character's talk | small |
 | 7 | The voice on the character dashboard, with the preview and the teacher's switch (ergonomics review) | medium |
-| 8 | The border guard: the pattern miner, checked by finding the hand-entered manouche figures again | medium |
+| 8 | The border guard: the pattern miner, checked by finding the manouche cells of ft_1_58 again | medium |
 | 9 | The prediction model and each voice's own share by leaving tunes out | medium |
 | 10 | One player's style: the guitarist's private voice from the tabs, with the public pack's test | small |
 
