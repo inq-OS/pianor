@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { parseNoteName, spellingToMidi, ticksPerBar, PPQ, type Chart } from '../chart/index.ts';
 import { findThings, type Ladder } from '../concepts/index.ts';
 import { knower, stepOf, type Levels } from '../lastword/index.ts';
-import type { Phrase } from './tune.ts';
+import { PHRASES, type Phrase } from './tune.ts';
 import { aloneChart, BOAT_RULES, BOAT_ROUND, pageChart, type BoatStep, type RoundPage } from './voyage.ts';
 
 /** `C4:3`: the key and its length in eighths. */
@@ -30,8 +30,8 @@ const roundSchema = z.strictObject({
   meter: z.strictObject({ num: z.int().positive(), den: z.union([z.literal(2), z.literal(4), z.literal(8)]) }),
   /** The sharps (or, under 0, flats) of its key; no note of the tune is one of them. */
   fifths: z.int().min(-6).max(6),
-  /** One a voice's entry, all as long; a note is its key and its length in eighths. */
-  phrases: z.array(z.string().refine((text) => text.split(' ').every((note) => NOTE.test(note)), 'a note is written C4:3, on a white key')).min(2),
+  /** Four, one a voice's entry, all as long (the coins of a round are counted for them); a note is its key and its length in eighths. */
+  phrases: z.array(z.string().refine((text) => text.split(' ').every((note) => NOTE.test(note)), 'a note is written C4:3, on a white key')).length(PHRASES),
   source: z.string().min(1),
   license: z.literal('public-domain'),
 }).refine(({ meter, phrases }) => {

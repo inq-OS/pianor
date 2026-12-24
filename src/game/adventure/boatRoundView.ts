@@ -77,7 +77,7 @@ export class BoatRoundView extends SheetGame {
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: BoatRoundHandlers) {
     super(scene, layer, input);
     this.plan = boatRoundPlan(input.area, roundPhrases(input.tune));
-    this.bpm = paceOf([]);
+    this.bpm = paceOf([], input.tune);
   }
 
   static open(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, input: Input, handlers: BoatRoundHandlers): BoatRoundView {
@@ -159,7 +159,7 @@ export class BoatRoundView extends SheetGame {
       this.presses.push({ tick: chart.notes[event.noteIndex]!.tick, timeMs: event.timeMs });
     }, () => {
       this.halt();
-      this.bpm = paceOf(this.presses);
+      this.bpm = paceOf(this.presses, this.input.tune);
       this.phase = 'next';
       this.draw();
       this.after(NEXT_MS, () => this.playRound());

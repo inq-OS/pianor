@@ -3,7 +3,7 @@ import file from '../../../content/music/rounds.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { sungAsked, sungNext, sungPages, suitsStudent } from './sung';
 import { rubs } from './tune';
-import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, phraseTicks, roundTicks, studentChart } from './voyage';
+import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, paceOf, phraseTicks, roundTicks, studentChart } from './voyage';
 
 const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!;
 const [waits, , behind, hands] = BOAT_STEPS as [typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number]];
@@ -21,14 +21,15 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     }
   });
 
-  it('refuses phrases of different lengths, a black key, a key the signature raises and a phrase that is not whole bars', () => {
-    const spoiled = (phrases: string[], fifths = 0) => () => sungPages({ ...file, rounds: [{ ...file.rounds[0], fifths, phrases }] });
-    expect(spoiled(['C4:6 C4:6', 'C4:6'])).toThrow();
-    expect(spoiled(['F#4:6 C4:6', 'C4:6 C4:6'])).toThrow();
-    expect(spoiled(['C4:4 C4:4', 'C4:4 C4:4'])).toThrow();
-    expect(spoiled(['G4:6 F4:6', 'G4:6 G4:6'], 1)).toThrow();
-    expect(spoiled(['G4:6 B4:6', 'G4:6 G4:6'], -1)).toThrow();
-    expect(spoiled(['G4:6 F4:6', 'G4:6 G4:6'])).not.toThrow();
+  it('refuses phrases of different lengths, a black key, a key the signature raises, a phrase that is not whole bars and any number of phrases but four', () => {
+    const read = (first: string, fifths = 0, others = Array<string>(3).fill('G4:6 G4:6')) => () => sungPages({ ...file, rounds: [{ ...file.rounds[0], fifths, phrases: [first, ...others] }] });
+    expect(read('G4:6 F4:6')).not.toThrow();
+    expect(read('C4:6')).toThrow();
+    expect(read('F#4:6 C4:6')).toThrow();
+    expect(read('G4:6 F4:6', 1)).toThrow();
+    expect(read('G4:6 B4:6', -1)).toThrow();
+    expect(read('G4:4 G4:4', 0, Array<string>(3).fill('G4:4 G4:4'))).toThrow();
+    expect(read('G4:6 F4:6', 0, ['G4:6 G4:6'])).toThrow();
   });
 
   it.each(sung.map((s) => [s.id, s] as const))('%s: the second voice comes a phrase later and never rubs where a bar begins', (_, page) => {
@@ -46,6 +47,9 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     expect(phraseTicks(row)).toBe(2 * 1440);
     expect([0, 1439, 1440, 2160, 2879, 2880].map((tick) => countAt(row, behind, tick))).toEqual([0, 0, 1, 2, 2, null]);
     expect(clicksOf(row, behind)).toEqual({ beats: 6, silent: [2, 3] });
+    // a beat slower than a second and a half is no beat to a child: 6/8 goes a little faster than the made tunes
+    const slow = [{ tick: 0, timeMs: 0 }, { tick: 720, timeMs: 9000 }];
+    expect([paceOf(slow, row), paceOf(slow, john)]).toEqual([60, 50]);
     expect(aloneChart(row, waits, 60)).toMatchObject({ title: 'Row, Row, Row Your Boat', meterMap: [{ num: 6, den: 8 }] });
   });
 

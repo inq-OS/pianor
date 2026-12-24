@@ -26,8 +26,8 @@ export const BOAT_STEPS: readonly BoatStep[] = [
   { id: 'both-hands', clock: 'waits', first: 'student', hands: 2 },
 ];
 
-/** `AX-3 provisional:` how often the tune goes round, the phrases with nothing amiss (of eight) that move on to the next step, and the slowest and fastest pace of the boat in beats a minute. */
-export const BOAT_RULES = { laps: 2, toMoveOn: 6, slowest: 50, fastest: 88 } as const;
+/** `AX-3 provisional:` how often the tune goes round, the phrases with nothing amiss (of eight) that move on to the next step, and the slowest and fastest pace of the boat in quarters a minute; `slowestBeats`: the fewest beats, whatever the meter, for a slower one is felt no more. */
+export const BOAT_RULES = { laps: 2, toMoveOn: 6, slowest: 50, fastest: 88, slowestBeats: 40 } as const;
 
 /** The name of its rounds in the round log (core_24 rule 6). */
 export const BOAT_ROUND = 'boat-round';
@@ -41,7 +41,7 @@ export interface RoundPage {
   readonly titles?: Readonly<Record<string, string>>;
 }
 
-const meterOf = ({ meter = { num: 4, den: 4 } }: RoundPage): Meter => meter;
+const meterOf = ({ meter = { num: 4, den: 4 } }: Pick<RoundPage, 'meter'>): Meter => meter;
 const EIGHTH = PPQ / 2;
 /** How far behind the first the second voice comes: a phrase. */
 export const phraseTicks = ({ phrases }: RoundPage): number => phrases[0]!.lengths.reduce((sum, length) => sum + length, 0) * EIGHTH;
@@ -207,14 +207,15 @@ export class BoatVoice {
   }
 }
 
-/** The boat's pace in beats a minute: the student's own when they played the tune alone (the middle of their gaps between notes), within its bounds. */
-export function paceOf(presses: readonly { readonly tick: number; readonly timeMs: number }[]): number {
+/** The boat's pace in quarters a minute: the student's own when they played the tune alone (the middle of their gaps between notes), within its bounds. */
+export function paceOf(presses: readonly { readonly tick: number; readonly timeMs: number }[], tune: Pick<RoundPage, 'meter'> = {}): number {
+  const slowest = Math.max(BOAT_RULES.slowest, (BOAT_RULES.slowestBeats * pulseTicks(meterOf(tune))) / PPQ);
   const paces = presses.slice(1).flatMap((p, i) => {
     const ms = p.timeMs - presses[i]!.timeMs, beats = (p.tick - presses[i]!.tick) / PPQ;
     return ms > 0 && beats > 0 ? [(beats * 60000) / ms] : [];
   }).sort((a, b) => a - b);
-  const middle = paces[Math.floor(paces.length / 2)] ?? BOAT_RULES.slowest;
-  return Math.round(Math.min(BOAT_RULES.fastest, Math.max(BOAT_RULES.slowest, middle)));
+  const middle = paces[Math.floor(paces.length / 2)] ?? slowest;
+  return Math.round(Math.min(BOAT_RULES.fastest, Math.max(slowest, middle)));
 }
 
 /** What the round log keeps: the phrases played, those with nothing amiss (no wrong key, no note missed, the boat never kept waiting), the wrong keys. */
