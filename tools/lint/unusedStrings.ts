@@ -8,8 +8,8 @@ export function unusedStrings(keys: readonly string[], sources: readonly string[
   const starts = new Set<string>();
   for (const source of sources) {
     for (const word of source.match(/\w[\w.-]*\w/g) ?? []) words.add(word);
-    for (const [, start] of source.matchAll(/`(\w[\w-]*\.[\w.-]*)\$\{/g)) starts.add(start);
-    for (const [, start] of source.matchAll(/'(\w[\w-]*\.[\w.-]*)'\s*\+/g)) starts.add(start);
+    for (const match of source.matchAll(/`(\w[\w-]*\.[\w.-]*)\$\{/g)) starts.add(match[1] ?? '');
+    for (const match of source.matchAll(/'(\w[\w-]*\.[\w.-]*)'\s*\+/g)) starts.add(match[1] ?? '');
   }
   const built = [...starts];
   return keys.filter((key) => !words.has(key) && !built.some((start) => key.startsWith(start)));
