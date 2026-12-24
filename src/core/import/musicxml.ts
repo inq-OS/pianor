@@ -1612,13 +1612,17 @@ function chartWords(r: ScoreReader, ids: Map<string, string>, end: number, at: (
 /**
  * The steps of a *rit.* or *accel.* at `from` that the score writes out itself: tempos that go its way one after another, at most a
  * bar apart, the first at the word's place or inside a bar. A number that goes another way, or stands at the next bar line, is a
- * new tempo. The first tempo of the piece is no step.
+ * new tempo. One at the word's own place that does not go its way, or starts the piece, is the tempo the word starts from.
  */
 function ownSteps(read: Chart['tempoMap'], from: number, until: number, way: -1 | 1, barTicks: number, plain: (tick: number) => boolean): number[] {
   const steps: number[] = [];
   let last = from, bpm = read.filter((t) => t.tick < from).at(-1)?.bpm;
   for (const t of read) {
-    if (t.tick < from || t.tick === 0) continue;
+    if (t.tick < from) continue;
+    if (t.tick === from && (bpm === undefined || Math.sign(t.bpm - bpm) !== way)) {
+      bpm = t.bpm; // the tempo the word starts from
+      continue;
+    }
     if (bpm === undefined || t.tick >= until || t.tick - last > barTicks || Math.sign(t.bpm - bpm) !== way) break;
     if (steps.length === 0 && t.tick !== from && !plain(t.tick)) break;
     steps.push(t.tick);

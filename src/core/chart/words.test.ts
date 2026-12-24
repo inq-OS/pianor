@@ -236,5 +236,10 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     // one far on is not its step either, and the old number written again takes the rit. back
     expect(read(`${sound(100)}${plain}`, `${words('rit.')}${plain}`, plain, plain, `${note}${sound(60)}${note}`).at(-2)![1]).toBe(70);
     expect(read(`${sound(100)}${plain}`, `${words('rit.')}${plain}`, `${sound(100)}${plain}`, plain).at(-1)).toEqual([3840, 100]);
+    // the steps after a word are found also where its own place has a number: the start of the piece, the old tempo again, a new one
+    const stepped = `${note}${sound(80)}${note}`;
+    expect(read(`${sound(100)}${words('rit.')}${stepped}`, `${words('a tempo')}${plain}`)).toEqual([[0, 100], [960, 80], [1920, 100]]);
+    expect(read(`${sound(100)}${plain}`, `${sound(100)}${words('rit.')}${stepped}`, `${words('a tempo')}${plain}`)).toEqual([[0, 100], [2880, 80], [3840, 100]]);
+    expect(read(`${sound(100)}${plain}`, `${sound(60)}${words('accel.')}${stepped}`, `${words('a tempo')}${plain}`)).toEqual([[0, 100], [1920, 60], [2880, 80], [3840, 60]]);
   });
 });
