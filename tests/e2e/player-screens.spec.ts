@@ -912,9 +912,9 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
   test("ft_1_62.AC13 Map on her piece page shows that player's piece map, with nothing on it to press, and Back returns to the page with its unsaved change", async ({ page }) => {
     const errors = await openGame(page);
-    await page.evaluate(async () => {
+    const first: string = await page.evaluate(async () => {
       const context = window.__game.registry.get('context');
-      const id: string = context.profiles.profile.id;
+      const { id, name } = context.profiles.profile as { id: string; name: string };
       await context.profiles.saveLearnProgress('au-clair-de-la-lune', {
         step: 9, wholeStreak: 0, recall: false, confirm: false, misses: 0, unsteady: 0, medals: ['gold', 'silver', 'gold', 'gold'], lastDay: '1998-10-05', bpm: [90], stepBars: 1,
       });
@@ -923,6 +923,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
       await context.teacher.lock.check('pianor');
       for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
       window.__game.scene.start('teacherPiece', { player: id, piece: 'au-clair-de-la-lune' });
+      return name;
     });
     await waitForScene(page, 'teacherPiece');
     await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
@@ -933,7 +934,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'pieceMapRead');
     // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
     await expect.poll(async () => (await sceneTexts(page, 'pieceMapRead')).some((text) => /90$/.test(text))).toBe(true);
-    expect(await sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    expect(await sceneTexts(page, 'pieceMapRead')).toEqual(expect.arrayContaining(['Notes', first]));
     expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: unknown[] }).buttons.length)).toBe(0);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherPiece');

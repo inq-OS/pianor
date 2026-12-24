@@ -549,7 +549,7 @@ export class TeacherHomeScene extends TeacherPage {
       // AX-3 provisional: the die of the auto-player stands for made phrases until painted (TODO(painter, R2) in ft_1_69)
       page(this.benchPress(), ICONS.dice),
       page(this.exchangePress(), TOOL_ICONS.bookOpen),
-      page(this.mapsPress(), TOOL_ICONS.learnGraph),
+      page(this.mapsPress(), ICONS.map),
       page(this.timingPress(), TOOL_ICONS.click),
       { label: t('admin.lock'), icon: LOCK, iconOnly: true, tooltip: t('admin.lock'), onClick: () => { powerLock.lock(); startScene(this, 'profiles'); } },
     ];

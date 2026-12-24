@@ -77,6 +77,7 @@ export class PieceMapReadScene extends PieceMapScene {
     this.gatesShown = [];
     this.questsShown = [];
     if (this.opened.from === 'teacherHome') this.names();
+    else this.label(NAMES.pad, NAMES.top + 3, contextOf(this).profiles.profiles.find((p) => p.id === this.player)?.name ?? '', C.cream);
     const { records } = this;
     if (records === undefined) return;
     if (records === null || records === 'failed') {
