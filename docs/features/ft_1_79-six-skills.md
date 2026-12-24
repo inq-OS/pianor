@@ -42,7 +42,7 @@ One total hides what was trained. AX-2: six bars of their own give the student s
 - **ft_1_79.AC3** An older save's XP is shared out whole, once, and no skill ever loses any.
 - **ft_1_79.AC4** A skill that rises is reported with the level it came from and the one it reached.
 - **ft_1_79.AC5** The player's card shows the rank, and each skill with its level, a bar and the XP toward the next (`tests/e2e/skills.spec.ts`).
-- **ft_1_79.AC6** A pressed skill shows its concept ladders and counts, and its button opens what trains it; by keyboard the right arrow goes from a row to that button.
+- **ft_1_79.AC6** A pressed skill shows its concept ladders and counts, and its button opens what trains it; by keyboard the right arrow opens a row and goes to that button, the left arrow goes back.
 - **ft_1_79.AC7** A skill that rises in a trainer is shown there at once, in a lesson, Kiur's questions, his tunes and the test at the end; the session's summary shows the skill's level and bar, and a piece's results show what the play raised.
 
 ## TODO

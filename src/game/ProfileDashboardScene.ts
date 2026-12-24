@@ -447,11 +447,22 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!this.leaveOpen) this.showLeave(true);
   }
 
-  /** On the card the right arrow goes from a skill's row to the button that trains the open skill, not up to Close; another row's own button shows once the row is pressed. */
+  /**
+   * On the card the right arrow opens a skill's row and goes to the button that trains it (or stays on the row while
+   * nothing does), and the left arrow goes back to that row.
+   */
   protected override screenKey(e: KeyboardEvent): boolean {
-    const { cardTrain, focusedButton } = this;
-    if (e.key !== 'ArrowRight' || !this.cardOpen || !cardTrain || !focusedButton || !this.cardRows.includes(focusedButton)) return false;
-    this.focusOn(cardTrain);
+    const { focusedButton } = this;
+    if (!this.cardOpen || !focusedButton) return false;
+    if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
+      this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
+      return true;
+    }
+    const row = this.cardRows.indexOf(focusedButton);
+    if (e.key !== 'ArrowRight' || row < 0) return false;
+    const skill = SKILL_AXES[row]!;
+    if (skill !== this.cardSkill) this.openSkill(skill);
+    this.focusOn(this.cardTrain ?? this.cardRows[row]);
     return true;
   }
 
@@ -2752,6 +2763,12 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return [close, ...skills, ...feeders];
   }
 
+  /** Shows `skill`'s detail on the card. */
+  private openSkill(skill: Skill): void {
+    this.cardSkill = skill;
+    this.redraw();
+  }
+
   /** One skill's row on the card: its symbol, name and level, and the bar and XP toward the next level. A press shows its detail. */
   private skillRow(skill: Skill, x: number, y: number): PixelButton {
     const { level, xp, intoLevel, forLevel } = contextOf(this).profiles.progress.skills[skill];
@@ -2777,10 +2794,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return this.button({
       x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row), tooltip: '',
       onHover: (over) => lit.active && lit.setVisible(over),
-      onClick: () => {
-        this.cardSkill = skill;
-        this.redraw();
-      },
+      onClick: () => this.openSkill(skill),
     });
   }
 
