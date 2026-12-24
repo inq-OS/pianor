@@ -18,8 +18,8 @@ export const STROLL = {
   depth: 1.5,
   /** How long one rests on a place, ms; the first rest of a visit is shorter, so a visit sees somebody walk. */
   rest: { from: 20_000, to: 50_000 }, firstRest: { from: 8_000, to: 25_000 },
-  /** How much likelier one goes back to its own place than to another. */
-  home: 3,
+  /** How much likelier one goes back to its own place, and to a seat, than to another place; and how long one sits. */
+  home: 3, seat: 2, sit: { from: 40_000, to: 90_000 },
   /** Nobody is walked through: the way keeps this far (fine pixels at life size) from who stands. */
   room: 24,
   /** The way is read this far before and behind the feet to see which way one turns, and a turn is kept this long (ms). */
@@ -30,7 +30,7 @@ export const STROLL = {
 export type Seen = 'side' | 'toward' | 'away';
 
 /** Where a figure is and how it looks there. */
-export interface Stance { readonly x: number; readonly y: number; readonly scale: number; readonly facing: Facing; readonly seen: Seen; readonly walking: boolean }
+export interface Stance { readonly x: number; readonly y: number; readonly scale: number; readonly facing: Facing; readonly seen: Seen; readonly walking: boolean; /** It sits here. */ readonly seat?: NonNullable<StandingPlace['seat']> }
 
 interface Walk { readonly way: readonly WorldPoint[]; readonly long: number; /** Null when it leaves. */ readonly to: StandingPlace | null; gone: number }
 
@@ -119,7 +119,7 @@ export class SceneWalkers {
     const walker = this.walkers.get(id);
     if (!walker) return null;
     const { place, walk, look: { facing, seen } } = walker;
-    if (!walk || !this.scene.ground) return { x: place.x, y: place.y, scale: place.scale ?? 1, facing: place.facing, seen: 'side', walking: false };
+    if (!walk || !this.scene.ground) return { x: place.x, y: place.y, scale: place.scale ?? 1, facing: place.facing, seen: 'side', walking: false, ...(place.seat ? { seat: place.seat } : {}) };
     const { at } = alongWay(walk.way, walk.gone);
     return { x: Math.round(at.x), y: Math.round(at.y), scale: sizeAt(this.scene.ground, at.y), facing, seen, walking: true };
   }
@@ -158,7 +158,8 @@ export class SceneWalkers {
     if (walk.to === null) return void this.walkers.delete(id);
     walker.place = walk.to;
     walker.walk = null;
-    walker.rest = walker.random.int(STROLL.rest.from, STROLL.rest.to);
+    const rest = walk.to.seat ? STROLL.sit : STROLL.rest;
+    walker.rest = walker.random.int(rest.from, rest.to);
   }
 
   /** The rest is over: off to a free place it can reach, or another rest when there is none or somebody walks already. */
@@ -168,7 +169,7 @@ export class SceneWalkers {
     walker.rest = walker.random.int(STROLL.rest.from, STROLL.rest.to);
     if (!ground || !this.walked.includes(walker.place) || others.some((w) => w.walk)) return;
     const free = this.walked.filter((p) => p !== walker.place && !others.some((w) => w.place === p) && this.clear(groundWay(ground, walker.place, p), others.map((w) => w.place)));
-    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, p === walker.home ? STROLL.home : 1] as const)));
+    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, p === walker.home ? STROLL.home : p.seat ? STROLL.seat : 1] as const)));
   }
 
   /** Whether `way` keeps clear of everybody standing on `places`. */

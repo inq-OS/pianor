@@ -7,6 +7,7 @@ import type { SkyPhase } from '../../core/sky/skyPhase';
 import { motionAllowed } from '../motion';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PixelImage, RgbaArt } from '../ui/pixel/PixelObjects';
+import { LOG_DROP } from '../ui/pixel/actors/seats';
 import { actorPose, castSize } from './actorSheets';
 
 /** What a figure needs of its scene. */
@@ -31,7 +32,8 @@ export class SceneFigure {
   /** Its box on the screen as it stands at `stance` (art pixels). */
   box(stance: Stance): Rect {
     const at = placeActor(this.actor, { ...stance, id: this.actor.id }), { area } = this.stage;
-    return { x: area.x + at.x / ART_DETAIL, y: area.y + at.y / ART_DETAIL, w: (this.actor.size.w * at.scale) / ART_DETAIL, h: (this.actor.size.h * at.scale) / ART_DETAIL };
+    const lower = stance.seat ? LOG_DROP * at.scale : 0;
+    return { x: area.x + at.x / ART_DETAIL, y: area.y + (at.y + lower) / ART_DETAIL, w: (this.actor.size.w * at.scale) / ART_DETAIL, h: (this.actor.size.h * at.scale - lower) / ART_DETAIL };
   }
 
   /** Shows it at `stance` in `state` at `time`; nowhere without a stance. */
@@ -41,8 +43,8 @@ export class SceneFigure {
     if (!stance) return;
     const { actor, stage: { area, hour, layer } } = this;
     const frame = motionAllowed() ? actorFrame(actor, state, time) : 0, cast = castSize(actor, stance.scale);
-    const seen = state === 'walk' ? stance.seen : 'side', of = actorStateOf(actor, state), key = [of, frame, cast, seen].join();
-    const pose = actorPose(actor, of, hour, frame, cast, seen) ?? { art: this.stage.box(actor), anchor: actor.anchor };
+    const seen = state === 'walk' ? stance.seen : 'side', of = actorStateOf(actor, state), seat = state === 'walk' ? undefined : stance.seat, key = [of, frame, cast, seen, seat].join();
+    const pose = actorPose(actor, of, hour, frame, cast, seen, seat) ?? { art: this.stage.box(actor), anchor: actor.anchor };
     let image = this.images.get(key);
     if (!image) {
       image = this.stage.image(pose.art).setName(`actor:${actor.id}`);

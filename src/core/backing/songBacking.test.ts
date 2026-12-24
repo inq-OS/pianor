@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { pitchClass } from '../chart/pitch';
 import { chartSchema } from '../chart/schema';
-import { PPQ, ticksPerBar } from '../chart/time';
+import { PPQ, pickupTicks, ticksPerBar } from '../chart/time';
 import { compilePiece } from '../piece/compile';
 import { chordInKey, parseNumeral } from './degree';
 import { toKey } from './edit';
@@ -102,7 +102,7 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
     }
   });
 
-  it('ft_1_81.AC12 no written chord leaves the tune outside it for half a bar where the key\'s I, IV or V7 would hold more of it', () => {
+  it('ft_1_81.AC12 no written chord leaves the tune outside it for half a bar where the key\'s I, IV or V7 would hold more of it, unless the left hand plays that chord', () => {
     const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
     const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
     let written = 0;
@@ -112,6 +112,8 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
       written++;
       const { track, tune } = songBacking(chart)!;
       const full = ticksPerBar(track.meter, PPQ);
+      const pickup = pickupTicks(chart.bars, chart.meterMap);
+      const left = chart.notes.filter((n) => n.track === 'lh');
       playedBars(track).forEach(({ chords }, bar) => {
         const beat = full / chords.reduce((sum, c) => sum + c.beats, 0);
         let from = bar * full;
@@ -120,11 +122,15 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
           const inside = (c: typeof chord) => tune.reduce((sum, n) => sum + (chordInKey(track, c).tones.includes(pitchClass(n.midi)) ? Math.max(0, Math.min(to, n.end) - Math.max(from, n.tick)) : 0), 0);
           const all = tune.reduce((sum, n) => sum + Math.max(0, Math.min(to, n.end) - Math.max(from, n.tick)), 0);
           const plain = (track.mode === 'major' ? ['I', 'IV', 'V7'] : ['i', 'iv', 'V7']).map((n) => inside(parseNumeral(n)!));
-          if (inside(chord) < all / 2) expect(Math.max(...plain), `${path} bar ${bar + 1}`).toBeLessThanOrEqual(inside(chord));
+          // a jazz tune rests on the notes above the chord, the ninth or the sixth; there the arrangement's own left hand tells the chord
+          const under = left.filter((n) => n.tick - pickup < to && n.tick + n.dur - pickup > from).map((n) => pitchClass(n.midi));
+          const { tones } = chordInKey(track, chord);
+          const played = (under.length > 1 || under[0] === tones[0]) && under.every((pc) => tones.includes(pc));
+          if (!played && inside(chord) < all / 2) expect(Math.max(...plain), `${path} bar ${bar + 1}`).toBeLessThanOrEqual(inside(chord));
           from = to;
         }
       });
     }
-    expect(written).toBeGreaterThanOrEqual(18);
+    expect(written).toBeGreaterThanOrEqual(28);
   });
 });

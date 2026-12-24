@@ -1,0 +1,27 @@
+/**
+ * The voices of those present (ft_1_41) making up their own figures (ft_1_82): what `planVoices` asks when it is a
+ * character's turn, answered from its tunes, its nature and its instrument. Pure.
+ */
+import { Random } from '../random.ts';
+import { VOICE_SAMPLES, type Hum } from '../sound/sceneVoices.ts';
+import { makeFigure, type FigureRequest } from './figure.ts';
+import { movesIn } from './sayings.ts';
+
+/** What a voice hums with: the lines of its tunes and its nature. */
+export type Repertoire = Pick<FigureRequest, 'sayings' | 'manner'>;
+
+/** How far from a recorded note one still sounds like the instrument, in half steps. */
+const STRETCH = 3;
+
+/** Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it. */
+export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
+  const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
+  return (voice, { chord, chords, alone, seconds, heard, after }, rng) => {
+    const id = voice.tunes;
+    const own = id === undefined ? undefined : repertoires.get(id);
+    if (id === undefined || !own) return null;
+    const recorded = VOICE_SAMPLES[voice.instrument];
+    const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
+    return makeFigure({ ...own, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after }, new Random(rng()));
+  };
+}

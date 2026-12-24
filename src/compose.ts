@@ -3,6 +3,7 @@ import tunesJson from '../content/music/tunes.json';
 import voicesJson from '../content/music/voices.json';
 import { tunesFileSchema } from './core/sound/music';
 import { voicesFileSchema } from './core/sound/sceneVoices';
+import { shippedHum } from './game/humming';
 import { createAudio } from './io/audio/createAudio';
 import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
@@ -28,7 +29,7 @@ export interface SoundAndInputOptions {
  * one the game knows to sound (`auto`, AC6), and the metronome's click with it (AC7), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: voicesFileSchema.parse(voicesJson).voices });
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: voicesFileSchema.parse(voicesJson).voices, hum: shippedHum() });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test

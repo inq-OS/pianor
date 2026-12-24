@@ -8,7 +8,7 @@ import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing
 import { TRADE_BARS } from '../core/backing/phrase';
 import { Trade, blankLine, canTrade, soundingAt } from '../core/backing/trade';
 import { SURE_FROM, openSong, shapeOf, type SongBacking } from '../core/backing/songBacking';
-import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
+import { FEELS, GUITARS, guitarOf, type Feel, type Guitar, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
 import type { Chart } from '../core/chart';
 import { beatQuarters, PPQ } from '../core/chart/time';
@@ -61,6 +61,8 @@ const DOUBT_ROOM = 30;
 const FEEL_CELL = { w: 96, h: 15 };
 const CHORD_CELL = { w: 32, h: 15 };
 const PROGRESSION_CELL = { w: 150, h: 14 };
+/** What plays the chords of a track. */
+const soundNow = (track: BackingTrack): Guitar | 'piano' => (track.sound === 'piano' ? 'piano' : guitarOf(track));
 
 /** The two lines of a trade, top to bottom: the game's four bars, listened to, and the player's own. */
 const LINES = [{ who: 'game', icon: ICONS.ear }, { who: 'player', icon: recolor(TOOL_ICONS.handRight, { [C.white]: C.ink }) }] as const;
@@ -165,9 +167,9 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ guitar: audio.band.guitar, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
     this.compose();
-    void audio.band.load();
+    void audio.band.load(guitarOf(this.track));
     const unsubscribe = keyboard.onNote((event) => {
       const at = this.player.barOf(event.timeMs);
       if (event.kind === 'on' && event.velocity > 0) {
@@ -274,6 +276,7 @@ export class BackingScene extends PixelScene {
   /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
   private show(track: BackingTrack, turn: number, jump: boolean): void {
     this.track = track;
+    void contextOf(this).audio.band.load(guitarOf(track));
     this.turn = Math.min(turn, track.form.length - 1);
     this.compose();
     this.player.change(this.round, jump ? this.firstBarOf(this.turn) : undefined);
@@ -348,10 +351,11 @@ export class BackingScene extends PixelScene {
     const { track } = this;
     const swings = canSwing(track);
     let feel: MenuAnchor | null = null;
+    let sound: MenuAnchor | null = null;
     return [
       { label: t('backing.feel', { feel: t(`backing.feel.${track.feel}`) }), icon: TOOL_ICONS[FEEL_ICONS[track.feel]], ref: (button) => { feel = button; }, onClick: () => { if (feel) this.openFeels(feel); } },
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
-      { label: t('backing.sound', { sound: t(`backing.sound.${track.sound}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, onClick: () => this.change({ ...this.track, sound: this.track.sound === 'guitar' ? 'piano' : 'guitar' }) },
+      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
       { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
     ];
@@ -360,6 +364,15 @@ export class BackingScene extends PixelScene {
   /** The ways of playing by name: their pictures alone are too alike to choose from. */
   private openFeels(anchor: MenuAnchor): void {
     this.openMenu(anchor, FEELS.map((feel) => ({ label: t(`backing.feel.${feel}`), active: feel === this.track.feel, onPick: () => this.change(setFeel(this.track, feel)) })), { cell: FEEL_CELL, columns: 1, open: 'above' });
+  }
+
+  /** What plays the chords, by name: the guitars, and the piano. */
+  private openSounds(anchor: MenuAnchor): void {
+    const now = soundNow(this.track);
+    this.openMenu(anchor, [...GUITARS, 'piano' as const].map((sound) => ({
+      label: t(`backing.sound.${sound}`), active: sound === now,
+      onPick: () => this.change(sound === 'piano' ? { ...this.track, sound } : { ...this.track, sound: 'guitar', guitar: sound }),
+    })), { cell: FEEL_CELL, columns: 1, open: 'above' });
   }
 
   /** The player's own tracks: one opens, a new one begins, the open one goes. */

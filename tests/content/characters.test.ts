@@ -103,6 +103,17 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  it('ft_1_25.AC10 a wanderer with a habit that waits for the student has a line for it, one page long', () => {
+    for (const who of parseWandererRules(read('content/world/wanderers.json')).wanderers) {
+      expect(who.waits !== undefined, who.id).toBe(tunesAwaited(who, 0) !== null);
+      for (const lines of who.waits === undefined ? [] : [strings, stringsEt]) {
+        const text = lines[who.waits as StringKey];
+        expect(text).toContain('{left}');
+        expect(spokenPages(text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')).length, text).toBe(1);
+      }
+    }
+  });
+
   it('ft_1_21.AC18 no prize is on two characters\' ladders', () => {
     expect(castProblems(characters)).toEqual([]);
   });

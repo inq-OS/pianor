@@ -29,13 +29,31 @@ async function offScreen(page: Page, key: string): Promise<string[]> {
   }, key);
 }
 
+/** On an application screen (d338): the buttons written in ink whose box or line is still drawn as pixels. */
+async function pixelInk(page: Page, key: string): Promise<string[]> {
+  return page.evaluate((k) => {
+    const scene = window.__game.scene.getScene(k) as unknown as { sharpText: boolean; buttons: { look: string; sharpFrame: unknown; options: { label: string; picture?: unknown } }[] };
+    return scene.sharpText ? scene.buttons.filter((b) => b.look === 'ink' && !b.options.picture && b.sharpFrame === null).map((b) => `${k}: "${b.options.label}" has a pixel box`) : [];
+  }, key);
+}
+
+/** Ink boxes that reach into one another: on neighbouring rows the chosen ones would run together. */
+async function crossedBoxes(page: Page, key: string): Promise<string[]> {
+  return page.evaluate((k) => {
+    type Box = { x: number; y: number; width: number; height: number };
+    const boxes = (window.__game.scene.getScene(k).buttons as { box: Box; options: { label: string; inkBox?: boolean } }[]).filter((b) => b.options.inkBox === true);
+    const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+    return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !apart(a.box, b.box)).map((b) => `${k}: the boxes of "${a.options.label}" and "${b.options.label}" cross`));
+  }, key);
+}
+
 async function show(page: Page, key: string, data: object = {}): Promise<string[]> {
   await page.evaluate(({ k, d }) => {
     const running = window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } };
     running.scene.start(k, d);
   }, { k: key, d: data });
   await waitForScene(page, key);
-  return [...(await overflowing(page, key)), ...(await offScreen(page, key))];
+  return [...(await overflowing(page, key)), ...(await offScreen(page, key)), ...(await pixelInk(page, key)), ...(await crossedBoxes(page, key))];
 }
 
 /** The one piece list (ft_1_12), with its New piece card, and the same list as the main menu's piece maker. */
@@ -132,6 +150,27 @@ test.describe('labels in Estonian', () => {
 });
 
 test.describe('sharp labels on the application layer (d338)', () => {
+  test('d338 the generator bench, the backing tracks, the password pages and the other teacher pages draw their ink boxes sharp, and none crosses another', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    const player: string = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      await context.admin.check('pianor');
+      await context.teacher.lock.check('pianor');
+      return context.profiles.profile.id;
+    });
+    const found: string[] = [];
+    const screens: [string, object][] = [
+      ['generatorBench', {}], ['backing', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
+      ['teacherCards', { player }], ['teacher', { view: 'setup', player }], ['teacher', { view: 'homework', player }],
+    ];
+    for (const [key, data] of screens) {
+      await show(page, key, data);
+      found.push(...(await pixelInk(page, key)), ...(await crossedBoxes(page, key)));
+    }
+    expect(found).toEqual([]);
+    expectNoErrors(errors);
+  });
+
   for (const lang of ['en', 'et'] as const) {
     test(`every label fits inside its button on the learning stats, analysis, lessons, beat lanes and trainers in ${lang}`, async ({ page }) => {
       test.setTimeout(120_000);
