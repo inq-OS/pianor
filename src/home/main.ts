@@ -32,7 +32,7 @@ import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { barRange, carrierName, euros, mayRefresh, newListId, placeholderPicture } from './view';
-import { firstOf, lessonsSection, nowCard, type LessonState } from './lessons';
+import { barName, firstOf, lessonsSection, nowCard, type LessonState } from './lessons';
 import { nowShown } from '../core/errands/nowPlaying';
 import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
@@ -840,9 +840,11 @@ function pieceCard(book: ErrandBook, draft: Draft, e: DraftErrand, piece: PieceD
     h('div', { class: 'bars' },
       h('button', { 'aria-pressed': String(whole), onclick: () => { pick.from = 1; pick.to = bars; delete piece.marking; render(); } }, t('home.piece.whole')),
       ...Array.from({ length: bars }, (_, k) => k + 1).map((n) => h('button', {
+        ...barName(n - 1 + (choice.first ?? 1)),
         'aria-pressed': String(!whole && n >= pick.from && n <= pick.to),
         onclick: () => tapBar(n),
       }, String(n - 1 + (choice.first ?? 1))))),
+    choice.first === 0 && h('p', { class: 'what' }, t('home.bars.pickup')),
     h('div', { class: 'row scale' }, hand(undefined, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
     stepper(pick.goalBpm, (n) => { pick.goalBpm = n; }, 5, { min: SNIPPET_RULES.minBpm, max: SNIPPET_RULES.maxBpm }, t('home.piece.tempo')),
     stepper(pick.laps, (n) => { pick.laps = n; }, 1, { min: 1, max: SNIPPET_RULES.maxGoalLaps }, t('home.piece.laps')),
@@ -1022,11 +1024,12 @@ function withoutKeep(e: ErrandDraft & { keep?: string }): ErrandDraft {
 function previewErrand(e: DraftErrand, isNew: boolean): HTMLElement {
   const piece = pieceOut(e);
   if (piece?.snippet) {
-    const { from, to, startBpm, goalBpm, goalLaps, hand } = piece.snippet;
+    const { startBpm, goalBpm, goalLaps, hand } = piece.snippet;
+    const bars = barRange(printedSpan(piece.snippet, e.piece?.choice?.first), false);
     return h('div', { class: 'item' },
       h('div', { class: 'errand' }, box('open'), pic(SNIPPET_PICTURE), h('span', { class: 'words' }, piece.words),
         isNew && h('span', { class: 'note' }, t('home.new.isNew'))),
-      h('p', { class: 'note' }, `${from}-${to}${hand ? (hand === 'left' ? ' L' : ' R') : ''}  ♩${startBpm} → ♩${goalBpm}  ✓×${goalLaps}`));
+      h('p', { class: 'note' }, `${bars}${hand ? (hand === 'left' ? ' L' : ' R') : ''}  ♩${startBpm} → ♩${goalBpm}  ✓×${goalLaps}`));
   }
   return h('div', { class: 'item' },
     h('div', { class: 'errand' }, box(e.state ?? 'open'), e.picture && pic(e.picture), h('span', { class: 'words' }, e.words.trim()),

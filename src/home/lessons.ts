@@ -186,6 +186,9 @@ export function markBar(draft: Pick<HelperDraft, 'from' | 'to'>, n: number): voi
 /** What the staff prints at the first bar of `piece`: 0 for a pick-up. */
 export const firstOf = (book: ErrandBook, piece: string): 0 | 1 => book.pieces?.find((p) => p.id === piece)?.first ?? 1;
 
+/** A bar button whose number needs a word: the pick-up, printed 0. */
+export const barName = (printed: number): { 'aria-label'?: string } => (printed === 0 ? { 'aria-label': t('home.bars.pickup') } : {});
+
 /** The ask as symbols, as the game shows it (`helperMark`): the bars, the hand, a slot for each play to make. */
 function helperLine(draft: HelperDraft): string {
   const hand = draft.hand === null ? '' : draft.hand === 'left' ? ' L' : ' R';
@@ -217,9 +220,11 @@ function helperCard(page: LessonsPage, book: ErrandBook, player: string, draft: 
     h('h2', {}, `♪ ${draft.title}`),
     h('p', { class: 'what' }, t('home.helper.hint')),
     h('div', { class: 'bars' }, ...Array.from({ length: draft.bars }, (_, i) => i + 1).map((n) => h('button', {
+      ...barName(n - 1 + draft.first),
       'aria-pressed': String(draft.from !== null && n >= draft.from && n <= (draft.to ?? draft.from)),
       onclick: () => { markBar(draft, n); page.render(); },
     }, String(n - 1 + draft.first)))),
+    draft.first === 0 && h('p', { class: 'what' }, t('home.bars.pickup')),
     h('div', { class: 'row scale' }, hand(null, t('home.helper.both')), hand('right', t('home.helper.right')), hand('left', t('home.helper.left'))),
     stepper('plays', HELPER_PLAYS, t('home.helper.plays')),
     stepper('days', HELPER_DAYS, t('home.helper.days')),

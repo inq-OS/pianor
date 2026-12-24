@@ -5,7 +5,7 @@ import { applyAsk, settleAsks, waitingAsks, withPieceChoices, type PieceChoice, 
 import type { ErrandBook, Step } from '../../core/errands/errands';
 import { weekWanted, withWeek, type Week } from '../../core/errands/week';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
-import { helperAsked, sendHelper, sendHelperAgain } from '../../core/plans/helper';
+import { helperAsked, helpersOf, sendHelper, sendHelperAgain } from '../../core/plans/helper';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { pieceNames } from '../pieceNames';
 import { weekSummary } from './weekSummary';
@@ -92,8 +92,10 @@ export async function settlePhoneAsks(deps: PhoneLessonsDeps, book: ErrandBook):
           settled.push({ id: ask.id, refused: 'full' });
         }
       } else if (next && ask.kind === 'again') {
-        // a helper that went home, sent once more (ft_1_55.AC4); not home any more, or a full house, is refused
+        // a helper that went home, sent once more (ft_1_55.AC4); not home any more, a full house, or bars another already asks for, is refused
         try {
+          const gone = helpersOf(next, player).find((h) => h.id === ask.node);
+          if (gone && helperAsked(next, player, gone, dayString(deps.now))) throw new RangeError('a helper already asks for these bars');
           const sent = sendHelperAgain(next, player, ask.node!, dayString(deps.now));
           if (sent === next) settled.push({ id: ask.id, refused: 'full' });
           else { next = sent; applied.push({ id: ask.id }); }

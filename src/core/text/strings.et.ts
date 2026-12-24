@@ -2404,6 +2404,7 @@ export const stringsEt: Record<StringKey, string> = {
   'home.helper.state.home': 'koju läinud',
   'home.helper.again': 'Saada uuesti',
   'home.helper.againWaiting': 'Saadan uuesti, ootab mängu',
+  'home.bars.pickup': '0 on eeltakt: lühike takt enne 1. takti',
   'home.helper.hint': 'Puuduta esimest takti, siis viimast (2 kuni 4 takti)',
   'home.helper.both': 'Mõlemad',
   'home.helper.right': 'Parem',

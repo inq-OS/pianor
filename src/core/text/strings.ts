@@ -2429,6 +2429,7 @@ export const strings = {
   'home.helper.state.home': 'gone home',
   'home.helper.again': 'Send again',
   'home.helper.againWaiting': 'Sending again, waits for the game',
+  'home.bars.pickup': '0 is the pick-up: the short bar before bar 1',
   'home.helper.hint': 'Tap the first bar, then the last (2 to 4 bars)',
   'home.helper.both': 'Both',
   'home.helper.right': 'Right',

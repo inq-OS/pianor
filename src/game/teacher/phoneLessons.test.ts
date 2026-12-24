@@ -120,5 +120,11 @@ describe('the game applies the teacher\'s asks from the phone (ft_Y_18 step 9)',
     const listed = g.book().weeks?.find((w) => w.player === 'mia')?.helpers;
     expect(listed).toEqual([expect.objectContaining({ id: 'helper-1', title: 'Polka', from: 1, to: 2, plays: 3, clean: 1, state: 'open' })]);
     expect(errandBookSchema.safeParse(g.book()).success).toBe(true);
+    // one that went home stays there while another asks for the same bars
+    const plans = [{ plan: 'helpers', own: { ...plan, nodes: [...plan.nodes, { ...plan.nodes[0]!, id: 'helper-2' }] } }];
+    const both = { ...gone, plans, assignments: [...gone.assignments!, { plan: 'helpers', node: 'helper-2', players: ['mia'], opens: '1999-03-01', due: '1999-03-08' }], helpers: { ...gone.helpers, 'helper-2': { sent: '1999-03-01', clean: 0, slips: 0 } } } as unknown as Curriculum;
+    const twice = game({ mia: both }, { ...emptyBook(), players, asks: [again] });
+    await settlePhoneAsks(twice.deps, twice.book());
+    expect(twice.book().asks?.map((a) => a.refused)).toEqual(['full']);
   });
 });
