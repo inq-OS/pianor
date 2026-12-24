@@ -344,12 +344,13 @@ test.describe('backing tracks (ft_1_81)', () => {
       const jobs = (score?: { job: string }[]) => [...new Set((score ?? []).map((n) => n.job))].sort().join();
       return {
         tempo: transport !== null, hand: startData.hand, lap: startData.lap ?? 0, step: startData.turns?.step, plays: jobs(band?.laps.at(-1)?.score), then: jobs(band?.laps.at(-1)?.then),
+        marks: (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { sectionMarksShown: string[] } | null } }).playSession.staffView?.sectionMarksShown,
         first: fullChart.notes.filter((n) => n.track === 'partner' && n.bar === 0).map((n) => n.midi), kept: barRecorder !== null,
       };
     });
     await pickChoice(page, 'practice', 'Wait', 'In turns');
     // level 6: three keys held
-    await expect.poll(practice).toMatchObject({ tempo: true, hand: 'LH', lap: 0, step: 2, first: [48, 52, 55], kept: false });
+    await expect.poll(practice).toMatchObject({ tempo: true, hand: 'LH', lap: 0, step: 2, first: [48, 52, 55], kept: false, marks: ['✓ ✓ _ _', '⇄'] });
     await waitForScene(page, 'practice');
     await page.keyboard.press('Shift+KeyR');
     await page.keyboard.type('1');
@@ -372,10 +373,10 @@ test.describe('backing tracks (ft_1_81)', () => {
         setTimeout(() => device.release(midi), transport!.evenTimeOfTick(bar * 1920 + 1800)! - now);
       }
     });
-    await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'RH', lap: 1, step: 3, plays: 'bass,chords', kept: true });
+    await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'RH', lap: 1, step: 3, plays: 'bass,chords', kept: true, marks: ['A ♩88 ↻2', 'B', '⇄'] });
     await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'LH', lap: 2, step: 3, plays: 'chords,tune' });
     // both hands again: the piece as written, in the student's own way to play, without the band
-    await pickChoice(page, 'practice', 'Tempo', 'Both hands');
+    await pickChoice(page, 'practice', 'In turns', 'Both hands');
     await expect.poll(practice).toMatchObject({ tempo: false, step: undefined, plays: '', first: [] });
     expect((await practice()).hand).toBeUndefined();
     expectNoErrors(errors);

@@ -5,19 +5,31 @@
 import { pitchClass, type Spelling } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { PPQ, isCompound, pulseTicks, pulsesPerBar } from '../chart/time.ts';
-import { chordInKey, type DegreeChord } from './degree.ts';
+import { chordInKey, type DegreeChord, type KeyedChord } from './degree.ts';
 import { chordSpellings } from './fittingNotes.ts';
 import { songBand } from './songBand.ts';
 import { playedBars, type BackingTrack } from './track.ts';
 
-/** One bass note a chord; the root and its fifth in turn; the chord held; the bass note, then the chord; the chord broken. */
+/** One bass note a chord; the root, then its fifth; the chord held; the bass note, then the chord; the chord broken. */
 export const PARTNER_STEPS = ['root', 'fifth', 'chord', 'turns', 'broken'] as const;
 export type PartnerStep = (typeof PARTNER_STEPS)[number];
 
 /** `AX-3 provisional:` where a student's first left hand begins, by the level of the piece. */
 export const firstPartnerStep = (level: number): number => Math.min(2, Math.floor((level - 1) / 2));
-/** The next step once a turn was played clean; the last one stays. */
-export const nextPartnerStep = (step: number, clean: boolean): number => Math.min(PARTNER_STEPS.length - 1, step + (clean ? 1 : 0));
+
+/** The step a student's left hand is at, and the turns in a row that were not clean at it. */
+export interface PartnerTurn {
+  readonly step: number;
+  readonly missed: number;
+}
+/** `AX-3 provisional:` after this many turns that were not clean the left hand is a step easier. */
+const EASIER_AFTER = 2;
+
+/** The student's next left hand: a step harder after a clean turn, up to the last, and a step easier where one stays too hard. */
+export function nextPartnerTurn({ step, missed }: PartnerTurn, clean: boolean): PartnerTurn {
+  if (clean) return { step: Math.min(PARTNER_STEPS.length - 1, step + 1), missed: 0 };
+  return missed + 1 < EASIER_AFTER ? { step, missed: missed + 1 } : { step: Math.max(0, step - 1), missed: 0 };
+}
 
 /** Where the left hand lies: under the tune's lowest note, and in the bass staff's own room. `AX-3 provisional:` */
 const HAND = { top: 60, span: 19, least: 55, bottom: 36 } as const;
@@ -51,9 +63,15 @@ function keysOf(pc: number, { low, high }: Room): number[] {
 
 const nearest = (keys: readonly number[], to: number) => keys.reduce((best, key) => (Math.abs(key - to) < Math.abs(best - to) ? key : best));
 
-/** The chord as three keys close together, each as near as it can be to the ones before; of four notes the fifth stays out, unless it makes the chord. */
-function closeChord(tones: readonly number[], before: readonly number[], room: Room): number[] {
-  const own = tones.length > 3 ? tones.filter((t) => t !== pitchClass(tones[0]! + 7)).slice(-3) : tones;
+/** The three notes that tell a chord: a sixth is heard as another chord without its fifth, so it gives way itself; else the fifth does, or the third where the fifth makes the chord. */
+function telling({ suffix, tones }: KeyedChord): readonly number[] {
+  if (tones.length === 3 || suffix === '6') return tones.slice(0, 3);
+  const [root, third, fifth, top] = tones as [number, number, number, number];
+  return suffix === 'm7b5' ? [root, fifth, top] : [root, third, top];
+}
+
+/** The chord as three keys close together, each as near as it can be to the ones before. */
+function closeChord(own: readonly number[], before: readonly number[], room: Room): number[] {
   const shapes = own.flatMap((_, turn) => keysOf(own[turn]!, room).flatMap((from) => {
     const keys = [from];
     for (const pc of [...own.slice(turn + 1), ...own.slice(0, turn)]) keys.push(keys.at(-1)! + pitchClass(pc - keys.at(-1)!));
@@ -79,8 +97,16 @@ interface Hand {
   readonly upper: readonly number[];
 }
 
-/** One chord of `beats` pulses of `pulse` ticks, begun on pulse `beat` of its bar, as `step` plays it. */
-function strokes(step: PartnerStep, { root, fifth, chord, upper }: Hand, beats: number, pulse: number, compound: boolean): Stroke[] {
+/** The widest a beginner's hand holds, in half steps, and the lowest two keys sound clear together. `AX-3 provisional:` */
+const GRIP = 9;
+const CLEAR = 45;
+/** The chord as it is held: in reach, else without its root, which the band has. */
+const held = ({ root, chord }: Hand): readonly number[] => (chord.at(-1)! - chord[0]! <= GRIP ? chord : chord.filter((key) => pitchClass(key - root) !== 0));
+
+/** One chord of `beats` pulses of `pulse` ticks, begun on pulse `beat` of its bar, as `step` plays it; the song's last one, `closes`, is let ring. */
+function strokes(step: PartnerStep, hand: Hand, beats: number, pulse: number, compound: boolean, closes: boolean): Stroke[] {
+  const { root, fifth, chord, upper } = hand;
+  if (closes) return [{ at: 0, dur: beats * pulse, keys: step === 'chord' || step === 'broken' ? held(hand) : [root] }];
   const pulses = Array.from({ length: beats }, (_, i) => i);
   switch (step) {
     case 'root': return [{ at: 0, dur: beats * pulse, keys: [root] }];
@@ -89,16 +115,18 @@ function strokes(step: PartnerStep, { root, fifth, chord, upper }: Hand, beats: 
       const half = Math.ceil(beats / 2) * pulse;
       return [{ at: 0, dur: half, keys: [root] }, { at: half, dur: beats * pulse - half, keys: [fifth] }];
     }
-    case 'chord': return [{ at: 0, dur: beats * pulse, keys: chord }];
+    case 'chord': return [{ at: 0, dur: beats * pulse, keys: held(hand) }];
     case 'turns':
       // a beat of three has the bass note and the chord on its last eighth
-      if (compound) return pulses.flatMap((b) => [{ at: b * pulse, dur: (2 * pulse) / 3, keys: [b % 2 === 0 ? root : fifth] }, { at: b * pulse + (2 * pulse) / 3, dur: pulse / 3, keys: upper }]);
-      return pulses.map((b) => ({ at: b * pulse, dur: pulse, keys: b === 0 ? [root] : b === 2 && beats === 4 ? [fifth] : upper }));
+      if (compound) return pulses.flatMap((b) => [{ at: b * pulse, dur: (2 * pulse) / 3, keys: [root] }, { at: b * pulse + (2 * pulse) / 3, dur: pulse / 3, keys: upper }]);
+      return pulses.map((b) => ({ at: b * pulse, dur: pulse, keys: b === 0 || (b === 2 && beats === 4) ? [root] : upper }));
     case 'broken': {
       const [low, middle, high] = [chord[0]!, chord[1]!, chord[2]!];
-      const row = compound ? [low, middle, high] : [low, high, middle, high];
       const each = compound ? pulse / 3 : PPQ / 2;
-      return Array.from({ length: (beats * pulse) / each }, (_, i) => ({ at: i * each, dur: each, keys: [row[i % row.length]!] }));
+      const count = (beats * pulse) / each;
+      // three beats keep the low note for the first
+      const row = compound ? [low, middle, high] : count === 6 ? [low, high, middle, high, middle, high] : [low, high, middle, high];
+      return Array.from({ length: count }, (_, i) => ({ at: i * each, dur: each, keys: [row[i % row.length]!] }));
     }
   }
 }
@@ -125,19 +153,26 @@ export function partnerChart(chart: Chart, kept: BackingTrack | null, step: numb
     for (let at = from; at < to; at += parts.at(-1)![1]) parts.push([at, lengths.find((l) => l <= to - at) ?? to - at]);
     return parts;
   };
+  const bars = playedBars(track);
+  /** The bass note of a chord nearest to the one before, with room for its chord over it. */
+  const bass = (degree: DegreeChord, before: number) => {
+    const { tones } = chordInKey(track, degree);
+    return nearest(keysOf(tones[0]!, room).filter((key, i) => i === 0 || key + pitchClass(tones[2]! - tones[0]!) <= room.high), before);
+  };
   let root = room.low + 5;
   let voicing: number[] = [];
-  const hand = (degree: DegreeChord): Hand => {
-    const { tones } = chordInKey(track, degree);
-    voicing = closeChord(tones, voicing, room);
-    const over = tones.map((pc) => pitchClass(pc - tones[0]!));
-    // a bass note leaves room for its chord over it
-    const roots = keysOf(tones[0]!, room);
-    root = nearest(roots.filter((key, i) => i === 0 || key + over[2]! <= room.high), root);
-    const top = over.length > 3 && root + over[3]! <= room.high ? over[3]! : over[2]!;
-    return { root, fifth: root + over[2]!, chord: voicing, upper: [root + over[1]!, root + top] };
+  const hand = (degree: DegreeChord, next: DegreeChord | undefined): Hand => {
+    const keyed = chordInKey(track, degree);
+    voicing = closeChord(telling(keyed), voicing, room);
+    root = bass(degree, root);
+    const [, third, fifth, seventh] = keyed.tones.map((pc) => root + pitchClass(pc - root));
+    // of the fifth over the root and the one under it, the one nearer to the next chord's
+    const fifths = [fifth!, fifth! - 12].filter((key) => key >= room.low);
+    const over = [third!, seventh !== undefined && seventh <= room.high ? seventh : fifth!];
+    return { root, fifth: next ? nearest(fifths, bass(next, root)) : fifth!, chord: voicing, upper: third! < CLEAR ? voicing.slice(-2) : over };
   };
-  const bars = playedBars(track);
+  const all = bars.flatMap((bar) => bar.chords);
+  let place = 0;
   for (const bar of chart.bars) {
     const chords = bars[bar.index - band.first]?.chords;
     if (!chords) {
@@ -149,7 +184,8 @@ export function partnerChart(chart: Chart, kept: BackingTrack | null, step: numb
     for (const { chord, beats } of chords) {
       const letters = chordSpellings(track, chord);
       const spelled = new Map(chordInKey(track, chord).tones.map((pc, i) => [pc, letters[i]!]));
-      for (const stroke of strokes(how, hand(chord), beats, pulse, compound)) {
+      place++;
+      for (const stroke of strokes(how, hand(chord, all[place]?.chord), beats, pulse, compound, place === all.length)) {
         const from = at + stroke.at;
         // a last bar shortened by the pick-up holds what fits in it
         const parts = cut(from, Math.min(from + stroke.dur, bar.endTick));
@@ -163,12 +199,12 @@ export function partnerChart(chart: Chart, kept: BackingTrack | null, step: numb
   }
   const left = new Set(chart.tracks.filter((t) => t.role === 'play' && t.hand !== 'RH').map((t) => t.id));
   const stays = <T extends { track: string }>(all: readonly T[] | undefined): T[] => (all ?? []).filter((x) => !left.has(x.track));
-  const all = [...stays(chart.notes), ...notes].sort((a, b) => a.tick - b.tick);
-  const midis = all.map((n) => n.midi);
+  const both = [...stays(chart.notes), ...notes].sort((a, b) => a.tick - b.tick);
+  const midis = both.map((n) => n.midi);
   return {
     ...chart,
     tracks: [...chart.tracks.filter((t) => !left.has(t.id)), { id: TRACK, role: 'play', hand: 'LH', clef: 'bass' }],
-    notes: all, rests: [...stays(chart.rests), ...rests].sort((a, b) => a.tick - b.tick),
+    notes: both, rests: [...stays(chart.rests), ...rests].sort((a, b) => a.tick - b.tick),
     ...(chart.slurs ? { slurs: stays(chart.slurs) } : {}), ...(chart.graces ? { graces: stays(chart.graces) } : {}),
     ...(chart.ornaments ? { ornaments: stays(chart.ornaments) } : {}), ...(chart.tuplets ? { tuplets: stays(chart.tuplets) } : {}),
     range: { low: Math.min(...midis), high: Math.max(...midis) },

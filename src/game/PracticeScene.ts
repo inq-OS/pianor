@@ -2,7 +2,7 @@ import { EFFECTS } from '../core/sound/effects';
 import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
-import { firstPartnerStep, hasPartner, nextPartnerStep, partnerChart } from '../core/backing/accompany';
+import { PARTNER_STEPS, firstPartnerStep, hasPartner, nextPartnerTurn, partnerChart, type PartnerTurn } from '../core/backing/accompany';
 import { trackAt } from '../core/backing/book';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
@@ -359,7 +359,7 @@ export interface PracticeData {
    * Accompany, then swap (ft_1_81 rule 18): the left hand is written from the song's chords, at `step` of `PARTNER_STEPS`, and
    * the student and the band swap parts each lap; `hand` is whose turn it is. `alone`: the band was off before, and is again after.
    */
-  turns?: { step: number; alone: boolean };
+  turns?: PartnerTurn & { alone: boolean };
   /** The click speed in BPM on top of the tempo percent (Wait mode only; core/transport/practiceSpeed.ts). */
   clickOffset?: number;
   /** Laps of a section done so far. */
@@ -970,15 +970,15 @@ export class PracticeScene extends PixelScene {
     if (turns) {
       delete data.hand;
       if (turns.alone) delete data.band;
-    } else Object.assign(data, { band: true, hand: 'LH', turns: { step: firstPartnerStep(this.song.level), alone: !this.bandOn } } satisfies PracticeData);
+    } else Object.assign(data, { band: true, hand: 'LH', turns: { step: firstPartnerStep(this.song.level), missed: 0, alone: !this.bandOn } } satisfies PracticeData);
     restartScene(this, data);
   }
 
-  /** The next lap's part: the band's and the student's swapped, the left hand a step harder once it was played clean. */
+  /** The next lap's part: the band's and the student's swapped, the left hand harder or easier by how it went. */
   private swapped(clean: boolean): Pick<PracticeData, 'hand' | 'turns' | 'lapStreak'> {
     const { turns, hand } = this.startData;
     if (!turns) return {};
-    return { hand: hand === 'LH' ? 'RH' : 'LH', turns: { ...turns, step: nextPartnerStep(turns.step, clean && hand === 'LH') }, lapStreak: NO_LAPS };
+    return { hand: hand === 'LH' ? 'RH' : 'LH', turns: hand === 'LH' ? { ...turns, ...nextPartnerTurn(turns, clean) } : turns, lapStreak: NO_LAPS };
   }
 
   /** The other hand's tracks while one hand plays (ft_0_15 rule 6); none with both hands. */
@@ -2951,7 +2951,8 @@ export class PracticeScene extends PixelScene {
       ...this.teacherPlaysAction(),
       restart,
       {
-        label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), onClick: () => this.switchMode(),
+        // turns with the band stand over the mode they need, lit, so what is on and the way out are in sight
+        ...(this.startData.turns ? { label: t('practice.turns'), icon: TOOL_ICONS.trade, tooltip: t('practice.turnsTip'), active: true } : { label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice) }), onClick: () => this.switchMode(),
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
         menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
@@ -4105,6 +4106,15 @@ export class PracticeScene extends PixelScene {
 
   /** The marks of the section, the start mark or the start over, with no bar pressed once. */
   private plainSectionMarks(): SectionMarks | null {
+    const marks = this.ownSectionMarks();
+    const { turns } = this.startData;
+    if (!turns || this.picking !== null) return marks;
+    // the steps the left hand has climbed, and over the last bar the swap that comes as it ends (ft_1_81 rule 18)
+    const climbed = this.handNow === 'LH' ? [{ bar: 0, text: helperTicks(turns.step, PARTNER_STEPS.length - 1) }] : [];
+    return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, { bar: this.chart.bars.length - 1, text: MARK.swap }] };
+  }
+
+  private ownSectionMarks(): SectionMarks | null {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
@@ -4123,7 +4133,7 @@ export class PracticeScene extends PixelScene {
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
       // the student's own marked bars count the clean laps in a row, or name a slower tempo (rule 11)
-      const laps = this.lapGoal();
+      const laps = this.startData.turns ? null : this.lapGoal();
       const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : (laps?.text ?? '');
       const gold = mission !== undefined ? goalReached(mission.snippet, mission.progress) : laps?.reached === true;
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
