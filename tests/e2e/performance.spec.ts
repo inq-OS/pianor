@@ -122,7 +122,7 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   expectNoErrors(errors);
 });
 
-test('ft_1_67.AC10 a fast run steadily 75 ms behind the clock ends clean once it is over: no bracket, no late or missed note left in colour, gold', async ({ page }) => {
+for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft_1_67.AC10 a fast run steadily 75 ms ${side} the clock ends clean once it is over: no bracket, no wrong key, no late or missed note left in colour, gold`, async ({ page }) => {
   test.setTimeout(90_000);
   const piece = 'chopin-fantaisie-impromptu-intro';
   const errors = await toRoom(page, piece, 168);
@@ -131,8 +131,8 @@ test('ft_1_67.AC10 a fast run steadily 75 ms behind the clock ends clean once it
   await press(page, 'pieceMap', 'Performance');
   await waitForScene(page, 'practice');
   await expect.poll(async () => (await look(page)).layer).toBe('performance');
-  // its fast notes' windows reach 60 ms: judged live, each key comes too late
-  await playRun(page, -1, 75);
+  // its fast notes' windows reach 60 ms: judged live, each key comes too late or too early
+  await playRun(page, -1, lag);
   await expect.poll(async () => (await kept(page, piece))?.tests?.length ?? 0, { timeout: 15_000 }).toBe(1);
   const [live, last] = await page.evaluate(() => {
     const learn = window.__game.scene.getScene('practice').learn as { performance: { slips: number }; settled: { state: { noteProgress: string[] } } | null };
@@ -140,7 +140,8 @@ test('ft_1_67.AC10 a fast run steadily 75 ms behind the clock ends clean once it
   });
   expect(live).toBeGreaterThan(20);
   expect(new Set(last)).toEqual(new Set(['correct']));
-  await shot(page, 'performance-offset-end');
+  expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.wrongKey as unknown)).toBeNull();
+  await shot(page, `performance-offset-end-${lag}`);
   expect((await kept(page, piece))?.tests?.[0]).toMatchObject({ counts: true, medal: 'gold', slips: 0, bars: [] });
   expectNoErrors(errors);
 });

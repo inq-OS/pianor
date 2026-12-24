@@ -392,10 +392,16 @@ export class PlaySession {
     return this.settledState ?? this.controllerNow.getState();
   }
 
-  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on. */
+  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
   showSettled(state: PlayState): void {
     this.settledState = state;
     this.applyState(state);
+    if (state.lastJudged?.verdict === 'wrong') return;
+    // the last key, wrong as heard live, was right after all: neither it nor its flash stays on the staff
+    this.wrongTimer?.remove();
+    this.wrongTimer = null;
+    this.view?.flashWrong(null);
+    this.clearWrongKey();
   }
 
   /** The chart the staff draws: the written chart, or what `shown` puts in its place. */

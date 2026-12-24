@@ -43,7 +43,7 @@ AX-0: every run reads the whole piece from the staff, and its slips send the stu
 | 4 | Mistakes per stage: each slip's cause and spot from every stage, the shared sore-bar record, the counts on the gates, the two-choice press, the grind screen with its proposed loops and the director; a sketch and an ergonomics review first (built) | large |
 
 - TODO(R2): waits on core_09 "a fermata that holds the note": a fermata stops the strict clock until the student plays on; no bundled piece has one yet, and until then a fermata's step is only left unjudged.
-- TODO(R2): a Performance run's pass of the piece (its score and XP) and its bars in the practice log still come from the live judge, so a run settled by rule 14 is kept there with the slips its offset made.
+- TODO(R2): a Performance run's pass of the piece (its score and XP), its bars in the practice log and its notes in the practice record still come from the live judge, so a run settled by rule 14 is kept there with the slips its offset made.
 - TODO(R2): ergonomics sweep of the grind: whether ▶ should move while it waits, and whether `×12` is read as laps to play rather than mistakes counted.
 - IDEA: a Keri character as the audience, so a counted performance is also a showcase; the teacher's switch for a click through the run.
 - NEEDS-HUMAN: the student's first Performance runs on the EZ-220, and whether the accuracy lines feel right.

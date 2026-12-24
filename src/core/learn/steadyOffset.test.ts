@@ -6,6 +6,7 @@ import { tickToMs, type Chart } from '../chart';
 import { unrollRepeats } from '../chart/repeats';
 import { buildSteps } from '../judge/steps';
 import type { NoteEvent } from '../judge/types';
+import { keyPlanOf, plannedKey } from '../piano/standIn';
 import { runAccuracy, PERFORMANCE_RULES } from './performance';
 import { afterStageRun, performanceOutcomes } from './spots';
 import { judgedAgain, settledRun, steadyOffset, timingPhase, type RunPlayed } from './steadyOffset';
@@ -61,6 +62,19 @@ describe('a run\'s own steady offset is taken off once it is over (ft_1_67 rule 
     expect(settled?.run.slipBars).toEqual([1]);
     const spots = afterStageRun([], 'performance', performanceOutcomes(FAST, unrollRepeats(FAST), settled!.events, 200, settled!.presses));
     expect(spots).toEqual([{ bar: 1, tick: FAST.notes[20]!.tick, stage: 'notes', count: 1 }]);
+  });
+
+  it('ft_1_67.AC10 holds on a piano too short for the piece, each note on its stand-in or the whole piece an octave away', () => {
+    for (const [keys, move] of [[{ low: 60, high: 76 }, 0], [{ low: 48, high: 75 }, -12]] as const) {
+      const plan = keyPlanOf(FAST, keys)!;
+      expect(plan.move).toBe(move);
+      for (const lag of [50, -50]) {
+        const played = play(FAST, () => lag);
+        const { live, settled } = settle({ ...played, plan, keys: played.keys.map((k) => ({ ...k, midi: plannedKey(k.midi, plan) })) });
+        expect(live.run.slips).toBeGreaterThan(10);
+        expect(settled?.run.slips).toBe(0);
+      }
+    }
   });
 
   it('ft_1_67.AC10 the state of the notes is that of the run as judged again', () => {
