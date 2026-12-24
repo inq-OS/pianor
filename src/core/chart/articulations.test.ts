@@ -117,6 +117,16 @@ describe('articulations on the staff (core_09.AC79)', () => {
     expect(fermata!.y + fermata!.height / 2).toBeLessThan(staff.topLineY);
   });
 
+  it('core_09.AC79 no staff line runs through a staccato dot, whether its head stands on a line or in a space', () => {
+    const layout = layoutStaff(chartOf('.E .F .G .A | .B .c .d .e | .f .g .C .D |]'), { viewport: VIEWPORT }), S = layout.staffSpace;
+    for (const dot of layout.articulations!) {
+      const head = layout.notes.find((n) => n.index === dot.note)!, staff = layout.systems[dot.system]!.staves[dot.staff]!;
+      for (let line = 0; line < 5; line++) expect(Math.abs(staff.topLineY + line * S - dot.y), `note ${dot.note}, line ${line}`).toBeGreaterThan(dot.height / 2);
+      expect(Math.abs(dot.y - head.y) / S).toBeGreaterThan(0.95);
+      expect(Math.abs(dot.y - head.y) / S).toBeLessThan(1.55);
+    }
+  });
+
   it('core_09.AC79 draws a chord\'s marks once, beyond its outer head', () => {
     const chart = chartOf('.[CEG] D E F |]');
     const layout = layoutStaff(chart, { viewport: VIEWPORT });
