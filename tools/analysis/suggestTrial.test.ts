@@ -5,7 +5,7 @@ import { offeredPieces, suggestJourney, suggestStudents, type SuggestRow } from 
 
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands', 'ear');
 const offered = offeredPieces(ladders);
-const journey = (name: string, exercises = true) => suggestJourney(offered, ladders, suggestStudents(ladders).find((s) => s.name === name)!, { days: 45, seed: 1, theory: 'fading', numbers: readNumbers(NUMBERS_HOME), exercises });
+const journey = (name: string, exercises = true, days = 45) => suggestJourney(offered, ladders, suggestStudents(ladders).find((s) => s.name === name)!, { days, seed: 1, theory: 'fading', numbers: readNumbers(NUMBERS_HOME), exercises });
 
 describe('the suggestion on simulated students (core_26 rule 8)', () => {
   it('core_26.AC1 a beginner always has something to play and meets the left hand within the first weeks', () => {
@@ -13,6 +13,10 @@ describe('the suggestion on simulated students (core_26 rule 8)', () => {
     expect(row.empty).toBe(0);
     expect(row.learned.length).toBeGreaterThan(4);
     expect(row.leftHand).toBeLessThan(21);
+  });
+
+  it('core_26.AC1 a slow beginner is given a piece with both hands together within two months', () => {
+    expect(journey('new, never wins the later stages', true, 60).twoHands).toBeLessThan(60);
   });
 
   it('core_26.AC3 who takes one suggestion in five is shown other pieces, none for more than three days running', () => {

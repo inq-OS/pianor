@@ -132,7 +132,20 @@ test('ft_1_81.AC22 a band whose chords are the piano\'s plays on the EZ-220, cou
   await page.evaluate(() => (window as unknown as { __keyboard: FakeKeyboard }).__keyboard.plug(false));
   await expect.poll(voices).toBeGreaterThan(0);
   await page.evaluate(() => (window as unknown as { __keyboard: FakeKeyboard }).__keyboard.plug(true));
-  await clickButton(page, 'backing', await sceneButton(page, 'backing', 'Stop'));
+  const strip = async (label: string) => {
+    await expect.poll(() => sceneButton(page, 'backing', label), label).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'backing', await sceneButton(page, 'backing', label));
+  };
+  await strip('Stop');
+  // the saxophone is a recording, so a band with one is on the computer whole, its count-in too
+  await strip('Swing');
+  await strip('A saxophone plays over the band');
+  const alone = { struck: await struck(), clicks: await clicks(page) };
+  await strip('Play');
+  await expect.poll(voices).toBeGreaterThan(0);
+  expect(await struck()).toEqual(alone.struck);
+  expect((await clicks(page)).keyboard).toBe(alone.clicks.keyboard);
+  await strip('Stop');
 
   // under the song itself it is the same band
   await clickButton(page, 'backing', await sceneButton(page, 'backing', 'Back'));

@@ -34,7 +34,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
-  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'trade', 'halves', 'chordLine', 'volume1', 'volume2', 'volume3', 'volume4', 'volume5',
+  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'trade', 'saxophone', 'halves', 'chordLine', 'volume1', 'volume2', 'volume3', 'volume4', 'volume5',
   'softer1', 'softer2', 'softer3', 'softer4', 'softer5', 'louder1', 'louder2', 'louder3', 'louder4', 'louder5',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */

@@ -1,8 +1,10 @@
 import type { Guitar } from '../../core/backing/track';
-import type { BandOnKeyboard, BandSound } from '../audio';
+import { voiceFile } from '../../core/sound/sceneVoices';
+import type { BandOnKeyboard, BandSound, HornNote, HornSound } from '../audio';
 import type { KeyboardBand } from '../midi/KeyboardBand';
 import { mulberry32 } from '../../core/random';
 import { MS_PER_SECOND } from '../../core/chart';
+import { ScenePlayers } from './music/ScenePlayers';
 import { SamplerPiano, type Recordings, type SamplerOptions } from './SamplerPiano';
 
 /** The archtop's recorded notes, heard through its pickup (`public/audio/jazz`) and before a microphone (`public/audio/acoustic`), from its lowest string to the top of the chord shapes. */
@@ -30,8 +32,8 @@ export const BASS_MIDIS: readonly number[] = [27, 30, 33, 36, 39, 42, 45, 48];
 const twoTakes = (midi: number) => [`${midi}-1`, `${midi}-2`];
 /** How loud each plays beside the student's piano at the same velocity. `AX-3 provisional:` */
 const VOLUME = { guitar: 0.95, piano: 0.6, bass: 0.9 } as const;
-/** Where the two stand, from -1 (left) to 1 (right): guitar and bass apart, the student's own piano in the middle. `AX-3 provisional:` */
-const PLACE = { guitar: -0.35, bass: 0.12 } as const;
+/** Where they stand, from -1 (left) to 1 (right): guitar and bass apart, the student's own piano in the middle. `AX-3 provisional:` */
+const PLACE = { guitar: -0.35, bass: 0.12, sax: 0.3 } as const;
 /** A sound placed between two speakers is shared out between them: this makes it as loud as it was from both. */
 const PLACED_GAIN = Math.SQRT2;
 /** A new loudness is glided to, so it does not click. */
@@ -46,7 +48,7 @@ const HAND_LIFT_S = 0.035;
 const ROOM = {
   walls: [[7, 0.5], [11, 0.42], [17, 0.36], [23, 0.3], [31, 0.25], [41, 0.2]], wallsApartMs: 3,
   tail: 0.55, decayS: 0.13, tailInS: [0.02, 0.05], lengthS: 0.55,
-  guitar: 0.65, bass: 0.08,
+  guitar: 0.65, bass: 0.08, sax: 0.5,
 } as const;
 
 /** The room's answer to one tap, a little different on each side. */
@@ -73,11 +75,42 @@ function room(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** Seconds the saxophone takes to fall silent when the band stops. */
+const SAX_STOP_S = 0.04;
+/** The border guard's tenor saxophone, played as the voices of the scenes are (`ScenePlayers`) but standing in the band's room. */
+class Sax implements HornSound {
+  private readonly players: ScenePlayers;
+
+  constructor(context: AudioContext, output: AudioNode, baseUrl: string, fetchFn: typeof fetch) {
+    const bytes = (url: string) => fetchFn(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
+    this.players = new ScenePlayers(context, output, (instrument, midi) => bytes(`${baseUrl}${voiceFile(instrument, midi)}`), mulberry32(2), null);
+  }
+
+  get playable(): boolean {
+    return this.players.has('saxophone');
+  }
+
+  load(): Promise<void> {
+    return this.players.load('saxophone');
+  }
+
+  blow({ midi, velocity, atMs, endMs, from, intoMs, scoop }: HornNote): void {
+    const at = atMs / MS_PER_SECOND;
+    this.players.blow('saxophone', { midi, at, length: endMs / MS_PER_SECOND - at, level: velocity / 127, slur: from !== undefined, slide: scoop },
+      from === undefined ? undefined : { midi: from }, intoMs === undefined ? undefined : { at: intoMs / MS_PER_SECOND });
+  }
+
+  allNotesOff(): void {
+    this.players.stop(SAX_STOP_S);
+  }
+}
+
 /** The backing's instruments (ft_1_81), on the piano's own sampler; nothing is fetched before the first `load`. */
 export class Band implements BandSound {
   readonly guitars: Readonly<Record<Guitar, SamplerPiano>>;
   readonly piano: SamplerPiano;
   readonly bass: SamplerPiano;
+  readonly sax: HornSound;
   /** The same band on the attached keyboard, once there is one to ask (`compose.ts`). */
   keyboard: KeyboardBand | null = null;
   /** All of them pass here, and the musicians of the student's own band: how loud the student set the band. */
@@ -120,6 +153,7 @@ export class Band implements BandSound {
       acoustic: guitar('acoustic', { recordings: ARCHTOP }),
     };
     this.bass = player({ baseUrl: `${options.baseUrl}bass/`, recordings: { midis: BASS_MIDIS, names: twoTakes } }, VOLUME.bass, placed('bass'));
+    this.sax = new Sax(context, placed('sax'), options.baseUrl, options.fetchFn ?? ((...args) => fetch(...args)));
     // the light sound: the student's own piano holds the full one already
     this.piano = player({ baseUrl: options.pianoUrl, sound: 'light' }, VOLUME.piano);
   }

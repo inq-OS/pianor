@@ -238,6 +238,39 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_81.AC20 a saxophone plays over a track that swings, is switched off again, and is not offered over one that does not', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    // four chords in even eighths: nothing for it
+    await expect.poll(() => sceneButton(page, 'backing', 'Saxophone: needs swing, four beats to a bar')).toBeGreaterThanOrEqual(0);
+    await press(page, 'Swing');
+    await press(page, 'A saxophone plays over the band');
+    interface Blown { player: { players: { sax: { playable: boolean; blow(note: { midi: number }): void } } }; round: { lead?: { blown?: boolean } } }
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).player.players.sax.playable), { timeout: 15_000 }).toBe(true);
+    await page.evaluate(() => {
+      const { sax } = (window.__game.scene.getScene('backing') as unknown as Blown).player.players;
+      const seen = ((window as unknown as { blown: number[] }).blown = []) as number[];
+      const blow = sax.blow.bind(sax);
+      sax.blow = (note) => { seen.push(note.midi); blow(note); };
+    });
+    const blown = () => page.evaluate(() => (window as unknown as { blown: number[] }).blown.length);
+    await press(page, 'Play');
+    await expect.poll(blown, { timeout: 20_000 }).toBeGreaterThan(5);
+    await press(page, 'A saxophone plays over the band');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).round.lead)).toBeUndefined();
+    expect(await playing(page)).toBe(true);
+    // the bar it was in is played out, and then the band is alone
+    await page.waitForTimeout(3000);
+    const last = await blown();
+    await page.waitForTimeout(3000);
+    expect(await blown()).toBe(last);
+    // in a trade it says the game's four bars
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await press(page, 'A saxophone plays the game\'s bars');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as Blown).round.lead?.blown)).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC15 a song over its band: switched on in Wait it brings Tempo, plays under the marked bars lap after lap on the beat, and is gone without a trace when it is switched off', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');

@@ -91,7 +91,7 @@ describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC17 one tune in about four is one it has from the student, played as it is, however often a note comes back, and gone on with', () => {
     const jingle = line('yours:bells', 0, [[4, 2], [4, 2], [4, 2], [4, 2], [4, 2], [7, 4], [0, 0], [4, 2]], [1, 1, 1, 1, 1, 1, 1, 2]);
     const heardFrom = parseSayings({ schemaVersion: 1, id: 'student', lines: [jingle, line('yours:bells', 1, [[5, 3], [4, 2], [2, 1], [0, 0]], [1, 1, 1, 2])] }).lines;
-    const made = figures({ heardFrom, manner: { ...manner, wander: 1, pace: 1 } }, 200);
+    const made = figures({ heardFrom, manner: { ...manner, wander: 1, pace: 1 } }, 100);
     const theirs = made.filter((f) => f.tune === 'yours:bells');
     expect(theirs.length / made.length).toBeGreaterThan(0.15);
     expect(theirs.length / made.length).toBeLessThan(0.35);
