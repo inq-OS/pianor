@@ -853,6 +853,7 @@ export const strings = {
   'teacher.young.noteLight': 'The awaited key lights after this wait. Saving turns the key light on.',
   'teacher.young.line.songs': 'Songs on the row',
   'teacher.young.line.staffSongs': 'Songs on the big staff',
+  'teacher.young.line.leftSongs': '{songs}, left hand',
   'teacher.young.line.stickers': 'Key stickers',
   'teacher.young.group.songs': 'Songs',
   'teacher.young.group.notes': 'Notes',

@@ -84,6 +84,8 @@ test.describe('young player (ft_1_61)', () => {
     await shows('Songs', 'Star for a steady beat', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
     await shows('2');
+    // ft_1_61.AC23 and the hand they are for
+    await press('Left');
     await page.screenshot({ path: 'test-results/teacher-young-songs.png' });
     // the notes' on the third
     await press('Next');
@@ -98,7 +100,7 @@ test.describe('young player (ft_1_61)', () => {
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
     await press('Save');
-    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2 };
+    const saved = { lightAfterS: 8, ring: false, stage: 'row', colours: 'blind', tint: false, letters: false, rowColours: 2, hand: 'left' };
     await expect.poll(async () => (await curriculum(page))?.young).toEqual(saved);
     // a save says it is kept, until the next change
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('✓ Saved');
@@ -523,6 +525,21 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(50);
     expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-midi="60"]')!.style.display)).toBe('none');
     await page.screenshot({ path: 'test-results/left-hand-staff.png' });
+    const handShown = () => rowView(page, (v) => (v as unknown as { children: { getByName(name: string): unknown } }).children.getByName('leftHand') !== null);
+    expect(await handShown()).toBe(true);
+    // the row, its one octave under middle C, a song and the mix alike
+    for (const song of ['mary-had-a-little-lamb', undefined]) {
+      await page.evaluate(async (id) => {
+        const { profiles } = window.__game.registry.get('context');
+        const now = await profiles.curriculumOf(profiles.profile.id);
+        await profiles.saveCurriculum(profiles.profile.id, { ...now!, young: { lightAfterS: 5, stage: 'row', hear: false, hand: 'left' } });
+        (window.__game.scene.getScene('colourRow') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('colourRow', { song: id });
+      }, song);
+      await expect.poll(() => rowView(page, (v) => (v.rowView && !('staff' in v.rowView.layout) ? v.kiurShown?.pointsAt ?? null : null))).toBeGreaterThanOrEqual(48);
+      expect(await rowView(page, (v) => v.kiurShown!.pointsAt!)).toBeLessThan(60);
+      expect(await handShown()).toBe(true);
+    }
+    await page.screenshot({ path: 'test-results/left-hand-row.png' });
     expectNoErrors(errors);
   });
 

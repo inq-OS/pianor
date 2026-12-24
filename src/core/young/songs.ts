@@ -93,7 +93,20 @@ export interface YoungSong {
 /** A left hand plays this much lower than the right (rule 18): C3 up to B3, on the staff of the bass clef from its second space up. */
 export const LEFT_HAND_DOWN = 12;
 
-export const tuneForHand = (tune: RowTune, hand: Hand): RowTune => (hand === 'right' ? tune : { ...tune, dots: tune.dots.map((dot) => ({ ...dot, midi: dot.midi - LEFT_HAND_DOWN })) });
+const lower = (tune: RowTune, by: number): RowTune => (by === 0 ? tune : { ...tune, dots: tune.dots.map((dot) => ({ ...dot, midi: dot.midi - by })) });
+
+export const tuneForHand = (tune: RowTune, hand: Hand): RowTune => lower(tune, hand === 'right' ? 0 : LEFT_HAND_DOWN);
+
+/**
+ * A tune of the mix for one hand (rule 18). It comes from a piece's right hand, which may lie high, so for the left it goes
+ * down by the whole octaves that bring its notes nearest to the left hand's own (C3 to B3).
+ */
+export function mixTuneForHand(tune: RowTune, hand: Hand): RowTune {
+  if (hand === 'right') return tune;
+  const [low, high] = [60 - LEFT_HAND_DOWN, 71 - LEFT_HAND_DOWN];
+  const outside = (by: number) => tune.dots.reduce((sum, { midi }) => sum + Math.max(0, low - (midi - by), midi - by - high), 0);
+  return lower(tune, [0, 12, 24, 36].reduce((best, by) => (outside(by) < outside(best) ? by : best)));
+}
 
 /** The song for one hand (rule 18): for the left the same letters an octave lower, its chords then over the tune. */
 export const songForHand = (song: YoungSong, hand: Hand): YoungSong => ({ ...song, hand, phrases: song.phrases.map((p) => tuneForHand(p, hand)) });

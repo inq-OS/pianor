@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
-import { dotInSong, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, wholeSong } from './songs';
+import { compilePiece } from '../piece/compile';
+import { rowTunesFor } from './rowTunes';
+import { dotInSong, mixTuneForHand, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, wholeSong } from './songs';
 
 const songs = parseSongs(songsJson);
 const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
@@ -63,5 +65,24 @@ describe('the songs of the colour row (ft_1_61)', () => {
       expect(Math.min(...chords.map((n) => n.midi)), song.id).toBeGreaterThan(Math.max(...midis(left)));
     }
     expect(songForHand(songs[0]!, 'right')).toEqual(songs[0]);
+  });
+
+  it('ft_1_61.AC23 every tune of the mix comes under the left hand, whole octaves down', () => {
+    const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+    const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+    const pieces = Object.entries(abcs).map(([path, abc]) => ({ level: 1, chart: compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart! }));
+    const tunes = rowTunesFor(pieces, 3);
+    expect(tunes.length).toBeGreaterThan(50);
+    for (const tune of tunes) {
+      const left = mixTuneForHand(tune, 'left');
+      expect(left.dots.map((d) => d.letter)).toEqual(tune.dots.map((d) => d.letter));
+      const midis = left.dots.map((d) => d.midi);
+      expect((tune.dots[0]!.midi - midis[0]!) % 12, tune.id).toBe(0);
+      const [low, high] = [Math.min(...midis), Math.max(...midis)];
+      // C3 to B3; a tune across that border sticks out by at most half an octave
+      expect(low, tune.id).toBeGreaterThanOrEqual(48 - 7);
+      expect(high, tune.id).toBeLessThanOrEqual(59 + 7);
+      expect(mixTuneForHand(tune, 'right')).toBe(tune);
+    }
   });
 });

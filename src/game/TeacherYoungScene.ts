@@ -143,6 +143,13 @@ export class TeacherYoungScene extends TeacherPage {
     return read === 0 ? '' : t('teacher.young.fades.now', { n: read });
   }
 
+  /** A line's name; the songs' says which songs are counted: the stage's, and the left hand's (rule 18). */
+  private lineName(line: YoungLine, young: Curriculum['young']): string {
+    if (line !== 'songs') return t(`teacher.young.line.${line}`);
+    const songs = t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
+    return songHand(young) === 'left' ? t('teacher.young.line.leftSongs', { songs }) : songs;
+  }
+
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */
   private waitNow(young: NonNullable<Curriculum['young']>): string {
     const { startS, waitS } = lightWaitOf(this.progress?.lightWait, young);
@@ -171,7 +178,7 @@ export class TeacherYoungScene extends TeacherPage {
       const y = first + row * REGISTER.row;
       const shown = this.steppedValue(line, young);
       this.label(left.x + left.w - this.textWidth(shown), y, shown, C.ink);
-      this.label(left.x, y, clipToWidth(t(line === 'songs' && songsOnStaff(young) ? 'teacher.young.line.staffSongs' : `teacher.young.line.${line}`), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
+      this.label(left.x, y, clipToWidth(this.lineName(line, young), left.w - this.textWidth(shown) - 6, (v) => this.textWidth(v)), line === 'tint' && young && !youngHelpOn(young, 'staffColours') ? C.dim : C.umberDark);
       let x = right.x;
       const box = (label: string, onClick: () => void, disabled: boolean) => {
         this.button({ x: x + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label, labelWidth: STEP.w - 4, onClick, disabled });
