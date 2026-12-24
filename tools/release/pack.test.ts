@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 const pack = readFileSync('tools/release/pack.sh', 'utf8');
 const settings = readFileSync('src/game/SettingsScene.ts', 'utf8');
+const requests = readFileSync('src/game/TeacherRequestScene.ts', 'utf8');
 const launcher = readFileSync('tools/release/windows/pianor.ps1', 'utf8');
 
 describe('the release zip (tools/release/pack.sh)', () => {
   it('ft_1_16.AC4 builds with VITE_PIANOR_RELEASE, which the settings screen tests inline so the report code is dropped', () => {
     expect(pack).toMatch(/VITE_PIANOR_RELEASE=1 npm run build/);
     // written out at both places, not through a helper: the bundler drops only a branch it can see is dead
+    expect(requests.match(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/g)).toHaveLength(2);
     expect(settings.match(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/g)).toHaveLength(2);
   });
 
