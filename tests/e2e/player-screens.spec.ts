@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -615,6 +615,11 @@ test.describe('admin gate, pages and password', () => {
     await openProfiles(page);
     await openAdminPage(page);
     const sound = () => page.evaluate(() => (window.__game.registry.get('context') as { audio: { piano: { sound: string } } }).audio.piano.sound);
+    expect(await sound()).toBe('auto');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: keyboard'));
+    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: full');
     expect(await sound()).toBe('full');
     await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
@@ -637,7 +642,7 @@ test.describe('admin gate, pages and password', () => {
       const free = new Promise<void>((done) => { (window as unknown as { letGo: () => void }).letGo = done; });
       admin.setPianoSound = (to) => free.then(() => save(to));
     });
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await page.keyboard.press('Escape');
     const shown = () => page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key));
     await expect.poll(shown).toEqual(['profiles']);
@@ -651,9 +656,7 @@ test.describe('admin gate, pages and password', () => {
     const errors = await openGame(page);
     await openProfiles(page);
     await openAdminPage(page);
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: full'));
-    await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: light');
-    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: light'));
+    await clickButton(page, 'admin', await buttonIndex(page, 'admin', 'Piano: automatic'));
     await expect.poll(() => sceneTexts(page, 'admin')).toContain('Piano: keyboard');
     // the virtual EZ-220 is attached: a note the game plays goes to it on channel 1 (0x91), and none on the light channel 0
     const sent = await page.evaluate(() => {
@@ -1111,7 +1114,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
 
   test('ft_1_12.AC13 the pin puts a piece first in the book, the latest pin before an earlier one, and a second press lets it go', async ({ page }) => {
     const errors = await openGame(page);
-    const before = await allMenuTitles(page);
+    const before = await firstMenuTitles(page);
     const press = async (title: string) => {
       await showMenuPageWith(page, title);
       const point = await page.evaluate((t) => {
@@ -1127,11 +1130,11 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // two pieces on the first page that are not first, pinned one after the other
     const [one, two] = before.slice(1, 3);
     await press(one!);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(one);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(one);
     await press(two!);
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([two, one]);
     await press(two!); // a second press lets it go back to its place
-    await expect.poll(async () => (await allMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
+    await expect.poll(async () => (await firstMenuTitles(page)).slice(0, 2)).toEqual([one, before[0] === one ? before[1] : before[0]]);
     expectNoErrors(errors);
   });
 
@@ -1191,7 +1194,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(async () => (await previewed())[0]).toBe(title);
     expect(await page.evaluate(() => window.__game.scene.getScene('menu').order as string)).toBe('book');
     await clickButton(page, 'menu', choice);
-    await expect.poll(async () => (await allMenuTitles(page))[0]).toBe(title);
+    await expect.poll(async () => (await firstMenuTitles(page))[0]).toBe(title);
     expectNoErrors(errors);
   });
 
