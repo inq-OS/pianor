@@ -9,7 +9,9 @@ import { TempoMode } from '../judge/tempo';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { Transport } from '../transport';
 import { accuracyMedal } from './accuracy';
-import { DEFAULT_COUNTS_FROM, performanceRun, runMedal } from './performance';
+import { DEFAULT_COUNTS_FROM, performanceRun, runAccuracy, runMedal } from './performance';
+import type { Medal } from './progress';
+import { judgedAgain, settledRun } from './steadyOffset';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -53,7 +55,7 @@ describe('every bundled piece played in time is a clean Performance run', () => 
 
   it('ft_1_67.AC1 a keyboard 30 ms later than its calibration decides nothing where steps are 150 ms apart or more', () => {
     // Tempo mode cuts a step's window to half the gap to its neighbour, so in denser music (the Fantaisie-Impromptu at its
-    // written tempo) a lag left after calibration slips: TODO(R2) in ft_1_67
+    // written tempo) a lag left after calibration slips as judged live, and is taken off after the run (rule 14, below)
     const spaced = pieces.filter(({ chart }) => shortestGapMs(chart) >= 150);
     expect(spaced.length).toBeGreaterThan(pieces.length / 2);
     const failing = spaced.flatMap(({ id, chart }, n) => {
@@ -62,6 +64,59 @@ describe('every bundled piece played in time is a clean Performance run', () => 
     });
     expect(failing).toEqual([]);
   });
+});
+
+/** How a run's keys lie beside the clock: `ms` a key's time, `end` the run's, `random` from 0 to 1; ms late. */
+type Late = (ms: number, end: number, random: () => number) => number;
+
+/** The runs of every bundled piece by a steady player whose keys come `late`, as judged live and once settled (rule 14). */
+function settledRuns(late: Late): { id: string; live: Medal | null; settled: Medal | null; slips: number }[] {
+  return pieces.flatMap(({ id, chart }, n) => [1, 2].map((seed) => {
+    const random = seeded(31 * n + seed);
+    const human = humanPerformance(chart, STEADY, random);
+    const end = human.at(-1)!.timeMs;
+    const keys = human.map((k) => ({ ...k, timeMs: k.timeMs + late(k.timeMs, end, random) })).sort((a, b) => a.timeMs - b.timeMs);
+    const live = judgedAgain({ chart, percent: 100, keys });
+    const after = settledRun({ chart, percent: 100, keys }, live.run, live.presses)?.run ?? live.run;
+    return { id, live: runAccuracy(live.run), settled: runAccuracy(after), slips: after.slips };
+  }));
+}
+
+describe('the student\'s own steady offset over every bundled piece (ft_1_67 rule 14)', () => {
+  it('ft_1_67.AC10 a run judged again with nothing taken off is the run as judged live', () => {
+    const failing = pieces.flatMap(({ id, chart }, n) => {
+      const keys = humanPerformance(chart, { ...STEADY, doubleShare: 0.1 }, seeded(n + 9)).map((k) => ({ ...k, timeMs: k.timeMs + 40 }));
+      return JSON.stringify(judgedAgain({ chart, percent: 100, keys }).run) === JSON.stringify(performanceRun(chart, strict(chart, keys))) ? [] : [id];
+    });
+    expect(failing).toEqual([]);
+  });
+
+  for (const lag of [10, 30, 50, -30]) {
+    it(`ft_1_67.AC10 a steady player ${lag} ms beside the clock is at gold or a slip from it, the Fantaisie-Impromptu too`, () => {
+      const runs = settledRuns(() => lag);
+      // without it 3 to 8 runs in a hundred miss gold, most of the Fantaisie-Impromptu's
+      expect(runs.filter((r) => r.live !== 'gold').length).toBeGreaterThan(runs.length * 0.02);
+      expect(runs.filter((r) => r.settled !== 'gold').length).toBeLessThanOrEqual(runs.length * 0.005);
+    });
+  }
+
+  const UNSTEADY: Record<string, Late> = {
+    'up to 25 ms off': (_, __, random) => (random() * 2 - 1) * 25,
+    'up to 40 ms off': (_, __, random) => (random() * 2 - 1) * 40,
+    'up to 60 ms off': (_, __, random) => (random() * 2 - 1) * 60,
+    'dragging, 20 ms behind at the end': (ms, end) => (20 * ms) / end,
+    'dragging, 40 ms behind at the end': (ms, end) => (40 * ms) / end,
+    'dragging, 80 ms behind at the end': (ms, end) => (80 * ms) / end,
+    'dragging, 400 ms behind at the end': (ms, end) => (400 * ms) / end,
+    'rushing, 40 ms ahead at the end': (ms, end) => (-40 * ms) / end,
+    'swaying 50 ms round the clock': (ms) => 50 * Math.sin(ms / 1500),
+    'losing 60 ms halfway': (ms, end) => (ms > end / 2 ? 60 : 0),
+  };
+  for (const [name, late] of Object.entries(UNSTEADY)) {
+    it(`ft_1_67.AC10 a player ${name} gains no medal by it`, () => {
+      expect(settledRuns(late).filter((r) => r.settled !== r.live)).toEqual([]);
+    });
+  }
 });
 
 describe('one wrong key in every bundled piece', () => {
