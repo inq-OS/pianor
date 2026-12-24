@@ -165,7 +165,7 @@ const ROOTS = [60, 62, 64, 65, 67, 69] as const;
 /** The note `letters` letters over `root`, `keys` half steps up. */
 function above(root: Spelling, letters: number, keys: number): Spelling {
   const natural = naturalAtPosition(staffPosition(root, 'treble') + letters, 'treble');
-  return { ...natural, alter: (spellingToMidi(root) + keys - spellingToMidi({ ...natural, alter: 0 })) as Spelling['alter'] };
+  return { ...natural, alter: (spellingToMidi(root) + keys - spellingToMidi({ ...natural, alter: 0 })) };
 }
 
 /** Another finger of a hand resting on five neighbouring white keys: a right hand's thumb is on the lowest, a left hand's on the highest. */
