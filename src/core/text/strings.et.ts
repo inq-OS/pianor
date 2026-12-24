@@ -2063,7 +2063,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fiddler.askOther': 'Räägime millestki muust.',
   'talk.fiddler.askLater': 'Ma tulen hiljem.',
   'talk.fiddler.bye': 'Head tuult sulle!',
-  'talk.fiddler.band.duet': 'Kodus oli minu vastas alati teine viiul. Siin mängin üksi. Kas sina hoiaksid teist häält?',
+  'talk.fiddler.band.duet': 'Kodus mängis minuga alati teine viiul kaasa. Siin mängin üksi. Kas sina hoiaksid teist häält?',
   'talk.fiddler.band.askDuet': 'Mina hoian.',
   'talk.fiddler.band.starts': 'Loen ühe takti ette. Siis loed sina noodireast teist häält ja mina mängin viisi, see on pesunaiste tants. Ära tule minu järele: hoia oma häält. Kaks korda läbi.',
   'talk.fiddler.band.plays': 'Loen ühe takti ette, siis mängime. Kaks korda läbi, ja mina ei peatu.',
