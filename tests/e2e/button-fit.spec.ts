@@ -108,7 +108,7 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
     type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
     type Box = { left: number; top: number; right: number; bottom: number };
-    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; box: { x: number; y: number; width: number; height: number } }[] };
+    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; options: { look?: string; inkBox?: boolean; icon?: unknown; iconOnly?: boolean }; box: { x: number; y: number; width: number; height: number } }[] };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const own = new Set(scene.buttons.flatMap((b) => b.objects));
     const texts = scene.root.list
@@ -118,8 +118,15 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
     texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => {
       if (hit(a.box, b.box)) found.push(`${k}: "${a.text}" overlaps "${b.text}"`);
     }));
+    // a line in ink without a box is pressed as a whole and draws nothing but its label, held against the other texts above
+    const drawn = scene.buttons.filter(({ options: o }) => o.look !== 'ink' || o.inkBox === true || o.icon !== undefined);
     for (const text of texts.filter((t) => t.free)) {
-      for (const { box } of scene.buttons) if (hit(text.box, { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })) found.push(`${k}: "${text.text}" runs onto a button`);
+      for (const { box: b, options } of drawn) {
+        const box = { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height };
+        // a box that writes no label itself may hold the lines written in it, whole
+        const inside = options.iconOnly === true && text.box.left >= box.left && text.box.right <= box.right && text.box.top >= box.top && text.box.bottom <= box.bottom;
+        if (hit(text.box, box) && !inside) found.push(`${k}: "${text.text}" runs onto a button`);
+      }
     }
     return found;
   }, key);
@@ -198,10 +205,21 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         await context.teacher.lock.check('pianor');
         return context.profiles.profile.id;
       });
+      // a piece set and played often enough for every number of its statistics (ft_1_26.AC5)
+      await page.evaluate(async (player) => {
+        const { profiles } = window.__game.registry.get('context');
+        const now = Date.now(), date = new Date(now);
+        const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        await profiles.recordBarPlays([4, 3, 2, 1].flatMap((ago) => [0, 1, 2, 3].map((bar) => ({
+          at: new Date(now - ago * 86_400_000 + bar * 1000).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4 - (ago % 2), timing: 90, mode: 'tempo', tempoPercent: 100, section: null, misses: [],
+          hands: { RH: { notes: 2, firstTry: 2, onTime: 2 }, LH: { notes: 2, firstTry: 2 - (ago % 2), onTime: 1 } },
+        }))));
+        await profiles.saveCurriculum(player, { base: 85, calendar: [{ day: today, kind: 'lesson', text: 'Left hand alone in bars five to eight, then both hands slowly with the count said aloud' }, { day: today, kind: 'note', text: 'Bring the blue book' }], pieces: [{ piece: 'little-steps', deadline: new Date(now + 20 * 86_400_000).toISOString().slice(0, 10), priority: 5 }] });
+      }, id);
       const found: string[] = [];
       const screens: [string, object][] = [
         ['name', {}], ['admin', {}], ['adminPlayers', {}], ['adminPlayer', { id }], ['adminCast', {}],
-        ['teacher', {}], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }],
+        ['teacher', {}], ['teacher', { player: id, view: 'homework' }], ['teacherStats', { player: id, piece: 'little-steps' }], ['teacherCalendar', { player: id }], ['teacherPiece', { player: id }], ['teacherTests', { player: id }], ['teacherSkills', { player: id }], ['teacherNotes', { player: id }],
         ['teacherSnippet', { player: id }], ['teacherHelper', { player: id }], ['teacherCast', { player: id }], ['teacherKeyLights', { player: id }],
         ['teacherYoung', { player: id }], ['teacherLearnHelp', { player: id }], ['teacherStartLevels', { player: id }], ['teacherSight', { player: id }],
       ];
