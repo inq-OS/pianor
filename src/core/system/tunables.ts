@@ -263,6 +263,7 @@ export const TUNABLES: readonly Tunable[] = [
     twoBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which half of a round\'s rhythms are two bars long', unit: 'count', min: 1, max: 18, step: 1 },
     fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
     otherMeters: { feature: 'ft_1_78', note: 'The share of rounds in 3/4, 2/4 or 6/8, where the level has bars in one', unit: 'share', min: 0, max: 1, step: 0.1 },
+    nextWay: { feature: 'ft_1_78', note: 'Both hands: counted rounds that bring the next way they go together', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },

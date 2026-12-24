@@ -13,7 +13,7 @@ import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer } from '../trainer/noteBook';
 import { Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
-import { bpmOf, placesOf, TAP_MIDI, type RhythmPlace, type RhythmQuestion } from './question.ts';
+import { bpmOf, placesOf, type RhythmPlace, type RhythmQuestion } from './question.ts';
 
 /** A bar of clicks comes first, and up to a pick-up the beats before it; two bars in a meter of two beats, since two clicks give no pace. */
 const FEWEST_CLICKS = 3;
@@ -29,6 +29,13 @@ export interface RhythmPress {
   readonly from: number;
   readonly to: number | null;
   readonly mark: RhythmMark;
+}
+
+/** A sound of the game's own playing (`hear`): when, and the key it is heard on. */
+export interface HeardSound {
+  readonly fromMs: number;
+  readonly toMs: number;
+  readonly midi: number;
 }
 
 interface Press {
@@ -96,10 +103,10 @@ export class RhythmRun {
   }
 
   /** Where the game's own playing of the bar stands on the clock (`hear`), each sound; none before the start, nor in another step. */
-  heardAt(): { fromMs: number; toMs: number }[] {
+  heardAt(): HeardSound[] {
     if (this.question.step !== 'hear' || !this.transport.started) return [];
     const lasts = this.msAt(this.length) - this.msAt(0);
-    return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - lasts, toMs: this.msAt(s.to) - lasts }));
+    return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - lasts, toMs: this.msAt(s.to) - lasts, midi: this.question.chart.notes[s.notes[0]!]!.midi }));
   }
 
   /** Whether the game plays its own bar now (`hear`): its count is over and the student's bar has not begun. */
@@ -156,7 +163,7 @@ export class RhythmRun {
     const press: Press = { onMs: event.timeMs, offMs: null, keys: new Set([event.midi]), last: event.midi, sound: null, side: 'right' };
     const awaited = this.mode.getState().awaiting[0];
     // a key sent twice was told above, so the judge takes every press as meant
-    for (const judged of this.mode.handle({ ...event, midi: tapped ? TAP_MIDI : event.midi, source: VIRTUAL_SOURCE })) {
+    for (const judged of this.mode.handle({ ...event, midi: tapped ? this.question.chart.notes[0]!.midi : event.midi, source: VIRTUAL_SOURCE })) {
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
         press.sound = this.soundOf.get(judged.noteIndex)!;
@@ -279,6 +286,11 @@ export class RhythmRun {
     const start = this.transport.started ? this.msAt(0) : 0;
     const presses = this.presses.map((p) => `${Math.round(p.onMs - start)}/${p.offMs === null ? '' : Math.round(p.offMs - p.onMs)}`);
     return [this.question.step, `${this.question.bar.id}@${bpmOf(this.question.chart)}`, ...presses].join(' ');
+  }
+
+  /** The written notes the judge waits for now; none once the bar is over. */
+  get awaiting(): readonly number[] {
+    return this.ended ? [] : this.mode.getState().awaiting;
   }
 
   /** What the auto-player hears awaited (ft_1_57), under an id of its own for each bar (`mark`); null once the bar is over. */

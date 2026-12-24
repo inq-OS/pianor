@@ -48,7 +48,7 @@ function turnedTo(item: LessonItem, played: number, midi: number): LessonItem | 
   const [best] = ways.filter((way) => {
     const keys = item.answer.map((key, i) => key + 12 * way[i]!);
     const struck = now.map((i) => keys[i]!);
-    return struck.some((key, i) => key === midi && now[i]! >= played) && Math.min(...struck) >= low && Math.max(...struck) - Math.min(...struck) < 12;
+    return struck.some((key, i) => key === midi && now[i]! >= played) && (item.turns === 'overRoot' ? Math.min(...struck) === low : Math.min(...struck) >= low) && Math.max(...struck) - Math.min(...struck) < 12;
   }).sort((a, b) => moves(a) - moves(b));
   if (!best) return null;
   const { spelled } = item;

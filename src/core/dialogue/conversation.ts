@@ -91,7 +91,7 @@ export type Effect =
   | { readonly help: true }
   /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
   | { readonly playTune: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat or of the chords under its dance, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance or of new pages read at sight, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
   | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }

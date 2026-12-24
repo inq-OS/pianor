@@ -19,7 +19,7 @@ Who on Keri can join the student's band (ft_1_83), what each plays, and what per
 | Traveler | guitar | chords, bass, tune | an answer to a phrase | yes |
 | Border guard | tenor saxophone | tune, second | bars traded in fours | no; his own work (ft_1_82 slice 4) |
 | Accordionist | button accordion | tune, chords, second | the chords kept going under a dance, on time to the end | yes; can be won |
-| Tartu student | clarinet | second, tune | a page never seen before, read at sight | heard in the scenes |
+| Tartu student | clarinet | second, tune | a page never seen before, read at sight | yes; can be won |
 | Birdwatcher | flute | tune, second | a call heard and played back by ear | heard in the scenes |
 | Fiddler | fiddle | tune, second | a second voice played to their tune | heard in the scenes |
 | Lamp technician | muted trumpet | second, tune | a tune played softly all the way | heard in the scenes |
@@ -30,7 +30,7 @@ The skill each asks for: the fisherman the pulse (ft_1_77), the oak spirit memor
 
 ## The five newcomers
 
-The accordionist is a character of the island (`content/characters/accordionist.json`), met once the band has played the fisherman's evening, and can be won (ft_1_83, "The second musician, as built"). The other four are wanderers (ft_1_37): the teacher sends them, or a power user brings them, and no student meets one unasked. They teach nothing yet. None of the five has ailments. Each plays on through its own tunes in the quiet music, and the fisherman and the oak spirit say where they stand. Tunes and dials are in `content/voices/<id>/`.
+The accordionist is a character of the island (`content/characters/accordionist.json`), met once the band has played the fisherman's evening, and can be won (ft_1_83, "The second musician, as built"). So is the Tartu student (`scholar.json`), met by practice ("The third musician, as built"). The other three are wanderers (ft_1_37): the teacher sends them, or a power user brings them, and no student meets one unasked. They teach nothing yet. None of the five has ailments. Each plays on through its own tunes in the quiet music, and the fisherman and the oak spirit say where they stand. Tunes and dials are in `content/voices/<id>/`.
 
 - **Accordionist** (*Lõõtsamängija*; `accordionist`), who came over from Prangli with the fisherman's boat. Warm and sociable, the first to begin and the last to stop; plays the waltzes and old hits a whole room sings along to (22 tunes, call "Santa Lucia"). Livelier at dusk, soft at night, and plays on through a storm to keep everybody's spirits up. Draws to the village.
 - **Tartu student** (*Tartu tudeng*; `scholar`), who reads the measuring instruments, the visitor ft_1_21 lists. Tidy and curious, wanders off from a tune more than the others; plays old student songs and Schubert (24 tunes, call "Gaudeamus"). Wide awake in a storm, which is what they came to measure, and goes out into it when the others take shelter.
@@ -63,7 +63,7 @@ The accordionist and the fiddler are often taken for each other and for the stud
 
 ## Left to do
 
-- TODO(R4): the other four as the accordionist was done: a character with a phrase to teach, its row in `content/band/musicians.json` and what it asks for.
+- TODO(R4): the other three as these two were done: a character with a phrase to teach, its row in `content/band/musicians.json` and what it asks for.
 - NEEDS-HUMAN: listen to the five (clips in the project's files, `band-cast/`) and say whose sound or nature is wrong, and whether the cast is the right one.
 - AX-3 provisional: the row of faces a power user picks from in a scene, and the list on the teacher's cast page, are full with these eight; the next character needs a second row or a page there.
 - IDEA: a visitor who only comes at an hour (the technician at night); now an hour only draws them elsewhere.

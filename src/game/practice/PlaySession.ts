@@ -1,3 +1,4 @@
+import { keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
 import { noteWasRead } from '../../core/young/fading';
@@ -18,7 +19,7 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlayMode, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -115,6 +116,8 @@ export interface PlaySessionOptions {
   chart: Chart;
   /** While a section is played: the whole piece (it sets the size of the staff) and the section's first bar (its bar numbers). */
   section?: { whole: Chart; first: number };
+  /** Every note is asked on its own key, also on a piano too short for it (ft_1_89 rule 7): a quest that hears the keys itself. */
+  asWritten?: boolean;
   /** Tracks drawn grey on their own staves and not played: the resting hand of a hand step in learning (ft_1_32.AC18). */
   restingTracks?: readonly string[];
   /**
@@ -229,6 +232,8 @@ export class PlaySession {
   private controllerNow!: PracticeController;
   /** Tempo mode: every key pressed in this run, as the judge heard it (a slip's cause, ft_1_67 rule 9). */
   private readonly keysOfRun: { midi: number; timeMs: number }[] = [];
+  /** The judge of this run. */
+  private modeNow: PlayMode | null = null;
   private colourLook: ColourLook | null = null;
   /**
    * This run's own mark on the steps it tells (ft_1_57): a looped section's next lap is a new run, so its first step is new to
@@ -363,12 +368,26 @@ export class PlaySession {
    */
   get runPresses(): Press[] {
     const first = this.transport?.timeOfTick(0) ?? null;
-    return first === null ? [] : this.keysOfRun.map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
+    return first === null ? [] : (this.modeNow instanceof StandInMode ? this.modeNow.presses : this.keysOfRun).map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - first }));
   }
 
   /** The chart the staff draws: the written chart, or what `shown` puts in its place. */
   private get drawn(): Chart {
     return this.options.shown?.chart ?? this.written;
+  }
+
+  /** How the piece is played on a piano too short for it (ft_1_89 rule 7); a section goes as its whole piece does. */
+  private get keyPlan(): KeyPlan | null {
+    this.keyPlanNow ??= { plan: this.options.asWritten ? null : keyPlanOf(this.chart, PIANO_KEYS.now, this.options.section?.whole ?? this.options.shown?.chart) };
+    return this.keyPlanNow.plan;
+  }
+
+  /** Worked out once for this session: a piano set up or plugged in under it counts from the next. */
+  private keyPlanNow: { plan: KeyPlan | null } | null = null;
+
+  /** The key that plays a note of the chart on this piano, for the lights. */
+  keyOf(noteIndex: number): number {
+    return plannedKey(this.chart.notes[noteIndex]!.midi, this.keyPlan);
   }
 
   /** The judge of the round on screen. */
@@ -416,18 +435,18 @@ export class PlaySession {
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
-    this.touchWatch = new TouchWatch(this.chart);
+    this.touchWatch = new TouchWatch(this.chart, (midi) => plannedKey(midi, this.keyPlan));
     this.touchLive = new Map();
     this.keyLightPlay = startKeyLightPlay();
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = () => new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) });
-    let mode = this.transport
-      ? new TempoMode(this.chart, this.transport, {
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    let mode: PlayMode = this.transport
+      ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
         ...(this.options.tempo?.follow ? { follow: DEFAULT_FOLLOW_RULES } : {}),
-      })
+      }), this.keyPlan)
       : waitMode();
     this.resumed = false;
     if (resume && !this.transport && resume.keys.length > 0) {
@@ -436,6 +455,7 @@ export class PlaySession {
         this.resumed = true;
       } else mode = waitMode();
     }
+    this.modeNow = mode;
     // the keys the judge hears are kept, so a pass left for the settings can be picked up again
     const keyboard: KeyboardInput = {
       id: this.options.keyboard.id,
@@ -489,7 +509,7 @@ export class PlaySession {
         if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
-    }, this.hints, mode);
+    }, this.hints, mode, false);
     this.noteAwaited(this.controllerNow.getState());
     this.lightAwaited(this.controllerNow.getState());
     this.tellAwaited(this.controllerNow.getState());
@@ -504,7 +524,11 @@ export class PlaySession {
   /** The awaited keys to whoever listens for them (ft_Y_25): the keys of the step awaited, none once the run is over. */
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
-    this.options.awaitedKeys?.(awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true));
+    const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
+    if (!step || !this.keyPlan) { this.options.awaitedKeys?.(step); return; }
+    // two notes of a chord on one key are one press
+    const keys = step.keys.map((midi) => plannedKey(midi, this.keyPlan)), first = keys.map((key, i) => keys.indexOf(key) === i);
+    this.options.awaitedKeys?.({ ...step, keys: keys.filter((_, i) => first[i]), ...(step.keyHands ? { keyHands: step.keyHands.filter((_, i) => first[i]) } : {}) });
   }
 
   /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */
@@ -545,7 +569,7 @@ export class PlaySession {
       if (this.options.now) this.helped(this.options.now());
     }
     this.litStep = lit ? state.stepIndex : null;
-    lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.chart.notes[i]!.midi) : []);
+    lights.output.setLitKeys(lit ? state.awaiting.map((i) => this.keyOf(i)) : []);
   }
 
   /**
@@ -766,6 +790,7 @@ export class PlaySession {
     if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
+    this.view.setStandIns(octavesOff(drawn, this.keyPlan, this.options.restingTracks), this.keyPlan?.move !== 0);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }

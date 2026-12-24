@@ -8,11 +8,11 @@ import type { Round } from '../progression/roundLog.ts';
 import { Random } from '../random';
 import type { ItemAnswer } from '../trainer/noteBook';
 import { barsIn, levelBefore, type RhythmBar } from './bars.ts';
+import { askBoth, partnerOf, runOf, type BarRun } from './hands.ts';
 import type { RhythmMeter } from './meters.ts';
 import { drawnMeter, lengthsOf, phraseOf } from './phrase.ts';
-import { RHYTHM_TRAINER, type RhythmBars, type RhythmHands } from './progress.ts';
+import { handsWays, RHYTHM_TRAINER, type HandsWay, type RhythmBars, type RhythmHands } from './progress.ts';
 import { askBar, atTempo, RHYTHM_STEPS, type BarHand, type RhythmQuestion } from './question.ts';
-import { RhythmRun } from './run.ts';
 
 /** Bars of each step in a round. */
 const EACH = 2;
@@ -27,6 +27,8 @@ export interface RhythmAsk {
   /** How many bars a rhythm has, and the meter, as the student chose; left out: by the level. */
   readonly bars?: RhythmBars | undefined;
   readonly meter?: RhythmMeter | undefined;
+  /** With both hands: how they go together in the first rhythm of a step and in the second (rule 13); left out: as at the start. */
+  readonly ways?: readonly [HandsWay, HandsWay];
   /** The five-finger places the student reads, for each hand (`placesFor`). */
   readonly places: Readonly<Record<BarHand, readonly (readonly number[])[]>>;
 }
@@ -57,7 +59,8 @@ export function roundBars(all: readonly RhythmBar[], ask: RhythmAsk): RhythmQues
   const rest = own.slice(taps), again = draw(own.slice(0, taps), EACH, random);
   const played = [...rest, ...again, ...draw(tapped.filter((b) => !again.includes(b)), EACH, random)].slice(0, EACH);
   const read = tapped.slice(0, EACH), heard = tapped.slice(EACH);
-  const first: BarHand = ask.hands === 'turns' ? random.pick(['RH', 'LH'] as const) : ask.hands;
+  const both = ask.hands === 'both', ways = ask.ways ?? handsWays({});
+  const first: BarHand = ask.hands === 'turns' || ask.hands === 'both' ? random.pick(['RH', 'LH'] as const) : ask.hands;
   const other: BarHand = first === 'RH' ? 'LH' : 'RH';
   const asked = new Set<string>();
   /** The rhythm around `bar`: another than those asked before, where its meter has so many. */
@@ -68,7 +71,11 @@ export function roundBars(all: readonly RhythmBar[], ask: RhythmAsk): RhythmQues
     return phrase;
   };
   return [heard, read, played].flatMap((two, s) => two.map((bar, i) => {
-    const hand = ask.hands === 'turns' && i % 2 === 1 ? other : first;
+    const hand = (both || ask.hands === 'turns') && i % 2 === 1 ? other : first;
+    if (both) {
+      const lead = longer(bar, long[i]!);
+      return askBoth(RHYTHM_STEPS[s]!, lead, partnerOf(lead, ways[i]!, bars, random), hand, ask.bpm, ask.places, random);
+    }
     return askBar(RHYTHM_STEPS[s]!, longer(bar, long[i]!), hand, ask.bpm, random.pick(ask.places[hand]), random);
   }));
 }
@@ -86,7 +93,7 @@ export class RhythmRound {
   private readonly results: (Result | null)[];
   /** The bars still to ask, by their place in the round; a bar that comes back stands at the end. */
   private queue: number[];
-  private runNow: RhythmRun;
+  private runNow: BarRun;
   private readonly heardAnswers: ItemAnswer[] = [];
   private readonly told: string[] = [];
   private readonly sums = { of: 0, right: 0, wrong: 0 };
@@ -95,10 +102,10 @@ export class RhythmRound {
     this.questions = roundBars(bars, ask);
     this.results = this.questions.map(() => null);
     this.queue = this.questions.map((_, i) => i);
-    this.runNow = new RhythmRun(this.questions[0]!);
+    this.runNow = runOf(this.questions[0]!);
   }
 
-  get run(): RhythmRun {
+  get run(): BarRun {
     return this.runNow;
   }
 
@@ -141,7 +148,7 @@ export class RhythmRound {
   /** The next bar on the screen, at `bpm`; also the same one afresh. */
   next(bpm: number): void {
     const at = this.queue[0];
-    if (at !== undefined) this.runNow = new RhythmRun(atTempo(this.questions[at]!, bpm));
+    if (at !== undefined) this.runNow = runOf(atTempo(this.questions[at]!, bpm));
   }
 
   boxes(): RhythmBox[] {
@@ -192,5 +199,5 @@ export class RhythmRound {
   }
 }
 
-/** What a round's level is paid and recorded by. */
-export const rhythmItem = (level: number): string => `rhythm:${level}`;
+/** What a round's level is paid and recorded by; both hands at once are an exercise of their own. */
+export const rhythmItem = ({ level, hands }: Pick<RhythmAsk, 'level' | 'hands'>): string => `rhythm:${level}${hands === 'both' ? ':both' : ''}`;
