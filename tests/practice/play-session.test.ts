@@ -33,8 +33,8 @@ class FakeStaff {
   durationMarks: { bands: unknown[]; ghosts: unknown[] }[] = [];
   standIns: readonly number[] = [];
   setStandIns(octaves: readonly number[]) { this.standIns = octaves; }
-  shift = 0;
-  setPianoShift(semitones: number) { this.shift = semitones; }
+  pianoShiftShown = 0;
+  setPianoShift(semitones: number) { this.pianoShiftShown = semitones; }
   setDurationMarks(marks: { bands: unknown[]; ghosts: unknown[] }) { this.durationMarks.push(marks); }
   handShifts: ReadonlyMap<number, 'up' | 'down'>[] = [];
   setHandShifts(shifts: ReadonlyMap<number, 'up' | 'down'>) { this.handShifts.push(shifts); }
@@ -199,9 +199,13 @@ describe('PlaySession', () => {
         for (const l of keys) l({ kind: 'off', midi, velocity: 0, timeMs: timeMs + 100, source });
       };
       for (const note of chart.notes.slice(0, 5)) { press(note.midi + 1); press(note.midi); }
-      const shown = views.at(-1)!.shift;
+      const shown = views.at(-1)!.pianoShiftShown;
       session.drawStaff(area, prefs);
-      expect(views.at(-1)!.shift).toBe(shown);
+      expect(views.at(-1)!.pianoShiftShown).toBe(shown);
+      // the piano goes while the staff stays: the next key takes the sign away
+      PIANO_SHIFT.reset();
+      press(chart.notes[5]!.midi);
+      expect(views.at(-1)!.pianoShiftShown).toBe(0);
       return shown;
     };
     try {

@@ -80,7 +80,7 @@ describe('ft_1_89.AC11 a piano left on Transpose is noticed', () => {
     // the next run opens with a found key: the piano is still shifted
     watch.judged(key(0, 60, 60), 60, 'next');
     expect(watch.shift).toBe(1);
-    // three right in a row: it is not
+    // three right in a row: it is not any more
     watch.judged(key(1, 62, 62), 62, 'next');
     watch.judged(key(2, 64, 64), 64, 'next');
     expect(watch.shift).toBe(0);
@@ -95,6 +95,22 @@ describe('ft_1_89.AC11 a piano left on Transpose is noticed', () => {
     expect(watch.shift).toBe(1);
   });
 
+  it('Transpose turned down one step at a time: the old number goes and the new one comes', () => {
+    const watch = new ShiftWatch();
+    play(watch, FIVE, () => 2);
+    expect(watch.shift).toBe(2);
+    const after = play(watch, [...FIVE, ...FIVE], () => 1, 'b');
+    expect(after[2]).toBe(0);
+    expect(after.at(-1)).toBe(1);
+  });
+
+  it('a mended piano loses the sign though the player slips now and then', () => {
+    const watch = new ShiftWatch();
+    play(watch, FIVE, () => 2);
+    let i = 0;
+    expect(play(watch, FIVE.slice(0, 5), () => [0, 0, 4, 0, 0][i++]!, 'b').at(-1)).toBe(0);
+  });
+
   it('another piano starts with nothing noticed', () => {
     const watch = new ShiftWatch();
     play(watch, FIVE, () => 1);
@@ -107,7 +123,7 @@ describe('ft_1_89.AC11 a piano left on Transpose is noticed', () => {
     play(watch, FIVE, () => 1);
     watch.judged(key(0, 70, 60), 60, 'b');
     expect(watch.shift).toBe(1);
-    expect(watch.judged(key(1, 69, 69), 69, 'b')).toBe(true);
+    watch.judged(key(1, 69, 69), 69, 'b');
     expect(watch.shift).toBe(0);
   });
 });

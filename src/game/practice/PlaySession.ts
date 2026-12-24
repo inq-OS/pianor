@@ -534,8 +534,9 @@ export class PlaySession {
     const note = this.singles[event.stepIndex] ?? null;
     // the wrong keys of a piece moved whole reach the judge moved back; where single notes stand in, as they are
     const key = note !== null && this.keyPlan?.move === 0 ? plannedKey(note, this.keyPlan) : note;
-    const changed = PIANO_SHIFT.judged(event, note, `${this.runMark}.${this.shiftPass}`, key);
-    if (changed) this.view?.setPianoShift(PIANO_SHIFT.shift);
+    PIANO_SHIFT.judged(event, note, `${this.runMark}.${this.shiftPass}`, key);
+    // against what is drawn: another piano may have taken the shift away in between
+    if (this.view && this.view.pianoShiftShown !== PIANO_SHIFT.shift) this.view.setPianoShift(PIANO_SHIFT.shift);
     // each player is told once, also one who comes to a piano whose shift was noticed before
     const tip = PIANO_SHIFT.shift === 0 || event.verdict === 'correct' ? null : markTipFor(this.scene, 'shift');
     if (tip !== null) this.say(tip, SHIFT_TIP_MS, true);

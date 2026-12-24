@@ -302,7 +302,7 @@ test('ft_1_89.AC10 a cable put back while the microphone is tried ends the try a
   expectNoErrors(errors);
 });
 
-test('ft_1_89.AC11 a piano left on Transpose is noticed while a piece is played, and the sign goes with the first right key', async ({ page }) => {
+test('ft_1_89.AC11 a piano left on Transpose is noticed while a piece is played, and the sign goes when the keys come right', async ({ page }) => {
   await attachPiano(page, 'Digital Keyboard');
   const errors = await openGame(page, '?');
   await openPiece(page, 'Little Steps');
@@ -324,7 +324,7 @@ test('ft_1_89.AC11 a piano left on Transpose is noticed while a piece is played,
   await expect.poll(async () => (await practice()).at).toBe(5);
   expect((await practice()).shift).toBe(1);
   // Transpose set back to 0
-  await play(page, LITTLE_STEPS[5]!);
+  for (const midi of LITTLE_STEPS.slice(5, 8)) await play(page, midi);
   await expect.poll(async () => (await practice()).shift).toBe(0);
   expectNoErrors(errors);
 });
