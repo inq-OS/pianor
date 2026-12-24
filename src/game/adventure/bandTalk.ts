@@ -11,7 +11,9 @@ import { pieceLearned } from '../../core/learn/route';
 import { baselinePercent } from '../../core/learn/tempo';
 import { playMeasure, type PlayedOnset } from '../../core/progression/playXp';
 import { playedToTheEnd } from '../../core/scoring/freePlay';
+import type { PlaceNow } from '../../core/sound/sceneVoices';
 import { dayString } from '../../io/teacher/teacherDesk';
+import { touchOf } from '../band/musiciansUnder';
 import { contextOf } from '../context';
 import { BarRecorder } from '../practice/BarRecorder';
 import { startScene } from '../scenes';
@@ -68,25 +70,25 @@ export function bandPace(scene: Phaser.Scene, part: string): number {
   return Math.max(PACE.least, Math.min(PACE.most, own));
 }
 
-/** The band as it plays with the student now: their part of the tune of `id`, the pace, and that musician on the job beside theirs; null when it cannot. */
-export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+/** The band as it plays with the student at this hour, `now`: their part of the tune of `id`, the pace, and that musician on the job beside theirs, by its nature (ft_1_82 rule 11); null when it cannot. */
+export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
   const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces } = contextOf(scene);
   if (!musician || job === undefined) return null;
   const part = musicianPart(musician, job), chart = pieces.find(part)?.chart, beside = jobBeside(musician.jobs, job);
   const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
   if (!chart || !other) return null;
-  const percent = bandPace(scene, part);
-  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
+  const percent = bandPace(scene, part), touch = touchOf(scene, id, now);
+  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent, undefined, touch) }] };
 }
 
-/** The chords a musician asks for under its dance (`danceRound`), as many keys and bars as the rounds before earned, and the tune it plays over them; null when it asks for none. */
-export function danceOf(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+/** The chords a musician asks for under its dance (`danceRound`), as many keys and bars as the rounds before earned, and the tune it plays over them by its nature at this hour, `now`; null when it asks for none. */
+export function danceOf(scene: Phaser.Scene, world: WorldState, id: CharacterId, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
   const musician = MUSICIANS.get(id), { pieces } = contextOf(scene);
   if (musician?.asks !== 'dance') return null;
   const part = musicianPart(musician, 'chords'), chords = pieces.find(part)?.chart, tune = pieces.find(musicianPart(musician, 'tune'))?.chart;
   if (!chords || !tune) return null;
   const { instrument } = musician, percent = bandPace(scene, part), round = danceRound({ chords, tune }, askedRounds(world, id));
-  return { chart: round.chords, percent, voices: [{ character: id, instrument, notes: playedPart(round.tune, instrument, percent, moveOf(tune, instrument)) }] };
+  return { chart: round.chords, percent, voices: [{ character: id, instrument, notes: playedPart(round.tune, instrument, percent, moveOf(tune, instrument), touchOf(scene, id, now)) }] };
 }
 
 /** A round of the chords under a dance is reading, paid by the notes that came; a thinned part is no play of the piece, so its log and its learning know nothing of it. */

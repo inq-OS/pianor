@@ -113,7 +113,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_86.AC10 once the boat sails on it waits for nobody: a student who stops misses their notes, and the round ends by itself', async ({ page }) => {
+  test('ft_1_86.AC10 once the boat sails on it waits for nobody: a student who stops misses their notes, the round ends by itself, and so does the page that comes once more', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await openRound(page, ['waits', 'sails']);
     await playWithVirtualPiano(page, await keys(page));
@@ -133,7 +133,8 @@ test.describe('the boat round (ft_1_86)', () => {
       transport!.follow(33_600, window.__game.registry.get('context').audio.clock.nowMs());
     }, HUT);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('0/8');
-    await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await state(page))?.phase, { timeout: 10_000 }).toBe('alone');
+    await expect.poll(() => state(page), { timeout: 30_000 }).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
     expectNoErrors(errors);
   });

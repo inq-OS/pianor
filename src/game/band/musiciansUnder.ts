@@ -1,24 +1,35 @@
-import { breathsOf, moveOf } from '../../core/band/playing';
+import { breathsOf, moveOf, type Touch } from '../../core/band/playing';
 import type { BandNote } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { JOBS, partPieceId, type PartId } from '../../core/band/tune';
 import { playbackNotes, sliceChart, type Chart } from '../../core/chart';
-import type { VoiceInstrument } from '../../core/sound/sceneVoices';
+import type { PlaceNow, VoiceInstrument } from '../../core/sound/sceneVoices';
 import type { Transport } from '../../core/transport';
 import type { GameAudio } from '../../io/audio';
 import { MUSICIANS } from '../adventure/scenesData';
 import { contextOf } from '../context';
+import { dialsNow } from '../humming';
 import { BandPlayer } from './BandPlayer';
 import { handNote } from './handNote';
 
 /** How loud the student's part is played to them. */
 const PIANO_VELOCITY = 72;
 
+/** `AX-3 provisional:` in the student's room no hour and no wind change how a musician plays. */
+const IN_THE_ROOM = { phase: 'day', wind: 1 } as const;
+
+/** The nature a musician plays its part by (ft_1_82 rule 11) at this hour, with the dials the admin turned; none for one without music of its own. */
+export function touchOf(scene: Phaser.Scene, character: string, now: PlaceNow): Touch | undefined {
+  return dialsNow(character, contextOf(scene).castDefaults.latest().cast.characters?.[character]?.nature, now);
+}
+
 /** What a musician plays of a tune, on its instrument. */
 export interface PartTaken {
   readonly part: PartId;
   readonly instrument: VoiceInstrument;
   readonly chart: Chart;
+  /** The nature of who plays it. */
+  readonly touch?: Touch | undefined;
 }
 
 /** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6). */
@@ -29,7 +40,7 @@ export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats): Par
     if (!musician) return [];
     const full = profiles.learnProgressOf(partPieceId(tune, `${job}-full`)).learnedAt !== undefined;
     const part: PartId = full ? `${job}-full` : job, chart = pieces.find(partPieceId(tune, part))?.chart;
-    return chart ? [{ part, instrument: musician.instrument, chart }] : [];
+    return chart ? [{ part, instrument: musician.instrument, chart, touch: touchOf(scene, musician.character, IN_THE_ROOM) }] : [];
   });
 }
 
@@ -59,7 +70,7 @@ export interface Together {
 /** The musicians on their parts under the student's play on `transport` (ft_1_83, slice 2), going on from the lap `before`. */
 export function playTogether({ parts, then = parts, section, percent, loops, own }: Together, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock' | 'piano'>, before: BandPlayer | null): BandPlayer {
   const scoreOf = (taken: readonly PartTaken[]) => {
-    const breaths = taken.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, moveOf(chart, instrument)));
+    const breaths = taken.flatMap(({ chart, instrument, touch }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, moveOf(chart, instrument), touch));
     return [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
   };
   void loadMusicians(parts, audio);

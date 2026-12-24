@@ -1,7 +1,7 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, personButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -23,6 +23,10 @@ async function openKnoll(page: Page): Promise<PageErrors> {
   return errors;
 }
 
+/** How many of those on the knoll the student has not asked who they are. */
+const strangers = (page: Page) => page.evaluate(() =>
+  (window.__game.scene.getScene('knoll').buttons as { options: { label: string } }[]).filter((b) => b.options.label === '???').length);
+
 /** Press Space until the talk shows its choices (or ends). */
 async function pressToChoices(page: Page): Promise<void> {
   for (let i = 0; i < 12; i++) {
@@ -37,7 +41,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const errors = await openKnoll(page);
     // click the tree spirit where he stands: not asked who he is yet, he is "???" (ft_1_22.AC10)
     expect(await sceneButton(page, 'knoll', 'Oak spirit')).toBe(-1);
-    const spirit = await lastButton(page, 'knoll', '???');
+    const spirit = await personButton(page, 'knoll', 'puuvaim');
     expect(spirit).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
@@ -72,7 +76,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
 
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
-    await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
+    const before = await strangers(page);
+    await clickButton(page, 'knoll', await personButton(page, 'knoll', 'puuvaim'));
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
@@ -81,7 +86,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page)).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who' });
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
-    expect(await lastButton(page, 'knoll', '???')).toBe(await sceneButton(page, 'knoll', '???')); // the fisherman beside him is still a stranger
+    expect(before).toBeGreaterThan(1);
+    expect(await strangers(page)).toBe(before - 1); // the others beside him are still strangers
     await expect.poll(async () => (await world(page)).flags).toContain('known-puuvaim');
     await page.keyboard.press('Escape');
     expect(await talk(page)).toBeNull();
@@ -330,6 +336,25 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const told = await pressed(page);
     expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedYours/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed-yours.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC19 a phrase played on the knoll is answered by the next to play, a few single keys are not', async ({ page }) => {
+    const { errors } = await untilItHums(page);
+    await page.evaluate(() => { delete (window as { sameThrow?: number }).sameThrow; });
+    const play = async (keys: readonly number[]) => {
+      for (const key of keys) {
+        await page.evaluate((midi) => { window.__virtualDevice!.press(midi, 80); window.__virtualDevice!.release(midi); }, key);
+        await page.waitForTimeout(300);
+      }
+    };
+    const owes = () => page.evaluate(() => window.__game.registry.get('context').audio.music.owesAnswer as boolean);
+    await play([60, 62]);
+    await page.waitForTimeout(5000);
+    expect(await owes()).toBe(false);
+    await play([60, 62, 64, 65, 67]);
+    await expect.poll(owes, { timeout: 10_000 }).toBe(true);
+    await expect.poll(owes, { timeout: 40_000 }).toBe(false);
     expectNoErrors(errors);
   });
 });
