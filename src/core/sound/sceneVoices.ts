@@ -39,6 +39,8 @@ const voiceSchema = z.object({
   character: z.string().min(1),
   /** The voice (`content/voices/`) out of whose tunes it makes its figures (ft_1_82); the ones written here are for where it cannot. */
   tunes: z.string().min(1).optional(),
+  /** What it makes up is joined out of the phrases of a jazz player (`content/solo/`), not made of its tunes' moves. */
+  jazz: z.boolean().optional(),
   instrument: z.enum(Object.keys(VOICE_SAMPLES) as VoiceInstrument[]),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
@@ -129,6 +131,8 @@ export interface HumRequest {
   readonly begun: readonly string[];
   readonly after: TunePlace | undefined;
   readonly answers: Phrase | undefined;
+  /** Its own phrase just before this one, for it to go on from. */
+  readonly before?: Phrase | undefined;
   /** That phrase is the student's. */
   readonly asked?: boolean | undefined;
   readonly now: PlaceNow | undefined;
@@ -230,9 +234,10 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const alone = company.length === 1;
   const said = state.said.get(character) ?? [];
   // what sounded before a pause, or from one who has left, is not answered
-  const heardJustNow = character !== state.last && company.some((v) => v.character === state.last) && state.phrase !== undefined && at - state.phrase.until < BREATH_S;
-  const answers = student ?? (heardJustNow ? state.phrase?.notes : undefined);
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, asked: student !== undefined, now, dials }, rng);
+  const justNow = state.phrase !== undefined && at - state.phrase.until < BREATH_S ? state.phrase.notes : undefined;
+  const answers = student ?? (character !== state.last && company.some((v) => v.character === state.last) ? justNow : undefined);
+  const before = character === state.last ? justNow : undefined;
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, before, asked: student !== undefined, now, dials }, rng);
   state.phrase = own ? { notes: own.phrase, until: at + seconds } : undefined;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
