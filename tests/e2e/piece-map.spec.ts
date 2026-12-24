@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -72,6 +72,43 @@ test('ft_1_62.AC6 ft_1_62.AC7 the strip\'s lit gate starts learning and comes ba
   await waitForScene(page, 'pieceMap');
   await clickToolbar(page, 'back');
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC11 Back swings the map shut to where it lies tucked, then the room opens', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  /** Opens the map, waits until it lies open and presses Back twice: how far its paper has turned each time the game steps, until the room is there, and whether its strip is there too. */
+  const rolled = async () => {
+    await page.evaluate(() => {
+      for (const key of ['profile', 'pieceMap']) window.__game.scene.stop(key);
+      window.__game.scene.start('pieceMap');
+    });
+    await waitForScene(page, 'pieceMap');
+    await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+    return page.evaluate(() => new Promise<{ turned: number[]; strip: boolean }>((resolve) => {
+      const scene = window.__game.scene.getScene('pieceMap') as unknown as { back(): void; swung: { sheet: { image: { rotation: number } }[] } | null };
+      const paper = scene.swung!.sheet[0]!.image, turned: number[] = [];
+      let done = false;
+      const step = () => {
+        // still opening, or told already: nothing
+        if (done || (turned.length === 0 && paper.rotation !== 0)) return;
+        if (turned.length === 0) { scene.back(); scene.back(); }
+        if (window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile')) {
+          done = true;
+          const room = window.__game.scene.getScene('profile') as unknown as { buttons: { options: { label: string } }[] };
+          resolve({ turned, strip: room.buttons.some((b) => b.options.label === 'Notes') });
+        } else turned.push(paper.rotation);
+      };
+      window.__game.events.on('step', step);
+    }));
+  };
+  const { turned, strip } = await rolled();
+  expect(turned.length).toBeGreaterThan(2);
+  expect(Math.abs(turned.at(-1)!)).toBeGreaterThan(0.8);
+  expect(turned.map(Math.abs)).toEqual(turned.map(Math.abs).sort((a, b) => a - b));
+  // the room is drawn with its strip from the first moment
+  expect(strip).toBe(true);
   expectNoErrors(errors);
 });
 

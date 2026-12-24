@@ -68,7 +68,7 @@ Key names in Estonian follow the way Estonian music teaching writes them (C-duur
 
 - TODO(painter, R2): the stand panel's pictures for the new trainers (scale, chord, switcher), from the free packs first; slice A's three steps (`scaleSteps`) are a first sketch to repaint.
 - NEEDS-HUMAN: play a scale and a triad on the EZ-220 in the trainer, both hands, a few chords from their names, the scale switcher, and the chord names for held keys.
-- TODO(Later): light the scale's or chord's keys on the EZ-220 once ft_Y_06's real output works (needs the silent-light test there).
+- IDEA: the scale's or chord's keys lit on the piano for every player, on a switch; a young player's light after a wait (ft_1_61 rule 20).
 - IDEA(Later): the step button cycles eight steps one way; a way back (a right-click in the bubble, d282) or a step number on the button once the steps pass a dozen.
 - IDEA(Later): longer progressions (I IV V I in a key, each change timed) after the two-chord steps have been played for a while; a step that asks a named inversion (C/E, G/B) so the student learns the voicing and not only the notes; the chord in a given key (the V of G); the left hand's root with the right hand's chord, one key each; a quick drill of the same change back and forth (Am to C and again) with the time shown each round, so the student sees it fall.
 - IDEA(Later): a two-player game with the keyboard split in half. Not now: it needs two profiles at once and a save answer for whose XP it is.

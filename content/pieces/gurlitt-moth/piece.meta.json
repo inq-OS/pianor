@@ -1,0 +1,54 @@
+{
+  "id": "gurlitt-moth",
+  "title": "The Moth",
+  "titles": {
+    "et": "Ööliblikas"
+  },
+  "composer": "Cornelius Gurlitt",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Fluttering",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Darker colours",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Fluttering home",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "six-eight",
+    "eighths",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Cornelius Gurlitt (1820-1901), The First Steps of the Young Pianist Op. 82, No. 63; from the Kalmus reprint (IMSLP 520318), read by machine and corrected by hand against the print, public domain; the title, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

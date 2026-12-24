@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import type { PianoSetup } from '../../core/piano/pianoSetup';
+import type { NoteJudged } from '../../core/judge/types';
+import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import { PIANO_KEYS } from '../../core/piano/standIn';
 import { CLICK_FROM, keyArrivedAt, keysLateMs, midiKeyTime, MIDI_LATENCY, PIANO_DELAY } from '../../core/transport/latency';
 import { EZ220_PROFILE, UNKNOWN_PROFILE } from './keyboardProfiles';
@@ -135,8 +137,13 @@ describe('the pianos set up on this computer', () => {
       CLICK_FROM.keyboard = true;
       expect(keysLateMs()).toBe(0);
       CLICK_FROM.keyboard = false;
+      // what was noticed of its Transpose stays while it is attached, and goes with it (AC11)
+      [60, 62, 64, 65, 67].forEach((note, stepIndex) => PIANO_SHIFT.judged({ type: 'NoteJudged', verdict: 'wrong', midi: note + 1, stepIndex } as NoteJudged, note, 'a'));
+      changed();
+      expect(PIANO_SHIFT.shift).toBe(1);
       port = { name: 'Another', manufacturer: 'Maker' };
       changed();
+      expect(PIANO_SHIFT.shift).toBe(0);
       expect(PIANO_KEYS.now).toBeNull();
       expect(keysLateMs()).toBe(10);
       port = SYNTH;

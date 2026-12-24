@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { specPath } from './affected.ts';
-import { E2E_AREAS, NO_E2E_PATHS, SHARED_PATHS } from './areas.ts';
+import { E2E_AREAS, NO_E2E_PATHS, SHARED_PATHS, withRest } from './areas.ts';
 
 const specFiles = readdirSync('tests/e2e').filter((f) => f.endsWith('.spec.ts')).map((f) => `tests/e2e/${f}`);
 
@@ -11,6 +11,12 @@ describe('the e2e area table', () => {
       const owners = E2E_AREAS.filter((a) => a.specs.some((s) => specPath(s) === file)).map((a) => a.name);
       expect(owners, `${file} belongs to ${owners.length} areas; add it to one area in tools/e2e/areas.ts`).toHaveLength(1);
     }
+  });
+
+  it('gives a spec file no area names to the rest area, so a new one needs no line in the table', () => {
+    const areas = withRest([{ name: 'a', specs: ['one'], sources: [] }, { name: 'menu', rest: true, specs: [], sources: [] }], ['new', 'one']);
+    expect(areas.map((a) => a.specs)).toEqual([['one'], ['new']]);
+    expect(E2E_AREAS.filter((a) => a.rest).map((a) => a.name)).toEqual(['menu']);
   });
 
   it('names only spec files that exist, and unique area names', () => {

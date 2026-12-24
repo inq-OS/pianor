@@ -146,3 +146,16 @@ export function drawStripe(g: Phaser.GameObjects.Graphics, x: number, end: numbe
 }
 /** `AX-3 provisional:` a stripe's height over its bubble's radius. */
 const STRIPE_SHARE = 0.8;
+
+/** The key light's gold, and the pale track it fills. */
+const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8, edge: 0x5a4630 } as const;
+
+/** The ring that fills while the key light waits (ft_1_61 rule 6): `share` of it, 0 to 1, clockwise from the top. */
+export function drawWaitRing(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, share: number): void {
+  // a thin dark edge on both sides, as the pale track is faint on parchment from the piano
+  g.lineStyle(r * 0.48, WAIT_RING.edge, 1).strokeCircle(x, y, r);
+  g.lineStyle(r * 0.41, WAIT_RING.track, 1).strokeCircle(x, y, r);
+  if (share <= 0) return;
+  const start = -Math.PI / 2;
+  g.lineStyle(r * 0.41, WAIT_RING.fill, 1).beginPath().arc(x, y, r, start, start + share * Math.PI * 2, false).strokePath();
+}
