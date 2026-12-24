@@ -53,6 +53,18 @@
   },
   "exits": [
     {
+      "id": "to-lighthouse",
+      "area": {
+        "x": 548,
+        "y": 0,
+        "w": 92,
+        "h": 172
+      },
+      "to": "lighthouse-back",
+      "name": "map.scene.lighthouse-back",
+      "arrow": "right"
+    },
+    {
       "id": "to-crossroads",
       "area": {
         "x": 478,
