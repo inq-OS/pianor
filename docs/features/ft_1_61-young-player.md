@@ -100,7 +100,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 ## TODO
 
 - TODO(painter, R2): the little lamp's picture for the backpack (`key-lamp` has none: the bundle shows).
-- `AX-3 provisional:` the colour row's numbers (750 ms a beat, full from 85%, tunes of 4 to 12 notes, nothing shorter than half a beat, 2 to 7 colours, 3 to start, 8 dots a page) are the defaults, tunable on the admin's system settings (`young` group: `HOLD_RULES`, `ROW_RULES`; colours and dots a page are the teacher's or fixed); the row paying XP.
+- `AX-3 provisional:` the colour row's numbers (750 ms a beat, full from 85%, tunes of 4 to 12 notes and at most 18 half steps wide, nothing shorter than half a beat, 2 to 7 colours, 3 to start, 8 dots a page) are the defaults, tunable on the admin's system settings (`young` group: `HOLD_RULES`, `ROW_RULES`; colours and dots a page are the teacher's or fixed); the row paying XP.
 - NEEDS-HUMAN: the sounds and colours (rule 11) heard and seen in the game: the clean tune's sound, the burst's length, the sweep (previews in the project's files, `youngster-mode/`). The colour staff's burst is a tween of its own; the row's is drawn each frame.
 - NEEDS-HUMAN: with the computer playing through the EZ-220, check that the sparkle's notes are not sent back as if the student played them (on the row a key of any octave counts), as for every sound effect (ft_1_42).
 - NEEDS-HUMAN: which Estonian children's songs to add to the shelf, and the Estonian names of the songs there (`titles.et` in `content/young/songs.json` are translations where no common name was known).
@@ -110,6 +110,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - IDEA: a mouth of the game that sings the words, the key of the piano lit in the game's turn, a card that says the song's name.
 - IDEA: the row moving a student on to holding by evidence (clean tunes of notes alone) rather than by the teacher's switch alone.
 - `AX-3 provisional:` the colour staff's sizes (rule 10); its bubbles stay at the player's staff size (no bigger notes of their own yet).
+- TODO(R2): with 5 to 7 colours a few tunes of the row's mix stick out of the left hand's place by more than half an octave (`minuet-in-g-petzold@3`, `johnny-comes-marching-home@12`, `bach-invention-08-bwv779@10`); rule 18's test looks at 3 colours only.
 - TODO(R2): in Tempo mode the colour staff's bubbles show no timing colours or numbers, so the student does not see early from late.
 - IDEA: after two notes at once, one for each hand: the tune in the right, the under note in the left, on the row as two rows and on a grand staff.
 - IDEA: the score screen's slips of faded notes on a bit of staff, so a treble E is told from a bass E.
