@@ -1,5 +1,5 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
-import { backingOn, byEarOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, modesOn, rhythmCountOn, rhythmOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
+import { backingOn, byEarOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, modesOn, pianoKeysOn, rhythmCountOn, rhythmOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
 import { hearFirstOn } from '../../core/learn/hearFirst';
 import { conceptFormOn } from '../../core/exchange/concept';
 import { COUNTS_FROM } from '../../core/learn/performance';
@@ -7,6 +7,7 @@ import { NOTE_LOOP_RULES } from '../../core/learn/noteLoop';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { TIDY_RULES } from '../../core/progression/worksets';
 import { LAP_BOUNDS, LAP_RULES, lapRulesFor, type LapNumber, type LapSettings } from '../../core/transport/lapStreak';
+import { NAV_STAVES } from '../../core/navigation/navStaves';
 import { t } from '../../core/text/strings';
 
 /**
@@ -16,8 +17,8 @@ import { t } from '../../core/text/strings';
  * (absent reads as on, or as the System config value, d069.3).
  */
 
-/** The aids, a Yes and No line each: a new piece heard once before it is learned, Notes' loop of a missed note, Pulse's, the book's, the room's next piece, the oak spirit's new questions, the stand's trainers on known tunes, the laps of marked bars, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
-export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'joined', 'byEar', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', ...AUTOTRAIN_AIDS] as const;
+/** The aids, a Yes and No line each: a new piece heard once before it is learned, Notes' loop of a missed note, Pulse's, the book's, the room's next piece, the oak spirit's new questions, the stand's trainers on known tunes, the laps of marked bars, the way round the game by the piano's keys, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
+export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'joined', 'byEar', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', 'pianoKeys', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
@@ -107,6 +108,8 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
       return lapRulesFor(settings).count;
     case 'lapSlower':
       return lapRulesFor(settings).slower;
+    case 'pianoKeys':
+      return pianoKeysOn(settings);
   }
 }
 
@@ -140,6 +143,7 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
     case 'byEar':
     case 'rhythm':
     case 'rhythmCount':
+    case 'pianoKeys':
     case 'backing': {
       const next: LearnSettings = { ...settings };
       delete next[line];
@@ -171,6 +175,17 @@ export function setTeacherCounts(settings: LearnSettings, medal: Medal | null): 
   const next: LearnSettings = { ...settings };
   delete next.teacherCounts;
   return medal === null ? next : { ...next, teacherCounts: medal };
+}
+
+/** On how many staves the notes of the piano navigation stand (ft_1_90 rule 19): as the student reads them (null), or the first so many. */
+export const PIANO_STAVES: readonly (number | null)[] = [null, ...NAV_STAVES.map((_, i) => i + 1)];
+export const pianoStavesOf = (settings: LearnSettings): number | null => settings.pianoStaves ?? null;
+
+/** The number of staves set, or left to grow (null: left out of the save). */
+export function setPianoStaves(settings: LearnSettings, staves: number | null): LearnSettings {
+  const next: LearnSettings = { ...settings };
+  delete next.pianoStaves;
+  return staves === null ? next : { ...next, pianoStaves: staves };
 }
 
 /** The teacher's own value of a Tempo number for the player, or undefined when blank (the System config value holds). */
@@ -248,7 +263,8 @@ export function learnHelpChanged(saved: LearnSettings, draft: LearnSettings): bo
   return LEARN_HELP_LINES.some((line) => helpOn(saved, line) !== helpOn(draft, line))
     || TEMPO_NUMBERS.some((key) => ownTempoNumber(saved, key) !== ownTempoNumber(draft, key))
     || LAP_NUMBERS.some((key) => ownLapNumber(saved, key) !== ownLapNumber(draft, key))
-    || teacherCountsOf(saved) !== teacherCountsOf(draft);
+    || teacherCountsOf(saved) !== teacherCountsOf(draft)
+    || pianoStavesOf(saved) !== pianoStavesOf(draft);
 }
 
 /** What the aid of `line` does, under its line: its numbers read from the rules at call time (System config can change them); none for the Tempo aids, whose names say it. */
@@ -289,14 +305,16 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
       return t('teacher.learnHelp.note.lapCount');
     case 'lapSlower':
       return t('teacher.learnHelp.note.lapSlower');
+    case 'pianoKeys':
+      return t('teacher.learnHelp.note.pianoKeys');
   }
 }
 
-/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, or Performance's lowest counting medal (ft_1_67 rule 5). */
-export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true };
+/** A line of the page: an aid's Yes and No, a Tempo number's steps, a lap number's steps, Performance's lowest counting medal (ft_1_67 rule 5), or the staves of the piano navigation. */
+export type LearnHelpEntry = { readonly aid: LearnHelpLine } | { readonly number: AutotrainNumber } | { readonly lap: LapNumber } | { readonly counts: true } | { readonly staves: true };
 
-/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aid with Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises on what a tune's notes are, those on how they are played, the rhythm trainer with its numbers, the band, the laps of marked bars, the Tempo layer's aids, its numbers. */
-export const LEARN_HELP_PARTS = ['notes', 'learn', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'tempo', 'numbers'] as const;
+/** The page's parts, each starting a page of its own: the new piece heard first and Notes' aid, Pulse's aid with Performance's lowest counting medal (apart, so each page has room to say what its lines do), the book's and the oak spirit's aids, the stand's exercises on what a tune's notes are, those on how they are played, the rhythm trainer with its numbers, the band, the laps of marked bars, the way round the game by the piano's keys, the Tempo layer's aids, its numbers. */
+export const LEARN_HELP_PARTS = ['notes', 'learn', 'book', 'stand', 'playing', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers'] as const;
 export type LearnHelpPart = (typeof LEARN_HELP_PARTS)[number];
 
 /**
@@ -314,6 +332,7 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
     rhythm: (['rhythm', 'rhythmCount'] as const).map((aid) => ({ aid })),
     band: [{ aid: 'backing' }],
     laps: [{ aid: 'lapCount' }, { lap: 'inRow' }, { aid: 'lapSlower' }, { lap: 'slowerAfter' }],
+    piano: [{ aid: 'pianoKeys' }, { staves: true }],
     tempo: AUTOTRAIN_AIDS.map((aid) => ({ aid })),
     numbers: TEMPO_NUMBERS.map((number) => ({ number })),
   };

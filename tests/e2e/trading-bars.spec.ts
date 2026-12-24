@@ -3,6 +3,7 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, sceneButton, waitForScene } from './helpers';
+import { call, choose, LOW, key, nav } from './pianoKeys';
 
 interface Knoll {
   tradeState: { phase: 'ready' | 'trade' | 'over'; bar: number; turn: 'game' | 'player' | null; answers: boolean[]; hints: number; written: number; chords: string[] } | null;
@@ -147,6 +148,28 @@ test.describe('bars traded with a character (ft_1_93)', () => {
     expect(await state(page)).toMatchObject({ phase: 'trade' });
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurDoor'))).toBe(false);
     await page.keyboard.press('Escape');
+    await expect.poll(() => state(page)).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_90.AC13 the notes come up over bars traded while the band plays on, their keys are no part of the answer, and the way out is chosen by its note', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await askTrade(page);
+    await down(page, 60);
+    await up(page, 60);
+    await toBar(page, 0.2);
+    await call(page, KNOLL);
+    const { bar } = (await state(page))!;
+    await expect.poll(async () => (await state(page))!.bar).toBeGreaterThan(bar);
+    await toBar(page, 4.1);
+    await key(page, LOW);
+    await expect.poll(async () => (await nav(page, KNOLL)).open).toBe(false);
+    expect(await state(page)).toMatchObject({ phase: 'trade', written: 0 });
+    await call(page, KNOLL);
+    await choose(page, KNOLL, /./);
+    await expect.poll(async () => (await nav(page, KNOLL)).open).toBe(true);
+    await choose(page, KNOLL, /./);
     await expect.poll(() => state(page)).toBeNull();
     expectNoErrors(errors);
   });

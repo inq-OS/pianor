@@ -108,6 +108,9 @@ jobs:
     name: browser
     needs: when
     if: needs.when.outputs.start == 'true'
+    permissions:
+      contents: read
+      pull-requests: write # a failed test is told on the pull request at once
     uses: ./.github/workflows/browser-tests.yml
     with:
       e2e: ${{ github.event.label.name == 'ci:e2e' }}

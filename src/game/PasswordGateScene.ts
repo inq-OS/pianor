@@ -32,6 +32,7 @@ export abstract class PasswordGateScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
   /** The application layer (d338): its words in the sharp text, not the pixel font. */
   protected override sharpText = true;
+  protected override pianoNavigation = true;
   protected override toolbarPlayer = false;
   /** Written in the teacher's register (d145): one column, the hint under the field. */
   protected inRegister = false;

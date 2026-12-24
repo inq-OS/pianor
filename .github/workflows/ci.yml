@@ -277,6 +277,9 @@ jobs:
       needs.static.outputs.visual == 'true' || needs.unit.outputs.visual == 'true')) ||
       (github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual'))))
+    permissions:
+      contents: read
+      pull-requests: write # a failed test is told on the pull request at once
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}

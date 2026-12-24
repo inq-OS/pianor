@@ -21,12 +21,15 @@ import { MUSICIANS } from './scenesData';
 /** The kind of the band's tune `id`. */
 export const kindOfTune = (scene: Phaser.Scene, id: string): TuneKind | null => kindIn(contextOf(scene).pieces.find(partPieceId(id, 'tune'))?.tags);
 
+/** The band's tunes in this build, each with its kind. */
+export const bandTuneKinds = (scene: Phaser.Scene): { readonly id: string; readonly kind: TuneKind }[] => contextOf(scene).pieces.bandTunes().flatMap((id) => { const kind = kindOfTune(scene, id); return kind ? [{ id, kind }] : []; });
+
 /** What the hosts of the band may wish for in this build, and what the player has learned of it. */
 export function wishBook(scene: Phaser.Scene): WishBook {
   const { pieces, profiles } = contextOf(scene);
   return {
     musicians: [...MUSICIANS.keys()],
-    tunes: pieces.bandTunes().flatMap((id) => { const kind = kindOfTune(scene, id); return kind ? [{ id, kind }] : []; }),
+    tunes: bandTuneKinds(scene),
     learned: (part) => { const chart = pieces.find(part)?.chart; return chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(part), profiles.learnSettings); },
   };
 }
