@@ -38,7 +38,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | Sore throat, broken branch ([ft_1_72](ft_1_72-transposing.md)) | another key | the tune where all of it is within reach | one missing note | off the page, in time |
    | Homesickness ([ft_1_75](ft_1_75-endings.md)) | the home note | the end of a tune that stopped away from home | the home note alone | an own ending |
    | Grey day ([ft_1_76](ft_1_76-major-and-minor.md)) | major and minor | the same tune in the other colour (rule 9) | one changed note | major, then minor, in time |
-   | Seasickness ([ft_1_77](ft_1_77-steady-beat.md)) | a steady pulse | a tune that sways, evenly at an own pace | a key on every beat | both hands in a narrow band; later a 6/8 tune |
+   | Seasickness ([ft_1_77](ft_1_77-steady-beat.md)) | a steady pulse | a tune that sways, evenly at an own pace | a key on every beat | both hands in a narrow band, then a 6/8 tune |
    | Cannot sleep | holding a slow pace | a tune that runs too fast, slowly | half pace | an even slowing at the end |
    | Tip of the tongue | writing by ear | notes that fell off the staff (Mend, [ft_1_68](ft_1_68-learn-side-quests.md)) | one of three | a whole bar |
    | Hiccups | joining notes | a chopped line, joined | two joined notes | joined and short as marked |
