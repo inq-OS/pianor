@@ -17,16 +17,16 @@ at      = plaza 170 228 62 38
 after   = shed-marks
 tool    = mallet 1
 play    = rhythm 2 1 1 | 1 1 2
-clue.et = Siin koputatakse.
-clue.en = Something is knocking here.
+clue.et = See ootab seda rütmi.
+clue.en = It waits for this rhythm.
 
 [puzzle shed-sound]
 at      = plaza 170 228 62 38
 after   = shed-marks shed-knock
 tool    = shell 1
 play    = notes C4 D4 E4 C4 | E4 D4 C4:2
-clue.et = Siin kõliseb midagi.
-clue.en = Something is ringing here.
+clue.et = See ootab neid noote.
+clue.en = It waits for these notes.
 
 [wait trial-end]
 at      = plaza 170 228 62 38

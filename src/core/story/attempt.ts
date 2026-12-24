@@ -52,6 +52,12 @@ export const barsHelped = ({ tool, play }: Puzzle, step: number): number => (too
 export const beatsKnocked = ({ tool, play }: Puzzle, step: number): number =>
   tool?.id === 'mallet' ? play.beatsPerBar * (step >= tool.step ? play.bars.length + 1 : 1) : 0;
 
+/** `AX-3 provisional:` how far the student's beat may lie from the mallet's, as a share of it, before the mallet falls silent. */
+const KNOCK_DRIFT = 0.1;
+
+/** Whether taps whose beat is `quarterMs` long (null, not known yet) have left a knock of `bpm`: any steady pace is right, so the mallet gives way. */
+export const leavesTheKnock = (quarterMs: number | null, bpm: number): boolean => quarterMs !== null && Math.abs((quarterMs * bpm) / 60_000 - 1) > KNOCK_DRIFT;
+
 /** How many bars a press on the shell sounds; 0 without a shell. */
 export const barsHeard = (puzzle: Puzzle, step: number): number => (puzzle.tool?.id === 'shell' ? barsHelped(puzzle, step) : 0);
 

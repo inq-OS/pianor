@@ -27,15 +27,18 @@ export function lampMark(step: number, size: number): SharpIcon {
   };
 }
 
-/** The mallet (ft_1_84 rule 10), `size` cells tall, over the bars while it knocks. */
-export function malletMark(size: number): SharpIcon {
+/** The mallet (ft_1_84 rule 10), `size` cells tall, and beside it a dot for every beat of the bar, gold up to `knocked` (null: it is silent). */
+export function malletMark(size: number, beats: number, knocked: number | null): SharpIcon {
   const s = (n: number) => n * size;
   return {
-    width: s(1.2), height: size,
+    width: s(1.4 + beats * 0.55), height: size,
     parts: [
       line([pt(s(0.12), s(0.92)), pt(s(0.72), s(0.38))], s(0.13), C.umberDark, 'round'),
       line([pt(s(0.5), s(0.14)), pt(s(0.94), s(0.62))], s(0.36), C.umberDark, 'butt'),
       line([pt(s(0.53), s(0.18)), pt(s(0.91), s(0.58))], s(0.26), C.brownLight, 'butt'),
+      ...Array.from({ length: beats }, (_, i) => ellipse(s(1.6 + i * 0.55), s(0.6), s(i === knocked ? 0.24 : 0.16), s(i === knocked ? 0.24 : 0.16), {
+        fill: knocked !== null && i <= knocked ? C.goldLight : C.dim, stroke: C.umberDark, width: s(0.05),
+      })),
     ],
   };
 }

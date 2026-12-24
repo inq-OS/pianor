@@ -1,14 +1,14 @@
 import type { JudgeEvent, NoteEvent } from '../core/judge';
-import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../core/chart';
+import { sliceChart, type Chart } from '../core/chart';
 import { defaultLaneLook, type LaneMark } from '../core/layout/beatLane';
-import { barsHeard, barsHelped, beatsKnocked, lampLightsAll, litBars, opens, playChart, solvedFlag, tappedRun, Taps, TOOLS, toolStep, type Puzzle, type ToolId } from '../core/story';
+import { barsHeard, barsHelped, beatsKnocked, lampLightsAll, leavesTheKnock, litBars, opens, playChart, solvedFlag, tappedRun, Taps, TOOLS, toolStep, type Puzzle, type ToolId } from '../core/story';
 import { displayText } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { storyLine, storyPuzzle } from './adventure/storyData';
 import { watchKeyBash } from './practice/bashDoor';
+import { ListenAlong } from './practice/ListenAlong';
 import { PlaySession } from './practice/PlaySession';
-import { ChartPlayer } from './preview/ChartPlayer';
 import { MARK, NO_KEYS, SHEET_EDGE, STAFF_TOP } from './quests/FourBarsScene';
 import { isLeaving, startScene } from './scenes';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
@@ -35,7 +35,7 @@ const FIRST_HELP_MS = 600;
 /** The tools that sound, each with its button. */
 const SOUNDS: Partial<Record<ToolId, { label: StringKey; icon: Bitmap }>> = { mallet: { label: 'story.knock', icon: TOOL_ICONS.click }, shell: { label: 'story.hear', icon: ICONS.ear } };
 /** The tools' marks over the staff, by size and by how far they have grown. */
-const TOOL_MARKS: Partial<Record<ToolId, (size: number, step: number) => SharpIcon>> = { lamp: (size, step) => lampMark(step, size), mallet: malletMark, shell: shellMark };
+const TOOL_MARKS: Partial<Record<ToolId, (size: number, step: number) => SharpIcon>> = { lamp: (size, step) => lampMark(step, size), shell: shellMark };
 /** Played to its end and not opened, all of it stands lit with what the taps met for so long, and no key is judged (ms). */
 const SHUT_MS = 2500;
 /** The opened puzzle is seen for so long before the place comes back (ms). */
@@ -73,7 +73,10 @@ export class StoryPuzzleScene extends PixelScene {
   private again = false;
   private marks: ReadonlyMap<number, LaneMark> = new Map();
   private quarterMs: number | null = null;
-  private player: ChartPlayer | null = null;
+  /** The shell's notes as they sound, and the beat of the bar the mallet has knocked last. */
+  private listenAlong: ListenAlong | null = null;
+  private knocked: number | null = null;
+  private beats = 0;
   private shutEnds: Phaser.Time.TimerEvent | null = null;
   private keeping: Promise<unknown> = Promise.resolve();
 
@@ -99,18 +102,21 @@ export class StoryPuzzleScene extends PixelScene {
     this.again = false;
     this.marks = new Map();
     this.keeping = Promise.resolve();
-    const player = this.player = new ChartPlayer(audio.piano, audio.clock);
+    const shell = this.listenAlong = new ListenAlong(audio.piano, audio.clock);
+    this.knocked = null;
+    const unbeat = audio.metronome.onBeat(({ index, beatInBar }) => this.knock(index, beatInBar));
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave());
     const unsubscribe = keyboard.onNote((event) => {
       if (!this.scene.isActive() || this.phase !== 'play') return;
       // the student's turn: the shell falls silent, the beat goes on under the taps
-      if (event.kind === 'on' && player.isPlaying) this.hush(event.midi);
+      if (event.kind === 'on' && shell.isPlaying) this.hush(event.midi);
       for (const heard of puzzle.play.kind === 'rhythm' ? this.taps.heard(event) : [event]) this.toJudge?.(heard);
     });
     this.events.once('shutdown', () => {
       unsubscribe();
-      player.stop();
+      unbeat();
+      shell.stop();
       audio.metronome.stop();
       this.session?.destroy();
       this.session = null;
@@ -118,7 +124,7 @@ export class StoryPuzzleScene extends PixelScene {
     this.show();
     this.fromStart();
     super.create();
-    this.time.delayedCall(FIRST_HELP_MS, () => this.useTool());
+    this.time.delayedCall(FIRST_HELP_MS, () => { if (this.judged.length === 0) this.useTool(0); });
   }
 
   private show(): void {
@@ -146,24 +152,41 @@ export class StoryPuzzleScene extends PixelScene {
     this.taps = new Taps();
     this.quarterMs = null;
     this.lampAt = 0;
+    this.session?.breatheCursor(true);
     this.lampWalks?.remove();
     this.lampWalks = this.lampAll ? null : this.time.addEvent({ delay: LAMP_MS, loop: true, callback: () => this.moveLamp((this.lampAt + 1) % this.chart.bars.length) });
   }
 
-  /** What a press on the tool sounds: the mallet knocks the beat, the shell plays the notes at the same pace (rule 10). */
-  private useTool(): void {
+  /** What the tool sounds, grown `step` steps: the mallet knocks the beat, the shell plays the notes at the same pace (rule 10). */
+  private useTool(step: number): void {
     if (this.phase !== 'play') return;
-    const { metronome } = contextOf(this).audio, beats = beatsKnocked(this.puzzle, this.toolStep), bars = barsHeard(this.puzzle, this.toolStep);
-    if (beats > 0) metronome.start({ bpm: this.chart.tempoMap[0]!.bpm, beatsPerBar: this.puzzle.play.beatsPerBar, beats });
-    if (bars === 0) return;
-    const heard = sliceChart(this.chart, 0, bars - 1);
-    this.player?.start(playbackNotes(heard), playbackLengthMs(heard), () => this.redraw());
+    const { metronome } = contextOf(this).audio, beats = beatsKnocked(this.puzzle, step), bars = barsHeard(this.puzzle, step);
+    this.beats = beats;
+    if (beats > 0) metronome.start({ bpm: this.bpm, beatsPerBar: this.puzzle.play.beatsPerBar, beats });
+    if (bars > 0) this.listenAlong?.start(sliceChart(this.chart, 0, bars - 1), 100, () => this.redraw());
+    this.redraw();
+  }
+
+  private get bpm(): number {
+    return this.chart.tempoMap[0]!.bpm;
+  }
+
+  /** The mallet has knocked the beat `index`: its dot lights, and the last one goes out as the beat ends. */
+  private knock(index: number, beatInBar: number): void {
+    this.knocked = beatInBar;
+    if (index === this.beats - 1) this.time.delayedCall(60_000 / this.bpm, () => { if (!contextOf(this).audio.metronome.running) this.stopKnocking(); });
+    this.redraw();
+  }
+
+  private stopKnocking(): void {
+    contextOf(this).audio.metronome.stop();
+    this.knocked = null;
     this.redraw();
   }
 
   /** The shell stops, but for the key the student has just struck. */
   private hush(keep?: number): void {
-    this.player?.stop(keep);
+    this.listenAlong?.stop(keep);
     this.redraw();
   }
 
@@ -171,16 +194,18 @@ export class StoryPuzzleScene extends PixelScene {
     this.lampWalks?.remove();
     this.lampWalks = null;
     this.again = false;
+    this.session?.breatheCursor(false);
     this.judged.push(...events);
     if (this.puzzle.play.kind !== 'rhythm') return;
     const { notes, quarterMs } = tappedRun(this.chart, this.judged);
     this.quarterMs = quarterMs;
+    if (this.knocked !== null && leavesTheKnock(quarterMs, this.bpm)) this.stopKnocking();
     this.marks = new Map(notes.map(({ tick, side, far }) => [tick, { side, far, arrow: true }]));
   }
 
   /** The last note was played: the puzzle opens, or it is played again from its first note. */
   private playedOut(): void {
-    contextOf(this).audio.metronome.stop();
+    this.stopKnocking();
     if (opens(this.puzzle.play, this.chart, this.judged)) {
       this.phase = 'open';
       this.session?.stop();
@@ -196,6 +221,7 @@ export class StoryPuzzleScene extends PixelScene {
 
   private startOver(): void {
     this.shutEnds?.remove();
+    this.stopKnocking();
     this.phase = 'play';
     this.again = true;
     this.session?.clearWrongKey();
@@ -237,6 +263,8 @@ export class StoryPuzzleScene extends PixelScene {
   }
 
   override update(): void {
+    const sounding = this.listenAlong?.changed();
+    if (sounding) this.session?.staffView?.setCursor(sounding);
     if (this.puzzle?.play.kind === 'rhythm') this.session?.moveLane(contextOf(this).audio.clock.nowMs(), this.phase === 'play' ? this.quarterMs : null, this.marks);
   }
 
@@ -248,6 +276,7 @@ export class StoryPuzzleScene extends PixelScene {
     session.drawStaff({ top: this.mainTop + TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - TOP - 2) * scale) }, {
       staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels,
     });
+    this.listenAlong?.relight();
     this.markLine(width / 2, CLUE_Y, [displayText(storyLine(this.puzzle.clue))], C.white);
     const layer = this.overStaff().setName('puzzleMarks');
     const image = (x: number, y: number, icon: SharpIcon, name: string) => { layer.add(new SharpImage(this, x, y, icon, new Map(), this.root.scaleX).setName(name)); };
@@ -271,7 +300,7 @@ export class StoryPuzzleScene extends PixelScene {
 
   /** The tool over the bars it helps with: a lamp with the dark over the others, where before the first key a press on a dark bar moves it; the mallet and the shell over those they sound. */
   private drawLight(image: (x: number, y: number, icon: SharpIcon, name: string) => void): void {
-    const { layout } = this.session!, { scale } = this.px, tool = this.puzzle.tool?.id, mark = tool && TOOL_MARKS[tool];
+    const { layout } = this.session!, { scale } = this.px, tool = this.puzzle.tool?.id, mark = tool === 'mallet' ? () => malletMark(MARK, this.puzzle.play.beatsPerBar, this.knocked) : tool && TOOL_MARKS[tool];
     if (!layout || !mark) return;
     const lit = new Set(this.lit), helped = tool === 'lamp' ? lit : new Set(this.chart.bars.map((bar) => bar.index).slice(0, barsHelped(this.puzzle, this.toolStep)));
     const boxes = layout.bars.map(({ index, system, x, width }) => {
@@ -300,7 +329,7 @@ export class StoryPuzzleScene extends PixelScene {
     const label = t('story.fromStart'), sounds = this.puzzle?.tool && SOUNDS[this.puzzle.tool.id];
     return [
       { label: displayText(label), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: label, disabled: this.phase === 'open' || this.judged.length === 0, onClick: () => this.startOver() },
-      ...(sounds ? [{ label: displayText(t(sounds.label)), icon: sounds.icon, iconOnly: true, tooltip: t(sounds.label), disabled: this.phase !== 'play', onClick: () => this.useTool() }] : []),
+      ...(sounds ? [{ label: displayText(t(sounds.label)), icon: sounds.icon, iconOnly: true, tooltip: t(sounds.label), disabled: this.phase !== 'play', active: this.knocked !== null || this.listenAlong?.isPlaying === true, onClick: () => this.useTool(this.toolStep) }] : []),
     ];
   }
 

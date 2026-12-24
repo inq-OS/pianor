@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WaitMode, type JudgeEvent, type NoteEvent } from '../judge';
-import { barsHeard, beatsKnocked, lampLightsAll, litBars, opens, parseStory, playChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
+import { barsHeard, beatsKnocked, lampLightsAll, leavesTheKnock, litBars, opens, parseStory, playChart, solvedFlag, spotsIn, Taps, type Puzzle, type Story } from './index.ts';
 
 const HINTS = { noteNames: false, fingers: false };
 const storyOf = (play: string, more = ''): Story => parseStory([['a.story', `[part a]
@@ -98,5 +98,10 @@ clue.en = F`;
     const puzzle = puzzleOf('notes C4 D4 E4:2 | F4 E4 D4:2', 'tool = shell 1');
     expect([0, 1, 3].map((step) => barsHeard(puzzle, step))).toEqual([1, 2, 2]);
     expect(barsHeard(puzzleOf('notes C4 D4 E4:2', 'tool = lamp 1'), 3)).toBe(0);
+  });
+
+  it('ft_1_84.AC14 the knocking gives way once the taps go at a pace of their own', () => {
+    expect([null, 1000, 940, 1060].map((ms) => leavesTheKnock(ms, 60))).toEqual([false, false, false, false]);
+    expect([700, 1300].map((ms) => leavesTheKnock(ms, 60))).toEqual([true, true]);
   });
 });

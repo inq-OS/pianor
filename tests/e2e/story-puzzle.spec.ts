@@ -3,7 +3,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, playAtPace, sceneButton, sceneTexts, waitForScene } from './helpers';
 
-const MARKS = 'There are marks here.', KNOCKING = 'Something is knocking here.', FURTHER = 'There is nothing further on yet.';
+const MARKS = 'There are marks here.', KNOCKING = 'It waits for this rhythm.', FURTHER = 'There is nothing further on yet.';
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
 const shot = async (page: Page, name: string) => {
@@ -32,8 +32,8 @@ const puzzle = async (page: Page, id: string) => {
   await waitForScene(page, 'storyPuzzle');
 };
 const sounding = (page: Page) => page.evaluate(() => {
-  const { player } = window.__game.scene.getScene('storyPuzzle') as unknown as { player: { isPlaying: boolean } | null };
-  return { knocks: window.__game.registry.get('context').audio.metronome.running as boolean, plays: player?.isPlaying ?? false };
+  const { listenAlong, knocked } = window.__game.scene.getScene('storyPuzzle') as unknown as { listenAlong: { isPlaying: boolean } | null; knocked: number | null };
+  return { knocks: window.__game.registry.get('context').audio.metronome.running as boolean, counted: knocked, plays: listenAlong?.isPlaying ?? false };
 });
 const saying = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { lookingAt: string | null }).lookingAt);
 /** The room of a new player who is a power user. */
@@ -114,8 +114,10 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await puzzle(page, 'shed-knock');
     // by itself as the screen opens, one bar from a small mallet, and again at a press
     await expect.poll(() => sounding(page)).toMatchObject({ knocks: true });
+    // its beats are counted in dots beside it, and go out with it
+    await expect.poll(() => sounding(page).then((s) => s.counted), { intervals: [50] }).toBeGreaterThanOrEqual(1);
     await shot(page, '7-mallet');
-    await expect.poll(() => sounding(page), { timeout: 15_000 }).toMatchObject({ knocks: false });
+    await expect.poll(() => sounding(page), { timeout: 15_000 }).toMatchObject({ knocks: false, counted: null });
     await press(page, 'storyPuzzle', 'Knock the beat with the mallet');
     await expect.poll(() => sounding(page)).toMatchObject({ knocks: true });
     const rhythm = (await snap(page)).notes.map((n) => ({ ...n, midi: 60 }));
