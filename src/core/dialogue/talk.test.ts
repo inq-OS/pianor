@@ -525,12 +525,12 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
 
   it('ft_1_93.AC4 one of the band offers to trade bars, also on a day something else comes first', () => {
     const offers = (from: TalkFacts) => {
-      const step = startTalk(fisherman, { ...known, band: 'member', ...from })!, other = step.choices.findIndex((c) => c.text === 'talk.fisherman.askOther');
+      const step = startTalk(fisherman, { ...known, ...from })!, other = step.choices.findIndex((c) => c.text === 'talk.fisherman.askOther');
       return (step.node === 'band-member' || other < 0 ? step : continueTalk(fisherman, step, other)!).choices.map((c) => c.text);
     };
     for (const day of [{}, { unwell: true, ails: 'grey-sky' }, { unwell: true, ails: 'lone-boat' }, { pleasure: true, ails: 'grey-sky' }, { tuneMissed: 'fisherman-1' }]) {
-      expect(offers(day as unknown as TalkFacts)).toContain('talk.fisherman.askTrade');
-      expect(offers({ ...day, band: undefined } as unknown as TalkFacts)).not.toContain('talk.fisherman.askTrade');
+      for (const band of ['member', 'wishes', 'wishNears', 'wishReady'] as const) expect(offers({ ...day, band } as unknown as TalkFacts), band).toContain('talk.fisherman.askTrade');
+      expect(offers(day as unknown as TalkFacts)).not.toContain('talk.fisherman.askTrade');
     }
   });
 

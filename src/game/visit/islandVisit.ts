@@ -1,3 +1,4 @@
+import type { SkyPhase } from '../../core/sky/skyPhase';
 import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
 import type { PlaceKind } from '../../core/world/placeKind';
 import type Phaser from 'phaser';
@@ -39,7 +40,7 @@ export interface VisitData {
   /** The puzzle of the adventure the student has just solved (ft_1_84): what it says now is said as they come back. */
   solved?: string;
   /** Back from what a musician asked (ft_1_83): it speaks as the student comes back; `played` when it was its part, played to it to the end. */
-  band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: true };
+  band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: { readonly hour: SkyPhase; /** Who of the band comes along. */ readonly with: readonly string[] } };
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
   /** Back from a tune of the phrase book (ft_1_22.AC18): the book opens again at these pages. */

@@ -53,10 +53,13 @@ describe('bars traded with a character (ft_1_93)', () => {
     const trade = new Trade(content, 'seed', 'eighth', song.tune), round = roundOf(song.track, null, trade);
     for (let bar = 0; bar < TRADING_BARS; bar++) trade.notesAt(bar, bar % round.bars, round);
     const { tones } = chordInKey(song.track, trade.now(TRADING_BARS - 1).player!.then);
-    expect(tones[0]).toBe(chart.notes.at(-1)!.midi % 12);
+    // by the name of the tune's last chord: a tune may itself end on the third over it (the Coventry Carol)
+    const [, letter, sign] = /([A-G])([#b]?)[^\s|]*[\s|]*$/.exec(chart.chords!)!;
+    expect(tones[0]).toBe(({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter!]! + (sign === '#' ? 1 : sign === 'b' ? 11 : 0)) % 12);
   });
 
-  it.each(songs)('ft_1_93.AC4 $character is asked for it in the talk', ({ character }) => {
+  // the characters rule 1 names; the birdwatcher, the fiddler and the lamp technician are its slice 3
+  it.each(songs.filter((s) => ['scholar', 'accordionist', 'fisherman'].includes(s.character)))('ft_1_93.AC4 $character is asked for it in the talk', ({ character }) => {
     const { nodes } = JSON.parse(readFileSync(`content/conversations/${character}.json`, 'utf8')) as { nodes: Record<string, { choices?: { next: string }[]; effects?: object[] }> };
     const trade = Object.keys(nodes).filter((id) => nodes[id]!.effects?.some((e) => 'trade' in e));
     expect(trade).toHaveLength(1);

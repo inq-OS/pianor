@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { WorldState } from '../island/worldState';
+import { SKY_PHASES, type SkyPhase } from '../sky/skyPhase';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
@@ -29,8 +30,16 @@ export interface Musician {
   readonly tune: string;
   /** What it asks before that. */
   readonly asks: Asking;
-  /** The scene it asks the student's band to for an evening (`evening.ts`); absent: it asks to none. */
-  readonly evening?: string;
+  /** Where it asks the student's band to play (`evening.ts`, `wishes.ts`); absent: it asks to none. */
+  readonly evening?: EveningPlace;
+}
+
+export interface EveningPlace {
+  /** The scene, and the look of the sky there, whatever the hour is. */
+  readonly at: string;
+  readonly hour: SkyPhase;
+  /** The first time it asks for its own tune, played with it alone. */
+  readonly own?: true;
 }
 
 export const musiciansSchema = z.strictObject({
@@ -41,7 +50,7 @@ export const musiciansSchema = z.strictObject({
     jobs: z.array(z.enum(JOBS)).min(1).refine((jobs) => new Set(jobs).size === jobs.length, 'a job stands once'),
     tune: z.string().min(1),
     asks: z.enum(ASKINGS),
-    evening: z.string().min(1).exactOptional(),
+    evening: z.strictObject({ at: z.string().min(1), hour: z.enum(SKY_PHASES), own: z.literal(true).exactOptional() }).exactOptional(),
   })).refine((all) => new Set(all.map((m) => m.character)).size === all.length, 'a character stands once'),
 });
 

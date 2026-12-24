@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "voice-leading",
+  "version": 1,
+  "topic": "H11",
+  "needs": ["G3", "G4"],
+  "encompasses": [{"from": "H11", "to": "G3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 60, 65, 69, 59, 62, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "major"}], "names": "C4 E4 G4 C4 F4 A4 B3 D4 G4 C4 E4 G4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.nearest.pitfall"},
+      {"type": "staff", "notes": [60, 64, 67, 69, 72, 76, 60, 64, 67, 60, 64, 69], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "minor"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "minor"}], "names": "C4 E4 G4 A4 C5 E5 C4 E4 G4 C4 E4 A4", "chords": [3, 3, 3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "two", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.nearest.two"},
+      {"type": "staff", "notes": [67, 71, 74, 67, 72, 76], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "major"}], "names": "G4 B4 D5 G4 C5 E5", "chords": [3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "nearest"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 60, 64, 69, 62, 65, 69, 62, 67, 71, 64, 67, 72], "marks": [], "names": "C4 E4 G4 C4 E4 A4 D4 F4 A4 D4 G4 B4 E4 G4 C5", "chords": [3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "nearest"}, "count": 8}
+    ] }
+  ]
+}

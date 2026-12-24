@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "whole-tone-scale",
+  "version": 1,
+  "topic": "E15",
+  "needs": ["E14"],
+  "encompasses": [{"from": "E15", "to": "D2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 67, 69, 71, 73, 75, 77], "marks": [{"from": 0, "to": 6, "kind": "wholeTone"}], "names": "F4 G4 A4 B4 C#5 Eb5 F5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "steps", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 66, 68, 70, 72], "marks": [{"from": 0, "to": 1, "kind": "whole"}, {"from": 1, "to": 2, "kind": "whole"}, {"from": 2, "to": 3, "kind": "whole"}, {"from": 3, "to": 4, "kind": "whole"}, {"from": 4, "to": 5, "kind": "whole"}, {"from": 5, "to": 6, "kind": "whole"}], "names": "C4 D4 E4 F#4 G#4 Bb4 C5"}
+    ] },
+    { "id": "steps-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.wholeTone.pitfall"},
+      {"type": "staff", "notes": [67, 69, 71, 73, 67, 69, 71, 72], "marks": [{"from": 2, "to": 3, "kind": "whole"}, {"from": 6, "to": 7, "kind": "half"}], "names": "G4 A4 B4 C#5 G4 A4 B4 C5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["wholeTone", "lydian", "wholeTone", "mixolydian"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 66, 68, 64, 62, 60, 62, 66, 64, 62, 60], "marks": [], "names": "E4 F#4 G#4 E4 D4 C4 D4 F#4 E4 D4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "scale", "scales": ["wholeTone", "lydian", "wholeTone", "mixolydian"]}, "count": 6}
+    ] }
+  ]
+}
