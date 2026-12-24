@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { backingTrackSchema, progressionsSchema } from '../../src/core/backing/track.ts';
+import { songsFileSchema } from '../../src/core/young/songs.ts';
 import { bandTuneMetaSchema } from '../../src/core/band/tune.ts';
 import { scenarioFileSchema } from '../../src/dev/autoplay/scenario.ts';
 import { CHART_SCHEMA_VERSION, levelsFileSchema, pieceMetaSchema } from '../../src/core/chart/index.ts';
@@ -121,7 +122,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Piece approvals', where: DEVICE, holder: 'APPROVALS_SCHEMA_VERSION', version: APPROVALS_SCHEMA_VERSION, source: 'src/core/piece/approvals.ts' },
   { format: 'Generator workbench marks', where: DEVICE, holder: 'BENCH_MARKS_SCHEMA_VERSION', version: BENCH_MARKS_SCHEMA_VERSION, source: 'src/core/templates/bench.ts' },
   { format: 'System config trial', where: DEVICE, holder: 'SYSTEM_TRIAL_SCHEMA_VERSION', version: SYSTEM_TRIAL_SCHEMA_VERSION, source: 'src/core/system/trial.ts' },
-  { format: 'Admin settings', where: DEVICE, holder: 'ADMIN_SETTINGS_SCHEMA_VERSION', version: ADMIN_SETTINGS_SCHEMA_VERSION, source: 'src/core/admin/adminSettings.ts' },
+  { format: 'Admin settings', where: DEVICE, holder: 'ADMIN_SETTINGS_SCHEMA_VERSION', version: ADMIN_SETTINGS_SCHEMA_VERSION, source: 'src/core/admin/adminSettings.ts', migration: 'src/core/admin/adminSettings.ts', migrationTest: 'src/core/admin/adminSettings.test.ts' },
   { format: 'Admin and teacher passwords', where: DEVICE, holder: 'ADMIN_RECORD_VERSION', version: ADMIN_RECORD_VERSION, source: 'src/core/admin/adminRecord.ts' },
   { format: 'Players\' passwords', where: DEVICE, holder: 'PROFILE_LOCKS_VERSION', version: PROFILE_LOCKS_VERSION, source: 'src/core/admin/profileLocks.ts' },
   { format: 'Power users', where: DEVICE, holder: 'POWER_USERS_SCHEMA_VERSION', version: POWER_USERS_SCHEMA_VERSION, source: 'src/core/admin/powerUsers.ts' },
@@ -142,6 +143,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Mastery ladder', where: '`content/curriculum/knowledge.json`', file: 'content/curriculum/knowledge.json', ...fromSchema('ladderRulesSchema', ladderRulesSchema), source: 'src/core/knowledge/ladder.ts' },
   { format: 'Skill axes', where: '`content/curriculum/skills.json`', file: 'content/curriculum/skills.json', ...fromSchema('skillTableSchema', skillTableSchema), source: 'src/core/knowledge/skills.ts' },
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
+  { format: 'Songs of the colour row', where: '`content/young/songs.json`', file: 'content/young/songs.json', ...fromSchema('songsFileSchema', songsFileSchema), source: 'src/core/young/songs.ts' },
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
   { format: 'Backing track', where: "the player's profile (`backings`)", ...fromSchema('backingTrackSchema', backingTrackSchema), source: 'src/core/backing/track.ts' },
   { format: 'Band tune meta', where: '`content/band/*/tune.meta.json`', ...fromSchema('bandTuneMetaSchema', bandTuneMetaSchema), source: 'src/core/band/tune.ts' },

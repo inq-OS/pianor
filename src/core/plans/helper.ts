@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { isCalendarDay, storedDaySchema, type DayString } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
+import { printedSpan } from '../errands/printedBars';
 import { Random } from '../random';
 import { piecePlays, type PracticeLog } from '../progression/practiceLog';
 import { giveAssignment, keepOwnPlan, shiftDay } from './give';
@@ -111,6 +112,11 @@ export function openHelpers(curriculum: Curriculum, player: string, today: DaySt
 /** Whether the teacher may send another now: a place is free (two open at most) and the ask is not refused otherwise. */
 export function canSendHelper(curriculum: Curriculum, player: string, today: DayString): boolean {
   return openHelpers(curriculum, player, today).length < HELPER_RULES.maxOpen;
+}
+
+/** Whether a helper still to be played already asks for a bar of `ask` with the same hand. */
+export function helperAsked(curriculum: Curriculum, player: string, ask: HelperAsk, today: DayString): boolean {
+  return openHelpers(curriculum, player, today).some((h) => h.piece === ask.piece && h.hand === ask.hand && h.from <= ask.to && h.to >= ask.from);
 }
 
 /** The day a helper sent today arrives: today, or the next day when one arrives already (one arrives a day). */
@@ -246,10 +252,11 @@ export function helperTicks(clean: number, plays: number): string {
   return [...Array.from({ length: made }, () => '✓'), ...Array.from({ length: plays - made }, () => '_')].join(' ');
 }
 
-/** The ask as symbols only (d312, ft_1_55.AC7): the bars, the hand when one, and the ticks to earn. */
-export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>): string {
+/** The ask as symbols only (d312, ft_1_55.AC7): the bars as the staff prints them (`first`, `printedSpan`), the hand when one, and the ticks to earn. */
+export function helperMark(helper: Pick<Helper, 'from' | 'to' | 'hand' | 'plays' | 'clean'>, first: 0 | 1 = 1): string {
+  const bars = printedSpan(helper, first);
   const hand = helper.hand === undefined ? '' : helper.hand === 'left' ? ' L' : ' R';
-  return `♪${helper.from}-${helper.to}${hand}  ${helperTicks(helper.clean, helper.plays)}`;
+  return `♪${bars.from}-${bars.to}${hand}  ${helperTicks(helper.clean, helper.plays)}`;
 }
 
 /**

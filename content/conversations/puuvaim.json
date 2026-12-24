@@ -126,18 +126,8 @@
           "next": "teach"
         },
         {
-          "text": "talk.puuvaim.askTug",
-          "next": "exchange",
-          "when": {
-            "any": [
-              {
-                "taught": "both-hands"
-              },
-              {
-                "exchange": true
-              }
-            ]
-          }
+          "text": "talk.puuvaim.askSong",
+          "next": "song"
         },
         {
           "text": "talk.puuvaim.askLater",
@@ -155,6 +145,20 @@
           "next": "teach"
         },
         {
+          "text": "talk.puuvaim.askPlay",
+          "next": "play"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "play": {
+      "speaker": "character",
+      "line": "talk.puuvaim.play",
+      "choices": [
+        {
           "text": "talk.puuvaim.askTug",
           "next": "exchange",
           "when": {
@@ -167,6 +171,10 @@
               }
             ]
           }
+        },
+        {
+          "text": "talk.puuvaim.askSong",
+          "next": "song"
         },
         {
           "text": "talk.puuvaim.askLater",
@@ -211,6 +219,15 @@
       "effects": [
         {
           "exchange": true
+        }
+      ]
+    },
+    "song": {
+      "speaker": "character",
+      "line": "talk.puuvaim.song",
+      "effects": [
+        {
+          "lastWord": true
         }
       ]
     },
@@ -275,6 +292,12 @@
     "plain": [
       "talk.puuvaim.recall.plain",
       "talk.puuvaim.menu"
+    ],
+    "hummed": [
+      "talk.puuvaim.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.puuvaim.recall.hummedBook"
     ]
   },
   "sees": {
