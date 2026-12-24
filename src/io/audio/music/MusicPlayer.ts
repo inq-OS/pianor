@@ -42,6 +42,8 @@ export class TuneVoice {
   private readonly sources = new Set<AudioScheduledSourceNode>();
   /** When its last chord ends. */
   end: number;
+  /** Whether a character has played over it. */
+  sung = false;
 
   constructor(private readonly context: BaseAudioContext, readonly tune: Tune, private readonly samples: Map<number, AudioBuffer>, output: AudioNode, at: number, private readonly rng: Rng) {
     this.state = startTune(at);
@@ -180,6 +182,9 @@ export class MusicPlayer implements MusicSound {
   private readonly tunes = new Map<string, readonly { readonly tune: string | null; readonly at: number }[]>();
   /** What the student has played last and nobody has answered yet, and until when an answer still is one. */
   private asked: { readonly phrase: Phrase; readonly until: number } | null = null;
+  /** Whether somebody with a voice stands here, and since when they wait to be heard; null once they were, or while nobody is here. */
+  private voiced = false;
+  private came: number | null = null;
   /** Reads who is in the scene now; null while somebody talks there. */
   private present: () => readonly string[] | null = () => [];
 
@@ -245,6 +250,7 @@ export class MusicPlayer implements MusicSound {
   /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. Set as the student comes to other people: whoever was playing where they were fades out. */
   setPresent(present: () => readonly string[] | null): void {
     if (this.players.busy) this.players.stop(FADE_S);
+    this.voiced = false;
     this.present = present;
   }
 
@@ -256,6 +262,31 @@ export class MusicPlayer implements MusicSound {
   /** Whether the student waits for an answer at `now` that somebody here could give. */
   private owes(now: number): boolean {
     return this.asked !== null && now < this.asked.until && (this.present()?.length ?? 0) > 0;
+  }
+
+  /** Somebody with a voice is here where nobody was: they are heard soon (ft_1_41.AC7), so a chord that would still go on long gives way to another tune. */
+  private notice(now: number): void {
+    const present = this.present();
+    if (!present) return;
+    const here = (this.options.voices ?? []).filter((v) => present.includes(v.character)), voiced = here.length > 0;
+    // fetched as they are met, not with the first chord, which would pass without them
+    if (this.level > 0) for (const { instrument } of here) void this.players.load(instrument);
+    if (voiced === this.voiced) return;
+    this.voiced = voiced;
+    this.came = voiced ? now : null;
+    if (!voiced || !this.current) return;
+    // a tune begins with a chord of the piano alone: the one after this if this one is at its end, or if another is begun at once
+    const alone = phraseSeconds(this.current.tune);
+    if (this.current.end + (this.current.done ? alone : 0) > now + FIRST_WAIT_S + alone) {
+      this.current.fadeOut(FADE_S);
+      this.current = null;
+      this.waitUntil = now + FIRST_WAIT_S;
+    }
+  }
+
+  /** Whether the next tune is waited for at `now`, so that no quiet is kept: by the student for an answer, or by somebody who came and was not heard yet. */
+  private awaited(now: number): boolean {
+    return this.owes(now) || (this.came !== null && now >= this.came + FIRST_WAIT_S);
   }
 
   /** The tune of its own `character` was heard playing just now, by id; null for a phrase it made up, one still to come or one of a while ago. */
@@ -298,9 +329,10 @@ export class MusicPlayer implements MusicSound {
   tick(now: number = this.context.currentTime): void {
     if (this.place === null) return;
     this.players.hush(this.present() === null);
+    this.notice(now);
     if (this.current) {
       this.scheduleTune(this.current, now);
-      if (this.current.done && now >= this.current.end && this.owes(now)) {
+      if (this.current.done && now >= this.current.end && this.awaited(now)) {
         this.current.fadeOut(FADE_S);
         this.current = null;
       } else if (this.current.done && now >= this.current.end + RING_S) {
@@ -311,7 +343,7 @@ export class MusicPlayer implements MusicSound {
       return;
     }
     // a muted player starts nothing, and nothing is fetched for it
-    if (this.level === 0 || (now < this.waitUntil && !this.owes(now))) return;
+    if (this.level === 0 || (now < this.waitUntil && !this.awaited(now))) return;
     if (!this.samples) {
       void this.ready();
       return;
@@ -320,29 +352,35 @@ export class MusicPlayer implements MusicSound {
     if (!tune) return;
     this.heard.push(tune.id);
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
+    this.came = null;
     this.current = new TuneVoice(this.context, tune, this.samples, this.master, now, this.rng);
     this.scheduleTune(this.current, now);
   }
 
   private scheduleTune(voice: TuneVoice, now: number): void {
-    voice.schedule(now + AHEAD_S, (played, at) => this.sing(voice.tune, played, at));
+    voice.schedule(now + AHEAD_S, (played, at) => this.sing(voice, played, at));
   }
 
   /** The voices of those present over one chord, and how long it lasts; an instrument not heard before is fetched, and joins at a later chord. */
-  private sing(tune: Tune, played: number, at: number): number {
+  private sing(voice: TuneVoice, played: number, at: number): number {
+    const { tune } = voice;
     const present = this.present();
     const here = (this.options.voices ?? []).filter((v) => present?.includes(v.character));
     // somebody talks, or the student plays: nothing is fetched, no turn is used up, and the voices come back with the next phrase
     if (here.length > 0 && this.level === 0) return UNHEARD_S;
     if (!present) return phraseSeconds(tune);
-    if (here.length === 0) return tune.chordSeconds;
-    for (const { instrument } of here) void this.players.load(instrument);
+    // where somebody has just played the chords stay short, so that the next one met need not wait
+    if (here.length === 0) return voice.sung ? phraseSeconds(tune) : tune.chordSeconds;
     const student = this.asked && at < this.asked.until ? this.asked.phrase : undefined;
     const { seconds, turn, joins, answered } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum, now: this.place?.(), student });
     // nobody plays along with a phrase that came too late to be played
     const sounds = turn !== null && this.players.play(turn);
     if (sounds && joins) this.players.play(joins);
     if (sounds && answered && student) this.asked = null;
+    if (sounds) {
+      voice.sung = true;
+      this.came = null;
+    }
     if (turn) this.tunes.set(turn.character, [...(this.tunes.get(turn.character) ?? []).slice(-2), { tune: turn.tune ?? null, at: turn.notes[0]!.at }]);
     return seconds;
   }
