@@ -451,42 +451,54 @@ export function evenBeats(): Bitmap {
   return bitmap;
 }
 
+/** A thick sheet in light at the top and in shade at the right and the foot, its lower right corner turned up. */
+function curledSheet(pen: Pen): void {
+  const colourAt = (x: number, y: number, cut: number): number => {
+    if (cut > -6 && x > 55 && y > 39) return cut > -2 ? C.brownLight : C.white;
+    if (y < 6 || x < 4) return C.white;
+    return x > 58 || y > 42 ? C.downShade : C.cream;
+  };
+  for (let y = 3; y < 46; y++) for (let x = 2; x < 62; x++) if (x + y <= 101) pen(x, y, colourAt(x, y, x + y - 101));
+}
+
+/** A note on a line at y 22, its head leaning up to the right as an engraver's does, its stem two wide. */
+function leaningNote(pen: Pen, cx: number, hollow: boolean): void {
+  for (let y = 17; y <= 27; y++) for (let x = cx - 7; x <= cx + 7; x++) {
+    const dx = x - cx;
+    if (within(dx, y - 22 + dx * 0.28, 0, 0, 5.9, 3.7)) pen(x, y, hollow && within(dx, y - 22 + dx * 0.5, 0, 0, 3.9, 1.5) ? C.cream : C.ink);
+  }
+  for (let y = 7; y <= 20; y++) for (const x of [cx + 4, cx + 5]) pen(x, y, C.ink);
+  if (!hollow) for (const [x, y] of [[cx - 3, 21], [cx - 2, 20]] as const) pen(x, y, C.silver);
+}
+
+/** A held key's bar, glossy; or its place still empty, dashed. */
+function heldBar(pen: Pen, x0: number, x1: number, full: boolean): void {
+  const gloss = (y: number) => (y < 32 ? C.leafLight : y > 35 ? C.leafDark : C.leaf);
+  for (let y = 29; y <= 38; y++) for (let x = x0; x <= x1; x++) {
+    const side = x === x0 || x === x1, end = y === 29 || y === 38;
+    if (side && end) continue;
+    if (full) pen(x, y, side || end ? C.leafDark : gloss(y));
+    else if ((side || end) && (x + y) % 4 < 2) pen(x, y, C.brownDark);
+  }
+  if (full) for (const x of [x0 + 2, x0 + 3, x0 + 4]) pen(x, 31, C.white);
+}
+
 /**
  * The rhythm trainer (ft_1_78 rule 11): a thick sheet, its corner curled, with a half note and two quarters on one line, each over a
  * bar as long as it is held: two full and glossy, the last still an empty dashed place, as on the trainer's own lane.
  */
 export function heldTaps(): Bitmap {
   const { bitmap, pen } = canvas();
-  // the sheet, in light at the top, in shade at the right and the foot, its lower right corner turned up
-  for (let y = 3; y < 46; y++) for (let x = 2; x < 62; x++) {
-    const cut = x + y - 101;
-    if (cut > 0) continue;
-    pen(x, y, cut > -6 && x > 55 && y > 39 ? (cut > -2 ? C.brownLight : C.white) : y < 6 || x < 4 ? C.white : x > 58 || y > 42 ? C.downShade : C.cream);
-  }
+  curledSheet(pen);
   for (let x = 6; x < 58; x++) pen(x, 22, C.dim);
-  // heads leaning up to the right, as an engraver's are, on stems two wide
-  for (const [cx, hollow] of [[12, true], [36, false], [50, false]] as const) {
-    for (let y = 17; y <= 27; y++) for (let x = cx - 7; x <= cx + 7; x++) {
-      const dx = x - cx, dy = y - 22 + dx * 0.28, leaning = y - 22 + dx * 0.5;
-      if (within(dx, dy, 0, 0, 5.9, 3.7)) pen(x, y, hollow && within(dx, leaning, 0, 0, 3.9, 1.5) ? C.cream : C.ink);
-    }
-    for (let y = 7; y <= 20; y++) for (const x of [cx + 4, cx + 5]) pen(x, y, C.ink);
-    if (!hollow) for (const [x, y] of [[cx - 3, 21], [cx - 2, 20]] as const) pen(x, y, C.silver);
-  }
-  for (const { x0, x1, full } of [{ x0: 7, x1: 29, full: true }, { x0: 32, x1: 42, full: true }, { x0: 45, x1: 55, full: false }]) {
-    for (let y = 29; y <= 38; y++) for (let x = x0; x <= x1; x++) {
-      const side = x === x0 || x === x1, end = y === 29 || y === 38;
-      if (side && end) continue;
-      if (full) pen(x, y, side || end ? C.leafDark : y < 32 ? C.leafLight : y > 35 ? C.leafDark : C.leaf);
-      else if ((side || end) && (x + y) % 4 < 2) pen(x, y, C.brownDark);
-    }
-    if (full) for (const x of [x0 + 2, x0 + 3, x0 + 4]) pen(x, 31, C.white);
-  }
-  const own = bitmap.pixels.slice();
-  rimmed(bitmap, () => C.brownLight);
+  leaningNote(pen, 12, true);
+  leaningNote(pen, 36, false);
+  leaningNote(pen, 50, false);
+  heldBar(pen, 7, 29, true);
+  heldBar(pen, 32, 42, true);
+  heldBar(pen, 45, 55, false);
   // the curl's own edge stays darker than the sheet's
-  for (let i = 0; i < own.length; i++) if (own[i] === C.brownLight) bitmap.pixels[i] = C.brown;
-  return bitmap;
+  return rimmed(bitmap, (c) => (c === C.brownLight ? C.brown : C.brownLight));
 }
 
 /**
