@@ -292,9 +292,12 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(async (pieces) => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      // with tunes of their own these tests listen for those, so no piece is suggested that would be hummed first (ft_1_82.AC20)
+      if (pieces.length > 0) await profiles.updateLearnSettings({ suggest: false });
       for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
-      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      // made well today, so nobody is unwell: the day's draw goes by the player, and an unwell character speaks of that first
+      await profiles.saveWorld(id, { ...world, helped: { puuvaim: { rounds: 0, wellOn: '1998-11-20' } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
     }, learned);
     // from the menu: the room, its door, the map, the knoll
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
