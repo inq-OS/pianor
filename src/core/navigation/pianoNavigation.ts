@@ -14,8 +14,8 @@ export interface EndKeys {
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
-export const PIANO_NAV_RULES: { on: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
-  on: 1, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
+export const PIANO_NAV_RULES: { on: number; lights: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
+  on: 1, lights: 1, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */

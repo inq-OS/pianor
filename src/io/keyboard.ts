@@ -41,6 +41,8 @@ export interface KeyLightOutput {
   readonly supported: boolean;
   /** Replace the set of lit keys. */
   setLitKeys(midis: readonly number[]): void;
+  /** Show these keys over the lit ones, which wait under them and may change meanwhile; null shows the lit ones again. */
+  showOver?(midis: readonly number[] | null): void;
   /** True while a real keyboard shows the lit keys, so a light is seen even with the on-screen keyboard hidden. */
   onDevice?(): boolean;
 }

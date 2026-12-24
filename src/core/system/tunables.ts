@@ -122,6 +122,7 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('input', 'PIANO_NAV_RULES', 'pianoNav', PIANO_NAV_RULES, {
     on: { feature: 'ft_1_90', note: 'Getting around the game with the piano\'s keys: 1 on, 0 off', unit: 'count', min: 0, max: 1, step: 1 },
+    lights: { feature: 'ft_1_90', note: 'The keys that do something light up: 1 yes, 0 no', unit: 'count', min: 0, max: 1, step: 1 },
     notes: { feature: 'ft_1_90', note: 'Things on a page of notes: that many white keys up from middle C choose', unit: 'count', min: 3, max: 11, step: 1 },
     quietMs: { feature: 'ft_1_90', note: 'The lowest key brings the notes up only after this long with no key; sooner it is music', unit: 'ms', min: 0, max: 3000, step: 50 },
     settleMs: { feature: 'ft_1_90', note: 'A key this soon after the notes came up chooses nothing', unit: 'ms', min: 0, max: 1500, step: 50 },

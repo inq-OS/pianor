@@ -3,7 +3,7 @@ import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { ellipse, line, polygon, pt, rect, type SharpIcon, type SharpPart } from './shapes';
 
 /**
- * The marks of the piano navigation (ft_1_90 rule 3), the application layer (d338): the small staff that says which key a
+ * The marks of the piano navigation (ft_1_90 rule 5), the application layer (d338): the small staff that says which key a
  * thing stands on, and the two end keys with what they do. TODO(painter, R2) in ft_1_90.
  */
 

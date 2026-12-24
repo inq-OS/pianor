@@ -16,6 +16,16 @@ async function key(page: Page, midi: number, heldMs = 60): Promise<void> {
   await page.evaluate((m) => window.__virtualDevice!.release(m), midi);
 }
 
+/** The keys lit on the virtual EZ-220 now: a note on or off on the light channel. */
+const litKeys = (page: Page) => page.evaluate(() => {
+  const lit = new Set<number>();
+  for (const { data } of (window as unknown as { __virtualDevice: { output: { sent: { data: number[] }[] } } }).__virtualDevice.output.sent) {
+    if (data[0] === 0x90) lit.add(data[1]!);
+    if (data[0] === 0x80) lit.delete(data[1]!);
+  }
+  return [...lit].sort((a, b) => a - b);
+});
+
 const shot = async (page: Page, name: string): Promise<void> => {
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` });
 };
@@ -60,10 +70,12 @@ test('ft_1_90.AC1 ft_1_90.AC8 from the room by the door to the map, into a place
   await shot(page, '2-room-notes');
   const room = await nav(page, 'profile');
   expect(Object.keys(room.on).map(Number)).toEqual([60, 62, 64, 65, 67, 69, 71, 72].slice(0, Object.keys(room.on).length));
+  expect(await litKeys(page)).toEqual([LOW, ...Object.keys(room.on).map(Number), HIGH]);
   await playTo(page, 'profile', 'Door');
   await waitForScene(page, 'keriMap');
   // the hands are on the piano: the map opens with its notes up
   await expect.poll(async () => (await nav(page, 'keriMap')).open).toBe(true);
+  await expect.poll(async () => (await litKeys(page)).join()).toBe([LOW, ...Object.keys((await nav(page, 'keriMap')).on)].join());
   await letGameRun(page, 3, 50);
   await shot(page, '3-map-notes');
   await playTo(page, 'keriMap', /knoll/i);
@@ -92,6 +104,7 @@ test('ft_1_90.AC1 ft_1_90.AC8 from the room by the door to the map, into a place
   // home again the notes stay away, for playing freely; called up, the lowest key puts them away: there is nowhere further back
   await letGameRun(page, 5, 50);
   expect((await nav(page, 'profile')).open).toBe(false);
+  expect(await litKeys(page)).toEqual([]);
   await openNotes(page, 'profile');
   await key(page, LOW);
   await expect.poll(async () => (await nav(page, 'profile')).open).toBe(false);
@@ -116,6 +129,7 @@ test('ft_1_90.AC2 ft_1_90.AC3 a held key shows its thing, a second key takes it 
   expect(pages).toBeGreaterThan(1);
   await key(page, HIGH);
   await expect.poll(async () => (await nav(page, 'profile')).page).toBe(1);
+  await expect.poll(async () => (await litKeys(page)).join()).toBe([LOW, ...Object.keys((await nav(page, 'profile')).on), HIGH].join());
   await letGameRun(page, 3, 50);
   await shot(page, '8-room-page-2');
   expectNoErrors(errors);

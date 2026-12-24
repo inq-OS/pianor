@@ -1,4 +1,4 @@
-/** Where the small staffs of the piano navigation stand (ft_1_90 rule 3). Pure. */
+/** Where the small staffs of the piano navigation stand (ft_1_90 rule 5). Pure. */
 import type { Rect } from './rect';
 
 const overlap = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));

@@ -475,7 +475,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
-  /** The practice tug is played, and between the intro's steps nothing is to be chosen (ft_1_90 rule 1). */
+  /** The practice tug is played, and between the intro's steps nothing is to be chosen (ft_1_90 rule 11). */
   protected override pianoFree(): boolean {
     return !this.tug && !(this.introStage && !this.talk) && !isLeaving(this);
   }

@@ -6,6 +6,7 @@ import { whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
 import { contextOf } from '../../context';
+import { keyLightsOnDevice } from '../../keyLightsOnDevice';
 import { C, PALETTE } from '../pixel/palette';
 import { drawBubble, letterStyle } from '../young/colourDraw';
 import { SharpImage } from '../sharp/SharpImage';
@@ -216,10 +217,12 @@ export class PianoNavigator {
     this.light([]);
   }
 
+  /** Over whatever the screen itself lights (the next key of a paused piece), which shows again once these go. */
   private light(keys: readonly number[]): void {
-    if (keys.length === 0 && !this.lit) return;
-    this.lit = keys.length > 0;
-    contextOf(this.screen.scene).lights.setLitKeys(keys);
+    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && keyLightsOnDevice(context);
+    if (!on && !this.lit) return;
+    this.lit = on;
+    context.lights.showOver?.(on ? keys : null);
   }
 
   private newLayer(): Phaser.GameObjects.Container {

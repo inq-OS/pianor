@@ -1170,7 +1170,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
-   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 1).
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 11).
    */
   protected pianoFree(): boolean {
     return this.keyboardNavigation;
