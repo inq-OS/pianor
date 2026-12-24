@@ -5,6 +5,15 @@
  */
 import type { Rect } from './rect.ts';
 
+/** One ring of a row that shows how far a game is. */
+export interface Ring { readonly x: number; readonly y: number; readonly r: number }
+
+/** `count` rings in a row about the middle of a strip `h` high along the top of a sheet. */
+export function ringRow(sheet: Rect, h: number, count: number): Ring[] {
+  const r = Math.round(h * 0.3), pitch = r * 3.4, first = sheet.x + sheet.w / 2 - ((count - 1) * pitch) / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: Math.round(first + i * pitch), y: sheet.y + Math.round(h * 0.6), r }));
+}
+
 export interface LastWordPlan {
   /** The table under everything. */
   readonly table: Rect;
@@ -13,7 +22,7 @@ export interface LastWordPlan {
   readonly staff: Rect;
   /** The sheet and its staff while no card lies on the table: large, over most of it, for the line sung or played. */
   readonly alone: { readonly sheet: Rect; readonly staff: Rect };
-  readonly rings: readonly { readonly x: number; readonly y: number; readonly r: number }[];
+  readonly rings: readonly Ring[];
   readonly cards: readonly Rect[];
 }
 
@@ -27,12 +36,9 @@ export function lastWordPlan(area: Rect, lines: number, cards: number): LastWord
   const sheet: Rect = { x: area.x, y: top, w: area.w, h: Math.round(area.h * SHARE.sheet) };
   const staff: Rect = { ...sheet, y: sheet.y + strip, h: sheet.h - strip };
   const alone: Rect = { ...sheet, h: Math.round(area.h * SHARE.alone) };
-  const r = Math.round(strip * 0.3), pitch = r * 3.4;
-  const first = area.x + area.w / 2 - ((lines - 1) * pitch) / 2;
-  const rings = Array.from({ length: lines }, (_, i) => ({ x: Math.round(first + i * pitch), y: sheet.y + Math.round(strip * 0.6), r }));
   const cardW = Math.floor((area.w - gap * (cards + 1)) / cards), cardTop = sheet.y + sheet.h + gap;
   return {
-    table, sheet, staff, rings,
+    table, sheet, staff, rings: ringRow(sheet, strip, lines),
     alone: { sheet: alone, staff: { ...alone, y: alone.y + strip, h: alone.h - strip } },
     cards: Array.from({ length: cards }, (_, i) => ({ x: area.x + gap + i * (cardW + gap), y: cardTop, w: cardW, h: area.y + area.h - gap - cardTop })),
   };
