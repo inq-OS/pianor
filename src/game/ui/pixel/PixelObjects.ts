@@ -383,14 +383,17 @@ export class PixelButton {
     if (rise !== 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Polygon([0, 0, width, -rise, width, height - rise, 0, height]), hitAreaCallback: Phaser.Geom.Polygon.Contains, useHandCursor: !this.disabled });
     else if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
     else this.panel.setInteractive({ useHandCursor: !this.disabled });
-    this.panel.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+    const enter = (pointer: Phaser.Input.Pointer): void => {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
       const back = pointer.primaryDown && this.pressedAt === pointer.downTime;
       if (!this.disabled) this.set({ hover: true, ...(back ? { down: true } : {}) });
       this.pointerIn = true;
       options.onHover?.(true);
       this.scheduleTooltip();
-    });
+    };
+    this.panel.on('pointerover', enter);
+    // a button that moved out from under a resting pointer and back (`setArea`) hears no `pointerover`: Phaser never saw it go
+    this.panel.on('pointermove', (pointer: Phaser.Input.Pointer) => { if (!this.pointerIn) enter(pointer); });
     this.panel.on('pointerout', () => {
       this.pointerIn = false;
       // the keyboard focus keeps what the pointer woke lit (Kiur, a lamp, a door)
@@ -403,6 +406,7 @@ export class PixelButton {
     // only the main button presses (a finger is one too): a right press opens the bubble, never the button under it (ft_1_20.AC19)
     this.panel.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.button !== 0) return;
+      if (!this.pointerIn) enter(pointer);
       this.pressedAt = pointer.downTime;
       this.hideTooltip();
       if (!this.disabled) this.set({ down: true });
