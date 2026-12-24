@@ -257,7 +257,10 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await page.evaluate(async () => {
       const profiles = window.__game.registry.get('context').profiles;
       const curriculum = { base: 85, pieces: [], calendar: [], keyLights: { allow: true } };
-      profiles.curriculumOf = () => new Promise((done) => { (window as unknown as { __readPolicy: () => void }).__readPolicy = () => done(curriculum); });
+      // every reader of it waits, whoever else on the screen asks
+      const waiting: (() => void)[] = [];
+      profiles.curriculumOf = () => new Promise((done) => { waiting.push(() => done(curriculum)); });
+      (window as unknown as { __readPolicy: () => void }).__readPolicy = () => { for (const read of waiting.splice(0)) read(); };
     });
     await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
     await waitForScene(page, 'practice');
