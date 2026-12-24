@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "call": "cuckoo-cuckoo",
-  "pace": 0.45,
+  "pace": 0.5,
   "talk": 0.35,
   "firm": 0.2,
   "high": 0.65,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "call": "gaudeamus",
-  "pace": 0.55,
+  "pace": 0.6,
   "talk": 0.5,
   "firm": 0.5,
   "high": 0.55,

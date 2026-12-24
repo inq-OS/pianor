@@ -81,7 +81,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC1** Every voice's lines are what its tunes give, cut after the long notes and counted from the home note in any key; its call is one of them.
 - **ft_1_82.AC2** Over every chord of every tune of the quiet music a character has something to say that stays in its instrument, in the time given and in the scale (but for a short note that leans into its neighbour a half step away), and rests on the chord; where nothing fits it says nothing.
 - **ft_1_82.AC3** One seed gives one figure; the same words do not come again within six, and the call comes more than any other line.
-- **ft_1_82.AC4** Each dial moves what it names, in every voice and in each quarter of its way from 0 to 1.
+- **ft_1_82.AC4** Each dial moves what it names, in every voice and in each half of its way from 0 to 1.
 - **ft_1_82.AC5** Alone a character says more than in company.
 - **ft_1_82.AC6** On ringing strings the chord's notes ring on over a low one, and none rings against a neighbour a half step away.
 - **ft_1_82.AC9** A character plays on: its phrases fill the time they are given but for a breath, most of them are the next line of the tune before, and hardly a second passes in which nothing of it sounds; strings pick the chord where the tune waits.

@@ -37,17 +37,17 @@ They are wanderers (ft_1_37): the teacher sends them, or a power user brings the
 - **Birdwatcher** (*Linnuvaatleja*; `birdwatcher`), who waits for the spring migrants. Patient, quiet, high and light, says little; every tune is about a bird (23 tunes, call "Cuckoo, Cuckoo"). Talks most at dawn, as the birds do, and hardly at all in a storm.
 - **Fiddler** (*Viiuldaja*; `fiddler`), from the Swedish-speaking coast across the gulf. Fishermen of the two shores traded fish for potatoes and grain for centuries (the *sepra* trade), so a boat from there is no stranger. Proud, firm, often in minor; plays dance songs and polskas (20 tunes, call "Till Österland vill jag fara"). Comes to the fire at dusk.
 
-**Read blind** as notes by reviewer agents, passages of three phrases each, 11 of each newcomer and 8 spoiled ones, two readers to a passage:
+**Read blind** as notes by reviewer agents, passages of three phrases each, on two boards of 11 of each newcomer and 8 spoiled ones; the first had two readers to a passage, the second, after the dials were set again, one:
 
 | | Readings marked fine | Mean of 5 | One tune going on, of 5 | Right character named (chance 1 in 4) |
 |---|---|---|---|---|
-| Accordionist | 21 of 22 | 3.7 | 3.7 | 10 of 22 |
-| Tartu student | 21 of 22 | 3.5 | 3.4 | 16 of 22 |
-| Birdwatcher | 21 of 22 | 3.7 | 3.6 | 18 of 22 |
-| Fiddler | 22 of 22 | 4.0 | 3.7 | 9 of 22 |
-| Spoiled | 0 of 16 | 1.1 | 1.4 | |
+| Accordionist | 31 of 33 | 3.6 | 3.7 | 13 of 33 |
+| Tartu student | 30 of 33 | 3.5 | 3.4 | 20 of 33 |
+| Birdwatcher | 32 of 33 | 3.8 | 3.6 | 27 of 33 |
+| Fiddler | 33 of 33 | 3.9 | 3.7 | 13 of 33 |
+| Spoiled | 0 of 24 | 1.0 | 1.3 | |
 
-The accordionist and the fiddler are the ones taken for each other and for the student: from the notes alone a waltz song and a dance song are close. Their instruments tell them apart, and in a band, with a beat, their rhythms will.
+The accordionist and the fiddler are often taken for each other and for the student: from the notes alone a waltz song and a dance song are close. Their instruments tell them apart, and in a band, with a beat, their rhythms will.
 
 ## Those still to come
 
