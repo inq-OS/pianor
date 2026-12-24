@@ -31,6 +31,13 @@ describe('who does which job when musicians of the band meet (ft_1_82 rule 17)',
     expect(meetingSeats([singer, fisherman], { tune: 'fisherman' })).toEqual({ tune: 'singer', second: 'fisherman' });
   });
 
+  it('ft_1_82.AC21 as many play as can, whatever order they came in', () => {
+    const any: Member = { character: 'any', jobs: ['second', 'chords'] }, only: Member = { character: 'only', jobs: ['second'] };
+    expect(meetingSeats([fisherman, any, only])).toEqual({ tune: 'fisherman', chords: 'any', second: 'only' });
+    // but nobody is taken off the job the student gave it for that
+    expect(meetingSeats([fisherman, any, only], { second: 'any' })).toEqual({ tune: 'fisherman', second: 'any' });
+  });
+
   it('ft_1_82.AC21 the tunes take turns', () => {
     const heard: string[] = [], rng = mulberry32(3);
     for (let i = 0; i < 9; i++) heard.push(nextMeetingTune(['a', 'b', 'c'], heard, rng)!);
@@ -103,6 +110,9 @@ describe('a tune of the band played in a scene (ft_1_82 rule 17)', () => {
     const plain = names(meetingTune('x', [tune, chords]));
     expect(names(meetingTune('x', [{ ...tune, rests: [0, 1, 2] }, { ...chords, rests: [0, 1, 2] }]))).toEqual(plain);
     expect(names(meetingTune('x', [tune, { ...chords, rests: [0, 1, 2] }]))).toEqual(plain);
+    // nor a tune without the tune
+    const second: MeetingPart = { ...tune, job: 'second', character: 'scholar', instrument: 'clarinet' };
+    expect(names(meetingTune('x', [{ ...tune, rests: [0, 1, 2] }, chords, second]))[0]).toBe('fisherman');
   });
 
   it('ft_1_82.AC21 a long tune goes round twice, or all three rounds the student set, and they play softer than in the room', () => {

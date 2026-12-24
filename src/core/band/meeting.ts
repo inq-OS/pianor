@@ -35,8 +35,14 @@ function seatedUnder(leader: Member, members: readonly Member[], kept: Seats): S
   };
   for (const m of others) sit(m, jobAt(kept, m.character));
   for (const m of others) sit(m, m.job);
-  for (const m of others) for (const job of JOBS) sit(m, job);
-  return seats;
+  return fullest(seats, others.filter((m) => jobAt(seats, m.character) === null));
+}
+
+/** `seats` with the jobs still free given to as many of `waiting` as there can be, whoever came first before the others. */
+function fullest(seats: Seats, [next, ...rest]: readonly Member[]): Seats {
+  if (!next) return seats;
+  const ways = [...JOBS.filter((job) => seats[job] === undefined && next.jobs.includes(job)).map((job) => fullest({ ...seats, [job]: next.character }, rest)), fullest(seats, rest)];
+  return ways.reduce((best, way) => (Object.keys(way).length > Object.keys(best).length ? way : best));
 }
 
 /** The next of `tunes`, one not heard or heard longest ago; null when there is none. `heard` are the ids played already, oldest first. */
@@ -110,7 +116,8 @@ export interface MeetingTune {
  */
 export function meetingTune(id: string, parts: readonly MeetingPart[]): MeetingTune {
   const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
-  const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && parts.filter(({ rests }) => every.some((r) => !rests?.includes(r))).length >= MEETING_RULES.least;
+  const heard = parts.filter(({ rests }) => every.some((r) => !rests?.includes(r)));
+  const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && heard.length >= MEETING_RULES.least && heard.some(({ job }) => job === 'tune');
   const plays = ({ job, rests }: MeetingPart, r: number) => (set ? !rests?.includes(r) : job === 'tune' || r > 0);
   const seconds = (tick: number) => tickToMs(tempoMap, tick, ppq) / MS_PER_SECOND;
   const { stretchBars, longest, level } = MEETING_RULES;
