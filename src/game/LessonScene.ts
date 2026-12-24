@@ -635,8 +635,7 @@ export class LessonScene extends PixelScene {
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
     // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
-    const spans = marks.some((mark) => isTriad(mark.kind)) ? placed.map((p) => ({ ...p, width: Math.max(p.width, p.to - p.from) })) : placed;
-    const sides = markSides(spans);
+    const sides = markSides(placed, marks.some((mark) => isTriad(mark.kind)));
     placed.forEach((p, i) => {
       const { mark, a, b, label } = p;
       const x1 = p.from, x2 = p.to, labelX = markLabelX(p);
@@ -755,7 +754,8 @@ export class LessonScene extends PixelScene {
     if (kind !== null) return [...askLine(kind, '', item), ...words, ...count];
     if (playing.say !== null) return words;
     if (step === 'playAlong') return [t('lessons.line.playAlong')];
-    if (step === 'pitfall') return [TOOL_ICONS.staff];
+    // only with notes on the staff to read: a teacher's pitfall may be watched, or heard with nothing shown
+    if (step === 'pitfall' && item && item.shown.length > 0) return [TOOL_ICONS.staff];
     // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
     return [];
   }

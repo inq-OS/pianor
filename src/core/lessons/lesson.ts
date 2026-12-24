@@ -289,7 +289,7 @@ function groupDraw(groups: readonly LessonItem[][], random: Random, count: numbe
 }
 
 /**
- * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same shown notes twice in a
+ * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same question twice in a
  * row; `after` is the question just before them, if any.
  */
 export function lessonItems(items: LessonItems, seed: string, count: number, after: LessonItem | null = null): LessonItem[] {
