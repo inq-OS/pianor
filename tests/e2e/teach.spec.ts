@@ -4,7 +4,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
-interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
+interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string }
 interface Teach { who: 'character' | 'student' | null; piece: string; level: number; tries: boolean[]; outcome?: 'heard' | 'notYet'; saying: string | null; closing: boolean; staff: boolean; notFirst: number[]; nudging: boolean }
 
 const knoll = 'knoll';
@@ -152,6 +152,53 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, knoll);
     await expect.poll(() => taught(page)).toEqual(['both-hands']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC19 his first piece known, he teaches the next and tells its story; a piece the teacher picked for him is taught instead', async ({ page }) => {
+    const errors = await openTeach(page, true);
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('both-hands', {
+      step: 999, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-21', stepBars: 1, handsApart: true,
+    }));
+    await page.keyboard.press('Escape');
+    await waitForScene(page, knoll);
+    await expect.poll(() => taught(page)).toEqual(['both-hands']);
+
+    /** Asks for a tune: the line he says of it, and the piece learning opens on. */
+    const askTune = async () => {
+      await letGameRun(page, 3, 50);
+      expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
+      const pick = async () => {
+        for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+        const { node } = (await talk(page))!;
+        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he is unwell (ft_1_73), as on some days
+        await page.keyboard.press('Space');
+        return node;
+      };
+      if ((await pick()) === 'unwell') await pick();
+      await expect.poll(async () => (await talk(page))?.node).toBe('teach');
+      const { line } = (await talk(page))!;
+      for (let i = 0; i < 20 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+      await waitForScene(page, 'practice');
+      const piece = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id);
+      await page.keyboard.press('Escape');
+      await waitForScene(page, knoll);
+      return { line, piece };
+    };
+    // the first talk after the teaching only sends the student to practise
+    await letGameRun(page, 3, 50);
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll);
+    for (let i = 0; i < 6 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    expect(await askTune()).toEqual({ line: 'piece.puuvaim-3.about', piece: 'puuvaim-3' });
+
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { piece: 'little-steps' } } } });
+    });
+    await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { scene: { restart(): void } }).scene.restart(), knoll);
+    await waitForScene(page, knoll);
+    expect(await askTune()).toEqual({ line: 'talk.tuneChosen', piece: 'little-steps' });
     expectNoErrors(errors);
   });
 });

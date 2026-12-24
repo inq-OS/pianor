@@ -1841,6 +1841,8 @@ export const strings = {
   'results.place': 'Back to the phrase book',
   'results.songs': 'Back to the songs',
   'character.unknown': '???',
+  // a character teaches a piece the teacher picked, which has no story of its own
+  'talk.tuneChosen': 'A tune has been chosen for us. Let us begin.',
   'character.puuvaim.name': 'Oak spirit',
   'character.puuvaim.music': 'I keep the old songs, the ones nobody wrote down: people sang them to each other, and each one learned it by ear.',
   'talk.puuvaim.hello': 'Oho... someone came under my branches.',
