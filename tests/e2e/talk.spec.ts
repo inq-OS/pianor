@@ -72,6 +72,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
 
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
+    const strangers = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { buttons: { options: { label: string } }[] }).buttons.filter((b) => b.options.label === '???').length);
+    const before = await strangers();
     await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
@@ -81,7 +83,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page)).toMatchObject({ node: 'who-new', line: 'talk.puuvaim.who' });
     // his name is on him at once, and kept in the world
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
-    expect(await lastButton(page, 'knoll', '???')).toBe(await sceneButton(page, 'knoll', '???')); // the fisherman beside him is still a stranger
+    expect(await strangers()).toBe(before - 1); // those beside him are strangers still
     await expect.poll(async () => (await world(page)).flags).toContain('known-puuvaim');
     await page.keyboard.press('Escape');
     expect(await talk(page)).toBeNull();
