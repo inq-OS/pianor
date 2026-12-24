@@ -22,7 +22,7 @@ The whole game is in Estonian and in capitals, because the game is made for Esto
 8. A key with a name is named in the language shown, through a string key: the space bar is `tühik` in Estonian (`key.space`, `hotkeyLabel`); letters, Shift, Enter, Esc, Tab and Ctrl are printed so on the keys and stay.
 9. Labels changed for the student to check: settings `1. takt`, editor `Tühista` (undo) and `Uuesti` (redo).
 
-10. **Each player's own texts** (AC8; `settings.text`, optional, no save bump, d069): on the settings' third page, Sound and text, the language (Estonian or English) and the letters of the characters' talk (capitals, or capitals and small letters as written). What a player has not chosen is as the page has it. The choice shows at once, holds from the start of the game for the player who was last open, and changes with the player (`showTextOf`, told by `ProfileService`'s `onChanged`). The language's row is named in both languages, so either reader finds the way back. The application's own screens are sharp text (d338) and always as written, so the letters change only the pixel text of the adventure. The first player of a new install, and every new one, starts from the page's language. `AX-3 provisional:` the row stands beside the sound, for the other two pages are full.
+10. **Each player's own texts** (AC8; `settings.text`, optional, no save bump, d069): on the settings' third page, Sound and text, the language (Estonian or English) and the letters of the characters' talk (capitals, or capitals and small letters as written). What a player has not chosen is as the page has it; letters not chosen follow the language (Estonian in capitals, English in small letters). The choice shows at once, holds from the start of the game for the player who was last open, and changes with the player (`showTextOf`, told by `ProfileService`'s `onChanged`). The language's row is named in both languages, so either reader finds the way back. The application's own screens are sharp text (d338) and always as written, so the letters change only the pixel text of the adventure. The first player of a new install, and every new one, starts from the page's language. `AX-3 provisional:` the row stands beside the sound, for the other two pages are full.
 
 ## Acceptance criteria
 
@@ -41,3 +41,4 @@ Work tags ([how-we-work.md](../how-we-work.md)).
 
 - NEEDS-HUMAN: the visual check of the screens (AC6), the native-speaker check of the wording and the font sheet (AC3), and the changed labels in rule 8.
 - TODO(R2): content names in Estonian (AC4).
+- TODO(painter, R2): the settings band's loudspeaker opens Sound and text: add a letter to it, so a grown-up who reads no Estonian finds the language there.

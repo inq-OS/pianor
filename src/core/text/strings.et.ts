@@ -1400,7 +1400,7 @@ export const stringsEt: Record<StringKey, string> = {
   'settings.language': 'Keel / Language',
   'settings.languageEt': 'Eesti keel',
   'settings.languageEn': 'English',
-  'settings.letters': 'Tegelaste jutu tähed',
+  'settings.letters': 'Jutu tähed',
   'settings.lettersCapital': 'Suured tähed',
   'settings.lettersSmall': 'Suured ja väikesed tähed',
   'settings.learnHandsApart': 'Kumbki käsi eraldi, siis koos, iga takt',

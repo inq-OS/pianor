@@ -1420,7 +1420,7 @@ export const strings = {
   'settings.language': 'Language / Keel',
   'settings.languageEt': 'Eesti keel',
   'settings.languageEn': 'English',
-  'settings.letters': 'Letters of the characters\' talk',
+  'settings.letters': 'Talk letters',
   'settings.lettersCapital': 'Capital letters',
   'settings.lettersSmall': 'Capital and small letters',
   'settings.learnHandsApart': 'Each hand alone, then both, every bar',
