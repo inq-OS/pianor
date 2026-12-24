@@ -229,9 +229,7 @@ export class LessonScene extends PixelScene {
         this.wrongKey = result.midi;
         this.lostRun = runBefore;
         this.later(WRONG_FLASH_MS, () => this.redraw());
-        // the card shows a step, so only a lesson that asks steps brings it back; elsewhere the key pressed stands red
-        const kind = this.run.itemsKind();
-        if (result.pitfall && (kind === 'step' || kind === 'majorScale')) this.cardUntil = Number.POSITIVE_INFINITY;
+        if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
       }
       this.redraw();
     });

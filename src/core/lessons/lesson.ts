@@ -9,7 +9,7 @@ import type { z } from 'zod';
 import { diatonicIndex, isWhiteKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { Random } from '../random';
 import { MARK } from '../text/marks';
-import { scaleSpellings } from '../trainer/scaleChart';
+import { scaleSpellings, signatureAlter } from '../trainer/scaleChart';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
@@ -51,8 +51,8 @@ export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
 /** A sign's mark stands on one note, and one that the step's key signature changes. */
 function signRight(mark: LessonMark, written: readonly Spelling[], fifths: number): boolean {
-  const alter = mark.kind === 'sharp' ? 1 : -1;
-  return mark.from === mark.to && written[mark.from]!.alter === alter && Math.sign(fifths) === alter;
+  const alter = mark.kind === 'sharp' ? 1 : -1, note = written[mark.from]!;
+  return mark.from === mark.to && note.alter === alter && signatureAlter(fifths, note.step) === alter;
 }
 
 /**

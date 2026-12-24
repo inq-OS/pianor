@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { flatPay, lineXp } from '../progression/playXp';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
+import majorScale from '../../../content/lessons/major-scale.json';
+import trebleStaff from '../../../content/lessons/treble-staff.json';
 import type { NoteEvent } from '../judge/types.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
 import { loadLessons, type Lesson } from './lesson.ts';
 import { lessonSourceSchema } from './source.ts';
-import { LESSON_RULES, LessonRun, type LessonPress } from './run.ts';
+import { awaitsShown, LESSON_RULES, LessonRun, type LessonPress } from './run.ts';
 
 const [lesson] = loadLessons([halfStep], loadCatalog(catalogJson), (k) => k in strings) as [Lesson];
 const source = lessonSourceSchema.parse(halfStep);
@@ -26,8 +28,8 @@ function playRight(run: LessonRun) {
 const wrongFor = (run: LessonRun) => run.current()!.answer[run.current()!.played]! + 5;
 
 /** A run moved on to `step`, every step before it played right. */
-function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 'seed'): LessonRun {
-  const run = new LessonRun(source, seed);
+function runAt(step: 'copy' | 'pitfall' | 'try' | 'playAlong' | 'check', seed = 'seed', of: unknown = halfStep): LessonRun {
+  const run = new LessonRun(lessonSourceSchema.parse(of), seed);
   run.next();
   while (run.step() !== step) playRight(run);
   return run;
@@ -133,6 +135,26 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
   });
 });
 
+describe('what is asked of the student (ft_1_39.AC3, ft_1_39.AC5)', () => {
+  it('ft_1_39.AC3 brings the pitfall card back where steps or a scale are asked, and not over notes to read', () => {
+    const neighbour = (of: unknown) => {
+      const run = runAt('try', 'seed', of);
+      return run.press(on(run.current()!.answer[0]! + 1));
+    };
+    expect(neighbour(halfStep)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(majorScale)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(trebleStaff)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
+  });
+
+  it('ft_1_39.AC5 waits on a scale\'s tonic until it is played, and never on a step\'s given note', () => {
+    const scale = runAt('check', 'seed', majorScale);
+    expect(awaitsShown(scale.current()!)).toBe(true);
+    scale.press(on(scale.current()!.answer[0]!));
+    expect(awaitsShown(scale.current()!)).toBe(false);
+    expect(awaitsShown(runAt('check').current()!)).toBe(false);
+  });
+});
+
 describe('the help fades in Try (ft_1_39.AC4)', () => {
   it('ft_1_39.AC4 lights the awaited key at once, then only after two wrong presses, then only when the student is stuck', () => {
     const run = runAt('try');
@@ -159,10 +181,10 @@ describe('the help fades in Try (ft_1_39.AC4)', () => {
     expect(run.lit()).toEqual([run.current()!.answer[0]]);
   });
 
-  it('ft_1_39.AC6 counts the items of the check as they come, and nothing in Try', () => {
+  it('ft_1_39.AC5 counts the items of the check as they come, and nothing in Try', () => {
     expect(runAt('try').counted()).toBeNull();
     const check = runAt('check');
-    expect(check.counted()?.at).toBe(1);
+    expect(check.counted()).toEqual({ at: 1, of: check.playing()!.task!.count });
     playRight(check);
     expect(check.counted()?.at).toBe(2);
   });

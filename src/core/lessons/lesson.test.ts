@@ -131,6 +131,8 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([signed(1, 2)], catalog, known)).not.toThrow();
     expect(() => loadLessons([signed(0, 2)], catalog, known)).toThrow(/key signature/);
     expect(() => loadLessons([signed(1)], catalog, known)).toThrow(/key signature/);
+    const gSharp = signed(1, 2);
+    expect(() => loadLessons([{ ...gSharp, show: { ...gSharp.show, notes: [62, 68] } }], catalog, known)).toThrow(/key signature/);
     const reads = { kind: 'read', of: [{ notes: 'C4' }, { notes: 'C4' }] };
     expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: reads } }], catalog, known)).toThrow(/two different phrases/);
     // the same keys written two ways are one phrase to the hand

@@ -67,6 +67,11 @@ export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
   return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }) };
 }
 
+/** Whether the asked item begins with the note it shows (a scale's tonic) and that is still to be played: the cursor waits on it. */
+export function awaitsShown(item: { shown: readonly number[]; answer: readonly number[]; played: number }): boolean {
+  return item.played === 0 && item.answer[0] === item.shown[0];
+}
+
 export const LESSON_RULES = {
   /** `AX-3 provisional:` clean items in a row that finish Try (AX-1: a run, not a total). */
   tryRun: 5,
@@ -307,7 +312,9 @@ export class LessonRun {
       this.tally?.miss();
       if (this.untilRun()) this.run = 0;
       const { reason } = classifyWrongNote(event.midi, [awaited]);
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: this.asked() && reason === this.pitfallReason };
+      // the card shows a step, so it comes back only where steps are what is asked
+      const kind = this.itemsKind();
+      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale') && reason === this.pitfallReason };
     }
     this.played += 1;
     this.rightMs.push(event.timeMs);

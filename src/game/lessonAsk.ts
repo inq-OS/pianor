@@ -1,4 +1,5 @@
 import type { LessonItems } from '../core/lessons/lesson';
+import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import type { StaffView } from './ui/staff/StaffView';
@@ -14,13 +15,12 @@ export function askLine(kind: LessonItems['kind'] | null, line: string, sign: st
 }
 
 /**
- * An item asked from its notes: they stand green as given, but a scale's tonic is played first too, so the cursor waits on it
+ * An item asked from its notes: they stand as given and what was played after them turns green, but a scale's tonic is played first too, so the cursor waits on it
  * until it is, and only then does the answer's "?" mean the next note.
  */
 export function drawGiven(staff: StaffView, count: number, given: number, item: { shown: readonly number[]; answer: readonly number[]; played: number }): void {
-  const again = item.played === 0 && item.answer[0] === item.shown[0];
   for (let i = 0; i < count; i++) staff.setNoteState(i, i < given ? 'pending' : 'correct');
-  if (again) staff.setCursor([0]);
+  if (awaitsShown(item)) staff.setCursor([0]);
 }
 
 /** Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. */
