@@ -6,7 +6,7 @@
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { barIndexAtTick, clefsOf, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -462,9 +462,11 @@ export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
   const slices = ranges.map((r) => sliceChart(chart, r.first, r.last));
   const joined: Chart = { ...slices[0]!, notes: [], rests: [], bars: [], tempoMap: [], meterMap: [], keyMap: [], graces: [], tuplets: [], repeats: [], phrases: [] };
   const sameAsLast = <T extends { tick: number }>(map: T[], entry: T) => map.length > 0 && JSON.stringify({ ...map.at(-1)!, tick: 0 }) === JSON.stringify({ ...entry, tick: 0 });
+  const clefs: ClefChange[] = [];
   let tick = 0;
   let bar = 0;
   for (const slice of slices) {
+    clefs.push(...clefsIn(slice, 0, Infinity, tick));
     for (const name of ['tempoMap', 'meterMap', 'keyMap'] as const) {
       const map = joined[name] as { tick: number }[];
       for (const entry of slice[name] as { tick: number }[]) if (!sameAsLast(map, entry)) map.push({ ...entry, tick: entry.tick + tick });
@@ -477,7 +479,7 @@ export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
     tick = joined.bars.at(-1)!.endTick;
     bar = joined.bars.length;
   }
-  return joined;
+  return { ...joined, clefChanges: undefined, ...withClefs(joined.tracks, clefs) };
 }
 
 /** The written bar of each bar of `passageChart(chart, ranges)`, in its order. */

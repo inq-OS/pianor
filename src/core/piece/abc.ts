@@ -613,7 +613,6 @@ class MusicLine {
     else this.error(column, 'an accidental must be followed by a note');
   }
 
-  /** `[CEG]2`: notes struck together, with their fingerings inside the brackets. False when the chord never closes. */
   /** `[K:clef=bass]`: the voice's clef from here on. Any other inline field is `readChord`'s to refuse. */
   private readClefField(): boolean {
     const field = /^\[K:\s*((?:clef=\S*?|treble|bass))\s*\]/.exec(this.s.slice(this.i));
@@ -623,6 +622,7 @@ class MusicLine {
     return true;
   }
 
+  /** `[CEG]2`: notes struck together, with their fingerings inside the brackets. False when the chord never closes. */
   private readChord(): boolean {
     const { s } = this;
     const column = this.i + 1;

@@ -168,7 +168,7 @@ export function mixedChart(written: Chart, parts: readonly Span[], lies: readonl
     ...(written.tuplets ? { tuplets: spans(written.tuplets) } : {}),
     ...(written.graces ? { graces: at(written.graces) } : {}), ...(written.ornaments ? { ornaments: at(written.ornaments) } : {}),
     // each part keeps the clefs it is written in (core_09.AC90)
-    ...(written.clefChanges ? mixedClefs(written, parts, moved) : {}),
+    ...(written.clefChanges ? { clefChanges: undefined, ...mixedClefs(written, parts, moved) } : {}),
     // a hairpin from one part into another would point the way too; its end is moved with its last tick
     ...(written.directions ? { directions: written.directions.filter((d) => partAt(parts, d.startTick) === partAt(parts, lastTick(d))).map((d) => ({ ...d, startTick: moved(d.startTick), endTick: moved(lastTick(d)) + d.endTick - lastTick(d) })) } : {}),
   };

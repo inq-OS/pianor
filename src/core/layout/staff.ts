@@ -369,6 +369,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: 
 
 /** The size of a clef written inside the music against the one at a line's start, and the clear room on each side of it, in staff spaces. */
 const SMALL_CLEF = 0.72, CLEF_GAP = 0.35;
+const REPEAT_DOTS = 0.55;
 /** The left reach of a rest (or nothing) a clef stands before. */
 const REST_LEFT = 0.8;
 
@@ -382,7 +383,7 @@ function planClefs(chart: Chart, staves: readonly StaffSpec[], leftOf: ReadonlyM
   for (const s of staves) for (const { tick, clef } of s.clefChanges) {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick)!, own = clefWidth(clef) + 2 * CLEF_GAP;
     if (tick === bar.startTick) {
-      lineEnds.set(bar.index - 1, Math.max(own, lineEnds.get(bar.index - 1) ?? 0));
+      lineEnds.set(bar.index - 1, Math.max(own + repeatReach(chart, bar.index - 1), lineEnds.get(bar.index - 1) ?? 0));
       continue;
     }
     const key = `${s.track.id}/${tick}`;
@@ -392,6 +393,9 @@ function planClefs(chart: Chart, staves: readonly StaffSpec[], leftOf: ReadonlyM
   }
   return { clefLeftOf, lineEnds };
 }
+
+/** How much further than its padding a bar's end needs for the dots of a repeat sign, in staff spaces. */
+const repeatReach = (chart: Chart, bar: number): number => (chart.repeats?.some((r) => r.endBar === bar) ? REPEAT_DOTS : 0);
 
 /** The width of a clef inside the music, in staff spaces. */
 const clefWidth = (clef: Clef): number => (clef === 'treble' ? GLYPH.trebleClef : GLYPH.bassClef).width * SMALL_CLEF;
@@ -403,7 +407,7 @@ function layoutClefChanges(p: Placer, staves: readonly StaffSpec[]): NonNullable
     const at = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick)!, atLine = tick === at.startTick;
     const bar = p.bars[atLine ? at.index - 1 : at.index]!;
     const right = atLine
-      ? bar.x + (bar.width - BAR_PAD_RIGHT * S)
+      ? bar.x + bar.width - (BAR_PAD_RIGHT + repeatReach(chart, bar.index)) * S
       : p.xAt(bar, tick, false) - (accidentalPlan.clefLeftOf.get(`${spec.track.id}/${tick}`)! + CLEF_GAP) * S;
     const { width, height } = clef === 'treble' ? GLYPH.trebleClef : GLYPH.bassClef, x = right - width * SMALL_CLEF * S;
     const info = p.systems[bar.system]!.staves[staff]!;
@@ -431,7 +435,8 @@ function pickTracks(chart: Chart, trackId: string | undefined, allPlayTracks = f
   if (played.length > 2) throw new UnsupportedNotationError('more than two staves are not drawn yet');
   // The judge waits for every played track, so every one must be on screen. Treble above bass; otherwise chart order.
   // A section may start where a hand is in the other clef (core_09.AC90): two hands stand right over left.
-  const order = (t: ChartTrack) => (chart.clefChanges && t.hand ? Number(t.hand === 'LH') : Number(t.clef !== 'treble'));
+  const hands = played.every((t) => t.hand) && new Set(played.map((t) => t.hand)).size === played.length;
+  const order = (t: ChartTrack) => (hands ? Number(t.hand === 'LH') : Number(t.clef !== 'treble'));
   return [...played].sort((a, b) => order(a) - order(b));
 }
 

@@ -46,5 +46,6 @@ export function withClefs(tracks: readonly ChartTrack[], changes: readonly ClefC
     }
     return { ...track, clef: first };
   });
-  return { tracks: written, clefChanges: kept.length > 0 ? kept.sort((a, b) => a.tick - b.tick) : undefined };
+  // absent when there are none, as the chart format says
+  return { tracks: written, ...(kept.length > 0 ? { clefChanges: kept.sort((a, b) => a.tick - b.tick) } : {}) };
 }

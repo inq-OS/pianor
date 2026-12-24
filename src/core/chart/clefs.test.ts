@@ -1,22 +1,27 @@
 // Covers core_09.AC90: a clef that changes inside a staff is read, drawn, carried along and written back; what sounds stays the same.
 import { describe, expect, it } from 'vitest';
 import { findThings } from '../concepts';
+import { passageChart } from '../difficulty';
 import { fromChart } from '../editor/fromChart';
 import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
 import { fadePlace, placeOfNote, tintBands } from '../layout/colourStaff';
+import { barShapes } from '../layout/barlines';
 import { playedMark } from '../layout/playedMark';
 import { reachBands } from '../layout/reachBand';
 import { layoutStaff } from '../layout/staff';
 import { staffClefAt, type StaffLayoutOptions } from '../layout/staffTypes';
 import { oneHand } from '../learn/fourBars';
-import { fallenChart } from '../learn/mendQuest';
+import { fallenChart, mendSteps } from '../learn/mendQuest';
 import { mixedChart } from '../learn/mixQuest';
 import { parseAbc } from '../piece/abc';
 import { compilePiece } from '../piece/compile';
+import { lintPiece } from '../piece/lintRules';
 import { clefsOf, withClefs } from './clefs';
 import { staffPosition } from './pitch';
 import { unrollRepeats } from './repeats';
+import levelsJson from '../../../content/curriculum/levels.json';
+import { levelsFileSchema } from '.';
 import { chartSchema, type Chart } from './schema';
 import { sliceChart } from './section';
 
@@ -151,5 +156,49 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
     expect(changes(read.chart)).toEqual([['rh', 960, 'bass'], ['rh', 1920, 'treble'], ['lh', 1920, 'treble']]);
     const made = fromChart(read.chart);
     expect(made.ok && made.warnings).toEqual([expect.stringContaining('3 clef changes inside a staff')]);
+  });
+
+  it('core_09.AC90 a section with no change inside keeps the right hand over the left', () => {
+    const chart = bothHands('c4 | [K:bass]C,4 | C,4 |]', 'C,4 | [K:treble]c4 | c4 |]');
+    expect(staffOf(sliceChart(chart, 1, 2)).systems[0]!.staves.map((s) => [s.trackId, s.clef])).toEqual([['rh', 'bass'], ['lh', 'treble']]);
+  });
+
+  it('core_09.AC90 bars joined into a passage are each read in their own clef', () => {
+    const chart = chartOf('C4 | [K:bass]C,4 | [K:treble]c4 |]');
+    const read = (first: number, second: number) => findThings(passageChart(chart, [{ first, last: first }, { first: second, last: second }]), 'reading').map((t) => t.thing);
+    expect(read(0, 1)).toEqual(['treble C4', 'bass C3', 'both staves']);
+    expect(read(1, 2)).toEqual(['bass C3', 'treble C5', 'both staves']);
+  });
+
+  it('core_09.AC90 a hand that goes to the bass clef gives the same side quests as one that starts there', () => {
+    const tune = 'C, D, E, D, | C, D, E, D, | C, D, E, C, |]', changed = chartOf(`c4 | [K:bass]${tune}`), plain = compiled(`${head()}V:RH clef=bass\nC,4 | ${tune}\n`, ['RH']);
+    expect(mendSteps(changed)).toEqual(expect.arrayContaining(mendSteps(plain)));
+    expect(mendSteps(plain).length).toBeGreaterThan(0);
+  });
+
+  it('core_09.AC90 a level that has no bass clef refuses a change to it', () => {
+    const level = levelsFileSchema.parse(levelsJson).levels.find((l) => !l.clefs.includes('bass'))!;
+    const said = lintPiece({ chart: chartOf('C4 | [K:bass]C,4 |]'), meta: JSON.parse(meta(['RH'])), level, styles: { styles: [] } as never }).map((d) => d.message);
+    expect(said).toContainEqual(expect.stringContaining('the bass clef is not used'));
+  });
+
+  it('core_09.AC90 a clef at the end of a repeat stands clear of the dots of its sign', () => {
+    const layout = staffOf(chartOf('|: C4 | C E G C, :| [K:bass]C,4 |]')), c = layout.clefChanges![0]!, S = layout.staffSpace;
+    const dots = barShapes(layout.barlines, layout.repeatSigns!, S, 2).dots.filter((d) => d.x > c.x);
+    expect(Math.min(...dots.map((d) => d.x - d.r)) - (c.x + c.w)).toBeGreaterThan(0.1 * S);
+  });
+
+  it('core_09.AC90 a part that a reader took for its own brings its clef into the piano part, which goes on in its own after it', () => {
+    const note = (step: string, octave: number, staff = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration>${staff}</note>`;
+    const whole = (staff: string) => `<note><rest measure="yes"/><duration>4</duration>${staff}</note>`, one = '<staff>1</staff>', two = '<staff>2</staff>', back = '<backup><duration>4</duration></backup>';
+    const clef = (sign: string, staff = 1) => `<attributes><divisions>1</divisions><clef number="${staff}"><sign>${sign}</sign></clef></attributes>`;
+    const first = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign></clef><clef number="2"><sign>F</sign></clef></attributes>';
+    const plays = (extra = '') => `${extra}${note('C', 5, one)}${back}${note('C', 3, two)}`, rests = `${whole(one)}${back}${whole(two)}`;
+    const part = (id: string, from: number, bars: string[]) => `<part id="${id}">${bars.map((b, i) => `<measure number="${from + i}">${b}</measure>`).join('')}</part>`;
+    // the piano's left hand is in the treble clef when the part in the bass clef comes in, and again after it
+    const read = musicXmlToChart(`<score-partwise><part-list/>${part('P1', 3, [`${clef('F')}${note('C', 3)}`, note('D', 3)])}${part('P2', 1, [`${first}${plays()}`, plays(clef('G', 2)), rests, rests, plays()])}</score-partwise>`, 'x');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.tracks.map((t) => t.id)).toEqual(['rh', 'lh']);
+    expect(changes(read.chart)).toEqual([['lh', 1920, 'treble'], ['lh', 3840, 'bass'], ['lh', 7680, 'treble']]);
   });
 });

@@ -105,8 +105,7 @@ function plain(chart: Chart, { note, single }: Line[number]): boolean {
   const at = (s: { track: string; tick: number }) => s.track === note.track && s.tick === note.tick;
   const tiedOn = chart.notes.some((o) => o.tieNext && o.track === note.track && o.midi === note.midi && o.tick + o.dur === note.tick);
   const covered = chart.notes.some((o) => o !== note && o.track === note.track && o.tick < note.tick + note.dur && note.tick < o.tick + o.dur);
-  const { clef } = chart.tracks.find((t) => t.id === note.track)!;
-  const near = ledgerLinePositions(staffPosition(note.spelling, clef)).length <= GAP_LEDGER;
+  const near = ledgerLinePositions(staffPosition(note.spelling, clefsOf(chart)(note.track, note.tick))).length <= GAP_LEDGER;
   return single && !covered && near && !note.tieNext && !tiedOn && inKey(chart, note) && ![...(chart.graces ?? []), ...(chart.ornaments ?? [])].some(at);
 }
 

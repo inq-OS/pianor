@@ -1419,6 +1419,21 @@ function partOffsets(parts: readonly XmlElement[]): number[] {
 }
 
 /**
+ * The clefs of the staff `from` over the measures `first` to `last` put on the staff `into` its notes go to (core_09.AC90): the
+ * one in force there at their start, the changes inside, and after them the clef `into` is in itself.
+ */
+function moveClefs(r: ScoreReader, from: string, into: string, [first, last]: readonly [number, number]): void {
+  const inForce = (track: string, measure: number) => {
+    const changes = r.clefChanges.filter((c) => c.track === track && (c.measure < measure || (c.measure === measure && c.at === 0)));
+    return changes.sort((a, b) => a.measure - b.measure || a.at - b.at).at(-1)?.clef ?? r.clefs.get(track) ?? (track.endsWith(':1') ? 'treble' : 'bass');
+  };
+  const within = (c: { measure: number }) => c.measure >= first && c.measure <= last;
+  const opens = { track: into, measure: first, at: 0, clef: inForce(from, first) }, after = { track: into, measure: last + 1, at: 0, clef: inForce(into, last + 1) };
+  const kept = r.clefChanges.filter((c) => !(c.track === into && within(c))).map((c) => (c.track === from && within(c) ? { ...c, track: into } : c));
+  r.clefChanges.splice(0, r.clefChanges.length, opens, ...kept, ...(last + 1 < r.measureCount ? [after] : []));
+}
+
+/**
  * A one-staff part that starts late and plays only where the piano part rests whole measures (Beyer Op. 101 No. 64:
  * the next page's right-hand exercise line, read as a part of its own beside the piano part's fillers) is put into the
  * piano part's staff of its clef, and the bar it comes in is named a seam (`lateParts`) where a book cuts its numbers.
@@ -1438,7 +1453,8 @@ function latePart(r: ScoreReader, offsets: readonly number[]): void {
     const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
     const into = `${pianoPart}:${staff}`;
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.clefChanges]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    moveClefs(r, `${p}:1`, into, [Math.min(...measures), Math.max(...measures)]);
     r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
     r.lateParts.add(from);
     r.warn.add('a part that starts late, where the piano part rests, put into the piano part');
@@ -1476,7 +1492,8 @@ function joinSplitSystems(r: ScoreReader): void {
     };
     // the piano part's fillers go; the two parts' notes and rests take its staves
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.clefChanges]) list.forEach(move);
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words]) list.forEach(move);
+    for (const [p, staff] of staffOf) moveClefs(r, `${p}:1`, `${pianoPart}:${staff}`, sys);
     joined++;
   }
   if (joined === 0) return;
