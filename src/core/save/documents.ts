@@ -14,6 +14,7 @@ import { JOBS } from '../band/tune';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
+import { sightTaskSchema } from '../sight/assigned';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
@@ -233,6 +234,7 @@ const worldStateSchema = z.object({
   // ft_1_83: added without a version step (d069.3)
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
+    evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
   }).exactOptional(),
 });
 
@@ -319,6 +321,8 @@ const curriculumSchema = z.object({
   assignments: z.array(assignmentSchema).exactOptional(),
   // ft_1_55: added without a version step (d069.3); absent, no helper
   helpers: z.record(z.string().min(1), helperRecordSchema).exactOptional(),
+  // ft_1_49 rule 13: added without a version step (d069.3); absent, nothing asked of First sight
+  sight: sightTaskSchema.exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */

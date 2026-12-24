@@ -3,7 +3,7 @@ import type { CompletionOutcome } from './ProfileService';
 /**
  * The passes of one looping play session (ft_1_12) as one outcome for the score screen: the piece XP of every pass added up (a new
  * best if any pass was one; the piece's level before the first pass and after the last, ft_1_13), every other event in order, the profile before the first pass and after the last, the
- * piece's stats after the last, and saved only when every pass was. Null for a session with no finished pass.
+ * piece's stats after the last, its first sight when a pass was one, and saved only when every pass was. Null for a session with no finished pass.
  */
 export function mergeOutcomes(passes: readonly CompletionOutcome[]): CompletionOutcome | null {
   const first = passes[0];
@@ -20,11 +20,13 @@ export function mergeOutcomes(passes: readonly CompletionOutcome[]): CompletionO
         piece: { ...lastAward.piece, before: awarded[0]!.piece.before },
       }]
     : [];
+  const sight = passes.find((p) => p.sight)?.sight;
   return {
     events: [...xp, ...others],
     before: first.before,
     after: last.after,
     saved: passes.every((p) => p.saved),
     ...(last.stats ? { stats: last.stats } : {}),
+    ...(sight ? { sight } : {}),
   };
 }

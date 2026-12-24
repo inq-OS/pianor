@@ -54,6 +54,8 @@ import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layo
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
+import { endsFirstSight, pieceSight, startsFirstSight, type PieceSight } from '../core/sight/firstPlay';
+import { localDay } from '../core/sight/log';
 import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
@@ -377,9 +379,9 @@ export interface PracticeData {
   lap?: number;
   /**
    * Back from the settings (Wait mode): the keys of the pass left there and the notes it was played on (`chartNotes`), so
-   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong. Tempo mode keeps no keys, so it starts the pass again.
+   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong; `firstSight`: it may be the piece's first sight (ft_1_49). Tempo mode keeps no keys, so it starts the pass again.
    */
-  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean };
+  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean; firstSight?: boolean };
   /**
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
    * and the click or the band that was running keeps running.
@@ -566,6 +568,8 @@ export class PracticeScene extends PixelScene {
   private helperSaved: Promise<unknown> = Promise.resolve();
   /** The looping play (ft_1_12): the session so far, the passes saved, and the pause while a pass's score shows (Back may still leave then). */
   private passes: CompletionOutcome[] = [];
+  /** The judge's events of a play that may be the first sight of the piece (ft_1_49 rule 9), else null. */
+  private sightEvents: JudgeEvent[] | null = null;
   /** The save of the pass whose score is showing; leaving waits for it. */
   private pendingPass: Promise<CompletionOutcome | undefined> | null = null;
   private lastResult: PieceResult | null = null;
@@ -959,7 +963,7 @@ export class PracticeScene extends PixelScene {
     const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
     return { ...this.startData, ...this.carry(), ...grind, 
       // picked up, the lap goes on with what was wrong in it; only a lap that cannot be is started over (`takeLapUp`)
-      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong }, lapStreak: this.lapStreak } : {}) };
+      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong, firstSight: this.unhelpedSight() }, lapStreak: this.lapStreak } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
@@ -1216,6 +1220,7 @@ export class PracticeScene extends PixelScene {
         onJudged: (event, state) => this.onJudged(event, state),
         onCompleted: (result) => this.onCompleted(result),
         onEvents: (events) => {
+          this.sightEvents?.push(...events);
           this.recordBars(events);
           this.lapWrong ||= events.some((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'));
           this.watchMissedBars(events);
@@ -1229,6 +1234,7 @@ export class PracticeScene extends PixelScene {
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
+    this.watchFirstSight();
     this.onsets = [];
     this.takeLapUp();
     this.wasAway = false;
@@ -1580,6 +1586,7 @@ export class PracticeScene extends PixelScene {
   private startListening(): void {
     const context = contextOf(this);
     this.playSession.stop();
+    this.heardPiece();
     this.listenAlong = new ListenAlong(context.audio.piano, context.audio.clock);
     // with one touch asked over the piece, Listen plays every note with it (ft_1_60.AC13); the piece's own marks otherwise
     const touch = this.playSession.touch;
@@ -1655,6 +1662,7 @@ export class PracticeScene extends PixelScene {
 
   private takeTeacherPlays(): void {
     this.teacherPlays = true;
+    this.heardPiece();
     this.teacherSince = contextOf(this).audio.clock.nowMs();
     this.guarded.setMuted(true);
     this.stopMetronome();
@@ -2158,6 +2166,46 @@ export class PracticeScene extends PixelScene {
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
   }
 
+  /** Keeps the judge's events where a play from here may be the student's first sight of the piece (`startsFirstSight`, ft_1_49 rule 9). */
+  private watchFirstSight(): void {
+    const { profiles, pieces } = contextOf(this);
+    const id = this.fullChart.id;
+    const may = startsFirstSight({
+      // a pass picked up after the settings goes on as what it was: its own bars are in the save by now
+      unseen: this.playSession.resumed ? this.resume?.firstSight === true : profiles.isUnseen(id),
+      inBook: pieces.find(id) !== undefined && !this.preview,
+      asGiven: this.learn !== null || this.intro !== null,
+      section: isSection(this.chart),
+      hand: this.handNow,
+    });
+    this.sightEvents = may ? [] : null;
+  }
+
+  /** Whether the pass so far may still be a first sight: what helped it is not known to the pass picked up after the settings. */
+  private unhelpedSight(): boolean {
+    const events = this.sightEvents;
+    const noteNames = events?.filter((e) => e.type === 'NoteJudged' && e.hints.noteNames).length ?? 0;
+    return events !== null && endsFirstSight({ whole: true, autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames, keyLight: this.playSession.keyWasLit });
+  }
+
+  /** The piece was played to the student (Listen, the teacher's hat): from now on no first sight of it (ft_1_49 rule 9). */
+  private heardPiece(): void {
+    this.sightEvents = null;
+    void contextOf(this).profiles.markHeard(this.fullChart.id).catch((error: unknown) => console.error('markHeard failed', error));
+  }
+
+  /** A play that was the first sight of the piece, kept in the log (ft_1_49 rule 9); null for any other play. */
+  private keepFirstSight(result: PieceResult): PieceSight | null {
+    const events = this.sightEvents;
+    this.sightEvents = null;
+    if (!events || !endsFirstSight({ whole: playedToTheEnd(result), autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames: result.hints.noteNames, keyLight: this.playSession.keyWasLit })) return null;
+    const strict = this.transport !== null && !followsPlayer(this.playSettings()) && this.missedBars === null;
+    const at = new Date();
+    const record = pieceSight({ at, day: localDay(at), tempoPercent: this.percent, chart: this.playSession.chart, result, strict: strict ? events : null });
+    void contextOf(this).profiles.keepPieceSight(record).catch((error: unknown) => console.error('keepPieceSight failed', error));
+    return record;
+  }
+
   /** Learning (ft_1_32): the first wrong key ends a run that may have none (`slipsAllowed`) at once. */
   private watchLearnRun(events: readonly JudgeEvent[]): void {
     const learn = this.learn;
@@ -2441,8 +2489,10 @@ export class PracticeScene extends PixelScene {
     const { percentPlayed, saved: tempo } = this.pacePlayed();
     this.session = recordFreePlayRound(this.session, result, percentPlayed);
     this.lastResult = result;
+    const sight = this.keepFirstSight(result);
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
     const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', ...tempo }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
+      .then((outcome) => (sight ? { ...outcome, sight } : outcome))
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
