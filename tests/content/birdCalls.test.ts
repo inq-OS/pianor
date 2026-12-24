@@ -20,8 +20,8 @@ describe('the birdwatcher\'s calls as content', () => {
     const home = (((call.fifths * 7) % 12) + 12) % 12;
     expect([0, 4, 7]).toContain((chart.notes.at(-1)!.midi - home) % 12);
     // under one hand by middle C
-    expect(chart.range!.low).toBeGreaterThanOrEqual(60);
-    expect(chart.range!.high - chart.range!.low).toBeLessThanOrEqual(12);
+    expect(chart.range.low).toBeGreaterThanOrEqual(60);
+    expect(chart.range.high - chart.range.low).toBeLessThanOrEqual(12);
   });
 
   it('ft_1_83.AC1 every round has more than one call to ask, and the easiest of a round is harder than the hardest of the one before', () => {
