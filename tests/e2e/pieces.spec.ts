@@ -60,8 +60,9 @@ test.describe('turning pieces on and off', () => {
 
     await openPieces(page);
     expect(await sceneTexts(page, 'pieces')).toEqual(expect.arrayContaining(['Pieces']));
-    // the drawers' labels are sharp text (d338), not display lettering
-    expect(await sceneTexts(page, 'pieces')).toContain('A');
+    // the drawers' labels are sharp text (d338), not display lettering; which letters the first drawer holds goes with the book
+    const firstDrawer = await page.evaluate(() => (window.__game.scene.getScene('pieces') as unknown as { drawers(): { label: string }[] }).drawers()[0]!.label);
+    expect(await sceneTexts(page, 'pieces')).toContain(firstDrawer);
     expect(await letteredTexts(page, 'pieces')).toEqual([]);
     const card = await openDrawerWith(page, PIECE);
     // and the piece's title on its index card, sharp too

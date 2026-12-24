@@ -1,0 +1,61 @@
+{
+  "id": "schumann-hunting-song",
+  "title": "Hunting Song",
+  "titles": {
+    "et": "Jahilaul"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The horns call",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "Near and far",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The chase",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The horns again",
+      "bars": [
+        25,
+        28
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "six-eight",
+    "chords",
+    "octaves",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 7, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmT6BtJwE9qzQ7wb4w9cEk4f988aQzDYxzCDWHyPDbw3MG.mxl), every note compared with a second typesetting; the repeats and two small grace notes left out; the finger numbers of our own where the file has none",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

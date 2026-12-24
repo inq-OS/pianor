@@ -49,6 +49,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: ./.github/actions/paintings
       - name: Remember the browser between runs
         uses: actions/cache@v6
         with:
@@ -146,6 +147,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: ./.github/actions/paintings
       - run: npx playwright install --with-deps chromium
       # One test at a time with a long limit, as measured on the 2-core hosted runner.
       - name: Screenshot tests and the label check, the visual area
