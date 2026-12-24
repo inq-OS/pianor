@@ -53,8 +53,8 @@ Who learned a part some other way and has played it clean on a later day finds h
 The accordionist, `AX-3 provisional:` in every number. Meeting, part, hearing and joining are the fisherman's; what is theirs alone:
 
 1. **They come because of the band** ("Events", point 6): first met on a day after the fisherman's evening was played (`meet.evening` in the character's file), as they heard it from the boat. They teach a waltz of their own first, as every character does (d169).
-2. **They ask for the chords under their dance** (`asks: "dance"`), three rounds of "O Dear Augustin" that grow by a key a chord (`src/core/band/danceRound.ts`): the lowest key of each chord under the first half of the tune, its two outer ones under the second, all three under all of it. The student reads them from the staff over the scene and the accordion plays the tune in time, twice through, as in an evening.
-3. **A round counts** when six of ten of its notes came in time, as for an evening; one that did not, or was left, is offered again and costs nothing.
+2. **They ask for the chords under their dance** (`asks: "dance"`), three rounds of "O Dear Augustin" that grow by a key a chord (`src/core/band/danceRound.ts`): the lowest key of each chord under the first half of the tune, its two outer ones under the second, all three under all of it. All sixteen bars of the last round stand in one row: in two the notes would be a third smaller. The student reads them from the staff over the scene and the accordion plays the tune in time, twice through, as in an evening.
+3. **A round counts** when six of ten of its notes came in time, as for an evening; one that did not is offered again at once, one left early whenever the student comes back, and neither costs anything.
 4. **A round pays** a point of reading a note, as an answer in an exchange does. It is no play of the chords part: a thinned part shows nothing about the whole one, so neither the practice log nor Learn hears of it.
 5. **Their part** is the chords (the hand has them already), the tune, or the second voice. Once in the band they play the dance with the student whenever asked.
 

@@ -121,7 +121,7 @@ test.describe('The accordionist (ft_1_83)', () => {
     }
     // the rounds were never logged as plays of the part itself
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.practice.bars.filter((b: { pieceId: string }) => b.pieceId.startsWith('dear-augustin')))).toEqual([]);
-    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.progress.totalXp)).toBe(144);
     expectNoErrors(errors);
   });
 });

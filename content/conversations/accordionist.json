@@ -200,8 +200,8 @@
           "next": "band-chords"
         },
         {
-          "text": "talk.accordionist.band.askTune",
-          "next": "band-tune"
+          "text": "talk.accordionist.band.askChoose",
+          "next": "band-others"
         },
         {
           "text": "talk.accordionist.askOther",
@@ -531,12 +531,30 @@
           "next": "band-chords"
         },
         {
+          "text": "talk.accordionist.band.askChoose",
+          "next": "band-others"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "band-others": {
+      "speaker": "character",
+      "line": "talk.accordionist.band.others",
+      "choices": [
+        {
           "text": "talk.accordionist.band.askTune",
           "next": "band-tune"
         },
         {
           "text": "talk.accordionist.band.askSecond",
           "next": "band-second"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
         }
       ]
     },

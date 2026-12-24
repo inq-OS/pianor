@@ -59,8 +59,8 @@ export function playedEvening(world: WorldState, id: CharacterId, day: DayString
   return withEvening(world, id, { ...world.band!.evenings![id]!, playedOn: day });
 }
 
-/** Who has heard the student's band to the end and would ask it again (the name it makes, "Seats"). */
-export const hostsWon = (world: WorldState): CharacterId[] => Object.entries(world.band?.evenings ?? {}).flatMap(([id, { playedOn }]) => (playedOn === undefined ? [] : [id]));
+/** Who heard the student's band to the end on a day before `day` and would ask it again (the name it makes, "Seats"): the news takes a night. */
+export const hostsWon = (world: WorldState, day: DayString): CharacterId[] => Object.entries(world.band?.evenings ?? {}).flatMap(([id, { playedOn }]) => (playedOn === undefined || playedOn >= day ? [] : [id]));
 
 /** The part `musician` takes beside the student's: the tune if the student has another, else the next job its instrument can do; null when it has only the student's own. */
 export function jobBeside(jobs: readonly Job[], student: Job): Job | null {

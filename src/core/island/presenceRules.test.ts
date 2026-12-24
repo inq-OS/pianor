@@ -46,11 +46,12 @@ describe('eligibility: met by practising, the cool-down counted in practice (ft_
     expect(presence(input({ day, world, cleanPlaysSinceLostTug: { puuvaim: 3 } }), { ...rules, maxDaysAway: 0 }).characters['puuvaim']!.where.at).toBe('scene');
   });
 
-  it('ft_1_83.AC1 one who comes to hear the band stays away until that evening was played, and is met from then on', () => {
+  it('ft_1_83.AC1 one who comes to hear the band stays away until that evening was played, and is met from the day after', () => {
     const guest = { ...puuvaim, id: 'guest', meet: { ...puuvaim.meet, evening: 'fisherman' } }, host = (evening: { on: string; playedOn?: string }) => ({ ...empty, band: { musicians: {}, evenings: { fisherman: evening } } });
     const there = (world: typeof empty) => presence(input({ day: '1998-11-19', world, characters: [guest], cleanPlaysSinceLostTug: {} }), { ...rules, maxDaysAway: 0 }).characters['guest']!.where.at;
     expect(there(empty)).toBe('away');
     expect(there(host({ on: '1998-11-18' }))).toBe('away');
+    expect(there(host({ on: '1998-11-18', playedOn: '1998-11-19' }))).toBe('away');
     expect(there(host({ on: '1998-11-18', playedOn: '1998-11-18' }))).toBe('scene');
   });
 

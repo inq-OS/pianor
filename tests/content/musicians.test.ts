@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
+import { characterDefSchema } from '../../src/core/character/character';
+import { DEFAULT_PRESENCE_RULES, presence } from '../../src/core/island/presenceRules';
 import { danceRound } from '../../src/core/band/danceRound';
 import { haulRound } from '../../src/core/band/haul';
 import { BAND_MOMENTS, EVENING_STAGES, type BandMoment } from '../../src/core/band/evening';
@@ -16,6 +18,19 @@ const musicians = [...parseMusicians(read(`${BAND_DIR}/musicians.json`)).values(
 const chartsOf = (tune: string) => new Map(checkBandTune(BAND_DIR, tune, levels).pieces.map((p) => [p.meta.id, p.chart]));
 
 describe('the musicians of the island', () => {
+  it('ft_1_83.AC1 the accordionist turns up on the island once the fisherman\'s evening was played, and never before', () => {
+    const characters = ['fisherman', 'accordionist'].map((id) => characterDefSchema.parse(read(`content/characters/${id}.json`)));
+    const days = Array.from({ length: 14 }, (_, i) => `1998-11-${i + 10}`);
+    const metOn = (evening: { on: string; playedOn?: string }) => days.filter((day) => presence({
+      day, characters, practiceMinutes: 100, practiceMinutesToday: 10, statuses: [], cleanPlaysSinceLostTug: {}, curriculum: { base: 85, pieces: [], calendar: [] },
+      world: { flags: [], items: [], met: {}, teacherVisits: [], band: { musicians: {}, evenings: { fisherman: evening } } },
+    }, DEFAULT_PRESENCE_RULES).characters['accordionist']!.where.at === 'scene');
+    expect(metOn({ on: '1998-11-08' })).toEqual([]);
+    const met = metOn({ on: '1998-11-08', playedOn: '1998-11-12' });
+    expect(met.length).toBeGreaterThan(2);
+    expect(met.every((day) => day > '1998-11-12')).toBe(true);
+  });
+
   it.each(musicians.map((m) => [m.character, m] as const))('ft_1_83.AC1 %s is a character, and shows a part of an approved tune for each of its jobs', (id, musician) => {
     expect(read(`content/characters/${id}.json`)).toMatchObject({ id });
     expect(read(`${BAND_DIR}/${musician.tune}/tune.meta.json`)).toMatchObject({ status: 'approved' });
