@@ -114,51 +114,23 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
     return withAutotrain(settings, { ...settings.autotrain, aids: on ? aids : { ...aids, [line]: false } });
   }
   switch (line) {
-    case 'hearFirst': {
-      const next: LearnSettings = { ...settings };
-      delete next.hearFirst;
-      return on ? next : { ...next, hearFirst: false };
-    }
-    case 'noteLoop': {
-      const next: LearnSettings = { ...settings };
-      delete next.noteLoop;
-      return on ? next : { ...next, noteLoop: false };
-    }
     case 'pulseClick': {
       const next: LearnSettings = { ...settings };
       delete next.pulseHelp;
       return on ? next : { ...next, pulseHelp: false };
-    }
-    case 'tidyCard': {
-      const next: LearnSettings = { ...settings };
-      delete next.tidyCard;
-      return on ? next : { ...next, tidyCard: false };
-    }
-    case 'suggest': {
-      const next: LearnSettings = { ...settings };
-      delete next.suggest;
-      return on ? next : { ...next, suggest: false };
     }
     case 'conceptExchange': {
       const next: LearnSettings = { ...settings };
       delete next.conceptExchange;
       return on === conceptFormOn(undefined) ? next : { ...next, conceptExchange: on };
     }
-    case 'transpose': {
-      const next: LearnSettings = { ...settings };
-      delete next.transpose;
-      return on ? next : { ...next, transpose: false };
-    }
-    case 'ending': {
-      const next: LearnSettings = { ...settings };
-      delete next.ending;
-      return on ? next : { ...next, ending: false };
-    }
-    case 'modes': {
-      const next: LearnSettings = { ...settings };
-      delete next.modes;
-      return on ? next : { ...next, modes: false };
-    }
+    case 'hearFirst':
+    case 'noteLoop':
+    case 'tidyCard':
+    case 'suggest':
+    case 'transpose':
+    case 'ending':
+    case 'modes':
     case 'steady':
     case 'rhythm':
     case 'rhythmCount':
