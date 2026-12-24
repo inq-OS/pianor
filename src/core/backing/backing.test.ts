@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
 import { chordChoices, chordInKey, degreeIn, inOtherMode, numeralOf, parseNumeral } from './degree';
-import { addTurn, barsOf, fillSection, removeTurn, setChord, setTempo, toKey, trackFrom } from './edit';
+import { addBar, addTurn, barsOf, fillSection, removeChord, removeTurn, setChord, setTempo, splitChord, toKey, trackFrom } from './edit';
 import { backingChart } from './feel';
 import { chordSpellings, fittingNotes } from './fittingNotes';
 import { placeAt, roundOf, shownNow } from './round';
@@ -38,11 +38,18 @@ describe('a chord by its place in the key (ft_1_81 rule 1)', () => {
   it('ft_1_81.AC4 a key of the other mode takes the chord that does the same there, and back', () => {
     const minor = (text: string) => numeralOf(inOtherMode(chord(text), 'minor'));
     expect(['I', 'IV', 'V7', 'vi', 'ii7', 'I7', 'I6', 'bVII', 'II7'].map(minor)).toEqual(['i', 'iv', 'V7', 'VI', 'iiø7', 'i7', 'i6', 'VII', 'II7']);
-    expect(['i', 'iv', 'V7', 'v', 'VI', 'i6', '#vii°'].map((text) => numeralOf(inOtherMode(chord(text), 'major')))).toEqual(['I', 'IV', 'V7', 'V', 'vi', 'I6', 'vii°']);
+    expect(['i', 'iv', 'V7', 'v', 'VI', 'i6', '#vii°', 'III+'].map((text) => numeralOf(inOtherMode(chord(text), 'major')))).toEqual(['I', 'IV', 'V7', 'V', 'vi', 'I6', 'vii°', 'bIII+']);
   });
 
   it('offers seven chords of each kind to choose from', () => {
-    for (const mode of ['major', 'minor'] as const) expect(chordChoices(mode).map((row) => row.length)).toEqual([7, 7, 7]);
+    for (const mode of ['major', 'minor'] as const) expect(chordChoices(mode).map((row) => row.length)).toEqual([7, 7, 7, 7, 7]);
+    // the rows from outside the key hold nothing the others have
+    for (const mode of ['major', 'minor'] as const) {
+      const [own, sevenths, dominants, ...outside] = chordChoices(mode).map((row) => row.map(numeralOf));
+      const inside = new Set([...own!, ...sevenths!, ...dominants!]);
+      expect(outside.flat().filter((n) => inside.has(n))).toEqual([]);
+      expect(new Set(outside.flat()).size).toBe(14);
+    }
     expect(chordChoices('minor')[0]!.map(numeralOf)).toEqual(['i', 'ii°', 'III', 'iv', 'V', 'VI', 'VII']);
   });
 });
@@ -97,6 +104,29 @@ describe('a track and its form (ft_1_81 rule 3)', () => {
     for (let next = addTurn(many, null, named('blues')); next; next = addTurn(many, null, named('blues'))) many = next;
     expect(many.sections).toHaveLength(BACKING_LIMITS.sections);
     expect(backingTrackSchema.safeParse(many).success).toBe(true);
+  });
+
+  it('ft_1_81.AC16 a section grows by a bar and shrinks by one, down to its last and up to the most it holds', () => {
+    const one = track('I | IV V');
+    const bars = (t: BackingTrack | null) => t?.sections[0]!.bars;
+    expect(bars(addBar(one, 'A', 0))).toBe('I | I | IV V');
+    expect(bars(addBar(one, 'A', 1))).toBe('I | IV V | IV V');
+    expect(bars(removeChord(one, 'A', 0, 0))).toBe('IV V');
+    expect(removeChord(track('I'), 'A', 0, 0)).toBeNull();
+    expect(addBar(track(Array.from({ length: BACKING_LIMITS.bars }, () => 'I').join(' | ')), 'A', 3)).toBeNull();
+  });
+
+  it('ft_1_81.AC16 a chord is split in two and taken out again, and the bar keeps its beats', () => {
+    const one = track('I | IV V');
+    const bars = (t: BackingTrack | null) => t?.sections[0]!.bars;
+    expect(bars(splitChord(one, 'A', 0, 0))).toBe('I I | IV V');
+    expect(bars(splitChord(one, 'A', 1, 1))).toBe('I | IV V V');
+    expect(splitChord(track('I I I I'), 'A', 0, 2)).toBeNull();
+    expect(bars(splitChord({ ...one, meter: { num: 3, den: 4 } }, 'A', 0, 0))).toBe('I I | IV V');
+    expect(bars(removeChord(one, 'A', 1, 0))).toBe('I | V');
+    expect(bars(removeChord(track('I:1 IV:2 V:1'), 'A', 0, 1))).toBe('I:3 V:1');
+    // a bar changed by hand is no longer the library's progression
+    expect(splitChord(trackFrom(progressions[0]!), 'A', 0, 0)!.sections[0]).not.toHaveProperty('from');
   });
 
   it('ft_1_81.AC4 changes a chord, a section, the key and the tempo', () => {

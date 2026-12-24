@@ -143,6 +143,15 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(castToday(input({ curriculum: sent, learned: [] }), rules).wanderers).toEqual({});
     expect(castToday(input({ curriculum: sent, day: '1998-11-19' }), rules).wanderers).toEqual({});
   });
+
+  it('ft_1_22.AC16 a wanderer asks for another piece than it was last played on an earlier day, and what it hears today changes nothing today', () => {
+    for (const day of Array.from({ length: 12 }, (_, i) => `1998-11-${String(i + 10)}`)) {
+      const piece = (gifts: WorldState['wandererGifts']) => castToday(input({ day, curriculum: sendWanderer(plain, 'traveller', day), learned: ['a', 'b'], world: { ...empty, ...(gifts ? { wandererGifts: gifts } : {}) } }), rules).wanderers.traveller?.piece;
+      const gift = (on: string) => [{ day: on, wanderer: 'traveller', item: 'copper-coin', piece: 'b' }];
+      expect(piece(gift('1998-11-01'))).toBe('a');
+      expect(piece(gift(day))).toBe(piece(undefined));
+    }
+  });
 });
 
 describe("the wanderer's play (ft_1_37.AC7)", () => {
