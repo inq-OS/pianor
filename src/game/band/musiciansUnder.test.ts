@@ -3,6 +3,7 @@ import { chartFromAbc } from '../../../tests/helpers/charts';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { Transport } from '../../core/transport';
 import { playTogether, touchOf, type PartTaken } from './musiciansUnder';
+import { RoundsHeard } from './RoundsHeard';
 
 /** Two bars of 4/4 at 60: a beat is a second, a bar four. */
 const chart = { ...chartFromAbc('C D E F | G4 |]'), tempoMap: [{ tick: 0, bpm: 60 }] };
@@ -65,6 +66,26 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     expect(blown[0]![1]).toBeLessThan(100);
     // on the key it has in the whole part, not on the octave the bar alone would ask for
     expect(blown[0]![0]).toBe(71);
+  });
+
+  it('ft_1_83.AC6 a round leads into the next without a gap: nobody is silenced, no note comes twice, and who rested comes in on the first beat', () => {
+    const { audio, blown, pressed, stopped, timers } = rig(), heard = new RoundsHeard({ own: chart, percent: 100, rounds: [[], PARTS, []] }, audio);
+    heard.begin(1000);
+    timers.advance(7900);
+    expect(heard.step(timers.now)).toBe('plays');
+    // the screen's frame comes a little after the round's end, the first notes of the next long handed over
+    timers.advance(1140);
+    expect(heard.step(timers.now)).toBe('next');
+    timers.advance(8000);
+    expect(heard.step(timers.now)).toBe('next');
+    timers.advance(7000);
+    expect(heard.step(timers.now)).toBe('plays');
+    timers.advance(1000);
+    expect(heard.step(timers.now)).toBe('over');
+    expect(heard.round).toBe(2);
+    expect(stopped).toEqual({ musicians: 0, piano: 0 });
+    expect(blown.map(([, at]) => at)).toEqual([9000, 13_000]);
+    expect(pressed.map(([, at]) => at)).toEqual([0, 1, 2].flatMap((round) => [1000, 2000, 3000, 4000, 5000].map((at) => at + round * 8000)));
   });
 
   it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {
