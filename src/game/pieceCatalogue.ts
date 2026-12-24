@@ -103,7 +103,7 @@ export class PieceCatalogue {
 
   /** The charts of the bundled pieces no generator made: what a passage of First sight must not repeat eight notes of (ft_1_49 rule 1). */
   handWrittenCharts(): Chart[] {
-    this.handWritten ??= this.sources.files.filter(({ meta }) => !isBandPart(meta) && !(GENERATOR_KINDS as readonly string[]).includes(meta.generator?.kind ?? '')).map(({ chart }) => chart);
+    this.handWritten ??= this.sources.files.filter(({ meta }) => !(GENERATOR_KINDS as readonly string[]).includes(meta.generator?.kind ?? '')).map(({ chart }) => chart);
     return this.handWritten;
   }
 

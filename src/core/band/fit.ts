@@ -61,7 +61,7 @@ export function bandProblems(parts: BandParts, chords: string): string[] {
   }
   const last = spans.at(-1)!.chord;
   for (const part of PARTS) {
-    const ending = heard.get(part)!.filter((n) => n.to === end(parts[part]));
+    const notes = heard.get(part)!, close = Math.max(...notes.map((n) => n.to)), ending = notes.filter((n) => n.to === close);
     // the last round of a band ends as every round does
     if (ending.some((n) => !last.tones.includes(pitchClass(n.midi)))) problems.push(`${part} ends on a note that is not of the last chord`);
   }

@@ -10,14 +10,10 @@ import { stringsEt } from '../text/strings.et.ts';
 /** What there is to do in a band (ft_1_83 rule 2), from the highest to the lowest. */
 export const JOBS = ['tune', 'second', 'chords', 'bass'] as const;
 export type Job = (typeof JOBS)[number];
-/** The first part of a job, and the one it grows into. */
-export const FULLNESS = ['plain', 'full'] as const;
-export type Fullness = (typeof FULLNESS)[number];
 
-/** A part as its voice is called in a tune's file: `bass`, `bass-full`. */
+/** A part as its voice is called in a tune's file: `bass`, the first part of the job, and `bass-full`, the one it grows into. */
 export type PartId = Job | `${Job}-full`;
 export const PARTS: readonly PartId[] = JOBS.flatMap((job): PartId[] => [job, `${job}-full`]);
-export const partOf = (job: Job, fullness: Fullness): PartId => (fullness === 'full' ? `${job}-full` : job);
 export const jobOf = (part: PartId): Job => part.replace(/-full$/, '') as Job;
 
 /** The hand that plays a job, and the keys its part keeps to: the bass never crosses the chords, and the tune has the room over both. */

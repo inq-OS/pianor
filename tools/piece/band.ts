@@ -27,7 +27,13 @@ export function checkBandTune(dir: string, folder: string, levels: readonly Leve
   const abcFile = `${folder}/tune.abc`, metaFile = `${folder}/tune.meta.json`;
   const failed = (message: string): BandTuneCheck => ({ id: folder, pieces: [], diagnostics: [{ severity: 'error', file: metaFile, message }] });
   if (!existsSync(join(dir, metaFile))) return failed('missing: every tune of the band needs a tune.meta.json next to tune.abc');
-  const read = bandTuneMetaSchema.safeParse(JSON.parse(readFileSync(join(dir, metaFile), 'utf-8')));
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(join(dir, metaFile), 'utf-8'));
+  } catch (error) {
+    return failed(`not JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const read = bandTuneMetaSchema.safeParse(json);
   if (!read.success) return failed(formatIssues(read.error).join('; '));
   if (read.data.id !== folder) return failed(`id "${read.data.id}" must match the folder name "${folder}"`);
   const checked = partPieces(read.data, readFileSync(join(dir, abcFile), 'utf-8')).map(({ part, id, abc, meta }) => {

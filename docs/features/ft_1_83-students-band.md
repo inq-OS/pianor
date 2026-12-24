@@ -75,6 +75,7 @@ The maintainer's idea: a character asks the student to play at its event some da
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes, fuller parts, the fair on the plaza as the day the whole band plays | large |
 
+- TODO(R4): have the first tune heard (a rendered clip of a few bands of it), so far only its notes were read.
 - IDEA: the band the student has heard as the music of the main menu.
 
 ## Acceptance criteria

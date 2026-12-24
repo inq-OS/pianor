@@ -45,6 +45,8 @@ describe('a tune of the band as its parts', () => {
     const wrong = (...changes: [string, string][]) => problems(changes.reduce((text, [from, to]) => { expect(text).toContain(from); return text.replace(from, to); }, abc));
     expect(wrong(['C,3 C, G,,2 A,,2 | D,2 D,2 D,4 |]', 'C,2 E,2 C,2 C,2 | D,2 A,,2 D,4 |]'], ['E2 C2 E2 C2 | D2 A,2 D4', 'C2 E2 C2 C2 | D2 A,2 D4'])).toEqual(expect.arrayContaining(['second-full and bass-full bar 7: they move in octaves, so two parts sound as one']));
     expect(wrong(['D2 FE D4 |]', 'D4 D2 FG |]'])).toEqual(['tune-full ends on a note that is not of the last chord']);
+    // a rest after it does not hide it
+    expect(wrong(['D2 FE D4 |]', 'D2 G2 z4 |]'])).toEqual(['tune-full ends on a note that is not of the last chord']);
     expect(wrong(['G2 E2 | D4 D4 |]', 'G2 E2 | D8 |]'], ['D,2 D,2 D,4 |]\nV:bass-full', 'D,8 |]\nV:bass-full'])).toEqual(['bar 8: every plain part holds one note, so the band stands still']);
   });
 });
