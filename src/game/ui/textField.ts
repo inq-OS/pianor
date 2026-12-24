@@ -19,12 +19,14 @@ export interface TextFieldOptions {
   /** Read out by a screen reader, and shown while the field is empty. */
   label: string;
   maxLength: number;
-  /** Enter: the text typed (trimmed). The field is taken away first. */
-  onDone: (value: string) => void;
+  /** The text typed (trimmed), kept by Enter (`entered`) or by leaving. The field is taken away first. */
+  onDone: (value: string, entered: boolean) => void;
   /** Esc, or the screen leaving: nothing is kept. */
   onCancel: () => void;
   /** A field for words, not a name: it opens with the cursor after them, and leaving it any way but Esc keeps what was typed (`onDone`). */
   keepOnLeave?: boolean;
+  /** Several lines, each `row` art pixels high: Enter begins a new one, so it is kept by leaving it. */
+  row?: number;
 }
 
 /**
@@ -35,8 +37,9 @@ export interface TextFieldOptions {
  */
 export function openTextField(place: FieldPlace, options: TextFieldOptions): () => void {
   const { scene } = place;
-  const input = document.createElement('input');
-  input.type = 'text';
+  const { row } = options;
+  const input = row === undefined ? document.createElement('input') : document.createElement('textarea');
+  if (input instanceof HTMLInputElement) input.type = 'text';
   input.id = 'text-field';
   input.maxLength = options.maxLength;
   input.value = options.value;
@@ -44,16 +47,17 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('aria-label', options.label);
-  input.setAttribute('enterkeyhint', 'done');
+  if (row === undefined) input.setAttribute('enterkeyhint', 'done');
   const lay = () => {
     const rect = scene.game.canvas.getBoundingClientRect();
     const zoom = rect.width / scene.scale.width;
     const at = (v: number, origin: number) => (origin + v * place.scale) * zoom;
     const height = place.h * place.scale * zoom;
+    const line = (row ?? 0) * place.scale * zoom;
     // 16px at least, so a tablet does not zoom in on focus
     input.style.cssText = `position:absolute;left:${rect.left + window.scrollX + at(place.x, place.root.x)}px;top:${rect.top + window.scrollY + at(place.y, place.root.y)}px;`
-      + `width:${place.w * place.scale * zoom}px;height:${height}px;box-sizing:border-box;font:${Math.max(16, Math.min(28, Math.round(height * 0.6)))}px ${STAFF_FONT};font-weight:bold;`
-      + `border:2px solid ${css(C.redDark)};border-radius:3px;background:${css(C.white)};color:${css(C.ink)};padding:0 6px;z-index:5`;
+      + `width:${place.w * place.scale * zoom}px;height:${height}px;box-sizing:border-box;font:${Math.max(16, row === undefined ? Math.min(28, Math.round(height * 0.6)) : Math.round(line * 0.58))}px${row === undefined ? '' : `/${line}px`} ${STAFF_FONT};font-weight:bold;`
+      + `border:2px solid ${css(C.redDark)};border-radius:3px;background:${css(C.white)};color:${css(C.ink)};padding:0 ${row === undefined ? 6 : Math.round(line * 0.25)}px;resize:none;z-index:5`;
   };
   lay();
   let open = true;
@@ -63,18 +67,19 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
     window.removeEventListener('resize', lay);
     input.remove();
   };
-  const keep = () => {
+  const keep = (entered: boolean) => {
     if (!open) return;
-    const value = input.value.trim().replace(/\s+/g, ' ');
+    const value = row === undefined ? input.value.trim().replace(/\s+/g, ' ') : input.value.trim();
     close();
-    options.onDone(value);
+    options.onDone(value, entered);
   };
-  input.addEventListener('keydown', (e) => {
+  input.addEventListener('keydown', (event) => {
+    const e = event as KeyboardEvent;
     // the field's own keys: no key reaches the screen or the computer-keyboard piano while it is open
     e.stopPropagation();
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && row === undefined) {
       e.preventDefault();
-      keep();
+      keep(true);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -83,7 +88,7 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
   });
   window.addEventListener('resize', lay);
   scene.events.once('shutdown', () => {
-    if (open && options.keepOnLeave) keep();
+    if (open && options.keepOnLeave) keep(false);
     else if (open) {
       close();
       options.onCancel();
@@ -93,5 +98,5 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
   input.focus({ preventScroll: true });
   if (options.keepOnLeave) input.setSelectionRange(input.value.length, input.value.length);
   else input.select();
-  return options.keepOnLeave ? keep : close;
+  return options.keepOnLeave ? () => keep(false) : close;
 }
