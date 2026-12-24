@@ -47,8 +47,11 @@ test('ft_Y_20.AC9 a power user sends a character away and brings another, who is
   expect(await heard(page)).toEqual(['fisherman', 'traveller']);
   await shot(page, 'cast-changed');
   expect(await saved()).toBe(before);
-  // the one brought here asks for nothing
-  await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { pressWanderer(id: string): void }).pressWanderer('traveller'));
+  // the one brought here asks for nothing: it says what it waits for (ft_1_25.AC10), then that it passes by
+  const speak = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { pressWanderer(id: string): void }).pressWanderer('traveller'));
+  await speak();
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Knoll).wanderersHere)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
+  await speak();
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Knoll).wanderersHere)).toMatchObject({ saying: 'Good to see you. I am only passing by.', asking: false });
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Knoll).castOpen)).toBe(false);
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Knoll).wanderersHere.saying), { timeout: 20_000 }).toBeNull();
