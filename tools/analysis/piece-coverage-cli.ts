@@ -24,8 +24,11 @@ const { levels } = loadLevelsFile('content/curriculum/levels.json');
 const songs = songsOfPieces('content/songs');
 const pieces = listPieceFolders('content/pieces').flatMap((folder): CoveredPiece[] => {
   const { chart, meta } = checkPieceFolder('content/pieces', folder, levels).compiled ?? {};
-  // Two arrangements of one tune share its title.
-  return chart && meta?.status === 'approved' ? [{ song: songs.get(folder) ?? meta.title, points: difficultyOf(chart).score, chart }] : [];
+  if (!chart || meta?.status !== 'approved') return [];
+  // The parts of a book's number share its number, two arrangements of one tune its title.
+  const { book, number } = meta.generator.params ?? {};
+  const song = songs.get(folder) ?? (book && number ? `${String(book)} ${String(number)}` : meta.title);
+  return [{ song, points: difficultyOf(chart).score, chart }];
 });
 const bookLevels = corpusLevels(levels);
 const books = listCorpus('content/corpus').flatMap((piece): CoveredPiece[] => {

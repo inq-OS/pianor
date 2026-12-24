@@ -39,6 +39,14 @@ describe('the coverage of the piece book', () => {
     for (const kind of ['Starts with an upbeat', 'Ties', 'Leaps of a sixth or more'] as const) expect(kinds).toContain(kind);
   });
 
+  it('sees two voices in one hand whichever numbers they carry', () => {
+    const chart = chartOf('C D E F | G4 |]');
+    const voiced = (voice: number) => ({ ...chart, notes: chart.notes.map((n, i) => (i < 2 ? { ...n, voice } : n)) });
+    expect(kindsOf(voiced(2))).toContain('Two voices in one hand');
+    expect(kindsOf(voiced(3))).toContain('Two voices in one hand');
+    expect(kindsOf(chart)).not.toContain('Two voices in one hand');
+  });
+
   it('counts the parts of one song once in a cell, a score on a border in the harder column', () => {
     const { tunes, pieces, all } = coverageOf([piece('a', 4.9), piece('a', 1), piece('b', 5)], []);
     expect({ tunes, pieces }).toEqual({ tunes: 2, pieces: 3 });
@@ -59,5 +67,6 @@ describe('the coverage of the piece book', () => {
     const page = renderCoverage(coverageOf([piece('a', 12)], Array.from({ length: 20 }, (_, i) => piece(`p${i}`, 32))));
     expect(page).toContain('1 approved pieces, 1 tunes');
     expect(page).toMatch(/class="gap"[^>]*title="100% of the books' numbers">0</);
+    expect(page).toContain('fewer than 20 book numbers: 0-5, 5-10, 10-15, 15-20, 20-25, 25-30, 40+ points');
   });
 });

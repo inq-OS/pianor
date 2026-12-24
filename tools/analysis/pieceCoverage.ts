@@ -31,6 +31,8 @@ export type Kind = (typeof GROUPS)[number]['rows'][number];
 /** The columns: from, up to but not including. */
 const BANDS = [[0, 5], [5, 10], [10, 15], [15, 20], [20, 25], [25, 30], [30, 40], [40, Infinity]] as const;
 
+const bandName = ([from, to]: (typeof BANDS)[number]) => (to === Infinity ? `${from}+` : `${from}-${to}`);
+
 /** A gap: at most this many tunes, where at least this share of at least this many book numbers have the kind. */
 const GAP = { tunes: 2, share: 0.15, numbers: 20 };
 
@@ -95,7 +97,7 @@ export function kindsOf(chart: Chart): Set<Kind> {
   add('Leaps of a sixth or more', leaps.length >= 4);
   const keyAt = (tick: number) => chart.keyMap.filter((k) => k.tick <= tick).at(-1) ?? chart.keyMap[0]!;
   add('Signs outside the key', count((n) => n.spelling.alter !== keyAlters(keyAt(n.tick).fifths)[n.spelling.step]) >= 2);
-  add('Two voices in one hand', count((n) => n.voice === 2) >= 2);
+  add('Two voices in one hand', count((n) => (n.voice ?? 1) > 1) >= 2);
   add('Loud and soft marks', new Set(notes.flatMap((n) => n.dynamic ?? [])).size > 1);
   return kinds;
 }
@@ -111,6 +113,8 @@ export interface Coverage {
   tunes: number;
   numbers: number;
   bands: string[];
+  /** The columns with too few book numbers to compare with. */
+  uncompared: string[];
   /** Every tune at each difficulty. */
   all: number[];
   groups: { name: string; rows: { kind: Kind; cells: Cell[] }[] }[];
@@ -135,7 +139,8 @@ export function coverageOf(pieces: CoveredPiece[], books: CoveredPiece[]): Cover
     pieces: pieces.length,
     tunes: tunesIn(pieces),
     numbers: books.length,
-    bands: BANDS.map(([from, to]) => (to === Infinity ? `${from}+` : `${from}-${to}`)),
+    bands: BANDS.map(bandName),
+    uncompared: BANDS.filter((_, i) => theirs[i]!.length < GAP.numbers).map(bandName),
     all: ours.map(tunesIn),
     groups: GROUPS.map(({ name, inBooks, rows }) => ({
       name,
@@ -200,7 +205,7 @@ export function renderCoverage(coverage: Coverage): string {
 ${row('<b>All tunes</b>', coverage.all.map((n) => cell(n)))}
 ${groups.join('\n')}</table>
 <ul><li>Tunes in a cell:</li>${key.join('')}</ul>
-<p>Orange frame, a gap: at most ${GAP.tunes} tunes, though at least ${GAP.share * 100}% of the old teaching books' numbers at this difficulty have it (${coverage.numbers} numbers in all). Hands alone, keys and loudness are not compared: the books' files do not say enough about them.</p>
+<p>Orange frame, a gap: at most ${GAP.tunes} tunes, though at least ${GAP.share * 100}% of the old teaching books' numbers at this difficulty have it (${coverage.numbers} numbers in all).${coverage.uncompared.length ? ` Not compared, fewer than ${GAP.numbers} book numbers: ${coverage.uncompared.join(', ')} points.` : ''} Hands alone, keys and loudness are not compared: the books' files do not say enough about them.</p>
 </main></html>
 `;
 }
