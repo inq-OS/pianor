@@ -1,0 +1,60 @@
+{
+  "id": "neapolitan-dance",
+  "title": "Neapolitan Dance",
+  "titles": {
+    "et": "Napoli tants"
+  },
+  "composer": "Pyotr Ilyich Tchaikovsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The trumpet",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The trumpet again",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Softly",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Loud, and home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "two-four",
+    "sixteenths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Pyotr Ilyich Tchaikovsky (1840-1893), the first two tunes of the Neapolitan Dance from Swan Lake (1877), moved from E flat major to C major, public domain; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
