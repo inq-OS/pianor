@@ -2,6 +2,7 @@
  * `WorldState` (ft_1_25; the `world` save document; contract A.8): what happened in a player's world. Anything that
  * can be derived from the practice log is derived, not stored (d092). Only the types are here.
  */
+import type { Job } from '../band/tune';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 
 export interface WorldState {
@@ -24,6 +25,15 @@ export interface WorldState {
    * day it last became well, and the picture of what it was helped with. Optional, as saves from before it have none (d069.3).
    */
   readonly helped?: Readonly<Record<CharacterId, { readonly rounds: number; readonly wellOn?: DayString; readonly of?: string }>>;
+  /** The student's band (ft_1_83): see `BandState`. Optional, as saves from before it have none (d069.3). */
+  readonly band?: BandState;
+}
+/**
+ * How far each musician is won: the counted rounds of what it asked of its own, the day those persuaded it, and the day it joined,
+ * with the job whose part the student played for it. Which part is learned and played clean is the practice log's (d092).
+ */
+export interface BandState {
+  readonly musicians: Readonly<Record<CharacterId, { readonly rounds?: number; readonly provenOn?: DayString; readonly joinedOn?: DayString; readonly job?: Job }>>;
 }
 export interface PairDays {
   readonly heardOn: DayString;
