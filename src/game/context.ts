@@ -1,3 +1,4 @@
+import type { EndKeys } from '../core/navigation/pianoNavigation';
 import type { LessonSource } from '../core/lessons/source';
 import type { PlayTimingLog } from '../core/timing/midiLog';
 import type { AdminSettings } from '../core/admin/adminSettings';
@@ -14,6 +15,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
+import type { KeyWatch } from '../io/KeyGate';
 import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput, PianoSetupDesk } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
@@ -95,10 +97,11 @@ export interface KeyboardSwitch {
 /** What scenes get from the composition root (`src/main.ts`): interfaces only, never implementations. */
 export interface GameContext {
   /** Every way to play, merged. */
-  keyboard: KeyboardInput;
+  /** The player's keys, less those that navigate (`KeyGate`, ft_1_90). */
+  keyboard: KeyboardInput & Partial<KeyWatch>;
   /** Where "show the next key" goes. */
   lights: KeyLightOutput;
-  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic`; absent without one. */
+  /** The microphone that hears an acoustic piano (ft_Y_25): on while the admin page's keyboard is `acoustic` and while the piano setup tries it (ft_1_89); absent without one. */
   microphone?: MicrophoneInput | null;
   /**
    * What the game awaits now (null: nothing), told by every screen that waits for keys: the microphone's ear and the
@@ -155,6 +158,8 @@ export interface GameContext {
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
   connectedLights?: () => boolean | undefined;
+  /** The lowest and highest key of the piano being played, for getting about with them (ft_1_90); null when nobody told the game. */
+  pianoEnds?: () => EndKeys | null;
   /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
   pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */

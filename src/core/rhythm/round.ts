@@ -2,6 +2,7 @@
  * A round of the rhythm trainer (ft_1_78 rules 1, 2, 8 and 10): two bars to hear and tap back, two to read and tap, two to play
  * with their notes, each a bar or some in a row (`phrase.ts`), and at its end each that did not count, once more. Pure; the same seed, level and hand give the same round.
  */
+import type { Chart } from '../chart';
 import type { ExerciseAnswer } from '../progression/exercisePay.ts';
 import { EXERCISE_PAY } from '../progression/exercisePay.ts';
 import type { Round } from '../progression/roundLog.ts';
@@ -10,8 +11,9 @@ import type { ItemAnswer } from '../trainer/noteBook';
 import { barsIn, levelBefore, type RhythmBar } from './bars.ts';
 import { askBoth, partnerOf, runOf, type BarRun } from './hands.ts';
 import type { RhythmMeter } from './meters.ts';
+import { pieceHands, pieceQuestions } from './piece.ts';
 import { drawnMeter, lengthsOf, phraseOf } from './phrase.ts';
-import { handsWays, RHYTHM_TRAINER, type HandsWay, type RhythmBars, type RhythmHands } from './progress.ts';
+import { handsWays, RHYTHM_TRAINER, roundStep, type HandsWay, type RhythmBars, type RhythmHands } from './progress.ts';
 import { askBar, atTempo, RHYTHM_STEPS, type BarHand, type RhythmQuestion } from './question.ts';
 
 /** Bars of each step in a round. */
@@ -24,6 +26,8 @@ export interface RhythmAsk {
   readonly hands: RhythmHands;
   readonly bpm: number;
   readonly seed: string;
+  /** The piece in hand, for a round of its own rhythms (rule 14); the level and the meter then tell nothing. */
+  readonly piece?: Chart | undefined;
   /** How many bars a rhythm has, and the meter, as the student chose; left out: by the level. */
   readonly bars?: RhythmBars | undefined;
   readonly meter?: RhythmMeter | undefined;
@@ -99,7 +103,8 @@ export class RhythmRound {
   private readonly sums = { of: 0, right: 0, wrong: 0 };
 
   constructor(bars: readonly RhythmBar[], readonly ask: RhythmAsk) {
-    this.questions = roundBars(bars, ask);
+    this.questions = ask.piece ? pieceQuestions(ask.piece, ask, new Random(`rhythm-piece#${ask.seed}#${ask.piece.id}`)) : roundBars(bars, ask);
+    if (this.questions.length === 0) throw new Error(`no rhythms to ask in ${ask.piece?.id ?? `level ${ask.level}`}`);
     this.results = this.questions.map(() => null);
     this.queue = this.questions.map((_, i) => i);
     this.runNow = runOf(this.questions[0]!);
@@ -126,7 +131,7 @@ export class RhythmRound {
 
   /**
    * The bar on screen is over: keep what it told. Only the first tries of `read` and `play` are answers (rule 9): a bar heard can
-   * be tapped by ear, and one that comes back was just practised.
+   * be tapped by ear, one that comes back was just practised, and a piece's own is half known by heart.
    */
   keep(): void {
     const at = this.queue.shift();
@@ -137,7 +142,7 @@ export class RhythmRound {
     else {
       this.results[at] = { first: counts };
       if (!counts) this.queue.push(at);
-      if (run.question.step !== 'hear') this.heardAnswers.push(...run.answers());
+      if (run.question.step !== 'hear' && !this.ask.piece) this.heardAnswers.push(...run.answers());
       const { of, right, wrong } = run.tally();
       this.sums.of += of;
       this.sums.right += right;
@@ -189,8 +194,8 @@ export class RhythmRound {
   }
 
   /** The round for the round log (core_24 rule 6). */
-  logged(): Pick<Round, 'kind' | 'step' | 'asked' | 'of' | 'right' | 'wrong' | 'counted'> {
-    return { kind: 'rhythm', step: String(this.ask.level), asked: this.told.join('; '), ...this.sums, counted: this.counted };
+  logged(): Pick<Round, 'kind' | 'step' | 'piece' | 'asked' | 'of' | 'right' | 'wrong' | 'counted'> {
+    return { kind: 'rhythm', step: roundStep(this.ask), ...(this.ask.piece ? { piece: this.ask.piece.id } : {}), asked: this.told.join('; '), ...this.sums, counted: this.counted };
   }
 
   /** Something was played in it, so one left is kept as left. */
@@ -199,5 +204,5 @@ export class RhythmRound {
   }
 }
 
-/** What a round's level is paid and recorded by; both hands at once are an exercise of their own. */
-export const rhythmItem = ({ level, hands }: Pick<RhythmAsk, 'level' | 'hands'>): string => `rhythm:${level}${hands === 'both' ? ':both' : ''}`;
+/** What a round is paid and recorded by; both hands at once are an exercise of their own, where a piece has both. */
+export const rhythmItem = (ask: Pick<RhythmAsk, 'level' | 'hands' | 'piece'>): string => `rhythm:${roundStep(ask)}${(ask.piece ? pieceHands(ask.piece, ask.hands) : ask.hands) === 'both' ? ':both' : ''}`;

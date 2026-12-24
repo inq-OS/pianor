@@ -92,3 +92,9 @@ export function layoutSection(section: Chart, whole: StaffLayout, options: Staff
   const lines = settings.lines === 'all' ? {} : { linesPerPage: settings.lines };
   return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount, staffSpace: whole.staffSpace, keepBarWidth: true });
 }
+
+/** A staff that is all on its paper: music too long for it is laid out in pages of two lines, or one, that turn with the cursor. */
+export function layoutOnPaper(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+  const whole = layoutForSettings(chart, options, settings);
+  return whole.fits ? whole : ([2, 1] as const).map((lines) => layoutForSettings(chart, options, { ...settings, lines })).find((paged) => paged.fits) ?? whole;
+}
