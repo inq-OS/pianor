@@ -159,6 +159,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
 
+- TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
 - TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
 - TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).

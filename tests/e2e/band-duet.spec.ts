@@ -77,6 +77,7 @@ test.describe('The fiddler (ft_1_83)', () => {
     await expect.poll(() => playing(page)).not.toBeNull();
     await expect.poll(async () => (await playing(page))?.rounds.length ?? 0, { timeout: 120_000 }).toBe(2);
     await page.waitForTimeout(2500);
+    await shot(page, 'duet-1-lost');
     await page.keyboard.press('Space');
     await expect.poll(async () => (await talk(page))?.node ?? null, { timeout: 15_000 }).toBe('band-apart');
     expect((await world(page)).band?.musicians ?? {}).not.toHaveProperty('fiddler');

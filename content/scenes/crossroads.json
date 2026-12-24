@@ -31,7 +31,7 @@
       "facing": "left"
     },
     { "id": "spot-5", "x": 230, "y": 250, "facing": "right", "scale": 1.13 },
-    { "id": "spot-6", "x": 420, "y": 239, "facing": "left", "scale": 1.03 }
+    { "id": "spot-6", "x": 456, "y": 236, "facing": "left", "scale": 1 }
   ],
   "ground": {
     "ways": [

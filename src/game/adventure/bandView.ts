@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { EVENING_RULES, type TogetherRound } from '../../core/band/evening';
+import { EVENING_RULES, togetherMark, type TogetherRound } from '../../core/band/evening';
 import type { Chart } from '../../core/chart';
 import type { JudgeEvent, PieceResult, PlayState } from '../../core/judge';
 import { playheadAt } from '../../core/layout/playhead';
@@ -258,9 +258,9 @@ export class BandView {
     this.staff = staff(chart);
     this.counted = null;
     this.showJudged();
-    // "…" until the count-in; then which time round it is, the next one from the last bar on; at the end the notes that came in time
-    const over = this.countSince !== null, sum = (of: 'right' | 'of') => this.rounds.reduce((all, r) => all + r[of], 0), rounds = EVENING_RULES.rounds;
-    const told = `${MARK.lap}${rounds} ${MARK.right} ${countMark(sum('right'), sum('of'))}${this.xp > 0 ? `  ${t('results.xp', { xp: this.xp })}` : ''}`;
+    // "…" until the count-in; then which time round it is, the next one from the last bar on; at the end the notes that came in time, with a tick where they held the tune together
+    const over = this.countSince !== null, rounds = EVENING_RULES.rounds;
+    const told = `${togetherMark(this.rounds)}${this.xp > 0 ? `  ${t('results.xp', { xp: this.xp })}` : ''}`;
     const chip = markChipBitmap(over ? told : this.laps.length === 0 ? '…' : `${MARK.lap} ${countMark(this.shown + (this.turning ? 2 : 1), rounds)}`);
     const scale = this.layer.scaleY || 1, top = Math.round((this.staff.area.y - this.layer.y) / scale), y = Math.max(2, top - chip.height - 2);
     this.add(new PixelImage(this.scene, area.w - chip.width - 4, y, chip).setName(over ? 'bandCount' : 'bandRound'));
