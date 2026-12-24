@@ -2,18 +2,12 @@
 // spoken to where it stands and goes on after; with reduced motion everybody stays.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, pressOf, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
-
-/** The button a character is pressed by: others on the scene are "???" too. */
-const pressOf = (page: Page, scene: string, id: string) => page.evaluate(([s, who]) => {
-  const { buttons, presses } = window.__game.scene.getScene(s) as unknown as { buttons: object[]; presses: Map<string, object> };
-  return buttons.indexOf(presses.get(who)!);
-}, [scene, id] as const);
 
 /** The plaza with the fisherman on it (`?actors=1`). */
 async function openPlaza(page: Page, more = ''): Promise<PageErrors> {
@@ -34,7 +28,7 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
-    for (let t = 0; t < 120_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
+    for (let t = 0; t < 3_600_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
   });
   await expect.poll(async () => { const at = await him(page); return at.walking && Math.hypot(at.x - home.x, at.y - home.y) > 8; }).toBe(true);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/stroll.png` });

@@ -200,6 +200,12 @@ async function inGroups(page: Page, key: string, label: string): Promise<number>
   return -1;
 }
 
+/** The button a character is pressed by: others on the scene are "???" too. */
+export const pressOf = (page: Page, scene: string, id: string) => page.evaluate(([s, who]) => {
+  const { buttons, presses } = window.__game.scene.getScene(s) as unknown as { buttons: object[]; presses: Map<string, object> };
+  return buttons.indexOf(presses.get(who)!);
+}, [scene, id] as const);
+
 /** The names of the bubble's group slots (d282): the practice ring's rare tools. */
 const BUBBLE_GROUPS = ['Tools'];
 
