@@ -91,4 +91,14 @@ describe('the characters humming in a scene (ft_1_82)', () => {
       if (turn) expect(Math.max(...turn.notes.map((n) => n.at + n.length))).toBeLessThanOrEqual(at + seconds);
     }
   });
+
+  it('ft_1_82.AC11 a scene plays a character by the dials saved for it, and the others by their own', () => {
+    const loud = shippedHum((character) => (character === 'fisherman' ? { firm: 1 } : undefined));
+    const levels = (one: string, by: typeof hum) => {
+      const state = startVoices(), rng = mulberry32(2);
+      return tunes[0]!.chords.map((_, i) => planVoices(tunes[0]!, i + 1, 0, [one], voices, state, rng, { hum: by }).turn!.notes[0]!.level);
+    };
+    levels('fisherman', loud).forEach((level, i) => expect(level).toBeGreaterThan(levels('fisherman', hum)[i]!));
+    expect(levels('puuvaim', loud)).toEqual(levels('puuvaim', hum));
+  });
 });

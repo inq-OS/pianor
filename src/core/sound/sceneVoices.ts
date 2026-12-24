@@ -5,6 +5,7 @@
  * character with tunes of its own makes its figures up from them instead (`Hum`, ft_1_82). Pure.
  */
 import { z } from 'zod';
+import type { Dials } from '../character/nature';
 import { pitchClass } from '../chart/pitch';
 import type { Rng, Tune } from './music';
 
@@ -104,6 +105,8 @@ export interface HumRequest {
   readonly seconds: number;
   readonly heard: readonly string[];
   readonly after: TunePlace | undefined;
+  /** The dials to play by in place of the character's (a grown-up trying them, ft_1_82 rule 3). */
+  readonly dials?: Dials | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
 export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string }) | null;
@@ -175,7 +178,7 @@ export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.
  * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
  * One with tunes makes its figures up (`hum`).
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, dials }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; dials?: Dials | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
@@ -189,7 +192,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const room = at + seconds - BREATH_S - start;
   const alone = company.length === 1;
   const said = state.said.get(character) ?? [];
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character) }, rng);
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, after: state.places.get(character), dials }, rng);
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
   if (own) {

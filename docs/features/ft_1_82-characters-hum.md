@@ -3,8 +3,8 @@ id: "ft_1_82"
 title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
-status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; blind readers find most of it natural and tell them apart; left: the moment beyond alone or in company, the border guard, telling what was hummed, the dashboard, exchanges and trades; nobody has judged them by ear"
-completeness: 21
+status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; blind readers find most of it natural and tell them apart; left: the moment beyond alone or in company, the border guard, telling what was hummed, exchanges and trades; the admin turns a character's dials by ear; nobody has judged them by ear yet"
+completeness: 27
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -17,7 +17,7 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 
 1. **A figure is one phrase, and the next follows after a breath,** as from one person who plays a piece through, never a bar and then a gap. It is three to eleven notes over the chord sounding now, free in time (the music has no beat). It fills the time it is given: played a little slower or quicker than the character's nature, its last note held on toward the next phrase. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
 2. **Its style is its tunes' own lines.** `npm run voices:build` cuts each tune of the character's tunebook after its long notes, none of them lost, and writes the lines, counted from the home note, to `content/voices/<id>/sayings.json` (`sayings.ts`). A figure is such a line laid over the chord (**whole**), its beginning (**head**), its beginning again a step away (**twice**), or its rhythm with new notes that move as the character's tunes do (**new**, by the exact chain of core_21). **It plays on through a tune:** after a line comes the tune's next one, or the one after where that does not fit the chord, begun near the note the last one ended on; after `FIGURE_RULES.verse` lines at most, or at the tune's end, another tune begins at its beginning.
-3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how many notes), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
+3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how many notes), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). The admin's character dashboard ([ft_1_50](ft_1_50-character-dashboard.md)) turns them for every player: How it plays opens the five, a track each with a mark where the character's own is. **Each change is heard before it is saved**, the character alone for three phrases over the same chords with the same luck (`audition.ts`), and again beside the way it is saved; only what differs from its own is kept, and scenes play by it from the next phrase. Any voice of `content/music/voices.json` with tunes has the page. Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
 4. **The moment turns the dials.** Alone, a character says more than in company. Weather, hour and mood (ft_1_73) turn the same dials when they come, so there is no second set of figures for a sad day.
 5. **One tune is its call:** about three times in ten a new tune begins with the call's first line. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same notes in the same lengths do not come again within six figures, whichever line they are of.
 6. **It fits the chord:** the scale is read from the tune's chords, this chord's notes first; a long note is the chord's and no other note of the chord lies a half step beside it; a note off the chord goes on by step, a short one from outside the scale only leans into its neighbour a half step away, the end rests on the root, the third or the fifth. What the readers marked as a mistake or a stammer is a rule in `wrong`.
@@ -25,7 +25,7 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 8. **In a scene** the voices of those present (ft_1_41) ask for a figure when it is a character's turn (`humFrom`, `hum.ts`): a voice of `content/music/voices.json` names its tunes (`tunes`), the same as the character asks in. A character who asks nothing may have tunes only to play: the traveler's twenty old ballads are lines and dials with no voice pack, so they change nothing in what the others ask. One without tunes plays the figures written for it.
 9. **What to play is all that is decided here:** never who plays, when, or what its job is. So any mix of characters works, and who leads may one day be the student's choice ([ft_1_83](ft_1_83-students-band.md)); `moment` is where that will be said, beside `alone`.
 
-`AX-3 provisional:` every number in `FIGURE_RULES`, the characters' dials and calls ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit, "The Water Is Wide" for the traveler).
+`AX-3 provisional:` every number in `FIGURE_RULES`, the characters' dials and calls, how far a step turns a dial, what the dashboard lets hear ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit, "The Water Is Wide" for the traveler).
 
 ## How good they are
 
@@ -64,7 +64,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 3 | The moment: rain, hour and mood turn the dials; a character takes up the rhythm another has just played | medium |
 | 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos | large |
 | 5 | "What was that?": the character says which tune it hummed (ft_1_70 slice 6) | simple |
-| 6 | The dials on the character dashboard, each change heard before it is saved (ergonomics review) | medium |
+| 6 | (built) The dials on the character dashboard, each change heard before it is saved | medium |
 | 7 | The same nature in what a character asks in an exchange and plays when trading four bars (ft_1_81), and its own part in the student's band (ft_1_83) | medium |
 | 8 | Many at once with a beat: how each musician of the student's band (ft_1_83) plays its part in its own way, on the backing tracks' engine | large |
 
@@ -82,4 +82,5 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC9** A character plays on: its phrases fill the time they are given but for a breath, most of them are the next line of the tune before, and hardly a second passes in which nothing of it sounds; strings pick the chord where the tune waits.
 - **ft_1_82.AC8** In a scene a character with tunes plays figures made up from them and hardly ever the same one, in any company, by the rules of ft_1_41.AC6 and AC7; one without tunes plays what is written for it.
 - **ft_1_82.AC10** Every ballad of the traveler is free in the US and in the EU: its source names the year it was published, over 95 years ago, and the people who set it down, each dead over 70 years or, in a tune over 200 years old, of an unknown year (d365).
+- **ft_1_82.AC11** The admin turns a character's dials on the dashboard: each change is heard before it is saved, a dial from end to end is always heard, one turned back leaves nothing, and a scene plays the character by what is saved.
 - **ft_1_82.AC7** [human] A listener tells the characters apart by ear.

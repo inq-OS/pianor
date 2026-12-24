@@ -1,17 +1,22 @@
 import { scenesFor } from './visit/islandVisit';
 import { EMPTY_CAST_DEFAULTS, type CastDefaults } from '../core/admin/castDefaults';
-import { placeColumns, type RegisterLayout } from '../core/layout/register';
+import { DIALS, dialAt, dialsOf, dialStepped, type Dial, type Dials, type Nature } from '../core/character/nature';
+import { placeColumns, REGISTER, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
+import { fitScale } from '../core/text/fitText';
 import { t, type StringKey } from '../core/text/strings';
 import { CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import { guardAdmin, guardPowerUser } from './adminGuard';
 import { CastPage, castMembers, FORM_RULES, type CastMember, type PieceBox } from './CastPage';
 import { contextOf } from './context';
+import { shippedDials } from './humming';
 import { pieceNames } from './pieceNames';
 import { startScene } from './scenes';
-import { withPiece, type CastLine, type CastKind } from './teacher/castForm';
+import { withDial, withNature, withPiece, type CastLine, type CastKind } from './teacher/castForm';
 import { byDifficulty, castRow, ownPieces, stepByDifficulty, type CastRow } from './teacher/castTable';
-import { C } from './ui/pixel/palette';
+import { C, PALETTE } from './ui/pixel/palette';
+import { TOOL_ICONS } from './ui/pixel/toolArt';
+import type Phaser from 'phaser';
 
 /**
  * The table's columns, left to right: when it comes on the left page (its days, hours and variance in one cell, or that it
@@ -29,6 +34,8 @@ const HEADS: Record<Column, StringKey> = {
 };
 /** The table's writing is smaller than the form's (a grown-up's overview, d145), on rows to match; `lift` centres it on its row. */
 const TABLE = { scale: 0.6, row: 9, lift: -2 } as const;
+/** A dial's line: its height, the steps' width, the track between them and its knob, and the room the word at either end keeps. */
+const DIAL = { row: 17, step: 14, gap: 4, word: 62, thick: 3, knob: 7 } as const;
 /** The room between two columns, and an unsaved dot's room after a name. */
 const GAP = 6;
 const DOT_ROOM = 6;
@@ -52,6 +59,14 @@ export interface AdminCastData {
 export class AdminCastScene extends CastPage<CastDefaults> {
   /** The table (true) or one member's settings. */
   private table = true;
+  /** The chosen one's dials are open (ft_1_82 rule 3). */
+  private turning = false;
+  /** The tracks' place on the page as last drawn, one for all five: its left end and its length. */
+  private track = { x: 0, w: 1 };
+  /** What is heard now: the dials as they stand, or as saved; null when nothing is. */
+  private sounding: 'now' | 'saved' | null = null;
+  /** The knob held and where it is dragged to: heard and kept in the draft when let go. */
+  private held: { dial: Dial; value: number } | null = null;
   /** The table chooses: the form is headed by the chosen one's name, Back returns to the table. */
   protected override membersRow = false;
 
@@ -64,6 +79,9 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   init(data?: AdminCastData): void {
     this.resetCast();
+    this.turning = false;
+    this.sounding = null;
+    this.held = null;
     this.table = true;
     this.powerUser = data?.from === 'teacherHome' ? { room: data.room === true } : null;
   }
@@ -94,10 +112,19 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   /** The admin sets no sending (only the teacher sends a wanderer, to one player); a character's piece has how hard it is under it. */
   protected override linesOf(kind: CastKind): CastLine[] {
-    return super.linesOf(kind).filter((line) => line !== 'send').flatMap((line) => (line === 'piece' && kind === 'character' ? [line, 'hard' as const] : [line]));
+    return super.linesOf(kind).filter((line) => line !== 'send').flatMap((line) => (line === 'piece' ? [line, ...(kind === 'character' ? ['hard' as const] : []), ...(shippedDials(this.chosen) ? ['nature' as const] : [])] : [line]));
+  }
+
+  override create(): void {
+    super.create();
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.drag(p));
+    this.input.on('pointerup', () => this.letGo());
+    this.input.on('pointerupoutside', () => this.letGo());
+    this.events.once('shutdown', () => this.hush());
   }
 
   protected override back(): void {
+    if (this.turning) { this.turning = false; this.hush(); this.redraw(); return; }
     if (this.picking === null && !this.timing && !this.table) { this.table = true; this.redraw(); return; }
     super.back();
   }
@@ -109,6 +136,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   protected override drawCast(book: RegisterLayout, draft: CastDefaults): void {
     if (this.showsTable) this.drawTable(book, draft);
+    else if (this.turning) this.drawDials(book, draft);
     else super.drawCast(book, draft);
   }
 
@@ -205,6 +233,124 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     }
     return facts;
   };
+
+  protected override natureWord = (draft: CastDefaults, member: CastMember): string =>
+    t(draft.cast.characters?.[member.id]?.nature ? 'admin.cast.natureTurned' : 'admin.cast.natureOwn');
+
+  protected override openNature = (): void => { this.turning = true; this.redraw(); };
+
+  /** The dials the chosen one plays by in `cast`. */
+  private dialsIn(cast: CastDefaults, own: Dials): Dials {
+    return dialsOf(own, cast.cast.characters?.[this.chosen]?.nature);
+  }
+
+  /** Lets the chosen one be heard by the dials as they stand now, or as they are saved. */
+  private hear(which: 'now' | 'saved'): void {
+    const own = shippedDials(this.chosen);
+    const from = which === 'now' ? this.draft : this.saved;
+    if (!own || !from) return;
+    this.sounding = which;
+    void contextOf(this).audio.audition.play(this.chosen, this.dialsIn(from, own), () => {
+      this.sounding = null;
+      // a knob held is never redrawn under the hand
+      if (this.scene.isActive() && this.held === null) this.redraw();
+    });
+  }
+
+  private hush(): void {
+    this.sounding = null;
+    contextOf(this).audio.audition.stop();
+  }
+
+  /** What is heard now, for the tests. */
+  get heard(): 'now' | 'saved' | null {
+    return this.sounding;
+  }
+
+  /** A dial set: shown, and heard at once (d286: before it is saved). */
+  private turn(dial: Dial, value: number, own: Dials): void {
+    if (!this.draft || this.dialsIn(this.draft, own)[dial] === value) { this.redraw(); return; }
+    this.draft = withDial(this.draft, this.chosen, dial, value, own);
+    this.status = '';
+    this.leaving = false;
+    this.hear('now');
+    this.redraw();
+  }
+
+  private drag(pointer: Phaser.Input.Pointer): void {
+    if (!this.held) return;
+    const { track } = this;
+    const value = dialAt((this.artPoint(pointer).x - track.x) / track.w);
+    if (value === this.held.value) return;
+    this.held = { ...this.held, value };
+    this.redraw();
+  }
+
+  private letGo(): void {
+    if (!this.held) return;
+    const { dial, value } = this.held;
+    this.held = null;
+    const own = shippedDials(this.chosen);
+    if (own) this.turn(dial, value, own);
+  }
+
+  /**
+   * The chosen one's five dials (ft_1_82 rule 3), a line each: the word at either end of a track, a step to either side, a
+   * knob where it stands and a mark where its own way is. A press on the track or a drag sets it. Under them it is heard
+   * as it stands now or as saved; Undo turns every dial back to the saved, Usual to its own.
+   */
+  private drawDials(book: RegisterLayout, draft: CastDefaults): void {
+    const member = castMembers().find((m) => m.id === this.chosen);
+    const own = shippedDials(this.chosen);
+    if (!member || !own) return;
+    const now = this.dialsIn(draft, own);
+    const top = this.registerTitle(book.left, book.top, t('admin.cast.natureFor', { name: member.name })) + 6;
+    const end = book.right.x + book.right.w;
+    const inset = DIAL.word + 2 * DIAL.gap + DIAL.step;
+    const track = this.track = { x: book.left.x + inset, w: end - book.left.x - 2 * inset };
+    const g = this.add.graphics();
+    this.root.add(g);
+    DIALS.forEach((dial, i) => {
+      const y = top + i * DIAL.row;
+      const middle = y + 4;
+      const value = this.held?.dial === dial ? this.held.value : now[dial];
+      const low = t(`admin.cast.${dial}.low`), high = t(`admin.cast.${dial}.high`);
+      const fits = (word: string) => fitScale(this.textWidth(word), DIAL.word);
+      this.scaled(book.left.x + DIAL.word - this.textWidth(low) * fits(low), y, low, C.ink, fits(low));
+      this.scaled(end - DIAL.word, y, high, C.ink, fits(high));
+      ([-1, 1] as const).forEach((by) => this.button({
+        x: by < 0 ? track.x - DIAL.gap - DIAL.step / 2 : track.x + track.w + DIAL.gap + DIAL.step / 2, y: middle, width: DIAL.step, height: REGISTER.row, look: 'ink', inkBox: true,
+        label: by < 0 ? '-' : '+', disabled: value === (by < 0 ? 0 : 1), onClick: () => this.turn(dial, dialStepped(now[dial], by), own),
+      }));
+      const at = (v: number) => track.x + v * track.w;
+      g.fillStyle(PALETTE[C.umberLight]!, 1).fillRect(track.x, middle - DIAL.thick / 2, track.w, DIAL.thick);
+      g.fillStyle(PALETTE[C.tealDark]!, 1).fillRect(track.x, middle - DIAL.thick / 2, at(value) - track.x, DIAL.thick);
+      g.fillStyle(PALETTE[C.umberDark]!, 1).fillRect(at(own[dial]) - 0.5, middle - DIAL.knob / 2 - 1.5, 1, DIAL.knob + 3);
+      g.fillStyle(PALETTE[C.tealDark]!, 1).fillCircle(at(value), middle, DIAL.knob / 2);
+      const catcher = this.add.rectangle(track.x - DIAL.gap / 2, y - 3, track.w + DIAL.gap, DIAL.row - 2, 0x000000, 0).setOrigin(0, 0).setInteractive({ useHandCursor: true }).setName(`dial.${dial}`);
+      this.root.add(catcher);
+      catcher.on('pointerdown', (p: Phaser.Input.Pointer) => { this.held = { dial, value: now[dial] }; this.drag(p); });
+    });
+    const y = top + DIALS.length * DIAL.row + 5;
+    const same = this.saved !== null && DIALS.every((d) => this.dialsIn(this.saved!, own)[d] === now[d]);
+    const w = 72;
+    const box = (i: number, label: string, onClick: () => void, disabled: boolean, which?: 'now' | 'saved') => {
+      const on = which !== undefined && this.sounding === which;
+      this.button({
+        x: book.left.x + i * (w + DIAL.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row + 2, look: 'ink', inkBox: true, label, disabled,
+        icon: !which ? TOOL_ICONS.undo : on ? TOOL_ICONS.stop : TOOL_ICONS.play,
+        onClick: on ? () => { this.hush(); this.redraw(); } : onClick,
+      });
+    };
+    box(0, t('admin.cast.hearNow'), () => { this.hear('now'); this.redraw(); }, false, 'now');
+    box(1, t('admin.cast.hearSaved'), () => { this.hear('saved'); this.redraw(); }, same && this.sounding !== 'saved', 'saved');
+    const setAll = (nature?: Nature) => { this.draft = withNature(draft, this.chosen, nature); this.leaving = false; this.hear('now'); this.redraw(); };
+    const keptNature = this.saved?.cast.characters?.[this.chosen]?.nature;
+    box(2, t('admin.cast.dialsUndo'), () => setAll(keptNature), same);
+    box(3, t('admin.cast.ownWay'), () => setAll(), draft.cast.characters?.[this.chosen]?.nature === undefined);
+    this.scaled(book.left.x, y + REGISTER.row + 4, t('admin.cast.dialsHint'), C.umberDark, TABLE.scale);
+    this.foot(book);
+  }
 
   /** The points of the pieces it plays now, as the table writes them. */
   protected override hardness = (draft: CastDefaults, member: CastMember): string =>

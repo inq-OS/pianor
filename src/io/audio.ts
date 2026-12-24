@@ -3,6 +3,7 @@
  * One audio clock serves the whole game: song time is `AudioContext` time in milliseconds, and key events,
  * the metronome and note playback are all placed on it.
  */
+import type { Dials } from '../core/character/nature';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
@@ -94,6 +95,13 @@ export interface MusicSound {
   setLevel(level: number, seconds?: number): void;
 }
 
+/** A character heard by the dials a grown-up is turning, before they are saved (ft_1_82 rule 3). */
+export interface AuditionSound {
+  /** Plays a few phrases of `character`'s by `dials`, in place of any still playing; `ended` is called once they have rung out, not when cut. */
+  play(character: string, dials: Dials, ended: () => void): Promise<void>;
+  stop(): void;
+}
+
 /**
  * The instruments of a backing track (ft_1_81): a guitar or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
@@ -112,5 +120,6 @@ export interface GameAudio {
   metronome: MetronomeSound;
   ambience: AmbienceSound;
   music: MusicSound;
+  audition: AuditionSound;
   band: BandSound;
 }
