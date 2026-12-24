@@ -452,6 +452,25 @@ export function evenBeats(): Bitmap {
 }
 
 /**
+ * The rhythm trainer (ft_1_78 rule 11): a half note and two quarters on one line, each over a box as long as it is held, the last one
+ * still empty. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_78).
+ */
+export function heldTaps(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 23, C.dim);
+  for (const [cx, hollow] of [[12, true], [36, false], [49, false]] as const) {
+    for (let y = 20; y <= 26; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 23, 4.6, 3.1)) pen(x, y, hollow && within(x, y, cx, 23, 2.8, 1.6) ? C.cream : C.ink);
+    for (let y = 10; y <= 23; y++) pen(cx + 4, y, C.ink);
+  }
+  for (const { x0, x1, full } of [{ x0: 8, x1: 29, full: true }, { x0: 32, x1: 42, full: true }, { x0: 45, x1: 55, full: false }]) {
+    for (let y = 32; y <= 39; y++) for (let x = x0; x <= x1; x++) if (full || ((x === x0 || x === x1 || y === 32 || y === 39) && (x + y) % 4 < 2)) pen(x, y, full ? C.leaf : C.ink);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c === C.leaf ? C.leafDark : c));
+  return bitmap;
+}
+
+/**
  * Major and minor (ft_1_76 rule 7): one note on one line of a staff twice, on the light half of a card as it is and on the dark half
  * with a flat. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_76).
  */

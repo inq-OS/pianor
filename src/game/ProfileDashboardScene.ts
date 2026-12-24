@@ -254,6 +254,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The skill whose detail the player's card shows (ft_1_79). */
   private cardSkill: Skill = 'reading';
   private cardButtons: PixelButton[] = [];
+  /** Of them, the skills' rows and the open skill's train button, null while nothing trains it. */
+  private cardRows: readonly PixelButton[] = [];
+  private cardTrain: PixelButton | null = null;
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
@@ -445,6 +448,25 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
     if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
+  }
+
+  /**
+   * On the card the right arrow opens a skill's row and goes to the button that trains it (or stays on the row while
+   * nothing does), and the left arrow goes back to that row.
+   */
+  protected override screenKey(e: KeyboardEvent): boolean {
+    const { focusedButton } = this;
+    if (!this.cardOpen || !focusedButton) return false;
+    if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
+      this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
+      return true;
+    }
+    const row = this.cardRows.indexOf(focusedButton);
+    if (e.key !== 'ArrowRight' || row < 0) return false;
+    const skill = SKILL_AXES[row]!;
+    if (skill !== this.cardSkill) this.openSkill(skill);
+    this.focusOn(this.cardTrain ?? this.cardRows[row]);
+    return true;
   }
 
   private showLeave(open: boolean): void {
@@ -2765,9 +2787,17 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
     const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    this.cardRows = skills;
+    this.cardTrain = feeders.at(-1) ?? null;
     // left of the backpack, which stays over the card's corner and may be opened from here
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...skills, ...feeders];
+  }
+
+  /** Shows `skill`'s detail on the card. */
+  private openSkill(skill: Skill): void {
+    this.cardSkill = skill;
+    this.redraw();
   }
 
   /** One skill's row on the card: its symbol, name and level, and the bar and XP toward the next level. A press shows its detail. */
@@ -2795,10 +2825,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return this.button({
       x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row), tooltip: '',
       onHover: (over) => lit.active && lit.setVisible(over),
-      onClick: () => {
-        this.cardSkill = skill;
-        this.redraw();
-      },
+      onClick: () => this.openSkill(skill),
     });
   }
 

@@ -36,8 +36,8 @@ export interface Standing {
 
 /**
  * Where the student stands from their held `levels` and the pieces they `known`: a known piece shows everything it holds. The
- * ladders in `levelled` are those play or the placing round gives a level on; of the others (the hands) and of the points, a
- * piece whose every levelled ladder the student reads says `readShare`, so a reader new to the game does not begin with the
+ * ladders in `levelled` are those a piece is read by; of the others (the hands) and of the points, a piece whose every
+ * levelled ladder the student reads says `readShare`, beside a level held there, so a reader new to the game does not begin with the
  * first tune.
  */
 export function standingOf(input: { readonly levels: Readonly<Record<string, number>>; readonly levelled: ReadonlySet<string>; readonly offered: readonly OfferedPiece[]; readonly known: ReadonlySet<string> }, rules: SuggestRules = SUGGEST_RULES): Standing {

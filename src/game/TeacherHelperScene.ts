@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
 import { firstPrintedBar } from '../core/chart';
 import { printedSpan } from '../core/errands/printedBars';
-import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
+import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { pageOf } from '../core/layout/paging';
@@ -17,7 +17,7 @@ import { contextOf } from './context';
 import { pieceNames, type PieceNames } from './pieceNames';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { HELPER_FIELDS, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper, type HelperDraft, type HelperField } from './teacher/helperForm';
-import { sendHomework } from './teacher/sendHomework';
+import { sendAgain, sendHomework, type Sending } from './teacher/sendHomework';
 import { handChoices } from './teacher/snippetForm';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -56,6 +56,8 @@ export class TeacherHelperScene extends PixelScene {
   private staffPage = 0;
   private staff: { layout: StaffLayout; view: StaffView; top: number } | null = null;
   private status = '';
+  /** The status tells of a helper sent once more, not of one refused. */
+  private sentAgain = false;
   private sending = false;
   /** When the preview showed: a press on Send this soon after is a double tap on Preview, never a send (d293). */
   private previewAt = 0;
@@ -107,24 +109,22 @@ export class TeacherHelperScene extends PixelScene {
     this.redraw();
   }
 
-  /** Sends a helper that went home again (`sendHelperAgain`): a new due day, the plays made kept. */
+  /** Sends a helper that went home again (`sendAgain`). */
   private async again(id: string): Promise<void> {
     if (this.sending) return;
-    const { profiles } = contextOf(this);
-    const player = this.start.player;
     this.sending = true;
-    try {
-      const curriculum = await profiles.curriculumOf(player);
-      const today = dayString(new Date());
-      if (curriculum === null) this.status = t('admin.failed');
-      else if (!canSendHelper(curriculum, player, today)) this.status = t('teacher.helper.full', { name: this.playerName });
-      else if (await profiles.saveCurriculum(player, sendHelperAgain(curriculum, player, id, today))) this.status = t('teacher.helper.again', { name: this.playerName });
-      else this.status = t('admin.failed');
-    } catch {
-      this.status = t('admin.failed');
-    }
+    const outcome = await sendAgain(contextOf(this).profiles, this.start.player, id, dayString(new Date()));
     this.sending = false;
-    if (this.scene.isActive()) void this.read();
+    this.sentAgain = outcome === 'sent';
+    this.status = outcome === 'sent' ? t('teacher.helper.again', { name: this.playerName }) : this.refused(outcome);
+    if (!this.scene.isActive()) return;
+    this.redraw();
+    void this.read();
+  }
+
+  /** Why a helper was not sent, as the page says it. */
+  private refused(outcome: Exclude<Sending, 'sent'>): string {
+    return outcome === 'same' ? t('homework.same') : outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
   }
 
   protected override back(): void {
@@ -198,7 +198,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const { names } = this;
     for (const h of this.open) {
-      this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.right.x + book.right.w - book.left.x), C.umberDark);
+      this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.left.w), C.umberDark);
       first += REGISTER.row;
     }
     this.proposals.forEach((p, i) => {
@@ -214,8 +214,9 @@ export class TeacherHelperScene extends PixelScene {
       });
     });
     first += Math.max(1, this.proposals.length) * REGISTER.row + 4;
-    if (this.home.length > 0) {
-      first += this.ruledText(book.left, first, t('teacher.helper.home'), C.umberDark) * REGISTER.row;
+    // what came of the last press on a helper gone home stands in the place of the line that asked for it
+    if (this.home.length > 0 || this.status) {
+      first += this.ruledText(book.left, first, this.status || t('teacher.helper.home'), !this.status ? C.umberDark : this.sentAgain ? C.ink : C.redDark) * REGISTER.row;
       this.home.forEach((h, i) => {
         const chart = this.chartOf(h.piece);
         if (!chart) return;
@@ -228,20 +229,22 @@ export class TeacherHelperScene extends PixelScene {
       first += this.home.length * REGISTER.row + 4;
     }
     const all = pieces.list();
-    const fit = registerRows(first, book.bottom, REGISTER.row);
-    const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: 2 * fit.single, perPage: 2 * fit.paged });
-    const lines = slice.paged ? fit.paged : fit.single;
-    all.slice(slice.first, slice.first + slice.count).forEach((piece, i) => {
-      const page = i < lines ? book.left : book.right;
-      const y = first + (i % lines) * REGISTER.row;
-      this.button({
-        x: page.x + page.w / 2, y: y + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
+    // the pieces go on under what stands on the left page, where a line of them still fits, and down the whole right page
+    const fits = (top: number, room: 'single' | 'paged') => (book.bottom - top < REGISTER.row + REGISTER.pager ? 0 : registerRows(top, book.bottom, REGISTER.row)[room]);
+    const slice = pageOf(all.length, this.start.page ?? 0, { singlePageMax: fits(first, 'single') + fits(book.top, 'single'), perPage: fits(first, 'paged') + fits(book.top, 'paged') });
+    const room = slice.paged ? 'paged' : 'single';
+    const shown = all.slice(slice.first, slice.first + slice.count);
+    const under = fits(first, room);
+    for (const { page, top, from, lines } of [{ page: book.left, top: first, from: 0, lines: under }, { page: book.right, top: book.top, from: under, lines: fits(book.top, room) }]) {
+      if (lines === 0) continue;
+      shown.slice(from, from + lines).forEach((piece, i) => this.button({
+        x: page.x + page.w / 2, y: top + i * REGISTER.row + 4, width: page.w, height: REGISTER.row + 2, look: 'ink', align: 'left',
         label: names.fit(piece.chart.id, page.w - 6, width), labelWidth: page.w - 6,
         onClick: () => { this.draft = newHelperDraft(piece.chart.id, piece.chart.bars.length, this.handsOf(piece.chart.id)); this.staffPage = 0; this.go('bars'); },
-      });
-    });
-    const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
-    this.ruling(book, rules, [], first - 2, first + lines * REGISTER.row - 2);
+      }));
+      const end = page.x + page.w;
+      this.ruling({ ...book, left: page, right: { x: end, w: 0 } }, Array.from({ length: lines + 1 }, (_, i) => top + i * REGISTER.row - 2), [], top, top);
+    }
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacherHelper', { player: this.start.player, page }));
   }
 
@@ -370,7 +373,7 @@ export class TeacherHelperScene extends PixelScene {
       this.status = t('teacher.helper.sent', { name: this.playerName, ...printedSpan(ask, this.firstOf(ask.piece)) });
     } else {
       this.stage = 'form';
-      this.status = outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
+      this.status = this.refused(outcome);
     }
     this.redraw();
   }
