@@ -480,7 +480,7 @@ describe('one screenshot baseline per screen for every machine (d288, d289)', ()
     expect(job('update-snapshots.yml', 'update')).toContain('path: tests/e2e/*-snapshots/*-chromium.png');
   });
 
-  it('a failed browser test can be told on its pull request at once: both callers give the right to write there, the runs on main do not', () => {
+  it('a failed browser test can be told on its pull request at once: both callers give the right to write there, the two-hourly run on main does not', () => {
     for (const name of ['ci.yml', 'pr-events.yml']) expect(job(name, 'browser')).toMatch(/permissions:\n\s+contents: read\n\s+pull-requests: write/);
     expect(job('main-browser.yml', 'browser')).not.toContain('write');
     // what the called file asks for itself would be refused to a caller that gives less

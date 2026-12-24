@@ -69,8 +69,12 @@ export default class RunLogReporter implements Reporter {
   }
 
   async onEnd(result: FullResult): Promise<void> {
-    await this.teller?.done();
     if (this.results.size === 0) return; // `--list`, or nothing matched: no run to log
+    this.writeLog(result);
+    await this.teller?.done(); // after the log, which must be there whatever GitHub does
+  }
+
+  private writeLog(result: FullResult): void {
     const projects = this.config?.projects.map((p) => p.name) ?? [];
     const areas = (this.suite?.suites ?? []).filter((p) => p.allTests().length > 0).map((p) => p.title);
     const run: RunRecord = {
@@ -126,7 +130,7 @@ function pullRequestTeller(): Teller | null {
   };
   let main: ReturnType<typeof mainKnows> | undefined;
   return teller({
-    ask, pull, part, at: { run, attempt: Number(attempt ?? 1), url: `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${repo}/actions/runs/${run}` },
+    ask, pull, at: { run, part, attempt: Number(attempt ?? 1), url: `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${repo}/actions/runs/${run}` },
     skip: (test) => {
       main ??= mainKnows(base);
       return judgeRun({ startedAt: '', status: 'failed', durationMs: 0, areas: [], tests: [test] }, main.state, main.changed, new Date()).known.length > 0;
