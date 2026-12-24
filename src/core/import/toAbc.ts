@@ -234,6 +234,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (chart.bars[bar]?.startTick !== m.tick) return `the meter changes inside bar ${bar + bars.printedOffset}: the game changes meter at a bar line`;
     if (bar > 0) meterChanges.set(bar, meterName(m));
   }
+  if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
   return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 
@@ -703,7 +704,6 @@ function wordTick(frame: Frame, onsets: readonly Onset[], tick: number): number 
     if (tick < frame.bars[o.bar]!.end && inBar < end) return onsets.find((x) => x.tick >= tick)?.tick;
     if (o.tick + o.dur > tick) return wordTick(frame, onsets, o.tick + o.dur);
   }
-  if (onsets.some((o) => o.tick === tick)) return tick;
   if (tick >= frame.bars.at(-1)!.end) return undefined;
   const bar = frame.bars.find((x) => tick < x.end)!;
   return (tick - bar.start) % THIRTY_SECOND === 0 ? tick : onsets.find((o) => o.tick > tick)?.tick;
@@ -722,14 +722,15 @@ function placeWords(chart: Chart, frame: Frame, track: string, lines: HandLines,
       if (!chart.bars.some((b) => b.startTick === startTick)) warnings.push(`the tempo word "${text}" inside a bar left out`);
       continue;
     }
-    const tick = wordTick(frame, lines.one, startTick);
+    const all = [...lines.one, ...lines.two];
+    const tick = all.some((o) => o.tick === startTick) ? startTick : wordTick(frame, lines.one, startTick);
     if (tick === undefined) {
       warnings.push(`the words "${text}" after the hand's last note left out`);
       continue;
     }
     if (tick !== startTick) warnings.push(`the words "${text}" moved to the next note`);
     out.push({ ...d, startTick: tick, endTick: tick });
-    const o = lines.one.find((x) => x.tick === tick);
+    const o = all.find((x) => x.tick === tick);
     if (o) o.words = [...(o.words ?? []), text];
     else lines.restWords.push({ tick, text });
   }
@@ -741,10 +742,9 @@ function placeWords(chart: Chart, frame: Frame, track: string, lines: HandLines,
  * tempo changes at a bar line by more than the words before it (`words`, as placed) do. Any other change is left out, with a warning.
  */
 function tempoLinesOf(chart: Chart, words: readonly Direction[], warnings: string[]): Map<number, string> {
-  const whole = (tick: number) => Math.max(1, Math.round(bpmAt(chart.tempoMap, tick)));
   const bars = new Map(chart.bars.map((b) => [b.startTick, b.index]));
   const wordAt = new Map((chart.directions ?? []).filter((d) => d.kind === 'words' && bars.has(d.startTick) && wordKind(d.text ?? '') === 'tempo').map((d) => [d.startTick, d.text!]));
-  const own = new Map([0, ...wordAt.keys()].map((tick) => [tick, whole(tick)]));
+  const own = new Map([0, ...wordAt.keys()].map((tick) => [tick, bpmAt(chart.tempoMap, tick)]));
   const mapOf = () => tempoMapWith([...own].sort((a, b) => a[0] - b[0]).map(([tick, bpm]) => ({ tick, bpm })), words, chart.bars);
   let map = mapOf(), lost = 0;
   const differs = (tick: number) => Math.abs(bpmAt(map, tick) - bpmAt(chart.tempoMap, tick)) > 0.51;
@@ -752,7 +752,7 @@ function tempoLinesOf(chart: Chart, words: readonly Direction[], warnings: strin
   for (const tick of [...new Set([...chart.tempoMap, ...map].map((t) => t.tick).concat([...bars.keys()]))].sort((a, b) => a - b)) {
     if (!differs(tick)) continue;
     if (bars.has(tick) && !own.has(tick)) {
-      own.set(tick, whole(tick));
+      own.set(tick, bpmAt(chart.tempoMap, tick));
       map = mapOf();
       if (!differs(tick)) continue;
       own.delete(tick);
@@ -761,7 +761,7 @@ function tempoLinesOf(chart: Chart, words: readonly Direction[], warnings: strin
     if (chart.tempoMap.some((t) => t.tick === tick)) lost++;
   }
   if (lost > 0) warnings.push(`${lost === 1 ? 'a tempo change' : `${lost} tempo changes`} the words and bar lines cannot say left out`);
-  return new Map([...own].map(([tick, bpm]) => [bars.get(tick)!, `${wordAt.has(tick) ? `"${wordAt.get(tick)!}" ` : ''}1/4=${bpm}`]));
+  return new Map([...own].map(([tick, bpm]) => [bars.get(tick)!, `${wordAt.has(tick) ? `"${wordAt.get(tick)!}" ` : ''}1/4=${Math.max(1, Math.round(bpm))}`]));
 }
 
 /** The hairpins of a hand, round the notes of its first line; one that holds no note there or runs into another is left out. */

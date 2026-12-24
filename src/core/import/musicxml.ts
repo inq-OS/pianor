@@ -1548,7 +1548,8 @@ function tempoMapOf(r: ScoreReader, at: (mk: Mark<unknown>) => number): Chart['t
   return changeMap(
     sorted.map((mk) => ({ tick: at(mk), value: { bpm: Math.round(mk.value.bpm * 100) / 100 } })),
     { bpm: Math.round((sorted[0]?.value.bpm ?? DEFAULT_BPM) * 100) / 100 },
-    (a, b) => a.bpm === b.bpm,
+    // a tempo written again after a *rit.* takes it back: the equal ones go when the words are in (`heardTempos`)
+    () => false,
   );
 }
 
@@ -1609,25 +1610,37 @@ function chartWords(r: ScoreReader, ids: Map<string, string>, end: number, at: (
 }
 
 /**
- * The tempos of the reading with what its words do to them (core_09.AC89). A *rit.* or *accel.* whose own steps the score writes
- * out (a tempo at its place or inside a bar after it, where no tempo word stands) sounds as those steps, and no word is added to them.
+ * The steps of a *rit.* or *accel.* at `from` that the score writes out itself: tempos that go its way one after another, at most a
+ * bar apart, the first at the word's place or inside a bar. A number that goes another way, or stands at the next bar line, is a
+ * new tempo. The first tempo of the piece is no step.
  */
-function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], bars: Chart['bars'], repeats: Chart['repeats']): Chart['tempoMap'] {
-  const words = directions.filter((d) => d.kind === 'words').sort((a, b) => a.startTick - b.startTick);
-  const kindOf = (d: Direction) => wordKind(d.text ?? '');
-  const worded = new Set(words.filter((d) => kindOf(d) === 'tempo').map((d) => d.startTick)), barStarts = new Set(bars.map((b) => b.startTick));
-  const passing = new Set<number>(), sounding: Direction[] = [];
-  for (const word of words) {
-    const kind = kindOf(word);
-    const next = words.find((d) => d.startTick > word.startTick && (kindOf(d) === 'tempo' || changesTempo(kindOf(d))))?.startTick ?? Infinity;
-    const own = kind === 'slower' || kind === 'faster' || kind === 'held'
-      ? read.filter((t) => t.tick >= word.startTick && t.tick < next && !worded.has(t.tick) && (t.tick === word.startTick || !barStarts.has(t.tick)))
-      : [];
-    // steps on the bar lines between the first and the last of them belong to them too
-    for (const t of read) if (own.length > 0 && t.tick >= own[0]!.tick && t.tick <= own.at(-1)!.tick) passing.add(t.tick);
-    if (own.length === 0) sounding.push(word);
+function ownSteps(read: Chart['tempoMap'], from: number, until: number, way: -1 | 1, barTicks: number, plain: (tick: number) => boolean): number[] {
+  const steps: number[] = [];
+  let last = from, bpm = read.filter((t) => t.tick < from).at(-1)?.bpm;
+  for (const t of read) {
+    if (t.tick < from || t.tick === 0) continue;
+    if (bpm === undefined || t.tick >= until || t.tick - last > barTicks || Math.sign(t.bpm - bpm) !== way) break;
+    if (steps.length === 0 && t.tick !== from && !plain(t.tick)) break;
+    steps.push(t.tick);
+    last = t.tick;
+    bpm = t.bpm;
   }
-  return tempoMapWith(read.map((t) => (passing.has(t.tick) && t.tick > 0 ? { ...t, passing: true as const } : t)), sounding, bars, repeats);
+  return steps;
+}
+
+/** The tempos of the reading with what its words do to them (core_09.AC89); a word whose steps the score writes out sounds as those. */
+function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], bars: Chart['bars'], repeats: Chart['repeats']): Chart['tempoMap'] {
+  const words = directions.filter((d) => d.kind === 'words').map((d) => ({ d, kind: wordKind(d.text ?? '') })).sort((a, b) => a.d.startTick - b.d.startTick);
+  const barStarts = new Set(bars.map((b) => b.startTick));
+  const passing = new Set<number>(), sounding: Direction[] = [];
+  for (const { d, kind } of words) {
+    const until = words.find((w) => w.d.startTick > d.startTick && (w.kind === 'tempo' || changesTempo(w.kind)))?.d.startTick ?? Infinity;
+    const bar = bars.find((b) => d.startTick < b.endTick)!, way = kind === 'faster' ? 1 : -1;
+    const steps = kind === 'slower' || kind === 'faster' || kind === 'held' ? ownSteps(read, d.startTick, until, way, bar.endTick - bar.startTick, (tick) => !barStarts.has(tick)) : [];
+    for (const tick of steps) passing.add(tick);
+    if (steps.length === 0) sounding.push(d);
+  }
+  return tempoMapWith(read.map((t) => (passing.has(t.tick) ? { ...t, passing: true as const } : t)), sounding, bars, repeats);
 }
 
 /** Each dynamic mark goes on the first note of its staff from its place on (the lowest of a chord); pp to ff, sf, sfz and fp only. */

@@ -116,6 +116,14 @@ describe('words written back as ABC (core_09.AC88, core_09.AC89)', () => {
     expect(again.chart.tempoMap).toEqual(chart.tempoMap);
   });
 
+  it('core_09.AC88 an accel. from a tempo that is no whole number, and a word over the lower voice, come back in their place', () => {
+    const six = compiled('X:1\nM:6/8\nL:1/8\nQ:3/8=61\nK:C\nC3 D3 | "^accel."C3 D3 | C3 D3 | C3 D3 | "^a tempo"C6 |]\n');
+    expect(back(six)).toMatchObject({ warnings: [] });
+    expect(back(six).chart.tempoMap).toHaveLength(six.tempoMap.length);
+    const two = back(chartOf('c4 & C2 "^dolce"D2 | c4 |]'));
+    expect([two.warnings, said(two.chart)]).toEqual([[], [['rh', 'dolce', 960]]]);
+  });
+
   it('core_09.AC88 a tempo word inside a bar is left out, and words under a held note move, each with a warning', () => {
     const chart = chartOf('C D E F | C4 | D4 |]');
     const at = (text: string, startTick: number) => ({ track: 'rh', kind: 'words' as const, text, startTick, endTick: startTick });
@@ -186,6 +194,11 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(bothHands('"^rit."c4 | c4 | c4 |]', 'C, "^rit."C, C,2 | C,4 | C,4 |]').tempoMap.at(-1)!.bpm).toBe(70);
   });
 
+  it('core_09.AC89 the other hand slows again after a new tempo, and in the second ending', () => {
+    expect(bothHands('"^rit."c4 |\nQ:1/4=100\nc4 |]', 'C,4 | "^rit."C,4 |]').tempoMap.at(-1)!.bpm).toBe(70);
+    expect(bothHands('|: c4 |1 "^rit."c4 :|2 c4 |]', '|: C,4 |1 C,4 :|2 "^rit."C,4 |]').tempoMap.at(-1)!.bpm).toBe(70);
+  });
+
   it('core_09.AC89 a repeat takes the tempo of its start again, and a rit. in the first ending is not in force in the second', () => {
     const play = unrollRepeats(chartOf('|: C4 | D4 |1 "^ritenuto"E4 :|2 F4 |]')).chart;
     expect(bpms(play)).toEqual([[0, 100], [3840, 80], [5760, 100]]);
@@ -214,5 +227,14 @@ describe('the tempo follows the words (core_09.AC89)', () => {
     expect(slowed.length).toBeGreaterThan(3);
     expect(slowed.at(-1)).toEqual([3840, 80]);
     expect(read(`${sound(100)}${note}${note}`, `${words('rit.')}${sound(90)}${note}${sound(75)}${note}`, `${words('a tempo')}${note}${note}`)).toEqual([[0, 100], [1920, 90], [2880, 75], [3840, 100]]);
+    const plain = `${note}${note}`;
+    // a number that is no step of the word is a new tempo, which the word starts from
+    const hurried = read(`${sound(100)}${plain}`, `${sound(60)}${words('accel.')}${plain}`, plain, `${words('a tempo')}${plain}`);
+    expect(hurried.at(-2)![1]).toBe(78);
+    expect(hurried.at(-1)).toEqual([5760, 60]);
+    expect(read(`${sound(100)}${words('rit.')}${plain}`, plain).at(-1)![1]).toBe(70);
+    // one far on is not its step either, and the old number written again takes the rit. back
+    expect(read(`${sound(100)}${plain}`, `${words('rit.')}${plain}`, plain, plain, `${note}${sound(60)}${note}`).at(-2)![1]).toBe(70);
+    expect(read(`${sound(100)}${plain}`, `${words('rit.')}${plain}`, `${sound(100)}${plain}`, plain).at(-1)).toEqual([3840, 100]);
   });
 });

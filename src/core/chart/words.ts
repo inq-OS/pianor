@@ -105,14 +105,14 @@ interface TempoEvent {
   ending?: 'keep' | 'restore';
 }
 
-/** The words that change the tempo: a *rit.* the other hand writes too, while the first still runs, is the same one. */
-function wordEvents(directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], endOf: (tick: number) => number): WordEvent[] {
+/** The words that change the tempo: a *rit.* the other hand writes too, while the first still runs, is the same one; not after a `stop`, a new tempo or an ending. */
+function wordEvents(directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], endOf: (tick: number) => number, stops: readonly number[]): WordEvent[] {
   const out: WordEvent[] = [];
   for (const d of [...directions].sort((a, b) => a.startTick - b.startTick)) {
     const kind = d.kind === 'words' ? wordKind(d.text ?? '') : undefined;
     if (!changesTempo(kind)) continue;
     const last = out.at(-1);
-    if (last && last.kind === kind && last.track !== d.track && d.startTick < (kind === 'held' ? last.tick + 1 : endOf(last.tick))) continue;
+    if (last && last.kind === kind && last.track !== d.track && d.startTick < (kind === 'held' ? last.tick + 1 : endOf(last.tick)) && !stops.some((s) => s > last.tick && s <= d.startTick)) continue;
     out.push({ tick: d.startTick, track: d.track, kind });
   }
   return out;
@@ -142,7 +142,8 @@ function tempoEvents(written: readonly WrittenTempo[], words: readonly WordEvent
 export function tempoMapWith(written: readonly WrittenTempo[], directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], bars: readonly BarSpan[], repeats?: Chart['repeats']): TempoChange[] {
   const end = bars.at(-1)!.endTick, first = written[0]!.bpm;
   const reachOf = (tick: number) => bars[Math.min(bars.length - 1, bars.findIndex((b) => tick < b.endTick) + TEMPO_CHANGE.bars - 1)]!.endTick;
-  const events = tempoEvents(written, wordEvents(directions, reachOf), bars, repeats);
+  const endings = (repeats ?? []).flatMap((r) => (r.endings ? [r.endings.first.startBar, r.endings.second.startBar] : [])).map((b) => bars[b]!.startTick);
+  const events = tempoEvents(written, wordEvents(directions, reachOf, [...written.map((w) => w.tick), ...endings]), bars, repeats);
   const out: TempoChange[] = [];
   const push = (tick: number, bpm: number) => {
     if (out.at(-1)?.tick === tick) out.pop();
