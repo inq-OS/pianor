@@ -2,7 +2,7 @@ import { knownMarks } from '../core/lessons/knownMarks';
 import { intervalOf, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { strikeLeft, strikesOf } from '../core/lessons/strikes';
-import { askLine, chordBegun, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, staffItem, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
@@ -92,7 +92,7 @@ const HANDS_ROWS = 44;
 const RUN_GAP = 4;
 /** A clean-run box's side for a staff space of `S` cells. */
 const runBox = (S: number) => Math.max(5, Math.round(S * 1.4));
-const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
+const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, idle: 0xa39a86, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
 /** Over the desk and the staff, as the frame's layer over the staff. */
 const OVER_DEPTH = 20;
 
@@ -394,7 +394,7 @@ export class LessonScene extends PixelScene {
       drawRead(this.staff, chart.notes.length, now.played, wrong, now.chords);
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, 1, now);
-      if (!chordBegun(now)) this.drawQuestion(layout, top, wrong);
+      this.drawQuestion(layout, top, wrong, keysWaiting(now));
     } else {
       const at = this.showing ?? strikeLeft(chart.notes.length, now.chords, now.played);
       for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, !watched && i < now.played ? 'correct' : 'pending');
@@ -406,6 +406,31 @@ export class LessonScene extends PixelScene {
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
+  /** The keys themselves, the black over the white: those to play gold, a wrong one red. */
+  private drawKeyShapes(g: Phaser.GameObjects.Graphics, keys: LessonKeys['keys'], lit: readonly number[], wrongKey: number | null): void {
+    for (const k of [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)]) {
+      const on = lit.includes(k.midi), missed = k.midi === wrongKey;
+      g.fillStyle(on ? KEY_INK.litEdge : KEY_INK.edge, 1).fillRect(k.x, k.y, k.w, k.h);
+      g.fillStyle(missed ? WRONG_RUN_FILL : on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
+      // a lit black key keeps a dark rim, so it still reads as black
+      if (k.black && (on || missed)) g.lineStyle(0.75, KEY_INK.black, 1).strokeRect(k.x + 0.375, k.y + 0.375, k.w - 0.75, k.h - 0.75);
+      // middle C carries a dot, so the student finds the same octave on the piano
+      if (k.midi === 60) g.fillStyle(KEY_INK.black, 1).fillCircle(k.x + k.w / 2, k.y + k.h - 5, 1.5);
+    }
+  }
+
+  /** The groups of black keys bracketed and numbered over the keyboard, at `y`. */
+  private drawGroups(g: Phaser.GameObjects.Graphics, layer: Phaser.GameObjects.Container, laid: LessonKeys, range: { low: number; high: number }, y: number): void {
+    for (const group of blackGroups(range)) {
+      const first = laid.keys.find((k) => k.midi === group[0])!, last = laid.keys.find((k) => k.midi === group.at(-1))!;
+      const number = this.sceneText(0, 0, String(group.length), { color: C.white });
+      const x1 = first.x, x2 = last.x + last.w;
+      g.fillStyle(KEY_INK.group, 1).fillRect(x1, y, x2 - x1, 1);
+      number.setPosition((x1 + x2 - number.width) / 2, y - number.height).setName('blackGroup');
+      layer.add(number);
+    }
+  }
+
   /** How high the keyboard with no finger marks stands, by what the lesson shows with it. */
   private plainKeysRows(): number {
     const { keyboard } = this.source;
@@ -414,15 +439,17 @@ export class LessonScene extends PixelScene {
 
   /** The two hands at the sides of the keyboard, each finger with its number; the one that plays the lit key is gold (ft_1_39.AC12). */
   private drawHands(g: Phaser.GameObjects.Graphics, layer: Phaser.GameObjects.Container, box: { x: number; y: number; w: number; h: number }, lit: boolean): void {
-    const plays = lit ? this.fingerNow() : null;
+    const plays = this.fingerNow();
     for (const hand of ['L', 'R'] as const) {
       const picture = handPicture(hand, { x: hand === 'L' ? 10 : box.x + box.w + 10, y: box.y, h: box.h });
       const { width } = picture;
-      g.fillStyle(KEY_INK.white, 1).fillPoints(picture.palm as Phaser.Math.Vector2[], true);
+      // the hand that does not play now steps back
+      const skin = plays && plays.hand !== hand ? KEY_INK.idle : KEY_INK.white;
+      g.fillStyle(skin, 1).fillPoints(picture.palm as Phaser.Math.Vector2[], true);
       for (const { finger, tip, base } of picture.fingers) {
-        g.lineStyle(width, KEY_INK.white, 1).lineBetween(tip.x, tip.y, base.x, base.y);
-        const on = plays?.hand === hand && plays.finger === finger;
-        g.fillStyle(on ? KEY_INK.lit : KEY_INK.white, 1).fillCircle(tip.x, tip.y, width / 2);
+        g.lineStyle(width, skin, 1).lineBetween(tip.x, tip.y, base.x, base.y);
+        const on = lit && plays?.hand === hand && plays.finger === finger;
+        g.fillStyle(on ? KEY_INK.lit : skin, 1).fillCircle(tip.x, tip.y, width / 2);
         const number = this.sceneText(0, 0, String(finger), { color: C.ink });
         const k = Math.min(1, (width * 0.95) / number.height);
         number.setScale(k).setPosition(tip.x - (number.width * k) / 2, tip.y - (number.height * k) / 2).setName('handFinger');
@@ -449,7 +476,6 @@ export class LessonScene extends PixelScene {
    */
   private drawKeys(fingers: ReturnType<LessonRun['fingers']>, lit: readonly number[], rows: number): void {
     const layer = this.overStaff();
-    const wrongKey = performance.now() < this.wrongUntil ? this.wrongKey : null;
     const groups = !fingers && this.source.keyboard === 'groups';
     const over = groups ? GROUPS_ROWS : 0;
     const hands = !fingers && this.source.keyboard === 'hands';
@@ -462,26 +488,9 @@ export class LessonScene extends PixelScene {
     this.drawnKeys = { lit: [...lit], groups: groups ? blackGroups(range).map((group) => group.length) : [] };
     const g = this.add.graphics();
     layer.add(g);
-    for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
-      const on = lit.includes(k.midi), missed = k.midi === wrongKey;
-      g.fillStyle(on ? KEY_INK.litEdge : KEY_INK.edge, 1).fillRect(k.x, k.y, k.w, k.h);
-      g.fillStyle(missed ? WRONG_RUN_FILL : on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
-      // a lit black key keeps a dark rim, so it still reads as black
-      if (k.black && (on || missed)) g.lineStyle(0.75, KEY_INK.black, 1).strokeRect(k.x + 0.375, k.y + 0.375, k.w - 0.75, k.h - 0.75);
-      // middle C carries a dot, so the student finds the same octave on the piano
-      if (k.midi === 60) g.fillStyle(KEY_INK.black, 1).fillCircle(k.x + k.w / 2, k.y + k.h - 5, 1.5);
-    }
+    this.drawKeyShapes(g, laid.keys, lit, performance.now() < this.wrongUntil ? this.wrongKey : null);
     if (hands) this.drawHands(g, layer, box, lit.length > 0);
-    if (groups) {
-      for (const group of blackGroups(range)) {
-        const first = laid.keys.find((k) => k.midi === group[0])!, last = laid.keys.find((k) => k.midi === group.at(-1))!;
-        const number = this.sceneText(0, 0, String(group.length), { color: C.white });
-        const x1 = first.x, x2 = last.x + last.w, y = box.y - 2;
-        g.fillStyle(KEY_INK.group, 1).fillRect(x1, y, x2 - x1, 1);
-        number.setPosition((x1 + x2 - number.width) / 2, y - number.height).setName('blackGroup');
-        layer.add(number);
-      }
-    }
+    if (groups) this.drawGroups(g, layer, laid, range, box.y - 2);
     // a tie: the finger's colour over a dark edge, so it reads on the white keys
     for (const tie of laid.ties) {
       g.lineStyle(2.2, INK, tie.opacity * 0.6).lineBetween(tie.x1, tie.y1, tie.x2, tie.y2);
@@ -543,8 +552,9 @@ export class LessonScene extends PixelScene {
   private markText({ kind, from }: LessonMark, words: boolean): string {
     if (kind === 'major' || kind === 'minor') {
       const root = this.run.playing()!.staff!.names?.split(' ')[from]?.[0] ?? '';
-      const symbol = `${root}${kind === 'minor' ? 'm' : ''}`;
-      return words ? `${symbol} ${t(`lessons.mark.${kind}`)}` : symbol;
+      const chord = `${root}${kind === 'minor' ? 'm' : ''}`;
+      // a minor key's own name is in small letters, as everywhere in the game (d087)
+      return words ? t(`lessons.mark.${kind}`, { chord, key: kind === 'minor' ? root.toLowerCase() : root }) : chord;
     }
     return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
@@ -580,9 +590,11 @@ export class LessonScene extends PixelScene {
         // under the notes and under the cursor's arrow, so the arrow never stands on the label
         const arrow = (Math.max(...layout.systems.map((sys) => sys.cursorTipY)) + top - this.mainTop) * k;
         const y = Math.round(Math.max(bottomLine + 1.2 * S, (Math.max(end(a), end(b)) + top - this.mainTop) * k + 1.2 * S, arrow + leg + 2));
-        g.fillRect(x1, y, x2 - x1 + 1, 1);
-        g.fillRect(x1, y - leg + 1, 1, leg);
-        g.fillRect(x2, y - leg + 1, 1, leg);
+        if (a.x !== b.x) {
+          g.fillRect(x1, y, x2 - x1 + 1, 1);
+          g.fillRect(x1, y - leg + 1, 1, leg);
+          g.fillRect(x2, y - leg + 1, 1, leg);
+        }
         label.setPosition(labelX, y + 3);
       } else {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
@@ -600,10 +612,10 @@ export class LessonScene extends PixelScene {
   }
 
   /** The "?" where the answer goes, after the notes on the staff. */
-  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean): void {
-    const slot = this.drawAnswerSlot(layout, top, 0, wrong);
+  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean, waiting: number): void {
+    const slot = this.drawAnswerSlot(layout, top, 0, wrong, waiting);
     // the box breathes while it waits, and stands still red after a wrong key
-    if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, slot.mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
+    if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, ...slot.marks], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
   }
 
   /** In Try: the clean run in the middle, under the staff and the cursor's arrow. */
@@ -678,6 +690,8 @@ export class LessonScene extends PixelScene {
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), item = this.run.current() ?? undefined;
     const counted = this.run.counted(), count = counted ? [` ${counted.at}/${counted.of}`] : [];
+    // the pitfall's finger numbers stand after the hand they belong to
+    if (step === 'pitfall' && this.source.keyboard === 'hands') return [...askLine(null, '', { hand: this.fingerNow()?.hand ?? 'R' }), ...words];
     if (this.lesson && words.length > 0) return [...askLine(kind, words[0] as string, item), ...count];
     if (kind !== null) return [...askLine(kind, '', item), ...words, ...count];
     if (playing.say !== null) return words;

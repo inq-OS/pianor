@@ -133,7 +133,7 @@ describe('lessonItems', () => {
       expect(answer[0]! - shown[0]!).toBe(sign!.split(' ').length);
       expect(diatonicIndex(spelled!.answer[0]!) - diatonicIndex(spelled!.shown[0]!)).toBe(2);
     }
-    expect(new Set(items.map((i) => i.sign))).toEqual(new Set(['½ ½ ½ ½', '½ ½ ½']));
+    expect(new Set(items.map((i) => i.sign))).toEqual(new Set(['½ ½ ½ ½▲', '½ ½ ½▲']));
   });
 
   it('ft_1_39.AC12 a triad item asks root, third and fifth of the chord its symbol names, each two letters over the last', () => {

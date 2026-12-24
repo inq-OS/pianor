@@ -487,7 +487,7 @@ describe('a lesson on chords (ft_1_39.AC12)', () => {
 
   it('ft_1_39.AC12 Copy asks the show\'s notes and chords as they were struck', () => {
     const run = runAt('copy', 'seed', triads);
-    expect(run.current()!.chords).toEqual([1, 1, 1, 3, 1, 1, 1, 3]);
+    expect(run.current()!.chords).toEqual([1, 1, 1, 3, 3, 1, 1, 1]);
     expect(run.press(on(64)).verdict).toBe('wrong');
     for (const midi of [60, 64, 67, 67, 60, 64]) expect(run.press(on(midi)).verdict).toBe('right');
   });

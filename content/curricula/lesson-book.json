@@ -10,12 +10,12 @@
     { "id": "stage-4", "kind": "group" },
     { "id": "black-keys", "kind": "lesson", "ref": "black-keys", "group": "stage-1" },
     { "id": "white-keys", "kind": "lesson", "ref": "white-keys", "group": "stage-1" },
-    { "id": "finger-numbers", "kind": "lesson", "ref": "finger-numbers", "group": "stage-1" },
     { "id": "steps-and-skips", "kind": "lesson", "ref": "steps-and-skips", "group": "stage-1" },
     { "id": "treble-staff", "kind": "lesson", "ref": "treble-staff", "group": "stage-1" },
     { "id": "octaves", "kind": "lesson", "ref": "octaves", "group": "stage-1" },
     { "id": "bass-staff", "kind": "lesson", "ref": "bass-staff", "group": "stage-2" },
     { "id": "landmarks", "kind": "lesson", "ref": "landmarks", "group": "stage-2" },
+    { "id": "finger-numbers", "kind": "lesson", "ref": "finger-numbers", "group": "stage-2" },
     { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-2" },
     { "id": "sharps-and-flats", "kind": "lesson", "ref": "sharps-and-flats", "group": "stage-2" },
     { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-2" },
@@ -31,6 +31,8 @@
   "links": [
     { "from": "black-keys", "to": "white-keys", "kind": "needs" },
     { "from": "white-keys", "to": "finger-numbers", "kind": "needs" },
+    { "from": "treble-staff", "to": "finger-numbers", "kind": "needs" },
+    { "from": "bass-staff", "to": "finger-numbers", "kind": "needs" },
     { "from": "white-keys", "to": "steps-and-skips", "kind": "needs" },
     { "from": "white-keys", "to": "treble-staff", "kind": "needs" },
     { "from": "steps-and-skips", "to": "treble-staff", "kind": "needs" },
@@ -58,6 +60,7 @@
     { "from": "interval-numbers", "to": "thirds", "kind": "needs" },
     { "from": "sharps-and-flats", "to": "thirds", "kind": "needs" },
     { "from": "thirds", "to": "triads", "kind": "needs" },
-    { "from": "major-scale", "to": "triads", "kind": "needs" }
+    { "from": "major-scale", "to": "triads", "kind": "needs" },
+    { "from": "finger-numbers", "to": "triads", "kind": "needs" }
   ]
 }

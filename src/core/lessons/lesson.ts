@@ -217,7 +217,7 @@ function questions(items: LessonItems): LessonItem[] {
     case 'third':
       return ROOTS.flatMap((midi) => [4, 3].map((keys) => {
         const root = midiToSpelling(midi), top = above(root, 2, keys);
-        return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [top] }, sign: Array.from({ length: keys }, () => MARK.half).join(' ') };
+        return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [top] }, sign: Array.from({ length: keys }, () => MARK.half).join(' ') + MARK.up };
       }));
     case 'triad':
       return ROOTS.flatMap((midi) => (['major', 'minor'] as const).map((kind) => {

@@ -78,7 +78,8 @@ export type MarkPart = string | Bitmap | { fine: Bitmap };
 export interface AnswerSlot {
   layer: Phaser.GameObjects.Container;
   g: Phaser.GameObjects.Graphics;
-  mark: SceneText;
+  /** The "?", one for each key asked at once. */
+  marks: SceneText[];
   x: number;
   w: number;
   y2: number;
@@ -2740,7 +2741,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * staff with a big "?", red after a wrong key. `left` is the staff's left edge in the main area. Returns what a screen adds
    * to it (Learn's breathing and clean run), or null when the staff has no notes.
    */
-  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean): AnswerSlot | null {
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1): AnswerSlot | null {
     const last = layout.notes.at(-1);
     if (!last) return null;
     const layer = this.overStaff();
@@ -2753,11 +2754,15 @@ export abstract class PixelScene extends Phaser.Scene {
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
     g.fillRect(x, y1, w, y2 - y1);
-    const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
-    mark.setScale(2);
-    mark.setPosition(Math.round(x + w / 2 - mark.width), Math.round((y1 + y2) / 2 - mark.height));
-    layer.add(mark);
-    return { layer, g, mark, x, w, y2, S };
+    // a chord has a "?" for each key still to strike, one over the other
+    const marks = Array.from({ length: waiting }, (_, i) => {
+      const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
+      const row = (y2 - y1) / waiting, size = Math.min(2, row / mark.height);
+      mark.setScale(size).setPosition(Math.round(x + (w - mark.width * size) / 2), Math.round(y1 + row * (i + 0.5) - (mark.height * size) / 2)).setName('answerMark');
+      layer.add(mark);
+      return mark;
+    });
+    return { layer, g, marks, x, w, y2, S };
   }
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */

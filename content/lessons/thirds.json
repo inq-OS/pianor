@@ -23,7 +23,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
-      { "type": "staff", "notes": [60, 64, 67, 64, 63, 60, 62, 60], "marks": [{"from": 0, "to": 1, "kind": "majorThird"}, {"from": 4, "to": 5, "kind": "minorThird"}], "names": "C4 E4 G4 E4 Eb4 C4 D4 C4" },
+      { "type": "staff", "notes": [60, 64, 65, 62, 64, 60, 62, 60], "marks": [{"from": 0, "to": 1, "kind": "majorThird"}, {"from": 2, "to": 3, "kind": "minorThird"}, {"from": 4, "to": 5, "kind": "majorThird"}], "names": "C4 E4 F4 D4 E4 C4 D4 C4" },
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [

@@ -8,7 +8,7 @@ import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
 import { strikeLeft, strikesOf } from '../core/lessons/strikes';
-import { askLine, chordBegun, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormNotes } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
@@ -170,7 +170,7 @@ export class KiurAsksScene extends PixelScene {
     else if (asked) {
       const given = now.item.shown.length;
       drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-      if (!chordBegun({ ...now.item, played: now.played })) this.drawAnswerSlot(layout, top, left, wrong);
+      this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }));
     } else {
       const at = (this.playing ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));

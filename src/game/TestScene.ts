@@ -6,7 +6,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
-import { askLine, chordBegun, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
@@ -164,7 +164,7 @@ export class TestScene extends PixelScene {
     if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
     const given = now.item.shown.length;
     drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-    if (!chordBegun({ ...now.item, played: now.played })) this.drawAnswerSlot(layout, top, left, wrong);
+    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }));
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */

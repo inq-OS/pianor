@@ -7,8 +7,8 @@ import type { StaffView } from './ui/staff/StaffView';
 
 type Asked = Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number };
 
-/** Whether a chord is half struck: its place on the staff is taken, so no "?" stands after it. */
-export const chordBegun = (item: Asked): boolean => item.chords !== undefined && item.played > 0;
+/** How many keys are still to strike at once: a "?" each in the answer's box. */
+export const keysWaiting = (item: Asked): number => strikeLeft(item.answer.length, item.chords, item.played).length;
 
 /** Which finger numbers the staff shows: every one the lesson wrote. */
 export const LESSON_FINGERS = { fingers: true, chordFingers: true } as const;
