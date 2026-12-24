@@ -192,7 +192,7 @@ export class RhythmScene extends PixelScene {
 
   /** Whether a press after a bar is taken as the word to go on. */
   private get takesKey(): boolean {
-    return performance.now() - this.shownAt >= (this.phase === 'over' ? KEY_AFTER_MS.over : this.standsMs === SHOWN_MS.right ? KEY_AFTER_MS.right : KEY_AFTER_MS.missed);
+    return !this.unshown && performance.now() - this.shownAt >= (this.phase === 'over' ? KEY_AFTER_MS.over : this.standsMs === SHOWN_MS.right ? KEY_AFTER_MS.right : KEY_AFTER_MS.missed);
   }
 
   /** The bar is over: what it told is kept, and how it went stands a while. */
@@ -244,10 +244,7 @@ export class RhythmScene extends PixelScene {
   /** Every frame while a bar waits or runs: the judge's clock, the click, the game's notes, the lanes. */
   override update(): void {
     const { run } = this;
-    if (this.unshown && !this.menuOpen) {
-      this.shownAt = performance.now();
-      this.redraw();
-    }
+    if (this.unshown && !this.menuOpen) this.redraw();
     // the next bar comes by itself, never under choices the student has open
     if (this.phase === 'shown' && !this.menuOpen && performance.now() - this.shownAt > this.standsMs) return this.nextBar();
     if (run && this.phase === 'over') this.paint(contextOf(this).audio.clock.nowMs());
@@ -286,6 +283,8 @@ export class RhythmScene extends PixelScene {
   protected override clear(): void {
     this.view?.destroy();
     this.view = null;
+    // a result held back stands its whole while from the moment it is drawn
+    if (this.unshown) this.shownAt = performance.now();
     this.unshown = false;
   }
 
