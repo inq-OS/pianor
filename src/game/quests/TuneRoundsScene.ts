@@ -1,4 +1,5 @@
 import { AILMENT_RULES, helpRound } from '../../core/ailment/ailment';
+import { shareMark } from '../../core/band/evening';
 import { askedRound, PERSUADE_RULES } from '../../core/band/persuade';
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
@@ -8,6 +9,7 @@ import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
 import { afterStepMiss, afterStepRound, rowToward, stepNow, stepsToTry, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
+import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
 import { t, type StringKey } from '../../core/text/strings';
@@ -17,9 +19,10 @@ import { contextOf } from '../context';
 import { tunePieces } from '../pieceList';
 import { watchKeyBash } from '../practice/bashDoor';
 import { ListenAlong } from '../practice/ListenAlong';
+import { musicianKeys } from '../band/musicianKeys';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
-import { ailmentPicture, type AskPicture } from '../ui/pixel/ailmentArt';
+import { ailmentPicture, isBandPicture, type AskPicture } from '../ui/pixel/ailmentArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
@@ -43,8 +46,8 @@ const REMIND = { afterMs: 8000, times: 2 } as const;
 const STEP_CELL = { w: 16, h: 16 };
 
 /**
- * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for a beat under
- * that tune (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
+ * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for its own rounds,
+ * a beat under that tune, a call to find by ear or the tune played softly (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
  * `wish`, the colour it asks a tune in, where its need leaves that open; `pleasure`, it is well and asks for the pleasure of it (ft_1_73.AC11).
  */
 export interface AskData {
@@ -93,6 +96,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private askedAgain = false;
   protected session: PlaySession | null = null;
   private listenAlong: ListenAlong | null = null;
+  /** The musician's instrument `listenAlong` sounds on; null: the piano. */
+  private playedOn: VoiceInstrument | null = null;
   protected phase: 'play' | 'over' = 'play';
   /** How many of the missing notes are back, which had a wrong key first, and what the last wrong key missed at which note; notes by their index on the staff. */
   protected put = 0;
@@ -153,6 +158,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get emptyPlaces(): boolean {
     return true;
   }
+  /** The musician's instrument that plays what sounds, once whoever opens the scene has fetched it; null: the piano. */
+  protected get voice(): VoiceInstrument | null {
+    return null;
+  }
   /** What sounds is played at so many percent of the tune's own pace. */
   protected get percent(): number {
     return 100;
@@ -165,6 +174,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get allCame(): boolean {
     return true;
   }
+  /** A round that counts by a share of its notes: how many came right, told at the end; null where it is all or nothing. */
+  protected get tally(): { readonly of: number; readonly right: number } | null {
+    return null;
+  }
   /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
   protected tickFoot?(): number;
   /** The round runs on the clock: nothing else sounds, and a wrong key shows no sign before the end. */
@@ -175,6 +188,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get unseen(): number[] {
     return this.missing;
   }
+  /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
+  protected isGiven?(midi: number): boolean;
   /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
@@ -231,6 +246,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
         return;
       }
     }
+    if (this.isGiven?.(event.midi)) {
+      if (event.kind === 'on' && event.velocity > 0) this.keyHeard(event.midi);
+      return;
+    }
     this.beforeJudged?.(event);
     this.toJudge?.(event);
     this.afterJudged?.(event);
@@ -241,8 +260,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return this.ask?.wish;
   }
 
-  /** The band's tune a musician asks the beat of, and how many rounds of it were counted; null for any other rounds. */
-  protected get askedBeat(): { readonly tune: string; readonly rounds: number } | null {
+  /** The band's tune of the musician who asks, and how many of its rounds were counted; null for any other rounds. */
+  protected get askedBand(): { readonly tune: string; readonly rounds: number } | null {
     return this.ask?.band === undefined ? null : { tune: this.ask.band, rounds: this.ask.rounds };
   }
 
@@ -328,8 +347,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
-    if (this.inTime) return;
-    this.stopSound(event.midi);
+    if (!this.inTime) this.keyHeard(event.midi);
+  }
+
+  /** A key ends what sounds, and what is asked sounds again after a while. */
+  private keyHeard(midi: number): void {
+    this.stopSound(midi);
     this.reminded = 0;
     this.remind();
   }
@@ -416,7 +439,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
       if (!world) return;
-      const next = ask.picture === 'net' ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
+      const next = isBandPicture(ask.picture) ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
       await this.watchSave(`world:${player}`, profiles.saveWorld(player, next));
     };
     this.keeping = this.keeping.then(keep);
@@ -430,11 +453,15 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** What is asked, or the whole tune, from its first bar. */
   private playLine(which: 'asked' | 'whole'): void {
-    const { piano, clock } = contextOf(this).audio;
+    const { piano, musicians, clock } = contextOf(this).audio;
     this.sounds = which;
-    if (which === 'asked') this.heardTimes += 1;
     this.hearAgain?.remove();
-    this.listenAlong ??= new ListenAlong(piano, clock);
+    // the piano speaks for an instrument whose recordings have not come yet
+    const on = this.voice !== null && musicians.has(this.voice) ? this.voice : null;
+    if (which === 'asked') this.heardTimes += 1;
+    if (this.playedOn !== on) this.listenAlong = null;
+    this.playedOn = on;
+    this.listenAlong ??= new ListenAlong(on === null ? piano : musicianKeys(musicians, on), clock);
     this.listenAlong.start(this.chartOf(which), this.percent, () => { this.heard = true; this.stopSound(); this.remind(); });
     this.redraw();
   }
@@ -487,8 +514,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     this.takeTop(x, row.width);
-    if (this.ended && this.ended.xp > 0) {
-      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+    const { ended, tally } = this;
+    if (ended && (ended.xp > 0 || tally)) {
+      const came = tally ? [displayText(shareMark(tally.right, tally.of, this.counts())), ...(ended.xp > 0 ? ['  '] : [])] : [];
+      const paid = [...came, ...(ended.xp > 0 ? [displayText(t('sight.xp', { xp: ended.xp }))] : []), ...ended.rose];
       this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
     }
   }

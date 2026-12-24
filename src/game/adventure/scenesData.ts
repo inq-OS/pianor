@@ -1,4 +1,6 @@
+import birdCallsJson from '../../../content/band/bird-calls.json';
 import musiciansJson from '../../../content/band/musicians.json';
+import { birdCallsSchema, type BirdCall } from '../../core/band/birdCall';
 import { parseMusicians, type Musician } from '../../core/band/persuade';
 import { sceneDataSchema, type SceneData } from '../../core/scene/scene';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
@@ -57,6 +59,9 @@ export const CONVERSATIONS: ReadonlyMap<string, Conversation> = new Map(Object.v
 
 /** The characters who can be won for the student's band (ft_1_83), by id, validated once. */
 export const MUSICIANS: ReadonlyMap<string, Musician> = parseMusicians(musiciansJson);
+
+/** The birdwatcher's calls (ft_1_83), validated once. */
+export const BIRD_CALLS: readonly BirdCall[] = birdCallsSchema.parse(birdCallsJson).calls;
 
 /** The tug's numbers (ft_1_21.AC5, content/challenge/rules.json), validated once. */
 export const TUG_RULES: TugRules = parseTugRules(tugRulesJson);

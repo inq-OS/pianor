@@ -93,6 +93,8 @@ export interface SceneData {
   'mend': QuestSceneData;
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
+  'birdCall': AskData | undefined;
+  'soft': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
   'rhythm': RhythmData | undefined;
