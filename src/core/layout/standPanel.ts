@@ -14,6 +14,8 @@ const GAP = 6;
 /** The gap between cells whose words are written under them (Kiur's board, a wanderer's ask): two short words a gap apart never read as one phrase. */
 export const WORDED_GAP = 24;
 const PAD = 7;
+/** Two words' plates lie at least this far apart. */
+const PLATES_APART = 4;
 /** The stand's own spacing: its pictures stand a wide gap apart, three to a row while the rows fit the room, so its five lie as three over two. */
 export const STAND_GAP = 14;
 export const STAND_ROW = 3;
@@ -24,11 +26,10 @@ export const STAND_ROW = 3;
  * room shows round it. Rows lie half the gap apart. A list whose rows are taller than the room takes more than `most` to a
  * row: a board over the room's top would lie under the small buttons there, which take its presses.
  */
-export function standPanel(picture: Rect, count: number, gap: number = GAP, most: number = count): { panel: Rect; cells: Rect[] } {
+export function standPanel(picture: Rect, count: number, gap: number = GAP, most: number = count, rowGap: number = most < count ? Math.round(gap / 2) : gap): { panel: Rect; cells: Rect[] } {
   const cw = STAND_PICTURE.w + 2 * FRAME, ch = STAND_PICTURE.h + 2 * FRAME;
   const room = picture.w - 2 * PAD - 32;
   const widest = Math.max(1, Math.min(count, Math.floor((room + gap) / (cw + gap))));
-  const rowGap = most < count ? Math.round(gap / 2) : gap;
   const rowsOf = (inRow: number) => Math.max(1, Math.ceil(count / inRow));
   const height = (inRow: number) => 2 * PAD + rowsOf(inRow) * ch + (rowsOf(inRow) - 1) * rowGap;
   let perRow = Math.min(most, widest);
@@ -45,4 +46,10 @@ export function standPanel(picture: Rect, count: number, gap: number = GAP, most
     return { x: rowStart + col * (cw + gap), y: panel.y + PAD + row * (ch + rowGap), w: cw, h: ch };
   });
   return { panel, cells };
+}
+
+/** The panel of a board whose words stand on plates under the pictures, each `plates` wide: far enough apart that no plate touches the next. */
+export function wordedPanel(picture: Rect, plates: readonly number[]): { panel: Rect; cells: Rect[] } {
+  const gap = Math.max(WORDED_GAP, Math.max(0, ...plates) - (STAND_PICTURE.w + 2 * FRAME) + PLATES_APART);
+  return standPanel(picture, plates.length, gap, plates.length, WORDED_GAP);
 }

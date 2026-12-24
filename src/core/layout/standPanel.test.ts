@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAND_GAP, STAND_ROW, STAND_PICTURE, WORDED_GAP, standPanel } from './standPanel';
+import { STAND_GAP, STAND_ROW, STAND_PICTURE, WORDED_GAP, standPanel, wordedPanel } from './standPanel';
 import type { Rect } from './rect';
 
 const inside = (inner: Rect, outer: Rect) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
@@ -69,6 +69,16 @@ describe("the stand's panel of pictures (ft_1_08.AC11)", () => {
       expect(inside(panel, room)).toBe(true);
       for (const cell of cells) expect(cell.y).toBeGreaterThanOrEqual(buttonsFoot);
       expect(cells.filter((c) => c.y === cells[0]!.y).length).toBe(n <= 12 ? Math.min(n, 3) : 4);
+    }
+  });
+
+  it('ft_1_66.AC14 the plates of the words never touch one another or a picture of the next row, however many can be met', () => {
+    const room: Rect = { x: 0, y: 0, w: 320, h: 180 };
+    for (const wide of [20, 45, 70]) for (let n = 1; n <= 8; n++) {
+      const { panel, cells } = wordedPanel(room, Array.from({ length: n }, (_, i) => (i % 2 ? wide : 24)));
+      expect(inside(panel, room)).toBe(true);
+      const plates = cells.map((c, i): Rect => ({ x: c.x + c.w / 2 - (i % 2 ? wide : 24) / 2, y: c.y + c.h, w: i % 2 ? wide : 24, h: 18 }));
+      plates.forEach((a, i) => { for (const b of [...plates.slice(i + 1), ...cells]) expect(overlap(a, b), `${n} of ${wide}`).toBe(false); });
     }
   });
 });
