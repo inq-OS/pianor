@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { backingTrackSchema, progressionsSchema } from '../../src/core/backing/track.ts';
+import { musiciansSchema } from '../../src/core/band/persuade.ts';
 import { bandTuneMetaSchema } from '../../src/core/band/tune.ts';
 import { scenarioFileSchema } from '../../src/dev/autoplay/scenario.ts';
 import { CHART_SCHEMA_VERSION, levelsFileSchema, pieceMetaSchema } from '../../src/core/chart/index.ts';
@@ -145,6 +146,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
   { format: 'Backing track', where: "the player's profile (`backings`)", ...fromSchema('backingTrackSchema', backingTrackSchema), source: 'src/core/backing/track.ts' },
   { format: 'Band tune meta', where: '`content/band/*/tune.meta.json`', ...fromSchema('bandTuneMetaSchema', bandTuneMetaSchema), source: 'src/core/band/tune.ts' },
+  { format: 'Band musicians', where: '`content/band/musicians.json`', file: 'content/band/musicians.json', ...fromSchema('musiciansSchema', musiciansSchema), source: 'src/core/band/persuade.ts' },
   { format: 'Piece styles', where: '`content/pieces/styles.json`', file: 'content/pieces/styles.json', ...fromSchema('styleListSchema', styleListSchema), source: 'src/core/properties/styles.ts' },
   { format: 'World model of Keri', where: '`content/world/keri.json`', file: 'content/world/keri.json', ...fromSchema('worldSchema', worldSchema), source: 'src/core/world/world.ts' },
   { format: 'Scene', where: '`content/scenes/*.json`', ...fromSchema('sceneDataSchema', sceneDataSchema), source: 'src/core/scene/scene.ts' },

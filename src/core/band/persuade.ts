@@ -22,7 +22,7 @@ export interface Musician {
   readonly asks: 'beat';
 }
 
-const musiciansSchema = z.strictObject({
+export const musiciansSchema = z.strictObject({
   schemaVersion: z.literal(1),
   musicians: z.array(z.strictObject({
     character: z.string().min(1),
