@@ -35,6 +35,8 @@ export interface SongRequest {
   readonly widest: number;
   /** An even number: the character and the student by turns. */
   readonly lines: number;
+  /** For the left hand: written, sung and played an octave lower, on the bass staff. */
+  readonly left?: true;
 }
 
 /**
