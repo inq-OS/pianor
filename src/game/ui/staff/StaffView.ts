@@ -98,7 +98,7 @@ export interface StaffTheme {
 const LANE_BLINK = 0xf5b700;
 /** The line and the first-beat flash (core_13 rules 3 and 5). `AX-3 provisional:` colours, widths and strengths. */
 const BEAT_LINE = { colour: 0x2f6fed, alpha: 0.55, width: 0.14 } as const;
-const BEAT_FLASH = { colour: LANE_BLINK, alpha: 0.65, width: 0.2, corner: 0.7 } as const;
+const BEAT_FLASH = { colour: 0xd98a00, alpha: 0.75, width: 0.26, corner: 0.7 } as const;
 
 /** High-contrast defaults for a small student on a laptop screen. */
 export const DEFAULT_THEME: StaffTheme = {

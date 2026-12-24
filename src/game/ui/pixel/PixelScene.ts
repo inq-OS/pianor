@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LIST_BOTTOM_MARGIN, pagerBoxes } from '../../../core/layout/cardGrid';
 import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
-import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
+import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, settingsTooltipBox, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
@@ -2682,7 +2682,7 @@ export abstract class PixelScene extends Phaser.Scene {
       const button = new PixelButton(this, container, {
         ...this.sharpMenu(), ...rectCentre(r), label: choice.label, labelWidth: r.w - CELL_PAD, look: 'bubble',
         ...(choice.icon ? { icon: choice.fineIcon ? signOnly(choice.icon, BUBBLE_SIGN, BUBBLE_SIGN) : choice.icon, iconOnly: true, ...(choice.fineIcon ? { fineIcon: true } : {}) } : {}),
-        tooltip: choice.tooltip ?? choice.label, ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
+        tooltip: choice.tooltip ?? choice.label, tooltipAt: (size, at) => settingsTooltipBox(boxes, i, size, at), ...(choice.disabled ? { disabled: true } : {}), ...(choice.keepCase ? { keepCase: true } : {}),
         ...(choice.preview ? { onHover: choice.preview } : {}),
         onClick: () => {
           if (choice.stay) {
