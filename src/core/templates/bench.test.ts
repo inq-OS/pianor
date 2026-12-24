@@ -29,7 +29,7 @@ const knobs = { ladders };
 
 describe('the workbench knobs (ft_1_69 rule 2)', () => {
   it('ft_1_69.AC1 every field of the request has a knob, and the knobs name no field the request lacks', () => {
-    const request: Required<PoolRequest> = { ladder: 'reading-c4', level: 3, levels: { values: 3 }, count: 8, seed: 's', style: 'cool' };
+    const request: Required<PoolRequest> = { ladder: 'reading-c4', level: 3, levels: { values: 3 }, count: 8, seed: 's' };
     expect([...KNOB_NAMES].sort()).toEqual(Object.keys(request).sort());
     for (const name of KNOB_NAMES) expect(knobValue(request, name, knobs)).not.toBe('');
   });
@@ -52,14 +52,6 @@ describe('the workbench knobs (ft_1_69 rule 2)', () => {
     expect(companyLevel(company, 'values')).toBe(companyLevel(start, 'values') + 2);
     expect(turnKnob(start, 'levels', 1, knobs, 'reading-c4')).toBe(start);
     expect(knobValue(company, 'levels', knobs)).toBe(`0 0 0 0 0 0 0 ${companyLevel(company, 'values')} ${companyLevel(company, 'intervals')}`);
-  });
-
-  it('turns an optional choice off and on again', () => {
-    const start = firstRequest(knobs, 'a');
-    const styled = turnKnob(start, 'style', 1, knobs);
-    expect(styled.style).toBe('manouche');
-    expect('style' in turnKnob(turnKnob(styled, 'style', 1, knobs), 'style', 1, knobs)).toBe(false);
-    expect(knobValue(start, 'style', knobs)).toBe('-');
   });
 });
 

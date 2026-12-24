@@ -13,11 +13,16 @@ const PAINT_EVERY = 3;
 export async function drawLess(page: Page): Promise<void> {
   await page.addInitScript((every) => {
     interface Renderer { gl?: WebGLRenderingContext; snapshotState?: { callback: unknown }; preRender(): void }
+    // a clock the test sets replaces `clearInterval`, and its own cannot end this timer: kept from before, and done once whatever happens
+    const end = window.clearInterval.bind(window);
+    let done = false;
     const wait = setInterval(() => {
+      if (done) return;
       const renderer = (window as unknown as { __game?: { isRunning?: boolean; renderer?: Renderer | null } }).__game?.renderer;
       const gl = renderer?.gl;
       if (!renderer || !gl) return;
-      clearInterval(wait);
+      done = true;
+      end(wait);
       let frame = 0, paints = true, offScreen = false;
       const start = renderer.preRender.bind(renderer);
       renderer.preRender = () => {

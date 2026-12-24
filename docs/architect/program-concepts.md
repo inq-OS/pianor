@@ -161,7 +161,7 @@ Not planned. Games that music traditions already play share one shape, a frame t
 - IDEA: **tunes that fit.** Two phrases the student knows, found by reflection to share a harmony plan, played at once, one per hand or one each (partner songs, a new tune on old chords): what the boat round grows into.
 - IDEA: **sit in or sit out.** When a visitor calls a tune the student has not learned, the student chooses: listen, accompany quietly, or take the tune (the manners of a swing jam). A choice on top of another game, not a game.
 
-Covered elsewhere: a hard rhythm tapped first is the rhythm trainer ([ft_1_78](../features/ft_1_78-rhythm-trainer.md)); a style as a pack of templates is the characters' voices ([ft_1_70](../features/ft_1_70-character-voices.md)) and the jazz figures ([ft_1_58](../features/ft_1_58-smooth-jazz.md)). Trading improvised bars and accompanying, then swapping, belong to the backing tracks.
+Covered elsewhere: a hard rhythm tapped first is the rhythm trainer ([ft_1_78](../features/ft_1_78-rhythm-trainer.md)); a style as a pack of templates is the characters' voices ([ft_1_70](../features/ft_1_70-character-voices.md)) and the jazz cells ([ft_1_58](../features/ft_1_58-smooth-jazz.md)). Trading improvised bars and accompanying, then swapping, belong to the backing tracks.
 
 ## 10. What Learn and the world give the programme
 

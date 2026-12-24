@@ -1,4 +1,3 @@
-import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -17,13 +16,7 @@ const starting = (page: Page, key: string, text: string) =>
   page.evaluate(({ k, label }) => (window.__game.scene.getScene(k).buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith(label)), { k: key, label: text });
 
 const shoot = async (page: Page, name: string) => {
-  if (!process.env.PREVIEW_DIR) return;
-  // drawn by the game itself: the browser's own picture lags behind under a set clock
-  const url = await page.evaluate(() => new Promise<string>((done) => { 
-    const { renderer } = window.__game as unknown as { renderer: { snapshot(done: (image: HTMLImageElement) => void): void } };
-    renderer.snapshot((image) => done(image.src));
-  }));
-  writeFileSync(`${process.env.PREVIEW_DIR}/${name}.png`, Buffer.from(url.split(',')[1]!, 'base64'));
+  if (process.env.PREVIEW_DIR) await page.screenshot({ path: `${process.env.PREVIEW_DIR}/${name}.png` });
 };
 
 /** This week of a player who practised yesterday and has a piece due today; the clock starts at noon on a Wednesday. */

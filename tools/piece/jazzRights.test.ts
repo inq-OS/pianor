@@ -3,9 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { versionGroups } from '../../src/core/piece/versions';
+import { checkPieceFolder } from './folder';
+import { loadLevelsFile } from './levels';
 
 const DIR = join(__dirname, '../../content/pieces');
-interface Meta { id: string; title: string; level: number; composer?: string; styles?: string[]; source: string; license: string }
+interface Meta { id: string; title: string; level: number; tags?: string[]; chords?: string; composer?: string; styles?: string[]; source: string; license: string }
 const jazz = readdirSync(DIR, { withFileTypes: true }).filter((d) => d.isDirectory())
   .map((d) => JSON.parse(readFileSync(join(DIR, d.name, 'piece.meta.json'), 'utf-8')) as Meta)
   .filter((m) => m.styles?.includes('jazz'));
@@ -44,6 +46,32 @@ describe('the rights of the jazz pieces', () => {
       const full = m.id.replace(/-beginner$/, '');
       expect(groups.get(m.id), m.id).toEqual([`${full}-beginner`, full]);
       expect(jazz.find((p) => p.id === `${full}-beginner`)!.level, m.id).toBeLessThan(jazz.find((p) => p.id === full)!.level);
+    }
+  });
+
+  // each study's idiom as keys going by in its right hand (the ones on the left hand as keys of the left), in half steps
+  const IDIOMS: Record<string, { hand: 'rh' | 'lh'; moves: number[] }> = {
+    'rain-on-the-roof': { hand: 'lh', moves: [7, 5, -12, 7, 4, -11, 7, 3, -10, 7, 2] },
+    'round-the-corner': { hand: 'rh', moves: [-2, 1] },
+    'attic-waltz': { hand: 'rh', moves: [4, 3, 2] },
+    'six-lanterns': { hand: 'rh', moves: [3, 4, 2] },
+    'loose-shutter': { hand: 'rh', moves: [3, 3, 3] },
+    'sparks': { hand: 'rh', moves: [5, 3, 4] },
+    'corner-cafe': { hand: 'rh', moves: [3, 4, 2] },
+  };
+
+  it('ft_1_58.AC12 each manouche study is our own, keeps its chords, and holds its idiom', () => {
+    const studies = jazz.filter((m) => m.tags?.includes('manouche'));
+    expect(studies.map((m) => m.id)).toEqual(expect.arrayContaining([...Object.keys(IDIOMS), 'night-tram']));
+    for (const m of studies.filter((s) => s.composer === undefined)) {
+      expect(m.license, m.id).toBe('CC0-1.0');
+      expect(m.chords?.split('|').length, m.id).toBeGreaterThanOrEqual(16);
+      const idiom = IDIOMS[m.id];
+      if (!idiom) continue;
+      const keys = checkPieceFolder(DIR, m.id, loadLevelsFile(join(__dirname, '../../content/curriculum/levels.json')).levels).compiled!.chart!.notes
+        .filter((n) => n.track === idiom.hand).sort((a, b) => a.tick - b.tick).map((n) => n.midi);
+      const moves = keys.slice(1).map((k, i) => k - keys[i]!);
+      expect(moves.some((_, i) => idiom.moves.every((d, j) => moves[i + j] === d)), m.id).toBe(true);
     }
   });
 });

@@ -1,0 +1,19 @@
+X:281
+T:Dark Eyes
+M:3/4
+L:1/8
+Q:1/4=112
+K:Dm
+% The old waltz for beginners: the tune on the beats, its tied notes struck again, over one or two bass notes a bar.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mp!!2!^G2 A2 | !4!B4 A2 | A2 !2!^G2 A2 | !4!B4 A2 | !1!A2 A2 !3!d2 |
+d4 ^c2 | ^c2 !3!e2 f2 | e4 d2 | !mf!d2 !4!f2 g2 |
+!4!f4 e2 | e2 e2 f2 | e4 !2!d2 | !5!d2 !2!^G2 A2 |
+!mp!!4!B4 A2 | !5!A2 !2!E2 !3!F2 | !1!D6 | D2 |]
+V:LH
+z4 | !4!E,4 !2!G,2 | !1!A,6 | !5!D,4 !3!F,2 | !1!A,6 |
+!4!E,4 !3!G,2 | !2!A,6 | !1!B,4 !3!F,2 | !5!D,6 |
+!2!G,4 !1!B,2 | !5!D,6 | !3!F,4 !1!A,2 | !5!D,6 |
+!4!E,4 !2!G,2 | !1!A,6 | !5!D,4 !1!A,2 | !5!D,2 |]

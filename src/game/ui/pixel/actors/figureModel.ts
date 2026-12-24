@@ -11,6 +11,8 @@
  * characters.md); change one and look at the sheet: `npm run art:render -- figures`.
  */
 import { isSmall, nearTone } from './nearFigure';
+import type { StudentHat } from '../../../../core/character/studentLook';
+import { hatOn, underHat } from './hats';
 
 /** A point in fine pixels: x toward where the figure faces, y up, the feet on y = 0. */
 export type P = [number, number];
@@ -30,6 +32,8 @@ export interface Base {
   gloss?: boolean;
   /** its `band` as it is, with no shaded edge: a thing too thin or small to be shaded */
   flat?: boolean;
+  /** a sleeve's part: how far down the arm it begins, in fine pixels, so stripes go across the arm however it is held */
+  run?: number;
   /** no contact shadow cast onto this shape */
   flatContact?: boolean;
 }
@@ -58,16 +62,16 @@ export interface Body {
 /** Body A, the picked one: about four and a half heads, the head low between falling shoulders, as the 1991 game's people. */
 export const BODY_A: Body = { head: 19, neck: 1, torso: 26, leg: 36, foot: 3.5, shoulder: 19, hip: 16, upperArm: 14, foreArm: 13, hand: 3.2, thigh: 4.4, arm: 3.8, footLen: 12.5, headW: 0.86 };
 /**
- * The student's body, pick A for the student (d154): about three heads and two thirds of body A's
- * height, as a young student beside a grown-up; the head as big as a grown-up's and rounder, almost no neck, short limbs.
+ * The student's body (d154), in the proportions of the boy at the end of the 1991 game, measured beside his father: three and
+ * a half heads, four fifths of body A's height, the belt a little under the middle, a trunk as broad as the head.
  */
-export const BODY_CHILD: Body = { head: 19, neck: 0.5, torso: 16, leg: 20, foot: 3, shoulder: 14, hip: 12, upperArm: 9, foreArm: 8.5, hand: 2.7, thigh: 3.4, arm: 2.6, footLen: 9.5, headW: 0.98 };
+export const BODY_CHILD: Body = { head: 19, neck: 1, torso: 21, leg: 24.5, foot: 3, shoulder: 17, hip: 14, upperArm: 11.5, foreArm: 10.5, hand: 2.9, thigh: 3.9, arm: 3.3, footLen: 10.5, headW: 0.9 };
 
 export interface Look {
   name: string;
   ramps: Record<'skin' | 'hair' | 'top' | 'bottom' | 'feet' | 'accent' | 'held' | 'trim', Ramp>;
-  hair: 'none' | 'short' | 'bun' | 'long' | 'bald' | 'curly';
-  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | 'stocking' | 'papercap';
+  hair: 'none' | 'short' | 'bun' | 'long' | 'bald' | 'curly' | 'plaits';
+  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | StudentHat | 'papercap';
   beard: 'none' | 'full' | 'moustache';
   nose: 'button' | 'long' | 'bulb';
   top: 'shirt' | 'coat' | 'longcoat' | 'jacket' | 'sweater' | 'vest' | 'striped';
@@ -87,7 +91,7 @@ export interface Look {
   pocket?: 'none' | 'metronome';
   lips?: boolean;
   ghost?: boolean;
-  /** a child's face (d154): a snub nose whatever `nose` says, the face set low under a big skull, a rosy cheek */
+  /** a child's face (d154): a snub nose whatever `nose` says, a thick fringe down to the brow */
   child?: boolean;
 }
 
@@ -135,8 +139,6 @@ const PALE: Ramp = [0x2a2838, 0x5a6480, 0x98a4b0, 0xc8d0cc, 0xf4f0e0];
 export const INK = 0x1a100c;
 export const MOUTH = 0x4a1612;
 export const LIPS = 0xa83a34;
-/** A child's rosy cheek: one pixel under and behind the eye. */
-export const CHEEK = 0xe0806a;
 
 function inPoly(x: number, y: number, pts: P[]): boolean {
   let inside = false;
@@ -368,8 +370,10 @@ function topShapes(r: Rig): void {
 
 }
 
+/** How far over the middle of the head the hair begins, in head radii: a child's thick fringe hangs lower, unless a hat holds it. */
+export const fringeOf = (k: Look): number => (k.child && k.headwear === 'none' ? 0.26 : 0.42);
 /** How far a child's eye, nose and mouth sit below a grown-up's, in head radii. */
-export const CHILD_FACE_LOW = 0.2;
+export const CHILD_FACE_LOW = 0.06;
 /**
  * The noses, as the 1991 game's people have them: small, right under the eye on a flat face, one or two of its pixels out and
  * as many high, never hooked or drooping over the mouth. `out` is how far past the face, `high` how far down from the eye.
@@ -384,7 +388,7 @@ function headShapes(r: Rig): P {
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c: head, rx: hw, ry: hr });
   add({ kind: 'ell', z: 6.05, mat: 'skin', gloss: true, c: [head[0] + hw * 0.24, head[1] - hr * 0.42], rx: hw * 0.72, ry: hr * 0.56 });
   add({ kind: 'ell', z: 6.1, mat: 'skin', shift: -1, c: [head[0] - hw * 0.3, head[1] - hr * 0.06], rx: 1.1, ry: 1.7 });
-  // a child's face sits low under a big skull (d154)
+  // a child's face sits a little lower (d154)
   const low = k.child ? hr * CHILD_FACE_LOW : 0;
   const nose = k.child ? CHILD_NOSE : NOSES[k.nose], front = head[0] + hw * 0.94, top = head[1] - hr * 0.06 - low;
   const tip: P = [front + nose.out, top - nose.high];
@@ -398,7 +402,7 @@ function hairShapes(r: Rig, tip: P): void {
   const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
-  const faceFree: Clip = (x, y) => y > head[1] + hr * 0.42 - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
+  const faceFree: Clip = (x, y) => y > head[1] + hr * fringeOf(k) - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
   const hairCap = (extra: number, z = 6.8) =>
     add({ kind: 'ell', z, mat: 'hair', gloss: true, c: [head[0] - hw * 0.12, head[1] + hr * 0.14], rx: hw * (1.06 + extra), ry: hr * (1.04 + extra * 0.6), clip: faceFree });
   if (k.hair === 'short') hairCap(0.02);
@@ -407,12 +411,19 @@ function hairShapes(r: Rig, tip: P): void {
     add({ kind: 'ell', z: 6.75, mat: 'hair', gloss: true, c: [head[0] - hw * 0.98, head[1] + hr * 0.62], rx: hw * 0.55, ry: hr * 0.46 });
   }
   if (k.hair === 'long') {
-    hairCap(0.12);
+    hairCap(k.headwear === 'none' ? 0.12 : 0.02);
     add({ kind: 'poly', z: 3.6, mat: 'hair', pts: [[head[0] - hw * 1.2, head[1] + hr * 0.3], [head[0] + hw * 0.1, head[1] + hr * 0.1], [head[0] + hw * 0.0, shY - 5], [head[0] - hw * 0.6, shY - 8], [head[0] - hw * 1.35, shY - 5]] });
   }
   if (k.hair === 'curly') {
     for (const [dx, dy, r] of [[-0.9, 0.5, 0.42], [-0.4, 0.95, 0.42], [0.25, 0.95, 0.4], [-1.0, -0.1, 0.38], [0.6, 0.65, 0.34]] as const)
-      add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
+      if (!underHat(k, dy)) add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
+  }
+  if (k.hair === 'plaits') {
+    // the near plait hangs from behind the ear over the shoulder, knot by knot, its end tied in the shirt's second colour
+    hairCap(0.04);
+    for (let i = 0; i < 4; i++) add({ kind: 'ell', z: 6.86 + i * 0.01, mat: 'hair', band: i % 2 ? 2 : 3, c: [head[0] - hw * (0.74 + i * 0.05), head[1] - hr * (0.42 + i * 0.34)], rx: 2.2, ry: hr * 0.24 });
+    add({ kind: 'ell', z: 6.95, mat: 'trim', band: 3, c: [head[0] - hw * 0.92, head[1] - hr * 1.72], rx: 1.7, ry: 1 });
+    add({ kind: 'ell', z: 6.9, mat: 'hair', band: 2, c: [head[0] - hw * 0.94, head[1] - hr * 1.94], rx: 1.7, ry: 1.7 });
   }
   if (k.hair === 'bald') {
     // the fringe hangs down the nape to the collar, as it does seen from behind
@@ -444,7 +455,7 @@ function wearShapes(r: Rig): void {
   if (k.headwear === 'stocking') {
     // a knitted stocking cap, the student's (a red hat): a snug crown, a ribbed cuff, and the long
     // tip flopped back and down behind the head, our own shape (no brim, no bobble)
-    add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.12, head[1] + hr * 0.5], rx: hw * 1.04, ry: hr * 0.58, clip: (_x, y) => y > head[1] + hr * 0.2 });
+    add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.12, head[1] + hr * 0.5], rx: hw * 1.08, ry: hr * 0.72, clip: (_x, y) => y > head[1] + hr * 0.2 });
     add({ kind: 'cap', z: 7.1, mat: 'accent', band: 2, a: [head[0] - hw * 1.1, head[1] + hr * 0.26], b: [head[0] + hw * 0.62, head[1] + hr * 0.3], r1: 1.5, r2: 1.4 });
     add({ kind: 'cap', z: 6.95, mat: 'accent', a: [head[0] - hw * 0.55, head[1] + hr * 0.7], b: [head[0] - hw * 1.55, head[1] - hr * 0.45], r1: hw * 0.42, r2: 1.2 });
     add({ kind: 'ell', z: 7.06, mat: 'accent', band: 1, c: [head[0] - hw * 1.6, head[1] - hr * 0.55], rx: 1.4, ry: 1.6 });
@@ -458,6 +469,7 @@ function wearShapes(r: Rig): void {
     add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.1, head[1] + hr * 0.75], rx: hw * 0.95, ry: hr * 0.5 });
     add({ kind: 'ell', z: 7.1, mat: 'accent', gloss: true, c: [head[0] + hw * 0.05, head[1] + hr * 0.42], rx: hw * 1.9, ry: 1.4 });
   }
+  hatOn(k, { c: head, w: hw, h: hr }, 'side', add);
   if (k.neckwear === 'scarf') {
     add({ kind: 'ell', z: 5.5, mat: 'trim', c: [neckTop[0] - 0.2, shY + 0.6], rx: 4.4 * b, ry: 2.6 });
     add({ kind: 'cap', z: 5.6, mat: 'trim', a: T(sh * 0.3, shY), b: T(sh * 0.42, shY - 11), r1: 1.8, r2: 1.5 });
@@ -523,8 +535,8 @@ function armShapes(r: Rig): P {
     near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
   }
   const arm = (S: P, a: { e: P; w: P }, z: number, zf: number, shift: number) => {
-    add({ kind: 'cap', z, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: S, b: a.e, r1: B.arm * b, r2: B.arm * 0.88 });
-    add({ kind: 'cap', z: zf, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: a.e, b: a.w, r1: B.arm * 0.88, r2: B.arm * 0.8 });
+    add({ kind: 'cap', z, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: S, b: a.e, r1: B.arm * b, r2: B.arm * 0.88, run: r.shY - S[1] });
+    add({ kind: 'cap', z: zf, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: a.e, b: a.w, r1: B.arm * 0.88, r2: B.arm * 0.8, run: r.shY - S[1] + ua });
     if (coat || k.top === 'sweater' || k.top === 'jacket') {
       const c0 = lerp(a.e, a.w, 0.78);
       add({ kind: 'cap', z: zf + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: c0, b: a.w, r1: B.arm * 1.0, r2: B.arm * 1.0 });
@@ -656,9 +668,20 @@ function bandAt(shapes: readonly Shape[], i: number, v: number, [right, down, le
   return band;
 }
 
-/** A striped top's stripe rows: one grid row of stripe, one of ground, counted up from the hip. */
-function stripeRow(y: number, hipY: number, g: number): boolean {
-  return Math.floor((y - hipY) / g) % 2 === 1;
+/**
+ * A striped top's bands at size 1, in fine pixels, after the fisherman of the 1991 game: a pale collar, then broad bands of the
+ * colour with narrower pale ones between.
+ */
+const STRIPES = { collar: 0.4, colour: 6, pale: 4 } as const;
+/** Whether a point of a striped top is on a band of the colour: counted down the body from the collar, and down each sleeve. */
+function onStripe(s: Shape, x: number, y: number, { B, shY }: Rig): boolean {
+  let down = shY - y;
+  if (s.kind === 'cap' && s.run !== undefined) {
+    const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], long = Math.hypot(dx, dy) || 1;
+    down = s.run + ((x - s.a[0]) * dx + (y - s.a[1]) * dy) / long;
+  }
+  const at = down / (B.head / BODY_A.head) - STRIPES.collar;
+  return at >= 0 && at % (STRIPES.colour + STRIPES.pale) < STRIPES.colour;
 }
 
 /** A child's shaded hair: the hair's mid tone taken most of the way to its deepest, still the hair's colour. */
@@ -668,7 +691,7 @@ function childHairShade(hair: Ramp): number {
 }
 
 export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
-  const { k, g, shapes, w, h, ox, oy, hipY } = r;
+  const { k, g, shapes, w, h, ox, oy } = r;
   // --- cast to pixels
   const ramps: Record<Mat, Ramp> = { ...k.ramps, legwear: k.ramps.feet, pale: PALE };
   shapes.sort((s1, s2) => s2.z - s1.z);
@@ -707,12 +730,12 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       const band = g < LIFE_GRID && !s.flat && s.band === undefined && !isSmall(s)
         ? nearTone(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, v, over(at(px, py - 1)) || over(at(px - 1, py)))
         : bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
-      // a child's skin is never the deepest tone: on a small face it reads as stubble (art review, d154)
-      const tone = Math.max(k.child && s.mat === 'skin' ? 1 : 0, Math.min(4, band));
+      // a child's face is never in the skin's two deepest tones, nor its hands in the deepest: on a small face they read as a beard (art review, d154)
+      const tone = Math.max(k.child && s.mat === 'skin' ? (s.z >= 5 && s.z < 7 ? 2 : 1) : 0, Math.min(4, band));
       // a dark hair ramp's two shade tones are near black: on a child figure's big round head they make a black slab, so a
       // child figure's shaded hair is one deep tone of its own colour (art review, d154)
-      // a striped top (the student's sailor shirt): every other grid row of the top and its sleeves in the trim
-      const mat = k.top === 'striped' && s.mat === 'top' && stripeRow(oy - (py + 0.5) * g, hipY, g) ? 'trim' : s.mat;
+      // a striped top (the student's sailor shirt): broad bands of the trim round the body and the sleeves
+      const mat = k.top === 'striped' && s.mat === 'top' && onStripe(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, r) ? 'trim' : s.mat;
       put(px, py, k.child && mat === 'hair' && tone < 2 ? childHairShade(ramps.hair) : ramps[mat][tone]!);
     }
 
@@ -722,22 +745,35 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
 /** The grid of a figure at life size and smaller (MI2's); one larger than life is cast finer. */
 export const LIFE_GRID = 2;
 
+/** The grid of a figure cast finer than life, for what is thinner than a block. */
+export interface Fine { readonly g: number; readonly ox: number; readonly oy: number; readonly put: Put }
+
 /**
  * What is set by hand, block by block (an eye, a mouth, a fish), is set on the life-size grid at every size: on a figure cast
  * finer, `put` fills all the pixels of its block, so an eye stays as large in the face.
  */
-export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
+export function byHand(r: Rig, put: Put): { r: Rig & { fine?: Fine }; put: Put } {
   const { g } = r;
   if (g >= LIFE_GRID) return { r, put };
   const first = (block: number): number => Math.ceil((block * LIFE_GRID) / g - 0.5);
-  return { r: { ...r, g: LIFE_GRID }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
+  return { r: { ...r, g: LIFE_GRID, fine: { g, ox: r.ox, oy: r.oy, put } }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
+}
+
+/** The red-brown of a near child's mouth, which shows on every skin. */
+const SMILE = 0x8a3024;
+/** A near child's shut mouth: one thin row of the figure's own pixels turned up at the ends, where a whole block reads as a beard. */
+export function smile({ g, ox, oy, put }: Fine, [from, to]: readonly [number, number], y: number, both = false): void {
+  const x0 = Math.round((from + ox) / g), x1 = Math.round((to + ox) / g), py = Math.round((oy - y) / g), c = SMILE;
+  for (let px = x0; px < x1; px++) put(px, py, c);
+  put(x0 - 1, py - 1, c);
+  if (both) put(x1, py - 1, c);
 }
 
 /** Whether a raised brow is seen: a hat pulled down to the brow covers it. */
 export const browsShow = (k: Look): boolean => k.headwear === 'none' || k.headwear === 'papercap';
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
-function profile(r: Rig, put: Put): void {
+function profile(r: Rig & { fine?: Fine }, put: Put): void {
   const { k, pose, g, hr, hw, head, ox, oy } = r;
   const fx = (x: number) => Math.floor((x + ox) / g);
   const fy = (y: number) => Math.floor((oy - y) / g);
@@ -745,11 +781,12 @@ function profile(r: Rig, put: Put): void {
   const eyeY = fy(head[1] + hr * 0.02 - (k.child ? hr * CHILD_FACE_LOW : 0));
   put(eyeX, eyeY, pose.eyes === 'shut' ? k.ramps.skin[0] : INK);
   if (pose.brows === 'up' && browsShow(k)) put(eyeX, eyeY - 2, k.ramps.hair[0]);
-  if (k.child && !k.ghost) put(eyeX - 1, eyeY + 2, CHEEK);
   const mx = fx(head[0] + hw * 0.8);
-  const my = fy(head[1] - hr * (k.child ? 0.66 : 0.58));
+  const my = fy(head[1] - hr * 0.58);
   const mouth = pose.mouth ?? 'shut';
-  if (mouth === 'shut') {
+  if (mouth === 'shut' && k.child && r.fine) {
+    smile(r.fine, [head[0] + hw * 0.62, head[0] + hw * 0.98], head[1] - hr * 0.62);
+  } else if (mouth === 'shut') {
     if (k.beard !== 'full') put(mx, my, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
   } else {
     put(mx, my, MOUTH);
@@ -787,8 +824,17 @@ export function fade(r: Rig, rgba: Uint8Array): void {
   }
 }
 
+/** One thing of a figure shown by itself: the hat alone or the striped shirt alone. */
+export type FigurePart = 'hat' | 'shirt';
+const PARTS: Readonly<Record<FigurePart, (s: Shape) => boolean>> = {
+  hat: (s) => s.z >= 6.9 && s.z < 7.5 && (s.mat === 'accent' || s.mat === 'pale' || s.mat === 'trim'),
+  shirt: (s) => s.mat === 'top' && (s.z === 4 || (s.kind === 'cap' && s.run !== undefined)),
+};
+/** The figure with only one of its things left on it, or as it is. */
+export const onlyPart = (r: Rig, part?: FigurePart): Rig => (part ? { ...r, shapes: r.shapes.filter(PARTS[part]) } : r);
+
 /** One frame of a person, cast on a grid of `g` x `g` fine pixels (MI2's grid is 2); pixels are in grid units. */
-export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
+export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2, part?: FigurePart): Figure {
   const r = rigOf(B0, k, pose, g);
   legShapes(r);
   bodyShapes(r);
@@ -798,9 +844,9 @@ export function castFigure(B0: Body, k: Look, pose: Pose = {}, g = 2): Figure {
   wearShapes(r);
   const handN = armShapes(r);
   heldShapes(r, handN);
-  const { rgba, put } = paint(r);
+  const { rgba, put } = paint(onlyPart(r, part));
   const hand = byHand(r, put);
-  profile(hand.r, hand.put);
+  if (!part) profile(hand.r, hand.put);
   if (k.held === 'fish') fishOnStick(hand.r, hand.put, handN);
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };

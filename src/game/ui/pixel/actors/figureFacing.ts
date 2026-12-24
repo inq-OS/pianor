@@ -1,6 +1,7 @@
+import { hatOn, underHat } from './hats';
 import {
-  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf,
-  type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
+  bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, onlyPart, paint, rigOf, smile,
+  type Body, type Figure, type FigurePart, type Fine, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
 /**
@@ -136,8 +137,14 @@ function head(r: Rig, away: boolean): void {
     add({ kind: 'ell', z: 6.5, mat: 'skin', gloss: true, band: 4, c: [c[0], c[1] - low - drop * 0.62], rx: n, ry: drop * 0.6 });
   }
 
-  // --- hair
-  const brow = c[1] + hr * 0.4;
+  hair(r, away);
+}
+
+function hair(r: Rig, away: boolean): void {
+  const { k, shY, hr, hw, add } = r;
+  const c = headAt(r);
+  const w = hw * 1.02;
+  const brow = c[1] + hr * (fringeOf(k) - 0.02);
   const cap = (extra: number): void => add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0], c[1] + hr * 0.12], rx: w * (1.08 + extra), ry: hr * (1.02 + extra * 0.6),
     clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.66 : 0.8) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
   if (k.hair === 'short') cap(0);
@@ -146,13 +153,21 @@ function head(r: Rig, away: boolean): void {
     add({ kind: 'ell', z: away ? 6.95 : 5.8, mat: 'hair', gloss: true, c: [c[0], c[1] + hr * (away ? 0.45 : 1.02)], rx: w * 0.52, ry: hr * 0.44 });
   }
   if (k.hair === 'long') {
-    cap(0.08);
-    add({ kind: 'poly', z: away ? 6.7 : 3.6, mat: 'hair', pts: [[c[0] - w * 1.12, c[1] + hr * 0.3], [c[0] + w * 1.12, c[1] + hr * 0.3], [c[0] + w * 1.2, shY - 5], [c[0] + w * 0.4, shY - 7.5], [c[0] - w * 0.6, shY - 7], [c[0] - w * 1.2, shY - 4.5]] });
+    cap(k.headwear === 'none' ? 0.08 : 0);
+    add({ kind: 'poly', z: away ? (k.child ? 8.75 : 6.7) : 3.6, mat: 'hair', ...(away && k.child ? { clip: (_x: number, y: number) => y < c[1] + hr * 0.05 } : {}), pts: [[c[0] - w * 1.12, c[1] + hr * 0.3], [c[0] + w * 1.12, c[1] + hr * 0.3], [c[0] + w * 1.2, shY - 5], [c[0] + w * 0.4, shY - 7.5], [c[0] - w * 0.6, shY - 7], [c[0] - w * 1.2, shY - 4.5]] });
   }
   if (k.hair === 'curly') {
     const curls: readonly (readonly [number, number, number])[] = [[-0.86, 0.45, 0.42], [-0.42, 0.92, 0.42], [0.24, 0.98, 0.4], [0.84, 0.5, 0.42], [-1.0, -0.05, 0.34], [1.0, -0.05, 0.34]];
     const behind: readonly (readonly [number, number, number])[] = [[-0.4, 0.3, 0.5], [0.4, 0.3, 0.5], [-0.5, -0.2, 0.42], [0.1, -0.25, 0.44], [0.55, -0.2, 0.42]];
-    for (const [dx, dy, q] of away ? [...curls, ...behind] : curls) add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0] + w * dx, c[1] + hr * dy], rx: w * q * 1.1, ry: hr * q });
+    for (const [dx, dy, q] of away ? [...curls, ...behind] : curls) if (!underHat(k, dy)) add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0] + w * dx, c[1] + hr * dy], rx: w * q * 1.1, ry: hr * q });
+  }
+  if (k.hair === 'plaits') {
+    cap(0.02);
+    for (const s of SIDES) {
+      for (let i = 0; i < 4; i++) add({ kind: 'ell', z: (away ? 8.6 : 6.86) + i * 0.01, mat: 'hair', band: i % 2 ? 2 : 3, c: [c[0] + s * w * (0.98 + i * 0.03), c[1] - hr * (0.42 + i * 0.34)], rx: 2.2, ry: hr * 0.24 });
+      add({ kind: 'ell', z: 8.7, mat: 'trim', band: 3, c: [c[0] + s * w * 1.08, c[1] - hr * 1.72], rx: 1.7, ry: 1 });
+      add({ kind: 'ell', z: 8.65, mat: 'hair', band: 2, c: [c[0] + s * w * 1.1, c[1] - hr * 1.94], rx: 1.7, ry: 1.7 });
+    }
   }
   if (k.hair === 'bald') {
     if (away) {
@@ -166,6 +181,13 @@ function head(r: Rig, away: boolean): void {
     }
     else for (const s of SIDES) add({ kind: 'ell', z: 5.95, mat: 'hair', c: [c[0] + s * w * 0.98, c[1] + hr * 0.08], rx: 2.2, ry: hr * 0.42 });
   }
+  beard(r, away);
+}
+
+function beard(r: Rig, away: boolean): void {
+  const { k, hr, hw, add } = r;
+  const c = headAt(r);
+  const w = hw * 1.02;
   if (k.beard === 'full') {
     if (away) for (const s of SIDES) add({ kind: 'ell', z: 5.95, mat: 'hair', shift: -1, c: [c[0] + s * w * 0.86, c[1] - hr * 0.6], rx: 2.4, ry: hr * 0.4 });
     else {
@@ -190,7 +212,7 @@ function wear(r: Rig, away: boolean): void {
   }
   if (k.headwear === 'beanie' || k.headwear === 'stocking') {
     const knit = k.headwear === 'stocking';
-    add({ kind: 'ell', z: 7, mat: 'accent', c: [c[0], c[1] + hr * 0.48], rx: w * 1.1, ry: hr * 0.64, clip: (_x, y) => y > c[1] + hr * (away ? 0.06 : 0.3) });
+    add({ kind: 'ell', z: 7, mat: 'accent', c: [c[0], c[1] + hr * 0.48], rx: w * 1.1, ry: hr * (knit ? 0.76 : 0.64), clip: (_x, y) => y > c[1] + hr * (away ? 0.06 : 0.3) });
     ring(7.1, 'accent', away ? 0.14 : 0.44, w * 0.98, 1.5, knit ? 2 : 1);
     if (knit) {
       // the long tip hangs down behind: over the back of the head, or out past one ear
@@ -209,6 +231,7 @@ function wear(r: Rig, away: boolean): void {
     ring(7.05, 'trim', 0.58, w * 0.8, 0.9);
     add({ kind: 'ell', z: 7.1, mat: 'accent', gloss: true, c: [c[0], c[1] + hr * 0.4], rx: w * 1.95, ry: 2 });
   }
+  hatOn(k, { c, w, h: hr }, away ? 'away' : 'toward', add);
   if (k.neckwear === 'scarf') {
     add({ kind: 'ell', z: 5.5, mat: 'trim', c: [AXIS, shY + 0.8], rx: 5.4 * b, ry: 2.6 });
     if (!away) {
@@ -243,8 +266,8 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
     const z = over ? 9 : 2.9;
     const shift = over ? 0 : -1;
     const mat: Mat = topMat === 'accent' ? 'accent' : 'top';
-    add({ kind: 'cap', z: over ? 8.6 : 2.8, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9 });
-    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84 });
+    add({ kind: 'cap', z: over ? 8.6 : 2.8, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9, run: shY - S[1] });
+    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84, run: shY - S[1] + B.upperArm });
     if (coat || k.top === 'jacket' || k.top === 'sweater')
       add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
     const hand: P = lerp(e, w, 1.22);
@@ -301,7 +324,7 @@ function held(r: Rig, hands: { left: P; right: P }, away: boolean): void {
 }
 
 /** The face, set by hand on MI2's grid, looking at the viewer: an eye each side of the nose, its shade under it, a mouth. */
-function face(r: Rig, put: Put): void {
+function face(r: Rig & { fine?: Fine }, put: Put): void {
   const { k, pose, g, hr, ox, oy } = r;
   const c = headAt(r);
   const cx = Math.floor((c[0] + ox) / g);
@@ -310,25 +333,26 @@ function face(r: Rig, put: Put): void {
   for (const d of [-2, 2]) {
     put(cx + d, eyeY, pose.eyes === 'shut' ? k.ramps.skin[1] : INK);
     if (pose.brows === 'up' && browsShow(k)) put(cx + d, eyeY - 2, k.ramps.hair[0]);
-    if (k.child && !k.ghost) put(cx + d, eyeY + 2, CHEEK);
   }
   // the nose's shaded side and the shadow under it, or it melts into the face
-  if (!k.child) {
+  if (k.child) put(cx - 1, eyeY + 1, k.ramps.skin[2]);
+  else {
     put(cx - 1, eyeY + 1, k.ramps.skin[1]);
     put(cx - 1, eyeY + 2, k.ramps.skin[k.nose === 'bulb' ? 2 : 1]);
     if (k.nose === 'bulb') put(cx + 1, eyeY + 2, k.ramps.skin[2]);
   }
-  const mouthY = row(c[1] - hr * (k.child ? 0.72 : 0.68));
+  const mouthY = row(c[1] - hr * (k.child ? 0.6 : 0.68));
   const mouth = pose.mouth ?? 'shut';
   if (mouth !== 'shut') {
     put(cx, mouthY, MOUTH);
     if (mouth === 'open') put(cx + 1, mouthY, MOUTH);
     else put(cx, mouthY + 1, MOUTH);
-  } else if (k.beard === 'none') for (const d of [0, 1]) put(cx + d, mouthY, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
+  } else if (k.child && r.fine) smile(r.fine, [c[0] - hr * 0.2, c[0] + hr * 0.2], c[1] - hr * 0.62, true);
+  else if (k.beard === 'none') for (const d of [0, 1]) put(cx + d, mouthY, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
 }
 
 /** One frame of a person seen from the front or from behind, cast as `castFigure` casts the side view. */
-export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose = {}, g = 2): Figure {
+export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose = {}, g = 2, part?: FigurePart): Figure {
   const away = facing === 'away';
   const r = rigOf(B0, k, { ...pose, lean: 0 }, g);
   legs(r, pose, away);
@@ -336,8 +360,11 @@ export function castFacing(B0: Body, k: Look, facing: Facing, pose: FacingPose =
   head(r, away);
   wear(r, away);
   held(r, arms(r, pose, away), away);
-  const { rgba, put } = paint(r);
-  if (!away) { const hand = byHand(r, put); face(hand.r, hand.put); }
+  const shown = onlyPart(r, part);
+  // a shirt with nobody in it is open at the neck on its own dark inside
+  if (part === 'shirt') shown.shapes.push({ kind: 'ell', z: 5, mat: 'trim', band: 0, c: [X(0), r.shY - 0.6], rx: r.sh * 0.26, ry: 1.3 });
+  const { rgba, put } = paint(shown);
+  if (!away && !part) { const hand = byHand(r, put); face(hand.r, hand.put); }
   if (k.ghost) fade(r, rgba);
   return { w: r.w, h: r.h, rgba, ox: r.ox, oy: r.oy };
 }

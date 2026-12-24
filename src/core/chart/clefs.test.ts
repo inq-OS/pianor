@@ -63,7 +63,7 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
     const ok = (clefChanges: Chart['clefChanges']) => chartSchema.safeParse({ ...chart, clefChanges }).success;
     const at = (tick: number, clef: 'treble' | 'bass', track = 'rh') => ({ track, tick, clef });
     expect(ok([at(1920, 'bass'), at(3840, 'treble')])).toBe(true);
-    for (const bad of [[at(1920, 'treble')], [at(0, 'bass')], [at(5760, 'bass')], [at(3840, 'bass'), at(1920, 'treble')], [at(1920, 'bass', 'lh')]]) expect(ok(bad as Chart['clefChanges'])).toBe(false);
+    for (const bad of [[at(1920, 'treble')], [at(0, 'bass')], [at(5760, 'bass')], [at(3840, 'bass'), at(1920, 'treble')], [at(1920, 'bass', 'lh')]]) expect(ok(bad)).toBe(false);
     expect(withClefs(chart.tracks, [at(0, 'bass'), at(960, 'bass'), at(1920, 'bass'), at(1920, 'treble')])).toEqual({ tracks: [{ ...chart.tracks[0], clef: 'bass' }], clefChanges: [at(1920, 'treble')] });
   });
 
@@ -178,7 +178,7 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
 
   it('core_09.AC90 a level that has no bass clef refuses a change to it', () => {
     const level = levelsFileSchema.parse(levelsJson).levels.find((l) => !l.clefs.includes('bass'))!;
-    const said = lintPiece({ chart: chartOf('C4 | [K:bass]C,4 |]'), meta: JSON.parse(meta(['RH'])), level, styles: { styles: [] } as never }).map((d) => d.message);
+    const said = lintPiece({ chart: chartOf('C4 | [K:bass]C,4 |]'), meta: JSON.parse(meta(['RH'])), level, styles: { styles: [] } }).map((d) => d.message);
     expect(said).toContainEqual(expect.stringContaining('the bass clef is not used'));
   });
 
