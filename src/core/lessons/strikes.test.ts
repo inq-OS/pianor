@@ -68,12 +68,12 @@ describe('notes struck together', () => {
   });
 
   it('takes every bar of the blues in every octave and inversion of the keyboard, in any order', () => {
-    const items = new Map(lessonItems({ kind: 'blues' }, 's', 600).map((q) => [`${q.sign} ${q.bar}`, q]));
+    const items = new Map(lessonItems({ kind: 'blues' }, 's', 600).map((q) => [`${q.sign} ${q.number}`, q]));
     for (const [name, item] of items) for (const voicing of inversions(item.answer, 36, 96)) for (const keys of orders(voicing)) expect(taken(item, keys)?.answer, `${name}: ${keys.join(' ')}`).toEqual(keys);
   });
 
   it('takes a bar of the blues in any octave and inversion, its root lowest or not, and no other chord', () => {
-    const five = lessonItems({ kind: 'blues' }, 's', 200).find((q) => q.sign === 'C' && q.bar === 9)!;
+    const five = lessonItems({ kind: 'blues' }, 's', 200).find((q) => q.sign === 'C' && q.number === 9)!;
     const play = (...keys: number[]) => keys.reduce<LessonItem | null>((item, midi, i) => item && takeKey(item, i, midi), five);
     for (const keys of [[67, 71, 74], [55, 59, 62], [59, 62, 67]]) expect(play(...keys)).not.toBeNull();
     expect(play(65, 69, 72)).toBeNull();
