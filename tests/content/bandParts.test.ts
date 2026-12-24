@@ -49,4 +49,16 @@ describe('a tune of the band as its parts', () => {
     expect(wrong(['D2 FE D4 |]', 'D2 G2 z4 |]'])).toEqual(['tune-full ends on a note that is not of the last chord']);
     expect(wrong(['G2 E2 | D4 D4 |]', 'G2 E2 | D8 |]'], ['D,2 D,2 D,4 |]\nV:bass-full', 'D,8 |]\nV:bass-full'])).toEqual(['bar 8: every plain part holds one note, so the band stands still']);
   });
+
+  it('ft_1_83.AC2 after a pick-up, beats are counted from the first whole bar, and the two short bars may stand still', () => {
+    const songs = new URL('../../content/band/greensleeves/', import.meta.url);
+    const song = readFileSync(new URL('tune.abc', songs), 'utf-8');
+    const songMeta = bandTuneMetaSchema.parse(JSON.parse(readFileSync(new URL('tune.meta.json', songs), 'utf-8')));
+    const told = (text: string) => bandProblems(Object.fromEntries(partPieces(songMeta, text).map(({ part, abc, meta }) => [part, compilePiece({ abc, meta }).chart!])) as BandParts, songMeta.chords);
+    // B passes over the chord's C on the third eighth of the 6/8 bar, which is a third of a beat off
+    expect(song).toContain('A2 B c3/2d/2c');
+    expect(told(song)).toEqual([]);
+    // on the second beat the same rub is told
+    expect(told(song.replace('A2 B c3/2d/2c', 'A2 A B2 c'))).toEqual(expect.arrayContaining(['second-full and chords bar 2: 71 rubs against 60']));
+  });
 });

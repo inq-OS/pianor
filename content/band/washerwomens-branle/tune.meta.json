@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "washerwomens-branle",
+  "title": "Washerwomen's Branle",
+  "titles": {
+    "et": "Pesunaiste tants"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 5,
+    "second-full": 5,
+    "chords": 5,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "Gm | F Bb | Cm F | Cm Gm | Gm | Cm F | Gm | Cm F | Gm F | Eb F | F | Cm F | Gm F | Eb F | Cm F | Cm Gm",
+  "styles": [
+    "classical"
+  ],
+  "source": "Thoinot Arbeau, Orchésographie, 1589 (Arbeau died 1595), public domain; its repeats left out; read from the open score file in the PDMX dataset that the character's tunebook names; the four parts ours",
+  "license": "public-domain"
+}
