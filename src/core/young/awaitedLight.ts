@@ -10,6 +10,8 @@ import type { KeyLightSettings } from '../judge/keyLightHint';
 export interface AskedKeys {
   readonly id?: string | number;
   readonly keys: readonly number[];
+  /** How long the note before it lasts (ms): the student is still holding that one, so the wait starts after it. */
+  readonly gapMs?: number;
 }
 
 /** The most one frame counts (ms): a longer gap is a screen that stood still, not a student thinking. */
@@ -28,7 +30,7 @@ export class AwaitedLight {
   /** Asks a question, or none; the same one told again keeps its wait. */
   ask(asked: AskedKeys | null): void {
     if (asked?.id !== this.asked?.id) {
-      this.waitedMs = 0;
+      this.waitedMs = -(asked?.gapMs ?? 0);
       this.lit = false;
       this.wasLit = false;
       this.share = null;
@@ -44,11 +46,11 @@ export class AwaitedLight {
     const dueMs = (settings.afterSeconds ?? 0) * 1000;
     const on = this.asked !== null && offered && settings.enabled && dueMs > 0 && Number.isFinite(dueMs);
     this.lit = on && this.waitedMs >= dueMs;
-    this.share = on && !this.lit ? this.waitedMs / dueMs : null;
+    this.share = on && !this.lit && this.waitedMs >= 0 ? this.waitedMs / dueMs : null;
     if (this.lit && !this.paused) this.wasLit = true;
   }
 
-  /** How long the question has waited at `nowMs`, from the last frame on. */
+  /** How long the question has waited at `nowMs`, from the last frame on; below 0 while the note before it lasts. */
   waited(nowMs: number): number {
     if (!this.asked) return 0;
     if (this.paused || this.lastMs === null) return this.waitedMs;

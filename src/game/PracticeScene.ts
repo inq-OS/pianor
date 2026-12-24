@@ -1100,7 +1100,7 @@ export class PracticeScene extends PixelScene {
     const output = {
       settings: () => lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined),
       output: context.lights, seen: () => context.keyboardSwitch.shown() || context.lights.onDevice?.() === true,
-      waitNote: (reachMs: number | null) => this.waitNote(reachMs),
+      waitNote: (reachMs: number | null, heldMs: number) => this.waitNote(reachMs, heldMs),
     };
     if (kind === 'standalone') return { keyLights: output };
     // a Performance run is read alone from the staff (ft_1_67 rule 4): no key lights
@@ -1140,12 +1140,12 @@ export class PracticeScene extends PixelScene {
   private waitRun: YoungWaitRun | null = null;
 
   /** One awaited note of a young player's lit run (ft_1_61 rule 4): the wait grows or comes back by it, kept at the next save of answers. */
-  private waitNote(reachMs: number | null): void {
+  private waitNote(reachMs: number | null, heldMs: number): void {
     // a lap of a missed note's loop is no reading of it, and earns nothing (ft_1_32 rule 24)
     if (!this.lightWait || !this.young || this.looping) return;
     this.waitRun ??= { notes: [], startS: this.lightWait.startS, fromS: this.lightWait.waitS, toS: this.lightWait.waitS, lamps: false };
     // the teacher's switches decide what the note does (rule 6, `youngWaitNote`); the notes always count for the score screen
-    const step = youngWaitNote(this.young, this.lightWait, reachMs);
+    const step = youngWaitNote(this.young, this.lightWait, reachMs, heldMs);
     this.waitRun.notes.push({ reachMs, beat: step.beat });
     if (!youngHelpOn(this.young, 'grows')) return;
     this.lightWait = step.wait;

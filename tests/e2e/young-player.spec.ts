@@ -261,6 +261,8 @@ test.describe('young player (ft_1_61)', () => {
     if ((await tug())?.who === 'character') await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTugPhrase(): void }).endTugPhrase());
     await expect.poll(async () => (await tug())?.who, { timeout: 10_000 }).toBe('student');
     const keys = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { studentPhrase: { notes: { midi: number }[] } } }).tug.studentPhrase.notes.map((n) => n.midi));
+    // the arrow stands on the phrase's first note before any key
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { staff: { view: { cursors: Set<number> } } } }).tug.staff.view.cursors.size)).toBe(1);
     expect(await litKeys(page)).toEqual([]);
     const ring = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { staff: { view: { ringShown: string } } | null } }).tug.staff?.view.ringShown);
     await expect.poll(ring).toMatch(/^\d+:[1-9]\d*$/);
@@ -382,6 +384,38 @@ test.describe('young player (ft_1_61)', () => {
     expect(await sticker(60)).toBe('');
     expectNoErrors(errors);
   });
+
+  for (const marks of [false, true]) {
+    test(`ft_1_61.AC30 in Tempo mode a bubble played early or late shows which side of the beat its key came${marks ? ', in place of the tick' : ''}`, async ({ page }) => {
+      test.slow();
+      const errors = await openGame(page);
+      await makeYoung(page, 15, marks ? { marks } : {});
+      await page.evaluate((view) => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo', scoreView: view }), marks ? 'number' : 'colour');
+      await openPiece(page, 'Little Steps');
+      type Shown = { marks: Record<string, number>; glows: Record<string, number> } | null;
+      const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+      await expect.poll(async () => (await shown()) !== null).toBe(true);
+      // the first key starts the count-in; then on the beat, early, late, and the fourth left out
+      await page.evaluate(() => { window.__virtualDevice!.press(60); window.__virtualDevice!.release(60); });
+      await page.evaluate((midis) => new Promise<void>((resolve) => {
+        const { transport, chart } = window.__game.scene.getScene('practice') as unknown as { transport: { timeOfTick(tick: number): number }; chart: { notes: { tick: number }[] } };
+        const clock = window.__game.registry.get('context').audio.clock;
+        const off = [0, -230, 230];
+        let next = 0;
+        const timer = setInterval(() => {
+          if (clock.nowMs() < transport.timeOfTick(chart.notes[next]!.tick) + off[next]!) return;
+          window.__virtualDevice!.press(midis[next]!);
+          window.__virtualDevice!.release(midis[next]!);
+          next += 1;
+          if (next === off.length) { clearInterval(timer); resolve(); }
+        }, 5);
+      }), LITTLE_STEPS.slice(0, 3));
+      await expect.poll(async () => (await shown())?.marks).toMatchObject({ early: 1, late: 1, ...(marks ? { tick: 1, cross: 1 } : {}) });
+      if (!marks) await expect.poll(async () => (await shown())?.glows).toMatchObject({ shone: 3, faded: 1 });
+      await page.screenshot({ path: `test-results/colour-staff-tempo${marks ? '-marks' : ''}.png` });
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_61.AC11 a young player is answered in light and sound: a note right at first try shines with its shimmer, one after a wrong key lights alone', async ({ page }) => {
     const errors = await openGame(page);

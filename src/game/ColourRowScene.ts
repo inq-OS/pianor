@@ -381,7 +381,7 @@ export class ColourRowScene extends PixelScene {
     const settings = lightSettingsFor(context.profiles.keyLights, this.young, this.lightWait ? lightWaitSeconds(this.lightWait) : undefined);
     const seen = context.keyboardSwitch.shown() || context.lights.onDevice?.() === true;
     this.offered = seen && settings.enabled;
-    this.keyLight = keyLightAwaited(this.keyLight, at, play.awaitedSinceMs);
+    this.keyLight = keyLightAwaited(this.keyLight, at, play.awaitedSinceMs, play.heldBeforeMs);
     const lit = this.offered && keyLitNow(this.keyLight, settings, at, now);
     context.lights.setLitKeys(lit ? rowNotes([play.tune.dots[at]!]).map((note) => note.midi) : []);
   }
@@ -438,22 +438,23 @@ export class ColourRowScene extends PixelScene {
       }
       if (this.overAtMs !== null) { this.nextIfOver(); return; }
       const offered = this.offered;
+      const heldMs = this.play.heldBeforeMs;
       const result = this.play.press(event.midi, now);
       if (result.verdict === 'wrong') {
         this.keyLight = keyLightAfterEvent(this.keyLight, { type: 'NoteJudged', verdict: 'wrong', stepIndex: result.dot });
         this.kiur?.setMood('hmm', 700);
       }
       // a pair's keys may come one by one, so like a chord of a piece it keeps no time (rule 3)
-      if (result.verdict === 'right' && offered && !this.play.tune.dots[result.dot]!.under) this.countWait(result.reachMs);
+      if (result.verdict === 'right' && offered && !this.play.tune.dots[result.dot]!.under) this.countWait(result.reachMs, heldMs);
       if (result.verdict !== 'ignored') this.redraw();
     });
     this.redraw();
   }
 
   /** A young player's awaited dot that offered the light counts for the growing wait (rule 4), by the teacher's switches. */
-  private countWait(reachMs: number | null): void {
+  private countWait(reachMs: number | null, heldMs: number): void {
     if (!this.young || !this.lightWait) return;
-    const step = youngWaitNote(this.young, this.lightWait, reachMs);
+    const step = youngWaitNote(this.young, this.lightWait, reachMs, heldMs);
     if (!youngHelpOn(this.young, 'grows')) return;
     this.lightWait = step.wait;
     this.waitCounted = true;

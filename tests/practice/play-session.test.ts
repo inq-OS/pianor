@@ -368,23 +368,24 @@ describe('PlaySession', () => {
 });
 
 describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
-  function young(mistakes: Parameters<typeof composePerformance>[1] = {}) {
+  function young(mistakes: Parameters<typeof composePerformance>[1] = {}, played = chart) {
     const { scene } = fakeScene();
-    const keyboard = new ScriptedKeyboard(composePerformance(chart, mistakes));
+    const keyboard = new ScriptedKeyboard(composePerformance(played, mistakes));
     const clock = { ms: 0 };
     const counted: (number | null)[] = [];
+    const held: number[] = [];
     const lit: number[][] = [];
     const session = new PlaySession(scene, {
-      chart, keyboard, now: () => clock.ms,
+      chart: played, keyboard, now: () => clock.ms,
       keyLights: {
         settings: () => ({ enabled: true, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: 5 }),
         output: { setLitKeys: (keys: readonly number[]) => lit.push([...keys]) } as never,
         seen: () => true,
-        waitNote: (ms) => counted.push(ms),
+        waitNote: (ms, heldMs) => { counted.push(ms); held.push(heldMs); },
       },
       callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
     });
-    return { session, keyboard, clock, counted, lit };
+    return { session, keyboard, clock, counted, held, lit };
   }
 
   /** The notes told as read or not while the chart is played with `mistakes`, `gapMs` between two events of the keyboard. */
@@ -424,6 +425,22 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     clock.ms = 5000;
     session.tickLights(5000);
     expect(session.lightWaitFraction(5000)).toBeNull();
+  });
+
+  it('ft_1_61.AC31 the wait on a note starts after the note before it, so a held note never brings the light', () => {
+    // at 10 beats a minute the first note lasts 6 s, longer than the wait of 5
+    const { session, keyboard, clock, held, lit } = young({}, { ...chart, tempoMap: [{ tick: 0, bpm: 10 }] });
+    const beatMs = 6000, length = (chart.notes[1]!.tick - chart.notes[0]!.tick) / chart.ppq * beatMs;
+    clock.ms = 1000;
+    keyboard.step();
+    expect(session.lightWaitFraction(1000 + length - 1)).toBeNull();
+    session.tickLights(clock.ms = 1000 + length + 4900);
+    expect(session.lightWaitFraction(clock.ms)).toBeCloseTo(0.98);
+    expect(lit.at(-1)).toEqual([]);
+    session.tickLights(clock.ms = 1000 + length + 5000);
+    expect(lit.at(-1)).toEqual([chart.notes[1]!.midi]);
+    keyboard.flush();
+    expect(held.slice(0, 2)).toEqual([0, length]);
   });
 
   it('ft_1_61.AC4 each awaited note of a lit run is told once, with its time, or null after a wrong key', () => {
