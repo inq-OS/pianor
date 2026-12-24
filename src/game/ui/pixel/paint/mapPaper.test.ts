@@ -97,7 +97,7 @@ describe('the tucked map\'s paper: the big sheet swung down about its curled cor
   it('ft_1_62.AC5 curls up at the same corner as the big map: the two curled tips lie a few cells apart', () => {
     const big = paintMapPaper(flat);
     const a = tip(paper.picture.pixels, paper.picture.width, drawn), b = tip(big.picture.pixels, big.picture.width, mapPaperBox(flat));
-    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(12);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(8);
   });
 
   it('ft_1_62.AC5 lies in the room\'s shade toward the screen\'s lower left corner', () => {

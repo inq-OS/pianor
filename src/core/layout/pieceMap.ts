@@ -23,13 +23,13 @@ import { offTable, onTable, tableOf, type Table } from './table';
  * `AX-3 provisional:` the sizes.
  */
 export const TUCKED = {
-  corner: { x: 54, up: 76 },
+  corner: { x: 56, up: 79 },
   turn: 0.9,
   w: 220,
   h: 90,
   curl: 0.3,
   title: { x: 28, from: 14, to: 74, margin: 9 },
-  path: { y: 36, from: 80, step: 40, zig: 11 },
+  path: { y: 38, from: 76, step: 40, zig: 12 },
   gate: 12,
   least: 9,
   tall: 9,
