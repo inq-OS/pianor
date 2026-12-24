@@ -82,7 +82,6 @@ import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { sightToday } from '../core/sight/assigned';
 import { localDay } from '../core/sight/log';
-import { learnedPiece } from '../core/sight/round';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
@@ -2658,9 +2657,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private sightAsked(cell: Rect): void {
     const task = this.curriculum?.sight;
     if (!task) return;
-    const { profiles, pieces } = contextOf(this);
-    const learned = learnedPiece(profiles.learningRecords);
-    const { done, of } = sightToday(task, profiles.sightLog, localDay(new Date()), learned !== null && pieces.find(learned) ? learned : null);
+    const { done, of } = sightToday(task, contextOf(this).profiles.sightLog, localDay(new Date()));
     // the teacher's sheet, as beside the trainer's own count
     const count = t('sight.count', { n: done, of });
     const sheet = recolor(TOOL_ICONS.homework, { [C.white]: C.ink, [C.gold]: C.redDark });

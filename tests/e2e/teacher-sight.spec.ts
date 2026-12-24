@@ -122,3 +122,27 @@ test('ft_1_49.AC11 ft_1_49.AC12 the teacher asks intervals up to 3 once a day; t
   expect(await page.evaluate(() => (window.__game.scene.getScene('teacherSight') as unknown as { listening: unknown }).listening)).toBeNull();
   expectNoErrors(errors);
 });
+
+test('ft_1_49.AC11 a task taken back leaves no count and no focus of it in the trainer', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+  await waitForScene(page, 'profile');
+  const ask = (perDay: number | null) => page.evaluate(async (n) => {
+    const { profiles } = window.__game.registry.get('context');
+    const rest = { ...(await profiles.curriculumOf(profiles.profile.id)) };
+    delete rest.sight;
+    await profiles.saveCurriculum(profiles.profile.id, n === null ? rest : { ...rest, sight: { focus: { kind: 'intervals', widest: 2 }, perDay: n } });
+    (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('firstSight');
+  }, perDay);
+  await ask(3);
+  await expect.poll(() => sceneTexts(page, 'firstSight')).toContain('0/3');
+  expect((await trainer(page)).kind).toBe('intervals');
+  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('profile'));
+  await waitForScene(page, 'profile');
+  await ask(null);
+  await waitForScene(page, 'firstSight');
+  await page.waitForTimeout(500);
+  expect(await sceneTexts(page, 'firstSight')).not.toContain('0/3');
+  expect((await trainer(page)).kind).toBe('any');
+  expectNoErrors(errors);
+});

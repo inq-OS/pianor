@@ -1,6 +1,6 @@
 // Covers ft_1_49.AC11: what the teacher asks of First sight, and the day's count of it.
 import { describe, expect, it } from 'vitest';
-import { sightTaskSchema, sightToday, taskFocusId, type SightTask, type TaskFocus } from './assigned';
+import { sightTaskSchema, sightToday, type SightTask, type TaskFocus } from './assigned';
 import { focusId, focusOfId } from './focus';
 import type { SightLog, SightRecord } from './log';
 
@@ -14,36 +14,33 @@ const task = (focus: TaskFocus, perDay = 3): SightTask => ({ focus, perDay });
 describe("the day's passages of the teacher's task", () => {
   it('ft_1_49.AC11 are those read today with its focus', () => {
     const played = log(read('intervals-2', '2000-01-04'), read('intervals-2'), read('any'), read('intervals-4'), read('intervals-2'));
-    expect(sightToday(task({ kind: 'intervals', widest: 2 }), played, '2000-01-05', null)).toEqual({ done: 2, of: 3 });
+    expect(sightToday(task({ kind: 'intervals', widest: 2 }), played, '2000-01-05')).toEqual({ done: 2, of: 3 });
   });
 
   it('ft_1_49.AC11 with any music asked are all of today, but for a baseline set', () => {
     const played = log(read('any'), read('rhythm'), read('any', '2000-01-05', { baseline: true }));
-    expect(sightToday(task({ kind: 'any' }), played, '2000-01-05', null)).toEqual({ done: 2, of: 3 });
+    expect(sightToday(task({ kind: 'any' }), played, '2000-01-05')).toEqual({ done: 2, of: 3 });
   });
 
-  it('ft_1_49.AC11 like the piece follow the piece being learned, and are any music with none', () => {
-    const played = log(read('piece-old'), read('piece-new'), read('any'));
-    expect(sightToday(task({ kind: 'piece' }), played, '2000-01-05', 'new').done).toBe(1);
-    expect(sightToday(task({ kind: 'piece' }), played, '2000-01-05', null).done).toBe(3);
+  it('ft_1_49.AC11 like the piece stay when another piece is taken up the same day, and are any music while there was none', () => {
+    const played = log(read('any', '2000-01-05', { noPiece: true }), read('piece-old'), read('piece-new'), read('any'), read('rhythm'));
+    expect(sightToday(task({ kind: 'piece' }), played, '2000-01-05').done).toBe(3);
   });
 
   it('ft_1_49.AC11 may be more than were asked', () => {
-    expect(sightToday(task({ kind: 'any' }, 1), log(read('any'), read('any')), '2000-01-05', null)).toEqual({ done: 2, of: 1 });
+    expect(sightToday(task({ kind: 'any' }, 1), log(read('any'), read('any')), '2000-01-05')).toEqual({ done: 2, of: 1 });
   });
 });
 
 describe('the name of a focus', () => {
-  const focuses: TaskFocus[] = [
+  const focuses: Exclude<TaskFocus, { kind: 'piece' }>[] = [
     { kind: 'any' }, { kind: 'rhythm' }, { kind: 'staves' }, { kind: 'intervals', widest: 4 },
     { kind: 'key', fifths: 0, chromatic: false }, { kind: 'key', fifths: -3, chromatic: true }, { kind: 'key', fifths: 7, chromatic: false },
   ];
 
   it.each(focuses)('ft_1_49.AC12 reads back as the focus: %o', (focus) => {
-    const name = taskFocusId(focus, null);
-    expect(focusOfId(name)).toEqual(focus);
+    expect(focusOfId(focusId(focus))).toEqual(focus);
     expect(sightTaskSchema.safeParse({ focus, perDay: 5 }).success).toBe(true);
-    expect(focus.kind === 'piece' ? '' : focusId(focus)).toBe(name);
   });
 
   it('ft_1_49.AC12 of a piece gives its id, and an unknown name nothing', () => {

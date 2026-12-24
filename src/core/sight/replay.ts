@@ -11,22 +11,21 @@ import type { SightRecord } from './log';
 import { sightMeasures, type BarMeasure } from './measures';
 import { composePassage, PassageError, pieceTraits, type Passage } from './passage';
 
-/** A short mark of a passage's notes: the same for the same music. */
-export const passagePrint = (chart: Chart): number => hashSeed(chart.notes.map((n) => `${n.tick}:${n.dur}:${n.midi}`).join(' '));
+/** A short mark of a passage's notes: the same for the same music written the same way. */
+export const passagePrint = (chart: Chart): number => hashSeed(chart.notes.map((n) => `${n.tick}:${n.dur}:${n.midi}:${n.spelling.step}${n.spelling.alter}:${n.track}:${n.voice}`).join(' '));
 
 /**
  * The very passage of `record`, or null when it can no longer be made: its piece is gone, or the generator writes
- * something else from its seed. A record from before the print is held to its number of notes.
+ * something else from its seed. A record from before the print cannot be told the same, so it is null too.
  */
 export function passageAgain(record: SightRecord, context: PoolContext, chartOf: (piece: string) => Chart | undefined): Passage | null {
   const focus = focusOfId(record.focus);
-  if (focus === null) return null;
+  if (focus === null || record.print === undefined) return null;
   const piece = focus.kind === 'piece' ? chartOf(focus.id) : undefined;
   if (focus.kind === 'piece' && !piece) return null;
   try {
     const passage = composePassage({ seed: record.seed, frame: record.frame, focus: focus.kind === 'piece' ? { kind: 'piece', piece: pieceTraits(piece!, context.ladders) } : focus }, context);
-    const same = record.print === undefined ? sightMeasures(passage.chart, []).notes === record.notes : passagePrint(passage.chart) === record.print;
-    return same ? passage : null;
+    return passagePrint(passage.chart) === record.print ? passage : null;
   } catch (error) {
     if (error instanceof PassageError) return null;
     throw error;

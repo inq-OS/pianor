@@ -50,11 +50,18 @@ describe('a passage looked at again', () => {
     expect(passageAgain({ ...record, focus: 'later' }, context, chartOf)).toBeNull();
   });
 
-  it('ft_1_49.AC12 of an older record is held to its number of notes', () => {
+  it('ft_1_49.AC12 is none for a record without the mark of its notes, which cannot be told the same', () => {
     const older = { ...played({ kind: 'any' }).record };
     delete older.print;
-    expect(passageAgain(older, context, chartOf)).not.toBeNull();
-    expect(passageAgain({ ...older, notes: older.notes + 1 }, context, chartOf)).toBeNull();
+    expect(passageAgain(older, context, chartOf)).toBeNull();
+  });
+
+  it('ft_1_49.AC12 has another mark when a note is spelled otherwise or on the other staff', () => {
+    const { chart } = played({ kind: 'any' });
+    const [first, ...rest] = chart.notes;
+    const print = passagePrint(chart);
+    expect(passagePrint({ ...chart, notes: [{ ...first!, spelling: { ...first!.spelling, alter: 1 } }, ...rest] })).not.toBe(print);
+    expect(passagePrint({ ...chart, notes: [{ ...first!, track: 'other' }, ...rest] })).not.toBe(print);
   });
 
   it('ft_1_49.AC12 has the notes right in each bar where the record kept them', () => {

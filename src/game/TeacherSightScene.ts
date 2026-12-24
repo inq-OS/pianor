@@ -194,7 +194,7 @@ export class TeacherSightScene extends TeacherPage {
   private today(): { n: number; of: number } | null {
     const task = this.saved?.sight;
     if (!task) return null;
-    const { done, of } = sightToday(task, this.sightRead.log, localDay(new Date()), this.sightRead.learned);
+    const { done, of } = sightToday(task, this.sightRead.log, localDay(new Date()));
     return { n: done, of };
   }
 

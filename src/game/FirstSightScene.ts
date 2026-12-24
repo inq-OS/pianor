@@ -9,7 +9,7 @@ import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
 import { baselineDue, localDay, pulseShare } from '../core/sight/log';
 import { sightMeasures, type SightMeasures } from '../core/sight/measures';
-import { sightToday, taskFocusId, type SightTask } from '../core/sight/assigned';
+import { countsFor, sightToday, type SightTask } from '../core/sight/assigned';
 import { focusId } from '../core/sight/focus';
 import { composePassage, pieceTraits, type Passage, type SightFocus } from '../core/sight/passage';
 import { barMarks, chosenFrame, countPassage, learnedPiece, type CountedPassage } from '../core/sight/round';
@@ -70,6 +70,8 @@ interface FocusChoice {
   chromatic: boolean;
 }
 
+const ANY_FOCUS: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+
 /** The result of the passage just played: its measures and, on its first play, what was counted. */
 interface PlayResult {
   measures: SightMeasures;
@@ -93,7 +95,7 @@ export class FirstSightScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private frame!: Frame;
-  private focus: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+  private focus: FocusChoice = ANY_FOCUS;
   private cover: CoverMode = 'none';
   /** The cover of the play on screen, fixed at its first key so the record says what was played with. */
   private playCover: CoverMode = 'none';
@@ -132,8 +134,10 @@ export class FirstSightScene extends PixelScene {
   override create(): void {
     const { profiles } = contextOf(this);
     this.frame = heldFrame(profiles.sightLog.frame, RULES);
+    // the scene is used again: nothing of the last player's task or its focus stays
+    this.task = null;
     // while a piece is being learned, passages like it come first (d335)
-    if (this.learnedTraits()) this.focus = { ...this.focus, kind: 'piece' };
+    this.focus = { ...ANY_FOCUS, kind: this.learnedTraits() ? 'piece' : 'any' };
     this.result = null;
     this.baseline = null;
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
@@ -200,14 +204,11 @@ export class FirstSightScene extends PixelScene {
   /** The teacher's sheet with the day's passages read of those asked, beside Back; gold once they are done. */
   private drawTask(): void {
     if (this.task === null || this.baseline !== null) return;
-    const { profiles, pieces } = contextOf(this);
-    const learned = learnedPiece(profiles.learningRecords);
-    const piece = learned !== null && pieces.find(learned) ? learned : null;
-    const { done, of } = sightToday(this.task, profiles.sightLog, localDay(new Date()), piece);
-    const asked = taskFocusId(this.task.focus, piece);
+    const { profiles } = contextOf(this);
+    const { done, of } = sightToday(this.task, profiles.sightLog, localDay(new Date()));
     const parts: MarkPart[] = [TOOL_ICONS.homework, displayText(t('sight.count', { n: done, of }))];
     // dim while the student reads something else, which the count does not take
-    const other = focusId(this.passageFocus()) !== asked && asked !== 'any';
+    const other = !countsFor(this.task, { focus: focusId(this.passageFocus()), noPiece: this.learnedTraits() === null });
     this.markLine(TASK.x + this.markWidth(parts) / 2, TASK.y, parts, done >= of ? C.gold : other ? C.lock : C.white);
   }
 
@@ -317,7 +318,7 @@ export class FirstSightScene extends PixelScene {
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
-      cover: this.playCover, measures, ms: performance.now() - this.shownMs, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+      cover: this.playCover, measures, ms: performance.now() - this.shownMs, noPiece: this.learnedTraits() === null, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
     // its evidence (rule 11): the notes right on time, for sight-reading and the focus's topics

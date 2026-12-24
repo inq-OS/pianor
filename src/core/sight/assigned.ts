@@ -26,18 +26,19 @@ export type SightTask = z.infer<typeof sightTaskSchema>;
 /** `AX-3 provisional:` the passages a day a teacher may ask for. */
 export const PASSAGES_A_DAY = [1, 2, 3, 5, 10] as const;
 
-/** The focus the log writes for a passage of the task: like the piece being learned (`learned`, its id), or any music with none. */
-export function taskFocusId(focus: TaskFocus, learned: string | null): string {
-  if (focus.kind !== 'piece') return focusId(focus);
-  return learned === null ? 'any' : `piece-${learned}`;
+/**
+ * Whether a passage read with this focus counts for the task. "Like the piece" takes a passage like any piece, so the day's
+ * count stands when the piece being learned changes, and any music read while none was learned (`noPiece`).
+ */
+export function countsFor(task: SightTask, read: Pick<SightRecord, 'focus' | 'noPiece'>): boolean {
+  switch (task.focus.kind) {
+    case 'any': return true;
+    case 'piece': return read.noPiece === true || read.focus.startsWith('piece-');
+    default: return read.focus === focusId(task.focus);
+  }
 }
 
-/**
- * The day's passages of the task read so far, and how many are asked. A passage counts when it was read with the task's
- * focus; with any music asked every one does, but those of a baseline set, which is a measurement of its own.
- */
-export function sightToday(task: SightTask, log: SightLog, day: string, learned: string | null): { done: number; of: number } {
-  const asked = taskFocusId(task.focus, learned);
-  const counts = (r: SightRecord) => r.day === day && r.baseline !== true && (asked === 'any' || r.focus === asked);
-  return { done: log.passages.filter(counts).length, of: task.perDay };
+/** The day's passages that count for the task, and how many are asked; never those of a baseline set, a measurement of its own. */
+export function sightToday(task: SightTask, log: SightLog, day: string): { done: number; of: number } {
+  return { done: log.passages.filter((r) => r.day === day && r.baseline !== true && countsFor(task, r)).length, of: task.perDay };
 }
