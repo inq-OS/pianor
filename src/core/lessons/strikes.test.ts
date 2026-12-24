@@ -46,4 +46,11 @@ describe('notes struck together', () => {
     }
     for (const keys of [[57], [53], [67], [60, 65, 72], [65, 69, 81]]) expect(strike(keys), keys.join()).toBeNull();
   });
+
+  it('ft_1_39.AC12 takes a cadence chord by chord, each in an inversion of its own, and no key of the second before the first is done', () => {
+    const perfect = lessonItems({ kind: 'cadence' }, 's', 60).find((q) => q.cadence === 'perfectCadence' && q.shown[0] === 60)!;
+    const strike = (keys: number[]) => keys.reduce<LessonItem | null>((item, midi, played) => item && takeKey(item, played, midi), perfect);
+    for (const keys of [[67, 71, 74, 60, 64, 67], [62, 67, 71, 60, 64, 67], [71, 67, 62, 72, 76, 67]]) expect(strike(keys)?.answer, keys.join()).toEqual(keys);
+    for (const keys of [[60], [67, 71, 60], [67, 71, 74, 62], [62, 67, 74], [67, 71, 74, 60, 64, 79]]) expect(strike(keys), keys.join()).toBeNull();
+  });
 });

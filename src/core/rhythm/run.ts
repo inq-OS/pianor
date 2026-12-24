@@ -6,7 +6,7 @@
  */
 import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
-import { pulsesPerBar, pulseTicks } from '../chart';
+import { fullBarTicks, pulsesPerBar, pulseTicks } from '../chart';
 import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
@@ -15,7 +15,7 @@ import { Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
 import { bpmOf, placesOf, TAP_MIDI, type RhythmPlace, type RhythmQuestion } from './question.ts';
 
-/** A bar of clicks comes first; two in a meter of two beats, since two clicks give no pace. */
+/** A bar of clicks comes first, and up to a pick-up the beats before it; two bars in a meter of two beats, since two clicks give no pace. */
 const FEWEST_CLICKS = 3;
 
 /**
@@ -50,7 +50,7 @@ export class RhythmRun {
   private readonly sounds: RhythmPlace[];
   private readonly rests: RhythmPlace[];
   /** The rhythm's end and its meter's beat, in ticks. */
-  readonly end: number;
+  readonly length: number;
   private readonly beat: number;
   /** The bars of clicks before the game's playing, or the student's. */
   private readonly counted: number;
@@ -67,11 +67,11 @@ export class RhythmRun {
   constructor(readonly question: RhythmQuestion) {
     const { chart, step } = question;
     const meter = chart.meterMap[0]!;
-    this.end = chart.bars.at(-1)!.endTick;
+    this.length = chart.bars.at(-1)!.endTick;
     this.beat = pulseTicks(meter);
-    // the clicks, and in `hear` the game's own playing
-    this.counted = pulsesPerBar(meter) < FEWEST_CLICKS ? 2 : 1;
-    this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? chart.bars.length : 0) });
+    // the clicks, and in `hear` the game's own playing, whose pick-up and short last bar make one
+    this.counted = pulsesPerBar(meter) < FEWEST_CLICKS && question.bar.pickup === undefined ? 2 : 1;
+    this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? Math.round(this.length / fullBarTicks(chart.meterMap)) : 0) });
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
@@ -92,14 +92,20 @@ export class RhythmRun {
   /** Whether the click is silent at `tick`: the student keeps the beat alone there. */
   silentAt(tick: number): boolean {
     const { clicked } = this.question.bar, { bars } = this.question.chart;
-    return clicked !== undefined && tick >= (bars[clicked]?.startTick ?? this.end);
+    return clicked !== undefined && tick >= (bars[clicked]?.startTick ?? this.length);
   }
 
   /** Where the game's own playing of the bar stands on the clock (`hear`), each sound; none before the start, nor in another step. */
   heardAt(): { fromMs: number; toMs: number }[] {
     if (this.question.step !== 'hear' || !this.transport.started) return [];
-    const lasts = this.msAt(this.end) - this.msAt(0);
+    const lasts = this.msAt(this.length) - this.msAt(0);
     return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - lasts, toMs: this.msAt(s.to) - lasts }));
+  }
+
+  /** Whether the game plays its own bar now (`hear`): its count is over and the student's bar has not begun. */
+  playing(ms: number): boolean {
+    const tick = this.tickAt(ms);
+    return this.question.step === 'hear' && tick !== null && tick < 0 && tick >= -this.length;
   }
 
   /** A key, down or up. The first starts the clock and is no tap. */
@@ -165,7 +171,7 @@ export class RhythmRun {
     if (!this.transport.started || this.ended) return;
     this.nowMs = Math.max(this.nowMs, nowMs);
     for (const event of this.mode.advance(nowMs)) if (event.type === 'NoteMissed') this.missed.add(this.soundOf.get(event.noteIndex)!);
-    if (nowMs >= this.msAt(this.end)) this.ended = true;
+    if (nowMs >= this.msAt(this.length)) this.ended = true;
   }
 
   /** Where the clock stands in the bar, in ticks: below 0 in the count; null before the start. */
@@ -175,7 +181,7 @@ export class RhythmRun {
 
   /** The bar has one tempo, so its time runs straight, on both sides of it too. */
   private tick(ms: number): number {
-    return ((ms - this.msAt(0)) / (this.msAt(this.end) - this.msAt(0))) * this.end;
+    return ((ms - this.msAt(0)) / (this.msAt(this.length) - this.msAt(0))) * this.length;
   }
 
   private msAt(tick: number): number {
@@ -187,7 +193,7 @@ export class RhythmRun {
    * beat too, to half a beat before its end, where the next one's first may come; and always as far as core_01 calls it on time.
    */
   private inBar(timeMs: number): boolean {
-    const start = this.msAt(0), end = this.msAt(this.end), half = this.msAt(this.beat / 2) - start, last = this.msAt(this.sounds.at(-1)!.from);
+    const start = this.msAt(0), end = this.msAt(this.length), half = this.msAt(this.beat / 2) - start, last = this.msAt(this.sounds.at(-1)!.from);
     const onTime = DEFAULT_TEMPO_WINDOWS.goodMs;
     return timeMs >= start - Math.max(half / 2, onTime) && timeMs <= Math.max(end - half, last + Math.max((end - last) / 2, onTime));
   }
@@ -200,13 +206,13 @@ export class RhythmRun {
     // a sound struck a little early or late may end as much so: what counts is how long it was held
     const off = this.tick(press.onMs) - from;
     if (upAt !== null && to - from > this.beat && upAt < to - slack + Math.min(0, off)) return 'short';
-    const silence = this.silenceAfter(to), heldTo = Math.min(this.end, upAt ?? this.tick(this.nowMs));
+    const silence = this.silenceAfter(to), heldTo = Math.min(this.length, upAt ?? this.tick(this.nowMs));
     return silence > 0 && heldTo - to - Math.max(0, off) > Math.min(slack, silence / 2) ? 'long' : 'right';
   }
 
   /** The rests from `tick` to the next sound or the bar's end, in ticks. */
   private silenceAfter(tick: number): number {
-    return (this.sounds.find((s) => s.from >= tick)?.from ?? this.end) - tick;
+    return (this.sounds.find((s) => s.from >= tick)?.from ?? this.length) - tick;
   }
 
   /** Each sound of the bar as it was met so far. */
@@ -226,12 +232,6 @@ export class RhythmRun {
   /** The presses so far, in ticks of the bar, for the lane. */
   lane(): RhythmPress[] {
     return this.presses.map((p) => ({ from: this.tick(p.onMs), to: p.offMs === null ? null : this.tick(p.offMs), mark: this.markOf(p) }));
-  }
-
-  /** Whether the game plays the rhythm now (`hear`), after its clicks. */
-  gamePlays(ms: number): boolean {
-    const tick = this.tickAt(ms);
-    return this.question.step === 'hear' && tick !== null && tick >= -this.end && tick < 0;
   }
 
   /** Whether the game still counts, or plays: the student's bar has not begun. */

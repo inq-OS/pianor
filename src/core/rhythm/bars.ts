@@ -17,6 +17,8 @@ export type RhythmLength = RhythmCell['lengths'][number];
 export interface RhythmBar {
   readonly id: string;
   readonly meter: Meter;
+  /** The ticks of a pick-up before its first whole bar; its last bar is then short by as many. No rhythm the trainer draws has one. */
+  readonly pickup?: number;
   /** Of several bars, how many still have their click; every one when left out. */
   readonly clicked?: number;
   readonly lengths: readonly RhythmLength[];
@@ -24,6 +26,7 @@ export interface RhythmBar {
   readonly weight: number;
 }
 
+export const COMMON_TIME: Meter = { num: 4, den: 4 };
 const isAsked = (name: string): name is RhythmMeter => (RHYTHM_METERS as readonly string[]).includes(name);
 export const meterOf = (bar: RhythmBar): RhythmMeter => meterName(bar.meter) as RhythmMeter;
 

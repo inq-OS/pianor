@@ -52,7 +52,7 @@ export function tap(run: RhythmRun, { late = () => 0, held, keys, doubleMs, extr
   const beatMs = at(PPQ) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs;
   for (const beat of extra) events.push(key('on', 90, beatAt(beat)), key('off', 90, beatAt(beat) + 60));
   for (const event of events.sort((a, b) => a.timeMs - b.timeMs || (a.kind === 'off' ? -1 : 1))) run.key(event);
-  run.advance(at(run.end) + 1);
+  run.advance(at(run.length) + 1);
 }
 
 /** What a way of tapping needs to know of the rhythm: its sounds, its end and its beat in ticks, the ms of a tick, whether its notes are given, and chance. */
@@ -117,7 +117,7 @@ export function rhythmWays(questions: readonly RhythmQuestion[], tempi: readonly
       const question = atTempo(asked, bpm);
       const tapped = (way: (heard: Heard) => Tapping | null) => {
         const run = new RhythmRun(question);
-        const how = way({ sounds: run.asked(), end: run.end, beat: pulseTicks(question.bar.meter), tickMs: 60_000 / (bpm * beatQuarters(question.bar.meter)) / PPQ, played: question.step === 'play', random: mulberry32(seed) });
+        const how = way({ sounds: run.asked(), end: run.length, beat: pulseTicks(question.bar.meter), tickMs: 60_000 / (bpm * beatQuarters(question.bar.meter)) / PPQ, played: question.step === 'play', random: mulberry32(seed) });
         if (how === null) return null;
         tap(run, how);
         return run;

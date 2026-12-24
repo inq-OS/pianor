@@ -10,8 +10,8 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
@@ -31,6 +31,11 @@ export const isNumeral = (kind: MarkKind): kind is NumeralKind => kind in NUMERA
 /** The places in a key, each with its number, which is what the staff writes. */
 export const PLACES = { tonic: 1, supertonic: 2, mediant: 3, subdominant: 4, dominant: 5, submediant: 6, leading: 7 } as const;
 export const isPlace = (kind: MarkKind): kind is keyof typeof PLACES => kind in PLACES;
+/** The cadences, each with the places in the key of its two chords. `AX-3 provisional:` the imperfect one is asked from I alone. */
+export const CADENCES = { perfectCadence: ['five', 'one'], plagalCadence: ['four', 'one'], imperfectCadence: ['one', 'five'], interruptedCadence: ['five', 'six'] } as const satisfies Partial<Record<MarkKind, readonly [NumeralKind, NumeralKind]>>;
+export type CadenceKind = keyof typeof CADENCES;
+export const CADENCE_KINDS = Object.keys(CADENCES) as CadenceKind[];
+export const isCadence = (kind: MarkKind): kind is CadenceKind => kind in CADENCES;
 /** What a chord's symbol writes after its root's letter. */
 export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7' };
 
@@ -93,6 +98,8 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('third') }),
   /** The perfect fourth (5 half steps) or fifth (7) over a white key: the item's sign is its number. */
   z.object({ kind: z.literal('perfect') }),
+  /** The augmented fourth or the diminished fifth, six half steps both, over a white key, and the perfect ones among them: the item's sign says which ("4+▲", "5°▲", "4▲", "5▲"). */
+  z.object({ kind: z.literal('tritone') }),
   /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. With `inversions` (0, the root lowest, 1 or 2) the note shown is the chord's lowest, and only chords of white keys are asked. */
   z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional(), inversions: z.array(z.union([z.literal(0), z.literal(1), z.literal(2)])).min(1).exactOptional() })
     .refine((items) => !items.inversions || (items.kinds ?? []).every((kind) => kind === 'major' || kind === 'minor'), { message: 'inversions are asked of major and minor chords only' }),
@@ -102,6 +109,8 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('place'), places: z.array(z.number().int().min(2).max(7)).min(2) }),
   /** The chord I, IV or V of a major key, or the `chords` named, over the key's first note, shown after its key signature ("G: IV▲"), its three notes in any order and any inversion from that note up. */
   z.object({ kind: z.literal('numeral'), chords: z.array(z.enum(NUMERAL_KINDS)).min(2).exactOptional() }),
+  /** The two chords of a cadence, asked by its name over the key's first note, shown after its key signature; each in any order and any inversion from that note up. */
+  z.object({ kind: z.literal('cadence') }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
   z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);

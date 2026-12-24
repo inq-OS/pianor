@@ -26,7 +26,7 @@ function tappedAsWritten(item: LessonItem): boolean {
     key('on', item.answer[i]!, run.transport.timeOfTick(from)!);
     key('off', item.answer[i]!, run.transport.timeOfTick(to)! - 40);
   });
-  run.advance(run.transport.timeOfTick(run.end)! + 1);
+  run.advance(run.transport.timeOfTick(run.length)! + 1);
   return run.counts;
 }
 

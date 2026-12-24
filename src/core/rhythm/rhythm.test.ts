@@ -34,12 +34,12 @@ const play = (round: RhythmRound, how: (at: number, returned: boolean) => Tappin
 };
 
 /** Measures of quarters asked as one bar, as a lesson asks them (ft_1_39.AC13). */
-const measures = (count: number, { beats = 4, ...more }: { beats?: number; clicked?: number } = {}, step: RhythmStep = 'read'): RhythmRun =>
-  new RhythmRun(askBar(step, { id: 'own', meter: { num: beats, den: 4 }, level: 1, weight: 1, lengths: Array.from({ length: count * beats }, () => ({ ticks: 480, rest: false })), ...more }, 'RH', 60, [], new Random('own')));
+const measures = (count: number, more: { meter?: { num: number; den: number }; pickup?: number; clicked?: number } = {}, step: RhythmStep = 'read'): RhythmRun =>
+  new RhythmRun(askBar(step, { id: 'own', meter: { num: 4, den: 4 }, level: 1, weight: 1, lengths: Array.from({ length: count * (more.meter?.num ?? 4) }, () => ({ ticks: 480, rest: false })), ...more }, 'RH', 60, [], new Random('own')));
 
 describe('a bar of several measures, or of another meter (ft_1_39.AC13)', () => {
   it('counts in one measure of its own meter, and ends after its last', () => {
-    const run = measures(2, { beats: 3 });
+    const run = measures(2, { meter: { num: 3, den: 4 } });
     run.key({ kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' });
     expect(run.transport.timeOfTick(0)).toBe(3000);
     expect(run.metronome()).toMatchObject({ beatsPerBar: 3 });
@@ -51,10 +51,10 @@ describe('a bar of several measures, or of another meter (ft_1_39.AC13)', () => 
   });
 
   it('every measure is asked: one tapped alone does not count, both do', () => {
-    const run = measures(2, { beats: 3 });
+    const run = measures(2, { meter: { num: 3, den: 4 } });
     tap(run, {});
     expect(run.counts).toBe(true);
-    const half = measures(2, { beats: 3 });
+    const half = measures(2, { meter: { num: 3, den: 4 } });
     tap(half, { late: (i) => (i < 3 ? 0 : null) });
     expect([half.counts, half.marks()]).toEqual([false, ['right', 'right', 'right', 'missed', 'missed', 'missed']]);
   });
@@ -67,6 +67,29 @@ describe('a bar of several measures, or of another meter (ft_1_39.AC13)', () => 
       expect(run.metronome()!.beats).toBe(8);
     }
     expect(measures(2).silentAt(3000)).toBe(false);
+  });
+
+  it('counts in a pick-up from a downbeat, and the game plays it on the beats it has there', () => {
+    const start = { kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' } as const;
+    const read = measures(2, { pickup: 480 }), hear = measures(2, { pickup: 480 }, 'hear');
+    read.key(start);
+    hear.key(start);
+    expect(read.question.chart.bars.map((b) => b.endTick)).toEqual([480, 2400, 3840]);
+    // one two three four, one two three
+    expect([read.transport.timeOfTick(0), read.metronome()!.beatsPerBar]).toEqual([7000, 4]);
+    expect([hear.heardAt()[0]!.fromMs, hear.transport.timeOfTick(0)]).toEqual([7000, 15000]);
+    expect([6900, 7000, 14900, 15000].map((ms) => hear.playing(ms))).toEqual([false, true, true, false]);
+    expect(read.playing(7000)).toBe(false);
+  });
+
+  it('a meter of two beats is counted in for two measures, for one with a pick-up, and a silent click still falls silent in its place', () => {
+    const start = { kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' } as const, meter = { num: 2, den: 4 };
+    const run = measures(3, { meter, clicked: 2 }), pickup = measures(2, { meter, pickup: 480 });
+    run.key(start);
+    pickup.key(start);
+    // one two, one two; one two, one
+    expect([run.transport.timeOfTick(0), pickup.transport.timeOfTick(0)]).toEqual([4000, 3000]);
+    expect([run.metronome()!.beats, run.silentAt(1919), run.silentAt(1920)]).toEqual([8, false, true]);
   });
 
   it('the game plays every measure before the student\'s first', () => {
@@ -286,7 +309,7 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
       key('on', 60 + beat, at + 60);
       if (beat > 0) key('off', 59 + beat, at + 100);
     }
-    run.advance(run.transport.timeOfTick(run.end)! + 1);
+    run.advance(run.transport.timeOfTick(run.length)! + 1);
     expect([run.counts, run.lane().length]).toEqual([true, 4]);
   });
 
@@ -308,14 +331,14 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
       key('on', n.midi, at + 45);
       key('off', n.midi, at + 1900);
     });
-    run.advance(run.transport.timeOfTick(run.end)! + 1);
+    run.advance(run.transport.timeOfTick(run.length)! + 1);
     expect([run.counts, run.marks()]).toEqual([true, ['right', 'right']]);
   });
 
   it('ft_1_78.AC2 the last note has its whole on-time band, and left out it is missed', () => {
     for (const b of RHYTHM_BARS) {
       for (const bpm of [60, 80, 120]) {
-        const q = atTempo(bar(b.id), bpm), asked = new RhythmRun(q).asked(), last = asked.length - 1, gap = (new RhythmRun(q).end - asked[last]!.from) * (60_000 / q.chart.tempoMap[0]!.bpm / 480);
+        const q = atTempo(bar(b.id), bpm), asked = new RhythmRun(q).asked(), last = asked.length - 1, gap = (new RhythmRun(q).length - asked[last]!.from) * (60_000 / q.chart.tempoMap[0]!.bpm / 480);
         const held = (i: number) => (asked[i]!.to - asked[i]!.from > 480 ? 0.95 : 0.2);
         expect(tapped(q, { late: (i) => (i === last ? null : 0) }).marks()[last], `${b.id} at ${bpm}`).toBe('missed');
         // a sound a sixteenth before the bar's end at a quick tempo has less than the band left in the bar

@@ -2,7 +2,7 @@
  * One rhythm the trainer asks, of a bar or more (ft_1_78 rules 1 and 2): one to tap, all its notes on one line, or to play with notes
  * in five neighbouring white keys. Pure.
  */
-import { beatQuarters, midiToSpelling, PPQ, ticksPerBar, type Chart, type Meter } from '../chart';
+import { barIndexAtTick, beatQuarters, midiToSpelling, PPQ, ticksPerBar, type BarSpan, type Chart, type Meter } from '../chart';
 import { itemOfThing, thingsByPlace } from '../concepts';
 import { TRIPLET_EIGHTH } from '../templates';
 import type { Random } from '../random';
@@ -73,14 +73,25 @@ const tempoOf = (meter: Meter, bpm: number): Chart['tempoMap'] => [{ tick: 0, bp
 /** The tempo of a question in the beats of its meter, as it was asked. */
 export const bpmOf = (chart: Chart): number => chart.tempoMap[0]!.bpm / beatQuarters(chart.meterMap[0]!);
 
+/** The measures of `bar`: a pick-up first where it has one, and the last then as much shorter. */
+function measuresOf({ lengths, meter, pickup = 0 }: RhythmBar): BarSpan[] {
+  const end = lengths.reduce((sum, l) => sum + l.ticks, 0), measure = ticksPerBar(meter), bars: BarSpan[] = [];
+  for (let from = 0; from < end;) {
+    const to = Math.min(end, from + (from === 0 && pickup > 0 ? pickup : measure));
+    bars.push({ index: bars.length, startTick: from, endTick: to });
+    from = to;
+  }
+  return bars;
+}
+
 /** The bar, or bars, as a chart, the struck notes on `keys` in turn, at `bpm` beats of the meter a minute. */
 export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: readonly number[]): Chart {
   const track = 'play', clef = hand === 'RH' ? 'treble' : 'bass';
   const notes: Chart['notes'] = [], rests: Chart['rests'] = [], tuplets: NonNullable<Chart['tuplets']> = [];
-  const size = ticksPerBar(bar.meter);
+  const bars = measuresOf(bar);
   let tick = 0, struck = -1, triplet: number | null = null;
   bar.lengths.forEach((l, i) => {
-    const index = Math.floor(tick / size);
+    const index = barIndexAtTick(bars, tick);
     if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: index });
     else {
       if (isStruck(bar.lengths, i)) struck += 1;
@@ -96,12 +107,12 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
     }
     tick += l.ticks;
   });
-  const midis = notes.map((n) => n.midi), count = tick / size;
+  const midis = notes.map((n) => n.midi);
   return {
     schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
     tempoMap: tempoOf(bar.meter, bpm), meterMap: [{ tick: 0, ...bar.meter }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
     tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(tuplets.length > 0 ? { tuplets } : {}),
-    bars: Array.from({ length: count }, (_, i) => ({ index: i, startTick: i * size, endTick: (i + 1) * size })), phrases: [{ name: 'bar', startBar: 0, endBar: count - 1 }],
+    bars, phrases: [{ name: 'bar', startBar: 0, endBar: bars.length - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }
