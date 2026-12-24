@@ -94,6 +94,8 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
 
 /** Every key signature, from seven flats to seven sharps, in the order a circle of fifths has them. */
 const SIGNATURES = Array.from({ length: 15 }, (_, i) => i - 7);
+/** How a note's key is written beside its button's name. */
+const KEY_NAMES: Readonly<Record<string, string>> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', PageUp: 'Page Up', PageDown: 'Page Down' };
 const signsOf = (fifths: number) => (fifths === 0 ? '♮' : `${Math.abs(fifths)}${fifths > 0 ? '♯' : '♭'}`);
 
 /** The staff's signature and how long its notes last, then the note chosen on it: its sign, its place, its finger; each of its buttons answers to a key too (`data-key`). */
@@ -119,7 +121,7 @@ function staffTools({ at, edit, choose, note }: Desk, block: StaffBlock, i: numb
   ];
   if (note === null || !spelling) return tools;
   const button = (key: string, symbol: string, name: StringKey, act: () => void, more: { pressed?: boolean; disabled?: boolean } = {}) =>
-    h('button', { 'data-key': key, title: t(name), 'aria-label': t(name), disabled: more.disabled, ...(more.pressed === undefined ? {} : { 'aria-pressed': String(more.pressed) }), onclick: act }, symbol);
+    h('button', { 'data-key': key, title: `${t(name)} (${KEY_NAMES[key] ?? key})`, 'aria-label': t(name), disabled: more.disabled, ...(more.pressed === undefined ? {} : { 'aria-pressed': String(more.pressed) }), onclick: act }, symbol);
   const { alter } = spelling, sign = (to: number) => () => put((kept) => alterNote(kept, note, to));
   return [...tools, h('div', { class: 'noteTools', 'data-part': 'note' },
     h('div', { class: 'choices' },
