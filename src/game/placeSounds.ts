@@ -37,6 +37,11 @@ export class PlaceSounds {
     return this.playing || this.hushed;
   }
 
+  /** Whose voice the music lets be heard at this moment (ft_1_24.AC12), if anyone's. */
+  get playingNow(): string | null {
+    return this.quiet ? null : (this.options.music?.playingNow ?? null);
+  }
+
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);

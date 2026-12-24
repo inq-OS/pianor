@@ -196,6 +196,11 @@ export class MusicPlayer implements MusicSound {
     return this.present();
   }
 
+  /** Who is heard at this moment (ft_1_24.AC12). */
+  get playingNow(): string | null {
+    return this.level === 0 ? null : this.players.sounding;
+  }
+
   /** Who has played something made up from tunes of its own (ft_1_82), for the tests. */
   get hummed(): readonly string[] {
     return [...this.turns.said.keys()];

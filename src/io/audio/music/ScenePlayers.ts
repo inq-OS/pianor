@@ -34,6 +34,8 @@ export class ScenePlayers {
   private readonly loading = new Map<VoiceInstrument, Promise<void>>();
   private readonly sources = new Set<AudioScheduledSourceNode>();
   private hushed = false;
+  /** Whose figures are playing or still to come, and from when until when. */
+  private figures: { readonly character: string; readonly from: number; readonly until: number }[] = [];
   /** Until when a stop fades: the voices come back only after it. */
   private stopping = 0;
 
@@ -64,6 +66,12 @@ export class ScenePlayers {
     return (this.recordings.get(instrument)?.length ?? 0) > 0;
   }
 
+  /** Whose figure sounds now; nobody while the voices are silent. */
+  get sounding(): string | null {
+    const now = this.context.currentTime;
+    return this.hushed ? null : (this.figures.find((f) => f.from <= now && now < f.until)?.character ?? null);
+  }
+
   get silent(): boolean {
     return this.hushed;
   }
@@ -81,6 +89,8 @@ export class ScenePlayers {
     // the whole figure goes: half of it, or all at once, would be no figure
     if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
     this.openHall();
+    const now = this.context.currentTime, until = Math.max(...turn.notes.map((n) => n.at + n.length));
+    this.figures = [...this.figures.filter((f) => f.until > now), { character: turn.character, from: turn.notes[0]!.at, until }];
     turn.notes.forEach((note, i) => (turn.instrument === 'harmonica' ? this.blow(note, turn.notes[i - 1], turn.notes[i + 1]) : this.pluck(turn.instrument, note)));
   }
 
@@ -88,6 +98,7 @@ export class ScenePlayers {
   stop(seconds: number): void {
     const now = this.context.currentTime;
     for (const source of this.sources) source.stop(now + seconds);
+    this.figures = [];
     this.fade(0, seconds);
     this.stopping = now + seconds + 0.05;
     if (!this.hushed) this.bus.gain.setValueAtTime(BUS, this.stopping);

@@ -183,6 +183,22 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
     expect(sat / frames).toBeLessThan(0.7);
   });
 
+  it('ft_1_24.AC12 where one sits by the fire another more often comes to sit too', () => {
+    const satBy = (first: string) => {
+      let sat = 0;
+      for (let seed = 0; seed < 200; seed++) {
+        const walkers = new SceneWalkers(knoll, `company#${seed}`);
+        walkers.stand('a', place(knoll, first));
+        walkers.stand('b', place(knoll, 'right-of-the-fire'));
+        // b's first stroll, a stays
+        run(walkers, 60_000, undefined, new Set(['a']));
+        if (walkers.stance('b')!.seat) sat += 1;
+      }
+      return sat;
+    };
+    expect(satBy('on-the-left-log')).toBeGreaterThan(1.2 * satBy('before-the-fire-left'));
+  });
+
   it('ft_1_24.AC10 most rests are on its own place', () => {
     const walkers = new SceneWalkers(plaza, 'home'), own = place(plaza, 'across-the-bed');
     walkers.stand('a', own);
