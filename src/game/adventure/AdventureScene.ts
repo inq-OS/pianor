@@ -53,6 +53,7 @@ import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePi
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -526,7 +527,7 @@ export class AdventureScene extends PixelScene {
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
       // of those the ones of the student's band play together (ft_1_82 rule 17)
-      (...asked) => (this.world ? playedTogether(this, this.world, ...asked) : null));
+      (...asked) => (this.world ? playedTogether(this, this.world, this.fairHere, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1718,6 +1719,12 @@ export class AdventureScene extends PixelScene {
   /** Who stands where today, with the host of an evening at its fire, wherever the day has it. */
   private withHost(standing: CastToday['characters']): CastToday['characters'] {
     return this.bandBack?.evening ? { ...standing, [this.bandBack.character]: this.castScene } : standing;
+  }
+
+  /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
+  private get fairHere(): boolean {
+    return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
+      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay }, DEFAULT_PRESENCE_RULES).length > 0;
   }
 
   /** Who stays for this visit, its hours over or not. */
