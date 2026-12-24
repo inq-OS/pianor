@@ -1,4 +1,4 @@
-// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25.
+// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25, ft_1_62.AC13.
 // The main menu (who is playing, and free play), the player's room (the profile screen, with Settings and Quit), the book
 // (song list) and the admin page with its name picker. progress.spec.ts covers the first checks; these tests add the
 // buttons and the paths it did not reach.
@@ -904,6 +904,37 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'learn-stats');
     await expect.poll(async () => (await sceneTexts(page, 'learn-stats')).some((text) => /^Au Clair.*: own tempo 90$/.test(text))).toBe(true);
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id)).not.toBe(first);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(priority).toBe(6);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_62.AC13 Map on her piece page shows that player's piece map, with nothing on it to press, and Back returns to the page with its unsaved change", async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      const id: string = context.profiles.profile.id;
+      await context.profiles.saveLearnProgress('au-clair-de-la-lune', {
+        step: 9, wholeStreak: 0, recall: false, confirm: false, misses: 0, unsteady: 0, medals: ['gold', 'silver', 'gold', 'gold'], lastDay: '1998-10-05', bpm: [90], stepBars: 1,
+      });
+      // another player is active: the map comes from the first one's save
+      await context.profiles.createPlayer('Second');
+      await context.teacher.lock.check('pianor');
+      for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
+      window.__game.scene.start('teacherPiece', { player: id, piece: 'au-clair-de-la-lune' });
+    });
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '+1'))[1]!);
+    const priority = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { priority: number } | null }).draft?.priority);
+    await expect.poll(priority).toBe(6);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Map'));
+    await waitForScene(page, 'pieceMapRead');
+    // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
+    await expect.poll(async () => (await sceneTexts(page, 'pieceMapRead')).some((text) => /90$/.test(text))).toBe(true);
+    expect(await sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: unknown[] }).buttons.length)).toBe(0);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherPiece');
     await expect.poll(priority).toBe(6);

@@ -219,7 +219,7 @@ export class PieceMapScene extends RoomPictureScene {
     const title = clipToWidth(pieceTitle(chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, w: layout.title.w, h: layout.title.h + 8 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
+    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first, then
     // the student's road when they have one, a row between them, so a finished road stays in reach (core_26 rule 12); the
     // other rows wait for what the map will do
@@ -238,7 +238,7 @@ export class PieceMapScene extends RoomPictureScene {
       const mark = pin ? around(stage, pin) : stage;
       if (live) this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       const under = place.under, middle = under.x + under.w / 2;
-      const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true });
+      const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
       const below = (text: { y: number; scaleY: number }): number => offTable(table, middle, text.y + LINE_HEIGHT * text.scaleY).y;
       let y = below(named) + 1;
@@ -256,7 +256,7 @@ export class PieceMapScene extends RoomPictureScene {
         y += h + 2;
       }
       for (const line of gateNumbers({ numbers: pips || meter ? gate.numbers.filter((n) => n.kind !== 'bars') : gate.numbers })) {
-        const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true });
+        const written = this.labelOnTable(table, middle, y, line, PAPER.path, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
         y = below(written) + 1;
       }
     });

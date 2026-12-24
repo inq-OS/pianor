@@ -14,7 +14,7 @@ export type PieceMapReadData =
   | { readonly from: 'teacherHome'; readonly room: boolean };
 
 /** The players' names over the map: their row's top and height, the room between two and the room beside a name, in layout cells. */
-const NAMES = { top: 12, h: 13, gap: 4, pad: 6 } as const;
+const NAMES = { top: 12, h: 14, gap: 4, pad: 6 } as const;
 
 /**
  * A player's piece map, only looked at (ft_1_62 rule 9): the same sheet with the same stages and numbers, from the player's
