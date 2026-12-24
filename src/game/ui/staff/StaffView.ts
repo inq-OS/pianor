@@ -230,8 +230,8 @@ const RUN_FRAME_GAP = 0.7;
 /** The room a missed note's loop keeps between its outer heads and its frame, in staff spaces. AX-3 provisional. */
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
-/** A stripe not painted yet shows its colour this faintly over the sheet (ft_1_61 rule 16), as on the colour row. */
-const PALE_STRIPE = 0.3;
+/** A stripe not painted yet shows its colour this faintly over the sheet (ft_1_61 rule 16): lighter than on the colour row, to stand out from a tinted line or space. */
+const PALE_STRIPE = 0.12;
 /** The parts a stripe is painted in: a finer change is not drawn. */
 const STRIPE_STEPS = 60;
 /** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */

@@ -813,6 +813,7 @@ test.describe('young player (ft_1_61)', () => {
     expect(await stripesPainted(page)).toEqual(xs.map(() => 0));
     await playWithVirtualPiano(page, [LITTLE_STEPS[0]!]);
     await expect.poll(() => stripesPainted(page)).toEqual(xs.map((_, i) => (i === 0 ? 1 : 0)));
+    await page.waitForTimeout(300); // the frame with it
     await page.screenshot({ path: 'test-results/colour-staff-stripes.png' });
     expectNoErrors(errors);
   });
