@@ -1,4 +1,4 @@
-import { demandOf } from '../../core/concepts';
+import { demandOf, playsTogether } from '../../core/concepts';
 import type { Chart } from '../../core/chart';
 import { lastPractised, suggestOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
@@ -16,13 +16,20 @@ const LEVELLED_IDS: ReadonlySet<string> = new Set(LEVELLED.map((l) => l.id));
 
 /** Demands already found: a chart is never changed in place. */
 const demands = new WeakMap<Chart, OfferedPiece['demand']>();
+const together = new WeakMap<Chart, boolean>();
+/** Whether both hands play at once in a piece, found once as its demand is. */
+function togetherIn(chart: Chart): boolean {
+  const found = together.get(chart) ?? playsTogether(chart);
+  together.set(chart, found);
+  return found;
+}
 /** What a piece asks on each ladder. */
 export function demandOn(chart: Chart): OfferedPiece['demand'] {
   const demand = demands.get(chart) ?? demandOf(chart, MEASURED).demand;
   demands.set(chart, demand);
   return demand;
 }
-const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece) });
+const offeredOf = (piece: Piece): OfferedPiece => ({ id: piece.chart.id, demand: demandOn(piece.chart), points: piece.difficulty ?? 0, study: isStudy(piece), together: togetherIn(piece.chart) });
 
 type Context = Pick<GameContext, 'profiles' | 'pieces'>;
 

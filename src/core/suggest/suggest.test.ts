@@ -33,7 +33,7 @@ describe('the choice of the next piece (core_26)', () => {
   });
 
   it('core_26.AC1 with nothing new the nearest to the student\'s level is chosen, then a known piece with stages to win, then nothing', () => {
-    const standing = { levels: { c4: 20, c3: 20, values: 20, hands: 20 }, points: 90, pieces: 9 };
+    const standing = { levels: { c4: 20, c3: 20, values: 20, hands: 20 }, points: 90, pieces: 9, together: true };
     const choose = (known: string[], won: string[]) => choosePiece({ offered: LIBRARY, standing, known: new Set(known), won: new Set(won), resting: new Set() });
     expect(choose([], [])).toEqual({ piece: 'concert', step: 0 });
     const all = LIBRARY.map((p) => p.id);
@@ -61,12 +61,26 @@ describe('the choice of the next piece (core_26)', () => {
 
   it('core_26.AC1 a step is the levels and points above the student; a ladder never met comes nearer with every piece known', () => {
     const at = standingOf({ levels: {}, levelled: LEVELLED, offered: LIBRARY, known: new Set(['both']) });
-    expect(at).toEqual({ levels: { c4: 7, c3: 6, values: 6, hands: 6 }, points: 10, pieces: 1 });
+    expect(at).toEqual({ levels: { c4: 7, c3: 6, values: 6, hands: 6 }, points: 10, pieces: 1, together: false });
     expect(stepTo(LIBRARY[5]!, at)).toBe(3 + 1 + 10 + 5 + 35);
     expect(stepTo(LIBRARY[3]!, at)).toBe(2);
     expect(distanceTo(LIBRARY[1]!, at)).toBe(SUGGEST_RULES.nothingNew + 6 * SUGGEST_RULES.perPointBelow);
     const right = (known: string[]) => stepTo(piece('bass', 4, { c3: 5 }), standingOf({ levels: {}, levelled: LEVELLED, offered: LIBRARY.map((p) => ({ ...p, demand: { c4: 4 }, points: 4 })), known: new Set(known) }));
     expect([right(['first']), right(['first', 'right']), right(['first', 'right', 'left', 'chords', 'both'])]).toEqual([3, 1, 1]);
+  });
+
+  it('core_26.AC1 both hands together come before the easy one-hand tunes run out, once', () => {
+    const tunes = Array.from({ length: 20 }, (_, i) => piece(`tune-${String(i).padStart(2, '0')}`, 3 + Math.floor(i / 4), { c4: 4, c3: 5, values: 3 + Math.floor(i / 4), hands: 2 }));
+    const both = ['both-1', 'both-2'].map((id) => ({ ...piece(id, 9, { c4: 7, c3: 5, values: 3, hands: 5 }), together: true }));
+    const offered = [...tunes, ...both];
+    const known: string[] = [];
+    while (known.length < offered.length) known.push(shown({ offered, known: new Set(known) })!);
+    expect(known.indexOf('both-1')).toBeGreaterThan(4);
+    expect(known.indexOf('both-1')).toBeLessThan(12);
+    const standing = (ids: string[]) => standingOf({ levels: {}, levelled: LEVELLED, offered, known: new Set(ids) });
+    const one = standing(['tune-00']), three = standing(['tune-00', 'tune-01', 'tune-02']), after = standing(['tune-00', 'both-1']);
+    expect(distanceTo(both[1]!, one) - distanceTo(both[1]!, three)).toBe(2 * SUGGEST_RULES.togetherEach);
+    expect(distanceTo(both[1]!, after)).toBe(distanceTo({ ...both[1]!, together: false }, after));
   });
 
   it('core_26.AC1 the left hand comes within the first four pieces, however many easy right-hand tunes are left', () => {
