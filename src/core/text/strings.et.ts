@@ -818,6 +818,8 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.young.line.hear': 'Laul enne ette',
   'teacher.young.line.steady': 'Täht ühtlase rütmi eest',
   'teacher.young.line.stripes': 'Pikkused triipudena',
+  'teacher.young.line.fades': 'Värv kaob õppides',
+  'teacher.young.fades.now': '{n} trükitud kujul',
   'teacher.young.line.rowColours': 'Värve viisis',
   'teacher.young.line.staffColours': 'Värvilised noodid',
   'teacher.young.line.tint': 'Toonitud jooned ja vahed',
