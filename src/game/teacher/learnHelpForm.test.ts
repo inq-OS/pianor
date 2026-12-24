@@ -107,6 +107,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'modes', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('ft_1_81.AC17 the backing tracks are there unless the teacher turns them off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'backing', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, backing: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'backing'), helpOn(off, 'backing')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'backing', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_77.AC6 the steady-beat trainer stands among the exercises unless the teacher turns it off for the player', () => {
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'steady', false);
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, steady: false });
@@ -193,12 +200,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'laps', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'band', 'laps', 'tempo', 'numbers']);
     // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
     expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'laps', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(6).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'band', 'laps', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(7).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

@@ -34,7 +34,7 @@ describe('Band (ft_1_81 rule 5)', () => {
     expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 3]);
   });
 
-  it('ft_1_81.AC16 the saxophone is fetched only when it is asked for, and stops with every note still to come', async () => {
+  it('ft_1_81.AC18 the saxophone is fetched only when it is asked for, and stops with every note still to come', async () => {
     const context = new FakeContext();
     const asked: string[] = [];
     const fetchFn = ((url: string) => { asked.push(url); return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) }); }) as unknown as typeof fetch;

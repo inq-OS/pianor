@@ -152,11 +152,11 @@ export interface ShownNow {
 
 /**
  * What a screen of `track` with the form's turn `open` open shows while `sounding` is heard: the bar that sounds. A turn just
- * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's first.
+ * opened stays open until the band is there, and a bar the track no longer has gives way to the open turn's `looked` at, its first where nobody turned over.
  */
-export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null): ShownNow {
+export function shownNow(track: BackingTrack, open: number, sounding: Sounding | null, looked = 0): ShownNow {
   const played = playedBars(track);
-  const first = played.find((b) => b.turn === open)!;
+  const first = played.find((b) => b.turn === open && b.bar === looked) ?? played.find((b) => b.turn === open)!;
   const rest: ShownNow = { bar: first, chord: first.chords[0]!.chord, lit: null };
   if (!sounding?.begun) return rest;
   const at = placeAt(sounding.round, sounding.ms);

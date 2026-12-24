@@ -163,7 +163,7 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(soundingAt(trade.written(trade.now(1).game!), 500)).toEqual([1]);
   });
 
-  it('ft_1_81.AC16 on a saxophone says the very notes the line shows, and leaves a turn that lies too high for it to the piano or guitar', () => {
+  it('ft_1_81.AC18 on a saxophone says the very notes the line shows, and leaves a turn that lies too high for it to the piano or guitar', () => {
     const { trade } = trading();
     const track: BackingTrack = { ...four, swing: true };
     const round = roundOf(track, null, trade);
