@@ -95,6 +95,41 @@ test.describe('bars traded with a character (ft_1_93)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_93.AC4 the accordionist trades in three beats, and the fisherman of the band in his old mode, each to its own home', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openGame(page, '?device=virtual&actors=1&learn=1&now=1998-11-25T12:00:00');
+    await page.evaluate(async (k) => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
+      const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job }), met = (piece: string) => ({ firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [piece], tugs: { won: 0, lost: 0, bestLevel: 0 } });
+      await profiles.updateLearnSettings({ modes: false, transpose: false, ending: false });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { accordionist: { chance: 1 }, fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false }, scholar: { on: false } } } });
+      await profiles.saveWorld(id, {
+        ...world, flags: ['fisherman', 'accordionist'].flatMap((c) => [`met-${c}`, `known-${c}`, `${c}-taught-said`]), met: { fisherman: met('fisherman-1'), accordionist: met('accordionist-1') },
+        band: { musicians: { fisherman: won('second'), accordionist: won('chords') }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } },
+      });
+      for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key);
+      window.__game.scene.start(k, {});
+    }, KNOLL);
+    await waitForScene(page, KNOLL);
+    for (const [who, home] of [['accordionist', 'C'], ['fisherman', 'Dm']] as const) {
+      await askAgain(page, who);
+      expect((await state(page))!.chords[0]).toBe(home);
+      expect((await state(page))!.hints).toBeGreaterThan(11);
+      await page.waitForTimeout(400);
+      await shot(page, `trade-${who}`);
+      await down(page, 60);
+      await up(page, 60);
+      await toBar(page, 0.1);
+      await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).endTugPhrase(), KNOLL);
+      await toBar(page, 4.3);
+      expect(await state(page)).toMatchObject({ turn: 'player' });
+      await expect.poll(async () => (await state(page))?.phase, { timeout: 40_000 }).toBe('over');
+      await page.keyboard.press('Escape');
+      await expect.poll(() => state(page)).toBeNull();
+    }
+    expectNoErrors(errors);
+  });
+
   test('ft_1_93.AC6 Escape leaves at any moment, and any way of playing is an answer, never bashing', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await askTrade(page);
@@ -117,8 +152,8 @@ test.describe('bars traded with a character (ft_1_93)', () => {
 });
 
 /** The scene is as before: the same talk leads there again. */
-async function askAgain(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).talkTo('scholar'), KNOLL)).toBe(true);
+async function askAgain(page: Page, who = 'scholar'): Promise<void> {
+  await expect.poll(() => page.evaluate(([k, id]) => (window.__game.scene.getScene(k!) as unknown as Knoll).talkTo(id!), [KNOLL, who])).toBe(true);
   const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).chooseTug('trade'), KNOLL);
   for (let i = 0; i < 20 && (await talk(page)) !== null; i++) if (!(await choose())) await page.keyboard.press('Space');
   await expect.poll(() => state(page)).toMatchObject({ phase: 'ready' });
