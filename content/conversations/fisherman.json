@@ -596,8 +596,8 @@
           }
         },
         {
-          "text": "talk.fisherman.askLater",
-          "next": "bye"
+          "text": "talk.fisherman.askRound",
+          "next": "round"
         }
       ]
     },
@@ -610,6 +610,20 @@
           "text": "talk.fisherman.askTeach",
           "next": "teach"
         },
+        {
+          "text": "talk.fisherman.askPlay",
+          "next": "play"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "play": {
+      "speaker": "character",
+      "line": "talk.fisherman.play",
+      "choices": [
         {
           "text": "talk.fisherman.askTug",
           "next": "exchange",
@@ -625,8 +639,21 @@
           }
         },
         {
+          "text": "talk.fisherman.askRound",
+          "next": "round"
+        },
+        {
           "text": "talk.fisherman.askLater",
           "next": "bye"
+        }
+      ]
+    },
+    "round": {
+      "speaker": "character",
+      "line": "talk.fisherman.round",
+      "effects": [
+        {
+          "boatRound": true
         }
       ]
     },
@@ -843,6 +870,9 @@
     ],
     "hummedBook": [
       "talk.fisherman.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.fisherman.recall.hummedYours"
     ]
   },
   "sees": {

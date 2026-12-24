@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "ledger-lines",
+  "version": 1,
+  "topic": "B5",
+  "needs": ["B4"],
+  "letters": "taught",
+  "encompasses": [{"from": "B5", "to": "B6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [77, 81, 84, 77, 43, 40, 36, 43], "marks": []}
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [79, 81, 83, 84], "marks": []},
+      { "type": "task", "reason": "wrong-letter" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": {"kind": "read", "of": [{"notes": "A5"}, {"notes": "B5"}, {"notes": "C6"}, {"notes": "E2"}, {"notes": "D2"}, {"notes": "C2"}, {"notes": "G5 A5"}, {"notes": "A5 B5"}, {"notes": "B5 C6"}, {"notes": "C6 A5"}, {"notes": "F2 E2"}, {"notes": "E2 D2"}, {"notes": "D2 C2"}, {"notes": "C2 E2"}]} }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      {"type": "staff", "notes": [76, 79, 84, 83, 81, 79, 83, 84], "marks": []},
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": {"kind": "read", "of": [{"notes": "A5"}, {"notes": "B5"}, {"notes": "C6"}, {"notes": "E2"}, {"notes": "D2"}, {"notes": "C2"}, {"notes": "G5 A5"}, {"notes": "A5 B5"}, {"notes": "B5 C6"}, {"notes": "C6 A5"}, {"notes": "F2 E2"}, {"notes": "E2 D2"}, {"notes": "D2 C2"}, {"notes": "C2 E2"}]}, "count": 8 }
+    ] }
+  ]
+}

@@ -1,5 +1,7 @@
 import { passGrade } from '../core/scoring/grade';
 import { lampRow, type Lamp, type YoungRunNumbers } from '../core/young/lightWait';
+import { FADE_STEPS, placeLetter, type FadeChange } from '../core/young/fading';
+import { youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import type { PieceResult } from '../core/judge';
 import type { XpAwarded } from '../core/progression';
 import { historyGraph, type GraphPoint, type HistoryGraph } from '../core/layout/historyGraph';
@@ -18,6 +20,8 @@ import type { PieceSight } from '../core/sight/firstPlay';
 import type { MarkPart } from './ui/pixel/PixelScene';
 import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { C } from './ui/pixel/palette';
+import { PARCHMENT_PAPER } from './ui/pixel/paint/parchment';
+import { drawFadedNote, letterStyle, YOUNG_INK } from './ui/young/colourDraw';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { titleLines } from '../core/text/clip';
 import { Mascot, PixelButton, PixelImage, pixelStars, SHARP_INK_BOX } from './ui/pixel/PixelObjects';
@@ -83,6 +87,8 @@ export interface ResultsData {
   auto?: true;
   /** A young player's lit run (ft_1_61.AC5): the time to the key, the notes that needed the light, the wait before and after. */
   young?: YoungRunNumbers;
+  /** A young player's notes whose colours faded or came back in the session (ft_1_61 rule 17), and how their notes look. */
+  faded?: { changes: readonly FadeChange[]; young: YoungPlayer };
   /**
    * Opened from a book card's stars (ft_1_12 rule 7), not after a session: the details screen's tab to show first, the
    * piece's info card or its stats. Absent reads as stats.
@@ -110,6 +116,9 @@ export class ResultsScene extends OutcomeScene {
   protected sightShown = false;
   /** A young player's numbers (ft_1_61.AC5), kept for the tests; null for any other run. */
   protected young: YoungRunNumbers | null = null;
+  /** The notes whose colours changed (ft_1_61.AC22), and how many of them the page shows. */
+  private faded: ResultsData['faded'] | null = null;
+  protected fadedShown = 0;
   /** The development graph as drawn (kept for the tests); null when there was no room for it. */
   protected graph: HistoryGraph | null = null;
   /** Whether the grade stars are drawn (kept for the tests): not before a pass was finished. */
@@ -151,6 +160,8 @@ export class ResultsScene extends OutcomeScene {
     this.result = data.result ?? null;
     this.outcome = data.outcome ?? null;
     this.young = data.young ?? null;
+    this.faded = data.faded ?? null;
+    this.fadedShown = 0;
     this.lampsShown = 0;
     this.fromSong = data.fromSong;
     this.autoShown = data.auto === true;
@@ -465,7 +476,7 @@ export class ResultsScene extends OutcomeScene {
       y = this.line(numbers, y, t(row.key, row.params), row.style === 'headline' ? C.gold : C.white, row.style === 'headline' ? 4 : 2);
     }
     y = this.sightLine(numbers, y, this.outcome?.sight ?? null);
-    return this.youngLines(numbers, y) + 4;
+    return this.fadedRow(numbers, this.youngLines(numbers, y)) + 4;
   }
 
   /**
@@ -495,6 +506,37 @@ export class ResultsScene extends OutcomeScene {
     const wait = (s: number | null) => (s === null ? t('results.young.off') : t('results.young.seconds', { n: s }));
     y = this.line(numbers, y, t('results.young.wait', { from: wait(young.fromS), to: wait(young.toS) }), young.toS !== young.fromS ? C.gold : C.white);
     return young.lamps ? this.lampRow(numbers, y + 2, lampRow(young.startS, young.toS)) : y;
+  }
+
+  /** Each note whose colours changed (ft_1_61 rule 17) on a slip of the staff's paper: as it looked, an arrow, as it looks from now on. */
+  private fadedRow(numbers: Rect, top: number): number {
+    const { faded } = this;
+    if (!faded) return top;
+    const set = faded.young.colours ?? 'classroom';
+    const { width, height, gap, r } = FADED;
+    const y = top + 3;
+    const zoom = this.root.scaleX;
+    // drawn in screen pixels, so its thin lines stay thin under the page's zoom
+    const slips = this.add.container(numbers.x, y).setScale(1 / zoom);
+    this.root.add(slips);
+    const g = this.add.graphics();
+    slips.add(g);
+    const big = r * zoom;
+    faded.changes.slice(0, Math.floor((numbers.w + gap) / (width + gap))).forEach(({ place, from, to }, i) => {
+      const x = i * (width + gap) * zoom;
+      const letter = placeLetter(place);
+      const middle = (height * zoom) / 2;
+      g.fillStyle(PARCHMENT_PAPER, 1).fillRoundedRect(x, 0, width * zoom, height * zoom, 2 * zoom);
+      const [a, b] = [x + big * 1.7, x + width * zoom - big * 1.7];
+      for (const [step, at] of [[from, a], [to, b]] as const) {
+        drawFadedNote(g, letter, set, step, at, middle, big);
+        if (step < FADE_STEPS.noLetter && youngHelpOn(faded.young, 'letters')) slips.add(this.add.text(at, middle, letter, letterStyle(letter, set, big)).setOrigin(0.5));
+      }
+      const mid = (a + b) / 2;
+      g.fillStyle(YOUNG_INK.ink, 1).fillTriangle(mid - big * 0.3, middle - big * 0.45, mid - big * 0.3, middle + big * 0.45, mid + big * 0.4, middle);
+      this.fadedShown = i + 1;
+    });
+    return y + height + 2;
   }
 
   /** The key light's mark, then the lamps from the teacher's start to "off", lit up to the wait now (ft_1_61 rule 6), each with its seconds under it. */
@@ -600,6 +642,9 @@ export class ResultsScene extends OutcomeScene {
     this.own({ destroy: () => timer.remove() });
   }
 }
+
+/** A slip with a note as its colours were and are (ft_1_61 rule 17): its size, the room after it, a bubble's radius. */
+const FADED = { width: 34, height: 15, gap: 4, r: 5 } as const;
 
 /** A lamp of the row (ft_1_61 rule 6): its size and the room after it. */
 const LAMP = { size: 9, gap: 4 } as const;

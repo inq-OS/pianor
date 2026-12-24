@@ -10,12 +10,13 @@ import { stretch } from '../difficulty';
  * while it was taken up or practised within `workDays` days; a piece suggested on `restAfter` days running and not
  * taken rests for `restDays` days; `readShare` is how much a piece the student only reads says of what the hands can do;
  * a ladder never met is brought `waitsEach` levels nearer by every piece known, `waitsMost` at most, and from then on a piece
- * that opens it is `newSkill` nearer than its step, so many easy tunes for one hand do not keep the other away; a piece with
+ * that opens it is `newSkill` nearer than its step, so many easy tunes for one hand do not keep the other away; until the
+ * student knows a piece with both hands together, every piece known brings those `togetherEach` nearer, `togetherMost` at most; a piece with
  * nothing new is as far away as a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the
  * student plays; a study is `studyExtra` further away than a tune, so studies come where the tunes would leap; a piece played
  * whole with `knownShare` of its notes right the first time is known.
  */
-export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsEach: 2, waitsMost: 4, newSkill: 2, nothingNew: 8, studyExtra: 6, perPointBelow: 2, knownShare: 0.9 };
+export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsEach: 2, waitsMost: 4, newSkill: 2, togetherEach: 1, togetherMost: 8, nothingNew: 8, studyExtra: 6, perPointBelow: 2, knownShare: 0.9 };
 export type SuggestRules = typeof SUGGEST_RULES;
 
 /** A piece the library offers: its demand on each ladder (`demandOf`) and its points (d157). */
@@ -25,6 +26,8 @@ export interface OfferedPiece {
   readonly points: number;
   /** A study out of an old teaching book, not a tune (ft_1_59.AC5). */
   readonly study?: boolean | undefined;
+  /** Both hands play at the same time somewhere in it. */
+  readonly together: boolean;
 }
 
 /** Where a student stands: a level on each ladder, the points of music they can play, and how many pieces they know. */
@@ -32,6 +35,8 @@ export interface Standing {
   readonly levels: Readonly<Record<string, number>>;
   readonly points: number;
   readonly pieces: number;
+  /** They know a piece in which both hands play together. */
+  readonly together: boolean;
 }
 
 /**
@@ -51,7 +56,8 @@ export function standingOf(input: { readonly levels: Readonly<Record<string, num
     if (input.known.has(piece.id)) shows(piece, 1);
     else if (Object.entries(piece.demand).every(([ladder, level]) => !input.levelled.has(ladder) || level <= (input.levels[ladder] ?? 0))) shows(piece, rules.readShare);
   }
-  return { levels, points, pieces: input.offered.filter((p) => input.known.has(p.id)).length };
+  const known = input.offered.filter((p) => input.known.has(p.id));
+  return { levels, points, pieces: known.length, together: known.some((p) => p.together) };
 }
 
 /**
@@ -68,9 +74,10 @@ export function stepTo(piece: OfferedPiece, standing: Standing, rules: SuggestRu
 /** Whether a piece asks something of a ladder the student has not met at all, once such a ladder has waited its most. */
 const opensSkill = (piece: OfferedPiece, standing: Standing, rules: SuggestRules) => rules.waitsEach * standing.pieces >= rules.waitsMost && stretch(piece.demand, standing.levels).some(({ ladder }) => (standing.levels[ladder] ?? 0) === 0);
 
-/** How far a piece is from the next step: the step up itself, `newSkill` nearer when it opens a new skill, or for a piece with nothing new `nothingNew` and more the easier it is, so one at the student's level comes before a leap. */
+/** How far a piece is from the next step: the step up itself, `newSkill` nearer when it opens a new skill, the first with both hands together nearer with every piece known, or for a piece with nothing new `nothingNew` and more the easier it is, so one at the student's level comes before a leap. */
 export function distanceTo(piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number {
-  const extra = (piece.study ? rules.studyExtra : 0) - (opensSkill(piece, standing, rules) ? rules.newSkill : 0);
+  const together = piece.together && !standing.together ? Math.min(rules.togetherMost, rules.togetherEach * standing.pieces) : 0;
+  const extra = (piece.study ? rules.studyExtra : 0) - (opensSkill(piece, standing, rules) ? rules.newSkill : 0) - together;
   return extra + (stepTo(piece, standing, rules) || rules.nothingNew + rules.perPointBelow * (standing.points - piece.points));
 }
 

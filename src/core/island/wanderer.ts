@@ -175,7 +175,7 @@ export function wandererPiece(curriculum: Curriculum, wanderer: string, day: Day
  * waits for (ft_1_25.AC10; `learned` null, not known), then that it gave its keepsake today (`kept`) or is passing by.
  */
 export function wandererIdle(rules: Pick<WandererRules, 'wanderers'>, id: string, { kept, learned, said, hummed }: { readonly kept: boolean; readonly learned: number | null; readonly said: boolean; readonly hummed?: RecallInput['hummed'] }): { readonly key: string; readonly left?: number; readonly tune?: string } {
-  if (hummed) return { key: hummed.inBook ? 'wanderer.hummedBook' : 'wanderer.hummed', tune: hummed.title };
+  if (hummed) return { key: `wanderer.${hummed.as}`, tune: hummed.title };
   const who = rules.wanderers.find((w) => w.id === id);
   const left = who?.waits === undefined || learned === null || said ? null : tunesAwaited(who, learned);
   return left === null ? { key: kept ? 'wanderer.thanks' : 'wanderer.passing' } : { key: who!.waits!, left };
