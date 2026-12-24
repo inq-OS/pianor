@@ -1420,16 +1420,18 @@ export class AdventureScene extends PixelScene {
     const [own, log] = await Promise.all([profiles.curriculumOf(player).catch(() => null), profiles.practiceLogOf(player).catch(() => null)]);
     if (visit !== this.talkVisit || !this.world) return;
     if (own === null || log === null) {
-      this.curriculum = null;
+      // one read before stands, and a new day's is read again at the next look
+      if (this.today === null) this.curriculum = null;
       return;
     }
+    const day = this.todayString();
     // the admin's defaults for the device under the teacher's cast for this player (ft_1_50): played, never saved
-    const here = await castHere(this, { player, day: this.todayString(), minute: this.minuteOfDay(), world: this.world, curriculum: own, log });
+    const here = await castHere(this, { player, day, minute: this.minuteOfDay(), world: this.world, curriculum: own, log });
     if (visit !== this.talkVisit || !this.world || !wanted()) return;
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
     this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays) };
-    this.castDay = this.todayString();
+    this.castDay = day;
     this.learnedNow = here.learned;
     this.unwell = this.unwellNow();
     this.keepLearnedTaught();
@@ -1439,7 +1441,6 @@ export class AdventureScene extends PixelScene {
     const bars = back ? barCount(back.piece) : undefined;
     const play = back && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
     if (back && play) {
-      const day = this.todayString();
       const verdict = wandererVerdict(curriculum, back.id, play.share, WANDERER_RULES);
       let text = t('wanderer.notYet', { right: play.right, notes: play.notes });
       if (verdict.kept && !keptToday(this.world, back.id, day)) {

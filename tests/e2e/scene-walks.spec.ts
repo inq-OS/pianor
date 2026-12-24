@@ -102,8 +102,18 @@ test('ft_1_25.AC2 a scene left open overnight has the next day\'s cast once noth
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Night;
     scene.closeWanderer();
-    scene.followHours();
   });
+  // a read that fails changes nothing, and the next look reads again
+  await page.evaluate(async () => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night, { profiles } = window.__game.registry.get('context');
+    const read = profiles.curriculumOf;
+    profiles.curriculumOf = () => Promise.reject(new Error('not read'));
+    scene.followHours();
+    await new Promise((done) => { setTimeout(done, 200); });
+    profiles.curriculumOf = read;
+  });
+  expect(await seen()).toEqual({ day: 'yesterday', ids: ['traveller'] });
+  await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Night).followHours());
   await expect.poll(seen).toEqual({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), ids: [] });
   await expect.poll(() => sceneButton(page, 'plaza', 'Traveler')).toBe(-1);
   const him = () => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('traveller'));

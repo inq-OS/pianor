@@ -8,7 +8,7 @@ import type { Facing } from '../contracts';
 import { Random } from '../random';
 import { alongWay, wayLength } from '../world/ways';
 import { distance, type WorldPoint } from '../world/world';
-import { groundWay, sizeAt, walkedPlaces } from './ground';
+import { groundWay, sizeAt, placesInstead, walkedPlaces } from './ground';
 import type { SceneData, StandingPlace } from './scene';
 
 export const STROLL = {
@@ -79,15 +79,11 @@ export class SceneWalkers {
     walker.walk = null;
   }
 
-  /**
-   * `place`, or the free one nearest to it when somebody else stands there or is on the way to it: one its walkers reach, or in a
-   * scene with no ground one as near to the viewer.
-   */
+  /** `place`, or the free one nearest to it (`placesInstead`) when somebody else stands there or is on the way to it. */
   private freeNear(id: string, place: StandingPlace): StandingPlace {
     const taken = [...this.walkers].filter(([other]) => other !== id).map(([, w]) => (w.walk ? w.walk.to : w.place));
-    const others = this.scene.ground ? this.walked : this.scene.places.filter((p) => (p.scale ?? 1) === (place.scale ?? 1));
-    if (!taken.includes(place) || !others.includes(place)) return place;
-    return others.filter((p) => !taken.includes(p)).sort((a, b) => distance(a, place) - distance(b, place))[0] ?? place;
+    if (!taken.includes(place)) return place;
+    return placesInstead(this.scene, place).filter((p) => !taken.includes(p)).sort((a, b) => distance(a, place) - distance(b, place))[0] ?? place;
   }
 
   /** `id` leaves the scene, by `exit` or any way out; with none it is gone at once. */
