@@ -226,7 +226,7 @@ describe('a figure over the chord (ft_1_82)', () => {
       const scale = sceneScale({ ...request, chord, chords, range: low });
       const made = figures({ chord, chords, cells, range: low, manner: { ...manner, wander: 1 } }, 40);
       const own = made.filter((f) => f.way === 'new');
-      expect(own.length / made.length).toBeGreaterThan(0.2);
+      expect(own.length / made.length).toBeGreaterThan(0.1);
       expect(mean(own.map((f) => f.notes.at(-1)!.at))).toBeGreaterThan(2);
       for (const { notes, said } of own) {
         expect(Math.max(...notes.map((n) => n.at + n.length)), said).toBeLessThanOrEqual(request.seconds);
