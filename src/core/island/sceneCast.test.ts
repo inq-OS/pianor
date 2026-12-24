@@ -33,11 +33,14 @@ describe('a power user changes the cast of a scene (ft_Y_20.AC9)', () => {
     expect(withChanges(day, atKnoll, people, new Map([['traveller', false], ['fisherman', false]]))).toEqual(day);
   });
 
-  it('ft_Y_20.AC9 one who never comes to a scene has no place in it, and a taken place with no ground to walk on is full', () => {
+  it('ft_Y_20.AC9 one who never comes to a scene has no place in it, and a taken place with no other as near is full', () => {
     const there = scenePeople(docks, atDocks, characters, DEFAULT_WANDERER_RULES.wanderers);
     expect(Object.fromEntries(castStates(docks, there, new Set(['fisherman'])))).toEqual({ fisherman: 'here', puuvaim: 'never', traveller: 'free' });
     const second: ScenePerson = { ...there.find((p) => p.id === 'fisherman')!, id: 'second' };
     expect(castStates(docks, [...there, second], new Set(['fisherman'])).get('second')).toBe('full');
+    // the traveler's place is one of several as near, so a second visitor finds another
+    const visitor: ScenePerson = { ...there.find((p) => p.id === 'traveller')!, id: 'visitor' };
+    expect(castStates(docks, [...there, visitor], new Set(['traveller'])).get('visitor')).toBe('free');
   });
 
   it('ft_Y_20.AC9 a scene with a ground takes as many as it has places to walk to', () => {

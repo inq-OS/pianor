@@ -1,4 +1,5 @@
 import { EMPTY_BOOK, type BackingBook } from '../../core/backing/book';
+import { START_RHYTHM, type RhythmProgress } from '../../core/rhythm/progress';
 import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
@@ -324,6 +325,17 @@ export class ProfileService {
   /** Keep where the active player stands in the steady-beat trainer, and save; false when the save failed (it still holds for this session). */
   async saveSteady(progress: SteadyProgress): Promise<boolean> {
     this.active = { ...this.active, steady: progress };
+    return this.persist();
+  }
+
+  /** What the rhythm trainer keeps of the active player (ft_1_78 rules 7 and 9); the start for a new player. */
+  get rhythmProgress(): RhythmProgress {
+    return this.active.rhythm ?? START_RHYTHM;
+  }
+
+  /** Keep what the rhythm trainer keeps of the active player, and save; false when the save failed (it still holds for this session). */
+  async saveRhythm(progress: RhythmProgress): Promise<boolean> {
+    this.active = { ...this.active, rhythm: progress };
     return this.persist();
   }
 
