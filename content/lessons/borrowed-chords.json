@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "borrowed-chords",
+  "version": 1,
+  "topic": "H9",
+  "needs": ["E8", "H1"],
+  "encompasses": [{"from": "H9", "to": "H1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 69, 72, 65, 68, 72, 68, 72, 75, 70, 74, 77], "marks": [{"from": 0, "to": 2, "kind": "four"}, {"from": 3, "to": 5, "kind": "borrowedFour"}, {"from": 6, "to": 8, "kind": "borrowedSix"}, {"from": 9, "to": 11, "kind": "borrowedSeven"}], "names": "F4 A4 C5 F4 Ab4 C5 Ab4 C5 Eb5 Bb4 D5 F5", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.altered.pitfall"},
+      {"type": "staff", "notes": [65, 69, 72, 65, 68, 72, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "four"}, {"from": 3, "to": 5, "kind": "borrowedFour"}, {"from": 6, "to": 8, "kind": "one"}], "names": "F4 A4 C5 F4 Ab4 C5 C4 E4 G4", "chords": [3, 3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "seven", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.altered.seven"},
+      {"type": "staff", "notes": [67, 71, 74, 70, 74, 77, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "five"}, {"from": 3, "to": 5, "kind": "borrowedSeven"}, {"from": 6, "to": 8, "kind": "one"}], "names": "G4 B4 D5 Bb4 D5 F5 C4 E4 G4", "chords": [3, 3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "altered", "of": ["borrowedFour", "borrowedSix", "borrowedSeven"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 65, 68, 72, 60, 64, 67, 58, 62, 65, 60, 64, 67], "marks": [], "names": "C4 E4 G4 F4 A4 C5 F4 Ab4 C5 C4 E4 G4 Bb3 D4 F4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "altered", "of": ["borrowedFour", "borrowedSix", "borrowedSeven"]}, "count": 6}
+    ] }
+  ]
+}

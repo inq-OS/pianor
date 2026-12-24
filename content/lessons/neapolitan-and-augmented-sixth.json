@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "neapolitan-and-augmented-sixth",
+  "version": 1,
+  "topic": "H10",
+  "needs": ["H8", "H9"],
+  "encompasses": [{"from": "H10", "to": "H9", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 68, 73, 68, 72, 78, 68, 72, 75, 78], "marks": [{"from": 0, "to": 2, "kind": "neapolitan"}, {"from": 3, "to": 5, "kind": "italianSixth"}, {"from": 6, "to": 9, "kind": "germanSixth"}], "names": "F4 Ab4 Db5 Ab4 C5 F#5 Ab4 C5 Eb5 F#5", "chords": [3, 3, 4]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.sixths.pitfall"},
+      {"type": "staff", "notes": [62, 65, 69, 65, 68, 73, 67, 71, 74], "marks": [{"from": 0, "to": 2, "kind": "two"}, {"from": 3, "to": 5, "kind": "neapolitan"}, {"from": 6, "to": 8, "kind": "five"}], "names": "D4 F4 A4 F4 Ab4 Db5 G4 B4 D5", "chords": [3, 3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "pull", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.sixths.pull"},
+      {"type": "staff", "notes": [68, 72, 78, 67, 71, 79], "marks": [{"from": 0, "to": 2, "kind": "italianSixth"}], "names": "Ab4 C5 F#5 G4 B4 G5", "chords": [3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "altered", "of": ["neapolitan", "italianSixth", "germanSixth"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 68, 73, 67, 71, 74, 60, 64, 67, 68, 72, 78, 67, 71, 79], "marks": [], "names": "C4 E4 G4 F4 Ab4 Db5 G4 B4 D5 C4 E4 G4 Ab4 C5 F#5 G4 B4 G5", "chords": [3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "altered", "of": ["neapolitan", "italianSixth", "germanSixth"]}, "count": 6}
+    ] }
+  ]
+}

@@ -1,7 +1,7 @@
 import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
-import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isSecondary, isTone, SECONDARY, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
+import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, ALTERED, isAltered, isIdea, isPlace, isScale, isSecondary, isTone, SECONDARY, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
@@ -14,6 +14,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
+import { copyStep } from '../core/lessons/keyQuestions';
 import { chordSymbol, isMode, letterOf, patternChord, scaleTells, slashSymbol, staffPlaceOf, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
@@ -634,6 +635,12 @@ export class LessonScene extends PixelScene {
     if (isTone(kind)) return t(`lessons.mark.${kind}`);
     const naming = contextOf(this).profiles.noteNaming;
     const written = this.staffNames().slice(from, to + 1);
+    if (kind === 'sequence') return copyStep(this.staffNames(), from, to) ?? '';
+    if (isIdea(kind)) return t(`lessons.mark.${kind}`);
+    if (isAltered(kind)) {
+      const { sign, chord } = ALTERED[kind], named = chord === null ? null : chordSymbol(written, chord, naming);
+      return named ? `${sign} = ${named.symbol}` : sign;
+    }
     if (kind === 'line' || kind === 'space') {
       const number = staffPlaceOf(written[0]!, this.staffNames())!.number;
       // line 1 and space 1 are two places: a number alone does not say which

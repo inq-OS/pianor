@@ -2851,7 +2851,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const S = layout.staffSpace * k;
     const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + (begun ? 1 : 3) * S), w = Math.round(2.4 * S);
+    // a new key signature already written for what is asked stands before it
+    const signs = layout.keySignature.filter((sign) => sign.system === last.system && sign.x > last.x).map((sign) => sign.x);
+    const from = signs.length > 0 ? (Math.max(...signs) + left) * k + 1.6 * S : (last.x + left) * k + (begun ? 1 : 3) * S;
+    const x = Math.round(from), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);

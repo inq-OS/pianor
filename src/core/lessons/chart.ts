@@ -18,6 +18,12 @@ const GRAND_FROM = 54;
 /** Whether a lesson's staff reminds of signs already given (`StaffLayoutOptions.reminders`): not where notes are read from it, for how long a sign holds is then what is asked (D4). */
 export const remindsOfSigns = (source: Pick<LessonSource, 'steps'>): boolean => !source.steps.some((step) => step.blocks.some((block) => block.type === 'task' && block.items?.kind === 'read'));
 
+/** Whether a question is of two hands from the start: a bass under a chord, or a chord under the melody given. */
+const inTwoHands = (turns: LessonItem['turns'], given: number): boolean => turns === 'overBass' || (turns === 'anywhere' && given > 1);
+
+/** The beat a new key signature is written at: before the staff's note it names, or in a question before the answer's first note (`after` the ones given) though that is not played yet; null when its note is not drawn. */
+const changeBeat = (note: number, after: number | null, from: number, beatAt: (i: number) => number, drawn: number): number | null => (after !== null && note === 0 ? after : from + note < drawn ? beatAt(from + note) : null);
+
 /**
  * The notes of `now` on the staff: quarters in 4/4 (or as its `measure` says), written as the item spells them (else sharps for the black keys) under its
  * key signature; notes far on both sides of middle C on the grand staff.
@@ -41,11 +47,12 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const slurs = (now.slurs ?? []).map(([first, end]) => [from + first, from + end] as const).filter(([, end]) => end < drawn.length);
   const beatAt = (i: number) => beats[i]! + ties.filter((tie) => tie < i).length;
   const last = drawn.length === 0 ? 0 : beatAt(drawn.length - 1) + (ties.includes(drawn.length - 1) ? 1 : 0);
-  const bars = Math.max(1, Math.ceil(((last + 1) * STRIKE) / BAR));
+  const moved = now.change ? changeBeat(now.change[0], question ? over : null, from, beatAt, drawn.length) : null;
+  const bars = Math.max(1, Math.ceil((Math.max(last + 1, (moved ?? 0) + 1) * STRIKE) / BAR));
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
   // a slash chord is asked with both staves there from the start: its bass has a place to be read in
-  const grand = (question && now.turns === 'overBass') || (low <= GRAND_FROM && high >= MIDDLE_C);
+  const grand = (question && inTwoHands(now.turns, over)) || (low <= GRAND_FROM && high >= MIDDLE_C);
   const tracks: Chart['tracks'] = grand
     ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
     : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
@@ -67,7 +74,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     ppq: PPQ,
     tempoMap: [{ tick: 0, bpm: 80 }],
     meterMap: [{ tick: 0, num: BEATS, den: 4 }],
-    keyMap: [{ tick: 0, fifths: now.fifths ?? 0, mode: 'major' }, ...(now.change && from + now.change[0] < heads.length ? [{ tick: heads[from + now.change[0]]!.tick, fifths: now.change[1], mode: 'major' as const }] : [])],
+    keyMap: [{ tick: 0, fifths: now.fifths ?? 0, mode: 'major' }, ...(now.change && moved !== null ? [{ tick: moved * STRIKE, fifths: now.change[1], mode: 'major' as const }] : [])],
     tracks,
     notes,
     rests: [],

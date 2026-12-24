@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "double-dotted-notes",
+  "version": 1,
+  "topic": "C5",
+  "needs": ["C4", "C20"],
+  "encompasses": [{"from": "C5", "to": "C4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "names": "B4 B4 B4 B4 B4 B4 B4 B4", "rhythm": "2. 4 | 2.. 8 | 4 4 4. 8"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71], "marks": [], "names": "B4 B4", "rhythm": "2.. 8"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2.. 8", "2.. 8 | 2. 4", "2. 4", "4. 8 4. 8", "2.. 8 | 2 2"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 65, 64, 62, 59, 60], "marks": [], "names": "E4 F4 G4 F4 E4 D4 B3 C4", "rhythm": "2.. 8 | 4 4 2 | 2.. 8 | 1"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["2.. 8", "2.. 8 | 2. 4", "2. 4", "4. 8 4. 8", "2.. 8 | 2 2"]}, "count": 5}
+    ] }
+  ]
+}

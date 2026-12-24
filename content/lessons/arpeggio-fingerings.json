@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "arpeggio-fingerings",
+  "version": 1,
+  "topic": "P5",
+  "needs": ["G14", "P3"],
+  "encompasses": [{"from": "P5", "to": "P3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 76, 79, 84], "marks": [{"from": 2, "to": 3, "kind": "thumbUnder"}], "names": "C4 E4 G4 C5 E5 G5 C6", "fingers": [1, 2, 3, 1, 2, 3, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "black", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [63, 67, 70, 75, 79], "marks": [{"from": 3, "to": 4, "kind": "thumbUnder"}], "names": "Eb4 G4 Bb4 Eb5 G5", "fifths": -3, "fingers": [2, 1, 2, 4, 1]}
+    ] },
+    { "id": "black-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.arpeggioThumbs.pitfall"},
+      {"type": "staff", "notes": [44, 48, 51, 56], "marks": [{"from": 1, "to": 2, "kind": "crossOver"}], "names": "Ab2 C3 Eb3 Ab3", "fifths": -4, "fingers": [2, 1, 4, 2]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "left", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.arpeggioThumbs.left"},
+      {"type": "staff", "notes": [38, 42, 45, 50, 54, 57], "marks": [{"from": 3, "to": 4, "kind": "crossOver"}], "names": "D2 F#2 A2 D3 F#3 A3", "fifths": 2, "fingers": [5, 3, 2, 1, 3, 2]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "thumbs", "of": "arpeggio", "hands": ["R", "L"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 72, 67, 64, 60], "marks": [], "names": "C4 E4 G4 C5 G4 E4 C4", "fingers": [1, 2, 3, 5, 3, 2, 1]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "thumbs", "of": "arpeggio", "hands": ["R", "L"]}, "count": 8}
+    ] }
+  ]
+}

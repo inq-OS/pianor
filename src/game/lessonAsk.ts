@@ -28,13 +28,19 @@ const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_
 /** A scale's name on its first note, "D Dorian". */
 export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.scale.${scale}`, { key });
 
+/** The name of what is asked and what helps after it; the thumb's keys are asked by its finger, and helped by all the fingers up to it. */
+function namedLine({ named, sign = '', number = 0, helped: help }: Pick<LessonItem, 'sign' | 'helped' | 'named' | 'number'>, helped: boolean): string {
+  if (named === 'scaleThumbs' || named === 'arpeggioThumbs') return t(`lessons.named.${named}`, { key: sign, fingers: (helped ? help : undefined) ?? (named === 'scaleThumbs' ? '1 1' : '1') });
+  return `${t(`lessons.named.${named!}`, { key: sign, number })}${helped && help ? ` ${help}` : ''}`;
+}
+
 /**
  * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's or a figure's name) or
  * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
 export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number'> | undefined, helped = false): (string | Bitmap)[] {
   const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.named ? `${t(`lessons.named.${item.named}`, { key: item.sign!, number: item.number ?? 0 })}${helped && item.helped ? ` ${item.helped}` : ''}` : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
+  const said = item?.named ? namedLine(item, helped) : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 
