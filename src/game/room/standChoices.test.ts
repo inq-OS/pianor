@@ -18,7 +18,7 @@ describe('what a skill axis opens (ft_1_47 rule 4)', () => {
 
 describe("the stand's pictures for a player", () => {
   it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 ft_1_77.AC6 ft_1_78.AC7 ft_1_81.AC17 transposing, endings, major and minor, a steady beat, rhythms and the backing tracks are among them, and each gone where the teacher switched it off; nothing else changes', () => {
-    const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings).map((c) => c.id);
+    const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings, false).map((c) => c.id);
     expect(ids({})).toContain('transpose');
     expect(ids({ transpose: false })).toEqual(ids({}).filter((id) => id !== 'transpose'));
     expect(ids({})).toContain('ending');
@@ -31,5 +31,12 @@ describe("the stand's pictures for a player", () => {
     expect(ids({ rhythm: false })).toEqual(ids({}).filter((id) => id !== 'rhythm'));
     expect(ids({})).toContain('backing');
     expect(ids({ backing: false })).toEqual(ids({}).filter((id) => id !== 'backing'));
+  });
+
+  it('ft_1_83.AC5 the band is there once a musician has joined it, and never before', () => {
+    const ids = (hasBand: boolean) => standChoicesFor({}, hasBand).map((c) => c.id);
+    expect(ids(false)).not.toContain('band');
+    expect(ids(true).filter((id) => id !== 'band')).toEqual(ids(false));
+    expect(ids(true)).toContain('band');
   });
 });

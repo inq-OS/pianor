@@ -2,7 +2,7 @@ import { backingOn, endingOn, modesOn, rhythmOn, steadyOn, transposeOn, type Lea
 import type { StringKey } from '../../core/text/strings';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { eyeOverStaff } from '../ui/pixel/sightArt';
-import { chordBoard, colourDots, evenBeats, guitar, heldTaps, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
+import { bandPage, chordBoard, colourDots, evenBeats, guitar, heldTaps, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
 
 /**
  * What the stand in the room opens (ft_1_08.AC11; all non-piano trainers and minigames are reached
@@ -13,7 +13,7 @@ import { chordBoard, colourDots, evenBeats, guitar, heldTaps, lessonKeys, listen
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourShelf' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourShelf' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing' | 'band' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -47,13 +47,15 @@ const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'rhythm', scene: 'rhythm', name: 'room.rhythm', picture: heldTaps },
   // backing tracks (ft_1_81 rule 10): a guitar
   { id: 'backing', scene: 'backing', name: 'room.backing', picture: guitar },
+  // the student's band (ft_1_83, slice 2): a page with a line of notes for each of its four jobs
+  { id: 'band', scene: 'band', name: 'room.band', picture: bandPage },
   // the lesson book (ft_1_39): a page with two keys side by side and a bracket over them, a half step
   { id: 'lessons', scene: 'lessonBook', name: 'room.lessons', picture: lessonKeys },
 ];
 
-/** The stand's pictures for a player: all of them, but for those on known tunes (transposing, endings, major and minor, a steady beat), the rhythm trainer and the backing tracks the teacher switched off (ft_1_72 rule 7, ft_1_75 rule 8, ft_1_76 rule 7, ft_1_77 rule 7, ft_1_78 rule 11, ft_1_81 rule 17). */
-export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing'>): readonly StandChoice[] =>
-  STAND_CHOICES.filter((c) => (c.id !== 'transpose' || transposeOn(settings)) && (c.id !== 'ending' || endingOn(settings)) && (c.id !== 'modes' || modesOn(settings)) && (c.id !== 'steady' || steadyOn(settings)) && (c.id !== 'rhythm' || rhythmOn(settings)) && (c.id !== 'backing' || backingOn(settings)));
+/** The stand's pictures for a player: all of them, but for those on known tunes (transposing, endings, major and minor, a steady beat), the rhythm trainer and the backing tracks the teacher switched off, and the band before anybody has joined it (ft_1_72 rule 7, ft_1_75 rule 8, ft_1_76 rule 7, ft_1_77 rule 7, ft_1_78 rule 11, ft_1_81 rule 17, ft_1_83). */
+export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing'>, hasBand: boolean): readonly StandChoice[] =>
+  STAND_CHOICES.filter((c) => (c.id !== 'transpose' || transposeOn(settings)) && (c.id !== 'ending' || endingOn(settings)) && (c.id !== 'modes' || modesOn(settings)) && (c.id !== 'steady' || steadyOn(settings)) && (c.id !== 'rhythm' || rhythmOn(settings)) && (c.id !== 'backing' || backingOn(settings)) && (c.id !== 'band' || hasBand));
 
 /** The stand choice of a trainer a plan asks rounds of (core_16 rule 1): its name and the screen it opens. */
 export const trainerChoice = (trainer: string | undefined): StandChoice => STAND_CHOICES.find((c) => c.id === trainer) ?? STAND_CHOICES.find((c) => c.id === 'sight')!;
