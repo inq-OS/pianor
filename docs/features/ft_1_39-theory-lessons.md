@@ -3,7 +3,7 @@ id: "ft_1_39"
 title: "Theory lessons: a lesson book of everything there is to learn"
 scope: "A lesson book under Practice theory that lists every topic of the learning catalog, written lessons as lessons and the rest as ghosted placeholders; each lesson runs the same six steps (Kiur shows with lit keys, the student copies, a pitfall card, tries whose help fades, a play-along in real music, a check played on the keys); a medal per lesson, reviews on later days, nothing locked"
 effort: "large"
-status: "slice 1 built: the catalog as data, the lesson format and runner, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree as a plan with its loop check and stages; slice 4 begun: 40 of the 173 topics have a lesson, with notes spelled as written, phrases read whole, intervals, finger numbers, chords, bars tapped in time and a keyboard under the staff; reviews and the teacher's lesson are next"
+status: "slice 1 built: the catalog as data, the lesson format and runner, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree as a plan with its loop check and stages; slice 4 begun: 48 of the 173 topics have a lesson, with notes spelled as written, phrases read whole, intervals, finger numbers, chords, bars tapped in time and a keyboard under the staff; reviews and the teacher's lesson are next"
 completeness: 50
 depends_on: ["ft_0_17", "ft_1_10", "ft_1_28", "ft_1_29", "ft_1_31", "ft_1_32", "ft_Y_06", "core_09"]
 ---
@@ -114,8 +114,8 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - **ft_1_39.AC9** A lesson's notes are written as they are spelled: a whole step as the next letter, a staff by its names under its key signature. A chord has its sharp or flat written again later in the bar, and a natural reminds of a sharp or flat of the bar before, but not in a lesson that asks notes read from the staff.
 - **ft_1_39.AC10** A phrase to read is shown whole and played note by note from the staff, with the cursor on the awaited note.
 - **ft_1_39.AC11** The keyboard under the staff lights the keys to play in Show, Copy, the pitfall and Try as its help fades, and is gone in the play-along and the check.
-- **ft_1_39.AC12** Notes struck together are drawn on one stem and taken in any order; a finger, third or triad item shows the note given and asks by its number, half steps or chord symbol alone. A chord asked by its place in the key (I, IV, V) is taken in any inversion from the key's first note up. A mark that no longer fits the notes under it, changed by a teacher, is not shown.
-- **ft_1_39.AC13** A lesson on rhythm shows, hears and asks whole bars in time, any key a tap, in 2/4, 3/4 or 4/4, one measure or several joined; where a measure's click is silent a struck-out metronome says so; a bar that does not count is asked again and empties Try's run; its end offers the rhythm trainer.
+- **ft_1_39.AC12** Notes struck together are drawn on one stem and taken in any order; a finger, third or triad item shows the note given and asks by its number, half steps or chord symbol alone. A chord asked by its place in the key (I to vii°) is taken in any inversion from the key's first note up. A mark that no longer fits the notes under it, changed by a teacher, is not shown.
+- **ft_1_39.AC13** A lesson on rhythm shows, hears and asks whole bars in time, any key a tap, in 2/4, 3/4 or 4/4, one measure or up to four joined; where a measure's click is silent a struck-out metronome says so; a bar that does not count is asked again and empties Try's run; its end offers the rhythm trainer.
 
 ## TODO
 

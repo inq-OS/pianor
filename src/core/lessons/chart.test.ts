@@ -4,6 +4,7 @@ import { parseNoteName } from '../chart/pitch.ts';
 import { layoutStaff } from '../layout/staff.ts';
 import { lessonChart, remindsOfSigns } from './chart.ts';
 import { lessonItems } from './lesson.ts';
+import { lessonSourceSchema } from './source.ts';
 
 describe('lessonChart', () => {
   it('ft_1_39.AC3 draws the notes to copy as quarters on the treble staff, four to a bar', () => {
@@ -51,10 +52,14 @@ describe('lessonChart', () => {
   });
 
   it('ft_1_39.AC9 writes a chord\'s flat again after the note that has it, but not where notes are read from the staff', () => {
-    const notes = [70, 64, 67, 70], written = ['Bb4', 'E4', 'G4', 'Bb4'].map(parseNoteName);
-    const chart = lessonChart({ shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords: [1, 3], played: 0, read: true }, false);
-    const signs = (kind: string) => layoutStaff(chart, { viewport: { width: 1200, height: 400 }, reminders: remindsOfSigns({ check: { items: { kind } } }) }).notes.map((n) => n.accidental?.alter ?? null);
-    expect(signs('seventh').filter((alter) => alter !== null)).toHaveLength(2);
-    expect(signs('read').filter((alter) => alter !== null)).toHaveLength(1);
+    const notes = [70, 64, 67, 70], names = ['Bb4', 'E4', 'G4', 'Bb4'].map(parseNoteName);
+    const chart = lessonChart({ shown: notes, answer: notes, spelled: { shown: names, answer: names }, chords: [1, 3], played: 0, read: true }, false);
+    // a teacher's own lesson, as the studio keeps it: with items to read, with others, and with none
+    const own = (task: object) => lessonSourceSchema.parse({ schemaVersion: 2, id: 'own', version: 1, topic: 'G8', needs: [], steps: [{ kind: 'copy', blocks: [{ type: 'staff', notes, marks: [] }, { type: 'task' }] }, { kind: 'check', blocks: [{ type: 'task', ...task }] }] });
+    const signs = (task: object) => layoutStaff(chart, { viewport: { width: 1200, height: 400 }, reminders: remindsOfSigns(own(task)) }).notes.map((n) => n.accidental?.alter ?? null);
+    const written = (task: object) => signs(task).filter((alter) => alter !== null).length;
+    expect(written({ items: { kind: 'seventh', kinds: ['halfDiminishedSeventh'] }, count: 5 })).toBe(2);
+    expect(written({})).toBe(2);
+    expect(written({ items: { kind: 'read', of: [{ notes: 'C4 D4' }, { notes: 'D4 E4' }] }, count: 5 })).toBe(1);
   });
 });
