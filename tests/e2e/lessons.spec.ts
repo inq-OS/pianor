@@ -369,6 +369,24 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC8 ft_1_39.AC12 a tie and a slur stand by name, and a tied note struck once more is a wrong key', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'slur-or-tie' }); });
+    await waitForScene(page, 'lesson');
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    await expect.poll(texts).toContain('Tie: 1 key');
+    expect(await texts()).toContain('Slur: 2 keys');
+    await press(page, 60); // a key ends the show
+    expect((await run(page)).step).toBe('copy');
+    await press(page, 67); // the tied G, whose second head is held
+    expect((await run(page)).current!.played).toBe(1);
+    await press(page, 67);
+    expect((await run(page)).current!.played).toBe(1);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).not.toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });

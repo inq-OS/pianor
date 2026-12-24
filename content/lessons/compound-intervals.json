@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "id": "compound-intervals",
+  "version": 1,
+  "topic": "F5",
+  "needs": ["F1"],
+  "encompasses": [{"from": "F5", "to": "F1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 74, 60, 76, 60, 77, 60, 79], "marks": [{"from": 0, "to": 1, "kind": "ninth"}, {"from": 2, "to": 3, "kind": "tenth"}, {"from": 4, "to": 5, "kind": "eleventh"}, {"from": 6, "to": 7, "kind": "twelfth"}], "names": "C4 D5 C4 E5 C4 F5 C4 G5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.compound.pitfall"},
+      {"type": "staff", "notes": [64, 65, 64, 77], "marks": [{"from": 0, "to": 1, "kind": "second"}, {"from": 2, "to": 3, "kind": "ninth"}], "names": "E4 F4 E4 F5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "ten", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.compound.ten"},
+      {"type": "staff", "notes": [76, 64, 60, 76, 60], "marks": [{"from": 0, "to": 1, "kind": "octave"}, {"from": 1, "to": 2, "kind": "third"}, {"from": 3, "to": 4, "kind": "tenth"}], "names": "E5 E4 C4 E5 C4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "say", "text": "lessons.intervals.try"},
+      {"type": "task", "items": {"kind": "interval", "numbers": [9, 10, 11, 12], "direction": "both"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 76, 74, 62, 77, 76, 64, 79, 77, 74, 72, 60], "marks": [], "names": "C4 E5 D5 D4 F5 E5 E4 G5 F5 D5 C5 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "say", "text": "lessons.intervals.try"},
+      {"type": "task", "items": {"kind": "interval", "numbers": [9, 10, 11, 12], "direction": "both"}, "count": 8}
+    ] }
+  ]
+}

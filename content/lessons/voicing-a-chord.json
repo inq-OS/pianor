@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "voicing-a-chord",
+  "version": 1,
+  "topic": "G15",
+  "needs": ["G3", "F5", "B4"],
+  "encompasses": [{"from": "G15", "to": "G1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 52, 55, 48, 55, 64, 50, 53, 57, 50, 57, 65], "marks": [{"from": 0, "to": 2, "kind": "closeVoicing"}, {"from": 3, "to": 5, "kind": "openVoicing"}, {"from": 6, "to": 8, "kind": "closeVoicing"}, {"from": 9, "to": 11, "kind": "openVoicing"}], "names": "C3 E3 G3 C3 G3 E4 D3 F3 A3 D3 A3 F4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.voicing.pitfall"},
+      {"type": "staff", "notes": [55, 59, 62, 43, 50, 59], "marks": [{"from": 0, "to": 2, "kind": "closeVoicing"}, {"from": 3, "to": 5, "kind": "openVoicing"}], "names": "G3 B3 D4 G2 D3 B3", "chords": [3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "minor", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.voicing.minor"},
+      {"type": "staff", "notes": [45, 48, 45, 60, 45, 52, 60], "marks": [{"from": 0, "to": 1, "kind": "third"}, {"from": 2, "to": 3, "kind": "tenth"}, {"from": 4, "to": 6, "kind": "openVoicing"}], "names": "A2 C3 A2 C4 A2 E3 C4", "chords": [2, 2, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["closeVoicing", "openVoicing"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [48, 55, 64, 45, 52, 60, 41, 48, 57, 43, 50, 59, 48, 55, 64], "marks": [], "names": "C3 G3 E4 A2 E3 C4 F2 C3 A3 G2 D3 B3 C3 G3 E4", "chords": [3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["closeVoicing", "openVoicing"]}, "count": 8}
+    ] }
+  ]
+}

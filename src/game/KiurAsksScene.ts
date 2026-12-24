@@ -158,7 +158,7 @@ export class KiurAsksScene extends PixelScene {
     const asked = now.phase === 'ask';
     // the ask: the given note and the "?"; the copy: the given note and the whole answer, the cursor on the awaited one
     const chart = lessonChart({ ...now.item, played: asked ? now.played : now.item.answer.length }, true);
-    const offset = chart.notes.length - now.item.answer.length;
+    const offset = now.item.read ? 0 : chart.notes.length - now.item.answer.length;
     const top = this.mainTop + STAFF_TOP * scale;
     const left = (kiurW + 8) * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
@@ -166,7 +166,7 @@ export class KiurAsksScene extends PixelScene {
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
-    if (asked && now.item.read) drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
+    if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong);
     else if (asked) {
       const given = now.item.shown.length;
       drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });

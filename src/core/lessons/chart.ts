@@ -34,7 +34,10 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const answered = strikesOf(now.answer.length, now.chords);
   const given = strikesOf(shown.length, now.given), over = given.length;
   const beats = question ? [...given.flatMap((strike, i) => strike.map(() => i)), ...answered.flatMap((strike, i) => strike.map(() => over + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
-  const last = beats[drawn.length - 1] ?? 0;
+  // a tied note takes two beats, so what comes after it stands a beat later
+  const ties = question ? [] : now.ties ?? [], slurs = question ? [] : now.slurs ?? [];
+  const beatAt = (i: number) => beats[i]! + ties.filter((tie) => tie < i).length;
+  const last = drawn.length === 0 ? 0 : beatAt(drawn.length - 1) + (ties.includes(drawn.length - 1) ? 1 : 0);
   const bars = Math.max(1, Math.ceil(((last + 1) * STRIKE) / BAR));
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
@@ -43,9 +46,15 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const tracks: Chart['tracks'] = grand
     ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
     : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
-  const notes: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ k: beats[i]!, midi, spelling, finger })).map(({ k, midi, spelling, finger }) => ({
-    ...(finger === undefined ? {} : { finger }), tick: k * STRIKE, dur: STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
+  const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
+    ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), tick: k * STRIKE, dur: STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
+  // the second heads of the tied notes come after all the others, so a note keeps its place in the lesson's list
+  const held = ties.map((i): ChartNote => {
+    const { dur, midi, spelling, track, voice } = heads[i]!, tick = heads[i]!.tick + STRIKE;
+    return { tick, dur, midi, spelling, track, voice, bar: Math.floor(tick / BAR) };
+  });
+  const notes = [...heads, ...held];
   return {
     schemaVersion: 2,
     id: 'lesson',
@@ -59,6 +68,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     tracks,
     notes,
     rests: [],
+    ...(slurs.length > 0 ? { slurs: slurs.map(([from, to]) => ({ track: heads[from]!.track, voice: 1, startTick: heads[from]!.tick, endTick: heads[to]!.tick })) } : {}),
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),
     phrases: [{ name: 'lesson', startBar: 0, endBar: bars - 1 }],
     range: { low, high },

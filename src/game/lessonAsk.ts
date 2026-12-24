@@ -34,7 +34,7 @@ export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.s
  */
 export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number'> | undefined, helped = false): (string | Bitmap)[] {
   const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.named ? `${t(`lessons.named.${item.named}`, { key: item.sign!, number: item.number ?? 0 })}${helped && item.helped ? ` ${item.helped}` : ''}` : item?.scale ? `${scaleName(item.scale, item.sign!)}${helped ? ` ${item.helped}` : MARK.up}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
+  const said = item?.named ? `${t(`lessons.named.${item.named}`, { key: item.sign!, number: item.number ?? 0 })}${helped && item.helped ? ` ${item.helped}` : ''}` : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 
@@ -48,9 +48,11 @@ export function drawGiven(staff: StaffView, count: number, given: number, item: 
 }
 
 /** Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. */
-export function drawRead(staff: StaffView, count: number, played: number, wrong: boolean, chords?: readonly number[]): void {
-  const awaited = strikeLeft(count, chords, played);
-  for (let i = 0; i < count; i++) staff.setNoteState(i, i < played ? 'correct' : 'pending');
+export function drawRead(staff: StaffView, { shown, chords, ties = [], played }: Pick<LessonItem, 'shown' | 'chords' | 'ties'> & { played: number }, wrong: boolean): void {
+  const awaited = strikeLeft(shown.length, chords, played), state = (i: number) => (i < played ? 'correct' : 'pending');
+  shown.forEach((_, i) => staff.setNoteState(i, state(i)));
+  // the second head of a tied note (`lessonChart` writes them last) is held on from the first
+  ties.forEach((tie, i) => staff.setNoteState(shown.length + i, state(tie)));
   staff.setCursor(awaited.length > 0 ? awaited : null);
   if (wrong) staff.flashWrong(awaited);
 }

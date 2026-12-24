@@ -13,6 +13,11 @@ export function strikesOf(count: number, chords?: readonly number[]): number[][]
   return sizes.map((size) => Array.from({ length: size }, () => at++));
 }
 
+/** The beats each strike lasts: two for a note tied into a second one, else one. */
+export const beatsOf = (strikes: readonly (readonly number[])[], ties: readonly number[] = []): number[] => strikes.map((strike) => (strike.some((at) => ties.includes(at)) ? 2 : 1));
+/** The beat each strike of notes, tied or not, begins on. */
+export const startsOf = (beats: readonly number[]): number[] => beats.map((_, i) => beats.slice(0, i).reduce((sum, n) => sum + n, 0));
+
 /** The places still to be struck in the strike that place `played` is in; empty once every note is played. */
 export function strikeLeft(count: number, chords: readonly number[] | undefined, played: number): number[] {
   return (strikesOf(count, chords).find((strike) => strike.includes(played)) ?? []).filter((at) => at >= played);
