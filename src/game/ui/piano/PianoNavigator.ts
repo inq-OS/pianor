@@ -21,6 +21,10 @@ export interface PianoTarget {
   readonly disabled?: boolean;
   /** The middle of its tag, on a line of a list: the tag is then a small one, on that line. */
   readonly smallTagAt?: { readonly x: number; readonly y: number };
+  /** On a screen that plays, chosen by its note twice in a row: the way out, whose note may be the piece's own. */
+  readonly twice?: boolean;
+  /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). */
+  readonly stays?: boolean;
   press(): void;
   /** Its key went down (true) or it is let go again: the ring and the name, as with the pointer on it. */
   point(on: boolean): void;
@@ -62,6 +66,8 @@ const DEPTH = 1500;
 const CARRY_MS = 4000;
 const EDGE = 2;
 const VEIL = 0.4;
+/** Registry key: the page a `stays` thing was pressed on, and when, for a screen that starts anew with the press. */
+const STAY_KEY = 'pianoNavStays';
 /** Registry key: when a choice was last made from the piano (page time). */
 const CARRY_KEY = 'pianoNavPressedAt';
 
@@ -80,6 +86,8 @@ export class PianoNavigator {
   private tags: { readonly box: Phaser.GameObjects.Container; readonly at: number; readonly note: SharpImage; readonly midi: number; readonly dx: number; readonly dy: number }[] = [];
   private pointed: PianoTarget | null = null;
   private lit = false;
+  /** The `twice` thing whose note was played once. */
+  private armed: string | null = null;
   /** This screen is paused under the notes. */
   private stopped = false;
   /** A thing chosen on a screen that plays: pressed once the screen runs again, `steps` later looked at for what came of it. */
@@ -184,6 +192,7 @@ export class PianoNavigator {
     if (chosen.steps < 5) return;
     this.chosen = null;
     if (!scene.sys.isActive() || scene.sys.isPaused()) return;
+    if (chosen.target.stays) return this.comeBack();
     if (!this.screen.menu()) return this.screen.plays()?.back?.();
     this.state = navOpened(this.state, performance.now());
     this.stop();
@@ -195,6 +204,9 @@ export class PianoNavigator {
 
   private answer(ask: NavAsk): void {
     if (ask.kind === 'none') return;
+    const { armed } = this;
+    if (ask.kind !== 'point') this.armed = null;
+    else if (ask.at === null || this.targetAt(ask.at)?.name !== armed) this.armed = null;
     if (ask.kind === 'hint') {
       // no sign over the notes somebody reads
       if (this.screen.plays()) return;
@@ -204,10 +216,16 @@ export class PianoNavigator {
     if (ask.kind === 'point') return this.point(ask.at);
     if (ask.kind === 'close') return this.close();
     if (ask.kind === 'press') {
-      const target = this.targets[this.pages[this.state.page]?.[ask.at] ?? -1];
+      const target = this.targetAt(ask.at);
+      if (this.stopped && target?.twice && armed !== target.name) {
+        // its ring and its lit note stay: the same key again goes there
+        this.armed = target.name;
+        return;
+      }
       this.point(null);
       this.carry();
       if (this.stopped) {
+        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, at: performance.now() });
         this.state = navClosed(this.state);
         this.wipe();
         this.go(false);
@@ -229,13 +247,27 @@ export class PianoNavigator {
     this.stop();
   }
 
+  private targetAt(at: number): PianoTarget | undefined {
+    return this.targets[this.pages[this.state.page]?.[at] ?? -1];
+  }
+
+  /** The notes come up again on the page they were on, after a `stays` press. */
+  private comeBack(): void {
+    const { registry } = this.screen.scene, stay = registry.get(STAY_KEY) as { page: number; at: number } | undefined;
+    if (!stay || this.stopped || !this.screen.plays() || !this.usable()) return;
+    registry.remove(STAY_KEY);
+    if (performance.now() - stay.at > CARRY_MS) return;
+    this.state = { ...navOpened(this.state, performance.now()), page: stay.page };
+    this.stop();
+  }
+
   private carry(): void {
     this.screen.scene.registry.set(CARRY_KEY, performance.now());
   }
 
   private point(at: number | null): void {
     this.pointed?.point(false);
-    this.pointed = at === null ? null : this.targets[this.pages[this.state.page]?.[at] ?? -1] ?? null;
+    this.pointed = at === null ? null : this.targetAt(at) ?? null;
     this.pointed?.point(true);
     for (const tag of this.tags) tag.note.show(navTag(tag.midi, this.targets[tag.at] === this.pointed, this.coloured()), new Map());
   }
@@ -271,6 +303,7 @@ export class PianoNavigator {
 
   private update(): void {
     this.carryOut();
+    this.comeBack();
     const now = performance.now(), ends = this.ends();
     if (!ends || !this.usable()) {
       if (this.layer || this.lit) this.wipe();

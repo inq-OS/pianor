@@ -125,6 +125,7 @@ export const TUNABLES: readonly Tunable[] = [
     lights: { feature: 'ft_1_90', note: 'The keys that do something light up: 1 yes, 0 no', unit: 'count', min: 0, max: 1, step: 1 },
     callKeys: { feature: 'ft_1_90', note: 'How the notes are called up: 2 the two lowest white keys together, 1 the lowest key alone', unit: 'count', min: 1, max: 2, step: 1 },
     togetherMs: { feature: 'ft_1_90', note: 'The two calling keys count as together this close', unit: 'ms', min: 50, max: 1000, step: 25 },
+    callMs: { feature: 'ft_1_90', note: 'The two calling keys held longer than this are music', unit: 'ms', min: 300, max: 5000, step: 100 },
     notes: { feature: 'ft_1_90', note: 'Things on a page of notes: that many white keys up from middle C choose', unit: 'count', min: 3, max: 11, step: 1 },
     quietMs: { feature: 'ft_1_90', note: 'The calling keys bring the notes up only after this long with no other key; sooner they are music', unit: 'ms', min: 0, max: 3000, step: 50 },
     settleMs: { feature: 'ft_1_90', note: 'A key this soon after the notes came up chooses nothing', unit: 'ms', min: 0, max: 1500, step: 50 },

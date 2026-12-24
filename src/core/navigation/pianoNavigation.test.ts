@@ -30,6 +30,8 @@ describe('piano navigation', () => {
     expect(opens([36, 1000, 1200], [38, 1300, 1500])).toBe(false);
     expect(opens([36, 1000, 1450], [38, 1400, 1800])).toBe(false);
     expect(opens([36, 1000, 1200], [38, 1050, 1200], [40, 1100, 1200])).toBe(false);
+    // a hand that rests on them
+    expect(opens([36, 1000, 4000], [38, 1050, 4100])).toBe(false);
     expect(opens([48, 1000, 1100], [36, 1300, 1500], [38, 1300, 1500])).toBe(false);
   });
 

@@ -3,7 +3,7 @@ import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { PARTNER_STEPS, firstPartnerStep, hasPartner, nextPartnerTurn, partnerChart, type PartnerTurn } from '../core/backing/accompany';
-import { trackAt } from '../core/backing/book';
+import { BAND_LEVELS, bandGain, levelBeside, levelOf, trackAt } from '../core/backing/book';
 import { chordText } from '../core/backing/chordNames';
 import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
@@ -77,6 +77,7 @@ import { drawnText, fitLine, measure } from './ui/pixel/font';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { Mascot, PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
@@ -2114,9 +2115,27 @@ export class PracticeScene extends PixelScene {
 
   private fetchBand(): void {
     if (!this.bandOn) return;
-    const { audio } = contextOf(this), { musicians } = this;
+    const { audio, profiles } = contextOf(this), { musicians } = this;
+    audio.band.setVolume(bandGain(profiles.backings));
     if (musicians) void loadMusicians(musicians, audio);
     else loadBand(this.keptBacking, audio);
+  }
+
+  /** The band's loudness, beside its switch: a step softer or louder, the level it has now in the picture; dim at its end. */
+  private volumeItem(way: 'softer' | 'louder'): MenuItem {
+    const { audio, profiles } = contextOf(this);
+    const level = levelOf(profiles.backings);
+    const to = levelBeside(profiles.backings, way === 'louder' ? 1 : -1);
+    const label = t(`practice.band.${way}`, { level, most: BAND_LEVELS.length });
+    return {
+      label, icon: TOOL_ICONS[`${way}${level}`], stay: true, tooltip: label, disabled: to === null,
+      onPick: () => {
+        if (to === null) return undefined;
+        const book = { ...profiles.backings, level: to };
+        audio.band.setVolume(bandGain(book));
+        return this.watchSave('backing', profiles.saveBackings(book)).then(() => this.redraw());
+      },
+    };
   }
 
   private bandUnder(transport: Transport): void {
@@ -2620,6 +2639,16 @@ export class PracticeScene extends PixelScene {
     if (!this.scene.isActive() || !this.canHold()) return;
     this.holdPlay();
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
+  }
+
+  /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets();
+    if (this.menuOpen) return all;
+    const { settings, keys, items } = this.toolbarButtons;
+    const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
+    const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
+    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
   }
 
   /** Whether the play can wait now, for Kiur at the door or the notes of the piano's keys (ft_1_90 rule 11). */
@@ -3238,7 +3267,7 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
-    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }] : [];
+    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }, ...(this.bandOn ? [this.volumeItem('softer'), this.volumeItem('louder')] : [])] : [];
     const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes] : [])]);
     // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
     const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
@@ -3383,7 +3412,7 @@ export class PracticeScene extends PixelScene {
 
   /** A bubble slot whose choices open on the outer ring (d282): a group of the screen's rarer options. */
   private groupItem(label: string, icon: Bitmap, items: MenuItem[]): ToolbarItem {
-    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length } };
+    return { label, icon, tooltip: label, onClick: () => undefined, menu: { items: () => items, cell: { w: 18, h: 18 }, columns: items.length, group: true } };
   }
 
   /**

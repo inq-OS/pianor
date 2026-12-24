@@ -13,7 +13,7 @@ export const FEATURE_SET = {
   hairColour: ['black', 'dark-brown', 'chestnut', 'auburn', 'ash', 'grey'],
   headwear: ['none', 'cap', 'brimhat', 'beanie', 'stocking', 'papercap'],
   beard: ['none', 'full', 'moustache'],
-  nose: ['button', 'long', 'hook', 'bulb'],
+  nose: ['button', 'long', 'bulb'],
   face: ['plain', 'lips'],
   top: ['shirt', 'coat', 'longcoat', 'jacket', 'sweater', 'vest', 'striped'],
   topColour: Object.keys(COLOURS) as ColourName[],
@@ -148,7 +148,7 @@ export const SAMPLE_PEOPLE: readonly { readonly name: string; readonly features:
   },
   {
     name: 'a border guard',
-    features: { skin: 'tan', hair: 'short', hairColour: 'chestnut', headwear: 'cap', beard: 'moustache', nose: 'hook', top: 'jacket', topColour: 'olive', accentColour: 'khaki', bottomColour: 'moss', feet: 'boots', feetColour: 'oak', trimColour: 'scarlet', held: 'sax', heldColour: 'brass', height: 'tall' },
+    features: { skin: 'tan', hair: 'short', hairColour: 'chestnut', headwear: 'cap', beard: 'moustache', nose: 'long', top: 'jacket', topColour: 'olive', accentColour: 'khaki', bottomColour: 'moss', feet: 'boots', feetColour: 'oak', trimColour: 'scarlet', held: 'sax', heldColour: 'brass', height: 'tall' },
   },
   {
     name: "a keeper's ghost",

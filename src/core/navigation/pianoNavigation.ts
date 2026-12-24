@@ -14,8 +14,8 @@ export interface EndKeys {
 }
 
 /** `AX-3 provisional:` all of them. Read at call time (System config, ft_1_63). */
-export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
-  on: 1, lights: 1, callKeys: 2, togetherMs: 250, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
+export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; togetherMs: number; callMs: number; notes: number; quietMs: number; settleMs: number; idleS: number; strays: number; strayMs: number; hintPauseS: number; hintS: number } = {
+  on: 1, lights: 1, callKeys: 2, togetherMs: 250, callMs: 1500, notes: 8, quietMs: 700, settleMs: 250, idleS: 60, strays: 3, strayMs: 1000, hintPauseS: 2, hintS: 4,
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
@@ -101,7 +101,9 @@ function up(state: NavState, { midi, ms }: { midi: number; ms: number }, { ends,
   const held = new Map(state.held);
   held.delete(midi);
   const seen: NavState = { ...state, held, lastMs: ms, musicMs: callKeys(ends).includes(midi) ? state.musicMs : ms, pressed: null };
-  if (!state.open) return state.called && held.size === 0 ? { state: navOpened(seen, ms), ask: { kind: 'open' } } : { state: seen, ask: NONE };
+  // a hand that rests on the two low keys calls nothing
+  const short = ms - Math.min(...state.held.values()) <= PIANO_NAV_RULES.callMs;
+  if (!state.open) return state.called && short && held.size === 0 ? { state: navOpened(seen, ms), ask: { kind: 'open' } } : { state: seen, ask: NONE };
   if (state.pressed !== midi) return { state: { ...seen, pressed: state.pressed }, ask: NONE };
   if (midi === ends.low) return { state: seen, ask: { kind: 'back' } };
   const at = keys.indexOf(midi);

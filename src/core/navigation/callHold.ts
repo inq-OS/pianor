@@ -18,10 +18,10 @@ export class CallHold<E> {
   private readonly down = new Set<number>();
   private musicMs = -Infinity;
 
-  /** When the key held back goes on if the other one has not come; null when nothing waits on the clock. */
+  /** When the keys held back go on: a lone one if the other has not come, the two if they are not let go; null when nothing waits. */
   get dueMs(): number | null {
     const [first] = this.waiting;
-    return first && this.waiting.length < callKeys(this.ends).length ? first.ms + PIANO_NAV_RULES.togetherMs : null;
+    return first ? first.ms + (this.waiting.length < callKeys(this.ends).length ? PIANO_NAV_RULES.togetherMs : PIANO_NAV_RULES.callMs) : null;
   }
 
   private ends: EndKeys = { low: 36, high: 96 };

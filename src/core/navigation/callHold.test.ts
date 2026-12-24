@@ -11,7 +11,7 @@ describe('the calling keys on a screen that plays', () => {
     expect(hold.key(down(36, 1000), EZ, false)).toEqual([]);
     expect(hold.dueMs).toBe(1250);
     expect(hold.key(down(38, 1100), EZ, false)).toEqual([]);
-    expect(hold.dueMs).toBeNull();
+    expect(hold.dueMs).toBe(2500);
     expect(hold.key(up(36, 1400), EZ, false)).toEqual([]);
     expect(hold.drop()).toEqual(['+36', '+38', '-36']);
   });
@@ -24,6 +24,15 @@ describe('the calling keys on a screen that plays', () => {
     expect(hold.key(up(36, 1400), EZ, false)).toEqual(['-36']);
     hold.key(down(36, 3000), EZ, false);
     expect(hold.key(up(36, 3080), EZ, false)).toEqual(['+36', '-36']);
+  });
+
+  it('ft_1_90.AC10 two low keys held on are music, a moment late', () => {
+    const hold = new CallHold<string>();
+    hold.key(down(36, 1000), EZ, false);
+    hold.key(down(38, 1100), EZ, false);
+    expect(hold.release(2499)).toEqual([]);
+    expect(hold.release(2500)).toEqual(['+36', '+38']);
+    expect(hold.key(up(36, 4000), EZ, false)).toEqual(['-36']);
   });
 
   it('ft_1_90.AC10 a third key makes the two music', () => {

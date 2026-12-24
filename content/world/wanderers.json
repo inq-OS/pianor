@@ -10,12 +10,10 @@
       "unwell": {
         "chance": 0.25,
         "ailments": [
-          { "ailment": { "need": "home", "picture": "far-home" }, "ask": "wanderer.traveller.unwell", "well": "wanderer.traveller.well" },
-          { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.traveller.seasick", "well": "wanderer.traveller.steady" }
+          { "ailment": { "need": "home", "picture": "far-home" }, "ask": "wanderer.traveller.unwell", "pleasure": "wanderer.traveller.homeAgain", "well": "wanderer.traveller.well" },
+          { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.traveller.seasick", "pleasure": "wanderer.traveller.walkAlong", "well": "wanderer.traveller.steady" }
         ]
       } },
-    { "id": "accordionist", "name": "wanderer.accordionist.name", "actor": "villager", "likes": { "village": 6 },
-      "habits": [{ "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 4 } }, { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }] },
     { "id": "scholar", "name": "wanderer.scholar.name", "actor": "scholar", "likes": { "village": 3, "nature": 3 },
       "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 8 } }] },
     { "id": "birdwatcher", "name": "wanderer.birdwatcher.name", "actor": "birdwatcher", "likes": { "nature": 6, "water": 4 },

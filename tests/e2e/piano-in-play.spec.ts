@@ -78,6 +78,12 @@ test('ft_1_90.AC10 ft_1_90.AC11 in Wait mode the call and the choices are no wro
   await key(page, LOW);
   await expect.poll(async () => (await practice(page)).paused).toBe(false);
   await call(page, 'practice');
+  await letGameRun(page, 3, 50);
+  await shot(page, '13-practice-first-page');
+  // the note of the way out may be the piece's own: once only shows it
+  await choose(page, 'practice', /^back|room|pieces/i);
+  await letGameRun(page, 5, 50);
+  expect((await nav(page, 'practice')).open).toBe(true);
   await choose(page, 'practice', /^back|room|pieces/i);
   await expect.poll(async () => (await activeScenes(page)).includes('practice')).toBe(false);
   expectNoErrors(errors);
@@ -105,6 +111,32 @@ test('ft_1_90.AC10 ft_1_90.AC11 a trainer costs no life for the call, waits unde
   expect((await round()).lives).toBe(before.lives);
   await call(page, 'noteTrainer');
   await choose(page, 'noteTrainer', /back|room/i);
+  await choose(page, 'noteTrainer', /back|room/i);
   await waitForScene(page, 'profile');
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC11 the tempo is stepped twice with the notes still up, then the piece goes on', async ({ page }) => {
+  const errors = await openGame(page);
+  await openPiece(page, 'Hot Cross Buns');
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+  const percent = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { percent: number }).percent);
+  const before = await percent();
+  await call(page, 'practice');
+  await choose(page, 'practice', /^-$/);
+  await expect.poll(percent).toBeLessThan(before);
+  const once = await percent();
+  await expect.poll(async () => (await nav(page, 'practice')).open).toBe(true);
+  await choose(page, 'practice', /^-$/);
+  await expect.poll(percent).toBeLessThan(once);
+  await expect.poll(async () => (await nav(page, 'practice')).open).toBe(true);
+  await key(page, LOW);
+  await expect.poll(async () => (await practice(page)).paused).toBe(false);
+  const [note] = (await practice(page)).awaiting;
+  const midi = await page.evaluate((i) => (window.__game.scene.getScene('practice') as unknown as { chart: { notes: { midi: number }[] } }).chart.notes[i!]!.midi, note);
+  await letGameRun(page, 5, 50);
+  await key(page, midi);
+  await expect.poll(async () => (await practice(page)).awaiting).not.toEqual([note]);
   expectNoErrors(errors);
 });

@@ -12,7 +12,8 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, trumpet: 0.55, harp: 0.64, nylon: 1.75 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, trumpet: 0.55, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
+/** A place's own hall; players who stand in a room already (the backing's band) have none. */
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** What a player does on an instrument that holds its notes, by ear like the levels. */
 interface Held {
@@ -36,6 +37,8 @@ const HELD: Record<HeldInstrument, Held> = {
   fiddle: { scoop: 15, slide: 90, vibrato: 0, bright: 0.9, speaks: 0.07 },
   // muted, so the edge is on the recording already; soft notes still darken
   trumpet: { scoop: 18, slide: 70, vibrato: 7, bright: 0.9, speaks: 0.06 },
+  // the tongue starts it at once, the lip bends into it, and its late shake is wide
+  saxophone: { scoop: 15, slide: 100, vibrato: 14, bright: 1, speaks: 0.02 },
 };
 /** Seconds: a slur's overlap, and where in the recording a slurred note begins, past its attack. */
 const OVERLAP_S = 0.02;
@@ -59,7 +62,7 @@ export class ScenePlayers {
   /** Until when a stop fades: the voices come back only after it. */
   private stopping = 0;
 
-  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng) {
+  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng, private readonly hall: typeof HALL | null = HALL) {
     this.bus = context.createGain();
     this.bus.gain.value = BUS;
   }
@@ -140,11 +143,12 @@ export class ScenePlayers {
   private openHall(): void {
     if (this.hallOpen) return;
     this.hallOpen = true;
-    const wet = this.context.createGain();
-    wet.gain.value = HALL.wet;
-    const convolver = this.context.createConvolver();
-    convolver.buffer = hallOf(this.context, HALL.decay, this.rng);
     this.bus.connect(this.output);
+    if (!this.hall) return;
+    const wet = this.context.createGain();
+    wet.gain.value = this.hall.wet;
+    const convolver = this.context.createConvolver();
+    convolver.buffer = hallOf(this.context, this.hall.decay, this.rng);
     this.bus.connect(convolver).connect(wet).connect(this.output);
   }
 
@@ -181,9 +185,10 @@ export class ScenePlayers {
   }
 
   /** One note of a held instrument: `from` the note it is slurred out of and `into` the one slurred out of it, where there are any. */
-  private blow(instrument: HeldInstrument, note: VoiceNote, from: Pick<VoiceNote, 'midi'> | undefined, into: Pick<VoiceNote, 'at'> | undefined): void {
+  blow(instrument: HeldInstrument, note: VoiceNote, from: Pick<VoiceNote, 'midi'> | undefined, into: Pick<VoiceNote, 'at'> | undefined): void {
     const reed = this.source(instrument, note.midi);
     if (!reed) return;
+    this.openHall();
     const { scoop, slide, vibrato, bright, speaks } = HELD[instrument];
     const at = Math.max(note.at, this.context.currentTime + OVERLAP_S);
     const begin = from ? at - OVERLAP_S : at;
@@ -193,7 +198,7 @@ export class ScenePlayers {
 
     const pitch = reed.source.detune;
     const own = (this.rng() - 0.5) * 8;
-    pitch.setValueAtTime(from ? Math.max(-slide, Math.min(slide, (from.midi - note.midi) * 100)) : -scoop, begin);
+    pitch.setValueAtTime(from ? Math.max(-slide, Math.min(slide, (from.midi - note.midi) * 100)) : -scoop - 100 * note.slide, begin);
     pitch.linearRampToValueAtTime(own, at + 0.05);
 
     // a long note swells, and one with nothing joined to it tapers off
