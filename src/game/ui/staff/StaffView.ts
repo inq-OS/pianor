@@ -1,3 +1,4 @@
+import type { PlacedChord } from '../../../core/layout/chordLine';
 import type { CoverSpan } from '../../../core/layout/sightCover';
 import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
@@ -52,6 +53,11 @@ type MarkObject = Phaser.GameObjects.Text | Phaser.GameObjects.Image;
 const MARK_CAP = 0.8;
 /** A section's mark (A, its tempo and lap, B) is drawn this much larger than a fold's text. */
 const SECTION_MARK_SIZE = 1.25;
+/**
+ * The names of the song's chords over the staff, in staff spaces: a little larger than the words over a bar, for they are read
+ * while playing; on a small staff up to `most`, as much as their row holds, to reach `least` CSS pixels.
+ */
+const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
 /** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
@@ -416,6 +422,7 @@ export class StaffView {
   private runValue: string | null = null;
   /** A song's part names over their first bars and its folds (ft_1_36 rule 7); drawn with the marks, kept apart from a section's. */
   private partMarks: PartMarks | null = null;
+  private readonly chordTexts: { text: Phaser.GameObjects.Text; system: number }[] = [];
   private readonly partTexts: { text: MarkObject; system: number; value: string; bar?: number }[] = [];
   /** Chips under the page's last line (d312: a section's log as marks by the staff, not a line in the bubble). */
   private chipValues: string[] = [];
@@ -531,7 +538,7 @@ export class StaffView {
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
     for (const o of [...this.runObjects, ...this.spotObjects]) o.object.setVisible(this.onPage(o.system));
-    for (const mark of this.partTexts) mark.text.setVisible(this.onPage(mark.system));
+    for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
     for (const v of this.veils) v.image.setVisible(this.onPage(v.system));
@@ -651,7 +658,7 @@ export class StaffView {
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S) });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */
@@ -812,6 +819,26 @@ export class StaffView {
     this.drawStaff();
     this.setHints(this.hints);
     this.drawLane(true);
+  }
+
+  /** The names of the song's chords in their row over the staff (ft_1_81 rule 19), each narrowed to the room before the next. */
+  setChordLine(chords: readonly PlacedChord[]): void {
+    for (const { text } of this.chordTexts) text.destroy();
+    this.chordTexts.length = 0;
+    const S = this.layout.staffSpace;
+    const size = Math.max(CHORD_SIZE.usual * S, Math.min(CHORD_SIZE.most * S, CHORD_SIZE.least / this.scene.scale.zoom));
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: this.theme.chordName };
+    for (const { x, y, room, name, system } of chords) {
+      const text = this.own(this.scene.add.text(this.origin.x + x, this.origin.y + y, name, style).setOrigin(0, 0.5));
+      text.setScale(Math.min(1, room / text.width)).setVisible(this.onPage(system));
+      this.chordTexts.push({ text, system });
+    }
+    this.drawLane(true);
+  }
+
+  /** The chord names over the staff as they read, for tests. */
+  get chordLineShown(): string[] {
+    return this.chordTexts.map(({ text }) => text.text);
   }
 
   /**
@@ -983,8 +1010,8 @@ export class StaffView {
       const shade = shades.get(n.index);
       if (shade === undefined || shade <= 0 || seen.has(n.index)) continue;
       seen.add(n.index);
-      const top = this.layout.systems[n.system]!.staves[n.staff]!.topLineY;
-      this.markers.push({ x: n.column, y: markerRingY(top, n.y, S), shade: Math.min(1, shade), system: n.system });
+      const { staves, chords } = this.layout.systems[n.system]!;
+      this.markers.push({ x: n.column, y: markerRingY(staves[n.staff]!.topLineY, n.y, S, n.staff === 0 && chords !== undefined), shade: Math.min(1, shade), system: n.system });
     }
     this.placeSectionMarks();
     if (!this.markerGfx) this.markerGfx = this.own(this.scene.add.graphics().setPosition(this.origin.x, this.origin.y));
@@ -1235,7 +1262,7 @@ export class StaffView {
     g.clear();
     const S = this.layout.staffSpace;
     // the words over a bar (a section's A with its tempo and lap, B, a part's name) sit on the lane's row: no dot under them
-    const words = [...this.markTexts, ...this.partTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));
+    const words = [...this.markTexts, ...this.partTexts, ...this.chordTexts].map(({ text, system }) => ({ system, x1: text.x - this.origin.x - 0.2 * S, x2: text.x - this.origin.x + text.displayWidth + 0.2 * S, y1: text.y - this.origin.y - text.displayHeight / 2, y2: text.y - this.origin.y + text.displayHeight / 2 }));
     const underWords = (dot: { system: number; x: number; y: number }) => words.some((w) => w.system === dot.system && dot.x >= w.x1 && dot.x <= w.x2 && dot.y >= w.y1 && dot.y <= w.y2);
     for (const { dots, look } of this.lanes) {
       for (const dot of dots) {
@@ -1293,7 +1320,7 @@ export class StaffView {
     this.drawNotes();
     this.drawPlayhead();
     if (!fade) return;
-    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
+    const targets = [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...(this.touchGfx ? [this.touchGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...this.bubbleLetters.filter((l) => l !== null)];
     this.scene.tweens.killTweensOf(targets);
     this.scene.tweens.add({ targets, alpha: { from: 0.2, to: 1 }, duration: PAGE_FADE_MS });
   }
@@ -1442,7 +1469,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...this.partTexts.map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();

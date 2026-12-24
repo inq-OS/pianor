@@ -417,4 +417,10 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
     expect(round(known, 'talk.fisherman.askPlay', 'talk.fisherman.askRound')).toMatchObject(outcome);
     expect(round({ ...known, flags: ['met-fisherman'] }, 'talk.fisherman.askWho', 'talk.fisherman.askRound')).toMatchObject(outcome);
   });
+
+  it('ft_1_22.AC10 asked who he is, he offers the tug too once his phrase is learned', () => {
+    const start = startTalk(fisherman, { ...known, flags: ['met-fisherman', 'fisherman-taught-said'], taught: ['fisherman-1'] })!;
+    const who = continueTalk(fisherman, start, start.choices.findIndex((c) => c.text === 'talk.fisherman.askWho'))!;
+    expect(who.choices.map((c) => c.text)).toEqual(['talk.fisherman.askTeach', 'talk.fisherman.askTug', 'talk.fisherman.askRound']);
+  });
 });

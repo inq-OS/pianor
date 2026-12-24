@@ -17,7 +17,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -704,4 +704,10 @@ describe('style figures (ft_1_58)', () => {
       }
     }
   }, 90_000);
+
+  it('core_22.AC25 the student\'s hands level is taken from the company\'s up: a low or missing one never takes the second hand away', () => {
+    expect(companyOf({ values: 2 })).toEqual({ values: 2, hands: 5 });
+    expect(companyOf({ values: 2, hands: 1 })).toEqual({ values: 2, hands: 5 });
+    expect(companyOf({ hands: 8 })).toEqual({ hands: 8 });
+  });
 });

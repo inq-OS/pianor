@@ -26,7 +26,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 6. **On to the next step** with six phrases of eight; no round moves back.
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
    **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
-8. **Where:** the fisherman offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on.
+8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is.
 
 `AX-3 provisional:` the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
 

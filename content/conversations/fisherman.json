@@ -518,12 +518,22 @@
           "next": "teach"
         },
         {
-          "text": "talk.fisherman.askRound",
-          "next": "round"
+          "text": "talk.fisherman.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "fisherman-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
         },
         {
-          "text": "talk.fisherman.askLater",
-          "next": "bye"
+          "text": "talk.fisherman.askRound",
+          "next": "round"
         }
       ]
     },

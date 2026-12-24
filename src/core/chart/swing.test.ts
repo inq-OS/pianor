@@ -167,9 +167,11 @@ describe('swing in Wait mode and the pace of a run (core_09.AC80)', () => {
 });
 
 describe('the swing mark on the staff (core_09.AC80)', () => {
-  it('core_09.AC80 marks a swing piece over its first bar, above the staff, and an even piece not at all', () => {
+  it('core_09.AC80 marks a swing piece at its start, above the staff and before its first note, and an even piece not at all', () => {
     const layout = layoutStaff(chartOf('cdef gabc\' |]'), { viewport: { width: 1366, height: 768 } });
-    expect(layout.swingMark).toMatchObject({ system: 0, x: layout.bars[0]!.x });
+    expect(layout.swingMark!.system).toBe(0);
+    // the mark is under six staff spaces wide
+    expect(layout.swingMark!.x + 6 * layout.staffSpace).toBeLessThan(layout.notes[0]!.x - layout.notes[0]!.headRx);
     expect(layout.swingMark!.y).toBeLessThan(layout.systems[0]!.topLineY);
     expect(layoutStaff(chartOf('cdef gabc\' |]', 'M:4/4\nL:1/8'), { viewport: { width: 1366, height: 768 } }).swingMark).toBeUndefined();
   });

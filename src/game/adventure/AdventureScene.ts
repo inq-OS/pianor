@@ -9,6 +9,7 @@ import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
+import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
 import { watchKeyBash } from '../practice/bashDoor';
@@ -33,6 +34,7 @@ import { sprayAt } from '../ui/pixel/motes';
 import { GULL_FLIGHT, SCHOOL_SWIM, surfPoints } from './sceneAir';
 import { actorFrames, castAhead } from './actorSheets';
 import { SceneFigure, type FigureStage } from './sceneFigure';
+import { bearingOf, type Bearing } from '../../core/character/bearing';
 import { Noticing, type Noticed } from '../../core/scene/noticing';
 import { SceneWalkers, type Stance } from '../../core/scene/sceneWalkers';
 import { lineText, SceneScript } from './sceneScript';
@@ -86,6 +88,7 @@ import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Son
 import { BoatRoundView } from './boatRoundView';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
+import { companyOf } from '../../core/templates';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
 import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
@@ -240,6 +243,8 @@ export class AdventureScene extends PixelScene {
   private walkers: SceneWalkers;
   /** Who looks at whom, and listens (ft_1_24.AC12). */
   private noticing = new Noticing('');
+  /** How each moves by its nature, on this visit (ft_1_24.AC13). */
+  private readonly bearings = new Map<string, Bearing>();
   /** Whose conversation is open, or was last: with its tug, teaching or exchange it is the one heard. */
   private partner: CharacterId | null = null;
   /** Who is seen coming in, and from which scene. */
@@ -388,8 +393,9 @@ export class AdventureScene extends PixelScene {
     this.wandererLineImage = null;
     this.talkVisit += 1;
     const seed = [contextOf(this).profiles.profile.id, this.todayString(), this.talkVisit].join('#');
-    this.walkers = new SceneWalkers(this.sceneData, seed);
-    this.noticing = new Noticing(seed);
+    this.bearings.clear();
+    this.walkers = new SceneWalkers(this.sceneData, seed, (id) => this.bearingNow(id));
+    this.noticing = new Noticing(seed, (id) => this.bearingNow(id));
     this.partner = null;
     this.coming = comingTo(this.castScene);
     this.warm.clear();
@@ -1167,6 +1173,16 @@ export class AdventureScene extends PixelScene {
     for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
   }
 
+  /** How `id` moves by its nature, the hour and the wind as the visit began. */
+  private bearingNow(id: string): Bearing {
+    const known = this.bearings.get(id);
+    if (known) return known;
+    const nature = contextOf(this).castDefaults.latest().cast.characters?.[id]?.nature;
+    const bearing = bearingOf(this.look ? dialsNow(id, nature, this.look) : undefined);
+    if (this.look) this.bearings.set(id, bearing);
+    return bearing;
+  }
+
   /** Who is heard now, talking with the student or in the music. */
   private get heard(): string | null {
     if (this.talk || this.tug || this.teach || this.exchange) return this.partner;
@@ -1238,7 +1254,9 @@ export class AdventureScene extends PixelScene {
     if (!now.walking) put({ x: box.x, y: box.y, w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) });
     const show = (time: number): void => {
       const s = stance();
-      figure.show(s, talking() ? 'talk' : going && s?.walking ? 'walk' : this.bearing(id), time);
+      const walks = going && s?.walking && !talking();
+      // the feet go as fast as the way does
+      figure.show(s, talking() ? 'talk' : walks ? 'walk' : this.poseNow(id), walks ? time * this.bearingNow(id).step : time);
       const button = this.presses.get(id);
       // one unwell stays, and its thought is pressed too
       if (!s || (button && this.staying.has(id))) return;
@@ -1252,7 +1270,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** How one at rest holds itself: it plays while the music lets it be heard, and listens to another. */
-  private bearing(id: string): ActorState {
+  private poseNow(id: string): ActorState {
     if (this.staying.has(id) || !motionAllowed()) return 'idle';
     if (contextOf(this).placeSounds?.playingNow === id) return 'play';
     return this.noticing.listens(id) ? 'listen' : 'idle';
@@ -1920,8 +1938,8 @@ export class AdventureScene extends PixelScene {
   }
 
   /** How somebody at rest holds itself now, for the tests. */
-  bearingOf(id: string): ActorState {
-    return this.bearing(id);
+  poseOf(id: string): ActorState {
+    return this.poseNow(id);
   }
 
   /** The helper standing here and whether its ask is open, for the tests. */
@@ -2160,7 +2178,7 @@ export class AdventureScene extends PixelScene {
     const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
     if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: profiles.ladderLevels };
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */
