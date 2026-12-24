@@ -49,7 +49,7 @@ import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday 
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
-import { giveKeepsake, keptToday, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
+import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered } from '../visit/castHere';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
@@ -1535,7 +1535,7 @@ export class AdventureScene extends PixelScene {
       const verdict = wandererVerdict(curriculum, back.id, play.share, WANDERER_RULES);
       let text = t('wanderer.notYet', { right: play.right, notes: play.notes });
       if (verdict.kept && !keptToday(this.world, back.id, day)) {
-        this.world = giveKeepsake(this.world, back.id, day, WANDERER_RULES);
+        this.world = giveKeepsake(this.world, back.id, day, WANDERER_RULES, back.piece);
         const item = ITEMS.get(this.world.items[this.world.items.length - 1] ?? '');
         text = t('wanderer.kept', { right: play.right, notes: play.notes, item: item ? t(item.name as StringKey) : '' });
         if (this.worldSaves) await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
@@ -1706,8 +1706,12 @@ export class AdventureScene extends PixelScene {
         if (tune !== undefined) this.tuneSaid.add(id);
         this.sayWanderer(id, t(key as StringKey, { ...(left === undefined ? {} : { left }), ...(tune === undefined ? {} : { tune }) }), false);
       } else {
-        const chart = pieces.find(ask.piece)?.chart;
-        this.sayWanderer(id, t('wanderer.ask', { piece: chart ? pieceTitle(chart) : ask.piece }), true);
+        const title = (piece: PieceId | undefined) => { const chart = piece && pieces.find(piece)?.chart; return chart ? pieceTitle(chart) : undefined; };
+        // a piece the game no longer has is not spoken of
+        const last = playedFor(this.world, id, this.todayString()), played = title(last);
+        const asks = wandererAsks(ask.piece, played === undefined ? undefined : last).map((key) => t(key, { piece: title(ask.piece) ?? ask.piece!, last: played ?? '' }));
+        // one page is said: with long titles the plain ask
+        this.sayWanderer(id, asks.find((text) => spokenPages(text).length === 1) ?? asks.at(-1)!, true);
       }
     }
     this.redraw();

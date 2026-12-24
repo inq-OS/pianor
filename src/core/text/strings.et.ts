@@ -1874,6 +1874,8 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.traveller.waits': 'Õpi veel {left} lugu, siis käin lõkkeplatsil tihemini.',
   'wanderer.help': 'Aita',
   'wanderer.ask': 'Kas mängiksid mulle {piece}?',
+  'wanderer.askAfter': '{last} on meeles. Mängid {piece}?',
+  'wanderer.askAgain': '{last} on meeles. Mängid seda veel kord?',
   'wanderer.play': 'Mängi',
   'helper.label': 'Märge',
   'kiur.remind.helper': 'Õpetaja palus mul vaadata, kuidas sul {piece} läheb.',

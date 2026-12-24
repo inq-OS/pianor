@@ -1897,6 +1897,8 @@ export const strings = {
   'wanderer.traveller.waits': 'Learn {left} more {left|tune|tunes}, and I will come to the bonfire place more often.',
   'wanderer.help': 'Help',
   'wanderer.ask': 'Would you play me {piece}?',
+  'wanderer.askAfter': 'I remember {last}. Would you play me {piece}?',
+  'wanderer.askAgain': 'I remember {last}. Would you play it again?',
   'wanderer.play': 'Play it',
   'helper.label': 'Note',
   'kiur.remind.helper': 'The teacher kindly asked me to check on your {piece}.',
