@@ -63,6 +63,38 @@
           "leave": true
         }
       ],
+      "next": "pleasure"
+    },
+    "pleasure": {
+      "speaker": "character",
+      "line": "talk.puuvaim.pleasure",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "broken-branch"
+          },
+          {
+            "flag": "met-puuvaim"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "unwell"
     },
     "unwell": {
@@ -325,6 +357,15 @@
     "help": {
       "speaker": "character",
       "line": "talk.puuvaim.help",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.puuvaim.pleasureHelp",
       "effects": [
         {
           "help": true

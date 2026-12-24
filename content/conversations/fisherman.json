@@ -163,6 +163,70 @@
           "leave": true
         }
       ],
+      "next": "pleasure-grey"
+    },
+    "pleasure-grey": {
+      "speaker": "character",
+      "line": "talk.fisherman.pleasureGrey",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "lone-boat"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askPleasure",
+          "next": "keep-company"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "pleasure-bright"
+    },
+    "pleasure-bright": {
+      "speaker": "character",
+      "line": "talk.fisherman.pleasureBright",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "grey-sky"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askPleasure",
+          "next": "cheer-up"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "lonely"
     },
     "lonely": {
