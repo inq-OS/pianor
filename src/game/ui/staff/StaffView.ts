@@ -26,7 +26,7 @@ import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK, timesMark } from '../../../core/text/marks';
+import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
 import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
@@ -45,7 +45,7 @@ import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, printedStems, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourLook, type ColourSet } from '../../../core/young/colours';
 import { FADE_STEPS, type FadeStep } from '../../../core/young/fading';
-import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, drawWaitRing, letterStyle, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
@@ -61,8 +61,6 @@ const SECTION_MARK_SIZE = 1.25;
 const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
-/** The ring of a young player's waiting key light (ft_1_61 rule 6): the key light's gold over a pale track (AX-3 provisional). */
-const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8 } as const;
 
 /** The gold of the teacher's hat at the cursor (ft_1_26.AC13): the strip's lit gold. */
 const HAT_DISC = 0xffc83d;
@@ -232,9 +230,11 @@ const RUN_FRAME_GAP = 0.7;
 /** The room a missed note's loop keeps between its outer heads and its frame, in staff spaces. AX-3 provisional. */
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
+const RING = { centre: 0.45, radius: 0.95 } as const;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's. */
-const STAND_IN = { away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
+const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -433,6 +433,9 @@ export class StaffView {
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
+  /** The sign of a piano on Transpose (`setPianoShift`). */
+  private shiftSignObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
+  private pianoShift = 0;
   private standInObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
@@ -554,7 +557,7 @@ export class StaffView {
       d.word.setVisible(this.onPage(d.system) && hints.noteNames && d.fits);
     }
     for (const mark of this.markTexts) mark.text.setVisible(this.onPage(mark.system));
-    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects]) o.object.setVisible(this.onPage(o.system));
+    for (const o of [...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects]) o.object.setVisible(this.onPage(o.system));
     for (const mark of [...this.partTexts, ...this.chordTexts]) mark.text.setVisible(this.onPage(mark.system));
     if (this.chipValues.length > 0) this.drawChips();
     for (const slur of this.slurTexts) slur.text.setVisible(this.onPage(slur.system) && hints.noteNames);
@@ -815,6 +818,41 @@ export class StaffView {
     g.lineStyle(this.lineWidth(), ink, 1).strokeRoundedRect(x0, cy - h / 2, ax + a + pad - x0, h, 0.35 * S);
     g.fillStyle(ink, 1).fillTriangle(ax - a, cy - tip, ax + a, cy - tip, ax, cy + tip);
     this.standInObjects.push({ object: text, system }, { object: g, system });
+  }
+
+  /**
+   * The piano sends every key `semitones` beside its own (ft_1_89 rule 9; 0: it does not): on each line of music a little
+   * keyboard and what to do at it, "+2→0", light on dark so it is not taken for the 8 that sends the hand to another key.
+   */
+  setPianoShift(semitones: number): void {
+    this.pianoShift = semitones;
+    for (const o of this.shiftSignObjects) o.object.destroy();
+    this.shiftSignObjects = [];
+    if (semitones === 0) return;
+    const S = this.layout.staffSpace;
+    const h = STAND_IN.tag * S, pad = 0.3 * S, key = 0.42 * S;
+    const paper = Phaser.Display.Color.IntegerToColor(this.theme.paper).rgba;
+    const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
+    for (const c of this.layout.clefs) {
+      if (c.staff !== 0) continue;
+      const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S;
+      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - (STAND_IN.clear + STAND_IN.over) * S;
+      const g = this.own(this.scene.add.graphics());
+      const top = cy - h * 0.3, tall = h * 0.6;
+      const text = this.own(this.scene.add.text(x0 + 2 * pad + 3 * key, cy, `${shiftMark(semitones)}${MARK.to}0`, { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: paper }).setOrigin(0, 0.5).setDepth(1));
+      g.fillStyle(ink, 1).fillRoundedRect(x0, cy - h / 2, text.x + text.width + pad - x0, h, 0.35 * S);
+      g.fillStyle(this.theme.paper, 1).fillRect(x0 + pad, top, 3 * key, tall);
+      g.fillStyle(ink, 1);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - this.lineWidth() / 2, top, this.lineWidth(), tall);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - key * 0.3, top, key * 0.6, tall * 0.6);
+      this.shiftSignObjects.push({ object: g, system: c.system }, { object: text, system: c.system });
+    }
+    for (const o of this.shiftSignObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The piano's shift the staff says now, for tests; 0: none. */
+  get pianoShiftShown(): number {
+    return this.shiftSignObjects.length > 0 ? this.pianoShift : 0;
   }
 
   /** How many notes are marked as played on another octave's key, for tests. */
@@ -1531,7 +1569,7 @@ export class StaffView {
   }
 
   destroy(): void {
-    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects].map((o) => o.object)].forEach((o) => o.destroy());
+    [this.paperBg, this.paper, this.cursorGfx, this.durationGfx, this.laneGfx, this.notesGfx, this.playheadGfx, this.ringGfx, ...this.labels.made(), ...this.nameLabels.made(), ...this.graceLabels, ...this.fingerTexts.made(), ...(this.shiftGfx ? [this.shiftGfx] : []), ...(this.markerGfx ? [this.markerGfx] : []), ...this.scoreTexts.made(), ...this.markTexts.map((m) => m.text), ...[...this.partTexts, ...this.chordTexts].map((m) => m.text), ...this.dynamicTexts.flatMap((d) => [d.mark, d.word]), ...this.slurTexts.map((s) => s.text), ...[...this.runObjects, ...this.spotObjects, ...this.standInObjects, ...this.shiftSignObjects].map((o) => o.object)].forEach((o) => o.destroy());
     this.playedName?.destroy();
     this.playedOctave?.destroy();
     for (const text of this.bubbleLetters) text?.destroy();
@@ -1549,26 +1587,21 @@ export class StaffView {
   }
 
   /**
-   * The ring by the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
-   * null takes it away. Drawn on the outer side of the arrow, in the key light's gold, over a pale track.
+   * The ring round the awaited note's arrow (ft_1_61 rule 6): `fraction` of it filled, 0 to 1, as the key light's wait runs;
+   * null takes it away. `at`: the note it stands by where no arrow shows, in the arrow's place. In the key light's gold, over a pale track.
    */
-  setWaitRing(fraction: number | null): void {
-    const n = fraction === null ? undefined : this.layout.notes.find((g) => this.cursors.has(g.index));
+  setWaitRing(fraction: number | null, at?: number): void {
+    const n = fraction === null ? undefined : this.layout.notes.find((g) => (at === undefined ? this.cursors.has(g.index) : g.index === at));
     const shown = n === undefined || !this.onPage(n.system) ? -1 : Math.round(Math.min(1, Math.max(0, fraction!)) * 48);
     const key = shown < 0 || n === undefined ? '' : `${n.index}:${shown}`;
     if (key === this.ringShown) return;
     this.ringShown = key;
-    const g = this.ringGfx;
-    g.clear();
+    this.ringGfx.clear();
     if (shown < 0 || n === undefined) return;
     const S = this.layout.staffSpace;
     const arrow = this.layout.systems[n.system]!.staves[n.staff]!.arrow;
-    const cy = arrow.tipY + (arrow.direction === 'up' ? 1.9 : -1.9) * S;
-    const radius = 0.85 * S;
-    g.lineStyle(0.35 * S, WAIT_RING.track, 1).strokeCircle(n.column, cy, radius);
-    if (shown === 0) return;
-    const start = -Math.PI / 2;
-    g.lineStyle(0.35 * S, WAIT_RING.fill, 1).beginPath().arc(n.column, cy, radius, start, start + (shown / 48) * Math.PI * 2, false).strokePath();
+    const cy = arrow.tipY + (arrow.direction === 'up' ? -RING.centre : RING.centre) * S;
+    drawWaitRing(this.ringGfx, n.column, cy, RING.radius * S, shown / 48);
   }
 
   /** Marks a thing drawn on the staff as the strip's, so it scrolls with the lines (a no-op on a staff of pages). */

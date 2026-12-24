@@ -13,7 +13,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { chordSymbol, isMode, letterOf, patternChord, scaleTells, slashSymbol, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { chordSymbol, isMode, letterOf, patternChord, scaleTells, slashSymbol, staffPlaceOf, signsOfKey, turnedNumbers, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutOnPaper } from '../core/layout/staffSettings';
@@ -633,6 +633,12 @@ export class LessonScene extends PixelScene {
     if (isTone(kind)) return t(`lessons.mark.${kind}`);
     const naming = contextOf(this).profiles.noteNaming;
     const written = this.staffNames().slice(from, to + 1);
+    if (kind === 'line' || kind === 'space') {
+      const number = staffPlaceOf(written[0]!, this.staffNames())!.number;
+      // line 1 and space 1 are two places: a number alone does not say which
+      return t(`lessons.named.${kind}`, { number });
+    }
+    if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });
     return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
   }
 
@@ -830,7 +836,7 @@ export class LessonScene extends PixelScene {
     if (step === 'show' && !playing.task) return [ICONS.ear, ...words];
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), item = this.run.current() ?? undefined;
-    const counted = this.run.counted(), count = counted ? [` ${counted.at}/${counted.of}`] : [];
+    const counted = this.run.counted(), count = counted ? [` (${counted.at}/${counted.of})`] : [];
     if (step === 'pitfall' && this.run.barAsked() !== null) return [TOOL_ICONS.click];
     // the pitfall's finger numbers stand after the hand they belong to
     if (step === 'pitfall' && this.source.keyboard === 'hands') return [...askLine(null, '', { hand: this.fingerNow()?.hand ?? 'R' }), ...words];

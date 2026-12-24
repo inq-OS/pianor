@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import type { WorldState } from '../island/worldState';
 import { DEFAULT_TUG_RULES, advanceTug, startTug, type TugState } from './tug';
-import { onTimeShare, studentShare, trainerLevel, trainerRules, tugAfter, tugFact, tugFactLine, tugNeed, tugRecord, tugLevelFor, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars } from './tugPlay';
+import { onTimeShare, studentShare, trainerLevel, trainerRules, tugAfter, tugFact, tugFactLine, tugNeed, tugRecord, tugLevelFor, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, withoutLit } from './tugPlay';
 import { tugPlan } from './tug';
 
 const rules = DEFAULT_TUG_RULES;
@@ -256,5 +256,15 @@ describe('the tug\'s staff (ft_1_21.AC33)', () => {
     // the pick-up and both bars are one phrase of two bars (d120)
     expect(shown.staff.bars).toHaveLength(3);
     expect(shown.onStaff[0]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe('notes played once their key was lit (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC27 are not counted among the ones read right, in the share and in the fact', () => {
+    const result = { notes: 6, firstTryCorrect: 5, accuracy: 5 / 6 };
+    expect(withoutLit(result, 0)).toBe(result);
+    expect(studentShare(withoutLit(result, 2), 'wait')).toBe(0.5);
+    expect(tugFact(withoutLit(result, 2), [])).toEqual({ right: 3, total: 6 });
+    expect(withoutLit({ notes: 0, firstTryCorrect: 0, accuracy: 1 }, 1).accuracy).toBe(1);
   });
 });
