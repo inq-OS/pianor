@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shiftDay } from '../plans/give';
 import { choosePiece, distanceTo, onlySuggested, resting, standingOf, stepTo, SUGGEST_RULES, suggestToday, withTaken, workedOn, type OfferedPiece, type Suggested, type SuggestInput } from '.';
 
-const piece = (id: string, points: number, demand: Record<string, number>): OfferedPiece => ({ id, points, demand });
+const piece = (id: string, points: number, demand: Record<string, number>): OfferedPiece => ({ id, points, demand, together: false });
 const LIBRARY = [
   piece('first', 2, { c4: 2, values: 3, hands: 1 }),
   piece('right', 4, { c4: 4, values: 6, hands: 1 }),
@@ -76,10 +76,13 @@ describe('the choice of the next piece (core_26)', () => {
     const known: string[] = [];
     while (known.length < offered.length) known.push(shown({ offered, known: new Set(known) })!);
     expect(known.indexOf('both-1')).toBeGreaterThan(4);
-    expect(known.indexOf('both-1')).toBeLessThan(12);
+    expect(known.indexOf('both-1')).toBeLessThan(8);
     const standing = (ids: string[]) => standingOf({ levels: {}, levelled: LEVELLED, offered, known: new Set(ids) });
     const one = standing(['tune-00']), three = standing(['tune-00', 'tune-01', 'tune-02']), after = standing(['tune-00', 'both-1']);
     expect(distanceTo(both[1]!, one) - distanceTo(both[1]!, three)).toBe(2 * SUGGEST_RULES.togetherEach);
+    // a long wait makes no leap near: only the easiest of them is
+    const [ten, twenty] = [10, 20].map((n) => distanceTo(both[1]!, standing(tunes.slice(-n).map((p) => p.id))));
+    expect(ten).toBe(twenty);
     expect(distanceTo(both[1]!, after)).toBe(distanceTo({ ...both[1]!, together: false }, after));
   });
 
