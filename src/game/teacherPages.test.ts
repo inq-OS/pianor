@@ -19,7 +19,7 @@ describe("the teacher's pages (ft_1_26)", () => {
     expect(PAGES.flatMap(({ name, code }) => spoken(code).map((text) => `${name}: ${text}`))).toEqual([]);
   });
 
-  it('ft_1_26.AC7 open no bubble and no settings bar', () => {
-    expect(PAGES.filter(({ code }) => /openBubble|settingsBar/i.test(code)).map(({ name }) => name)).toEqual([]);
+  it('ft_1_26.AC7 have no strip actions, no settings on it and no bubble', () => {
+    expect(PAGES.filter(({ code }) => /\b(openBubble|bubbleOptions|settingsItems|stripActions)\b/.test(code)).map(({ name }) => name)).toEqual([]);
   });
 });
