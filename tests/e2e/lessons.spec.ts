@@ -251,6 +251,14 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
     await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
+    // a lesson left at the end of a longer show does not hold up the next one
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { showBar: number };
+      scene.showBar = 9;
+      window.__game.scene.start('lesson', { id: 'note-values' });
+    });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { showBar: number }).showBar)).toBe(0);
+    await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
     await press(page, 60); // a key in the show is a tap along
     expect(await barOn(page)).toMatchObject({ step: 'show' });
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
@@ -289,7 +297,9 @@ test.describe('theory lessons (ft_1_39)', () => {
     await waitForScene(page, 'lesson');
     const at = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number } }).run.at());
     await tapBar(page);
-    // how the bar went stands a while; then the words, which a key ends
+    // how the bar went stands a while, and a late tap does not pass the words that come next; then a key ends them
+    await press(page, 60);
+    expect(await at()).toBe(1);
     await page.waitForTimeout(1_500);
     await press(page, 60);
     expect(await at()).toBe(2);

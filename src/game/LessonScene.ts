@@ -139,8 +139,9 @@ export class LessonScene extends PixelScene {
   private bar: LessonBar | null = null;
   /** The tap the auto-player was last told of. */
   private awaitedId: string | number | null = null;
-  /** Which of the show's bars plays. */
+  /** Which of the bars the game plays, and in which step: another step begins with its first. */
   private showBar = 0;
+  private showAt = -1;
   /** A step was reached and has not begun yet (`enterStep`), while how the last answer went still stands. */
   private toEnter = false;
   private showTimers: Phaser.Time.TimerEvent[] = [];
@@ -195,6 +196,8 @@ export class LessonScene extends PixelScene {
     this.wrongUntil = 0;
     this.cardUntil = 0;
     this.lostRun = 0;
+    this.showAt = -1;
+    this.toEnter = false;
   }
 
   override create(): void {
@@ -216,6 +219,8 @@ export class LessonScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0 && !this.bar) this.endShow();
         return;
       }
+      // a key soon after a bar's end is a late tap, and does not end the step that comes next
+      if (this.bar?.standing) return this.bar.key(event);
       // a watched step: a key goes on
       if (this.watched()) {
         if (event.kind === 'on' && event.velocity > 0) this.goOn();
@@ -815,7 +820,11 @@ export class LessonScene extends PixelScene {
   private barNow(): LessonBar {
     if (this.bar?.standing) return this.bar;
     const { audio } = contextOf(this), shows = this.watched();
-    const id = shows ? `show:${this.showBar}` : this.run.barAsked()!;
+    if (shows && this.showAt !== this.run.at()) {
+      this.showAt = this.run.at();
+      this.showBar = 0;
+    }
+    const id = shows ? `show:${this.showAt}:${this.showBar}` : this.run.barAsked()!;
     if (this.bar?.id === id) return this.bar;
     this.dropBar();
     if (!shows) {
