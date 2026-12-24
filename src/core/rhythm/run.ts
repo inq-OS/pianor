@@ -7,7 +7,7 @@
 import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
 import { PPQ } from '../chart';
-import { SentTwice, TempoMode, type NoteEvent } from '../judge';
+import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer } from '../trainer/noteBook';
@@ -89,7 +89,7 @@ export class RhythmRun {
       if (press && (press.keys.delete(event.midi), press.keys.size === 0)) press.offMs = event.timeMs;
       return;
     }
-    if (this.twice.again(event)) {
+    if (this.twice.again(event, this.closest(DOUBLE_PRESS_MS))) {
       // the same press sent again: its key is still down, whatever release came between
       const press = this.presses.at(-1);
       if (press && press.last === event.midi) {
@@ -107,10 +107,16 @@ export class RhythmRun {
     this.press(event);
   }
 
+  /** Presses within `ms` are one; where the bar's sounds lie close, never as much as two of them may come together. */
+  private closest(ms: number): number {
+    const gaps = this.sounds.slice(1).map((sound, i) => this.msAt(sound.from) - this.msAt(this.sounds[i]!.from));
+    return Math.min(ms, ...gaps.map((gap) => gap / 3));
+  }
+
   private press(event: NoteEvent): void {
     const tapped = this.question.step !== 'play', before = this.presses.at(-1);
     if (tapped && before) {
-      if (event.timeMs - before.onMs <= RHYTHM_TRAINER.oneTapMs) {
+      if (event.timeMs - before.onMs < this.closest(RHYTHM_TRAINER.oneTapMs)) {
         before.keys.add(event.midi);
         before.last = event.midi;
         before.offMs = null;

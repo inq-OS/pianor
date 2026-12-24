@@ -131,6 +131,14 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
     expect([run.counts, run.lane().length]).toEqual([true, 4]);
   });
 
+  it('ft_1_78.AC2 quick notes tapped a little unevenly are each a tap, on one key too', () => {
+    // sixteenths at 120 are 125 ms apart: one 30 ms late, the next 35 ms early
+    for (const keys of [undefined, () => [60]]) {
+      const run = tapped(atTempo(bar('4-4-s-s-s-s-s-s-s-s-h'), 120), { late: (i) => [0, 30, -35, 0][i % 4]!, ...(keys ? { keys } : {}) });
+      expect([run.counts, run.lane().length]).toEqual([true, 9]);
+    }
+  });
+
   it.each(['read', 'play'] as const)('ft_1_78.AC2 a long note whose key bounces as it is struck is held on (%s)', (step) => {
     const q = bar(HALVES, step), run = new RhythmRun(q), key = (kind: 'on' | 'off', midi: number, timeMs: number) => run.key({ kind, midi, timeMs, velocity: 80, source: 'usb' });
     key('on', 48, 0);
