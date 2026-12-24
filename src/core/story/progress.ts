@@ -2,7 +2,8 @@
  * Where a student stands in the story (ft_1_84 rule 4): which puzzles and waits they meet now. The solved puzzles are flags of
  * the player's world (`story.<id>`), so the save has no new shape. Pure.
  */
-import type { Story, Thing } from './model.ts';
+import { overlap } from '../layout/rect';
+import type { Story, StoryText, Thing } from './model.ts';
 
 /** What one meets of a thing: not yet, now, or it is behind them. */
 export type Standing = 'hidden' | 'open' | 'done';
@@ -35,4 +36,19 @@ export function standings(story: Story, solved: ReadonlySet<string>): ReadonlyMa
     }
   }
   return now;
+}
+
+/** A thing one can press in a scene, and what pressing it does: play the puzzle, or hear the line of what it says now. */
+export interface StorySpot {
+  readonly thing: Thing;
+  readonly opens: boolean;
+  readonly line: StoryText;
+}
+
+/** What stands in `scene` now. What is behind the student stays with its line, if it has one, until something new is on its spot. */
+export function spotsIn(story: Story, solved: ReadonlySet<string>, scene: string): StorySpot[] {
+  const now = standings(story, solved), here = thingsOf(story).filter((thing) => thing.scene === scene);
+  const open = here.filter((thing) => now.get(thing.id) === 'open');
+  const done = here.filter((thing) => thing.done && now.get(thing.id) === 'done' && !open.some((o) => overlap(o.area, thing.area)));
+  return [...done.map((thing) => ({ thing, opens: false, line: thing.done! })), ...open.map((thing) => ({ thing, opens: thing.kind === 'puzzle', line: thing.clue }))];
 }
