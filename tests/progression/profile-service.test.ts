@@ -1358,6 +1358,14 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     expect(service.ladderLevel('intervals')).toBe(1);
   });
 
+  it('core_22.AC25 what the hands did in played pieces raises the hands level, a row of its own on the card', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 0, top: 11 });
+    await keepOnTwoDays(service, ['right-hand', 'left-hand', 'by-turns', 'parallel'].flatMap((thing) => Array.from({ length: 20 }, () => ({ item: `hands:${thing}`, firstTry: true }))));
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 4, earned: 4 });
+  });
+
   it('ft_0_10.AC12 a practice pass above the student\'s note values level pays the bonus, but only once the student has a level there', async () => {
     const piece = (body: string) => {
       const meta = JSON.stringify({ id: 'a', title: 'A', level: 1, status: 'draft', hands: ['RH'], phrases: [], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } });

@@ -25,7 +25,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 5. **The screen:** the fisherman stays seen; under him one sheet with the whole page, four bars a line. Water runs under each line, and the boat on it stands under the note he plays; before its turn it lies left of the first note. It lies at its anchor while it waits, and carries a sail where it never waits. The student's next note is lit only while keys count, and the count-in stands over it. Repeat signs say that the page is gone through twice. A row of eight rings is the round, one a phrase: a phrase with no wrong key while a note is due (a key pressed in the middle of a long note is no answer to anything), no note missed and the boat not kept waiting holds a coin, one gone by without it is an empty ring; at the end the coins stand together, with a pennant where six reach. While the student plays there is no sentence (d312); at the end the count is shown (`6/8`).
 6. **On to the next step** with six phrases of eight; no round moves back.
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
-8. **Where:** the fisherman offers it to everyone, from the talk where he tells who he is, under "Let's play something!" from then on.
+8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is.
 
 `AX-3 provisional:` the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
 

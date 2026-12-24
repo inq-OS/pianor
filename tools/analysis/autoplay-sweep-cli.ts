@@ -114,7 +114,7 @@ if (check) {
 } else if (args.includes('--levels')) {
   const days = Number(arg('levels', '14'));
   const all = loadLadders('content/ladders');
-  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals')];
+  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals' || l.kind === 'hands')];
   const ranks = (JSON.parse(readFileSync('content/curriculum/progression.json', 'utf-8')) as { levels: number[] }).levels;
   const started = Date.now();
   const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });
