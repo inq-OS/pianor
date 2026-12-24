@@ -5,8 +5,9 @@
     "et": "Üllatussümfoonia teema"
   },
   "composer": "Joseph Haydn",
-  "level": 6,
-  "status": "draft",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"

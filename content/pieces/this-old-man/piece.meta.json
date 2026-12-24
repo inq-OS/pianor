@@ -4,8 +4,9 @@
   "titles": {
     "et": "See vana mees"
   },
-  "level": 5,
-  "status": "draft",
+  "level": 7,
+  "unlockLevel": 5,
+  "status": "approved",
   "hands": [
     "RH",
     "LH"

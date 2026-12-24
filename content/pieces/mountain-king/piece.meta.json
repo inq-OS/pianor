@@ -5,8 +5,9 @@
     "et": "Mäekuninga koopas"
   },
   "composer": "Edvard Grieg",
-  "level": 6,
-  "status": "draft",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
   "hands": [
     "LH"
   ],
