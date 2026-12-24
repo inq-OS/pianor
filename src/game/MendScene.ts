@@ -18,8 +18,9 @@ import { StaffView } from './ui/staff/StaffView';
 
 /** The scraps with the fallen notes, in art pixels: their room under the staff, the gap between them, and how much wider than tall. */
 const SCRAPS = { rows: 74, gap: 16, ratio: 1.15 } as const;
-/** After so many wrong keys for one missing note an arrow shows the way to it from the last of them. `AX-3 provisional.` */
+/** After so many wrong keys for one missing note an arrow shows the way to it from the last of them, a long one when it is more than a step. `AX-3 provisional.` */
 const WAY_HELP = 3;
+const STEP = 2;
 
 /**
  * The Mend quest, "notes fell off" (ft_1_68 rule 6): four bars of the piece sound whole while notes are missing on the staff, each
@@ -36,8 +37,8 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   private wrongKeys = new Set<number>();
   /** The missing notes sounding now, by their place. */
   private gapsLit: ReadonlySet<number> = new Set();
-  /** The wrong keys for the gap asked now, and the way from the last of them to its note. */
-  private lost = { keys: 0, up: false };
+  /** The wrong keys for the gap asked now, and the way from the last key played to its note, in semitones. */
+  private lost = { keys: 0, way: 0 };
   private slots: { note: number; lit: SharpImage }[] = [];
   private scraps: StaffView[] = [];
 
@@ -52,7 +53,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
   protected override startFind(): void {
     this.put = 0;
     this.wrongKeys = new Set();
-    this.lost = { keys: 0, up: false };
+    this.lost = { keys: 0, way: 0 };
     this.lit = mendLit(this.steps, this.round.step);
     this.gapsLit = new Set();
     super.startFind();
@@ -109,14 +110,22 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     this.session?.feedback(event, state);
     if (event.verdict === 'correct') {
       this.put += 1;
-      this.lost = { keys: 0, up: false };
+      this.lost = { keys: 0, way: 0 };
       this.goOn(event.midi);
       return;
     }
     if (this.round.fallen.some((s) => spellingToMidi(s) === event.midi)) this.wrongKeys.add(event.midi);
     this.lit = true;
-    this.lost = { keys: this.lost.keys + 1, up: this.rightKeys()[0]! > event.midi };
+    this.lost = { keys: this.lost.keys + 1, way: this.rightKeys()[0]! - event.midi };
     this.miss(this.put, event.midi);
+  }
+
+  /** Once the arrow stands it shows the way from every key, one played along too. */
+  protected override leftOut(midi: number): void {
+    const [right] = this.rightKeys();
+    if (this.lost.keys < WAY_HELP || right === undefined) return;
+    this.lost = { ...this.lost, way: right - midi };
+    this.redraw();
   }
 
   override update(): void {
@@ -161,7 +170,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     this.slots = [];
     if (!layout) return;
     const helped = this.lost.keys >= WAY_HELP;
-    const mark = helped ? missMark({ miss: 'too-near', up: this.lost.up, far: true }, MARK) : slipMark('ask', MARK);
+    const mark = helped ? missMark({ miss: 'too-near', up: this.lost.way > 0, far: Math.abs(this.lost.way) > STEP }, MARK) : slipMark('ask', MARK);
     for (const slot of gapSlots(layout, this.missingNow)) {
       const next = slot.note === this.put && this.open;
       const x = slot.x / scale, y = STAFF_TOP + slot.y / scale, w = slot.w / scale, h = slot.h / scale;

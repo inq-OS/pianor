@@ -84,10 +84,16 @@ export abstract class MendQuestScene<S extends MendStep, R extends FourBarsRound
   /** The keyboard as the staff's judge hears it once the keys count: a wrong key played along with what sounds is left out, and the tune goes on. */
   protected heardKeys(): KeyboardInput {
     return { ...NO_KEYS, onNote: (listener) => contextOf(this).keyboard.onNote((event) => {
-      if (event.kind === 'on' && !this.rightKeys().includes(event.midi) && this.playedAlong(event.midi)) return;
+      if (event.kind === 'on' && !this.rightKeys().includes(event.midi) && this.playedAlong(event.midi)) {
+        this.leftOut?.(event.midi);
+        return;
+      }
       listener(event);
     }) };
   }
+
+  /** The wrong key `midi` was played along and does not count. */
+  protected leftOut?(midi: number): void;
 
   /** Whether `midi` sounds now or has just sounded. */
   protected playedAlong(midi: number): boolean {

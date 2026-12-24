@@ -151,7 +151,14 @@ test.describe('Notes fell off (ft_1_68)', () => {
     }
     await shot(page, 'far-way');
     expect((await snap(page)).missed).toEqual([0]);
-    await playWithVirtualPiano(page, [(await snap(page)).missing[0]!]);
+    // the arrow shows the way from the last key, a step away too
+    const way = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { lost: { way: number } }).lost.way, SCENE);
+    const [gap] = (await snap(page)).missing;
+    expect(await way()).toBe(gap! - 37);
+    await playWithVirtualPiano(page, [gap! + 1]);
+    await expect.poll(way).toBe(-1);
+    await shot(page, 'near-way');
+    await playWithVirtualPiano(page, [gap!]);
     await expect.poll(() => snap(page).then((s) => s.phase)).toBe('play');
     expectNoErrors(errors);
   });
