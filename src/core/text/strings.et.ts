@@ -1870,6 +1870,8 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.puuvaim.help': 'Mängi mulle üht tuttavat laulu nende okstega, mis mul alles on, ja pane puuduvad noodid tagasi. Mõni kord, siis jääb see mulle meelde.',
   'talk.puuvaim.helped': 'Kuula... nüüd laulab tuul teistel okstel. Ja laul on terve.',
   'piece.both-hands.about': 'See viis on uus, tehtud selle saare jaoks. Parem käsi laulab viisi, vasak käsi hoiab selle all madalaid noote, mõlemad korraga. Mina mängin ette, sina mängid järele.',
+  'piece.runo-song.about': 'Nii lauldi eesti vanu laule üle tuhande aasta: üks laulis rea ette ja kõik teised laulsid selle järele. Sinu parem käsi on eeslaulja, vasak käsi on koor. See viis on uus, tehtud vana moodi.',
+  'piece.brother-john-round.about': 'See on "Vennas Jaakob", ringlaul Prantsusmaalt, üle kahesaja aasta vana. Kaks häält laulavad sama viisi, teine alustab hiljem. Sinu parem käsi alustab, vasak käsi tuleb kahe takti pärast järele.',
   'piece.puuvaim-3.about': 'Inglise viis, üle neljasaja aasta vana. Räägitakse, et selle kirjutas üks kuningas, aga keegi ei tea, kes see oli. See on mollis, seepärast kõlab see natuke kurvalt. Mina mängin ette, sina mängid järele.',
   'talk.puuvaim.who': 'Mina olen Tammehaldjas, selle vana tamme vaim. Ammu usuti, et igal vanal puul on oma haldjas. Talle viidi ande ja tema juures räägiti vaikselt, et teda mitte äratada.',
   'talk.puuvaim.bye': 'Tule tagasi, kui tuul vaikseks jääb.',
