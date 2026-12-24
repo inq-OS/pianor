@@ -354,7 +354,8 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   const cloth = ++b.parts;
   for (const one of SLEEVES) sleeve(b, one, cloth);
   bodice(b, throat, cloth);
-  band(b, ([[284, 162.5, 4.4], [294, 166.5, 4.8], [308, 168.6, 4.9], [321, 167.6, 4.7], [330, 164, 4.3]] as const).map(inPixels), pxOf(318), 0.6);
+  // seen a little from above and from far off, her belt lies nearly level
+  band(b, ([[284, 165.6, 4.4], [294, 166.2, 4.8], [308, 166.6, 4.9], [321, 166.2, 4.7], [330, 165.6, 4.3]] as const).map(inPixels), pxOf(318), 0.6);
   // both plaits lie on her: the near one broke off above the rope, the far one runs on down over rope and robe
   plait(b, [[287, 104, 4.6], [288, 113, 4.9], [290, 126, 5], [291, 136, 4.9], [291.6, 145, 4.7]], 0.02, true);
   plait(b, [[319, 104, 4.4], [321, 114, 4.7], [322.6, 128, 4.9], [321.6, 144, 4.8], [321.6, 160, 4.7], [324, 176, 4.3], [326, 190, 3.2], [326.6, 196, 1.8]], -0.08);
@@ -362,7 +363,7 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   wreath(b);
   bare(face);
   chiselled(b, { skin, cloth: new Set([cloth, skirt]), face: { part: face, planes: FACE_PLANES } }, 0.5);
-  buckle(b, Math.round(pxOf(309)), Math.round(pyOf(169)), 6.5);
+  buckle(b, Math.round(pxOf(306.6)), Math.round(pyOf(167)), 6.5);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
   const base = blockAt(X0, Y0, W, H, b.parts);
