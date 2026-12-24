@@ -1,4 +1,4 @@
-// Covers ft_1_78.AC6, AC7, AC10, AC11 and AC12 (and AC5 on the screen).
+// Covers ft_1_78.AC6, AC7, AC10, AC11, AC12 and AC13 (and AC5 on the screen).
 // The rhythm trainer from the stand: a bar is heard and tapped back, read and tapped, and played with its notes.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -280,6 +280,49 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expect((await snap(page))!.boxes).toEqual(['right', 'returned', 'right', 'right', 'right', 'right']);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress)).toMatchObject({ rounds: 10, both: 4, hands: 'both' });
     expect((await roundsKept(page)).at(-1)).toMatchObject({ kind: 'rhythm', step: '8', counted: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC13 with a piece in hand its rhythms are one press away: its own bars are asked, the round is kept as the piece\'s, and a level leads back', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openRhythm(page);
+    const PIECE = 'london-bridge-rolling', TIP = 'Rhythms of the piece: London Bridge';
+    await page.evaluate((id) => window.__game.registry.get('context').profiles.holdPiece(id), PIECE);
+    await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
+    await waitForScene(page, 'profile');
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    await expect.poll(() => sceneButton(page, SCENE, TIP)).toBeGreaterThanOrEqual(0);
+    await shot(page, '23-piece-offered');
+    await press(page, SCENE, TIP);
+    const asked = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { round: { ask: { piece?: { id: string } } } }).round.ask.piece?.id ?? null, SCENE);
+    await expect.poll(asked).toBe(PIECE);
+    // a level tells nothing of a piece, nor does a meter
+    expect(await sceneButton(page, SCENE, 'Meter')).toBe(-1);
+    await shot(page, '24-piece-hear-waits');
+    await tapBars(page, 4);
+    // a stray press on it loses no round begun
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, TIP));
+    expect(await asked()).toBe(PIECE);
+    await tapBars(page, 1);
+    expect((await snap(page))!).toMatchObject({ step: 'play', at: 5 });
+    await shot(page, '25-piece-played');
+    await tapBars(page, 1);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('over');
+    expect((await snap(page))!.boxes.every((b) => b === 'right')).toBe(true);
+    expect((await roundsKept(page)).at(-1)).toMatchObject({ kind: 'rhythm', step: `piece:${PIECE}`, counted: true });
+    const progress = await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress);
+    expect([progress.clean, progress.level]).toEqual([{ [`piece:${PIECE}`]: 1 }, undefined]);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+    await clickButton(page, SCENE, await lastButton(page, SCENE, '2'));
+    await expect.poll(asked).toBe(null);
+    if (SHOTS) {
+      await press(page, SCENE, TIP);
+      await pickChoice(page, SCENE, 'Hand: Right hand', 'Both hands');
+      await expect.poll(asked).toBe(PIECE);
+      await shot(page, '26-piece-both');
+    }
     expectNoErrors(errors);
   });
 

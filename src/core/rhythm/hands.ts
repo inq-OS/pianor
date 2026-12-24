@@ -82,7 +82,7 @@ export function partnerOf(bar: RhythmBar, way: HandsWay, known: readonly RhythmB
 }
 
 /** Places for the two hands that go together: on the same notes, the left hand below the right; the first of each where they read no such pair. */
-function placesTogether(places: Readonly<Record<BarHand, readonly (readonly number[])[]>>, random: Random): Record<BarHand, readonly number[]> {
+export function placesTogether(places: Readonly<Record<BarHand, readonly (readonly number[])[]>>, random: Random): Record<BarHand, readonly number[]> {
   const pairs = places.RH.flatMap((RH) => places.LH.flatMap((LH) => (RH[0]! % 12 === LH[0]! % 12 && LH.at(-1)! < RH[0]! ? [{ RH, LH }] : [])));
   return pairs.length > 0 ? random.pick(pairs) : { RH: [60, 62, 64, 65, 67], LH: [48, 50, 52, 53, 55] };
 }
@@ -90,20 +90,28 @@ function placesTogether(places: Readonly<Record<BarHand, readonly (readonly numb
 /** The lowest and the highest of the five keys, by turns: what stands under a tune. */
 const underTune = (count: number): number[] => Array.from({ length: count }, (_, i) => (i % 2 === 0 ? 0 : 4));
 
-/** The question of `bar` in `lead`'s hand and its partner in the other's: tapped on a line each, or played on both staves. */
-export function askBoth(
-  step: RhythmStep, bar: RhythmBar, partner: RhythmBar, lead: BarHand, bpm: number, places: Readonly<Record<BarHand, readonly (readonly number[])[]>>, random: Random,
+/**
+ * The question of each hand's own rhythm at once: tapped on a line each, or played on both staves in `place`, a tune in the hand of
+ * `lead` and two notes under it, or `own`, the notes given for a hand.
+ */
+export function twoHands(
+  step: RhythmStep, bars: Readonly<Record<BarHand, RhythmBar>>, lead: BarHand, bpm: number, place: Readonly<Record<BarHand, readonly number[]>>, random: Random, own?: (hand: BarHand) => Chart,
 ): RhythmQuestion {
-  const line = lineOf(tapsIn(bar.lengths), random), place = placesTogether(places, random);
+  const line = lineOf(tapsIn(bars[lead].lengths), random);
   const one = (hand: BarHand): RhythmQuestion => {
-    const own = hand === lead ? bar : partner;
+    const bar = bars[hand];
+    if (own) return { step, bar, hand, chart: own(hand) };
     // the same rhythm is the same tune in both hands
-    const keys = step !== 'play' ? [hand === 'RH' ? TAP_MIDI : LEFT_TAP_MIDI] : (hand === lead || partner.id === bar.id ? line : underTune(tapsIn(own.lengths))).map((at) => place[hand][at]!);
-    return { step, bar: own, hand, chart: barChart(own, hand, bpm, keys) };
+    const keys = step !== 'play' ? [hand === 'RH' ? TAP_MIDI : LEFT_TAP_MIDI] : (hand === lead || bar.id === bars[lead].id ? line : underTune(tapsIn(bar.lengths))).map((at) => place[hand][at]!);
+    return { step, bar, hand, chart: barChart(bar, hand, bpm, keys) };
   };
   const hands = { RH: one('RH'), LH: one('LH') };
-  return { step, bar, hand: lead, chart: joined(hands), hands };
+  return { step, bar: bars[lead], hand: lead, chart: joined(hands), hands };
 }
+
+/** The question of `bar` in `lead`'s hand and its partner in the other's. */
+export const askBoth = (step: RhythmStep, bar: RhythmBar, partner: RhythmBar, lead: BarHand, bpm: number, places: Readonly<Record<BarHand, readonly (readonly number[])[]>>, random: Random): RhythmQuestion =>
+  twoHands(step, lead === 'RH' ? { RH: bar, LH: partner } : { RH: partner, LH: bar }, lead, bpm, placesTogether(places, random), random);
 
 /** The two hands' charts as one, each on its own staff. */
 function joined({ RH, LH }: Readonly<Record<BarHand, RhythmQuestion>>): Chart {
@@ -112,7 +120,7 @@ function joined({ RH, LH }: Readonly<Record<BarHand, RhythmQuestion>>): Chart {
   const tuplets = [...of(RH.chart.tuplets ?? [], 'RH'), ...of(LH.chart.tuplets ?? [], 'LH')];
   return {
     ...RH.chart,
-    tracks: [{ id: 'RH', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'LH', role: 'play', hand: 'LH', clef: 'bass' }],
+    tracks: [{ id: 'RH', role: 'play', hand: 'RH', clef: RH.chart.tracks[0]!.clef }, { id: 'LH', role: 'play', hand: 'LH', clef: LH.chart.tracks[0]!.clef }],
     notes: [...of(RH.chart.notes, 'RH'), ...of(LH.chart.notes, 'LH')].sort(byTick), rests: [...of(RH.chart.rests, 'RH'), ...of(LH.chart.rests, 'LH')].sort(byTick),
     ...(tuplets.length > 0 ? { tuplets } : {}),
     range: { low: LH.chart.range.low, high: RH.chart.range.high },

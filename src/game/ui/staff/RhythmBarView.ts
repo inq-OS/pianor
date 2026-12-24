@@ -18,6 +18,8 @@ const NEAR = 6;
 const CLICKS = { share: 0.12, spaces: 3 } as const;
 /** A lane's height, in staff spaces of its own. */
 const LANE = 1.5;
+/** The title of a piece: its middle, its size and the room it keeps, as shares of the sheet's height. */
+const TITLE = { y: 0.055, size: 0.045, clear: 0.085 } as const;
 /** The numbers and the lanes of a long rhythm, whose notes are small, are never smaller than this share of the sheet's height. */
 const LEAST = { numbers: 0.036, lane: 0.055 } as const;
 const COLOURS = {
@@ -39,6 +41,8 @@ export interface RhythmBarPlace {
   readonly noteNaming: NoteNaming;
   /** The beats' numbers stand under the notes (ft_1_78 rule 7). */
   readonly numbers: boolean;
+  /** The piece the rhythm is from, over the staff as on its sheet; left out where a note stands so high. */
+  readonly title?: string | undefined;
   /** The empty boxes tell where each sound should be and how long; false: only once the bar is over, where they would read it for the student. */
   readonly boxes?: boolean;
 }
@@ -63,6 +67,7 @@ export class RhythmBarView {
   private readonly numbers: Phaser.GameObjects.Text[] = [];
   /** Where each hand's picture stands beside its lane, in the layer's art pixels. */
   readonly handsAt: readonly { readonly hand: BarHand; readonly x: number; readonly y: number }[];
+  private readonly title: Phaser.GameObjects.Text | null = null;
   private shownMarks = '';
   private shownCount: number | null = null;
   private turn = '';
@@ -90,6 +95,9 @@ export class RhythmBarView {
       const dot = { ...style, fontSize: `${Math.round(2 * size)}px`, color: DEFAULT_THEME.chordName };
       for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers - drop, sign.text, sign.text === '·' ? dot : style).setOrigin(0.5).setName('beatNumber'));
     }
+    if (place.title !== undefined && layout.notes.every((n) => Math.min(n.y, n.stem?.y2 ?? n.y) > height * TITLE.clear)) {
+      this.title = scene.add.text(width / 2, top + height * TITLE.y, place.title, { fontFamily: STAFF_FONT, fontSize: `${Math.round(height * TITLE.size)}px`, color: DEFAULT_THEME.chordName }).setOrigin(0.5).setName('pieceTitle');
+    }
     const k = this.lane.sign / (12 * scale);
     const sign = (who: 'game' | 'student', y: number, side: BarHand | null = null) => {
       const image = new SharpImage(scene, 0, 0, laneSign(who, false, side), new Map(), scale, k);
@@ -113,7 +121,7 @@ export class RhythmBarView {
 
   destroy(): void {
     this.staff.destroy();
-    for (const drawn of [this.lanes, ...this.numbers, ...this.clicks, this.signs.game, ...this.signs.student]) drawn?.destroy();
+    for (const drawn of [this.lanes, this.title, ...this.numbers, ...this.clicks, this.signs.game, ...this.signs.student]) drawn?.destroy();
   }
 
   /** What moves: the marks of the notes, the count, the lanes and the line of now; `running` while the bar is asked, `asks` where a key is waited for to go on. */

@@ -47,7 +47,7 @@ export const RHYTHM_TEMPI = [50, 60, 70, 80, 90, 100, 110, 120] as const;
 export const rhythmProgressSchema = z.object({
   /** Rounds played to their end. */
   rounds: z.int().nonnegative(),
-  /** By level of the values ladder: the rounds right without a miss. */
+  /** By level of the values ladder, or by piece (`roundStep`): the rounds right without a miss. */
   clean: z.record(z.string(), z.int().positive()),
   bpm: z.int().positive().exactOptional(),
   /** The level of the last round the answers asked for, not picked by hand: the next falls back one at most (`levelToAsk`). */
@@ -63,8 +63,8 @@ export type RhythmProgress = z.infer<typeof rhythmProgressSchema>;
 
 export const START_RHYTHM: RhythmProgress = { rounds: 0, clean: {} };
 
-/** Whether the beats' numbers stand by themselves at `level`: while its value is new (rule 7). */
-export const numbersStand = (progress: RhythmProgress, level: number): boolean => (progress.clean[String(level)] ?? 0) < RHYTHM_TRAINER.numbersFor;
+/** Whether the beats' numbers stand by themselves in a round about `step` (`roundStep`): while its level's value, or the piece, is new (rule 7). */
+export const numbersStand = (progress: RhythmProgress, step: string): boolean => (progress.clean[step] ?? 0) < RHYTHM_TRAINER.numbersFor;
 
 /** How the hands go together after `both` rounds that counted: the first rhythm of a step by the way before the second's (rule 13). */
 export function handsWays({ both = 0 }: Pick<RhythmProgress, 'both'>): readonly [HandsWay, HandsWay] {
@@ -72,20 +72,16 @@ export function handsWays({ both = 0 }: Pick<RhythmProgress, 'both'>): readonly 
   return [HANDS_WAYS[Math.max(0, at - 1)]!, HANDS_WAYS[at]!];
 }
 
-/** A round played to its end: its level, whether no bar of it was missed, whether it counted, whether the answers asked for its level, and with which hands. */
+/** A round played to its end: what it was about (`roundStep`), its level where the answers asked for it, no bar of it missed, and whether it was a counted one of both hands. */
 export interface RoundPlayed {
-  readonly level: number;
+  readonly step: string;
+  readonly own: number | null;
   readonly clean: boolean;
-  readonly counted: boolean;
-  readonly own: boolean;
-  readonly hands: RhythmHands;
+  readonly both: boolean;
 }
 
-/** The progress after a round. Both hands ask a level below, so the level the next one falls back from stays. */
-export function afterRhythmRound(progress: RhythmProgress, { level, clean, counted, own, hands }: RoundPlayed): RhythmProgress {
-  const key = String(level), both = hands === 'both';
-  return {
-    ...progress, ...(own && !both ? { level } : {}), ...(both && counted ? { both: (progress.both ?? 0) + 1 } : {}), rounds: progress.rounds + 1,
-    clean: clean ? { ...progress.clean, [key]: (progress.clean[key] ?? 0) + 1 } : progress.clean,
-  };
-}
+/** The progress after a round. */
+export const afterRhythmRound = (progress: RhythmProgress, { step, own, clean, both }: RoundPlayed): RhythmProgress => ({
+  ...progress, ...(own === null ? {} : { level: own }), ...(both ? { both: (progress.both ?? 0) + 1 } : {}), rounds: progress.rounds + 1,
+  clean: clean ? { ...progress.clean, [step]: (progress.clean[step] ?? 0) + 1 } : progress.clean,
+});

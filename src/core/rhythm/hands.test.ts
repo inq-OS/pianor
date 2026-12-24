@@ -150,7 +150,7 @@ describe('what a round of both hands leaves (ft_1_78 rule 13)', () => {
 
   it('ft_1_78.AC12 rounds that counted bring the next way, and the first rhythm of a step keeps the way before', () => {
     let kept = { ...START_RHYTHM, level: 9 };
-    const ways = [handsWays(kept)], play = (counted: boolean, hands: 'both' | 'RH' = 'both') => { kept = { ...kept, ...afterRhythmRound(kept, { level: 8, clean: false, counted, own: true, hands }) }; };
+    const ways = [handsWays(kept)], play = (counted: boolean, own: number | null = null) => { kept = { ...kept, ...afterRhythmRound(kept, { step: '8', clean: false, own, both: counted }) }; };
     for (let i = 0; i < 3 * RHYTHM_TRAINER.nextWay; i++) {
       play(false);
       play(true);
@@ -159,7 +159,7 @@ describe('what a round of both hands leaves (ft_1_78 rule 13)', () => {
     expect(ways).toEqual([['together', 'together'], ['together', 'beat'], ['beat', 'apart'], ['beat', 'apart']]);
     // the level the other rounds ask stays
     expect(kept.level).toBe(9);
-    play(true, 'RH');
+    play(false, 8);
     expect([kept.level, kept.both]).toEqual([8, 6]);
     expect(rhythmProgressSchema.parse(kept)).toEqual(kept);
   });
