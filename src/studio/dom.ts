@@ -12,4 +12,3 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   for (const child of children) if (child !== null && child !== false) node.append(child);
   return node;
 }
-export type H = typeof h;
