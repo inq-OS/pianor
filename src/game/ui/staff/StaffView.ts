@@ -42,8 +42,8 @@ import { motionAllowed } from '../../motion';
 import { drawnLines, followScroll, lineInSight, linesNeedDrawing, lineTop, pageScroll, scrollRange, type DrawnLines, type ScrollFollow } from '../../../core/layout/sheetScroll';
 import { StaffStrip } from './strip';
 import { markPlace, noteBubbles, tintBands, type NoteBubble, type TintBand } from '../../../core/layout/colourStaff';
-import type { ColourLook } from '../../../core/young/colours';
-import { crossOut, drawBubble, drawColourMark, drawShine, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
+import { noteColour, type ColourLook, type ColourSet } from '../../../core/young/colours';
+import { crossOut, drawBubble, drawColourMark, drawShine, drawStripe, drawTints, letterStyle, type ColourMark } from '../young/colourDraw';
 import { glowOf, SHINE_MS, type NoteGlow } from '../../../core/young/shine';
 
 /** A mark over the bars: a text in the staff's font, or a picture in the pixel font (d312). */
@@ -270,6 +270,8 @@ export class StaffView {
    */
   private colourLook: ColourLook | null = null;
   private bubbles: NoteBubble[] = [];
+  /** Where each note's stripe runs, by chart note (ft_1_61 rule 16); empty with the stripes off. */
+  private stripes: ReadonlyMap<number, { readonly x1: number; readonly x2: number }> = new Map();
   private tints: TintBand[] = [];
   /** Each bubble's letter, by slot (null on a resting staff, or with the letters off). */
   private bubbleLetters: (Phaser.GameObjects.Text | null)[] = [];
@@ -1834,11 +1836,13 @@ export class StaffView {
   /**
    * A young player's colour staff (ft_1_61 rule 10), or the plain staff with null: each note a bubble of its letter's colour
    * where it is written, its letter in it (`letters`), the lines and spaces tinted (`tint`), a tick, a ring or a cross under
-   * each note played, and a wrong key as its colour crossed out. A resting staff stays plain.
+   * each note played, and a wrong key as its colour crossed out. A resting staff stays plain. `stripes`: where each note's
+   * stripe runs (`staffStripes`), while the look asks for them.
    */
-  setColourLook(look: ColourLook | null): void {
+  setColourLook(look: ColourLook | null, stripes: ReadonlyMap<number, { readonly x1: number; readonly x2: number }> = new Map()): void {
     if (JSON.stringify(look) === JSON.stringify(this.colourLook)) return;
     this.colourLook = look;
+    this.stripes = stripes;
     const letters = this.bubbleLetters.filter((text) => text !== null);
     this.scene.tweens.killTweensOf(letters);
     for (const text of letters) text.destroy();
@@ -1858,7 +1862,7 @@ export class StaffView {
   }
 
   /** The colour staff as shown (end-to-end tests): the bubbles and letters on the page, the tints, and the marks by kind. */
-  get colourShown(): { bubbles: number; letters: string[]; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>>; glows: Partial<Record<NonNullable<NoteGlow>, number>> } | null {
+  get colourShown(): { bubbles: number; letters: string[]; stripes: number; tints: number; marks: Partial<Record<NonNullable<ColourMark>, number>>; glows: Partial<Record<NonNullable<NoteGlow>, number>> } | null {
     if (!this.colourLook) return null;
     const marks: Partial<Record<NonNullable<ColourMark>, number>> = {};
     for (const mark of this.colourMarks) if (mark) marks[mark] = (marks[mark] ?? 0) + 1;
@@ -1868,6 +1872,7 @@ export class StaffView {
     return {
       bubbles: here.length,
       letters: this.bubbleLetters.filter((text) => text?.visible === true).map((text) => text!.text),
+      stripes: here.filter((b) => this.stripes.has(this.layout.notes[b.slot]!.index)).length,
       tints: this.colourLook.tint ? this.tints.filter((b) => this.onPage(b.system)).length : 0,
       marks,
       glows,
@@ -1950,6 +1955,17 @@ export class StaffView {
     for (const slur of layout.slurs) if (this.onPage(slur.system) && shown(slur.from) && shown(slur.to)) this.drawSlur(slur);
   }
 
+  /** The notes' stripes, under every bubble (ft_1_61 rule 16). */
+  private drawStripes(set: ColourSet, shown: (index: number | null) => boolean): void {
+    for (const bubble of this.bubbles) {
+      const n = this.layout.notes[bubble.slot]!;
+      const stripe = this.stripes.get(n.index);
+      if (!stripe || !this.onPage(n.system) || !shown(n.index) || this.resting(n.system, n.staff)) continue;
+      const { fill } = noteColour(bubble.letter, set);
+      drawStripe(this.notesGfx, stripe.x1, stripe.x2, bubble.y, bubble.r, fill, fill, 1);
+    }
+  }
+
   private drawNotes(): void {
     const { layout, theme } = this;
     const S = layout.staffSpace;
@@ -1961,6 +1977,7 @@ export class StaffView {
     const shown = (index: number | null) => index === null || !this.hidden.has(index);
     this.colourMarks = [];
     this.colourGlows = [];
+    if (this.colourLook && this.stripes.size > 0) this.drawStripes(this.colourLook.set, shown);
     layout.notes.forEach((n: NoteGlyph, slot) => {
       if (!this.onPage(n.system) || !shown(n.index)) return;
       const color = this.noteColor(slot);

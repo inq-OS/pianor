@@ -7,6 +7,7 @@ import chordsJson from '../../../content/trainer/chords.json';
 import { catalogTopicIds, loadCatalog } from '../lessons/catalog.ts';
 import { loadChordContent } from '../trainer/chordTrainer.ts';
 import { loadTrainerSteps } from '../trainer/steps.ts';
+import type { SightFocus } from '../sight/passage.ts';
 import { loadTrainerTopics, trainerRound } from './trainerTopics.ts';
 
 const topics = new Set(catalogTopicIds(loadCatalog(catalogJson)));
@@ -29,6 +30,17 @@ describe('the topics of a trainer\'s setting (core_14 rule 2)', () => {
     expect(trainerRound(table, { kind: 'chords', step: 'c3' })).toEqual({ ref: 'chords:c3', topics: ['G4', 'G5', 'G6', 'G7'] });
     expect(trainerRound(table, { kind: 'shape', shape: 'scale', mode: 'minor', fifths: -1, hand: 'LH' })).toEqual({ ref: 'shape:scale-minor:-1:LH', topics: ['E9'] });
     expect(trainerRound(table, { kind: 'switcher', hand: 'RH' })).toEqual({ ref: 'switcher:RH', topics: ['E2'] });
+  });
+
+  it('ft_1_49.AC9 a passage of First sight counts for sight-reading and for what its focus adds', () => {
+    const topicsOf = (focus: SightFocus) => trainerRound(table, { kind: 'sight', focus })!.topics;
+    expect(trainerRound(table, { kind: 'sight', focus: { kind: 'any' } })).toEqual({ ref: 'sight:any', topics: ['Q3'] });
+    expect(topicsOf({ kind: 'intervals', widest: 2 })).toEqual(['Q3', 'B7', 'F1']);
+    expect(topicsOf({ kind: 'rhythm' })).toEqual(['Q3', 'C2']);
+    expect(topicsOf({ kind: 'staves' })).toEqual(['Q3', 'B4']);
+    expect(topicsOf({ kind: 'key', fifths: 2, chromatic: false })).toEqual(['Q3', 'E3']);
+    expect(topicsOf({ kind: 'key', fifths: -1, chromatic: true })).toEqual(['Q3', 'E4', 'D3']);
+    expect(topicsOf({ kind: 'key', fifths: 0, chromatic: false })).toEqual(['Q3']);
   });
 
   it('a setting with no row counts for no topic and writes nothing', () => {

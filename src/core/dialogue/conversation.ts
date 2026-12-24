@@ -4,7 +4,7 @@
  * branch that does not reach playing or leaving within 4 presses) are the linter's.
  */
 import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
-import { BAND_STAGES, type BandStage } from '../band/persuade';
+import { BAND_MOMENTS, type BandMoment } from '../band/evening';
 import { JOBS, type Job } from '../band/tune';
 import { HALF_HELD, type HalfHeld } from '../halves/held';
 import { z } from 'zod';
@@ -59,8 +59,8 @@ export type Condition =
   | { readonly ails: AilmentPicture }
   /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
   | { readonly half: HalfHeld }
-  /** Where the student stands with the character as a musician of their band (ft_1_83), or `again`: just played its part to it, not clean yet. */
-  | { readonly band: BandStage | 'again' }
+  /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
+  | { readonly band: BandMoment }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 export type Effect =
@@ -82,8 +82,8 @@ export type Effect =
   | { readonly halves: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character. */
-  | { readonly band: 'beat' | Job | 'resume' | 'practice' | 'play' }
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  | { readonly band: 'beat' | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
   /** Opens a knowledge topic. */
@@ -105,7 +105,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
     z.strictObject({ half: z.enum(HALF_HELD) }),
-    z.strictObject({ band: z.enum([...BAND_STAGES, 'again']) }),
+    z.strictObject({ band: z.enum(BAND_MOMENTS) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
   ]),
@@ -124,7 +124,7 @@ const effectSchema = z.union([
   z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ halves: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
-  z.strictObject({ band: z.enum(['beat', ...JOBS, 'resume', 'practice', 'play']) }),
+  z.strictObject({ band: z.enum(['beat', ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),
   z.strictObject({ leave: z.literal(true) }),
