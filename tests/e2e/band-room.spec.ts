@@ -100,6 +100,7 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await waitForScene(page, 'band');
     // another tune, then the settings and back
     await press(page, "The band's tunes");
+    await shot(page, 'band-5-tunes');
     await clickButton(page, 'band', await lastButton(page, 'band', 'Up She Rises'));
     await expect.poll(async () => (await page_(page)).tune).toBe('up-she-rises');
     await press(page, 'Settings');
