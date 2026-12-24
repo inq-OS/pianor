@@ -10,14 +10,20 @@ import { MARKS_MODES } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
 import { removeBlock, setBlock } from '../core/studio/edit';
+import { alterNote, fingerNote, moveNote, removeNote, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
+import { keyTonic } from '../core/editor/key';
+import { spellingsOf } from '../core/lessons/lesson';
+import { strikes } from '../core/lessons/rhythm';
+import { language } from '../core/text/language';
+import { defaultNoteNaming, noteLabel } from '../core/text/noteName';
 import { FINGER_COLOURS } from '../core/layout/fingerMarks';
 import { presetFingers } from '../core/fingering/preset';
 import { midiToSpelling, noteName } from '../core/chart/pitch';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, type Child } from './dom';
 
-/** The step and block chosen on the desk. */
-export interface DeskState { step: number; chosen: number | null }
+/** What is chosen on the desk: the step, its block, and a staff's note. */
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -27,6 +33,8 @@ export interface Desk {
   exercises: readonly Exercise[];
   catalog: Catalog;
   chordsBefore: readonly (readonly FingerMarkBlock[])[];
+  note: number | null;
+  choose: (next: Partial<DeskState>) => void;
 }
 
 /** The blocks on the rail, in its order; staff marks and free strokes come with ft_1_44's later slices. */
@@ -38,6 +46,12 @@ export const blockName = (type: Block['type']) => t(`studio.block.${type}` as St
 /** A colour as CSS hex. */
 export const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')}`;
 
+/** Staff block `i` of step `at` changed as kept: an edit just made may be newer than what is drawn. */
+export function editStaff(lesson: LessonSource, at: number, i: number, change: (block: StaffBlock) => Edited): LessonSource {
+  const kept = lesson.steps[at]?.blocks[i];
+  return kept?.type === 'staff' ? setBlock(lesson, at, i, change(kept).block) : lesson;
+}
+
 /** The tools of `chosen`, block `i` of the desk's step. */
 export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   const { lesson, at, edit, chordsBefore } = desk;
@@ -45,8 +59,9 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   const tools: Child[] = [];
   tools.push(h('h3', {}, `${RAIL.find((r) => r.type === chosen.type)!.symbol} ${blockName(chosen.type)}`));
   if (chosen.type === 'say') tools.push(h('textarea', { 'aria-label': blockName('say'), onchange: (e) => edit((l) => setBlock(l, at, i, { ...chosen, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: i }) }, chosen.text));
-  if (chosen.type === 'staff' || chosen.type === 'keys' || chosen.type === 'sound') {
-    tools.push(h('p', { class: 'note' }, t(chosen.type === 'staff' ? 'studio.staff.help' : 'studio.keys.help')));
+  if (chosen.type === 'staff') tools.push(...staffTools(desk, chosen, i));
+  if (chosen.type === 'keys' || chosen.type === 'sound') {
+    tools.push(h('p', { class: 'note' }, t('studio.keys.help')));
     tools.push(h('button', { disabled: chosen.notes.length <= 1, onclick: () => edit((l) => setBlock(l, at, i, { ...chosen, notes: chosen.notes.slice(0, -1) }), { chosen: i }) }, '⌫ ', t('studio.lastNote')));
   }
   if (chosen.type === 'fingers') {
@@ -75,6 +90,50 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   if (chosen.type === 'sound') tools.push(h('button', { 'aria-pressed': chosen.shown ? 'true' : 'false', onclick: () => edit((l) => setBlock(l, at, i, { ...chosen, shown: !chosen.shown }), { chosen: i }) }, chosen.shown ? '👁 ' : '🙈 ', t(chosen.shown ? 'studio.sound.shown' : 'studio.sound.hidden')));
   tools.push(h('button', { class: 'danger', title: t('studio.undoBrings'), onclick: () => edit((l) => removeBlock(l, at, i), { chosen: null }) }, '🗑 ', t('studio.removeBlock')));
   return tools;
+}
+
+/** Every key signature, from seven flats to seven sharps, in the order a circle of fifths has them. */
+const SIGNATURES = Array.from({ length: 15 }, (_, i) => i - 7);
+const signsOf = (fifths: number) => (fifths === 0 ? '♮' : `${Math.abs(fifths)}${fifths > 0 ? '♯' : '♭'}`);
+
+/** The staff's signature and how long its notes last, then the note chosen on it: its sign, its place, its finger; each of its buttons answers to a key too (`data-key`). */
+function staffTools({ at, edit, choose, note }: Desk, block: StaffBlock, i: number): Child[] {
+  const naming = defaultNoteNaming(language());
+  const put = (change: (block: StaffBlock) => Edited) => edit((l) => editStaff(l, at, i, change), { chosen: i, note: change(block).at });
+  const own = (change: (block: StaffBlock) => StaffBlock) => edit((l) => editStaff(l, at, i, (kept) => ({ block: change(kept), at: 0 })), { chosen: i, note });
+  const picked = (e: Event) => (e.target as HTMLSelectElement).value;
+  const spelling = note === null ? undefined : (spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi)))[note];
+  const tools: Child[] = [
+    h('p', { class: 'note' }, t('studio.staff.help')),
+    h('label', {}, `${t('studio.staff.signature')} `, h('select', { 'aria-label': t('studio.staff.signature'), onchange: (e) => { const fifths = Number(picked(e)); own((kept) => setSignature(kept, fifths).block); } },
+      ...SIGNATURES.map((fifths) => { const [major, minor] = (['major', 'minor'] as const).map((mode) => keyTonic(fifths, mode, naming, language()).replace('#', '♯')); return h('option', { value: String(fifths), selected: fifths === (block.fifths ?? 0) }, `${signsOf(fifths)}  ${major} · ${minor}`); }))),
+    h('label', {}, `${t('studio.staff.lengths')} `, h('select', { 'aria-label': t('studio.staff.lengths'), onchange: (e) => {
+      const measure = picked(e) as NonNullable<StaffBlock['measure']> | '';
+      own((kept) => {
+        const next = { ...kept };
+        if (measure === '') delete next.measure; else next.measure = measure;
+        return next;
+      });
+    } }, ...(['', 'three', 'whole'] as const).map((measure) => h('option', { value: measure, selected: measure === (block.measure ?? '') }, t(`studio.staff.lengths.${measure || 'four'}`))))),
+    block.rhythm !== undefined && h('p', { class: 'note', 'data-part': 'staff-rhythm' }, t(strikes(block.rhythm, block.notes) ? 'studio.staff.rhythm' : 'studio.staff.rhythmOff', { rhythm: block.rhythm })),
+  ];
+  if (note === null || !spelling) return tools;
+  const button = (key: string, symbol: string, name: StringKey, act: () => void, more: { pressed?: boolean; disabled?: boolean } = {}) =>
+    h('button', { 'data-key': key, title: t(name), 'aria-label': t(name), disabled: more.disabled, ...(more.pressed === undefined ? {} : { 'aria-pressed': String(more.pressed) }), onclick: act }, symbol);
+  const { alter } = spelling, sign = (to: number) => () => put((kept) => alterNote(kept, note, to));
+  return [...tools, h('div', { class: 'noteTools', 'data-part': 'note' },
+    h('div', { class: 'choices' },
+      button('ArrowLeft', '◂', 'studio.note.before', () => choose({ chosen: i, note: note - 1 }), { disabled: note === 0 }),
+      h('strong', { 'data-note-name': noteName(spelling) }, `${noteLabel(spelling, naming).replaceAll('#', '♯').replace(/(?<=.)b/g, '♭')}${spelling.octave}`),
+      button('ArrowRight', '▸', 'studio.note.after', () => choose({ chosen: i, note: note + 1 }), { disabled: note === block.notes.length - 1 })),
+    h('div', { class: 'choices' },
+      button('b', '♭', 'studio.note.flat', sign(-1), { pressed: alter === -1 }), button('n', '♮', 'studio.note.natural', sign(0), { pressed: alter === 0 }), button('#', '♯', 'studio.note.sharp', sign(1), { pressed: alter === 1 })),
+    h('div', { class: 'choices' },
+      button('ArrowUp', '▲', 'studio.note.up', () => put((kept) => moveNote(kept, note, 1))), button('ArrowDown', '▼', 'studio.note.down', () => put((kept) => moveNote(kept, note, -1))),
+      button('PageUp', '▲8', 'studio.note.octaveUp', () => put((kept) => moveNote(kept, note, 7))), button('PageDown', '▼8', 'studio.note.octaveDown', () => put((kept) => moveNote(kept, note, -7)))),
+    !!block.fingers && h('label', {}, `${t('studio.note.finger')} `, h('select', { 'aria-label': t('studio.note.finger'), onchange: (e) => { const finger = Number(picked(e)); put((kept) => fingerNote(kept, note, finger)); } },
+      ...[1, 2, 3, 4, 5].map((f) => h('option', { value: String(f), selected: f === block.fingers![note] }, String(f))))),
+    button('Delete', `⌫ ${t('studio.note.remove')}`, 'studio.note.remove', () => put((kept) => removeNote(kept, note)), { disabled: block.notes.length <= 1 }))];
 }
 
 /** What the task asks (the step's notes, or the questions of a topic), how many, and in a pitfall the mistake it is about. */

@@ -21,6 +21,13 @@ async function toStudio(page: Page) {
   return { errors, studio };
 }
 
+/** Presses the staff of the desk's picture `up` half staff spaces over note `midi`, `along` staff spaces to its right. */
+async function pressStaff(studio: Page, midi: number, up: number, along = 0) {
+  const head = (await studio.locator(`svg.stage [data-note="${midi}"]`).boundingBox())!;
+  const space = head.height; // a head fills the space between two lines
+  await studio.mouse.click(head.x + head.width / 2 + along * space, head.y + head.height / 2 - (up * space) / 2);
+}
+
 /** Looks for a shipped lesson by its name: the areas are closed until then. */
 const find = (studio: Page, word: string) => studio.locator('[data-action="find"]').fill(word);
 
@@ -102,9 +109,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-block-type="staff"]').click();
     await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
     await expect(studio.locator('svg.stage [data-chosen]')).toHaveCount(1);
-    const box = (await studio.locator('svg.stage').boundingBox())!;
-    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
-    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await pressStaff(studio, 60, 4, 6);
     await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
     // the teacher's card has a band of its own: it never covers the staff
     const card = (await studio.locator('svg.stage .card').boundingBox())!;
@@ -139,6 +144,48 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 3: the staff is the student\'s own: sharps, chords, a key signature and both clefs, each note chosen and changed on it', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    await studio.locator('[data-block-type="staff"]').click();
+    const notes = () => studio.locator('svg.stage [data-note]').evaluateAll((heads) => heads.map((head) => Number(head.getAttribute('data-note'))));
+    const chosen = studio.locator('[data-note-name]');
+    // the note a press would put shows first (d286), then goes in, chosen
+    const head = (await studio.locator('svg.stage [data-note="60"]').boundingBox())!;
+    await studio.mouse.move(head.x + 100, head.y);
+    await expect(studio.locator('svg.stage [data-ghost]')).toHaveCount(1);
+    await pressStaff(studio, 60, 3, 6);
+    await expect.poll(notes).toEqual([60, 65]);
+    await expect(chosen).toHaveAttribute('data-note-name', 'F4');
+    await studio.keyboard.press('#');
+    await expect(chosen).toHaveAttribute('data-note-name', 'F#4');
+    // over a note: its chord
+    await pressStaff(studio, 60, 2);
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    // the key signature keeps the sounds
+    await studio.getByLabel('Key signature').selectOption('1');
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    // an octave down, twice: the bass staff joins
+    await pressStaff(studio, 60, 0);
+    await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    await studio.getByRole('button', { name: 'An octave down' }).click();
+    await expect.poll(notes).toEqual([48, 64, 66]);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    // the lesson screen shows the same notes, written the same
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const staff = await game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { playing(): { staff: { notes: number[]; chords?: number[]; fifths?: number } } } }).run.playing().staff);
+    expect(staff).toMatchObject({ notes: [48, 64, 66], chords: [2, 1], fifths: 1 });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC2 a lesson written in the studio plays in the lesson screen as written, from Play this step, and saves nothing', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.locator('#topic').selectOption('D1');
@@ -148,9 +195,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
     await studio.locator('[data-part="tools"] textarea').press('Tab');
     await studio.locator('[data-block-type="staff"]').click();
-    const box = (await studio.locator('svg.stage').boundingBox())!;
-    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
-    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await pressStaff(studio, 60, 4, 6);
     await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
     // step 2 (Copy): a task, which plays the staff before it
     await studio.locator('[data-step="1"]').click();
@@ -215,12 +260,10 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.getByLabel('How many questions')).toHaveValue('12');
     await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
     // and it stands clear of the staff: a note as high as C6 goes on and off beside a task
-    const box = (await studio.locator('svg.stage').boundingBox())!;
-    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
-    for (const count of [1, 0]) {
-      await studio.mouse.click(box.x + box.width * (100 / vw!), box.y + box.height * (36 / vh!));
-      await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(count);
-    }
+    await pressStaff(studio, 60, 14, 4);
+    await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(1);
+    await studio.keyboard.press('Delete');
+    await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(0);
     await studio.locator('svg.stage').getByText('Half steps ×12').click();
     // the number typed and left by a press on Play this step: kept, and the press still lands
     const opened = studio.waitForEvent('popup');

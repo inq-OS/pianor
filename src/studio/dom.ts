@@ -12,3 +12,12 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   for (const child of children) if (child !== null && child !== false) node.append(child);
   return node;
 }
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** An SVG element with its attributes and children. */
+export function svg(tag: string, attrs: Record<string, string | number>, ...children: (SVGElement | string)[]): SVGElement {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  for (const c of children) node.append(c);
+  return node;
+}

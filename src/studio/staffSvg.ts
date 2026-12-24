@@ -1,0 +1,58 @@
+/**
+ * The staff of the desk's stage as SVG (ft_1_43 rule 3): draws a `StaffLayout` with the shapes and strokes of the game's own
+ * `StaffView`, in the layout's pixels. It only draws; what a press means is read in `stage.ts`.
+ */
+import { barShapes } from '../core/layout/barlines';
+import { accidentalKind, type StaffLayout } from '../core/layout/staff';
+import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, TREBLE_CLEF_STROKE, type Pt } from '../game/ui/staff/glyphs';
+import { svg } from './dom';
+
+export const INK = '#1d1b2a';
+/** The note chosen on the staff. */
+export const CHOSEN = '#7a1fa2';
+
+const line = (x1: number, y1: number, x2: number, y2: number, width: number, ink = INK) => svg('line', { x1, y1, x2, y2, stroke: ink, 'stroke-width': width });
+const stroke = (points: readonly Pt[], x: number, y: number, sx: number, sy: number, width: number, ink = INK) =>
+  svg('polyline', { points: points.map((p) => `${(x + p.x * sx).toFixed(1)},${(y + p.y * sy).toFixed(1)}`).join(' '), fill: 'none', stroke: ink, 'stroke-width': width });
+const dot = (cx: number, cy: number, r: number) => svg('circle', { cx, cy, r, fill: INK });
+
+function accidental(alter: number, x: number, y: number, S: number, ink = INK): SVGElement[] {
+  return ACCIDENTAL_STROKES[accidentalKind(alter)].map((s) => stroke(s.points, x, y, S, S, Math.max(2, s.width * S), ink));
+}
+
+/** A number in the staff's pixel digits, its middle at `cx`, `cy`. */
+function digits(value: number, cx: number, cy: number, height: number): SVGElement[] {
+  const cell = height / 5, text = String(value), left = cx - (text.length * 4 - 1) * cell / 2;
+  return [...text].flatMap((digit, d) => DIGITS[digit]!.flatMap((row, r) => [...row].flatMap((mark, c) => (mark === '#' ? [svg('rect', { x: left + (d * 4 + c) * cell, y: cy - height / 2 + r * cell, width: cell + 0.3, height: cell + 0.3, fill: INK })] : []))));
+}
+
+/** The lines, clefs, signs and numbers of the staff, without its notes. */
+function paper(layout: StaffLayout): SVGElement[] {
+  const S = layout.staffSpace, thin = Math.max(1.5, S * 0.08), bars = barShapes(layout.barlines, layout.repeatSigns ?? [], S, thin);
+  return [
+    ...layout.staffLines.map((l) => line(l.x1, l.y, l.x2, l.y, thin)),
+    ...bars.strokes.map((b) => line(b.x, b.y1, b.x, b.y2, b.width)),
+    ...layout.braces.map((b) => stroke(BRACE_PATH, b.x - S * 1.1, b.y1, S * 1.1, b.y2 - b.y1, S * 0.22)),
+    ...layout.clefs.flatMap((c) => (c.clef === 'treble' ? [stroke(TREBLE_CLEF_STROKE, c.x, c.y, S, S, S * 0.3)]
+      : [stroke(BASS_CLEF_STROKE, c.x, c.y, S, S, S * 0.32), dot(c.x + BASS_CLEF_BALL.x * S, c.y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S), ...BASS_CLEF_DOTS.map((d) => dot(c.x + d.x * S, c.y + d.y * S, S * 0.2))])),
+    ...layout.keySignature.flatMap((k) => accidental(k.alter, k.x, k.y, S)),
+    ...layout.timeSignatures.flatMap((ts) => [...digits(ts.num, ts.x, ts.yNum, ts.digitHeight), ...digits(ts.den, ts.x, ts.yDen, ts.digitHeight)]),
+  ];
+}
+
+/** The staff with its notes, each head marked with its key (`data-note`); note `chosen` in its own colour, with a ring. */
+export function drawStaff(layout: StaffLayout, notes: readonly number[], chosen: number | null): SVGElement {
+  const S = layout.staffSpace, thin = Math.max(1.5, S * 0.08);
+  const g = svg('g', { 'pointer-events': 'none' }, ...paper(layout));
+  for (const n of layout.notes) {
+    const ink = n.index === chosen ? CHOSEN : INK;
+    for (const l of n.ledgerLines) g.append(line(l.x1, l.y, l.x2, l.y, thin));
+    if (n.stem) g.append(line(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2, Math.max(2, S * 0.13), ink));
+    if (n.accidental) g.append(...accidental(n.accidental.alter, n.accidental.x, n.accidental.y, S, ink));
+    const thick = n.filled ? 0 : S * (n.value === 'whole' ? 0.32 : 0.24);
+    g.append(svg('ellipse', { cx: n.x, cy: n.y, rx: n.headRx - thick / 2, ry: n.headRy - thick * 0.3, fill: n.filled ? ink : 'none', stroke: ink, 'stroke-width': thick, 'data-note': notes[n.index]!, 'data-note-at': n.index }));
+    if (n.index === chosen) g.append(svg('circle', { cx: n.x, cy: n.y, r: S * 0.95, fill: 'none', stroke: CHOSEN, 'stroke-width': thin * 1.5, 'data-note-chosen': notes[n.index]! }));
+    if (n.headFinger !== null) g.append(svg('text', { x: n.fingerX, y: n.y + S * 0.4, 'text-anchor': 'middle', class: 'staffFinger', 'font-size': S * 1.2 }, String(n.headFinger)));
+  }
+  return g;
+}

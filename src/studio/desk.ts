@@ -7,17 +7,21 @@
 import type { Block, FingerMarkBlock, LessonSource, StepKind } from '../core/lessons/source';
 import { STEP_KINDS } from '../core/lessons/source';
 import type { Catalog } from '../core/lessons/catalog';
+import { ledgerLinePositions, noteName, staffPosition } from '../core/chart/pitch';
+import { remindsOfSigns } from '../core/lessons/chart';
 import { playedSteps } from '../core/lessons/run';
 import { exerciseOf, medalStepOf, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
 import { addBlock, addStep, moveStep, pressFingerKey, removeStep, setBlock, toggleNote } from '../core/studio/edit';
+import { addNote, type StaffBlock } from '../core/studio/staffEdit';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys } from '../core/layout/lessonKeys';
 import { presetFingers } from '../core/fingering/preset';
 import { t, type StringKey } from '../core/text/strings';
-import { h } from './dom';
-import { KEYS, STAFF, STAGE, noteAt, stagedKeys, stagedNotes } from './stage';
-import { RAIL, blockName, blockTools, hex, type DeskState, type Fingers } from './tools';
+import { h, svg } from './dom';
+import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
+import { INK, drawStaff } from './staffSvg';
+import { RAIL, blockName, blockTools, editStaff, hex, type DeskState, type Fingers } from './tools';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -36,7 +40,6 @@ function emptyBlock(type: Block['type'], notes: readonly number[], before: reado
   }
 }
 
-const SVG = 'http://www.w3.org/2000/svg';
 /** Where the band of teacher cards starts on the stage (under the keyboard), and the height of one card's row. */
 const CARD_BAND = 168;
 const CARD_ROW = 18;
@@ -50,13 +53,6 @@ function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement
     svg('rect', { x: x + w - 12, y: y - 6, width: 12, height: 10, rx: 2, fill: OUTLINE, 'pointer-events': 'none' }),
     svg('text', { x: x + w - 6, y: y + 2, 'text-anchor': 'middle', class: 'chosenTag', 'pointer-events': 'none' }, '✎'));
 }
-function svg(tag: string, attrs: Record<string, string | number>, ...children: (SVGElement | string)[]): SVGElement {
-  const node = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  for (const c of children) node.append(c);
-  return node;
-}
-
 /**
  * The desk for `lesson` at `state`; `edit` keeps the lesson as
  * `change` makes it from the one kept now (text just typed may be newer than what is drawn), `choose` moves to another step or block, `leave` goes back,
@@ -102,24 +98,8 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     const isChosen = state.chosen === i;
     if (block.type === 'staff') {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
-      for (let l = 0; l < 5; l++) g.append(svg('line', { x1: STAFF.left, x2: STAFF.right, y1: STAFF.top + l * STAFF.gap, y2: STAFF.top + l * STAFF.gap, stroke: '#1d1b2a', 'stroke-width': 0.8 }));
-      g.append(svg('text', { x: STAFF.left + 2, y: STAFF.top + 4 * STAFF.gap + 6, class: 'clef' }, '𝄞'));
-      for (const n of stagedNotes(block.notes)) {
-        for (const y of n.ledgers) g.append(svg('line', { x1: n.x - 7, x2: n.x + 7, y1: y, y2: y, stroke: '#1d1b2a', 'stroke-width': 0.8 }));
-        if (n.sharp) g.append(svg('text', { x: n.x - 13, y: n.y + 3, class: 'acc' }, '♯'));
-        g.append(svg('ellipse', { cx: n.x, cy: n.y, rx: 4.6, ry: 3.4, fill: '#1d1b2a', 'data-note': n.midi }));
-      }
-      // the staff takes clicks: a natural note at the line or space, a second click on it takes it off
-      const hit = svg('rect', { x: STAFF.left, y: STAFF.top - 3 * STAFF.gap, width: STAFF.right - STAFF.left, height: 10 * STAFF.gap, fill: 'transparent', class: 'hit', 'data-hit': 'staff' });
-      hit.addEventListener('click', (e) => {
-        const box = stage.getBoundingClientRect();
-        const y = ((e as MouseEvent).clientY - box.top) * (height / box.height);
-        const notes = toggleNote(block.notes, noteAt(y));
-        if (notes.length === 0) return;
-        edit((l) => setBlock(l, at, i, { ...block, notes }), { chosen: i });
-      });
-      g.append(hit);
-      if (isChosen) g.append(chosenOutline(STAFF.left - 4, STAFF.top - 18, STAFF.right - STAFF.left + 8, 4 * STAFF.gap + 34));
+      if (isChosen) g.append(chosenOutline(PAPER.x, PAPER.y - 2, PAPER.w, PAPER.h + 3));
+      g.append(drawStaffBlock(block, i, isChosen ? state.note ?? null : null));
       stage.append(g);
     }
     if (block.type === 'keys' || (block.type === 'sound' && block.shown)) {
@@ -159,6 +139,38 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
     drawFingers(g, null);
     stage.append(g);
+  }
+
+  /**
+   * The staff as the student sees it, taking presses: on a note it chooses it, on a line or space it puts a note there, in the
+   * chord of the notes above or below or between two; the note a press would put shows faint under the pointer (d286).
+   */
+  function drawStaffBlock(block: StaffBlock, i: number, note: number | null): SVGElement {
+    const layout = stagedStaff(block, remindsOfSigns(lesson)), S = layout.staffSpace;
+    const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` }, drawStaff(layout, block.notes, note));
+    const ghost = svg('g', { 'pointer-events': 'none', opacity: 0.35 });
+    const hit = svg('rect', { x: 0, y: 0, width: PAPER.w * PAPER_SCALE, height: PAPER.h * PAPER_SCALE, fill: 'transparent', class: 'hit', 'data-hit': 'staff' });
+    const press = (e: MouseEvent) => {
+      const box = hit.getBoundingClientRect(), unit = (PAPER.w * PAPER_SCALE) / box.width;
+      return readPress(layout, block, (e.clientX - box.left) * unit, (e.clientY - box.top) * unit);
+    };
+    hit.addEventListener('mousemove', (e) => {
+      const on = press(e);
+      ghost.replaceChildren(...('note' in on ? [] : [
+        ...ledgerLinePositions(staffPosition(on.spelling, on.staff.clef)).map((line) => svg('line', { x1: on.x - S, x2: on.x + S, y1: on.staff.bottomLineY - (line * S) / 2, y2: on.staff.bottomLineY - (line * S) / 2, stroke: INK, 'stroke-width': S * 0.1 })),
+        svg('ellipse', { cx: on.x, cy: on.y, rx: S * 0.62, ry: S * 0.46, fill: INK, 'data-ghost': noteName(on.spelling) }),
+      ]));
+    });
+    hit.addEventListener('mouseleave', () => ghost.replaceChildren());
+    hit.addEventListener('click', (e) => {
+      const on = press(e);
+      if ('note' in on) return choose({ chosen: i, note: on.note });
+      const made = addNote(block, on.place, on.spelling);
+      if (made.block === block) return choose({ chosen: i, note: made.at });
+      edit((l) => editStaff(l, at, i, (kept) => addNote(kept, on.place, on.spelling)), { chosen: i, note: made.at });
+    });
+    paper.append(ghost, hit);
+    return paper;
   }
 
   /** What the student plays here, written under the keyboard; a task that finds no notes to ask says so. */
@@ -212,7 +224,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: state.note ?? null, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
     h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),

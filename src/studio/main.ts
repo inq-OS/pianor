@@ -102,12 +102,17 @@ async function start(): Promise<void> {
 
   // text typed is kept as its box is left, which draws the page again: put off until the press that left it has landed, or
   // that press would find its button gone
-  let pressing = false, drawAfter = false;
-  document.addEventListener('pointerdown', () => { pressing = true; }, { capture: true });
-  for (const end of ['pointerup', 'pointercancel'] as const) document.addEventListener(end, () => setTimeout(() => {
-    pressing = false;
-    if (drawAfter) draw();
-  }), { capture: true });
+  let pressing = false, drawAfter = false, presses = 0;
+  document.addEventListener('pointerdown', () => { pressing = true; presses++; }, { capture: true });
+  for (const end of ['pointerup', 'pointercancel'] as const) document.addEventListener(end, () => {
+    const press = presses;
+    setTimeout(() => {
+      // the next press is already down: the page waits for that one
+      if (press !== presses) return;
+      pressing = false;
+      if (drawAfter) draw();
+    });
+  }, { capture: true });
 
   // text being typed is not kept yet, and the sign says so until its box is left
   page.addEventListener('input', (e) => {
@@ -117,6 +122,15 @@ async function start(): Promise<void> {
 
   const top = h('header', { class: 'top' });
   document.body.prepend(top);
+  // the chosen note's own keys (arrows, #, b, n, Delete) press its buttons on the desk; a box or a list being used keeps its keys
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+    const key = e.key === 'Backspace' ? 'Delete' : e.key;
+    const button = [...page.querySelectorAll<HTMLButtonElement>('[data-key]')].find((b) => b.dataset['key'] === key);
+    if (!button) return;
+    e.preventDefault();
+    button.click();
+  });
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return;
     // in a text box it undoes the typing, as anywhere
@@ -142,11 +156,11 @@ async function start(): Promise<void> {
       const at = Math.min(desk.step, held.source.steps.length - 1);
       page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
         (change, then) => {
-          if (open) open.desk = { ...open.desk, ...then };
+          if (open) open.desk = { ...open.desk, note: null, ...then };
           const now = studioLesson(history.current, held.source.id);
           if (now) keep(draftLesson(history.current, change(now.source)));
         },
-        (next) => { if (open) open.desk = { ...open.desk, ...next }; draw(); },
+        (next) => { if (open) open.desk = { ...open.desk, note: null, ...next }; draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG }));
