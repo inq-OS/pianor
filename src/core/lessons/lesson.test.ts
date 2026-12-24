@@ -720,14 +720,14 @@ describe('consonance, a new key, secondary dominants, the nearest chord and the 
   const answers = (items: LessonItems) => lessonItems(items, 'seed', 900).map((q) => ({ ...q, to: q.spelled?.answer.map(noteName).join(' ') ?? '' }));
   const load = (names: string, marks: object[], more: object = {}) => () => loadLessons([{ ...halfStep, show: { notes: names.split(' ').map((n) => spellingToMidi(parseNoteName(n))), names, marks, ...more } }], catalog, known);
 
-  it('shows three intervals over one note, one alone of the kind asked for, in every place of the three', () => {
+  it('shows a consonant and a dissonant interval over one note, either of them first', () => {
     const items = answers({ kind: 'harmony' }), kinds = { consonant: [3, 4, 7, 8, 9, 12], dissonant: [1, 2, 10, 11] };
     for (const q of items) {
-      const wide = [1, 3, 5].map((i) => q.shown[i]! - q.shown[0]!), right = kinds[q.named as 'consonant' | 'dissonant'];
+      const wide = [1, 3].map((i) => q.shown[i]! - q.shown[0]!), right = kinds[q.named as 'consonant' | 'dissonant'], wrong = kinds[q.named === 'consonant' ? 'dissonant' : 'consonant'];
       expect(wide.filter((n) => right.includes(n))).toEqual([q.answer[1]! - q.answer[0]!]);
-      expect(wide.every((n) => [...kinds.consonant, ...kinds.dissonant].includes(n))).toBe(true);
+      expect(wide.filter((n) => wrong.includes(n))).toHaveLength(1);
     }
-    for (const named of ['consonant', 'dissonant']) expect(new Set(items.filter((q) => q.named === named).map((q) => [1, 3, 5].findIndex((i) => q.shown[i] === q.answer[1])))).toEqual(new Set([0, 1, 2]));
+    for (const named of ['consonant', 'dissonant']) expect(new Set(items.filter((q) => q.named === named).map((q) => q.shown[1] === q.answer[1]))).toEqual(new Set([true, false]));
     expect(load('C4 E4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).not.toThrow();
     expect(load('C4 D4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).toThrow(/consonant mark/);
   });
@@ -758,10 +758,11 @@ describe('consonance, a new key, secondary dominants, the nearest chord and the 
     for (const q of items) {
       const names = (notes: readonly Spelling[]) => notes.map((note) => note.step), [from, to] = [q.spelled!.shown, q.spelled!.answer];
       for (const note of from.filter((n) => names(to).includes(n.step))) expect(q.answer).toContain(spellingToMidi(note));
-      // no note goes further than a major third, and few that far
-      expect(Math.max(...q.answer.map((midi, i) => Math.abs(midi - q.shown[i]!)))).toBeLessThanOrEqual(4);
+      // the held notes stay and the others go a whole step at most
+      expect(Math.max(...q.answer.map((midi, i) => Math.abs(midi - q.shown[i]!)))).toBeLessThanOrEqual(2);
+      expect(q.answer.some((midi) => q.shown.includes(midi))).toBe(true);
     }
-    const first = items.find((q) => q.sign === 'C→Am' && q.shown[0] === 60)!;
+    const first = items.find((q) => q.sign === 'C→Am: =' && q.shown[0] === 60)!;
     expect([first.to, first.helped]).toEqual(['C4 E4 A4', 'C→Am: = = ▲']);
   });
 

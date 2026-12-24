@@ -7,25 +7,25 @@
   "encompasses": [{"from": "P3", "to": "A6", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [60, 62, 64, 65, 67, 69, 71, 72], "marks": [{"from": 2, "to": 3, "kind": "thumbUnder"}], "names": "C4 D4 E4 F4 G4 A4 B4 C5", "fingers": [1, 2, 3, 1, 2, 3, 4, 5]}
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 69, 71, 72, 74, 76], "marks": [{"from": 2, "to": 3, "kind": "thumbUnder"}, {"from": 6, "to": 7, "kind": "thumbUnder"}], "names": "C4 D4 E4 F4 G4 A4 B4 C5 D5 E5", "fingers": [1, 2, 3, 1, 2, 3, 4, 1, 2, 3]}
     ] },
     { "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "id": "down", "kind": "show", "blocks": [
-      {"type": "staff", "notes": [72, 71, 69, 67, 65, 64, 62, 60], "marks": [{"from": 4, "to": 5, "kind": "crossOver"}], "names": "C5 B4 A4 G4 F4 E4 D4 C4", "fingers": [5, 4, 3, 2, 1, 3, 2, 1]}
+      {"type": "staff", "notes": [76, 74, 72, 71, 69, 67, 65, 64, 62, 60], "marks": [{"from": 2, "to": 3, "kind": "crossOver"}, {"from": 6, "to": 7, "kind": "crossOver"}], "names": "E5 D5 C5 B4 A4 G4 F4 E4 D4 C4", "fingers": [3, 2, 1, 4, 3, 2, 1, 3, 2, 1]}
     ] },
     { "id": "down-copy", "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.crossing.pitfall"},
-      {"type": "staff", "notes": [45, 47, 48, 50, 52, 53, 55, 57], "marks": [{"from": 4, "to": 5, "kind": "crossOver"}], "names": "A2 B2 C3 D3 E3 F3 G3 A3", "fingers": [5, 4, 3, 2, 1, 3, 2, 1]},
+      {"type": "staff", "notes": [45, 48, 52, 53, 57], "marks": [{"from": 2, "to": 3, "kind": "crossOver"}], "names": "A2 C3 E3 F3 A3", "fingers": [5, 3, 1, 3, 1]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "id": "under", "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.crossing.under"},
-      {"type": "staff", "notes": [57, 55, 53, 52, 50, 48, 47, 45], "marks": [{"from": 2, "to": 3, "kind": "thumbUnder"}], "names": "A3 G3 F3 E3 D3 C3 B2 A2", "fingers": [1, 2, 3, 1, 2, 3, 4, 5]},
+      {"type": "staff", "notes": [57, 53, 52, 47, 45], "marks": [{"from": 1, "to": 2, "kind": "thumbUnder"}], "names": "A3 F3 E3 B2 A2", "fingers": [1, 3, 1, 4, 5]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "kind": "try", "blocks": [

@@ -14,7 +14,7 @@
     ] },
     { "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.secondary.pitfall"},
-      {"type": "staff", "notes": [62, 65, 69, 62, 66, 69], "marks": [{"from": 0, "to": 2, "kind": "two"}, {"from": 3, "to": 5, "kind": "fiveOfFive"}], "names": "D4 F4 A4 D4 F#4 A4", "chords": [3, 3]},
+      {"type": "staff", "notes": [62, 65, 69, 62, 66, 69, 67, 71, 74], "marks": [{"from": 0, "to": 2, "kind": "two"}, {"from": 3, "to": 5, "kind": "fiveOfFive"}, {"from": 6, "to": 8, "kind": "five"}], "names": "D4 F4 A4 D4 F#4 A4 G4 B4 D5", "chords": [3, 3, 3]},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "id": "six", "kind": "pitfall", "blocks": [

@@ -530,16 +530,15 @@ function symbolQuestions(kind: (typeof SYMBOL_KINDS)[number]): LessonItem[] {
 
 /** `AX-3 provisional:` the keys three intervals stand on, C4 to G4, white ones all. */
 const HARMONY_LOWS = [60, 62, 64, 65, 67] as const;
-/** Three intervals of white keys over one note, one of them of this kind and two of the other: in every place of the three, and which of the three it is turns with the question. */
+/** Two intervals of white keys over one note, one of this kind and one of the other; which comes first turns with the question. */
 function harmonyQuestions(asked: Harmony): LessonItem[] {
   const others = HARMONY_NUMBERS[asked === 'consonant' ? 'dissonant' : 'consonant'];
   return HARMONY_LOWS.flatMap((low, k) => HARMONY_NUMBERS[asked].flatMap((number, i): LessonItem[] => {
-    const root = midiToSpelling(low), over = (n: number): Spelling => midiToSpelling(whiteOver(low, n)), at = (k + i) % 3;
-    const picked = [others[(k + i) % others.length]!, others[(k + i + 1) % others.length]!], pairs = [...picked.slice(0, at), number, ...picked.slice(at)].map((n) => [root, over(n)]);
-    const shown = pairs.flat(), answer = pairs[at]!;
+    const root = midiToSpelling(low), over = (n: number): Spelling[] => [root, midiToSpelling(whiteOver(low, n))];
+    const answer = over(number), other = over(others[(k + i) % others.length]!), shown = (k + i) % 2 === 0 ? [...answer, ...other] : [...other, ...answer];
     // a tritone is dissonant whatever its number says
     if (shown.some((note) => Math.abs(spellingToMidi(note) - low) === 6)) return [];
-    return [{ shown: shown.map(spellingToMidi), given: [2, 2, 2], answer: answer.map(spellingToMidi), chords: [2], spelled: { shown, answer }, named: asked, sign: '', helped: `(${HARMONY_NUMBERS[asked].join(' ')})` }];
+    return [{ shown: shown.map(spellingToMidi), given: [2, 2], answer: answer.map(spellingToMidi), chords: [2], spelled: { shown, answer }, named: asked, sign: '', helped: `(${HARMONY_NUMBERS[asked].join(' ')})` }];
   }));
 }
 /** The white key `number` letters over a white one, both counted. */
@@ -561,22 +560,23 @@ const secondaryQuestions = (kind: SecondaryKind): LessonItem[] => KEYS_NAMED.fla
 const NEAR_CHORDS = [['C', 'Am'], ['C', 'F'], ['C', 'G'], ['Am', 'F'], ['Am', 'Dm'], ['Dm', 'G'], ['G', 'C'], ['G', 'Em'], ['F', 'C'], ['F', 'Dm'], ['Em', 'C'], ['Em', 'Am']] as const;
 /** Where the chord to come lies nearest is asked between these keys, B3 and A5. */
 const NEAR_RANGE = { low: 59, high: 81 } as const;
-/** The three ways a white-key triad lies close together, in every octave of the range. */
+/** Whether a chord lies in that range. */
+const inNearRange = (notes: readonly Spelling[]): boolean => spellingToMidi(notes[0]!) >= NEAR_RANGE.low && spellingToMidi(notes[2]!) <= NEAR_RANGE.high;
+/** The three ways a white-key triad lies close together, in three octaves, wider than the range. */
 function layings(symbol: string): Spelling[][] {
   const root = { ...parseNoteName(`${symbol[0]!}3`) }, tones = [root, ...CHORDS[symbol.endsWith('m') ? 'minor' : 'major'].map((keys, i) => above(root, 2 * (i + 1), keys))];
   const up = (note: Spelling, octaves: number): Spelling => ({ ...note, octave: note.octave + octaves });
-  return [0, 1, 2].flatMap((octave) => [0, 1, 2].map((turn) => [...tones.slice(turn), ...tones.slice(0, turn).map((note) => up(note, 1))].map((note) => up(note, octave))))
-    .filter((notes) => spellingToMidi(notes[0]!) >= NEAR_RANGE.low && spellingToMidi(notes[2]!) <= NEAR_RANGE.high);
+  return [0, 1, 2].flatMap((octave) => [0, 1, 2].map((turn) => [...tones.slice(turn), ...tones.slice(0, turn).map((note) => up(note, 1))].map((note) => up(note, octave))));
 }
 /** The second chord from every laying of the first, where one laying of it is nearer than all the others; `helped`, what each note does, from the lowest up. */
 function nearestQuestions([from, to]: (typeof NEAR_CHORDS)[number]): LessonItem[] {
-  return layings(from).flatMap((shown): LessonItem[] => {
+  return layings(from).filter(inNearRange).flatMap((shown): LessonItem[] => {
     const moves = (notes: readonly Spelling[]) => notes.map((note, i) => spellingToMidi(note) - spellingToMidi(shown[i]!));
     const far = (notes: readonly Spelling[]) => moves(notes).reduce((sum, n) => sum + Math.abs(n), 0);
     const [best, next] = layings(to).sort((a, b) => far(a) - far(b));
-    if (!best || (next && far(next) === far(best))) return [];
+    if (!best || !inNearRange(best) || (next && far(next) === far(best))) return [];
     const sign = `${from}${MARK.to}${to}`;
-    return [{ shown: shown.map(spellingToMidi), given: [3], answer: best.map(spellingToMidi), chords: [3], spelled: { shown, answer: best }, sign, helped: `${sign}: ${moves(best).map((n) => (n === 0 ? '=' : n > 0 ? MARK.up : MARK.down)).join(' ')}` }];
+    return [{ shown: shown.map(spellingToMidi), given: [3], answer: best.map(spellingToMidi), chords: [3], spelled: { shown, answer: best }, sign: `${sign}: =`, helped: `${sign}: ${moves(best).map((n) => (n === 0 ? '=' : n > 0 ? MARK.up : MARK.down)).join(' ')}` }];
   });
 }
 
