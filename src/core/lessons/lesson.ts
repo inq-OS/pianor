@@ -155,7 +155,7 @@ function patternOn(root: Spelling, chord: 'major' | 'minor', kind: PatternKind):
 export function patternChord(written: readonly Spelling[], kind: PatternKind, naming: NoteNaming = 'B'): string | null {
   const lowest = [...written].sort((a, b) => spellingToMidi(a) - spellingToMidi(b))[0];
   const chord = lowest && (['major', 'minor'] as const).find((mode) => patternOn(lowest, mode, kind).flat().map(noteName).join(' ') === written.map(noteName).join(' '));
-  return chord ? `${letterOf(lowest!, naming)}${CHORD_SYMBOL[chord]}` : null;
+  return chord ? `${letterOf(lowest, naming)}${CHORD_SYMBOL[chord]}` : null;
 }
 
 /** The symbol of a triad over a bass note, "F/G", or the chord's alone over its own root; null when the notes over the bass are no major or minor triad. */
