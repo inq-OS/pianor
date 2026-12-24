@@ -224,6 +224,7 @@ export class PianoSetupScene extends PixelScene {
   private stopMic(): void {
     if (!this.mic) return;
     this.mic = null;
+    this.failed = false;
     const { microphone, adminSettings } = contextOf(this);
     microphone?.setOn(adminSettings.keyboard === 'acoustic');
   }
