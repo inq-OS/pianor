@@ -4141,8 +4141,8 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong } = withoutTurns(this.startData);
-    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
+    const { section, hand, ramp, fromSong, lap } = withoutTurns(this.startData);
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
   }
 
   /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */

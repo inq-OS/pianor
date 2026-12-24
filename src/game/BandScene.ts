@@ -11,12 +11,11 @@ import { pieceLearned } from '../core/learn/route';
 import { MARK, lapMark } from '../core/text/marks';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
-import { Transport } from '../core/transport';
 import { bandPace } from './adventure/bandTalk';
 import { CHARACTERS, MUSICIANS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
-import type { BandPlayer } from './band/BandPlayer';
-import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
+import { loadMusicians, partsTaken, type PartTaken } from './band/musiciansUnder';
+import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -66,8 +65,10 @@ export class BandScene extends PixelScene {
   private rests: Rests = {};
   /** The student plays the fuller part of their job. */
   private full = false;
-  /** The band as it plays the rounds of the tune to be heard, and the round it is in, counted from 0; null in silence. */
-  private heard: { player: BandPlayer; transport: Transport; round: number } | null = null;
+  /** The band as it plays the rounds of the tune to be heard; null in silence. */
+  private heard: RoundsHeard | null = null;
+  /** The notes on the lines, painted anew as a round begins. */
+  private notes: Phaser.GameObjects.Graphics | null = null;
   private now: Phaser.GameObjects.Graphics | null = null;
   private lines: readonly BandLine[] = [];
 
@@ -137,11 +138,6 @@ export class BandScene extends PixelScene {
     return partsTaken(this, this.tune, this.seats);
   }
 
-  /** Who plays in a round. */
-  private takenIn(round: number): PartTaken[] {
-    return partsTaken(this, this.tune, seatsInRound(this.seats, this.rests, round));
-  }
-
   private chartOf(part: string): Chart | undefined {
     return contextOf(this).pieces.find(part)?.chart;
   }
@@ -191,20 +187,15 @@ export class BandScene extends PixelScene {
   private listen(): void {
     const chart = this.chartOf(this.ownPart), { audio } = contextOf(this);
     if (!chart) return;
-    const { transport } = this.heard = this.roundHeard(chart, 0, null);
+    const rounds = Array.from({ length: roundsOf(this.seats, this.rests) }, (_, round) => partsTaken(this, this.tune, seatsInRound(this.seats, this.rests, round)));
+    const heard = this.heard = new RoundsHeard({ own: chart, percent: this.pace, rounds }, audio);
     void loadMusicians(this.taken, audio).then(() => {
-      if (this.heard?.transport === transport) transport.start(audio.clock.nowMs() + LEAD_IN_MS);
+      if (this.heard === heard) heard.begin(audio.clock.nowMs() + LEAD_IN_MS);
     });
   }
 
-  /** Round `round` as it is heard, going on from the one `player` plays. */
-  private roundHeard(chart: Chart, round: number, player: BandPlayer | null): NonNullable<BandScene['heard']> {
-    const percent = this.pace, transport = new Transport(chart, { tempoPercent: percent, countInBars: 0 }), loops = round + 1 < roundsOf(this.seats, this.rests);
-    return { transport, round, player: playTogether({ parts: this.takenIn(round), then: this.takenIn(round + 1), own: chart, percent, loops }, transport, contextOf(this).audio, player) };
-  }
-
   private silence(): void {
-    this.heard?.player.stop();
+    this.heard?.stop();
     this.heard = null;
   }
 
@@ -222,7 +213,7 @@ export class BandScene extends PixelScene {
   }
 
   protected override clear(): void {
-    this.now = null;
+    this.now = this.notes = null;
   }
 
   protected override toolbarItems(): ToolbarItem[] {
@@ -248,15 +239,14 @@ export class BandScene extends PixelScene {
     const { left, right } = this.cornerStrip;
     this.topBarTitle(this.titleOf(this.tune), right - left - 4).x = left + 2;
     this.lines = layout.lines;
-    const parts = new Map<Job, PartId>(this.taken.map(({ part }) => [jobOf(part), part]));
     const ink = this.add.graphics();
     this.root.add(ink);
     for (const { job, who, roll, rounds } of layout.lines) {
-      const sitter = this.seats[job] ?? null, own = sitter === STUDENT, part = own ? this.ownPart : partPieceId(this.tune, parts.get(job) ?? job);
+      const sitter = this.seats[job] ?? null, own = sitter === STUDENT;
       const button = this.button({
         ...rectCentre(own ? { ...who, w: who.w - FULL.w - FULL.gap } : who), look: 'ink', inkBox: true, inkFilled: true, keepCase: true, icon: TOOL_ICONS.unfolded,
         // a job nobody has is only itself, for no name stands on it
-        ...(sitter === null ? { label: t(`band.job.${job}`) } : { label: `${this.nameOf(sitter)}${own && this.learned(part) ? ` ${MARK.right}` : ''}`, sublabel: t(`band.job.${job}`) }),
+        ...(sitter === null ? { label: t(`band.job.${job}`) } : { label: `${this.nameOf(sitter)}${own && this.learned(this.ownPart) ? ` ${MARK.right}` : ''}`, sublabel: t(`band.job.${job}`) }),
         tooltip: t('band.who'), onClick: () => this.openSitters(button, job),
       });
       button.setActive(own);
@@ -268,17 +258,10 @@ export class BandScene extends PixelScene {
       }
       if (sitter !== null) this.drawRounds(job, rounds, own, ink);
       ink.lineStyle(0.75, PALETTE[C.ink]!, 0.5).strokeRect(roll.x, roll.y, roll.w, roll.h);
-      const chart = this.chartOf(part);
-      if (!chart) continue;
-      const colour = own || sitter === null ? C.ink : talkColour('character', sitter);
-      const silent = sitter === null || (!own && this.heard !== null && restsIn(this.rests, job, this.heard.round));
-      ink.fillStyle(PALETTE[silent ? C.ink : colour]!, silent ? NOBODY_ALPHA : 1);
-      for (const dash of rollDashes(chart, roll)) {
-        ink.fillRect(dash.x, dash.y, dash.w, dash.h);
-        // a musician's color is light, made for the night of a talk: an ink rim holds it on the parchment
-        if (!own && !silent) ink.lineStyle(0.6, PALETTE[C.ink]!, 1).strokeRect(dash.x, dash.y, dash.w, dash.h);
-      }
     }
+    this.notes = this.add.graphics();
+    this.root.add(this.notes);
+    this.paintNotes(this.notes);
     this.now = this.add.graphics();
     this.root.add(this.now);
     resting.forEach((member, i) => {
@@ -289,6 +272,23 @@ export class BandScene extends PixelScene {
         disabled: jobs.length === 0, onClick: () => this.openJobs(button, member.character, jobs),
       });
     });
+  }
+
+  /** The notes of each line, in the color of whoever has it: faint where nobody does, and while its musician rests in the round heard. */
+  private paintNotes(ink: Phaser.GameObjects.Graphics): void {
+    const parts = new Map<Job, PartId>(this.taken.map(({ part }) => [jobOf(part), part]));
+    ink.clear();
+    for (const { job, roll } of this.lines) {
+      const sitter = this.seats[job] ?? null, own = sitter === STUDENT, chart = this.chartOf(own ? this.ownPart : partPieceId(this.tune, parts.get(job) ?? job));
+      if (!chart) continue;
+      const silent = sitter === null || (!own && this.heard !== null && restsIn(this.rests, job, this.heard.round)), light = !own && !silent;
+      ink.fillStyle(PALETTE[light ? talkColour('character', sitter) : C.ink]!, silent ? NOBODY_ALPHA : 1).lineStyle(0.6, PALETTE[C.ink]!, 1);
+      for (const dash of rollDashes(chart, roll)) {
+        ink.fillRect(dash.x, dash.y, dash.w, dash.h);
+        // a musician's color is light, made for the night of a talk: an ink rim holds it on the parchment
+        if (light) ink.strokeRect(dash.x, dash.y, dash.w, dash.h);
+      }
+    }
   }
 
   /** The rounds of a line (rule 7, step 2): filled where the musician plays, pressed to send it to rest or call it in. The student plays in all, so theirs are only shown. */
@@ -329,20 +329,17 @@ export class BandScene extends PixelScene {
     const { heard, now } = this, chart = heard ? this.chartOf(this.ownPart) : undefined;
     now?.clear();
     if (!heard || !chart) return;
-    const at = contextOf(this).audio.clock.nowMs(), { songStartMs, endMs } = heard.transport;
-    if (songStartMs === null || at < songStartMs) return;
-    if (at >= endMs!) {
-      if (heard.round + 1 < roundsOf(this.seats, this.rests)) {
-        this.heard = this.roundHeard(chart, heard.round + 1, heard.player);
-        this.heard.transport.start(endMs!);
-        this.redraw();
-        return;
-      }
+    const at = contextOf(this).audio.clock.nowMs(), step = heard.step(at);
+    if (step === 'over') {
+      // the page is drawn anew without the band, once no menu is open over it
+      if (this.menuOpen) return;
       this.heard = null;
       this.redraw();
       return;
     }
-    const tick = heard.transport.tickAt(at)!;
+    if (step === 'next' && this.notes) this.paintNotes(this.notes);
+    const tick = heard.transport.tickAt(at);
+    if (tick === null || tick < 0) return;
     now?.lineStyle(1, PALETTE[C.red]!, 1);
     const sounding = seatsInRound(this.seats, this.rests, heard.round);
     for (const { job, roll, rounds } of this.lines) {

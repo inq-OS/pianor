@@ -20,10 +20,6 @@ export function flipRound(rests: Rests, job: Job, round: number): Rests {
   return next.length > 0 ? { ...others, [job]: next } : others;
 }
 
-/** How many rounds the tune as it is set has: one where every musician plays all the time, for the others would be the same again. */
-export const roundsOf = (seats: Seats, rests: Rests): number =>
-  JOBS.some((job) => seats[job] !== undefined && seats[job] !== STUDENT && (rests[job]?.length ?? 0) > 0) ? ROUNDS : 1;
-
 /** Who plays in the round after `played` ones, the form beginning anew after its last: the student always, a musician unless it rests. */
 export function seatsInRound(seats: Seats, rests: Rests, played: number): Seats {
   const round = played % ROUNDS;
@@ -31,4 +27,10 @@ export function seatsInRound(seats: Seats, rests: Rests, played: number): Seats 
     const who = seats[job];
     return who === undefined || (who !== STUDENT && restsIn(rests, job, round)) ? [] : [[job, who]];
   }));
+}
+
+/** How many rounds the tune as it is set has: one where the same play in all of them, for it would only be heard again. */
+export function roundsOf(seats: Seats, rests: Rests): number {
+  const first = seatsInRound(seats, rests, 0);
+  return Array.from({ length: ROUNDS }, (_, round) => seatsInRound(seats, rests, round)).some((now) => JOBS.some((job) => now[job] !== first[job])) ? ROUNDS : 1;
 }

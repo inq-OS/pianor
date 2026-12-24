@@ -104,7 +104,7 @@ A page of the application's own look, `AX-3 provisional:` in its layout, opened 
 Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. The rules are `src/core/band/rounds.ts`.
 
 1. **A tune has three rounds:** a beginning, a middle and an end. At the end of each musician's line stand three cells, ↻1 to ↻3, filled where the musician plays; a press sends it to rest or calls it back. So the student decides who begins, who joins and who ends. The rests belong to the job, whoever does it, and stay for every tune.
-2. **The student plays in every round** (AX-0: more notes read), so theirs are only shown, pale and without a frame. A round nobody else plays in is the student's own.
+2. **The student plays in every round** (AX-0: more notes read), so theirs are only shown, pale and without a frame. A round nobody else plays in is the student's own: no click steps in for the band, so the beat is theirs to keep, and the click's button is there for who wants it.
 3. **Heard:** the rounds follow one another without a gap, the one sounding framed, the notes of who rests in it faint. Where nobody rests the tune is heard once, for the others would be the same.
 4. **Played:** on the practice screen each pass of the whole tune is the next round, ↻2/3 over its first bar, and it begins anew after the last. Between two passes stands the pass's score as always. Where only some bars are practiced everybody plays.
 

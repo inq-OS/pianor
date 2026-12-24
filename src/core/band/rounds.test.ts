@@ -27,9 +27,12 @@ describe('who plays in which round', () => {
     expect(roundsOf(seats, rests)).toBe(1);
   });
 
-  it('ft_1_83.AC6 with nobody resting, or only on a job nobody has, the tune is one round', () => {
+  it('ft_1_83.AC6 with the same musicians in every round, whoever rests in all of them, the tune is one round', () => {
     expect(roundsOf(seats, {})).toBe(1);
     expect(roundsOf(seats, { bass: [1] })).toBe(1);
+    expect(roundsOf(seats, { chords: [0, 1, 2] })).toBe(1);
+    // a round there is none of, from a save somebody edited
+    expect(roundsOf(seats, { chords: [7] })).toBe(1);
     expect(roundsOf(seats, { chords: [1] })).toBe(ROUNDS);
   });
 });
