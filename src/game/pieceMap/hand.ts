@@ -1,6 +1,7 @@
 import type { Chart } from '../../core/chart';
 import { pieceDues, weekPiece } from '../../core/exchange/picker';
 import { pieceInHand, type InHandFrom } from '../../core/learn/pieceMap';
+import { pieceLearned } from '../../core/learn/route';
 import { nextRoad, type PlayerRoad } from '../../core/plans/playerRoad';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
@@ -30,19 +31,20 @@ function planPiece(roads: readonly PlayerRoad[]): string | undefined {
   return node?.kind === 'piece' ? node.ref : undefined;
 }
 
-/** What each player's map held when it was last read. */
+/** What the active player's map held when it was last read. */
 const seen = new WeakMap<Context['profiles'], { readonly player: string; readonly hand: Hand }>();
 
-/** The pieces the active player has before them, as their map showed them last, without reading it anew: the one in hand, then the one suggested; none before the first look. */
+/** The pieces the active player has before them and is still to learn, as their map showed them last, without reading it anew: the one in hand, then the one suggested; none before the first look. */
 export function comingPieces(profiles: Context['profiles']): Chart[] {
   const last = seen.get(profiles);
-  return last?.player === profiles.profile.id ? [last.hand.held?.chart, last.hand.next].filter((c) => c != null) : [];
+  if (last?.player !== profiles.profile.id) return [];
+  return [last.hand.held?.chart, last.hand.next].filter((c) => c != null).filter((c) => !pieceLearned(c, profiles.learnProgressOf(c.id), profiles.learnSettings));
 }
 
-/** `handNow`, remembered for `comingPieces`. */
+/** `handNow`, remembered for `comingPieces` unless the player has left meanwhile. */
 export async function readHand(context: Context, now: Date = new Date()): Promise<Hand> {
-  const player = context.profiles.profile.id, hand = await handNow(context, now);
-  seen.set(context.profiles, { player, hand });
+  const { profiles } = context, player = profiles.profile.id, hand = await handNow(context, now);
+  if (profiles.profile.id === player) seen.set(profiles, { player, hand });
   return hand;
 }
 

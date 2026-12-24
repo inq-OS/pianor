@@ -51,7 +51,7 @@ describe('the student\'s tunes on the island (ft_1_82.AC17)', () => {
 
   it('ft_1_82.AC20 the piece a student is about to learn is heard from every character now and then, its notes always the piece\'s own', () => {
     for (const piece of pieces.slice(0, 2)) {
-      const lines = comingLines([piece.chart], pieces, [], {}), ship = shippedHum(undefined, () => lines);
+      const lines = comingLines([piece.chart], pieces, []), ship = shippedHum(undefined, () => lines);
       for (const voice of SCENE_VOICES.filter((v) => v.tunes !== undefined)) {
         const said: { line: number; words: string }[] = [];
         const heard = phrases(voice, (who, request, rng) => {

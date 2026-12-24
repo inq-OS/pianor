@@ -39,13 +39,13 @@ const OWN_TITLES = new Set([...repertoires.values()].flatMap(({ sayings }) => Ob
 const canBeTold = (chart: Piece['chart']): boolean => pieceTitle(chart).length <= TITLE_FITS && !OWN_TITLES.has(chart.title);
 
 /**
- * The lines of the first of the pieces `coming` that the student is still to learn (rule 16), so that it is known by ear when its page
- * opens; never a study or one turned off.
+ * The lines of the first of the pieces `coming`, those the student is still to learn, that can be hummed (rule 16), so that it is known
+ * by ear when its page opens; never a study or one turned off.
  */
-export function comingLines(coming: readonly Piece['chart'][], pieces: readonly Piece[], hidden: readonly string[], learning: Readonly<Record<string, { readonly learnedAt?: string }>>): readonly HeardLine[] {
-  const next = coming.find((chart) => learning[chart.id]?.learnedAt === undefined);
-  if (!next || !canBeTold(next) || !tunePieces(piecesThatAreOn(pieces, hidden)).some(({ chart }) => chart.id === next.id)) return [];
-  return linesIn(next, NEXT);
+export function comingLines(coming: readonly Piece['chart'][], pieces: readonly Piece[], hidden: readonly string[]): readonly HeardLine[] {
+  const tunes = new Set(tunePieces(piecesThatAreOn(pieces, hidden)).map(({ chart }) => chart.id));
+  const next = coming.find((chart) => tunes.has(chart.id) && canBeTold(chart));
+  return next ? linesIn(next, NEXT) : [];
 }
 
 /** The lines of the tunes the student learned last: no studies, none turned off, none a character knows anyway or whose name does not fit in what it says. */

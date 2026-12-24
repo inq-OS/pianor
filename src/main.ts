@@ -258,8 +258,8 @@ async function startGame(): Promise<void> {
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
   // the characters hum the tunes the active player has learned, and the one they are about to (ft_1_82.AC17, AC20)
   cast.tunes = () => {
-    const book = [pieces.list(), profiles.hiddenPieces, profiles.profile.learning ?? {}] as const;
-    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book)];
+    const book = [pieces.list(), profiles.hiddenPieces] as const;
+    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book, profiles.profile.learning ?? {})];
   };
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
