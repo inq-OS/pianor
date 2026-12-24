@@ -498,8 +498,18 @@
           "next": "round"
         },
         {
-          "text": "talk.accordionist.askLater",
-          "next": "bye"
+          "text": "talk.accordionist.askTrade",
+          "next": "trade",
+          "when": {
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
         }
       ]
     },
@@ -509,6 +519,15 @@
       "effects": [
         {
           "boatRound": "sung"
+        }
+      ]
+    },
+    "trade": {
+      "speaker": "character",
+      "line": "talk.accordionist.trade",
+      "effects": [
+        {
+          "trade": true
         }
       ]
     },
