@@ -3,6 +3,7 @@ import { AUDITION } from '../../core/sound/audition';
 import { AmbiencePlayer } from './ambience/AmbiencePlayer';
 import { Audition } from './music/Audition';
 import { MusicPlayer } from './music/MusicPlayer';
+import { Musicians } from './music/Musicians';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
 import { voiceFile, type Hum, type SceneVoice, type VoiceInstrument } from '../../core/sound/sceneVoices';
@@ -75,6 +76,7 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const audition = new Audition(context, { tune: options.tunes?.find((tune) => tune.id === AUDITION.tune), voices: options.voices ?? [], hum: options.hum, piano: () => music.ready(), voiceSample });
 
   const band = new Band(context, { baseUrl: bandUrl, pianoUrl: options.baseUrl, output: bus });
+  const musicians = new Musicians(context, bus, voiceSample);
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
@@ -95,5 +97,5 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
     outputLatencyMs: Math.round(((context as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * MS_PER_SECOND * 10) / 10,
   });
 
-  return { clock, piano, metronome, ambience, music, audition, band, context, unlock, info };
+  return { clock, piano, metronome, ambience, music, audition, band, musicians, context, unlock, info };
 }

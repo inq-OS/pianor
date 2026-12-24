@@ -9,12 +9,13 @@ import { stretch } from '../difficulty';
  * `AX-3 provisional`, held against play as `suggest.taken` and `suggest.step` (core_24): a piece in hand is being worked on
  * while it was taken up or practised within `workDays` days; a piece suggested on `restAfter` days running and not
  * taken rests for `restDays` days; `readShare` is how much a piece the student only reads says of what the hands can do;
- * `waitsMost` is the most levels a ladder never met is brought nearer by waiting; a piece with nothing new is as far away as
- * a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the student plays; a study is
- * `studyExtra` further away than a tune, so studies come where the tunes would leap; a piece played
+ * a ladder never met is brought `waitsEach` levels nearer by every piece known, `waitsMost` at most, and from then on a piece
+ * that opens it is `newSkill` nearer than its step, so many easy tunes for one hand do not keep the other away; a piece with
+ * nothing new is as far away as a step of `nothingNew`, and `perPointBelow` more for every point it is easier than what the
+ * student plays; a study is `studyExtra` further away than a tune, so studies come where the tunes would leap; a piece played
  * whole with `knownShare` of its notes right the first time is known.
  */
-export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsMost: 3, nothingNew: 8, studyExtra: 6, perPointBelow: 2, knownShare: 0.9 };
+export const SUGGEST_RULES = { workDays: 4, restAfter: 3, restDays: 14, readShare: 0.5, waitsEach: 2, waitsMost: 4, newSkill: 2, nothingNew: 8, studyExtra: 6, perPointBelow: 2, knownShare: 0.9 };
 export type SuggestRules = typeof SUGGEST_RULES;
 
 /** A piece the library offers: its demand on each ladder (`demandOf`) and its points (d157). */
@@ -55,18 +56,21 @@ export function standingOf(input: { readonly levels: Readonly<Record<string, num
 
 /**
  * How big a step up `piece` is for the student: the levels it is above them on every ladder together (`stretch`) and the
- * points it is above them. A ladder the student has not met at all (the left hand's notes, say) comes a level nearer with
+ * points it is above them. A ladder the student has not met at all (the left hand's notes, say) comes nearer with
  * every piece they know, so no skill waits until the others run out. 0: nothing in it is new.
  */
 export function stepTo(piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number {
-  const waited = Math.min(rules.waitsMost, standing.pieces);
+  const waited = Math.min(rules.waitsMost, rules.waitsEach * standing.pieces);
   const levels = stretch(piece.demand, standing.levels).reduce((sum, { ladder, by }) => sum + ((standing.levels[ladder] ?? 0) === 0 ? Math.max(1, by - waited) : by), 0);
   return levels + Math.max(0, piece.points - standing.points);
 }
 
-/** How far a piece is from the next step: the step up itself, or for a piece with nothing new `nothingNew` and more the easier it is, so one at the student's level comes before a leap. */
+/** Whether a piece asks something of a ladder the student has not met at all, once such a ladder has waited its most. */
+const opensSkill = (piece: OfferedPiece, standing: Standing, rules: SuggestRules) => rules.waitsEach * standing.pieces >= rules.waitsMost && stretch(piece.demand, standing.levels).some(({ ladder }) => (standing.levels[ladder] ?? 0) === 0);
+
+/** How far a piece is from the next step: the step up itself, `newSkill` nearer when it opens a new skill, or for a piece with nothing new `nothingNew` and more the easier it is, so one at the student's level comes before a leap. */
 export function distanceTo(piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number {
-  const extra = piece.study ? rules.studyExtra : 0;
+  const extra = (piece.study ? rules.studyExtra : 0) - (opensSkill(piece, standing, rules) ? rules.newSkill : 0);
   return extra + (stepTo(piece, standing, rules) || rules.nothingNew + rules.perPointBelow * (standing.points - piece.points));
 }
 

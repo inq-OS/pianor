@@ -117,6 +117,11 @@ export class RowPlay {
     return this.holdOf(dot, nowMs) === 'full' ? h.pressMs + holdLengthMs(h.beats, this.rules) * this.rules.fullAt : null;
   }
 
+  /** When each dot's key was pressed (ms on the caller's clock), up to the awaited one. */
+  get pressedMs(): readonly number[] {
+    return this.held.slice(0, this.at).map((h) => h!.pressMs);
+  }
+
   /** Whether the dot was played right at first try (null before it is played). */
   rightAtFirst(dot: number): boolean | null {
     return this.held[dot] ? this.firstTry[dot]! : null;
@@ -163,3 +168,6 @@ export function staffKeys(notes: readonly { readonly midi: number }[]): { low: n
 export function rowKeyOf(midi: number): number {
   return ROW_KEYS.low + (((midi - ROW_KEYS.low) % 12) + 12) % 12;
 }
+
+/** The on-screen key Kiur points at for a note: on the big staff the note's own, as its height says it; on the row its letter's there. */
+export const pointedKey = (midi: number, onStaff: boolean): number => (onStaff ? midi : rowKeyOf(midi));

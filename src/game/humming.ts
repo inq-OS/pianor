@@ -1,4 +1,4 @@
-/** What the characters hum with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
+/** What the characters hum and play with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
 import tunesJson from '../../content/music/tunes.json';
 import voicesJson from '../../content/music/voices.json';
 import { dialsOf, type Dials, type Nature } from '../core/character/nature';
@@ -6,7 +6,7 @@ import { AUDITION, soundsAlike } from '../core/sound/audition';
 import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
 import { pieceTitle } from '../core/text/pieceTitle';
-import { humFrom, mannerNow, parseManner, parseSayings, type Repertoire } from '../core/voices';
+import { humFrom, mannerNow, parseManner, parseSayings, playsAs, playsPlainly, type Plays, type Repertoire } from '../core/voices';
 import { piecesThatAreOn, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -44,6 +44,12 @@ export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
   const voice = SCENE_VOICES.find((v) => v.character === character);
   const tune = tunesFileSchema.parse(tunesJson).tunes.find((t) => t.id === AUDITION.tune);
   return voice === undefined || tune === undefined || soundsAlike(tune, voice, a, b, shippedHum());
+}
+
+/** How a character with this voice plays written music here and now (rule 11), `nature` the dials the admin turned for it; one without a voice plays it plainly. */
+export function playsLike(voice: string | undefined, now: PlaceNow, { nature, keepsTime = false }: { nature?: Nature | undefined; keepsTime?: boolean } = {}): Plays {
+  const own = voice === undefined ? undefined : repertoires.get(voice);
+  return own ? playsAs(mannerNow({ ...own.manner, ...nature }, now), { keepsTime }) : playsPlainly;
 }
 
 /** The title of a tune a character hums, by its id. */
