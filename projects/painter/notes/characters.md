@@ -38,9 +38,9 @@ Add the option to `FEATURE_SET`, draw it in the layer's builder in `figureModel.
 
 ## The student: the student (d154)
 
-The players look like a young student. Three proportions on the template were shown; A, about three heads, was picked.
+The players look like a young student. Their proportions are those of the boy at the end of the 1991 game (screens 4-046 to 4-049).
 
-- `age: child` swaps in `BODY_CHILD` and a child's face. What made a small grown-up read as a child, in order: a round head as big as a grown-up's (headW 0.98), the face set low under a big skull (`CHILD_FACE_LOW`), a snub nose (the grown-ups' MI2 noses make a child look like a little old man), no neck, one rosy cheek pixel. Shrinking body A alone did not do it.
+- `age: child` swaps in `BODY_CHILD` and a child's face. Measured on that boy, in the 1991 game's pixels: 44 tall beside a father of 55, the head 12 of them and 11 wide, the trunk 11 to 12 wide from the side with the arm over it, the belt 19 over the floor, the eye a little above the middle of the head, hair thick to the brow and down to the nape, no colour on the cheek. A head a third of the height on a thin, short trunk, the face low in it, reads as a doll beside him. A snub nose stays: the grown-ups' make a child look like a little old man.
 - A child in the foreground reads best at a place's size 1.3 to 1.4; beside a grown-up at the same depth, size 1.
 - Grey or ash hair on a child under a beanie reads as an old woman: keep children's hair in the browns and reds.
 - Art review 1: a dark hair ramp's two shade tones are near black (`ramp` collapses them), which made a black slab on the back of a child's big head; a child's shaded hair is now `childHairShade`, and its skin never takes the deepest tone (it read as stubble). Grown-ups keep both as locked.

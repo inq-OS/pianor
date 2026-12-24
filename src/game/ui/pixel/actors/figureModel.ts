@@ -59,10 +59,10 @@ export interface Body {
 /** Body A, the picked one: about four and a half heads, the head low between falling shoulders, as the 1991 game's people. */
 export const BODY_A: Body = { head: 19, neck: 1, torso: 26, leg: 36, foot: 3.5, shoulder: 19, hip: 16, upperArm: 14, foreArm: 13, hand: 3.2, thigh: 4.4, arm: 3.8, footLen: 12.5, headW: 0.86 };
 /**
- * The student's body, pick A for the student (d154): about three heads and two thirds of body A's
- * height, as a young student beside a grown-up; the head as big as a grown-up's and rounder, almost no neck, short limbs.
+ * The student's body (d154), in the proportions of the boy at the end of the 1991 game, measured beside his father: three and
+ * a half heads, four fifths of body A's height, the belt a little under the middle, a trunk as broad as the head.
  */
-export const BODY_CHILD: Body = { head: 19, neck: 0.5, torso: 16, leg: 20, foot: 3, shoulder: 14, hip: 12, upperArm: 9, foreArm: 8.5, hand: 2.7, thigh: 3.4, arm: 2.6, footLen: 9.5, headW: 0.98 };
+export const BODY_CHILD: Body = { head: 19, neck: 1, torso: 21, leg: 24.5, foot: 3, shoulder: 17, hip: 14, upperArm: 11.5, foreArm: 10.5, hand: 2.9, thigh: 3.9, arm: 3.3, footLen: 10.5, headW: 0.9 };
 
 export interface Look {
   name: string;
@@ -88,7 +88,7 @@ export interface Look {
   pocket?: 'none' | 'metronome';
   lips?: boolean;
   ghost?: boolean;
-  /** a child's face (d154): a snub nose whatever `nose` says, the face set low under a big skull, a rosy cheek */
+  /** a child's face (d154): a snub nose whatever `nose` says, a thick fringe down to the brow */
   child?: boolean;
 }
 
@@ -136,8 +136,6 @@ const PALE: Ramp = [0x2a2838, 0x5a6480, 0x98a4b0, 0xc8d0cc, 0xf4f0e0];
 export const INK = 0x1a100c;
 export const MOUTH = 0x4a1612;
 export const LIPS = 0xa83a34;
-/** A child's rosy cheek: one pixel under and behind the eye. */
-export const CHEEK = 0xe0806a;
 
 function inPoly(x: number, y: number, pts: P[]): boolean {
   let inside = false;
@@ -369,8 +367,10 @@ function topShapes(r: Rig): void {
 
 }
 
+/** How far over the middle of the head the hair begins, in head radii: a child's thick fringe hangs lower, unless a hat holds it. */
+export const fringeOf = (k: Look): number => (k.child && k.headwear === 'none' ? 0.26 : 0.42);
 /** How far a child's eye, nose and mouth sit below a grown-up's, in head radii. */
-export const CHILD_FACE_LOW = 0.2;
+export const CHILD_FACE_LOW = 0.06;
 /**
  * The noses, as the 1991 game's people have them: small, right under the eye on a flat face, one or two of its pixels out and
  * as many high, never hooked or drooping over the mouth. `out` is how far past the face, `high` how far down from the eye.
@@ -385,7 +385,7 @@ function headShapes(r: Rig): P {
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c: head, rx: hw, ry: hr });
   add({ kind: 'ell', z: 6.05, mat: 'skin', gloss: true, c: [head[0] + hw * 0.24, head[1] - hr * 0.42], rx: hw * 0.72, ry: hr * 0.56 });
   add({ kind: 'ell', z: 6.1, mat: 'skin', shift: -1, c: [head[0] - hw * 0.3, head[1] - hr * 0.06], rx: 1.1, ry: 1.7 });
-  // a child's face sits low under a big skull (d154)
+  // a child's face sits a little lower (d154)
   const low = k.child ? hr * CHILD_FACE_LOW : 0;
   const nose = k.child ? CHILD_NOSE : NOSES[k.nose], front = head[0] + hw * 0.94, top = head[1] - hr * 0.06 - low;
   const tip: P = [front + nose.out, top - nose.high];
@@ -399,7 +399,7 @@ function hairShapes(r: Rig, tip: P): void {
   const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
-  const faceFree: Clip = (x, y) => y > head[1] + hr * 0.42 - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
+  const faceFree: Clip = (x, y) => y > head[1] + hr * fringeOf(k) - Math.max(0, head[0] - hw * 0.2 - x) * 0.6 || x < head[0] - hw * 0.5;
   const hairCap = (extra: number, z = 6.8) =>
     add({ kind: 'ell', z, mat: 'hair', gloss: true, c: [head[0] - hw * 0.12, head[1] + hr * 0.14], rx: hw * (1.06 + extra), ry: hr * (1.04 + extra * 0.6), clip: faceFree });
   if (k.hair === 'short') hairCap(0.02);
@@ -767,12 +767,11 @@ function profile(r: Rig & { fine?: Fine }, put: Put): void {
   const eyeY = fy(head[1] + hr * 0.02 - (k.child ? hr * CHILD_FACE_LOW : 0));
   put(eyeX, eyeY, pose.eyes === 'shut' ? k.ramps.skin[0] : INK);
   if (pose.brows === 'up' && browsShow(k)) put(eyeX, eyeY - 2, k.ramps.hair[0]);
-  if (k.child && !k.ghost) put(eyeX - 1, eyeY + 2, CHEEK);
   const mx = fx(head[0] + hw * 0.8);
-  const my = fy(head[1] - hr * (k.child ? 0.66 : 0.58));
+  const my = fy(head[1] - hr * 0.58);
   const mouth = pose.mouth ?? 'shut';
   if (mouth === 'shut' && k.child && r.fine) {
-    smile(r.fine, [head[0] + hw * 0.62, head[0] + hw * 0.98], head[1] - hr * 0.7);
+    smile(r.fine, [head[0] + hw * 0.62, head[0] + hw * 0.98], head[1] - hr * 0.62);
   } else if (mouth === 'shut') {
     if (k.beard !== 'full') put(mx, my, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
   } else {

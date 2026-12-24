@@ -1,6 +1,6 @@
 import { hatOn, underHat } from './hats';
 import {
-  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf, smile,
+  bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf, smile,
   type Body, type Figure, type Fine, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -144,7 +144,7 @@ function hair(r: Rig, away: boolean): void {
   const { k, shY, hr, hw, add } = r;
   const c = headAt(r);
   const w = hw * 1.02;
-  const brow = c[1] + hr * 0.4;
+  const brow = c[1] + hr * (fringeOf(k) - 0.02);
   const cap = (extra: number): void => add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0], c[1] + hr * 0.12], rx: w * (1.08 + extra), ry: hr * (1.02 + extra * 0.6),
     clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.66 : 0.8) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
   if (k.hair === 'short') cap(0);
@@ -333,21 +333,21 @@ function face(r: Rig & { fine?: Fine }, put: Put): void {
   for (const d of [-2, 2]) {
     put(cx + d, eyeY, pose.eyes === 'shut' ? k.ramps.skin[1] : INK);
     if (pose.brows === 'up' && browsShow(k)) put(cx + d, eyeY - 2, k.ramps.hair[0]);
-    if (k.child && !k.ghost) put(cx + d, eyeY + 2, CHEEK);
   }
   // the nose's shaded side and the shadow under it, or it melts into the face
-  if (!k.child) {
+  if (k.child) put(cx - 1, eyeY + 1, k.ramps.skin[2]);
+  else {
     put(cx - 1, eyeY + 1, k.ramps.skin[1]);
     put(cx - 1, eyeY + 2, k.ramps.skin[k.nose === 'bulb' ? 2 : 1]);
     if (k.nose === 'bulb') put(cx + 1, eyeY + 2, k.ramps.skin[2]);
   }
-  const mouthY = row(c[1] - hr * (k.child ? 0.72 : 0.68));
+  const mouthY = row(c[1] - hr * (k.child ? 0.6 : 0.68));
   const mouth = pose.mouth ?? 'shut';
   if (mouth !== 'shut') {
     put(cx, mouthY, MOUTH);
     if (mouth === 'open') put(cx + 1, mouthY, MOUTH);
     else put(cx, mouthY + 1, MOUTH);
-  } else if (k.child && r.fine) smile(r.fine, [c[0] - hr * 0.2, c[0] + hr * 0.2], c[1] - hr * 0.76, true);
+  } else if (k.child && r.fine) smile(r.fine, [c[0] - hr * 0.2, c[0] + hr * 0.2], c[1] - hr * 0.62, true);
   else if (k.beard === 'none') for (const d of [0, 1]) put(cx + d, mouthY, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
 }
 
