@@ -8,13 +8,17 @@ import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import bassStaff from '../../content/lessons/bass-staff.json';
 import blackKeys from '../../content/lessons/black-keys.json';
+import dottedNotes from '../../content/lessons/dotted-notes.json';
+import eighthNotes from '../../content/lessons/eighth-notes.json';
 import fingerNumbers from '../../content/lessons/finger-numbers.json';
 import flatSignatures from '../../content/lessons/flat-signatures.json';
 import halfStep from '../../content/lessons/half-step.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
 import landmarks from '../../content/lessons/landmarks.json';
 import majorScale from '../../content/lessons/major-scale.json';
+import noteValues from '../../content/lessons/note-values.json';
 import octaves from '../../content/lessons/octaves.json';
+import rests from '../../content/lessons/rests.json';
 import sharpSignatures from '../../content/lessons/sharp-signatures.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
@@ -48,9 +52,9 @@ import { isStringKey } from '../core/text/strings';
 export const LESSON_CATALOG = loadCatalog(catalogJson);
 /** In the order a new student meets them (`lesson-book.json`): the first is the easiest. */
 const WRITTEN = [
-  blackKeys, whiteKeys, stepsAndSkips, trebleStaff, octaves,
-  bassStaff, landmarks, fingerNumbers, halfStep, sharpsAndFlats, wholeStep,
-  majorScale, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
+  blackKeys, whiteKeys, stepsAndSkips, trebleStaff, noteValues, octaves,
+  bassStaff, landmarks, fingerNumbers, eighthNotes, rests, halfStep, sharpsAndFlats, wholeStep,
+  majorScale, dottedNotes, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
   flatSignatures, thirds, triads,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);

@@ -178,7 +178,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
       const found: string[] = [];
       const screens: [string, object][] = [
         ['learn-stats', { chartId: 'little-steps' }], ['analyze', { chartId: 'little-steps' }], ['lessonBook', {}], ['lesson', { id: 'half-step' }],
-        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}],
+        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}], ['rhythm', {}],
       ];
       for (const [key, data] of screens) found.push(...(await show(page, key, data)));
       expect(found).toEqual([]);

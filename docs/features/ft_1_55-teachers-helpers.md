@@ -43,11 +43,11 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC1** A helper with its piece, 2 to 4 bars inside the piece, a hand, plays asked (1 to 10) and a due day validates; bars outside the piece or too many are refused; an old plan reads unchanged.
 - **ft_1_55.AC2** A clean play adds one to the count; a play that is not clean changes nothing; a count never goes down.
 - **ft_1_55.AC3** At most two helpers are open for a player and one arrives a day; a third is held until a place is free.
-- **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count.
+- **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count, and is refused while an open helper asks for one of its bars with the same hand, from the laptop and the phone alike.
 - **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; bars an open helper already asks for are left out, and the open helpers stand listed over the proposals; none is sent by the game.
 - **ft_1_55.AC6** A helper sent for a day is a note in an open scene of Keri, never the room (d354); a press opens the practice on its bars (end-to-end).
 - **ft_1_55.AC11** While a helper is open Kiur says in the room that the teacher asked him to check on its piece, once a day, and each visit where the note lies (unit test).
-- **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept (end-to-end).
+- **ft_1_55.AC12** A helper that went home with plays left is listed on the teacher's Helper page; one press sends it again with a new due day and its plays kept, or says why not; the pieces to pick fill the right page beside the list (end-to-end).
 - **ft_1_55.AC14** A press on a helper's step of the road opens the practice on its bars while it has plays left and its day has not passed; a done or gone-home one opens nothing (end-to-end).
 - **ft_1_55.AC15** The phone page's Lessons lists the player's helpers (bars, ticks, open, arriving later, or gone home); one gone home has Send again, which the room applies as on the laptop (unit tests, end-to-end).
 - **ft_1_55.AC16** The ask on a helper's note shows the bars to play on a small staff (the helper's hand only when one is named), under the found line, with the hand letter and the ticks to earn below; no bar numbers are written (end-to-end).
