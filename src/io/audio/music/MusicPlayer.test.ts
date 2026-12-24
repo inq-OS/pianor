@@ -435,9 +435,9 @@ describe('the music player (ft_1_41)', () => {
       const [one, other] = (['fisherman', 'accordionist'] as const).map((character) => ({ character, instrument: character === 'fisherman' ? 'harmonica' as const : 'accordion' as const, notes: [0, 1, 2, 3].map((at) => ({ ...note, at })) }));
       return { id, leads: 'fisherman', who: ['fisherman', 'accordionist'], stretches: [{ seconds: 4, plays: [one!] }, ...Array.from({ length: 3 }, () => ({ seconds: 4, plays: [one!, other!] }))] };
     };
-    const meet = async () => {
+    const meet = async (made = tune) => {
       const rig = setup(), asked: (readonly string[])[] = [], here: { now: string[] | null } = { now: ['fisherman', 'accordionist'] };
-      const together = (_present: readonly string[], _now: PlaceNow, heard: readonly string[]) => { asked.push([...heard]); return tune(`t${heard.length}`); };
+      const together = (_present: readonly string[], _now: PlaceNow, heard: readonly string[]) => { asked.push([...heard]); return made(`t${heard.length}`); };
       const { context, player, runTo } = rig;
       player.setPresent(() => here.now, together);
       player.play(at('day'));
@@ -465,6 +465,19 @@ describe('the music player (ft_1_41)', () => {
       await until(() => player.tune?.startsWith('t') === true && player.tune !== 't0' && !TUNES.some((t) => t.id === player.tune), 600);
       expect(player.tune).toBe('t1');
       expect(asked.at(-1)).toEqual(['t0']);
+    });
+
+    it('ft_1_82.AC23 play several in a row where the tune says so, with no long quiet between, and then a quiet one', async () => {
+      const { context, player, until } = await meet((id) => ({ ...tune(id), row: 3 })), begun = [context.currentTime];
+      for (const id of ['t1', 't2']) {
+        await until(() => player.tune === id);
+        begun.push(context.currentTime);
+      }
+      // each lasts sixteen seconds
+      expect(begun[1]! - begun[0]!).toBeLessThan(22);
+      expect(begun[2]! - begun[1]!).toBeLessThan(22);
+      await until(() => player.tune !== 't2' && player.tune !== null);
+      expect(TUNES.map((t) => t.id)).toContain(player.tune);
     });
 
     it('ft_1_82.AC21 end where they are once one of them has gone, or the student has played something to answer', async () => {

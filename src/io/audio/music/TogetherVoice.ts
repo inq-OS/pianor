@@ -15,6 +15,11 @@ export class TogetherVoice {
     return this.tune.id;
   }
 
+  /** How many tunes they play before a quiet one. */
+  get row(): number {
+    return this.tune.row ?? 1;
+  }
+
   get done(): boolean {
     return this.next >= this.tune.stretches.length;
   }

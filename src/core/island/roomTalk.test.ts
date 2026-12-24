@@ -77,6 +77,20 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     expect(roomTalk(input({ day: '1998-11-25', visit: 1, here: told })).tellsOf).toBeNull();
   });
 
+  it('ft_1_82.AC23 the band on the plaza is told of as one, before anybody else and once a day', () => {
+    const joined = { joinedOn: '1998-10-01' }, world: WorldState = { ...empty, band: { musicians: { fisherman: joined, accordionist: joined } } };
+    const here = { puuvaim: 'knoll', fisherman: 'plaza', accordionist: 'plaza', scholar: 'plaza' };
+    const talk = (toldHere: Record<string, string>, over: Partial<RoomTalkInput> = {}) => roomTalk(input({ day: '1998-10-31', remindedToday: true, visit: 1, world, here, toldHere, ...over }));
+    expect(talk({}).kiur).toEqual([{ line: 'kiur.headsUp.band.plaza', params: {} }]);
+    expect(talk({}).tellsOf).toEqual({ id: 'band', scene: 'plaza' });
+    // then the others, and no musician of the band by itself
+    expect(talk({ band: 'plaza' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
+    expect(talk({ band: 'plaza', puuvaim: 'knoll', scholar: 'plaza' }).tellsOf).toBeNull();
+    // one of them alone there in its hours is no band; nor are they on another day
+    expect(talk({}, { here: { fisherman: 'plaza' } }).tellsOf).toEqual({ id: 'fisherman', scene: 'plaza' });
+    expect(talk({}, { day: '1998-10-30', here: { fisherman: 'plaza', accordionist: 'plaza' } }).tellsOf).toEqual({ id: 'fisherman', scene: 'plaza' });
+  });
+
   it('ft_1_27.AC2 on the deadline day the teacher is in the room and asks for the piece; not before, and not once she checked it', () => {
     expect(roomTalk(input()).checkup).toBeNull();
     expect(roomTalk(input({ day: '1998-11-25' })).checkup).toEqual({ piece: 'a', arrival: { line: 'teacherSays.arrive.today', piece: 'a', params: {} } });
