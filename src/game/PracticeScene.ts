@@ -751,6 +751,13 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
+  /** The whole piece this start is about: the chart it brings, or the piece it names. */
+  private chartToPlay({ chart, chartId = '' }: PracticeData): Chart {
+    const found = chart ?? this.pieceToPlay(chartId)?.chart;
+    if (!found) throw new Error(`Unknown piece: ${chartId}`);
+    return found;
+  }
+
   init(start: PracticeData): void {
     let data = start;
     this.startData = data;
@@ -765,13 +772,7 @@ export class PracticeScene extends PixelScene {
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
     this.readLesson(data);
-    if (data.chart) {
-      this.fullChart = data.chart;
-    } else {
-      const piece = this.pieceToPlay(data.chartId ?? '');
-      if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
-      this.fullChart = piece.chart;
-    }
+    this.fullChart = this.chartToPlay(data);
     this.takeLearning(data);
     data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
