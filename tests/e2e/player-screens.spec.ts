@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -45,7 +45,7 @@ test.describe('a new install (ft_1_07.AC1)', () => {
     expect(await toolbarBack()).toBe(false);
     expect(await profileCount(page)).toBe(0);
     await typeName(page, 'ANNA');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('ANNA');
     expect(await page.evaluate(() => (window.__game.registry.get('context').profiles.profiles as { name: string }[]).map((p) => p.name))).toEqual(['ANNA']);
     // the next start asks nothing: the main menu with that one player
@@ -429,7 +429,7 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
     await page.keyboard.type('mari--liis');
     await expect.poll(() => sceneTexts(page, 'name')).toContain('MARI-LIIS');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('MARI-LIIS');
     await leaveRoom(page);
     await clickButton(page, 'profiles', await profileButton(page, 'New player'));
@@ -437,7 +437,7 @@ test.describe('admin page (ft_1_07.AC6, AC15)', () => {
     await page.keyboard.type(' william ');
     await expect.poll(() => sceneTexts(page, 'name')).toContain('WILLIAM ');
     await page.keyboard.press('Enter');
-    await waitForScene(page, 'profile');
+    await lookDone(page);
     expect(await playerName(page)).toBe('WILLIAM');
     expectNoErrors(errors);
   });
