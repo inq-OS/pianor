@@ -8,6 +8,8 @@ import type { Rect } from './rect.ts';
 export const BARS_A_ROW = 4;
 /** `AX-3 provisional:` lines of bars shown at once; a longer section turns over to the line that plays. */
 export const BAR_ROWS = 3;
+/** The bars of a section shown at once. */
+export const PAGE_BARS = BARS_A_ROW * BAR_ROWS;
 
 const CARD = { x: 6, foot: 4 } as const;
 const PAD = 8;
@@ -24,6 +26,8 @@ export interface BackingLayout {
   /** The form's turns in order and the place to add one; at the right end, clear of it, to take the open one out, to undo and to fill it from the progressions. */
   readonly turns: readonly Rect[];
   readonly add: Rect;
+  /** For a section longer than the lines shown: the lines before and after them; null for a shorter one, and while bars are traded, where the bars turn by themselves. */
+  readonly pages: { readonly previous: Rect; readonly next: Rect } | null;
   readonly remove: Rect;
   readonly undo: Rect;
   readonly chords: Rect;
@@ -51,8 +55,11 @@ export function backingLayout(area: { width: number; rows: number; top: number }
   const chords = { x: right - CHORDS_W, y, w: CHORDS_W, h: TURN.h };
   const undo = { x: chords.x - TURN.gap - TURN.w, y, w: TURN.w, h: TURN.h };
   const remove = { ...undo, x: undo.x - TURN.gap - TURN.w };
+  const next = { ...remove, x: remove.x - TURN.gap - TURN.w };
+  const pages = !held.trades && held.bars > PAGE_BARS ? { previous: { ...next, x: next.x - TURN.gap - TURN.w }, next } : null;
+  const formEnd = (pages?.previous ?? remove).x;
   // a long form keeps on one line: its boxes draw together
-  const step = Math.min(TURN.w + TURN.gap, (remove.x - TURN.w - 2 * TURN.gap - left) / held.turns);
+  const step = Math.min(TURN.w + TURN.gap, (formEnd - TURN.w - 2 * TURN.gap - left) / held.turns);
   const box = (i: number, w = TURN.w): Rect => ({ x: Math.round(left + i * step), y, w: Math.min(w, Math.floor(step) - 1), h: TURN.h });
   const after = left + Math.ceil(held.turns * step);
   const add = { x: after, y, w: TURN.w, h: TURN.h };
@@ -76,7 +83,7 @@ export function backingLayout(area: { width: number; rows: number; top: number }
   const first = firstRow(held.bars, held.bar, lines) * BARS_A_ROW;
   const shown = Math.min(held.bars - first, rows * BARS_A_ROW);
   return {
-    card, turns: Array.from({ length: held.turns }, (_, i) => box(i)), add, remove, undo, chords, staff, chord, trade,
+    card, turns: Array.from({ length: held.turns }, (_, i) => box(i)), add, pages, remove, undo, chords, staff, chord, trade,
     bars: Array.from({ length: shown }, (_, i) => ({ bar: first + i, box: { x: left + (i % BARS_A_ROW) * barW, y: top + Math.floor(i / BARS_A_ROW) * rowH, w: barW, h: rowH } })),
   };
 }
