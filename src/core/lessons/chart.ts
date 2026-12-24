@@ -16,6 +16,9 @@ const MIDDLE_C = 60;
 /** Notes from here down, with others from middle C up, take the grand staff: B3 to G3 under middle C stay on the treble staff's ledger lines. */
 const GRAND_FROM = 54;
 
+/** Whether a lesson's staff reminds of signs already given (`StaffLayoutOptions.reminders`): not where notes are read from it, for how long a sign holds is then what is asked (D4). */
+export const remindsOfSigns = (lesson: { readonly check: { readonly items: { readonly kind: string } } }): boolean => lesson.check.items.kind !== 'read';
+
 /**
  * The notes of `now` on the staff: quarters in 4/4, written as the item spells them (else sharps for the black keys) under its
  * key signature; notes far on both sides of middle C on the grand staff.

@@ -1,6 +1,8 @@
 // Covers ft_1_39.AC3, ft_1_39.AC9, ft_1_39.AC10.
 import { describe, expect, it } from 'vitest';
-import { lessonChart } from './chart.ts';
+import { parseNoteName } from '../chart/pitch.ts';
+import { layoutStaff } from '../layout/staff.ts';
+import { lessonChart, remindsOfSigns } from './chart.ts';
 import { lessonItems } from './lesson.ts';
 
 describe('lessonChart', () => {
@@ -46,5 +48,13 @@ describe('lessonChart', () => {
     const finger = lessonChart({ shown: [48], answer: [55], fingers: { shown: [5], answer: [1] }, hand: 'L', played: 1 }, true);
     expect(finger.notes.map((n) => n.finger)).toEqual([5, 1]);
     expect(finger.tracks.map((t) => t.hand)).toEqual(['LH']);
+  });
+
+  it('ft_1_39.AC9 writes a chord\'s flat again after the note that has it, but not where notes are read from the staff', () => {
+    const notes = [70, 64, 67, 70], written = ['Bb4', 'E4', 'G4', 'Bb4'].map(parseNoteName);
+    const chart = lessonChart({ shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords: [1, 3], played: 0, read: true }, false);
+    const signs = (kind: string) => layoutStaff(chart, { viewport: { width: 1200, height: 400 }, reminders: remindsOfSigns({ check: { items: { kind } } }) }).notes.map((n) => n.accidental?.alter ?? null);
+    expect(signs('seventh').filter((alter) => alter !== null)).toHaveLength(2);
+    expect(signs('read').filter((alter) => alter !== null)).toHaveLength(1);
   });
 });

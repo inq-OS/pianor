@@ -1,7 +1,7 @@
 // Covers ft_1_39.AC8.
 import { describe, expect, it } from 'vitest';
 import majorScale from '../../../tests/fixtures/lessons-v1/major-scale.json';
-import { knownMarks, saysTerm } from './knownMarks';
+import { knownMarks, packedNumerals, saysTerm } from './knownMarks';
 import type { MarkKind } from './parts';
 
 const LESSONS = [{ id: 'half-step', topic: 'D1' }, { id: 'whole-step', topic: 'D2' }, { id: 'major-scale', topic: 'E1' }];
@@ -24,10 +24,10 @@ describe('the marks a student knows from the lessons with a medal', () => {
     expect(saysTerm('half', everyNote, new Set())).toBe(false);
   });
 
-  it('ft_1_39.AC8 writes the seven chords of a key, and a scale up and down, by their marks alone', () => {
+  it('ft_1_39.AC8 names the seven chords of a key in one packed row, and writes a scale up and down by its marks alone', () => {
     const chords = (['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const).map((kind) => ({ kind })), says = (kinds: readonly { kind: MarkKind }[]) => kinds.map(({ kind }) => saysTerm(kind, kinds, new Set()));
-    expect(says(chords)).toEqual(chords.map(() => false));
-    expect(says(chords.slice(0, 5))).toEqual([true, true, true, true, true]);
+    expect(says(chords)).toEqual(chords.map(() => true));
+    expect([packedNumerals(chords), packedNumerals(chords.slice(0, 4))]).toEqual([true, false]);
     expect(says((['whole', 'half', 'whole', 'whole', 'whole', 'whole', 'half', 'whole'] as const).map((kind) => ({ kind }))).some(Boolean)).toBe(false);
   });
 });

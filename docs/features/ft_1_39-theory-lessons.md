@@ -105,13 +105,13 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 
 - **ft_1_39.AC1** The book shows every row of the learning catalog under its area; a row with a lesson opens it, a row without one is drawn ghosted with its name and opens nothing (a press says it is not written yet).
 - **ft_1_39.AC2** Every written lesson opens at every player level.
-- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card where steps or scales are asked.
+- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card where steps or scales are asked, but not for a scale asked up and down.
 - **ft_1_39.AC4** Try lights the awaited key at once, then only after two wrong presses, then only after four, on the on-screen keyboard and on the student's own when it lights keys (ft_Y_06).
 - **ft_1_39.AC5** The check is answered on the keys with no lights, and its first-try share sets a medal that is never lowered.
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.
 - **ft_1_39.AC7** The number of a done step plays that step again, then the lesson goes on where it was at the furthest place reached, that step's done items kept; that place's own number goes back to it at once. An ended check begun again counts its first tries anew on other items.
 - **ft_1_39.AC8** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it, or where its kind stands more than five times on the staff (seven for half and whole steps together).
-- **ft_1_39.AC9** A lesson's notes are written as they are spelled: a whole step as the next letter, a staff by its names under its key signature.
+- **ft_1_39.AC9** A lesson's notes are written as they are spelled: a whole step as the next letter, a staff by its names under its key signature. A chord has its sharp or flat written again later in the bar, and a natural reminds of a sharp or flat of the bar before, but not in a lesson that asks notes read from the staff.
 - **ft_1_39.AC10** A phrase to read is shown whole and played note by note from the staff, with the cursor on the awaited note.
 - **ft_1_39.AC11** The keyboard under the staff lights the keys to play in Show, Copy, the pitfall and Try as its help fades, and is gone in the play-along and the check.
 - **ft_1_39.AC12** Notes struck together are drawn on one stem and taken in any order; a finger, third or triad item shows the note given and asks by its number, half steps or chord symbol alone. A chord asked by its place in the key (I, IV, V) is taken in any inversion from the key's first note up. A mark that no longer fits the notes under it, changed by a teacher, is not shown.

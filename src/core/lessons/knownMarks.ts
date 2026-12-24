@@ -15,12 +15,15 @@ export function knownMarks(lessons: readonly { id: string; topic: string }[], me
   return new Set((Object.keys(TAUGHT_BY) as MarkKind[]).filter((kind) => learned.has(TAUGHT_BY[kind])));
 }
 
-/** More marks of one kind than this on one staff are written alone: their words would run into each other. The chords of a key count as one kind, and so do half and whole steps, whose seven in a major scale still have room. */
+/** More marks of one kind than this on one staff are written alone: their words would run into each other. Half and whole steps count as one kind, whose seven in a major scale still have room. */
 const MOST_IN_WORDS = 5, MOST_STEPS = 7;
 const isStep = (kind: MarkKind): boolean => kind === 'half' || kind === 'whole';
 
 /** Whether a mark in Show says its term in words: until the lesson that teaches it has its medal, where the staff has room for the words. */
 export const saysTerm = (kind: MarkKind, marks: readonly { kind: MarkKind }[], known: ReadonlySet<MarkKind>): boolean => {
-  const like = marks.filter((mark) => mark.kind === kind || (isStep(kind) && isStep(mark.kind)) || (isNumeral(kind) && isNumeral(mark.kind)));
+  const like = marks.filter((mark) => mark.kind === kind || (isStep(kind) && isStep(mark.kind)));
   return !known.has(kind) && like.length <= (isStep(kind) ? MOST_STEPS : MOST_IN_WORDS);
 };
+
+/** Whether a staff's marks name so many chords of a key ("ii = Dm") that they stand packed, "ii=Dm", to keep in one row. */
+export const packedNumerals = (marks: readonly { kind: MarkKind }[]): boolean => marks.filter((mark) => isNumeral(mark.kind)).length > MOST_IN_WORDS;
