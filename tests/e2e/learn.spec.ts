@@ -16,7 +16,7 @@ async function shown(page: Page): Promise<{ bars: number; first: number; midis: 
   });
 }
 
-/** Why the run on the staff is asked again, as its pill shows it (ft_1_32 rule 22). */
+/** Why the run on the staff is asked again, as its sign shows it (ft_1_32 rule 22). */
 const againOf = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { againShown: string | null } | null } }).playSession.staffView?.againShown ?? null);
 const progress = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.learnProgressOf('little-steps') as { step: number; misses: number; unsteady?: number; wholeStreak: number });
 /** The next learning run has started (the scene restarted after a run that ended), with nothing said between them. */
@@ -479,8 +479,8 @@ test('ft_1_32.AC2 the whole piece three times: the first plays count with any mi
   expect(await progress(page)).toMatchObject({ step: steps - 1, wholeStreak: 2, misses: 1 });
   expect(await shown(page)).toMatchObject({ first: 0 });
   expect(await kiurSays(page)).toBe('');
-  // the count of the slips against the one allowed stands by its start (rule 22)
-  expect([await againOf(page), (await loopOf(page)).marks]).toEqual(['slips', ['✗2/1']]);
+  // the slips over the one allowed stand by its start (rule 22)
+  expect(await againOf(page)).toBe('slips');
   // with one slip it counts, and the piece is learned; the medal pays for the two runs with slips and the uneven one before
   await playWithKeys(page, [midis[0]! + 1, ...midis]);
   await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ step: steps, medals: ['bronze'] });

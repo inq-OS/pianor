@@ -640,7 +640,7 @@ export class PracticeScene extends PixelScene {
   private carriedUneven: number[] = [];
   /** The new layer's sign is still to arrive on the sheet (ft_1_64 rule 17). */
   private signArrives: PracticeData['layerChanged'] | null = null;
-  /** Why the run before is asked again (ft_1_32 rule 22): on a pill by the run's start until its first right key. */
+  /** Why the run before is asked again (ft_1_32 rule 22): by the run's first note until its first right key. */
   private carriedAgain: AskedAgain | null = null;
   /** The numbers of the Performance run before this one (ft_1_67 rule 7): by the staff until this run's first key. */
   private carriedNumbers: PerformanceShown | null = null;
@@ -4391,13 +4391,11 @@ export class PracticeScene extends PixelScene {
     return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, ...(this.swapsParts ? [{ bar: this.chart.bars.length - 1, text: MARK.swap }] : [])] };
   }
 
-  /** The marks of the run or section, with the sign of why the run is asked again (ft_1_32 rule 22): on the run's own pill, else on one over its first bar, where the eye is. */
+  /** The marks of the run or section, with the sign of why the run is asked again (ft_1_32 rule 22). */
   private ownSectionMarks(): SectionMarks | null {
     const marks = this.runOrSectionMarks();
-    const again = this.carriedAgain;
-    if (!this.learn || !again) return marks;
-    const first = this.learn.run.firstBar;
-    return { tint: [], letters: [], ...marks, run: marks?.run ? { ...marks.run, again } : { first, last: first, text: '', bare: true, again } };
+    const why = this.carriedAgain;
+    return this.learn && why ? { tint: [], letters: [], ...marks, again: { bar: this.learn.run.firstBar, why } } : marks;
   }
 
   private runOrSectionMarks(): SectionMarks | null {

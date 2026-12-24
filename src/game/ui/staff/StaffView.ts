@@ -26,9 +26,10 @@ import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
-import { MARK, shiftMark, slipsMark, timesMark } from '../../../core/text/marks';
+import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
 import type { LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
+import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { AskedAgain } from '../../../core/learn/askedAgain';
 import type { SpotStage } from '../../../core/learn/spots';
@@ -61,8 +62,6 @@ const SECTION_MARK_SIZE = 1.25;
  * while playing; on a small staff up to `most`, as much as their row holds, to reach `least` CSS pixels.
  */
 const CHORD_SIZE = { usual: 1.4, most: 2, least: 18 } as const;
-/** The picture of why a run is asked again on its pill (ft_1_32 rule 22), in staff spaces at size 1: as tall as the pill holds, and the gap to a mark after it. */
-const AGAIN_PICTURE = { height: 1, gap: 0.5 } as const;
 /** A chip's paper, a shade lighter than the page so it stands off it. */
 const CHIP_PAPER = 0xfbf1d3;
 
@@ -159,13 +158,11 @@ export interface SectionMarks {
   /**
    * A Tempo run's looped bars (ft_1_35 rule 15): framed in ink, their mark (`↻2`, `♩77▲ ↻3`) dark on a light pill at their right
    * end (`runMarkPlace`), clear of the lane's dots and the notes; no pill with an empty mark (the grind's loop, ft_1_67 rule 11).
-   * `again`: why the run is asked again (ft_1_32 rule 22), before the mark on the pill; `bare`: the pill alone, no frame.
    */
-  run?: { first: number; last: number; text: string; again?: AskedAgain; bare?: true };
+  run?: { first: number; last: number; text: string };
+  /** Why the learning run that starts at `bar` is asked again (ft_1_32 rule 22): its picture on a pill by the run's first note (`againPlace`). */
+  again?: { bar: number; why: AskedAgain };
 }
-
-/** What a run's pill says in marks: too many slips as their count (ft_1_32 rule 22), then the run's own mark. */
-const runText = ({ again, text }: NonNullable<SectionMarks['run']>): string => [again?.kind === 'slips' ? slipsMark(again.slips, again.allowed) : '', text].filter((part) => part !== '').join(' ');
 
 /** A chip of the grind screen on the staff (ft_1_67 rule 11): its steps, each the chart's note indexes in it, its stage and count. */
 export interface StaffSpot {
@@ -732,11 +729,45 @@ export class StaffView {
   private drawRunMark(): void {
     for (const o of this.runObjects) o.object.destroy();
     this.runObjects = [];
+    this.drawAgain(this.drawRun());
+    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
+  }
+
+  /** The sign of why the run is asked again (`SectionMarks.again`), clear of `drawn`, the frame and mark of the run itself. */
+  private drawAgain(drawn: readonly PlaceBox[]): void {
+    const again = this.section?.again;
+    this.againValue = null;
+    if (!again) return;
+    const { layout, loop } = this;
+    const S = layout.staffSpace;
+    const notes = layout.notes.filter((n) => n.bar === again.bar);
+    const system = notes[0]?.system ?? 0;
+    const inLoop = loop?.inside.find((s) => s.system === system);
+    const from = Math.min(...notes.map((n) => n.column).filter((x) => !inLoop || x > inLoop.left));
+    if (!Number.isFinite(from)) return;
+    const picture = againShape(again.why);
+    const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), drawn, layout.height);
+    if (!place) return;
+    const x = this.origin.x + place.x, y = this.origin.y + place.y;
+    const pill = this.pill(x, y, place.w, place.h);
+    const image = this.own(new SharpImage(this.scene, x + AGAIN_PLACE.pad * S, y + AGAIN_PLACE.pad * S, picture, new Map(), 1, place.height / picture.height).setDepth(3));
+    this.runObjects.push({ object: pill, system }, { object: image, system });
+    this.againValue = again.why.kind;
+  }
+
+  /** A light pill with an ink rim, on which a mark stands. */
+  private pill(x: number, y: number, w: number, h: number): Phaser.GameObjects.Graphics {
+    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, w, h, h / 2);
+    return pill.lineStyle(Math.max(1, Math.round(this.layout.staffSpace / 8)), STAFF_INK, 1).strokeRoundedRect(x, y, w, h, h / 2);
+  }
+
+  /** The run's frame and mark drawn; the boxes they take, in layout pixels. */
+  private drawRun(): PlaceBox[] {
     const run = this.section?.run;
-    const text = run ? runText(run) : '';
-    this.runValue = text || null;
-    this.againValue = run?.again?.kind ?? null;
-    if (!run) return;
+    this.runValue = run?.text || null;
+    if (!run) return [];
+    const drawn: PlaceBox[] = [];
     const { layout } = this;
     const S = layout.staffSpace;
     const ink = Math.max(1, Math.round(S / 8));
@@ -745,53 +776,32 @@ export class StaffView {
     for (const line of layout.systems) {
       const bars = layout.bars.filter((b) => b.system === line.index && b.index >= run.first && b.index <= run.last);
       const loop = framed?.find((s) => s.system === line.index);
-      if (run.bare || bars.length === 0 || (framed && !loop)) continue;
+      if (bars.length === 0 || (framed && !loop)) continue;
       const x1 = loop?.left ?? Math.min(...bars.map((b) => b.x)) - 0.2 * S;
       const x2 = loop?.right ?? Math.max(...bars.map((b) => b.x + b.width)) + 0.2 * S;
       const y1 = Math.min(line.topLineY - RUN_FRAME_GAP * S, (loop?.top ?? Infinity) - LOOP_FRAME_GAP * S);
       const y2 = Math.max(line.bottomLineY + RUN_FRAME_GAP * S, (loop?.bottom ?? -Infinity) + LOOP_FRAME_GAP * S);
       frame.lineStyle(ink, STAFF_INK, 0.55).strokeRoundedRect(this.origin.x + x1, this.origin.y + y1, x2 - x1, y2 - y1, 0.5 * S);
+      drawn.push({ left: x1, right: x2, top: y1, bottom: y2 });
     }
     const system = layout.bars.find((b) => b.index === run.first)?.system ?? 0;
     this.runObjects.push({ object: frame, system });
-    this.drawRunPill(run, text, system, framed?.find((s) => s.system === system));
-    for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
-  }
-
-  /** The pill of a run: the picture of why it is asked again (ft_1_32 rule 22), then its mark in `text`; none with neither. */
-  private drawRunPill(run: NonNullable<SectionMarks['run']>, text: string, system: number, beside: { left: number; right: number } | undefined): void {
-    const { layout } = this;
-    const S = layout.staffSpace;
-    const picture = run.again ? againShape(run.again) : null;
-    if (text === '' && !picture) return;
+    if (run.text === '') return drawn;
     const dots = this.lanes.flatMap((lane) => lane.dots);
-    const accents = { [MARK.up]: C.goldDark, [MARK.wrong]: C.red };
-    const pictureBox = (size: number) => {
-      const h = picture ? AGAIN_PICTURE.height * S * size : 0;
-      return { w: picture ? (h * picture.width) / picture.height : 0, h };
-    };
     const measure = (size: number) => {
       const zoom = Math.max(1, Math.round((MARK_CAP * S * size) / CAP_HEIGHT));
-      const image = text ? renderMarks(drawnText(text), C.brownDark, accents) : { width: 0, height: 0 };
-      const { w, h } = pictureBox(size);
-      return { w: image.width * zoom + w + (text && picture ? AGAIN_PICTURE.gap * S : 0), h: Math.max(image.height * zoom, h) };
+      const image = renderMarks(drawnText(run.text), C.brownDark, { [MARK.up]: C.goldDark });
+      return { w: image.width * zoom, h: image.height * zoom };
     };
-    const place = runMarkPlace(layout, dots, run.first, run.last, measure, beside);
-    if (!place) return;
-    const pill = this.own(this.scene.add.graphics().setDepth(2));
+    const place = runMarkPlace(layout, dots, run.first, run.last, measure, framed?.find((s) => s.system === system));
+    if (!place) return drawn;
     const x = this.origin.x + place.x;
     const y = this.origin.y + place.y;
-    pill.fillStyle(CHIP_PAPER, 1).fillRoundedRect(x, y, place.w, place.h, place.h / 2);
-    pill.lineStyle(Math.max(1, Math.round(S / 8)), STAFF_INK, 1).strokeRoundedRect(x, y, place.w, place.h, place.h / 2);
-    this.runObjects.push({ object: pill, system });
-    let left = x + RUN_MARK.padX * S;
-    if (picture) {
-      const box = pictureBox(place.size);
-      const image = this.own(new SharpImage(this.scene, left, y + (place.h - box.h) / 2, picture, new Map(), 1, box.h / picture.height).setDepth(3));
-      this.runObjects.push({ object: image, system });
-      left += box.w + AGAIN_PICTURE.gap * S;
-    }
-    if (text) this.runObjects.push({ object: this.markImage(left, y + place.h / 2, text, C.brownDark, place.size, accents).setDepth(3), system });
+    const pill = this.pill(x, y, place.w, place.h);
+    const label = this.markImage(x + RUN_MARK.padX * S, y + place.h / 2, run.text, C.brownDark, place.size, { [MARK.up]: C.goldDark }).setDepth(3);
+    this.runObjects.push({ object: pill, system }, { object: label, system });
+    drawn.push({ left: place.x, right: place.x + place.w, top: place.y, bottom: place.y + place.h });
+    return drawn;
   }
 
   /**
@@ -973,7 +983,7 @@ export class StaffView {
     return this.own(new PixelImage(this.scene, x, y, renderMarks(drawnText(text), colour, accents)).setOrigin(0, 0.5).setScale(zoom));
   }
 
-  /** Why the run is asked again, as its pill shows it (ft_1_32 rule 22), for tests. */
+  /** Why the run is asked again, as the staff shows it now (ft_1_32 rule 22), for tests. */
   get againShown(): AskedAgain['kind'] | null {
     return this.againValue;
   }

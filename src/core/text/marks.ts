@@ -38,11 +38,6 @@ export function countMark(right: number, total: number): string {
   return `${right}/${total}`;
 }
 
-/** Too many slips in a run against how many it may have (ft_1_32 rule 22): "✗3/1". */
-export function slipsMark(slips: number, allowed: number): string {
-  return `${MARK.wrong}${countMark(slips, allowed)}`;
-}
-
 /** How many times: "×4". */
 export function timesMark(n: number): string {
   return `${MARK.times}${n}`;

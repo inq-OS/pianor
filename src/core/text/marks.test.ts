@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, slipsMark, tempoMark, metronomeMarkText } from './marks';
+import { MARK_TIP_KEYS, beatTempo, tempoNote, taughtMarkOf, barsMark, countMark, lapMark, missMark, notInMark, pitchMark, sectionLogChips, tempoMark, metronomeMarkText } from './marks';
 
 describe('the marks said in play instead of words (d312)', () => {
   it('a count is a number pair', () => {
@@ -59,11 +59,5 @@ describe('the marks said in play instead of words (d312)', () => {
   it('ft_1_35 rule 15 writes the pass tempo as a metronome mark, in the beat\'s note', () => {
     expect(metronomeMarkText(84)).toBe('♩ = 84');
     expect(metronomeMarkText(90, 1.5)).toBe('♩· = 60');
-  });
-});
-
-describe('too many slips in a learning run (ft_1_32 rule 22)', () => {
-  it('ft_1_32.AC32 is the slips against how many the run may have', () => {
-    expect(slipsMark(3, 1)).toBe('✗3/1');
   });
 });
