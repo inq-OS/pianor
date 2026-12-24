@@ -336,7 +336,10 @@ export class BackingScene extends PixelScene {
 
   /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
   private show(track: BackingTrack, turn: number, jump: boolean, looked = 0): void {
+    const { meter } = this.track;
     this.track = track;
+    // the game's four bars are made for a meter: in another a trade begins anew, or ends where that one has none
+    if (meter.num !== track.meter.num || meter.den !== track.meter.den) this.newTrade();
     void contextOf(this).audio.band.load(guitarOf(track));
     this.turn = Math.min(turn, track.form.length - 1);
     this.looked = Math.min(looked, barsOf(track, track.form[this.turn]!).length - 1);
@@ -438,10 +441,10 @@ export class BackingScene extends PixelScene {
     const own = 'own' in this.place;
     const feels = FEELS.filter((feel) => !isFigure(feel) || own || fitsFigure(feel, this.track.meter));
     const columns = feels.length > FEEL_ROWS ? 2 : 1;
-    const item = (feel: Feel): MenuItem => ({
-      label: t(`backing.feel.${feel}`), active: feel === this.track.feel,
-      onPick: () => this.change(own && isFigure(feel) ? inStyle(this.track, feel, PROGRESSIONS) : setFeel(this.track, feel), this.turn, 0),
-    });
+    const item = (feel: Feel): MenuItem => {
+      const made = own && isFigure(feel) ? inStyle(this.track, feel, PROGRESSIONS) : setFeel(this.track, feel);
+      return { label: t(`backing.feel.${feel}`), active: feel === this.track.feel, disabled: made === null, onPick: () => made && this.change(made, this.turn, 0) };
+    };
     // the plain ways first; the styles, which may bring chords and a meter too, stand apart from them in rows of their own
     const plain = feels.filter((feel) => !isFigure(feel)), styles = feels.filter(isFigure);
     const rows = Math.ceil(plain.length / columns);

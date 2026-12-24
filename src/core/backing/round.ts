@@ -94,7 +94,9 @@ function figureStroke(name: keyof typeof FIGURES, track: BackingTrack, tick: num
   const figure = FIGURES[name];
   const turn = figure.chords.replaceAll('|', '').length;
   const step = Math.round((tick * stepsPerBar(figure)) / ticksPerBar(track.meter, PPQ)) % turn;
-  return STROKES[chordHits(figure, turn).find((hit) => hit.step === step)!.sign];
+  const written = chordHits(figure, turn).find((hit) => hit.step === step);
+  // a chord the row has no stroke for is left to ring (`figured` in feel.ts)
+  return written ? STROKES[written.sign] : 'ring';
 }
 
 /** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */

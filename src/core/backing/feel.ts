@@ -130,12 +130,13 @@ function fifthOf(p: Playing): number {
 }
 
 /** The bass's note for a style's sign: a minor chord keeps its own third, and the sixth lies a whole step over the fifth. */
-function bassNote(p: Playing, sign: BassSign): number {
-  if (sign === 'r') return p.root;
-  if (sign === 'f') return fifthOf(p);
-  const up = sign === 's' ? 9 : pitchClass(p.span.chord.tones[1]! - p.span.chord.tones[0]!);
-  // under the chords' own keys
-  return p.root + up < CHORDS.low ? p.root + up : p.root + up - 12;
+function bassNote(p: Playing, sign: BassSign, climbs: boolean): number {
+  // a bass that climbs to the sixth starts low enough to stay under the chords' own keys
+  const root = climbs && p.root + 9 >= CHORDS.low ? p.root - 12 : p.root;
+  if (sign === 'r') return root;
+  if (sign === 'f' && !climbs) return fifthOf(p);
+  const [first, third, fifth] = p.span.chord.tones as [number, number, number];
+  return root + (sign === 's' ? 9 : pitchClass((sign === 't' ? third : fifth) - first));
 }
 
 /** Bass on the strong beats, root and fifth in turn; the chord on the others. */
@@ -154,34 +155,43 @@ function turns(p: Playing): Hit[] {
     : chordAt(p, span.tick + b * beat, beat, { short: true })));
 }
 
-/** A style's signs laid over the chords: each stroke takes the chord that sounds then, or the one it runs ahead to. */
+/**
+ * A style's signs laid over the chords: each stroke takes the chord that sounds then. A new chord is always heard: its first
+ * bass note is its root, and where the row has no bass or no stroke while it lasts, it gets one.
+ */
 function figured(name: FigureName, playing: readonly Playing[], beat: number): Hit[] {
   const figure = FIGURES[name];
   const step = beat / figure.steps;
   const last = playing.at(-1)!.span;
   const total = Math.round((last.tick + last.beats * beat) / step);
-  const at = (tick: number) => playing.filter((p) => p.span.tick <= tick).length - 1;
   const end = (p: Playing) => p.span.tick + p.span.beats * beat;
-  const begins = (i: number, tick: number) => tick === playing[i]!.span.tick && playing[i]!.span.chord.tones.join() !== playing[i - 1]?.span.chord.tones.join();
-  return [
-    ...bassHits(figure, total).map((hit) => {
-      const tick = hit.step * step;
-      const p = playing[at(tick)]!;
-      // a new chord begins on its root, whatever the turn of the figure
-      return bassAt(tick, Math.min(hit.length * step, end(p) - tick), begins(at(tick), tick) ? p.root : bassNote(p, hit.sign));
-    }),
-    ...chordHits(figure, total).flatMap(({ step: from, length, sign }) => {
-      const tick = from * step;
-      const own = at(tick);
-      const p = sign === 'n' ? playing[(own + 1) % playing.length]! : playing[own]!;
-      // a chord that stays is held over the bar line, until the hand strikes again
-      let until = own;
-      while (until + 1 < playing.length && !begins(until + 1, playing[until + 1]!.span.tick)) until++;
-      const dur = sign === 'n' ? length * step : Math.min(length * step, end(playing[until]!) - tick);
+  const climbs = figure.bass.includes('s');
+  const [basses, strokes] = [bassHits(figure, total), chordHits(figure, total)];
+  /** Where in its bar the row's first stroke falls. */
+  const entry = strokes[0]!.step * step;
+  const same = (i: number) => playing[i]!.span.chord.tones.join() === playing[i - 1]?.span.chord.tones.join();
+  return playing.flatMap((p, i) => {
+    const { tick } = p.span;
+    const inside = ({ step: at }: { readonly step: number }) => at * step >= tick && at * step < end(p);
+    // a chord that stays is held over the bar line, until the hand strikes again
+    let until = i;
+    while (until + 1 < playing.length && same(until + 1)) until++;
+    const bass = basses.filter(inside).map((hit, n) => {
+      const at = hit.step * step;
+      return bassAt(at, Math.min(hit.length * step, end(p) - at), bassNote(p, n === 0 && !same(i) ? 'r' : hit.sign, climbs));
+    });
+    const struck = strokes.filter(inside).flatMap(({ step: from, length, sign }) => {
+      const dur = Math.min(length * step, end(playing[until]!) - from * step);
       // a stroke of one small step is short already
-      return chordAt(p, tick, dur, sign === 'l' || sign === 'o' || sign === 'n' ? {} : { ...(dur > step ? { short: true } : {}), ...(sign === 'X' ? { accent: true } : {}) });
-    }),
-  ];
+      return chordAt(p, from * step, dur, sign === 'l' || sign === 'o' ? {} : { ...(dur > step ? { short: true } : {}), ...(sign === 'X' ? { accent: true } : {}) });
+    });
+    if (same(i)) return [...bass, ...struck];
+    const enters = tick + entry < end(p) ? tick + entry : tick;
+    return [
+      ...(bass.length > 0 ? bass : [bassAt(tick, end(p) - tick, bassNote(p, 'r', climbs))]),
+      ...(struck.length > 0 ? struck : chordAt(p, enters, end(p) - enters)),
+    ];
+  });
 }
 
 /**

@@ -7,8 +7,9 @@ import { isCompound, type Meter } from '../chart/time.ts';
 /**
  * One turn of a style. `steps` is how many signs one beat has; bars are parted by `|`.
  *
- * Chords: `X` struck hard and stopped, `x` struck and stopped, `u` a light stroke up, `l` struck lightly and held on to the next stroke, `o` spread slowly and left to ring, `n` left to ring and
- * already the next chord's, `.` nothing. Bass: `r` the root, `t` the third, `f` the fifth, `s` the sixth, `-` held on, `.` nothing.
+ * Chords: `X` struck hard and stopped, `x` struck and stopped, `u` a light stroke up, `l` struck lightly and held on to the
+ * next stroke, `o` spread slowly and left to ring, `.` nothing. Bass: `r` the root, `t` the third, `f` the fifth, `s` the
+ * sixth, `-` held on, `.` nothing.
  */
 export interface Figure {
   readonly meter: Meter;
@@ -55,9 +56,9 @@ export const isFigure = (feel: string): feel is FigureName => feel in FIGURES;
 /** Whether a style can be played in a meter: its own only, for its rhythm is its meter. */
 export const fitsFigure = (name: FigureName, meter: Meter): boolean => FIGURES[name].meter.num === meter.num && FIGURES[name].meter.den === meter.den;
 
-export type ChordSign = 'X' | 'x' | 'u' | 'l' | 'o' | 'n';
+export type ChordSign = 'X' | 'x' | 'u' | 'l' | 'o';
 export type BassSign = 'r' | 't' | 'f' | 's';
-export const STROKES = { X: 'back', x: 'short', u: 'up', l: 'light', o: 'ring', n: 'ring' } as const satisfies Record<ChordSign, string>;
+export const STROKES = { X: 'back', x: 'short', u: 'up', l: 'light', o: 'ring' } as const satisfies Record<ChordSign, string>;
 
 export interface FigureHit {
   /** Its step, counted from the start of the track. */
@@ -82,7 +83,7 @@ export function chordHits(figure: Figure, total: number): (FigureHit & { readonl
     if (sign === '.') return [];
     let next = step + 1;
     while (next < total && signs[next] === '.') next++;
-    const rings = sign === 'l' || sign === 'o' || sign === 'n';
+    const rings = sign === 'l' || sign === 'o';
     return [{ step, length: rings ? next - step : Math.min(next - step, STOPPED_STEPS), sign: sign as ChordSign }];
   });
 }

@@ -27,7 +27,7 @@ const chord = (text: string) => parseNumeral(text)!;
 describe('the game\'s four bars (ft_1_81 slice 2)', () => {
   const over = (track: BackingTrack) => playedBars(track).slice(0, TRADE_BARS).map((b) => b.chords);
   const tracks: BackingTrack[] = [
-    ...PROGRESSIONS.map((p) => (p.feel ? inStyle(trackFrom(p), p.feel, PROGRESSIONS) : trackFrom(p))).filter((t) => playedBars(t).length >= TRADE_BARS && canTrade(t, content)),
+    ...PROGRESSIONS.map((p) => (p.feel ? inStyle(trackFrom(p), p.feel, PROGRESSIONS)! : trackFrom(p))).filter((t) => playedBars(t).length >= TRADE_BARS && canTrade(t, content)),
     { ...named('three-chords'), meter: { num: 3, den: 4 }, fifths: -3 }, { ...named('three-chords'), meter: { num: 6, den: 8 }, fifths: 4 }, { ...named('minor-three'), fifths: 3 },
   ];
 

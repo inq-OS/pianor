@@ -12,7 +12,7 @@ import { BACKING_LIMITS, FEELS, backingTrackSchema, barsText, loadProgressions, 
 
 const progressions = loadProgressions(progressionsJson);
 /** A progression as an own track plays it: a style's own in that style's meter. */
-const tracked = (p: (typeof progressions)[number]) => (p.feel ? inStyle(trackFrom(p), p.feel, progressions) : trackFrom(p));
+const tracked = (p: (typeof progressions)[number]) => (p.feel ? inStyle(trackFrom(p), p.feel, progressions)! : trackFrom(p));
 const named = (id: string) => progressions.find((p) => p.id === id)!;
 const C = { fifths: 0, mode: 'major' } as const;
 const am = { fifths: 0, mode: 'minor' } as const;

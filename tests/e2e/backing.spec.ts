@@ -109,6 +109,20 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_94.AC3 trading bars ends with a style in a meter it has no bars for, and undo brings it back', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const trades = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { trade: object | null }).trade !== null);
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await expect.poll(trades).toBe(true);
+    await pick(page, 'How it is played: Bass and chord', 'Blues shuffle');
+    await expect.poll(async () => (await track(page)).feel).toBe('blues');
+    expect(await trades()).toBe(false);
+    await press(page, 'Undo');
+    await expect.poll(trades).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC16 a section is made longer than the screen by hand, bar by bar, and every bar of it can be reached', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openOwnTracks(page);

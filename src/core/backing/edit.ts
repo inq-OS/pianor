@@ -97,14 +97,15 @@ function inMeter(track: BackingTrack, meter: BackingTrack['meter']): BackingTrac
 
 /**
  * An own track played in a style (ft_1_94): in its meter and tempo and on its instrument, over the style's own chords while
- * nobody has set a chord or a section by hand, else over the track's.
+ * nobody has set a chord or a section by hand, else over the track's; null when its bars in the new meter are too many to keep.
  */
-export function inStyle(track: BackingTrack, style: FigureName, library: readonly Progression[]): BackingTrack {
+export function inStyle(track: BackingTrack, style: FigureName, library: readonly Progression[]): BackingTrack | null {
   const { meter, bpm, sound } = FIGURES[style];
   const own = library.find((p) => p.feel === style);
   const untouched = track.sections.length === 1 && track.form.length === 1 && track.sections[0]!.from !== undefined;
   const chords = own && untouched ? { ...track, meter, mode: own.mode, sections: [{ name: track.sections[0]!.name, bars: own.bars, from: own.id }] }
     : fitsFigure(style, track.meter) ? track : inMeter(track, meter);
+  if (chords.sections.some((s) => barsOf(chords, s.name).length > BACKING_LIMITS.bars)) return null;
   return { ...setFeel(chords, style), bpm, ...(sound === 'piano' ? { sound } : { sound: 'guitar' as const, guitar: sound }) };
 }
 

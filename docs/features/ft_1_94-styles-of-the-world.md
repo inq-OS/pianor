@@ -16,9 +16,9 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 ## Rules
 
 1. **A style is rows of signs** (`src/core/backing/figures.ts`): what the chords and the bass do in each small step of one, two or four bars, with its meter, its tempo and what plays the chords. A new style is a few lines there, its chords in `content/backing/progressions.json` and its name in both languages.
-2. **A new chord begins on its root;** a chord that stays lets the bass go on to its fifth, third or sixth as the row says. Every note is the chord's own but the blues bass's sixth.
+2. **A new chord begins on its root** and is always heard: where the row has no bass or no stroke while it lasts, it gets one; a chord that stays lets the bass go on to its fifth, third or sixth as the row says. Every note is the chord's own but the blues bass's sixth.
 3. **It is chosen where the other ways of playing are,** in the backing screen's menu "How it is played", by name.
-4. **On a track of the player's own** a style brings its meter, tempo and instrument. It brings its own chords too while the track is one progression nobody has changed; chords set by hand, and a form of several sections, stay, their bars shared out anew in the new meter. Undo takes it all back at once.
+4. **On a track of the player's own** a style brings its meter, tempo and instrument. It brings its own chords too while the track is one progression nobody has changed; chords set by hand, and a form of several sections, stay, their bars shared out anew in the new meter. Undo takes it all back at once. A style whose meter would make the track longer than can be kept cannot be picked.
 5. **A song keeps its meter, tempo and chords,** so it is offered only the styles in its meter: a waltz can be a musette, no rumba.
 6. **The style's own chords** stand in the menu of progressions while the track is played in it.
 7. **The title names the way of playing and the meter,** "My tracks: Tango, 4/4": the styles share one picture on the settings bar. In the menu they stand apart from the plain ways. Soleá is written "Soleares" there, its other name, for the pixel font has no "á".
