@@ -42,6 +42,11 @@ export const E2E_AREAS: E2eArea[] = [
     ],
   },
   {
+    name: 'story',
+    specs: ['story-puzzle'],
+    sources: ['src/game/StoryPuzzleScene.ts', 'src/core/story/', 'content/story/', 'src/game/adventure/', 'src/core/steady/', 'src/game/practice/PlaySession.ts'],
+  },
+  {
     name: 'editor',
     specs: ['editor', 'circle-of-fifths', 'write-by-playing'],
     sources: ['src/game/EditorScene.ts', 'src/game/editor/', 'src/core/editor/', 'src/game/CircleOfFifthsScene.ts', 'src/core/layout/circleOfFifths.ts', 'src/core/trainer/scaleChart.ts'],

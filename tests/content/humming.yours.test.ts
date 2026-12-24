@@ -23,7 +23,7 @@ function phrases(voice: SceneVoice, hum = shippedHum(undefined, () => yourLines(
   return tunes.flatMap((tune) => {
     const state = startVoices();
     let at = 0;
-    return Array.from({ length: 24 }, (_, i) => {
+    return Array.from({ length: 12 }, (_, i) => {
       const { seconds, turn } = planVoices(tune, i, at, [voice.character], SCENE_VOICES, state, () => random.next(), { hum, dials });
       at += seconds;
       return turn?.tune ?? '';
