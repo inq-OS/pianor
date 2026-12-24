@@ -1,4 +1,4 @@
-// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_17.AC41, ft_Y_17.AC42, ft_Y_17.AC43, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13.
+// Covers ft_1_50.AC10, ft_Y_17.AC1, ft_Y_17.AC9, ft_Y_17.AC13, ft_Y_17.AC14, ft_Y_17.AC15, ft_Y_17.AC20, ft_Y_17.AC21, ft_Y_17.AC22, ft_Y_17.AC23, ft_Y_17.AC24, ft_Y_17.AC25, ft_Y_17.AC26, ft_Y_17.AC27, ft_Y_17.AC28, ft_Y_17.AC35, ft_Y_17.AC36, ft_Y_17.AC38, ft_Y_17.AC39, ft_Y_17.AC41, ft_Y_17.AC42, ft_Y_17.AC43, ft_Y_18.AC3, ft_Y_18.AC4, ft_Y_18.AC6, ft_Y_18.AC8, ft_Y_18.AC9, ft_Y_18.AC10, ft_Y_18.AC11, ft_Y_19.AC1, ft_Y_19.AC2, ft_Y_19.AC3, ft_Y_19.AC4, ft_Y_19.AC5, ft_Y_20.AC6, ft_Y_27.AC7, ft_1_55.AC13, ft_1_62.AC13.
 import { hkdfSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encode as encodeJpeg } from 'jpeg-js';
@@ -128,6 +128,28 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await page.mouse.click(point.x, point.y);
     await page.waitForURL(/timing\.html/);
     await expect(page.getByRole('heading', { name: 'Timing lab' })).toBeVisible();
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_62.AC13 The players' maps on the errand manager turns through the players' maps, each with their own piece, and Back returns to it", async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+    await openErrands(page);
+    await expect.poll(() => sceneButton(page, 'teacherHome', "The players' maps")).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherHome', await sceneButton(page, 'teacherHome', "The players' maps"));
+    await waitForScene(page, 'pieceMapRead');
+    const [first, second] = await page.evaluate(() => (window.__game.registry.get('context').profiles.profiles as { name: string }[]).map((p) => p.name));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    // another player with no piece: a line says so; the first one's map comes back
+    await clickButton(page, 'pieceMapRead', await sceneButton(page, 'pieceMapRead', second!));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('No piece in hand yet');
+    expect(await sceneTexts(page, 'pieceMapRead')).not.toContain('Notes');
+    await clickButton(page, 'pieceMapRead', await sceneButton(page, 'pieceMapRead', first!));
+    await expect.poll(() => sceneTexts(page, 'pieceMapRead')).toContain('Notes');
+    // looked at only: the piece in hand is as it was
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand)).toBe('little-steps');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherHome');
     expectNoErrors(errors);
   });
 

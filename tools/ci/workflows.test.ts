@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -148,14 +148,16 @@ describe('the CI workflows (d042, d090)', () => {
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
-  it('ft_Y_04.AC36 the scan cleaner tests run in the static checks job without coverage, which made them sixteen times slower', () => {
-    expect(job('ci.yml', 'static')).toContain('npm run test:scans');
+  it('ft_Y_04.AC36 the scan cleaner and the other long tests run in the static checks job, without coverage, which only slowed them down', () => {
+    expect(job('ci.yml', 'static')).toContain('npm run test:long');
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
-    for (const file of ['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']) {
-      expect(scripts['test:coverage']).toContain(`--exclude ${file}`);
-      expect(scripts['test:scans']).toContain(file);
-    }
-    expect(scripts['check:ci']).toContain('npm run test:scans');
+    const long = scripts['test:long']!.replace('vitest run ', '').split(' ');
+    expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
+    for (const file of long) expect(existsSync(file), file).toBe(true);
+    // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
+    const left = [...scripts['test:coverage']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    expect(left.sort()).toEqual(long.sort());
+    expect(scripts['check:ci']).toContain('npm run test:long');
   });
 
   it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {

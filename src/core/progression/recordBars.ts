@@ -2,6 +2,7 @@ import { type Chart, heardMs, msToTick } from '../chart';
 import type { BarCompleted, CorrectNoteJudged, JudgeEvent, NoteMissed, WrongNoteJudged } from '../judge';
 import { wholePercent, type DayString } from '../contracts';
 import { keepColdBars } from './coldBars';
+import { droppedDays } from './practiceDays';
 import { droppedMs } from './practiceTime';
 import { barRuns, summarize } from './playRuns';
 import { MAX_BAR_PLAYS_PER_PIECE, MAX_PLAY_SUMMARIES_PER_PIECE, type BarMiss, type BarPlay, type BarReasons, type HandBar, type PlaySummary, type PracticeLog } from './practiceLog';
@@ -149,7 +150,7 @@ function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Ch
  * newest `MAX_BAR_PLAYS_PER_PIECE` plays (the oldest go first); the order of what is kept is unchanged. A run of bars that began
  * at the first bar and loses its first bar to the cap is kept as one play summary first (`wholePlays`, core_12), at most
  * `MAX_PLAY_SUMMARIES_PER_PIECE` per piece, so the evaluator never loses a whole play to the cap.
- * A bar's first play of a day is kept too (`coldBars`, core_22 rule 22), and each day's practice time (`droppedMs`); `dayOf` turns a play's time into the player's local day.
+ * A bar's first play of a day is kept too (`coldBars`, core_22 rule 22), each day's practice time (`droppedMs`) and each piece's days (`droppedDays`); `dayOf` turns a play's time into the player's local day.
  */
 export function appendBarPlays(log: PracticeLog, plays: readonly BarPlay[], dayOf: (iso: string) => DayString): PracticeLog {
   const all = [...log.bars, ...plays];
@@ -175,7 +176,7 @@ export function appendBarPlays(log: PracticeLog, plays: readonly BarPlay[], dayO
   const bars = all.filter((play) => !gone.has(play));
   const coldBars = keepColdBars(log, [...gone], dayOf);
   const wholePlays = capSummaries([...(log.wholePlays ?? []), ...summaries]);
-  return { bars, droppedMs: droppedMs(log, all, gone, dayOf), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
+  return { bars, droppedMs: droppedMs(log, all, gone, dayOf), droppedDays: droppedDays(log, gone, dayOf), ...(coldBars.length > 0 ? { coldBars: [...coldBars] } : {}), ...(wholePlays.length > 0 || log.wholePlays ? { wholePlays } : {}) };
 }
 
 /** The newest `MAX_PLAY_SUMMARIES_PER_PIECE` summaries of each piece, in the order they were kept. */
