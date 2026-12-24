@@ -12,6 +12,8 @@ import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
+/** Offered once more, it begins only by a key pressed after this long without one: not by what is still played after the end. */
+const QUIET_MS = 1000;
 /** The next round is made ready this long before it begins, so its first note may come early; its clicks a moment before. */
 const READY_MS = 420;
 const CLICKS_MS = 200;
@@ -122,7 +124,7 @@ export class TurnsView extends SheetGame {
 
   press(): void {
     if (this.phase === 'ready') this.begin(0);
-    else if (this.phase === 'over') this.finish(false);
+    else if (this.phase === 'over') this.finish(false, false);
   }
 
   leave(): void {
@@ -163,8 +165,13 @@ export class TurnsView extends SheetGame {
   /** The page is there to be read for as long as the student likes; any key, or a press, begins. */
   private getReady(): void {
     this.phase = 'ready';
+    const { again, devices: { clock } } = this.input;
+    let last = again ? clock.nowMs() : -Infinity;
     this.stopKeys = this.keyboard.onNote((event) => {
-      if (event.kind === 'on' && event.velocity > 0 && !this.held && !this.done) this.begin(0);
+      if (event.kind !== 'on' || event.velocity === 0 || this.held || this.done) return;
+      const quiet = clock.nowMs() - last >= QUIET_MS;
+      last = again ? clock.nowMs() : last;
+      if (quiet) this.begin(0);
     });
     this.draw();
     if (this.input.again) this.after(AGAIN_MS, () => { if (this.phase === 'ready') this.finish(true); });

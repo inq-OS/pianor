@@ -24,7 +24,7 @@ export const AHEAD_MS = 40;
 export const COUNT_SIZE = 2;
 export const LEAD_MS = 150;
 /** Its page offered once more after its end lies there this long, and goes by itself (AX-3 provisional). */
-export const AGAIN_MS = 10_000;
+export const AGAIN_MS = 15_000;
 
 /** What a game on a page of the staff is given: where it may draw, the instruments and the staff itself. */
 export interface SheetInput {

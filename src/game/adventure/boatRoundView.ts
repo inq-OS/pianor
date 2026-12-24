@@ -110,7 +110,7 @@ export class BoatRoundView extends SheetGame {
   }
 
   press(): void {
-    if (this.phase === 'over') this.finish(false);
+    if (this.phase === 'over') this.finish(false, false);
   }
 
   leave(): void {
@@ -164,6 +164,11 @@ export class BoatRoundView extends SheetGame {
       this.after(NEXT_MS, () => this.playRound());
     });
     this.draw();
+    this.offer();
+  }
+
+  /** The page offered once more goes by itself when nobody plays; a wrong key is a try. */
+  private offer(): void {
     if (this.input.again) this.after(AGAIN_MS, () => { if (this.phase === 'alone' && this.presses.length === 0) this.finish(true); });
   }
 
@@ -203,6 +208,7 @@ export class BoatRoundView extends SheetGame {
       right,
       wrong: (awaiting, midi) => {
         this.wrong += this.phase === 'round' ? 1 : 0;
+        if (this.phase === 'alone') this.offer();
         if (awaiting[0] !== undefined) this.spoil(awaiting[0]);
         this.showWrong(pageChart(this.input.tune, this.bpm), awaiting.map((i) => onPage(this.input.tune, i).note), midi);
       },

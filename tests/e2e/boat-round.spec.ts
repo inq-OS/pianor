@@ -134,7 +134,7 @@ test.describe('the boat round (ft_1_86)', () => {
     }, HUT);
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('0/8');
     await expect.poll(async () => (await state(page))?.phase, { timeout: 10_000 }).toBe('alone');
-    await expect.poll(() => state(page), { timeout: 20_000 }).toBeNull();
+    await expect.poll(() => state(page), { timeout: 30_000 }).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
     expectNoErrors(errors);
   });

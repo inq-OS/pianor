@@ -33,12 +33,13 @@ export async function talkToGame(page: Page, outcome: string): Promise<void> {
 export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
   const clock = window.__game.registry.get('context').audio.clock;
   const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
-  let played = 0, last = '';
+  let played = 0, last = '', began = -Infinity;
   const step = () => {
     const scene = window.__game.scene.getScene(k) as unknown as TurnsPlace, game = scene.exchange, now = clock.nowMs(), state = scene.turnsState;
     if (!game || !state || state.phase === 'over' || played >= count) return done(played);
     const { studentPhrase: phrase, transport } = game, tick = transport?.tickAt(now) ?? null;
-    if (state.phase === 'ready') press(40);
+    // offered once more, it wants a second of silence before the key that begins it
+    if (state.phase === 'ready') { if (now - began > 1100) { began = now; press(40); } }
     else if (transport && tick !== null && tick >= 0) {
       const next = phrase?.notes[0], id = next ? `${state.round}:${next.tick}` : '';
       if (next && id !== last) {
