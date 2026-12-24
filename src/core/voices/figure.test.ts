@@ -26,7 +26,7 @@ const request: FigureRequest = {
 const figures = (change: Partial<FigureRequest> = {}, count = 120): Figure[] =>
   Array.from({ length: count }, (_, i) => makeFigure({ ...request, ...change }, new Random(`figure ${i}`))).filter((f) => f !== null);
 const mean = (of: readonly number[]) => of.reduce((a, b) => a + b, 0) / of.length;
-const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } });
+const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } }, 60);
 
 describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC2 stays in the instrument, the scale and the time given, and ends on the root, third or fifth', () => {
