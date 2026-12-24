@@ -70,6 +70,11 @@ describe('the bar repeat sign (core_09.AC93)', () => {
     expect([repeatedBars(chart).length, repeatedBars(changed).length, staffOf(changed).barRepeats]).toEqual([1, 0, undefined]);
   });
 
+  it('stays when a quest keeps the notes of a bar in another order', () => {
+    const chart = chartOf('C D E F | !simile! C D E F |]');
+    expect(repeatedBars({ ...chart, notes: [chart.notes[2]!, ...chart.notes.filter((_, i) => i !== 2)] })).toHaveLength(1);
+  });
+
   it('goes with its bar into a section and a song, never as the first bar of a section', () => {
     const chart = chartOf('G4 | C4 | !simile! C4 | !simile! C4 |]');
     expect(sliceChart(chart, 1, 3).barRepeats).toEqual([{ track: 'rh', bar: 1 }, { track: 'rh', bar: 2 }]);
@@ -128,7 +133,7 @@ describe('a rest of many bars (core_09.AC94)', () => {
   });
 
   it('keeps the time running forward over it, with a key, a meter or a clef at its sides, and clear of them', () => {
-    for (const body of ['C4 | D4 |\nK:Eb\nZ8 | E4 | F4 |]', 'C4 | D4 |\nM:3/4\nZ8 | E3 | F3 |]', 'C4 | D4 | Z4 | [K:clef=bass]E,4 | F,4 |]', 'C4 | Z12 | E4 |]']) {
+    for (const body of ['C4 | D4 |\nK:Eb\nZ8 | E4 | F4 |]', 'C4 | D4 |\nM:3/4\nZ8 | E3 | F3 |]', 'C4 | D4 | Z4 | [K:clef=bass]E,4 | F,4 |]', 'C4 | Z12 | E4 |]', 'C4 | D4 |\nM:3/4\nK:Eb\nZ8 | [K:clef=bass]E,3 | F,3 |]']) {
       const chart = chartOf(body), layout = staffOf(chart, { barsPerLine: 4 }), run = layout.restRuns![0]!;
       const right = layout.barlines.find((b) => b.system === 0 && b.x > run.x2)!.x;
       let before = -1;

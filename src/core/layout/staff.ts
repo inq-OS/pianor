@@ -19,7 +19,7 @@ import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet }
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { isJump } from '../chart/roadMap.ts';
-import { layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
+import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
@@ -986,7 +986,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     barCount, cells: lineCells(barCount, runOf).length, barTicks, shortestTicks: shortest, systemUnits,
     // a line may start in any key of the piece, so every line keeps room for the widest
     preamble: Math.max(...keys.all.map(timeSignatureX)) + TIME_TO_BARS,
-    accidentalRoom: Math.max(0, ...Array.from({ length: barCount }, (_, i) => roomWithKey(i))),
+    accidentalRoom: Math.max(0, ...cellRooms(barCount, runOf, roomWithKey)),
     barsPerLine: options.barsPerLine === undefined ? undefined : Math.max(1, Math.floor(options.barsPerLine)),
     keepBarWidth: options.keepBarWidth === true,
     aligned: options.aligned === true,

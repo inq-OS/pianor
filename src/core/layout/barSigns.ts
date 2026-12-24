@@ -29,6 +29,10 @@ export function layoutBarRepeats(chart: Chart, notes: readonly NoteGlyph[], bars
 export const lineCells = (barCount: number, runOf: ReadonlyMap<number, Run>): number[] =>
   Array.from({ length: barCount }, (_, i) => i).filter((i) => (runOf.get(i)?.startBar ?? i) === i);
 
+/** The room each cell of a line gives its signs: a bar's own, and for a rest of many bars that of all its bars. */
+export const cellRooms = (barCount: number, runOf: ReadonlyMap<number, Run>, roomOf: (bar: number) => number): number[] =>
+  lineCells(barCount, runOf).map((first) => Array.from({ length: runOf.get(first)?.count ?? 1 }, (_, k) => roomOf(first + k)).reduce((sum, room) => sum + room, 0));
+
 /** The bars of each rest of many bars at even widths, once the signs before and after it have their room, so the time runs on evenly over it. */
 export function shareRestRuns(bars: readonly BarLayout[], runOf: ReadonlyMap<number, Run>, S: number): BarLayout[] {
   let x = 0;
