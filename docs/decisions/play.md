@@ -139,7 +139,7 @@ Check: `src/game/keyLightsOnDevice.test.ts` "ft_Y_06.AC10 no lights with an acou
 
 The listener's rules are pure and live in `src/core/listen/`; the browser part (getUserMedia with voice processing off, a capture worklet) is in `src/io/audio/mic/`. The microphone is on while the admin page's keyboard is `acoustic`. The awaited keys come from the judge's play state and lower the evidence a key needs, never to none; the judge alone decides right and wrong. The game's piano never sounds a key the microphone heard.
 
-Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, never the awaited one"
+Check: `src/core/listen/listener.test.ts` "ft_Y_25.AC2 reports the chord played, never the awaited one"
 
 ## d344
 

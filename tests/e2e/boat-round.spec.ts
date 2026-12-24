@@ -1,9 +1,11 @@
 // Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
 // with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student. AC11: both parts, one in each hand.
+// AC12: a round people sing, after a made one. AC13: the accordionist's, by the fire.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { KNOLL, talkToGame } from './turns';
 
 interface BoatRound { phase: 'alone' | 'next' | 'round' | 'over'; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; fact: string | null; done: boolean }
 interface Hut {
@@ -15,9 +17,9 @@ interface Hut {
 }
 /** Inside the hut on the boulder: the docks' characters stand there. */
 const HUT = 'docks-hut-inside';
-const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).boatRoundState, HUT);
-const keys = (page: Page) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as Hut).exchange?.studentPhrase?.notes ?? []).map((n) => n.midi), HUT);
-const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; by?: string; xp?: number }[]);
+const state = (page: Page, scene = HUT) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).boatRoundState, scene);
+const keys = (page: Page, scene = HUT) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as Hut).exchange?.studentPhrase?.notes ?? []).map((n) => n.midi), scene);
+const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; asked?: string; by?: string; xp?: number }[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the jetty and the hut; then the fisherman's talk to the round. */
 async function openRound(page: Page, done: readonly string[] = []): Promise<void> {
@@ -48,7 +50,7 @@ async function openRound(page: Page, done: readonly string[] = []): Promise<void
 }
 
 /** Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. */
-const playOnTime = (page: Page, count = Infinity, wrongAt = -1) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
+const playOnTime = (page: Page, count = Infinity, wrongAt = -1, scene = HUT) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
   const clock = window.__game.registry.get('context').audio.clock;
   let played = 0, last = -1;
   const step = () => {
@@ -64,7 +66,7 @@ const playOnTime = (page: Page, count = Infinity, wrongAt = -1) => page.evaluate
     setTimeout(step, 4);
   };
   step();
-}), { k: HUT, count: Number.isFinite(count) ? count : 1e9, wrongAt });
+}), { k: scene, count: Number.isFinite(count) ? count : 1e9, wrongAt });
 
 test.describe('the boat round (ft_1_86)', () => {
   test('ft_1_86.AC7 ft_1_86.AC8 from the menu to the fisherman\'s round, played to its end: the boat waits when the student does, a wrong key and a wait cost their phrase, and the round is kept and pays', async ({ page }) => {
@@ -172,6 +174,64 @@ test.describe('the boat round (ft_1_86)', () => {
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + hands.played });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC12 after a made tune comes a round people sing, for who reads its notes: its name stands there at its end, not before', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, values: 10 } };
+    });
+    await openRound(page, ['waits', 'sails']);
+    const named = () => page.evaluate((k) => {
+      const find = (o: { name?: string; list?: unknown[] }): boolean => o.name === 'boatRoundFactTitle' || (o.list ?? []).some((c) => find(c as typeof o));
+      return window.__game.scene.getScene(k).children.list.some((o: unknown) => find(o as { name?: string; list?: unknown[] }));
+    }, HUT);
+    const alone = await keys(page);
+    expect(alone.slice(0, 5)).toEqual([60, 60, 60, 62, 64]);
+    await playWithVirtualPiano(page, alone);
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    // 6/8: the boat leads by two bars of six eighths
+    await playOnTime(page, 1);
+    expect((await state(page))!.boat!).toBeGreaterThanOrEqual(6 * 480 - 100);
+    expect(await named()).toBe(false);
+    expect(await playOnTime(page)).toBe(2 * alone.length - 1);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^[78]\/8$/);
+    expect(await named()).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'behind', of: 8, asked: 'sung:row-your-boat', by: 'fisherman' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC13 the accordionist by the fire plays the rounds people sing, the first one too', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, values: 10 } };
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id)), flags: ['met-accordionist', 'known-accordionist'],
+        band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job: 'second' } }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
+    });
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, KNOLL);
+    await expect.poll(() => sceneButton(page, KNOLL, 'Accordionist')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, KNOLL, await sceneButton(page, KNOLL, 'Accordionist'));
+    await talkToGame(page, 'boatRound');
+    await expect.poll(() => state(page, KNOLL)).toMatchObject({ phase: 'alone', step: 'waits' });
+    const alone = await keys(page, KNOLL);
+    expect(alone.slice(0, 5)).toEqual([60, 60, 60, 62, 64]);
+    await playWithVirtualPiano(page, alone);
+    await expect.poll(async () => (await state(page, KNOLL))?.phase).toBe('round');
+    expect(await playOnTime(page, 3, -1, KNOLL)).toBe(3);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => state(page, KNOLL)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', left: true, asked: 'sung:row-your-boat', by: 'accordionist' });
     expectNoErrors(errors);
   });
 });

@@ -823,7 +823,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the more urgent (here: higher priority) piece first, then the other, each with its deadline, priority and expected level
     expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '1 Dec', '9', '-', '94', '-', '-']);
     expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '20 Dec', '2', '-', '87', '-', '-']);
-    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
+    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'gap']));
     // the key of the dots under the list
     expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
     await page.screenshot({ path: 'test-results/teacher-list.png' });

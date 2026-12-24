@@ -3,6 +3,9 @@
  * notes), and her entries put on, changed and taken off. Pure; the entries are the curriculum's `calendar`.
  */
 import type { DayString, PieceId } from '../contracts';
+import type { Assignment } from '../plans/assignment';
+import { HELPERS_PLAN_ID } from '../plans/helper';
+import { playerAssignments } from '../plans/give';
 import { isTestDay } from '../island/teacher';
 import type { CalendarEntry, Curriculum } from './curriculum';
 import { dayNumber } from './evaluate';
@@ -39,14 +42,16 @@ export interface OwnEntry {
 export interface CalendarDay {
   /** The pieces due that day. */
   readonly due: readonly PieceId[];
+  /** The plans and lessons given to the player that are due that day; a helper has its own days and page. */
+  readonly given: readonly Assignment[];
   /** The tests ordered or asked for, by time, and the weekly test day (no time, no piece). */
   readonly tests: readonly { readonly time?: string; readonly piece?: PieceId }[];
   /** Her lessons, then her notes, as she put them on. */
   readonly own: readonly OwnEntry[];
 }
 
-/** What stands on `day`. A weekly test day is shown from `today` on: which days they were before is not kept. */
-export function calendarDay(curriculum: Curriculum, day: DayString, today: DayString): CalendarDay {
+/** What stands on `day` for `player`. A weekly test day is shown from `today` on: which days they were before is not kept. */
+export function calendarDay(curriculum: Curriculum, day: DayString, today: DayString, player: string): CalendarDay {
   const entries = curriculum.calendar.map((entry, at) => ({ entry, at })).filter(({ entry }) => entry.day === day);
   const ordered = entries.filter(({ entry }) => entry.kind === 'test')
     .map(({ entry: { time, piece } }) => ({ ...(time === undefined ? {} : { time }), ...(piece === undefined ? {} : { piece }) }))
@@ -58,6 +63,7 @@ export function calendarDay(curriculum: Curriculum, day: DayString, today: DaySt
   const own = (kind: OwnEntry['kind']) => entries.filter(({ entry }) => entry.kind === kind).map(({ entry, at }) => ({ at, kind, text: entry.text ?? '' }));
   return {
     due: [...new Set(due)],
+    given: playerAssignments(curriculum, player).filter((a) => a.due === day && a.plan !== HELPERS_PLAN_ID),
     tests: [...(day >= today && isTestDay(curriculum, day) ? [{}] : []), ...ordered],
     own: [...own('lesson'), ...own('note')],
   };

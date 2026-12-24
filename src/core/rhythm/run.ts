@@ -8,7 +8,7 @@ import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
 import { fullBarTicks, pulsesPerBar, pulseTicks } from '../chart';
 import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
-import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
+import { DEFAULT_TEMPO_WINDOWS, RELEASES } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer } from '../trainer/noteBook';
 import { Transport, type MetronomePlan } from '../transport';
@@ -208,6 +208,7 @@ export class RhythmRun {
   private markOf(press: Press): RhythmMark {
     if (press.sound === null) return 'extra';
     if (press.side !== 'right') return press.side;
+    if (!RELEASES.told) return 'right'; // how long it was held is not known (ft_Y_25 rule 7)
     const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * this.beat;
     const upAt = press.offMs === null ? null : this.tick(press.offMs);
     // a sound struck a little early or late may end as much so: what counts is how long it was held
