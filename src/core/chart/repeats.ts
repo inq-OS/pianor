@@ -78,6 +78,23 @@ function joinSlurParts(chart: Chart, parts: readonly { slur: number; segment: nu
   return out.filter((o) => o.endTick > o.startTick).sort((a, b) => a.startTick - b.startTick).map((o) => ({ track: o.track, voice: o.voice, startTick: o.startTick, endTick: o.endTick }));
 }
 
+/** The directions of the play chart: a hairpin over a repeat sign is one hairpin on the pass that goes straight on, and its part on each pass that jumps. */
+function playedDirections(written: readonly Direction[], segments: readonly PlaySegment[]): Direction[] {
+  const out: Direction[] = [];
+  for (const direction of written) {
+    let before: Direction | undefined;
+    segments.forEach(({ firstBar, writtenStart, writtenEnd, playStart }, s) => {
+      const [part] = directionsIn([direction], writtenStart, writtenEnd, playStart - writtenStart);
+      if (part && before && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
+      else {
+        before = part;
+        if (part) out.push(part);
+      }
+    });
+  }
+  return out.sort((a, b) => a.startTick - b.startTick);
+}
+
 /**
  * The flat chart the judge, the audio and the Tempo transport play: the written bars with each repeat played twice
  * (core_09.AC18), the second time through its second ending when it has endings (core_09.AC46). A chart without repeats comes back as it is. The staff keeps drawing the written chart.
@@ -98,7 +115,6 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const graces: ChartGrace[] = [];
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
-  const directions: Direction[] = [];
   let playStart = 0;
   for (const [firstBar, lastBar] of ranges) {
     const writtenStart = chart.bars[firstBar]!.startTick;
@@ -131,7 +147,6 @@ export function unrollRepeats(chart: Chart): PlayChart {
     // graces and ornament signs go with their note
     graces.push(...marksIn(chart.graces, writtenStart, writtenEnd, shift));
     ornaments.push(...marksIn(chart.ornaments, writtenStart, writtenEnd, shift));
-    directions.push(...directionsIn(chart.directions, writtenStart, writtenEnd, shift));
     // A tuplet lies inside one bar (core_09.AC49), so each pass that plays its bar plays it.
     for (const t of chart.tuplets ?? []) {
       if (t.startTick >= writtenStart && t.endTick < writtenEnd) tuplets.push({ ...t, startTick: t.startTick + shift, endTick: t.endTick + shift });
@@ -161,7 +176,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
     ...(chart.graces ? { graces } : {}),
     ...(chart.ornaments ? { ornaments } : {}),
     ...(chart.tuplets ? { tuplets } : {}),
-    ...(chart.directions ? { directions } : {}),
+    ...(chart.directions ? { directions: playedDirections(chart.directions, segments) } : {}),
   };
   return { chart: play, writtenNote, writtenBar, segments };
 }

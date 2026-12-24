@@ -18,30 +18,36 @@ const last = <T>(list: readonly T[], test: (item: T) => boolean): T | undefined 
 /** What the marks leave in force after a note: its dynamic, or *p* after an *fp*. */
 export const markLeft = (n: Pick<ChartNote, 'dynamic' | 'sudden'>): ChartNote['dynamic'] => n.dynamic ?? (n.sudden === 'fp' ? 'p' : undefined);
 
-/** The level at each tick of one track, by its own marks and hairpins and, before its first one, by any track's. */
+/**
+ * The level at each tick of one track. Its own marks count, and until its first one any track's; its own hairpins count, and
+ * until that first mark any track's that no own hairpin lies over.
+ */
 function levelOf(chart: Chart, track: string): (tick: number) => number {
-  const marks = [
+  const all = [
     ...(chart.dynamicsBefore ?? []).map((m) => ({ tick: -1, track: m.track, level: DYNAMIC_LOUDNESS[m.dynamic] })),
     ...chart.notes.flatMap((n) => { const mark = markLeft(n); return mark ? [{ tick: n.tick, track: n.track, level: DYNAMIC_LOUDNESS[mark] }] : []; }),
   ].sort((a, b) => a.tick - b.tick);
+  const own = Math.min(...all.filter((m) => m.track === track).map((m) => m.tick));
+  const marks = all.filter((m) => m.track === track || m.tick < own);
   const pins = (chart.directions ?? []).filter((d) => isHairpin(d.kind)).sort((a, b) => a.startTick - b.startTick);
-  const own = Math.min(...marks.filter((m) => m.track === track).map((m) => m.tick), ...pins.filter((p) => p.track === track).map((p) => p.startTick));
-  const heardMarks = marks.filter((m) => m.track === track || m.tick < own);
-  // the level each hairpin starts from and ends at, in order, as one may start where another ends
-  const ramps: { from: number; to: number; low: number; high: number }[] = [];
+  const ownPins = pins.filter((p) => p.track === track);
+  const followed = pins.filter((p) => p.track !== track && p.startTick < own && !ownPins.some((o) => o.startTick < p.endTick && p.startTick < o.endTick));
+  // the level each hairpin starts from and goes to, in order, as one may start where another ends; a mark inside one ends it (`until`)
+  const ramps: { from: number; to: number; until: number; low: number; high: number }[] = [];
   const steady = (tick: number): number => {
-    const mark = last(heardMarks, (m) => m.tick <= tick), ramp = last(ramps, (r) => r.to <= tick);
-    return ramp && ramp.to > (mark?.tick ?? -1) ? ramp.high : mark?.level ?? 1;
+    const mark = last(marks, (m) => m.tick <= tick), ramp = last(ramps, (r) => r.until <= tick);
+    return ramp && ramp.until > (mark?.tick ?? -1) ? ramp.high : mark?.level ?? 1;
   };
-  for (const pin of pins.filter((p) => p.track === track || p.startTick < own)) {
+  for (const pin of [...ownPins, ...followed].sort((a, b) => a.startTick - b.startTick)) {
     const low = steady(pin.startTick), up = pin.kind === 'crescendo' ? 1 : -1;
-    const near = (m: { tick: number }) => m.tick >= pin.endTick && m.tick <= pin.endTick + REACH;
-    const goal = marks.find((m) => m.track === pin.track && near(m)) ?? heardMarks.find(near);
+    const reached = (m: { tick: number }) => m.tick > pin.startTick && m.tick <= pin.endTick + REACH;
+    const goal = all.find((m) => m.track === pin.track && reached(m)) ?? marks.find(reached);
     const high = goal && (goal.level - low) * up > 0 ? goal.level : Math.max(DYNAMIC_LOUDNESS.pp, Math.min(DYNAMIC_LOUDNESS.ff, low + up * LOUDNESS_RULES.step));
-    ramps.push({ from: pin.startTick, to: pin.endTick, low, high });
+    const to = Math.min(pin.endTick, goal?.tick ?? Infinity);
+    ramps.push({ from: pin.startTick, to, until: Math.min(to, own > pin.startTick ? own : Infinity), low, high });
   }
   return (tick) => {
-    const ramp = last(ramps, (r) => r.from <= tick && tick < r.to);
+    const ramp = last(ramps, (r) => r.from <= tick && tick < r.until);
     return ramp ? ramp.low + ((ramp.high - ramp.low) * (tick - ramp.from)) / (ramp.to - ramp.from) : steady(tick);
   };
 }

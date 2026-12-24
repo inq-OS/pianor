@@ -182,14 +182,14 @@ export function layoutHairpins(
   ink: Omit<GapInk, 'slurs' | 'marks'>, spans: readonly { index: number; staff: number; kind: HairpinGlyph['kind']; startTick: number; endTick: number }[], tickOf: (n: NoteGlyph) => number, drop: number,
 ): HairpinGlyph[] {
   const S = ink.staffSpace, half = (HAIRPIN.open * S) / 2;
-  const out: HairpinGlyph[] = [];
+  const out: HairpinGlyph[] = [], under: { pin: HairpinGlyph; marks: NoteGlyph[] }[] = [];
   for (const { index, staff, kind, startTick, endTick } of spans) {
     const own = ink.notes.filter((n) => n.staff === staff);
     const lines = [...new Set(own.filter((n) => tickOf(n) >= startTick && tickOf(n) < endTick).map((n) => n.system))].sort((a, b) => a - b);
     const parts = lines.map((system) => {
       const here = own.filter((n) => n.system === system);
-      const under = here.filter((n) => tickOf(n) >= startTick && tickOf(n) < endTick);
-      const first = under.reduce((a, b) => (b.column < a.column ? b : a)), last = under.reduce((a, b) => (b.column > a.column ? b : a));
+      const covered = here.filter((n) => tickOf(n) >= startTick && tickOf(n) < endTick);
+      const first = covered.reduce((a, b) => (b.column < a.column ? b : a)), last = covered.reduce((a, b) => (b.column > a.column ? b : a));
       const next = here.filter((n) => tickOf(n) >= endTick).reduce<NoteGlyph | null>((a, b) => (a && a.column <= b.column ? a : b), null);
       const bar = ink.bars.find((b) => b.index === last.bar)!;
       const starts = system === lines[0], ends = system === lines.at(-1);
@@ -199,21 +199,30 @@ export function layoutHairpins(
       const closing = next && ends ? here.filter((n) => tickOf(n) === tickOf(next)).flatMap((n) => dynamicBox(n, S)) : [];
       const right = closing.length > 0 && next!.bar === last.bar ? Math.min(...closing.map((b) => b.x1)) : next?.bar === last.bar && ends ? next.column - next.headRx : bar.x + bar.width;
       const x2 = Math.max(x1 + 1.5 * S, right - HAIRPIN.clear * S);
-      return { system, x1, x2, marks: [...(starts ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(first)) : []), ...(next && ends ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(next)) : [])], under };
+      return { system, x1, x2, marks: [...(starts ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(first)) : []), ...(next && ends ? here.filter((n) => n.dynamic && tickOf(n) === tickOf(next)) : [])], covered };
     });
     const total = parts.reduce((sum, p) => sum + p.x2 - p.x1, 0);
     let run = 0;
-    for (const { system, x1, x2, marks, under } of parts) {
+    for (const { system, x1, x2, marks, covered } of parts) {
       const share = (at: number) => (kind === 'crescendo' ? at / total : 1 - at / total) * HAIRPIN.open * S;
       const open1 = share(run);
       run += x2 - x1;
       const staves = ink.systems[system]!.staves;
-      const names = under.map((n) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + drop) * S);
+      const names = covered.map((n) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + drop) * S);
       const gap = staff === 0 && staves.length > 1;
-      let y = Math.max(...names, ...marks.map((n) => n.dynamic!.y));
-      if (gap) y = gapHeight(ink, system, { x1, x2 }, half, marks[0]?.dynamic?.y);
-      else for (const n of marks) n.dynamic!.y = y; // the marks at its ends stand level with it
-      out.push({ index, system, staff, kind, x1, x2, y, open1, open2: share(run) });
+      const y = gap ? gapHeight(ink, system, { x1, x2 }, half, marks[0]?.dynamic?.y) : Math.max(...names, ...marks.map((n) => n.dynamic!.y));
+      const pin = { index, system, staff, kind, x1, x2, y, open1, open2: share(run) };
+      out.push(pin);
+      if (!gap) under.push({ pin, marks });
+    }
+  }
+  // the marks at its ends stand level with it, and with the next hairpin that shares one: the lowest of them gives the height
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const { pin, marks } of under) for (const { dynamic } of marks) {
+      if (dynamic!.y === pin.y) continue;
+      dynamic!.y = pin.y = Math.max(dynamic!.y, pin.y);
+      moved = true;
     }
   }
   return out;

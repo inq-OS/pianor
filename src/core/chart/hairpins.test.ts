@@ -62,6 +62,13 @@ describe('hairpins (core_09.AC86)', () => {
     for (const n of layout.notes) expect(pin!.y - pin!.open2 / 2).toBeGreaterThan(n.y + n.headRy);
   });
 
+  it('core_09.AC86 two hairpins that share a mark stand level, whatever notes lie under each', () => {
+    const layout = staffOf(chartOf('!p!!<(!c d e f!<)! | !f!!>(!E C A, G,!>)! | !p!c4 |]'), { barsPerLine: 3 });
+    const heights = [...layout.hairpins!.map((h) => h.y), ...layout.notes.flatMap((n) => (n.dynamic ? [n.dynamic.y] : []))];
+    expect(heights).toHaveLength(5);
+    expect(new Set(heights).size).toBe(1);
+  });
+
   it('core_09.AC86 over a line break goes on as wide as it was, one part on each line', () => {
     const layout = staffOf(chartOf('!>(!C D E F | G A B c!>)! |]'), { barsPerLine: 1 });
     const [one, two] = layout.hairpins!;
@@ -103,6 +110,28 @@ describe('hairpins and sudden accents heard (core_09.AC87)', () => {
     const chart = bothHands('!p!!<(!c d e f!<)! | !f!g4 |]', 'C, D, E, F, | !p!E,4 |]');
     expect(loud(chart, 'lh').slice(0, 4)).toEqual(loud(chart, 'rh').slice(0, 4));
     expect(loud(chart, 'lh')[4]).toBe(48);
+  });
+
+  it('core_09.AC87 a mark inside a hairpin is where it goes, and holds after it', () => {
+    expect(loud(chartOf('!p!!<(!C D E !f!F!<)! | G4 | A4 |]'))).toEqual([48, 64, 80, 96, 96, 96]);
+  });
+
+  it('core_09.AC87 a hand leaves the other hand\'s hairpin at its own first mark', () => {
+    const chart = bothHands('!p!!<(!c d e f!<)! | !f!g4 | a4 |]', 'C, D, !p!E, F, | G,4 | A,4 |]');
+    expect(loud(chart, 'lh')).toEqual([48, 60, 48, 48, 48, 48]);
+  });
+
+  it('core_09.AC87 a hairpin under one hand goes from and to the marks of the other', () => {
+    const chart = bothHands('!p!c d e f | !f!g4 |]', '!<(!C, D, E, F,!<)! | G,4 |]');
+    expect(loud(chart, 'lh')).toEqual([48, 60, 72, 84, 96]);
+  });
+
+  it('core_09.AC87 a hairpin over a repeat sign rises once on the pass that goes on', () => {
+    const { chart } = unrollRepeats(chartOf('|: G4 | !p!!<(!C D E F :| G A B c!<)! | !f!d4 |]'));
+    expect(chart.directions?.map((d) => [d.startTick, d.endTick])).toEqual([[1920, 3840], [5760, 9600]]);
+    const got = loud(chart);
+    expect(Math.max(...got)).toBe(96);
+    expect(got.slice(-9)).toEqual([...got.slice(-9)].sort((a, b) => a - b));
   });
 
   it('core_09.AC87 refuses two loudness marks on one note', () => {
