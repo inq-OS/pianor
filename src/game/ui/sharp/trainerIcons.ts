@@ -65,6 +65,8 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   pulse: () => icon(10, 6, [line(smoothPath([pt(0.5, 3.4), pt(1.5, 4.5), pt(2.6, 4.4), pt(3.6, 3.3), pt(4.6, 1.4), pt(5.5, 0.5), pt(6.4, 1.4), pt(7.4, 3.3), pt(8.5, 4.5), pt(9.5, 3.4)], 4), THIN, W)]),
   // recovery: an arrow down, then up again
   recovery: () => icon(10, 6, [line([pt(0.6, 0.6), pt(3.5, 5.3), pt(8.2, 1.7)], 1, W), polygon([pt(6.4, 0.2), pt(9.9, 0.1), pt(9.8, 3.6)], W)]),
+  // an eye: its lids and the iris
+  eye: () => icon(10, 7, [loop([...smoothPath([pt(0.4, 3.5), pt(2.4, 1.4), pt(5, 0.6), pt(7.6, 1.4), pt(9.6, 3.5)], 4), ...smoothPath([pt(9.6, 3.5), pt(7.6, 5.6), pt(5, 6.4), pt(2.4, 5.6), pt(0.4, 3.5)], 4).slice(1, -1)], THIN, W), ellipse(5, 3.5, 1.4, 1.4, { fill: W })]),
   // a ruler
   baseline: () => icon(10, 5, [loop([pt(0.5, 0.5), pt(9.5, 0.5), pt(9.5, 4.5), pt(0.5, 4.5)], 1, W), ...[2, 4, 6, 8].map((x, i) => line([pt(x + 0.5, 0.5), pt(x + 0.5, i % 2 === 0 ? 2.6 : 1.8)], 0.8, W, 'butt'))]),
   // a fresh sheet with its corner turned

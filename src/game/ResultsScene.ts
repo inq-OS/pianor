@@ -11,8 +11,12 @@ import { scoreLines } from '../core/text/rundown';
 import type { FreePlaySummary } from '../core/scoring/freePlay';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
-import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
+import { pulseShare } from '../core/sight/log';
+import type { PieceSight } from '../core/sight/firstPlay';
+import type { MarkPart } from './ui/pixel/PixelScene';
+import { SIGHT_ICONS } from './ui/pixel/sightArt';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { titleLines } from '../core/text/clip';
@@ -102,6 +106,8 @@ export class ResultsScene extends OutcomeScene {
   private outcome: CompletionOutcome | null = null;
   /** The lamps lit in the row as drawn (ft_1_61.AC6), kept for the tests; 0 with no row. */
   protected lampsShown = 0;
+  /** Whether the piece's first sight is written (ft_1_49 rule 9), kept for the tests. */
+  protected sightShown = false;
   /** A young player's numbers (ft_1_61.AC5), kept for the tests; null for any other run. */
   protected young: YoungRunNumbers | null = null;
   /** The development graph as drawn (kept for the tests); null when there was no room for it. */
@@ -458,7 +464,25 @@ export class ResultsScene extends OutcomeScene {
     for (const row of scoreLines(this.summary).filter((r) => r.style !== 'detail')) {
       y = this.line(numbers, y, t(row.key, row.params), row.style === 'headline' ? C.gold : C.white, row.style === 'headline' ? 4 : 2);
     }
+    y = this.sightLine(numbers, y, this.outcome?.sight ?? null);
     return this.youngLines(numbers, y) + 4;
+  }
+
+  /**
+   * The piece's first sight (ft_1_49 rule 9), in the marks First sight shows after a passage: the eye with the notes right
+   * and, where the clock did not wait, the pulse kept and the slips recovered from. Returns the y under it.
+   */
+  private sightLine(numbers: Rect, y: number, sight: PieceSight | null): number {
+    this.sightShown = sight !== null;
+    if (!sight) return y;
+    const inked = (icon: Bitmap) => recolor(icon, { [C.white]: C.ink });
+    const parts: MarkPart[] = [inked(SIGHT_ICONS.eye), t('sight.count', { n: sight.right, of: sight.notes })];
+    if (sight.kept) {
+      parts.push('  ', inked(SIGHT_ICONS.pulse), t('practice.percent', { n: Math.round(pulseShare(sight.kept) * 100) }));
+      if (sight.kept.slips > 0) parts.push('  ', inked(SIGHT_ICONS.recovery), t('sight.count', { n: sight.kept.recovered, of: sight.kept.slips }));
+    }
+    this.markLine(numbers.x + this.markWidth(parts) / 2, y, parts, C.white);
+    return y + LINE;
   }
 
   /** A young player's lit run (ft_1_61.AC5): the middle time to the key, the notes that needed the light, the wait now. */
@@ -502,6 +526,7 @@ export class ResultsScene extends OutcomeScene {
     y = this.line(numbers, y, t('results.proficiency', { percent: stats.proficiency }), C.white);
     if (stats.accuracy !== null) y = this.line(numbers, y, t('stats.accuracy', { percent: sharePercent(stats.accuracy) }), C.white);
     if (stats.speed !== null) y = this.line(numbers, y, t('results.speed', { percent: stats.speed }), C.white);
+    y = this.sightLine(numbers, y, contextOf(this).profiles.pieceSight(this.chartId));
     return y + 4;
   }
 

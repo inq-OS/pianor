@@ -1,4 +1,4 @@
-// Covers ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
+// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
 import { describe, expect, it } from 'vitest';
 import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
@@ -13,6 +13,7 @@ import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
 import { chartWith } from '../helpers/charts';
 import { compilePiece } from '../../src/core/piece/compile';
+import { setLanguage, showTextOf } from '../../src/core/text/language';
 
 const config = parseProgressionConfig(progressionJson);
 const CATALOGUE = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -47,6 +48,24 @@ describe('ProfileService', () => {
     expect(await service.createPlayer('ANNA')).toBe('ok');
     expect(service.profile.id).not.toBe(id);
     expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
+  });
+
+  it('ft_1_49.AC10 a piece\'s first sight is kept once with its evidence for sight-reading, pays nothing and is no passage', async () => {
+    const { service } = await setup();
+    const sight = { piece: 'a', at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', tempoPercent: 100, notes: 10, right: 7 };
+    expect(service.isUnseen('a')).toBe(true);
+    expect(await service.keepPieceSight(sight)).toBe(true);
+    expect(await service.keepPieceSight({ ...sight, right: 10 })).toBe(true);
+    expect(service.isUnseen('a')).toBe(false);
+    expect(service.pieceSight('a')).toEqual(sight);
+    expect(service.sightLog.passages).toEqual([]);
+    expect(service.progress.totalXp).toBe(0);
+    const { evidence } = await service.knowledge();
+    expect(evidence).toEqual([{ at: sight.at, topics: ['Q3'], source: 'piece', ref: 'a#sight', items: 10, firstTry: 7 }]);
+    const axis = (await service.skillChartOf(service.profile.id))!.axes.find((a) => a.axis === 'sight')!;
+    expect(axis).toMatchObject({ estimated: false, opens: 'sight' });
+    await service.completePiece(result('b'));
+    expect(service.isUnseen('b')).toBe(false);
   });
 
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
@@ -1220,6 +1239,39 @@ describe('the late key light share (ft_Y_06.AC6)', () => {
     expect(quarter).toBeGreaterThan(half);
     expect(half).toBeGreaterThan(whole);
     expect(whole).toBe(start);
+  });
+});
+
+describe('the language and letters of the game\'s texts, for each player (ft_0_18.AC8)', () => {
+  it('ft_0_18.AC8 a choice is saved, tells the game at once, and the next player with none is told so', async () => {
+    const store = new MemoryStore();
+    const repository = new ProfileRepository(store, config, { idFactory: (() => { let n = 0; return () => `id-${++n}`; })() });
+    const told: unknown[] = [];
+    const service = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, askFirstPlayer: true, onChanged: (p) => told.push(p.settings.text) });
+    await service.createPlayer('ANNA');
+    const anna = service.profile.id;
+    expect(told.at(-1)).toBeUndefined();
+    expect(await service.updateText({ language: 'en' })).toBe(true);
+    expect(told.at(-1)).toEqual({ language: 'en' });
+    expect(service.textChoice).toEqual({ language: 'en', letterCase: 'normal' });
+    await service.updateText({ letterCase: 'smallCaps' });
+    expect(service.textChoice).toEqual({ language: 'en', letterCase: 'smallCaps' });
+    await service.createPlayer('MARI');
+    expect(told.at(-1)).toBeUndefined();
+    const saved = await repository.load(anna);
+    expect(saved.ok && saved.profile.settings.text).toEqual({ language: 'en', letterCase: 'smallCaps' });
+  });
+
+  it('ft_0_18.AC8 a new player starts from the page\'s language, whoever was open: an Estonian game names B as H', async () => {
+    setLanguage('et');
+    try {
+      const { service } = await setup();
+      showTextOf({ language: 'en' });
+      await service.createPlayer('MARI');
+      expect(service.noteNaming).toBe('H');
+    } finally {
+      setLanguage('en');
+    }
   });
 });
 

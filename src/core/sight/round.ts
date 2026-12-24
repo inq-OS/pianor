@@ -7,6 +7,7 @@ import type { Chart } from '../chart';
 import type { ProgressionConfig } from '../progression/config';
 import { addSightRecord, baselineOf, localDay, pulseShare, rightShare, sightRecord, type Baseline, type SightLog, type SightRecord } from './log';
 import type { SightMeasures } from './measures';
+import { passagePrint } from './replay';
 import type { SightRules } from './rules';
 import { nextFrame, passageBars, type Frame } from './staircase';
 import { readLevel, sightXp, type SightXp } from './xp';
@@ -26,6 +27,8 @@ export interface PlayedPassage {
   measures: SightMeasures;
   /** From the passage shown to its end, ms. */
   ms?: number;
+  /** No piece was being learned when it was read. */
+  noPiece?: boolean;
   /** Part of a baseline set; `last` on the set's last passage, which closes it. */
   baseline?: { last: boolean };
 }
@@ -58,7 +61,8 @@ export function countPassage(log: SightLog, played: PlayedPassage, rules: SightR
   const next = nextFrame(frame, history, rules, maxLevel, likePiece(played.focus) ? 'piece' : 'level');
   const record = sightRecord({
     at: played.at, day, seed: played.seed, frame, focus: played.focus, level: played.level, cover: played.cover, measures, xp: xp.total,
-    ...(played.ms === undefined ? {} : { ms: played.ms }), ...(played.baseline ? { baseline: true } : {}),
+    ...(played.ms === undefined ? {} : { ms: played.ms }), ...(played.baseline ? { baseline: true } : {}), ...(played.noPiece ? { noPiece: true } : {}),
+    print: passagePrint(played.chart),
   });
   let after = addSightRecord(log, record, next.frame);
   const baseline = played.baseline?.last ? baselineOf(after, rules) : null;

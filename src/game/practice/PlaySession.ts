@@ -21,6 +21,8 @@ import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLight
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
+import { placeChords, type NamedChord } from '../../core/layout/chordLine';
+import { staffStripes } from '../../core/layout/colourStaff';
 import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
@@ -131,6 +133,8 @@ export interface PlaySessionOptions {
   askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
   partMarks?: PartMarks;
+  /** The song's chord names over the staff while the student has them on (ft_1_81 rule 19), by the ticks of `chart`; asked each time the staff is drawn. */
+  chordLine?: () => readonly NamedChord[];
   /** Staff spaces left free right of the staff (the column of the prizes of learning, ft_1_32.AC19). */
   roomRight?: number;
   /** A wrong key on the staff from the start, as the run before ended on it (ft_1_32.AC6); gone at the first right key. */
@@ -542,6 +546,11 @@ export class PlaySession {
     return gate.offered(sanctuaryOpen(this.sanctuaryCount, gate.sanctuary(), bar));
   }
 
+  /** A key was lit for this pass, also when the light is switched off by now (no first sight, ft_1_49 rule 9). */
+  get keyWasLit(): boolean {
+    return this.keyLightPlay.lit;
+  }
+
   /** How this pass used the key light (ft_Y_06 rule 4), for its XP: none, from the start, or after wrong presses. */
   get keyLightUse(): KeyLightUse {
     return this.options.keyLights ? keyLightUse(this.keyLightPlay, this.options.keyLights.settings()) : 'none';
@@ -654,15 +663,21 @@ export class PlaySession {
     view.veil(shown?.faint ?? [], shown?.look, shown?.only ? loopSpans(layout, drawn, shown.only) : null);
   }
 
+  /** How the staff is laid out in `area`; `chordRoom` keeps a row over each line for the names of the song's chords. */
+  private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
+    // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
+    // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+  }
+
   /**
    * Draw the staff into `area` (screen pixels), laid out for the player's settings and brought up to date with the
    * judge. A section is drawn at the size of the whole piece, with the whole piece's bar numbers.
    */
   drawStaff(area: { top: number; width: number; height: number }, prefs: StaffPrefs): StaffView {
     const settings = prefs.staffSettings;
-    // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
-    // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const chords = this.options.chordLine?.() ?? [];
+    const options = this.layoutOptions(area, prefs, chords.length > 0);
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -690,6 +705,7 @@ export class PlaySession {
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
     if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
+    if (chords.length > 0) this.view.setChordLine(placeChords(layout, drawn, chords));
     if (this.transport) this.view.followPlayhead(true);
     this.applyState(this.controllerNow.getState());
     if (this.lastWrong) this.showWrongKey(this.lastWrong);
@@ -697,7 +713,7 @@ export class PlaySession {
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
-    if (this.colourLook) this.view.setColourLook(this.colourLook);
+    if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
@@ -738,10 +754,15 @@ export class PlaySession {
   }
   private teacherPlays = false;
 
-  /** A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. */
-  setColourLook(look: ColourLook | null): void {
+  /**
+   * A young player's colour staff (ft_1_61 rule 10), kept for every staff drawn again; null, the plain staff. True when the
+   * staff must be laid out anew: stripes move a note that fills its bar to the bar's start (rule 16).
+   */
+  setColourLook(look: ColourLook | null): boolean {
+    const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
     this.colourLook = look;
-    this.view?.setColourLook(look);
+    this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
+    return moved;
   }
 
   /**

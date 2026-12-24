@@ -6,7 +6,7 @@ import type { KeyboardInput } from '../../io/keyboard';
 import { SentTwice, type NoteEvent, type NoteJudged, type WrongNoteJudged } from '../../core/judge';
 import { DEFAULT_DURATION_HELP } from '../../core/layout/durationHelp';
 import { gapSlots } from '../../core/layout/gapSlots';
-import { afterStepMiss, afterStepRound, rowToward, stepNow, type StepRow } from '../../core/learn/rowQuest';
+import { afterStepMiss, afterStepRound, rowToward, stepNow, stepsToTry, type StepRow } from '../../core/learn/rowQuest';
 import type { BarSpan } from '../../core/phrases';
 import { roundAnswers, type Round as KeptRound } from '../../core/progression/roundLog';
 import { displayText } from '../../core/text/language';
@@ -268,16 +268,14 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     // from the stand a step known on an earlier day comes back for the visit's first round, if it still holds XP
     const due = this.ask || this.picked || this.askedAgain ? null : profiles.stepToAskAgain(this.kind.pay, progress.cleared);
     this.askedAgain = true;
-    const back = steps.filter((s) => s.id === due);
-    const now = this.picked ?? steps.find((s) => s.id === stepNow(steps.map((o) => o.id), progress))!;
+    const ids = steps.map((s) => s.id), now = this.picked?.id ?? stepNow(ids, progress);
     const who = { level: profiles.progress.level.level, inHand: profiles.chosenInHand ?? null, last: progress.last };
-    // for a character whose need the step now does not fit: the hardest one before it, and the student's own row stays as it is
-    const at = steps.indexOf(now), others = this.ask ? [...steps.slice(0, at).reverse(), ...steps.slice(at + 1)] : steps.filter((s) => s !== now && s.id !== due);
-    for (const step of [...back, now, ...others]) {
+    for (const { step: id, again } of stepsToTry(ids, now, { due, asked: this.ask !== null })) {
+      const step = steps.find((s) => s.id === id)!;
       const round = this.makeRound(this.tunes, who, step, `${Date.now().toString(36)}-${this.rounds}`);
       if (!round) continue;
       this.step = step;
-      this.again = step.id === due || (this.ask !== null && step !== now);
+      this.again = again;
       this.start(round);
       return true;
     }

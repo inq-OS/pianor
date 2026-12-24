@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { PLAYBACK_VELOCITY, playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
+import { PLAYBACK_VELOCITY, playbackNotes, type Chart } from '../../core/chart';
+import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
@@ -153,6 +154,7 @@ export class ExchangeView {
     order: readonly string[],
     show: boolean,
     private readonly warmUp: ExchangeWarmUp | undefined,
+    private readonly plays: Plays,
   ) {
     this.state = startExchange({ visitor, seed, questions: order }, rules);
     this.player = new ChartPlayer(devices.piano, devices.clock);
@@ -167,6 +169,8 @@ export class ExchangeView {
     input: {
       visitor: string; seed: string; questions: readonly ExchangeQuestion[]; rules: ExchangeRules; place: TalkPlace;
       devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming };
+      /** How the visitor plays its questions (ft_1_82 rule 11); absent, plainly. */
+      plays?: Plays;
       /** The staff for a chart; with `level`, its top line stands where that chart's would. */
       staff: (chart: Chart, level?: Chart) => ExchangeStaff; door?: Rect;
       /** Kiur shows the exchange first (ft_1_21.AC27). */
@@ -179,7 +183,7 @@ export class ExchangeView {
     handlers: ExchangeHandlers,
   ): ExchangeView {
     const charts = new Map(input.questions.map((q) => [q.pair, q]));
-    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp);
+    const view = new ExchangeView(scene, layer, charts, input.concept, input.rules, input.place, input.devices, input.staff, handlers, input.door, input.visitor, input.seed, input.questions.map((q) => q.pair), input.show ?? false, input.warmUp, input.plays ?? playsPlainly);
     if (view.showing) view.beginShow();
     view.ask();
     return view;
@@ -344,9 +348,10 @@ export class ExchangeView {
     });
     this.draw();
     this.handlers.playing(true);
-    const notes = playbackNotes(turn.question);
+    // Kiur shows both sides plainly; the visitor asks by its own nature (ft_1_82.AC15)
+    const { notes, lengthMs } = (this.showing ? playsPlainly : this.plays)(turn.question);
     let hopped = false;
-    this.player.start(notes, playbackLengthMs(turn.question), () => this.afterVisitor());
+    this.player.start(notes, lengthMs, () => this.afterVisitor());
     this.follow = this.scene.time.addEvent({
       delay: FOLLOW_MS, loop: true, callback: () => {
         const at = this.player.elapsedMs();

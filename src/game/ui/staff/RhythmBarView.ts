@@ -61,7 +61,7 @@ export class RhythmBarView {
     const { chart, step } = run.question, { top, width, height, zoom, scale, noteNaming } = place;
     const options = { viewport: { width, height: height * SHARES.staff }, ...staffSpaceLimits(zoom), noteNaming };
     // the sheet goes on under the staff, for the lanes
-    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...(step === 'play' ? { atBeats: true } : { oneLine: true }) }), height };
+    const layout = this.layout = { ...layoutStaff(chart, { ...options, ...(step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) }), height };
     this.staff = new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const S = layout.staffSpace;
     this.lane = { game: height * SHARES.game, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2), height: Math.min(LANE * S, height * 0.09) };

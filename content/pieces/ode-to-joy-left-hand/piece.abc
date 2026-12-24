@@ -1,0 +1,10 @@
+X:225
+T:Ode to Joy
+M:4/4
+L:1/4
+Q:1/4=80
+K:C
+% The famous tune in the left hand: every step goes to a neighbour key.
+V:LH clef=bass
+!f!!3!E, E, F, G, | G, F, E, D, | C, C, D, E, | E,2 D,2 |
+!p!!3!E, E, F, G, | G, F, E, D, | !f!C, C, D, E, | D,2 C,2 |]

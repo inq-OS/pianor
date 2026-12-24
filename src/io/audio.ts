@@ -5,10 +5,11 @@
  */
 import type { Dials } from '../core/character/nature';
 import type { Guitar } from '../core/backing/track';
+import type { BirdNote } from '../core/sound/kiurSong';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { PlaceNow } from '../core/sound/sceneVoices';
+import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -86,6 +87,8 @@ export interface AmbienceSound {
   play(set: AmbienceSet): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
   setLevel(level: number, seconds?: number): void;
+  /** Kiur sings `notes` once, from this side of the room (-1 left to 1 right), at the loudness of the place's sounds; call what it returns to stop him (ft_1_66). */
+  sing(notes: readonly BirdNote[], pan: number): () => void;
 }
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
@@ -127,6 +130,16 @@ export interface BandSound {
   load(guitar: Guitar): Promise<void>;
 }
 
+/** The musicians of the student's band (ft_1_83): each plays the notes of its part at their exact times. */
+export interface MusiciansSound {
+  /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
+  load(instrument: VoiceInstrument): Promise<void>;
+  /** Plays `notes`, their times in seconds from song time `atMs`. */
+  play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
+  /** Everybody falls silent, and what was still to come is dropped. */
+  stop(): void;
+}
+
 export interface GameAudio {
   clock: SongClock;
   piano: PianoSound;
@@ -135,4 +148,5 @@ export interface GameAudio {
   music: MusicSound;
   audition: AuditionSound;
   band: BandSound;
+  musicians: MusiciansSound;
 }
