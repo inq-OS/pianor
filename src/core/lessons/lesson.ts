@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import { diatonicIndex, isWhiteKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { Random } from '../random';
 import { MARK } from '../text/marks';
+import { scaleSpellings, signatureAlter } from '../trainer/scaleChart';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
@@ -48,6 +49,12 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
 /** Semitones of the major scale from its tonic, one octave up. */
 export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
+/** A sign's mark stands on one note, and one that the step's key signature changes. */
+function signRight(mark: LessonMark, written: readonly Spelling[], fifths: number): boolean {
+  const alter = mark.kind === 'sharp' ? 1 : -1, note = written[mark.from]!;
+  return mark.from === mark.to && note.alter === alter && signatureAlter(fifths, note.step) === alter;
+}
+
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
  * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
@@ -74,6 +81,10 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
+        if (mark.kind === 'sharp' || mark.kind === 'flat') {
+          if (!signRight(mark, written, step.fifths ?? 0)) throw new Error(`lesson ${lesson.id}: a ${mark.kind} mark on ${from}, not one note its key signature changes`);
+          continue;
+        }
         const number = intervalOf(mark.kind);
         const right = number === null ? Math.abs(to - from) === (mark.kind === 'half' ? 1 : 2) : Math.abs(diatonicIndex(written[mark.to]!) - diatonicIndex(written[mark.from]!)) === number - 1;
         if (!right) throw new Error(`lesson ${lesson.id}: a ${mark.kind}${number === null ? ' step' : ''} mark between ${from} and ${to}`);
@@ -101,11 +112,15 @@ export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): 
 const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } as const;
 /**
  * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): C and the sharp
- * keys G, D, A and E. The flat keys wait for a lesson that shows a flat first (TODO(R2) in ft_1_39).
+ * keys G, D, A and E, until the lesson on all twelve asks them all.
  */
 const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
+/** The twelve major keys by their signs, five flats (D flat) to six sharps (F sharp), each tonic from D flat 4 to B4. */
+const ALL_KEYS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
 /** `AX-3 provisional:` the white keys an interval item lies between: middle C to A5, one hand on the treble staff. */
 const INTERVAL_KEYS = Array.from({ length: 81 - 60 + 1 }, (_, i) => 60 + i).filter(isWhiteKey);
+/** F5, the top line of the treble staff: the highest note an interval item asks to be read. */
+const TREBLE_TOP = 77;
 
 /** Every question a generator can ask. */
 function questions(items: LessonItems): LessonItem[] {
@@ -120,6 +135,13 @@ function questions(items: LessonItems): LessonItem[] {
         .map((from) => ({ shown: [from], answer: [from + by] }));
     }
     case 'majorScale': {
+      if (items.keys === 'all') {
+        return ALL_KEYS.map((fifths) => {
+          const written = scaleSpellings(fifths, 'major');
+          const answer = written.map(spellingToMidi);
+          return { shown: answer.slice(0, 1), answer, spelled: { shown: written.slice(0, 1), answer: written } };
+        });
+      }
       return SCALE_TONICS.map((tonic) => ({ shown: [tonic], answer: MAJOR_SCALE.map((s) => tonic + s) }));
     }
     case 'read':
@@ -135,7 +157,7 @@ function questions(items: LessonItems): LessonItem[] {
         if (high - low === 6) return [];
         return [
           ...(items.direction === 'down' ? [] : [{ shown: [low], answer: [high], sign: `${number}${MARK.up}` }]),
-          ...(items.direction === 'up' ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}` }]),
+          ...(items.direction === 'up' || high > TREBLE_TOP ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}` }]),
         ];
       }));
   }
