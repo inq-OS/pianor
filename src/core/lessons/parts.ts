@@ -10,8 +10,8 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1, `subdominant` 4, `dominant` 5, `leading` 7), and on a major chord the place its root has (`one`, `four`, `five`: I, IV, V). */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'tonic', 'subdominant', 'dominant', 'leading', 'one', 'four', 'five'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a major chord the place its root has (`one`, `four`, `five`: I, IV, V). */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'four', 'five'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
@@ -27,8 +27,8 @@ export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, 
 export const NUMERALS = { one: 'I', four: 'IV', five: 'V' } as const;
 export type NumeralKind = keyof typeof NUMERALS;
 export const isNumeral = (kind: MarkKind): kind is NumeralKind => kind in NUMERALS;
-/** The places in a key that a lesson names, each with its number. */
-export const PLACES = { tonic: 1, subdominant: 4, dominant: 5, leading: 7 } as const;
+/** The places in a key, each with its number, which is what the staff writes. */
+export const PLACES = { tonic: 1, supertonic: 2, mediant: 3, subdominant: 4, dominant: 5, submediant: 6, leading: 7 } as const;
 export const isPlace = (kind: MarkKind): kind is keyof typeof PLACES => kind in PLACES;
 /** What a chord's symbol writes after its root's letter. */
 export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7' };
@@ -99,7 +99,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('seventh'), kinds: z.array(z.enum(SEVENTH_KINDS)).min(1) }),
   /** The note at a place in a major key (2 to 7) over the key's first note, which is shown after its key signature ("G: 5▲"). */
   z.object({ kind: z.literal('place'), places: z.array(z.number().int().min(2).max(7)).min(2) }),
-  /** The chord I, IV or V of a major key over the key's first note, shown after its key signature ("G: IV▲"), its three notes in any order. */
+  /** The chord I, IV or V of a major key over the key's first note, shown after its key signature ("G: IV▲"), its three notes in any order and any inversion from that note up. */
   z.object({ kind: z.literal('numeral') }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
   z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),

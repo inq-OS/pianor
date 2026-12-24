@@ -121,9 +121,9 @@ describe('lessonItems', () => {
         expect(q.answer.map((midi) => midi - q.answer[0]!)).toEqual([0, 4, 7]);
         written.add(`${q.sign} ${q.spelled!.answer.map(noteName).join(' ')}`);
       }
-      expect(new Set(items.map((q) => q.sign!.split(' ')[1]))).toEqual(new Set(['I▲', 'IV▲', 'V▲']));
+      expect(new Set(items.map((q) => q.sign!.split(' ')[1]))).toEqual(new Set(['I', 'IV▲', 'V▲']));
     }
-    expect([...written]).toEqual(expect.arrayContaining(['G: I▲ G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
+    expect([...written]).toEqual(expect.arrayContaining(['G: I G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
   });
 
   it('asks seventh chords by their symbol, each kind as often as the other, or each root once when there is one kind', () => {

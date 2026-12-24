@@ -22,7 +22,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 60, 64, 67, 67, 71, 74, 65, 69, 72, 67, 71, 74, 60, 64, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "five"}, {"from": 12, "to": 14, "kind": "four"}, {"from": 15, "to": 17, "kind": "five"}, {"from": 18, "to": 20, "kind": "one"}], "names": "C4 E4 G4 F4 A4 C5 C4 E4 G4 G4 B4 D5 F4 A4 C5 G4 B4 D5 C4 E4 G4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3]},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 60, 64, 67, 67, 71, 74, 60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "five"}, {"from": 12, "to": 14, "kind": "one"}, {"from": 15, "to": 17, "kind": "four"}, {"from": 18, "to": 20, "kind": "five"}, {"from": 21, "to": 23, "kind": "one"}], "names": "C4 E4 G4 F4 A4 C5 C4 E4 G4 G4 B4 D5 C4 E4 G4 F4 A4 C5 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3]},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [

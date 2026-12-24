@@ -7,14 +7,14 @@
   "encompasses": [{"from": "E6", "to": "E1", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [60, 62, 64, 65, 67, 69, 71, 72], "marks": [{"from": 0, "to": 0, "kind": "tonic"}, {"from": 3, "to": 3, "kind": "subdominant"}, {"from": 4, "to": 4, "kind": "dominant"}, {"from": 6, "to": 6, "kind": "leading"}], "names": "C4 D4 E4 F4 G4 A4 B4 C5"}
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 69, 71, 72], "marks": [{"from": 0, "to": 0, "kind": "tonic"}, {"from": 1, "to": 1, "kind": "supertonic"}, {"from": 2, "to": 2, "kind": "mediant"}, {"from": 3, "to": 3, "kind": "subdominant"}, {"from": 4, "to": 4, "kind": "dominant"}, {"from": 5, "to": 5, "kind": "submediant"}, {"from": 6, "to": 6, "kind": "leading"}, {"from": 7, "to": 7, "kind": "tonic"}], "names": "C4 D4 E4 F4 G4 A4 B4 C5"}
     ] },
     { "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.places.pitfall"},
-      {"type": "staff", "notes": [62, 64, 66, 67, 69, 71, 73, 74], "marks": [{"from": 6, "to": 6, "kind": "leading"}], "names": "D4 E4 F#4 G4 A4 B4 C#5 D5", "fifths": 2},
+      {"type": "staff", "notes": [62, 64, 66, 67, 69, 71, 73, 74], "marks": [{"from": 6, "to": 6, "kind": "leading"}, {"from": 7, "to": 7, "kind": "tonic"}], "names": "D4 E4 F#4 G4 A4 B4 C#5 D5", "fifths": 2},
       {"type": "task", "reason": "neighbour-key"}
     ] },
     { "kind": "try", "blocks": [
@@ -22,7 +22,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [60, 64, 65, 67, 69, 67, 71, 72], "marks": [{"from": 0, "to": 0, "kind": "tonic"}, {"from": 2, "to": 2, "kind": "subdominant"}, {"from": 3, "to": 3, "kind": "dominant"}, {"from": 6, "to": 6, "kind": "leading"}], "names": "C4 E4 F4 G4 A4 G4 B4 C5"},
+      {"type": "staff", "notes": [60, 64, 65, 67, 69, 67, 71, 72], "marks": [{"from": 0, "to": 0, "kind": "tonic"}, {"from": 1, "to": 1, "kind": "mediant"}, {"from": 2, "to": 2, "kind": "subdominant"}, {"from": 3, "to": 3, "kind": "dominant"}, {"from": 4, "to": 4, "kind": "submediant"}, {"from": 5, "to": 5, "kind": "dominant"}, {"from": 6, "to": 6, "kind": "leading"}, {"from": 7, "to": 7, "kind": "tonic"}], "names": "C4 E4 F4 G4 A4 G4 B4 C5"},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [

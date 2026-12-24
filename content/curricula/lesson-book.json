@@ -115,7 +115,7 @@
     { "from": "triads", "to": "chords-one-four-five", "kind": "needs" },
     { "from": "scale-degrees", "to": "chords-one-four-five", "kind": "needs" },
     { "from": "triads", "to": "dominant-seventh", "kind": "needs" },
-    { "from": "sign-in-the-bar", "to": "dominant-seventh", "kind": "needs" },
+    { "from": "scale-degrees", "to": "dominant-seventh", "kind": "needs" },
     { "from": "dominant-seventh", "to": "major-seventh", "kind": "needs" },
     { "from": "dominant-seventh", "to": "minor-seventh", "kind": "needs" }
   ]

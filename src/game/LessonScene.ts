@@ -617,7 +617,7 @@ export class LessonScene extends PixelScene {
     }
     // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
     if (this.run.playing()!.staff!.marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind))) return signOf(kind).replaceAll(' ', '');
-    return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
+    return words && !isPlace(kind) && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
   /** The marks above the staff: a bracket over the two notes and its name over it, in the mark's colour (on the layer over the staff). */

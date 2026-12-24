@@ -36,6 +36,8 @@ export interface LessonItem {
   read?: true;
   /** How many of the answer's notes each strike holds (`strikes.ts`); without it each note is struck alone. */
   chords?: readonly number[];
+  /** The chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. */
+  turns?: true;
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -278,7 +280,7 @@ function questions(items: LessonItems): LessonItem[] {
       return (Object.keys(NUMERALS) as NumeralKind[]).flatMap((numeral) => KEYS_NAMED.map((fifths) => {
         const tonic = scaleSpellings(fifths, 'major')[0]!, root = above(tonic, ...NUMERAL_ROOTS[numeral]);
         const written = [root, above(root, 2, 4), above(root, 4, 7)];
-        return { shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3], fifths, sign: `${letterOf(tonic)}: ${NUMERALS[numeral]}${MARK.up}` };
+        return { shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3], turns: true, fifths, sign: `${letterOf(tonic)}: ${NUMERALS[numeral]}${numeral === 'one' ? '' : MARK.up}` };
       }));
     case 'seventh':
       return ROOTS.flatMap((midi) => items.kinds.map((kind) => {
@@ -338,7 +340,7 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
-  if (items.kind === 'numeral') return Object.values(NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.endsWith(` ${numeral}${MARK.up}`)));
+  if (items.kind === 'numeral') return Object.values(NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === numeral));
   if (items.kind === 'seventh') return items.kinds.length === 1 ? questions(items).map((q) => [q]) : items.kinds.map((kind) => questions({ kind: 'seventh', kinds: [kind] }));
   if (items.kind === 'triad' && items.inversions) return items.inversions.map((inversion) => questions({ ...items, inversions: [inversion] }));
   if (items.kind === 'triad') return (items.kinds ?? DEFAULT_TRIADS).map((kind) => questions({ kind: 'triad', kinds: [kind] }));
