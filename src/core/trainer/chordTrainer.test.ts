@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import chordsV1 from '../../../tests/fixtures/content/chords.v1.json';
 import type { NoteEvent } from '../judge/types.ts';
+import { keyFor } from '../piano/standIn.ts';
 import { CHORD_LIVES, CHORD_REWARD, ChordRound, chordLabel, chordWorth, chordXp, itemOfChord, loadChordContent, migrateChordContent, parseChord, wrongKeySpelling, type ChordContent } from './chordTrainer.ts';
 
 const content: ChordContent = loadChordContent(chordsJson);
@@ -37,6 +38,19 @@ describe('chord content (ft_1_29.AC5)', () => {
     expect(new Set(asked(['chord:G-major', 'chord:C-major']).filter((_, i) => i % 2 === 0))).toEqual(new Set(['G', 'C']));
     // one the step does not hold changes nothing
     expect(asked(['chord:D-major'])).toEqual(asked([]));
+  });
+
+  it('ft_1_61.AC25 the keys a chord lights are right on a piano of 25 keys too, in every step', () => {
+    const keys = { low: 48, high: 72 };
+    content.steps.forEach((_, step) => {
+      const round = new ChordRound(content, step, 's');
+      for (let i = 0; i < 30; i++) {
+        const lit = [...new Set(round.awaitedKeys().map((midi) => keyFor(midi, keys)))];
+        expect(lit.every((midi) => midi >= keys.low && midi <= keys.high)).toBe(true);
+        expect(press(round, lit).at(-1)?.verdict).toBe('correct');
+        for (const midi of lit) round.press(off(midi));
+      }
+    });
   });
 
   it('loads and checks the dictionary and the steps; every chord of every step is a name the dictionary knows', () => {
@@ -381,5 +395,33 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     expect(white.map((p) => p.limitMs)).toEqual([...white.map((p) => p.limitMs)].sort((a, b) => b - a));
     expect(white.map((p) => p.bonus)).toEqual([...white.map((p) => p.bonus)].sort((a, b) => a - b));
     expect(content.steps.indexOf(steps[0]!)).toBeGreaterThan(content.steps.findIndex((s) => s.id === 'c3'));
+  });
+});
+
+describe('a chord whose keys were lit (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC25 counts with no life lost and no XP, and the next one pays again', () => {
+    const round = startingWith(['C', 'F'], 'C');
+    round.giveKeys();
+    press(round, [60, 64, 67]);
+    expect(round.state()).toMatchObject({ solved: 1, lives: CHORD_LIVES, xp: 0 });
+    for (const key of [60, 64, 67]) round.press(off(key));
+    press(round, [65, 69, 72]);
+    expect(round.state().xp).toBeGreaterThan(0);
+  });
+
+  it('ft_1_61.AC25 comes back in a drill', () => {
+    const drill = new ChordRound(content, { queue: ['chord:C-major', 'chord:F-major'], returns: {} }, 's');
+    drill.giveKeys();
+    press(drill, [60, 64, 67]);
+    expect(drill.drillLeft()).toBe(2);
+  });
+
+  it.each([['first', true, false], ['second', false, true]])('ft_1_61.AC25 a pair whose %s chord was lit pays no bonus', (_which, first, second) => {
+    const pair = new ChordRound({ ...content, steps: [{ id: 't', nameKey: 'chords.step.c1', chords: ['C', 'F'], progression: { limitMs: 5000, bonus: 2 } }] }, 0, 's');
+    if (first) pair.giveKeys();
+    press(pair, pair.awaitedKeys());
+    if (second) pair.giveKeys();
+    const last = press(pair, pair.awaitedKeys()).find((p) => p.verdict === 'correct');
+    expect(last).toMatchObject({ verdict: 'correct', transition: { bonus: 0 } });
   });
 });
