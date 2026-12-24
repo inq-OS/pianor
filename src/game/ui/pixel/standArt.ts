@@ -257,9 +257,9 @@ function guitarTop(u: number, v: number, deep: number): number {
 /** The neck with its frets, and the head, a little wider, with the nut and the pegs; `clear` beside them. */
 function guitarNeck(u: number, v: number): number {
   const out = Math.abs(v);
-  if (u > 30.5 && u < 54 && out <= 2.6) return (u - 30.5) % 5.5 < 1.1 ? C.silver : v < -1.4 ? C.brown : C.brownDark;
-  if (u >= 54 && u < 62 && out <= 3.8) return u < 55.1 ? C.cream : v < -1.8 ? C.brownLight : C.brown;
-  return u >= 55.5 && u < 61.5 && out > 3.8 && out <= 6 && (u - 55.5) % 3.4 < 1.8 ? C.silver : C.clear;
+  if (u > 30.5 && u < 51.5 && out <= 2.6) return (u - 30.5) % 5.5 < 1.1 ? C.silver : v < -1.4 ? C.brown : C.brownDark;
+  if (u >= 51.5 && u < 59.5 && out <= 3.8) return u < 52.6 ? C.cream : v < -1.8 ? C.brownLight : C.brown;
+  return u >= 53 && u < 59 && out > 3.8 && out <= 6 && (u - 53) % 3.4 < 1.8 ? C.silver : C.clear;
 }
 
 /** Backing tracks (ft_1_81): a nylon-string guitar lying aslant, seen from the front, the side of its body dark under the top. */
