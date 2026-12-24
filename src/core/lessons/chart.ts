@@ -10,8 +10,8 @@ import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
 import { startsShown, strikesOf } from './strikes.ts';
 
-/** Below this every note goes on the bass staff. */
-const MIDDLE_C = 60;
+/** Of a grand staff, the notes below this go on the bass staff. */
+export const MIDDLE_C = 60;
 /** Notes from here down, with others from middle C up, take the grand staff: B3 to G3 under middle C stay on the treble staff's ledger lines. */
 const GRAND_FROM = 54;
 

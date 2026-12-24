@@ -1,48 +1,63 @@
 /**
- * Where the lessons desk's stage draws a step (ft_1_43 rule 3): the notes of a staff block on a treble staff, and the
- * keyboard with the keys block's keys lit, in the stage's own units (a 320 by 180 picture, as the lesson screen's layout
- * cells). A click on the staff is read back as the natural note at that line or space. Pure: no DOM.
- * `AX-3 provisional:` a plain treble staff of its own; the core's staff layout (`src/core/layout/`) takes over when the stage
- * also draws marks (ft_1_44) and the bass clef. TODO(R3) in ft_1_43.
+ * Where the lessons desk's stage draws a step (ft_1_43 rule 3), in the stage's own units (a 320 by 180 picture, as the lesson
+ * screen's layout cells): the staff laid out by the game's own staff layout, so the teacher sees the clefs, signs, chords and
+ * bar lines the student gets, and the keyboard with the keys block's keys lit. A press on the staff is read back as the note
+ * it is on, or the note it would put there. Pure: no DOM.
  */
-import { isBlackKey, midiToSpelling } from '../core/chart/pitch';
+import { isBlackKey, naturalAtPosition, spellingToMidi, staffPosition, type Spelling } from '../core/chart/pitch';
+import { lessonChart, MIDDLE_C } from '../core/lessons/chart';
+import { fifthsAt } from '../core/lessons/lesson';
+import { staffItem } from '../core/lessons/run';
+import { strikesOf } from '../core/lessons/strikes';
 import { DEFAULT_RANGE } from '../core/layout/fingerMarks';
+import type { StaffLayout } from '../core/layout/staff';
+import { DEFAULT_STAFF_SETTINGS, layoutOnOnePage } from '../core/layout/staffSettings';
+import { keyedPitch, type StaffBlock } from '../core/studio/staffEdit';
 
 export const STAGE = { width: 320, height: 180 } as const;
-/** The staff: its top line, the room between lines, where the notes start and how far apart they stand. */
-export const STAFF = { top: 52, gap: 8, left: 40, right: 300, firstNote: 92, step: 24 } as const;
+/** The staff's place on the stage, between the step's name and the keyboard. */
+export const PAPER = { x: 10, y: 31, w: 300, h: 87 } as const;
+/** The staff layout's pixels in one unit of the stage: the lesson screen's own on a 1920 by 1080 screen. */
+export const PAPER_SCALE = 6;
 /** The keyboard's place on the stage, under the staff. */
 export const KEYS = { x: 20, y: 120, w: 280 } as const;
-const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
-const NATURAL = [0, 2, 4, 5, 7, 9, 11] as const;
-/** E4, the treble staff's bottom line, as a count of letters from C-1. */
-const BOTTOM_LINE = 5 * 7 + 2;
-const bottomY = STAFF.top + 4 * STAFF.gap;
 
-const diatonic = (midi: number) => {
-  const s = midiToSpelling(midi);
-  return (s.octave + 1) * 7 + LETTERS.indexOf(s.step);
-};
-
-export interface StagedNote { midi: number; x: number; y: number; sharp: boolean; ledgers: number[] }
-
-/** The notes of a staff block, left to right in the order they were placed, each with its ledger lines; a long row closes up to stay on the staff. */
-export function stagedNotes(notes: readonly number[]): StagedNote[] {
-  const step = Math.min(STAFF.step, (STAFF.right - 8 - STAFF.firstNote) / Math.max(1, notes.length - 1));
-  return notes.map((midi, i) => {
-    const d = diatonic(midi) - BOTTOM_LINE;
-    const y = bottomY - (d * STAFF.gap) / 2;
-    const ledgers: number[] = [];
-    for (let line = -2; line >= d; line -= 2) ledgers.push(bottomY - (line * STAFF.gap) / 2);
-    for (let line = 10; line <= d; line += 2) ledgers.push(bottomY - (line * STAFF.gap) / 2);
-    return { midi, x: STAFF.firstNote + i * step, y, sharp: midiToSpelling(midi).alter > 0, ledgers };
-  });
+/** A staff block as the student sees it, in the layout's own pixels; a long one whole, where the lesson screen turns its page. */
+export function stagedStaff(block: StaffBlock, reminders: boolean): StaffLayout {
+  const chart = lessonChart({ ...staffItem(block), played: 0 }, false);
+  return layoutOnOnePage(chart, { viewport: { width: PAPER.w * PAPER_SCALE, height: PAPER.h * PAPER_SCALE }, reminders, allPlayTracks: true }, DEFAULT_STAFF_SETTINGS);
 }
 
-/** The natural note at height `y` on the staff (the nearest line or space). */
-export function noteAt(y: number): number {
-  const d = Math.round(((bottomY - y) * 2) / STAFF.gap) + BOTTOM_LINE;
-  return (Math.floor(d / 7)) * 12 + NATURAL[((d % 7) + 7) % 7]!;
+/** What a press on the staff means: the note it is on, or a new one, in the chord of a strike or before one. */
+export type StaffPress = { note: number } | { place: { with: number } | { before: number }; spelling: Spelling; x: number; y: number; staff: StaffLayout['systems'][number]['staves'][number] };
+
+/** A press this near a strike, in staff spaces from the middle of its notes, is on it. */
+const ON_STRIKE = 1.1;
+/** A press this near a head's middle, in staff spaces, chooses it: past a quarter, or a hand a little off would add its neighbour. */
+const ON_HEAD = 0.4;
+
+/** A press at `x`, `y` of the layout read back: the nearest line or space of the nearest staff, on a strike's notes or between two. */
+export function readPress(layout: StaffLayout, block: StaffBlock, x: number, y: number): StaffPress {
+  const S = layout.staffSpace;
+  const staves = layout.systems.flatMap((system) => system.staves.map((staff) => ({ system: system.index, staff })));
+  const away = ({ staff }: (typeof staves)[number]) => Math.max(staff.topLineY - y, y - staff.bottomLineY, 0);
+  const { system, staff } = staves.reduce((best, one) => (away(one) < away(best) ? one : best));
+  const position = Math.round((staff.bottomLineY - y) / (S / 2));
+  const strikes = strikesOf(block.notes.length, block.chords).map((places) => ({ places, glyph: layout.notes.find((n) => places.includes(n.index)) }));
+  const held = strikes.findIndex(({ glyph }) => glyph?.system === system && Math.abs(glyph.column - x) <= ON_STRIKE * S);
+  if (held >= 0) {
+    const [on] = layout.notes.filter((n) => strikes[held]!.places.includes(n.index) && n.staff === staff.index).sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y));
+    if (on && Math.abs(on.y - y) <= ON_HEAD * S) return { note: on.index };
+  } else {
+    // the second head of a tied note is that note
+    const held = layout.notes.find((n) => n.index >= block.notes.length && n.system === system && Math.hypot(n.x - x, n.y - y) <= ON_STRIKE * S);
+    if (held) return { note: block.ties![held.index - block.notes.length]! };
+  }
+  const before = strikes.filter(({ glyph }) => glyph && (glyph.system < system || (glyph.system === system && glyph.column < x))).length;
+  const spelling = keyedPitch(naturalAtPosition(position, staff.clef), fifthsAt(block, strikes[held]?.places[0] ?? strikes.slice(0, before).flatMap(({ places }) => places).length));
+  // on both staves a note goes to the staff the chart puts it on, whichever one was pressed
+  const both = layout.systems[system]!.staves, lands = both.length > 1 ? both[spellingToMidi(spelling) < MIDDLE_C ? 1 : 0]! : staff;
+  return { place: held >= 0 ? { with: held } : { before }, spelling, x: held >= 0 ? strikes[held]!.glyph!.column : x, y: lands.bottomLineY - (staffPosition(spelling, lands.clef) * S) / 2, staff: lands };
 }
 
 export interface StagedKey { midi: number; x: number; w: number; black: boolean; lit: boolean }
