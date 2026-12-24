@@ -72,6 +72,19 @@ describe('lessonItems', () => {
     }
   });
 
+  it('ft_1_39.AC9 asks all twelve major scales when told to, each letter once: a flat key in flats, F sharp with its E sharp', () => {
+    const items = lessonItems({ kind: 'majorScale', keys: 'all' }, 'keys', 300);
+    const written = new Map(items.map((i) => [noteName(i.spelled!.shown[0]!), i]));
+    const scale = (tonic: string) => written.get(tonic)?.spelled?.answer.map(noteName).join(' ');
+    expect(written.size).toBe(12);
+    expect(scale('F4')).toBe('F4 G4 A4 Bb4 C5 D5 E5 F5');
+    expect(scale('Bb4')).toBe('Bb4 C5 D5 Eb5 F5 G5 A5 Bb5');
+    expect(scale('Eb4')).toBe('Eb4 F4 G4 Ab4 Bb4 C5 D5 Eb5');
+    expect(scale('D4')).toBe('D4 E4 F#4 G4 A4 B4 C#5 D5');
+    expect(scale('F#4')).toBe('F#4 G#4 A#4 B4 C#5 D#5 E#5 F#5');
+    for (const item of written.values()) expect(item.answer).toEqual(MAJOR_SCALE.map((s) => item.shown[0]! + s));
+  });
+
   it('ft_1_39.AC9 writes a whole step as the next letter, never the same or one past it', () => {
     for (const direction of ['up', 'down'] as const) {
       for (const item of lessonItems(step(2, direction), direction, 100)) {
@@ -113,6 +126,11 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([shown({ names: 'Gb4 G4' })], catalog, known)).not.toThrow();
     expect(() => loadLessons([shown({ names: 'Gb4' })], catalog, known)).toThrow(/not its notes/);
     expect(() => loadLessons([shown({ names: 'Gb4 G#4' })], catalog, known)).toThrow(/not its notes/);
+    // a sign marks one note, and only one its key signature changes
+    const signed = (at: number, fifths?: number) => ({ ...halfStep, show: { ...halfStep.show, notes: [62, 66], marks: [{ from: at, to: at, kind: 'sharp' }], ...(fifths === undefined ? {} : { fifths }) } });
+    expect(() => loadLessons([signed(1, 2)], catalog, known)).not.toThrow();
+    expect(() => loadLessons([signed(0, 2)], catalog, known)).toThrow(/key signature/);
+    expect(() => loadLessons([signed(1)], catalog, known)).toThrow(/key signature/);
     const reads = { kind: 'read', of: [{ notes: 'C4' }, { notes: 'C4' }] };
     expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: reads } }], catalog, known)).toThrow(/two different phrases/);
     expect(() => loadLessons([shown({ names: 'Q4 G4' })], catalog, known)).toThrow(/note names/);

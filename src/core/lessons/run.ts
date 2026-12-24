@@ -72,9 +72,10 @@ export const LESSON_RULES = {
   tryRun: 5,
   /**
    * `AX-3 provisional:` how the light fades in Try, by the items finished in it: the awaited key is lit at once for the
-   * first `litUntil`, then only after `afterWrong` wrong presses until `afterWrongUntil`, then never (ft_Y_06's rule).
+   * first `litUntil`, then only after `afterWrong` wrong presses until `afterWrongUntil`, then only once
+   * `stuck` wrong presses say the student does not find it (ft_Y_06's rule).
    */
-  fade: { litUntil: 2, afterWrongUntil: 4, afterWrong: 2 },
+  fade: { litUntil: 2, afterWrongUntil: 4, afterWrong: 2, stuck: 4 },
 } as const;
 
 /** What the staff shows now: its notes, what is to be played, how much of it is played, and the step's marks. */
@@ -281,8 +282,8 @@ export class LessonRun {
     const step = this.step();
     if (step === 'copy' || step === 'pitfall') return awaited;
     if (step !== 'try') return null;
-    const { litUntil, afterWrongUntil, afterWrong } = LESSON_RULES.fade;
-    if (this.finishedInStep < litUntil) return awaited;
+    const { litUntil, afterWrongUntil, afterWrong, stuck } = LESSON_RULES.fade;
+    if (this.finishedInStep < litUntil || this.wrongOnItem >= stuck) return awaited;
     if (this.finishedInStep < afterWrongUntil && this.wrongOnItem >= afterWrong) return awaited;
     return null;
   }
@@ -313,6 +314,12 @@ export class LessonRun {
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+  }
+
+  /** The place of the item asked in a counted step (the check), from 1, and how many there are; else null. */
+  counted(): { at: number; of: number } | null {
+    const of = this.playing()?.task?.count;
+    return of === undefined || this.itemIndex >= of ? null : { at: this.itemIndex + 1, of };
   }
 
   /** Clean items in a row in Try. */

@@ -9,14 +9,15 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted). */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
-/** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step. */
+/** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
-  return kind === 'half' || kind === 'whole' ? null : MARK_KINDS.indexOf(kind);
+  const number = MARK_KINDS.indexOf(kind);
+  return number >= 2 && number <= 8 ? number : null;
 }
 
 /** The notes of a phrase written as names, "F#4 Gb4 B4". Throws on a name that is none. */
@@ -40,7 +41,8 @@ export const encompassesSchema = z.object({ from: z.string().min(1), to: z.strin
 
 export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
-  z.object({ kind: z.literal('majorScale') }),
+  /** A major scale from its tonic: C and four sharp keys, or with `keys` all twelve, a flat key's written in flats. */
+  z.object({ kind: z.literal('majorScale'), keys: z.literal('all').exactOptional() }),
   /** Phrases read from the staff whole, each written out: the student plays every note shown. */
   z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => p.notes)).size > 1, { message: 'two different phrases at least' }) }),
   /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
@@ -75,8 +77,8 @@ export const lessonSchema = z
     encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
     pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
-    try: z.object({ line: z.string().min(1), items: itemsSchema }),
+    try: z.object({ line: z.string().min(1).exactOptional(), items: itemsSchema }),
     playAlong: notesStep,
-    check: z.object({ line: z.string().min(1), items: itemsSchema, count: z.number().int().min(1).max(20) }),
+    check: z.object({ line: z.string().min(1).exactOptional(), items: itemsSchema, count: z.number().int().min(1).max(20) }),
   })
   .strict();

@@ -134,7 +134,7 @@ describe('a lesson runs its six steps in order (ft_1_39.AC3)', () => {
 });
 
 describe('the help fades in Try (ft_1_39.AC4)', () => {
-  it('ft_1_39.AC4 lights the awaited key at once, then only after two wrong presses, then not at all', () => {
+  it('ft_1_39.AC4 lights the awaited key at once, then only after two wrong presses, then only when the student is stuck', () => {
     const run = runAt('try');
     const fade = LESSON_RULES.fade;
     for (let clean = 0; clean < fade.litUntil; clean++) {
@@ -155,6 +155,16 @@ describe('the help fades in Try (ft_1_39.AC4)', () => {
     run.press(on(wrongFor(run)));
     run.press(on(wrongFor(run)));
     expect(run.lit()).toEqual([]);
+    run.press(on(wrongFor(run)));
+    expect(run.lit()).toEqual([run.current()!.answer[0]]);
+  });
+
+  it('ft_1_39.AC6 counts the items of the check as they come, and nothing in Try', () => {
+    expect(runAt('try').counted()).toBeNull();
+    const check = runAt('check');
+    expect(check.counted()?.at).toBe(1);
+    playRight(check);
+    expect(check.counted()?.at).toBe(2);
   });
 
   it('ft_1_39.AC4 lights every awaited key in Copy and the pitfall, and none in the play-along', () => {
