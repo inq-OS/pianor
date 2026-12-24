@@ -1223,8 +1223,8 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.keyboardNavigation || this.pianoPlay !== null;
   }
 
-  /** What the piano's keys can press here: the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
-  protected pianoTargets(buttons: readonly PixelButton[] = this.focusables()): PianoTarget[] {
+  /** What the piano's keys can press here: an open option's choices alone, else the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
+  protected pianoTargets(buttons: readonly PixelButton[] = this.menu?.outer?.some((b) => !b.disabled) ? this.menu.outer : this.focusables()): PianoTarget[] {
     // the corner's Back is what the lowest key does already
     const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
     return buttons.filter((button) => button !== back).map((button) => ({
@@ -1256,7 +1256,9 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */
   protected pianoBack(): void {
-    if (this.menuOpen) this.closeMenu();
+    // an open option's choices go back to the options, as Esc does
+    if (this.menu?.option) this.menu.option();
+    else if (this.menuOpen) this.closeMenu();
     else if (this.back === PixelScene.prototype.back) this.toolbarButtons.back?.press();
     else this.back();
   }

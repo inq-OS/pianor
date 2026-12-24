@@ -1468,7 +1468,7 @@ export class PracticeScene extends PixelScene {
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
-    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back') });
+    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back'), asks: () => this.picking !== null });
     if (this.startData.teacherPlays) this.takeTeacherPlays();
     if (this.startData.homework) {
       delete this.startData.homework;
@@ -2663,11 +2663,9 @@ export class PracticeScene extends PixelScene {
   /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();
-    // the bars of a section are marked by their notes too, so these come up again after it
-    const mark = (target: PianoTarget): PianoTarget => (target.name === t('practice.section') && this.picking === null ? { ...target, stays: 'first' } : target);
-    if (this.menuOpen) return all.map(mark);
+    if (this.menuOpen) return all;
     if (this.picking !== null) return [...this.barTargets(), ...all.filter(({ name }) => name === t('practice.pagePrevious') || name === t('practice.pageNext')).map((target): PianoTarget => ({
-      ...target, stays: 'first',
+      ...target,
       // at once: the screen stops again under the notes, and a glide with it
       press: () => {
         target.press();
@@ -2678,7 +2676,7 @@ export class PracticeScene extends PixelScene {
     const { settings, keys, items } = this.toolbarButtons;
     const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
-    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : mark(target))).sort((a, b) => rank(a) - rank(b));
+    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
   }
 
   /** The bars in sight while a section is being marked, each tinted while its key is down. */
@@ -2691,7 +2689,7 @@ export class PracticeScene extends PixelScene {
       if (system.page !== staffView.currentPage || y < 0 || y + height > view) return [];
       const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
       return [{
-        name: String(bar.index + 1), order: bar.index - layout.bars.length, stays: !last || !sectionHasNotes(this.fullChart, from, to), press: () => this.pickBar(bar.index),
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, press: () => this.pickBar(bar.index),
         rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
         // where its number would stand, clear of the notes
         smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },

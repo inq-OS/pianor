@@ -150,3 +150,16 @@ export function tagPages(things: readonly { readonly x: number; readonly y: numb
   return Array.from({ length: 1 + Math.ceil(rest / perPage) }, (_, p) =>
     able.slice(p === 0 ? 0 : head + (p - 1) * perPage, head + p * perPage).sort((a, b) => middle(a) - middle(b) || things[a]!.y - things[b]!.y || a - b));
 }
+
+/**
+ * Tags in one row over things that stand close together: each as near its own thing as it can (`centres`, rising), `gap`
+ * apart at least, between `from` and `to`. More of them than fit are spread evenly.
+ */
+export function spreadRow(centres: readonly number[], gap: number, from: number, to: number): number[] {
+  const last = centres.length - 1;
+  if (last > 0 && last * gap >= to - from) return centres.map((_, i) => from + ((to - from) * i) / last);
+  const row: number[] = [];
+  centres.forEach((c, i) => row.push(Math.max(c, i === 0 ? from : row[i - 1]! + gap)));
+  for (let i = last; i >= 0; i--) row[i] = Math.min(row[i]!, i === last ? to : row[i + 1]! - gap);
+  return row;
+}

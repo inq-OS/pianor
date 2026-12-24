@@ -4,7 +4,7 @@ import { mouseAction, type MouseAction } from '../core/editor/mouse';
 import { HELP_CARDS, KEY_CAP, KEY_TOUR, type HeldKey, type KeyTourSpot } from '../core/editor/help';
 import { helpGridLayout } from '../core/layout/helpCards';
 import type { Rect } from '../core/layout/rect';
-import { moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
+import { freeStops, moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, withPitch, type KeyCursor } from '../core/editor/keyCursor';
 import { nextLength } from '../core/editor/nextLength';
 import { beatsFit, confirmBeats, firstBarFull, guessBeats, type Beats } from '../core/editor/meterGuess';
 import { keptPercent, rebar, type Rebarred } from '../core/editor/rebar';
@@ -72,6 +72,9 @@ import { CELL_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
 import { MESSAGE_OVER_BUTTONS_MS, MESSAGE_PAD_X, stripMessageBox } from '../core/layout/stripMessage';
 import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
+import { spreadRow } from '../core/navigation/pianoNavigation';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
+import { NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
 import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { TOOL_ICONS, type ToolIconId } from './ui/pixel/toolArt';
@@ -229,6 +232,9 @@ export interface EditorFix {
   bars: readonly number[];
   back: 'teacherHome';
 }
+
+/** So many things stand on the first page of notes (ft_1_90 rule 14): the way out, Listen, Undo, what is written, More and Save; the bars follow. */
+const PIANO_FIRST = 6;
 
 /**
  * The piece editor (preliminary; `?editor=0` hides it): click notes onto the staff. The edit rules live in `core/editor`
@@ -585,6 +591,17 @@ export class EditorScene extends PixelScene {
     this.onWindowKey((e) => this.key(e));
     // the notes written by playing: any keyboard (EZ-220, on-screen, computer) comes through here, and the scene only forwards it
     this.events.once('shutdown', context.keyboard.onNote((event) => this.played(event)));
+    // every key writes, so the notes are called and shown as on a screen that plays (ft_1_90 rule 11)
+    this.pianoBar = null;
+    this.playsPiano({
+      when: () => this.take === null,
+      held: () => {
+        this.flushEntry();
+        if (this.player?.isPlaying) this.listen();
+      },
+      back: () => { this.pianoBar = null; },
+      asks: () => this.pianoAsks(),
+    });
     // the new piece card starts on its title (ft_1_02f.AC8)
     if (this.newCard) this.time.delayedCall(0, () => this.askTitleOnCard());
     // the spacebar is a rest while held: its release is read here, its press in `key`
@@ -959,15 +976,15 @@ export class EditorScene extends PixelScene {
   }
 
   /** Bars `from` to `to` shaded red while the pointer rests on an option that takes them away ("remove repeat", d286). */
-  private barsPreview(from: number, to: number): (on: boolean) => void {
+  private barsPreview(from: number, to: number, ink: number = DEFAULT_THEME.wrong): (on: boolean) => void {
     return (on) => {
       const g = this.itemGhostGraphics();
       g.clear();
       if (!on || !this.layout) return;
       for (const box of barBoxes(this.layout, { from, to })) {
         if (box.page !== this.page) continue;
-        g.fillStyle(DEFAULT_THEME.wrong, 0.12).fillRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
-        g.lineStyle(1, DEFAULT_THEME.wrong, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
+        g.fillStyle(ink, 0.12).fillRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
+        g.lineStyle(1, ink, 0.7).strokeRect(box.x1, this.staffTop + box.y1, box.x2 - box.x1, box.y2 - box.y1);
       }
     };
   }
@@ -1875,10 +1892,7 @@ export class EditorScene extends PixelScene {
     if (this.meterAsk !== null) {
       if (e.code === 'Enter' || e.code === 'NumpadEnter') this.confirmMeter(this.meterAsk);
       else if (e.code === 'Escape') {
-        this.meterAsk = null;
-        // a full first bar asks again only once the cursor or a click has left it
-        this.meterDismissed = true;
-        this.redraw();
+        this.dropMeterAsk();
       }
       // every other key waits while the question is open: nothing is written behind it
       return take();
@@ -2406,6 +2420,147 @@ export class EditorScene extends PixelScene {
     }
     this.disarm();
     this.apply({ ok: true, piece: repeatAround(this.piece, pick.startBar, bar) }, this.selected);
+  }
+
+  // ------------------------------------------------------------------------------------------- by the piano's notes (ft_1_90)
+
+  /** The bar chosen by its note, whose notes and free places have the notes now. */
+  private pianoBar: number | null = null;
+
+  /**
+   * What is wanted most while writing first, then the bars of the page shown; a bar chosen gives its notes, each opening
+   * its options, and its free places, where writing goes on. A tie or a repeat that asks for its end is given it the same way.
+   */
+  protected override pianoTargets(): PianoTarget[] {
+    // the title is typed into a field of the page's own, which would lie over a tag beside Save
+    const all = super.pianoTargets().map((target) => (target.name === t('editor.save') ? { ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height + NAV_TAG_SMALL.h / 2 } } : target));
+    if (this.menuOpen || this.shortcutsShown) return all;
+    if (this.panel !== null || this.meterModal()) {
+      // the panel's own buttons, over the staff's foot: the upper line's tags stand over it, the lower one's under it. Its
+      // steps may be pressed one after another; the ticks come first
+      const foot = this.mainRows, top = foot - this.panelHeight(), off = NAV_TAG_SMALL.h / 2 + 1;
+      const ticks = [t('editor.newCard.start'), t('editor.meter.confirm'), t('editor.meter.try.take'), t('editor.meter.try.drop')];
+      const panel = all.filter(({ rect }) => rect.y >= top && rect.y < foot).map((target) => {
+        const { rect, name } = target, upper = rect.y + rect.height / 2 < (top + foot) / 2;
+        return { ...target, stays: !ticks.includes(name), smallTagAt: { x: rect.x + rect.width / 2, y: upper ? top - off : foot + off, tail: true } };
+      });
+      return [...panel.filter(({ stays }) => !stays), ...panel.filter(({ stays }) => stays)];
+    }
+    if (this.pianoBar !== null) return this.pianoPlaces(this.pianoBar);
+    const bars = this.pianoBars();
+    if (this.pickWaits() || this.repeatPick) return bars;
+    const first = [t('editor.listen'), t('editor.undo'), t(`editor.entry.${this.entry}`), t('band.more'), t('editor.save')];
+    const isFirst = ({ name, twice }: PianoTarget) => twice === true || first.includes(name);
+    return [...all.filter(isFirst), ...bars, ...this.pianoTime(), ...all.filter((target) => !isFirst(target))];
+  }
+
+  protected override pianoFirstPage(): number {
+    return this.menuOpen || this.pianoAsks() ? Infinity : PIANO_FIRST;
+  }
+
+  /** Over the open panel and the tags of its upper line. */
+  protected override pianoSignFoot(): number {
+    return super.pianoSignFoot() - (this.panel === null || this.menuOpen ? 0 : this.panelHeight() + NAV_TAG_SMALL.h + 3);
+  }
+
+  /** Something open or half chosen waits: the panel, a bar's notes, the end of a tie or a repeat. */
+  private pianoAsks(): boolean {
+    return this.panel !== null || this.meterModal() || this.pianoBar !== null || this.pickWaits() || this.repeatPick !== null;
+  }
+
+  /** The lowest key gives it up, as Esc does. */
+  protected override pianoHome(): boolean {
+    return super.pianoHome() && !this.pianoAsks();
+  }
+
+  protected override pianoBack(): void {
+    if (this.menuOpen) return super.pianoBack();
+    if (this.meterAsk !== null) return this.dropMeterAsk();
+    if (this.meterTry) return this.dropMeterTry();
+    if (this.panel !== null) return this.openPanel('time');
+    if (this.pianoBar !== null) {
+      this.pianoBar = null;
+      return;
+    }
+    this.disarm();
+    this.refreshStaff();
+  }
+
+  /** The time signature, which opens the panel of the time, the key and the tempo. */
+  private pianoTime(): PianoTarget[] {
+    const time = this.layout?.timeSignatures.find((ts) => this.layout!.systems[ts.system]?.page === this.page), system = time && this.layout!.systems[time.system];
+    if (!time || !system) return [];
+    const k = this.px.scale, width = (2 * this.layout!.staffSpace) / k;
+    return [{
+      name: t('editor.timePanel'), press: () => this.openPanel('time'), point: () => undefined,
+      rect: { x: (this.staffLeft + time.x - this.root.x) / k, y: (this.staffTop + system.topLineY - this.root.y) / k, width, height: (4 * this.layout!.staffSpace) / k },
+    }];
+  }
+
+  private pianoBars(): PianoTarget[] {
+    const { layout } = this;
+    if (!layout) return [];
+    const k = this.px.scale;
+    return layout.bars.flatMap((bar) => {
+      const system = layout.systems[bar.system]!;
+      if (system.page !== this.page) return [];
+      const x = (this.staffLeft + bar.x - this.root.x) / k, y = (this.staffTop + system.topLineY - this.root.y) / k, width = bar.width / k;
+      const show = this.barsPreview(bar.index, bar.index, DEFAULT_THEME.cursor);
+      return [{
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, rect: { x, y, width, height: (system.bottomLineY - system.topLineY) / k },
+        smallTagAt: { x: x + width / 2, y: y - NAV_TAG_SMALL.h / 2 - 1 },
+        press: () => {
+          show(false);
+          if (this.repeatPick) this.pickRepeatBar(bar.index);
+          else this.pianoBar = bar.index;
+        },
+        point: show,
+      }];
+    });
+  }
+
+  /** The notes of a bar, and with no pick waiting its free places: the right hand's tags in a row over the staves, the left's in one under them. */
+  private pianoPlaces(bar: number): PianoTarget[] {
+    const { layout, chart } = this;
+    if (!layout || !chart) return [];
+    const k = this.px.scale, side = 6;
+    const rect = (at: { x: number; y: number }) => ({ x: (this.staffLeft + at.x - this.root.x) / k - side / 2, y: (this.staffTop + at.y - this.root.y) / k - side / 2, width: side, height: side });
+    const notes = layout.notes.flatMap((n): PianoTarget[] => {
+      const ref = this.refOf(n.index);
+      if (ref?.bar !== bar) return [];
+      return [{
+        name: `${ref.hand} ${ref.start} ${ref.step}${ref.octave}`, rect: rect(n), point: (on) => this.drawTarget(on ? targetOf(this.piece, ref, this.length, this.entry) : null),
+        press: () => {
+          this.pianoBar = null;
+          const picks = this.pickWaits();
+          this.pressNote(n.index, 'select', false);
+          if (!picks) this.openBubble(null, { page: 0 });
+        },
+      }];
+    });
+    const places = (this.pickWaits() ? [] : freeStops(this.piece, bar, this.length)).flatMap((place): PianoTarget[] => {
+      // the middle line of its staff: a played key brings its own pitch
+      const pitch = place.hand === 'RH' ? { step: 'B', octave: 4 } as const : { step: 'D', octave: 3 } as const;
+      const at = this.pointForNote({ ...place, ...pitch });
+      if (!at) return [];
+      return [{
+        name: `${place.hand} ${place.start}`, rect: rect({ x: at.x - this.staffLeft, y: at.y - this.staffTop }), point: (on) => this.drawTarget(on ? targetOf(this.piece, { ...place, ...pitch }, this.length, this.entry) : null),
+        press: () => {
+          this.pianoBar = null;
+          this.setKeyCursor({ ...place, ...pitch });
+        },
+      }];
+    });
+    const system = layout.systems[layout.bars[bar]!.system]!, centre = ({ rect: r }: PianoTarget) => r.x + side / 2, off = NAV_TAG_SMALL.h / 2 + 5;
+    const row = (hand: EditorHand, y: number) => {
+      const list = [...notes, ...places].filter(({ name }) => name.startsWith(hand)).sort((a, b) => centre(a) - centre(b));
+      const at = spreadRow(list.map(centre), NAV_TAG_SMALL.w + 1, NAV_TAG_SMALL.w / 2 + 3, this.px.width - NAV_TAG_SMALL.w / 2 - 3);
+      return list.map((target, i) => ({ ...target, smallTagAt: { x: at[i]!, y, tail: true } }));
+    };
+    const y = (px: number) => (this.staffTop + px - this.root.y) / k;
+    const right = row('RH', y(system.topLineY) - off), left = row('LH', y(system.bottomLineY) + off);
+    // the notes before the free places, so they stand on the first page
+    return [...right, ...left].sort((a, b) => Number(places.some((p) => p.name === a.name)) - Number(places.some((p) => p.name === b.name)));
   }
 
   private deleteSelected(): void {
@@ -4417,6 +4572,13 @@ export class EditorScene extends PixelScene {
     this.meterTry = null;
     this.barSel = null;
     this.apply({ ok: true, piece: tried.piece }, null);
+    this.redraw();
+  }
+
+  /** The time asked for is not answered now: a full first bar asks again only once the cursor or a click has left it. */
+  private dropMeterAsk(): void {
+    this.meterAsk = null;
+    this.meterDismissed = true;
     this.redraw();
   }
 

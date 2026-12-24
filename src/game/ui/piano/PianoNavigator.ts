@@ -20,12 +20,12 @@ export interface PianoTarget {
   /** Where it is now, in layout cells of the main area. */
   readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   readonly disabled?: boolean;
-  /** The middle of its tag, on a line of a list: the tag is then a small one, on that line. */
-  readonly smallTagAt?: { readonly x: number; readonly y: number };
+  /** The middle of its tag, on a line of a list: the tag is then a small one, on that line. `tail`: it stands off its thing and points at it. */
+  readonly smallTagAt?: { readonly x: number; readonly y: number; readonly tail?: boolean };
   /** On a screen that plays, chosen by its note twice in a row: the way out, whose note may be the piece's own. */
   readonly twice?: boolean;
-  /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). `first`: on their first page, as other things have them then. */
-  readonly stays?: boolean | 'first';
+  /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). */
+  readonly stays?: boolean;
   /** Its place among the notes where that is not from left to right: the bars of a staff follow one another over its lines. */
   readonly order?: number;
   press(): void;
@@ -41,6 +41,8 @@ export interface PianoPlay {
   /** Just before a thing chosen is pressed; `back` follows unless the press led elsewhere. */
   readonly pressing?: () => void;
   readonly back?: () => void;
+  /** The thing chosen asks for another (the last bar of a section after the first): the notes come up again for it, on their first page. */
+  readonly asks?: () => boolean;
   /** The music goes on under the notes (a band that waits for nobody): only the keys are the notes'. */
   readonly runs?: boolean;
 }
@@ -224,7 +226,7 @@ export class PianoNavigator {
     }
     // the play was left and its screen is still here: what comes after it has its notes up (rule 7)
     const play = this.screen.plays();
-    if (play && !this.screen.menu()) return play.back?.();
+    if (play && !this.screen.menu() && !play.asks?.()) return play.back?.();
     if (!play && this.screen.home()) return;
     this.state = navOpened(this.state, performance.now());
     this.stop();
@@ -258,7 +260,7 @@ export class PianoNavigator {
       this.point(null);
       this.carry();
       if (this.stopped) {
-        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: target.stays === 'first' ? 0 : this.state.page, at: performance.now() });
+        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, at: performance.now() });
         this.state = navClosed(this.state);
         this.wipe();
         this.go(false);
@@ -459,7 +461,8 @@ export class PianoNavigator {
         Math.max(area.x, Math.min(area.x + area.w - NAV_TAG.w * box.scale, r.x + r.width / 2 + dx)),
         Math.max(area.y, Math.min(area.y + area.h - NAV_TAG.h * box.scale, r.y + r.height / 2 + dy)),
       );
-      const tail = this.targets[at]!.smallTagAt ? null : tagTail({ x: box.x, y: box.y, w: NAV_TAG.w, h: NAV_TAG.h }, { x: r.x, y: r.y, w: r.width, h: r.height });
+      const small = this.targets[at]!.smallTagAt;
+      const tail = small && !small.tail ? null : tagTail({ x: box.x, y: box.y, w: NAV_TAG.w * box.scale, h: NAV_TAG.h * box.scale }, { x: r.x, y: r.y, w: r.width, h: r.height });
       if (!tail) continue;
       const [x1, y1, x2, y2] = [tail.from.x, tail.from.y, tail.to.x, tail.to.y].map((v) => v * scale) as [number, number, number, number];
       // cream inside ink, so it shows on a light and on a dark picture
