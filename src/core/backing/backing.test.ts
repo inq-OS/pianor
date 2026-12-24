@@ -1,5 +1,5 @@
 import progressionsJson from '../../../content/backing/progressions.json';
-import { BAND_LEVELS, EMPTY_BOOK, bandGain, backingBookSchema, levelOf, levelBeside, withTrack } from './book';
+import { BAND_LEVELS, EMPTY_BOOK, bandGain, backingBookSchema, levelOf, levelBeside, trackAt, withTrack } from './book';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
@@ -237,6 +237,22 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
     expect(see(fillSection(two, 'A', named('turnaround')), 0, at(1, 'change'))).toEqual(['A', 1, 'IV', null]);
     // the section that sounds was taken out
     expect(see(removeTurn(two, 1)!, 0, at(6, 'change'))).toEqual(['A', 0, 'I', null]);
+  });
+});
+
+describe('the tracks kept with the player (ft_1_81 rule 9)', () => {
+  it("ft_1_81.AC8 a song's changed chords are there again after saving, beside own tracks and other songs, until the song's own are asked for", () => {
+    const track = trackFrom(named('three-chords'));
+    const changed = fillSection(track, 'A', named('turnaround'));
+    let book = withTrack(withTrack(withTrack(EMPTY_BOOK, { own: 0 }, track), { song: 'one' }, track), { song: 'two' }, track);
+    book = backingBookSchema.parse(JSON.parse(JSON.stringify(withTrack(book, { song: 'one' }, changed))));
+    expect(changed).not.toEqual(track);
+    expect(trackAt(book, { song: 'one' })).toEqual(changed);
+    expect(trackAt(book, { song: 'two' })).toEqual(track);
+    expect(trackAt(book, { own: 0 })).toEqual(track);
+    const back = withTrack(book, { song: 'one' }, null);
+    expect(trackAt(back, { song: 'one' })).toBeNull();
+    expect(trackAt(back, { song: 'two' })).toEqual(track);
   });
 });
 

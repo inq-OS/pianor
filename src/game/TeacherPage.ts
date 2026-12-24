@@ -1,4 +1,4 @@
-import { boxRow, boxRows, centredOffset, fitScale, noteLines } from '../core/text/fitText';
+import { boxRow, centredOffset, fitScale, noteLines } from '../core/text/fitText';
 import { clipToWidth } from '../core/text/clip';
 import { REGISTER } from '../core/layout/register';
 import { C } from './ui/pixel/palette';
@@ -31,23 +31,15 @@ export abstract class TeacherPage extends PixelScene {
 
   /**
    * A settings line's choices from `x` to the page's right edge: each word in a box, the chosen one filled, so a choice reads
-   * as a button and the one in force at a glance. A line that does not apply is greyed and shows none chosen. With `wraps`,
-   * choices too many for one line go on in the next, and the page below moves down by the lines returned.
+   * as a button and the one in force at a glance. A line that does not apply is greyed and shows none chosen.
    */
-  protected choiceBoxes(page: { x: number; w: number }, x: number, y: number, choices: readonly { label: string; chosen: boolean; onClick: () => void }[], disabled = false, wraps = false): number {
-    const words = choices.map((c) => this.textWidth(c.label));
-    const room = page.x + page.w - x;
-    const rows = wraps ? boxRows(words, room) : [boxRow(words, room)];
-    let next = 0;
-    rows.forEach(({ widths, gap }, row) => {
-      let at = x;
-      for (const w of widths) {
-        const { label, chosen, onClick } = choices[next++]!;
-        this.button({ x: at + w / 2, y: y + row * REGISTER.row + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
-        at += w + gap;
-      }
+  protected choiceBoxes(page: { x: number; w: number }, x: number, y: number, choices: readonly { label: string; chosen: boolean; onClick: () => void }[], disabled = false): void {
+    const { widths, gap } = boxRow(choices.map((c) => this.textWidth(c.label)), page.x + page.w - x);
+    choices.forEach(({ label, chosen, onClick }, i) => {
+      const w = widths[i]!;
+      this.button({ x: x + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label, labelWidth: w - 4, onClick, disabled }).setActive(chosen && !disabled);
+      x += w + gap;
     });
-    return rows.length;
   }
 
   /**
@@ -94,5 +86,15 @@ export abstract class TeacherPage extends PixelScene {
     const wide = this.textWidth(shown) * scale;
     this.scaled(page.x + page.w - wide, top, shown, valueColor, scale);
     this.label(page.x, top, name, nameColor, { maxWidth: page.w - wide - 6 });
+  }
+
+  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
+  protected wholeRanges(ranges: readonly string[], room: number): string {
+    let shown = ranges[0] ?? '';
+    for (const range of ranges.slice(1)) {
+      if (this.textWidth(`${shown}, ${range}`) > room) break;
+      shown = `${shown}, ${range}`;
+    }
+    return shown;
   }
 }
