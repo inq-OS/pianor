@@ -2,7 +2,9 @@ import { EFFECTS } from '../core/sound/effects';
 import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
+import { trackAt } from '../core/backing/book';
 import { hasBacking } from '../core/backing/songBacking';
+import type { BackingTrack } from '../core/backing/track';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
@@ -25,6 +27,8 @@ import { meterAt } from '../core/chart/time';
 import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
+import type { BandPlayer } from './band/BandPlayer';
+import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { CHARACTER_BOX } from './adventure/tugView';
@@ -348,6 +352,8 @@ export interface PracticeData {
   percent?: number;
   /** The metronome click: on by default in Tempo mode, off in Wait mode. */
   click?: boolean;
+  /** The song's band plays under the student in Tempo mode (ft_1_81 rule 16). Kept through the restarts of this visit, never saved. */
+  band?: boolean;
   /** The click speed in BPM on top of the tempo percent (Wait mode only; core/transport/practiceSpeed.ts). */
   clickOffset?: number;
   /** Laps of a section done so far. */
@@ -359,9 +365,11 @@ export interface PracticeData {
   resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean };
   /**
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
-   * and the click that was running keeps running.
+   * and the click or the band that was running keeps running.
    */
   wrap?: { atMs: number; keys: readonly NoteEvent[] };
+  /** The band that still plays as the screen starts again: into the next lap, or the last bars of a pass that is over (ft_1_81 rule 16). */
+  bandPlaying?: BandPlayer | null;
   /** The pass before ran to its end with no note played right (core_01 rule 22): five empty stars and ↻ over bar 1 show it, once, and nothing is scored. */
   emptyPass?: boolean;
   /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
@@ -493,6 +501,9 @@ export class PracticeScene extends PixelScene {
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
+  /** The song's band while it plays under the student (ft_1_81 rule 16), and whether it has this lap's notes. */
+  private band: BandPlayer | null = null;
+  private bandLaid = false;
   private lastBeat = -1;
   /** The count-in's grace note (d121), handed to the piano only just before its beat. */
   private countInGrace = new CountInGrace();
@@ -769,8 +780,7 @@ export class PracticeScene extends PixelScene {
     // the summary is said once, not again after a later restart
     // the wrap, the step-up note and the summary belong to this start only: a later restart (a tempo change, Whole
     // piece) must not wrap on from an old time or say them again
-    this.wrap = data.wrap ?? null;
-    this.wrapKeys = [];
+    this.takeWrap(data);
     // a restart between learning runs: the piece was open already, so it never asks to go on (ft_1_32.AC16)
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
     // the Tempo layer sat down once on this visit: no restart sits down again (ft_1_35 rules 10, 14)
@@ -785,6 +795,7 @@ export class PracticeScene extends PixelScene {
     delete this.startData.passScore;
     delete this.startData.emptyPass;
     delete this.startData.wrap;
+    delete this.startData.bandPlaying;
     delete this.startData.rampedUp;
     delete this.startData.reset;
     delete this.startData.waitForStart;
@@ -792,6 +803,14 @@ export class PracticeScene extends PixelScene {
     this.takeResume(data);
     // any other restart (a tempo change, the mode, a section) ends the listening
     delete this.startData.listen;
+  }
+
+  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+    this.wrap = wrap ?? null;
+    this.wrapKeys = [];
+    // the band goes on, and gets this lap's notes once the clock runs
+    this.band = bandPlaying;
+    this.bandLaid = false;
   }
 
   /**
@@ -1074,12 +1093,19 @@ export class PracticeScene extends PixelScene {
     return { lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
   }
 
+  /** Whether the click begins on: as the student left it, else in Tempo mode, where the band keeps the time instead when it plays. */
+  private clickWanted(play: PlaySettings): boolean {
+    if (this.learn instanceof PerformanceSession) return true;
+    return !followsPlayer(play) && (this.startData.click ?? (play.mode === 'tempo' && !this.bandOn));
+  }
+
   override create(): void {
     const context = contextOf(this);
     this.readKeyLightPolicy();
     const play = this.playSettings();
     // the click keeps one beat and the following clock does not: no click while the clock follows (core_01.AC13)
-    this.clickOn = this.learn instanceof PerformanceSession || (!followsPlayer(play) && (this.startData.click ?? play.mode === 'tempo'));
+    this.clickOn = this.clickWanted(play);
+    this.fetchBand();
     this.clickOffset = this.startData.clickOffset ?? 0;
     // a learning run is drawn like a section, at the size of the whole piece
     const { section, logged } = this.playedBars();
@@ -1367,7 +1393,13 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof PerformanceSession) return { ...own, mode: 'tempo', tempoClock: 'strict', tempoStart: 'anyKey', autoReset: false };
     if (this.locked || this.startData.helper) return { ...own, mode: 'wait' };
     // a snippet's goal is in BPM: the clock keeps its tempo (ft_Y_21 rule 1)
-    return this.startData.snippet ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
+    // so does the band, for as long as it plays: what the player chose for themselves stays saved (ft_1_81 rule 16)
+    return this.startData.snippet || this.bandOn ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
+  }
+
+  /** The way to play the mode cell shows and steps on from: the player's own, or the band's Tempo mode. */
+  private get modeShown(): PlaySettings {
+    return this.bandOn ? this.playSettings() : contextOf(this).profiles.playSettings;
   }
 
   /**
@@ -1859,15 +1891,7 @@ export class PracticeScene extends PixelScene {
     this.playSession.advance(this.guarded.judgeClock(keysUntil));
     if (!transport.started || this.leaving) return;
     this.countInGrace.update(transport, context.audio.piano, now); // the first note's grace takes the count-in's last beat
-    if (!this.metronomeOn && this.clickOn) {
-      // a piece started by its first note began at that press, a moment ago: the click joins on the next beat (core_01.AC10)
-      // Performance's click counts the run in and then is silent (ft_1_67 rule 3)
-      const plan = transport.countInBars === 0 ? transport.metronomeFrom(now) : transport.metronome(this.learn instanceof PerformanceSession ? { countInOnly: true } : {});
-      if (plan) {
-        context.audio.metronome.start(plan);
-        this.metronomeOn = true;
-      }
-    }
+    this.keepTime(transport, now);
     const beat = transport.countIn(now);
     if (beat !== null && beat.beat !== this.lastBeat) {
       this.lastBeat = beat.beat;
@@ -1882,7 +1906,87 @@ export class PracticeScene extends PixelScene {
     this.playSession.movePlayhead(now);
   }
 
+  /** What the student hears the time from while the clock runs: the click, or the song's band after a counted bar (ft_1_81 rule 16). */
+  private keepTime(transport: Transport, now: number): void {
+    // the band comes in with the first bar, or at once where the student switches it on while playing
+    if (this.bandOn && !this.bandLaid) this.bandUnder(transport);
+    if (this.metronomeOn || !(this.clickOn || (this.bandOn && transport.countIn(now)))) return;
+    // Performance's click counts the run in and then is silent (ft_1_67 rule 3), as it is before the band
+    const countInOnly = this.learn instanceof PerformanceSession || !this.clickOn;
+    // a piece started by its first note began at that press, a moment ago: the click joins on the next beat (core_01.AC10)
+    const plan = transport.countInBars === 0 ? transport.metronomeFrom(now) : transport.metronome(countInOnly ? { countInOnly } : {});
+    if (!plan) return;
+    contextOf(this).audio.metronome.start(plan);
+    this.metronomeOn = true;
+  }
+
+  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
+  private get bandOffered(): boolean {
+    if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && hasBacking(this.fullChart);
+  }
+
+  private get bandOn(): boolean {
+    return this.startData.band === true && this.bandOffered;
+  }
+
+  private get keptBacking(): BackingTrack | null {
+    return trackAt(contextOf(this).profiles.backings, { song: this.fullChart.id });
+  }
+
+  private fetchBand(): void {
+    if (this.bandOn) loadBand(this.keptBacking, contextOf(this).audio);
+  }
+
+  private bandUnder(transport: Transport): void {
+    this.band = playUnder({
+      piece: this.fullChart, kept: this.keptBacking, play: this.playSession.play, firstBar: this.startData.section?.first ?? 0,
+      hand: this.handNow, percent: this.percent, loops: this.startData.section !== undefined || this.handNow !== undefined,
+    }, transport, contextOf(this).audio, this.band);
+    this.bandLaid = true;
+  }
+
+  /**
+   * The band's switch. A band keeps time and waits for nobody, so where the student's own mode waits, the piece starts over in
+   * Tempo mode with it and in their mode without it (`AX-3 provisional`); in Tempo mode it joins on the spot, and takes the
+   * click's place, or gives it back.
+   */
+  private toggleBand(): void {
+    if (this.leaving) return;
+    const on = !this.bandOn;
+    if (on) this.startData.band = true;
+    else delete this.startData.band;
+    const own = contextOf(this).profiles.playSettings;
+    if (own.mode !== 'tempo' || followsPlayer(own)) {
+      this.stopMetronome();
+      this.loopTimer?.remove();
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0, lapStreak: NO_LAPS });
+      return;
+    }
+    // while the bar is counted in, the play starts over, so the count is whole
+    if (this.transport?.countIn(contextOf(this).audio.clock.nowMs())) {
+      this.stopMetronome();
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, reset: true });
+      return;
+    }
+    if (on) this.fetchBand();
+    else this.stopBand();
+    if (this.clickOn === on) this.toggleClick();
+    else this.redraw();
+  }
+
   private stopMetronome(): void {
+    this.stopBand();
+    this.stopClick();
+  }
+
+  private stopBand(): void {
+    this.band?.stop();
+    this.band = null;
+    this.bandLaid = false;
+  }
+
+  private stopClick(): void {
     this.heardBeat = null;
     if (!this.metronomeOn) return;
     this.metronomeOn = false;
@@ -2175,7 +2279,7 @@ export class PracticeScene extends PixelScene {
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
       // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
       const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd };
-      this.wrapping = this.metronomeOn;
+      this.wrapping = true;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);
       const mission = this.startData.snippet;
@@ -2214,7 +2318,7 @@ export class PracticeScene extends PixelScene {
         return;
       }
       restartScene(this, {
-        ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
+        ...this.startData, ...this.carry(), lap, wrap, bandPlaying: this.band, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
         lapStreak: streakAfterLap(this.lapStreak, clean),
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(asked ? { helper: { ...asked, clean: made } } : {}),
@@ -2222,7 +2326,9 @@ export class PracticeScene extends PixelScene {
       });
       return;
     }
-    this.stopMetronome();
+    // the band plays its last bars out, also while the next pass is drawn; Back and all that leaves the piece stop it
+    this.stopClick();
+    this.wrapping = true;
     if (this.preview) {
       // A play-along of a draft earns nothing and is not saved: back to the preview with what happened.
       this.time.delayedCall(RESULTS_DELAY_MS, () => (this.returnTo === 'editor' ? startScene(this, 'editor', {}) : startScene(this, 'preview', { result })));
@@ -2230,7 +2336,7 @@ export class PracticeScene extends PixelScene {
     }
     // the clock ran to the end with no note played right: no pass, nothing saved or scored, the piece starts again
     if (!playedToTheEnd(result)) {
-      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true });
+      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true, bandPlaying: this.band });
       return;
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
@@ -2258,7 +2364,7 @@ export class PracticeScene extends PixelScene {
           void this.barsSaved.then(() => { if (this.scene.isActive()) this.heardBack(checkup); });
           return;
         }
-        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore });
+        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore, bandPlaying: this.band });
       });
     });
   }
@@ -2780,7 +2886,7 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession) return [this.listenAction(), ...this.teacherPlaysAction(), restart, ...this.grindActions(this.learn), focus];
     if (this.learn instanceof TouchSession) return [this.listenAction(), ...this.teacherPlaysAction(), restart, this.touchAction(this.learn), focus];
     if (this.learn) return [this.listenAction(), ...this.teacherPlaysAction(), restart, focus];
-    const choice = playChoiceOf(contextOf(this).profiles.playSettings);
+    const choice = playChoiceOf(this.modeShown);
     const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
     // the wheel over the tempo's cells steps it as - and + do: up is faster
     const tempoWheel = (direction: 1 | -1) => this.setPercent(this.percent + direction * TEMPO_PERCENT.step);
@@ -2805,7 +2911,7 @@ export class PracticeScene extends PixelScene {
    * (core_01.AC11), lit while on; on a two-hand piece a second row of the hands, left alone, both, right alone (ft_0_15 rule 6).
    */
   private modeChoices(): (MenuItem | null)[] {
-    const play = contextOf(this).profiles.playSettings;
+    const play = this.modeShown;
     const now = playChoiceOf(play);
     const choices: MenuItem[] = PLAY_CHOICES.map((choice) => ({ label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), active: choice === now, onPick: () => this.setMode(choice) }));
     if (play.mode === 'tempo') choices.push({ label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, active: play.autoReset === true, onPick: () => this.toggleAutoReset() });
@@ -2877,8 +2983,11 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
-    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...(lanes ? [lanes] : [])]);
-    return [this.clickOn ? { ...beat, active: true } : beat, hints, staff];
+    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }] : [];
+    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes] : [])]);
+    // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
+    const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
+    return [heard, hints, staff];
   }
 
   /** The hints on the staff a student switches while playing (ft_1_20.AC31): note names and fingers; the group is lit while one is on. */
@@ -3797,7 +3906,7 @@ export class PracticeScene extends PixelScene {
     // Pictures, not words: each button's name and key are its label (read by tests) and its tooltip.
     // Wait (a fermata) or Tempo (a running note); a press switches and starts the piece over in the other mode
     // a third press starts Tempo mode on the first note with no count-in (core_01.AC10)
-    const play = contextOf(this).profiles.playSettings;
+    const play = this.modeShown;
     const choice = playChoiceOf(play);
     this.button({
       x: place(ICON_WIDTH), y, width: ICON_WIDTH, height: h, label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], iconOnly: true, tooltip: modeTooltip(choice),
@@ -3840,14 +3949,16 @@ export class PracticeScene extends PixelScene {
    * click starts as that mode's default (on in Tempo, off in Wait), not as it was.
    */
   private switchMode(): void {
-    this.setMode(PLAY_CHOICES[(PLAY_CHOICES.indexOf(playChoiceOf(contextOf(this).profiles.playSettings)) + 1) % PLAY_CHOICES.length]!);
+    this.setMode(PLAY_CHOICES[(PLAY_CHOICES.indexOf(playChoiceOf(this.modeShown)) + 1) % PLAY_CHOICES.length]!);
   }
 
   /** Play from now on in `choice` (a pick in the mode menu, or the next one on a press of the cell or its key). */
   private setMode(choice: PlayChoice): void {
     if (this.locked) return; // the check-up, the intro and learning play as given (ft_1_27.AC2, ft_1_31.AC3, ft_1_32)
     const profiles = contextOf(this).profiles;
-    if (playChoiceOf(profiles.playSettings) === choice) return;
+    if (playChoiceOf(this.modeShown) === choice) return;
+    // a mode that waits has no band (ft_1_81 rule 16)
+    if (choice === 'wait' || choice === 'follow') delete this.startData.band;
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {
@@ -3872,7 +3983,7 @@ export class PracticeScene extends PixelScene {
     const context = contextOf(this);
     const metronome = context.audio.metronome;
     if (!this.clickOn) {
-      this.stopMetronome();
+      this.stopClick();
     } else if (this.transport) {
       // Tempo mode: join the beat grid of the count-in on its next beat (the update loop starts it before the first key only after the start)
       const plan = this.transport.metronomeFrom(context.audio.clock.nowMs());

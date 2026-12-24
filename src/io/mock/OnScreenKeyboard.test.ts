@@ -88,7 +88,15 @@ describe('the on-screen keyboard', () => {
     expect(key(61).getAttribute('data-colour')).toBe('');
     keyboard.setLitKeys([60]);
     expect(key(60).getAttribute('data-colour')).toBe('#e53935');
+    // lit whole in its own colour: the plain light's yellow would be another note's
+    expect(key(60).style.background).not.toContain('#ffd23f');
+    expect(key(60).style.background).toContain('#e53935 24%');
+    // a black key has no sticker: it lights white, never yellow
+    keyboard.setLitKeys([61]);
+    expect(key(61).style.background).toBe('#ffffff');
+    keyboard.setLitKeys([60]);
     keyboard.setKeyColours(null);
+    expect(key(60).style.background).toBe('#ffd23f');
     expect(key(62).getAttribute('data-colour')).toBe('');
   });
 
