@@ -1,0 +1,254 @@
+// Covers ft_1_78.AC1 to AC5: a round's bars, what a tap is judged by, the bars that come back, the level's rise, the round's pay and record.
+import { describe, expect, it } from 'vitest';
+import { askOf, RHYTHM_BARS, tap, VALUES, type Tapping } from '../../../tests/helpers/rhythm';
+import { chartSchema } from '../chart';
+import { itemOfThing } from '../concepts';
+import { ExerciseSitting } from '../progression/exercisePay';
+import { roundSchema } from '../progression/roundLog';
+import { Random } from '../random';
+import { emptyRecord } from '../trainer/noteDrill';
+import { keepAnswers } from '../trainer/practiceRecord';
+import {
+  afterRhythmRound, askBar, askedLevels, atTempo, levelToAsk, numbersStand, placeFrom, placesOf, RHYTHM_TRAINER, rhythmProgressSchema, RhythmRound, RhythmRun, roundBars, START_RHYTHM, thingsAt,
+  type RhythmQuestion, type RhythmStep,
+} from './index';
+
+const LEVELS = askedLevels(RHYTHM_BARS);
+/** A bar as the books' names write it, asked at `step`. */
+const bar = (id: string, step: RhythmStep = 'read'): RhythmQuestion => {
+  const found = RHYTHM_BARS.find((b) => b.id === id);
+  if (!found) throw new Error(`no bar ${id}`);
+  return askBar(step, found, 'RH', 60, placeFrom(60), new Random(id));
+};
+const tapped = (question: RhythmQuestion, how?: Tapping): RhythmRun => {
+  const run = new RhythmRun(question);
+  tap(run, how);
+  return run;
+};
+const play = (round: RhythmRound, how: (at: number, returned: boolean) => Tapping = () => ({})): void => {
+  while (!round.over) {
+    tap(round.run, how(round.at!, round.returned));
+    round.keep();
+    round.next(60);
+  }
+};
+
+describe('the bars of a round (ft_1_78 rules 1 and 2)', () => {
+  it.each(LEVELS)('ft_1_78.AC1 level %i: the same seed gives the same round, two bars of each step, nothing above the level, no tapped bar twice', (level) => {
+    for (let i = 0; i < 25; i++) {
+      const ask = askOf(level, { seed: `${i}` }), round = roundBars(RHYTHM_BARS, ask), ids = round.map((q) => q.bar.id);
+      expect(roundBars(RHYTHM_BARS, ask)).toEqual(round);
+      expect(round.map((q) => q.step)).toEqual(['hear', 'hear', 'read', 'read', 'play', 'play']);
+      expect(Math.max(...round.map((q) => q.bar.level))).toBeLessThanOrEqual(level);
+      expect(new Set(ids.slice(0, 4)).size, ids.join(' ')).toBe(4);
+      expect(new Set(ids.slice(4)).size, ids.join(' ')).toBe(2);
+      // the bars read cold hold what is new
+      const before = LEVELS.filter((l) => l < level).at(-1) ?? 0;
+      for (const q of round.slice(2, 4)) expect(q.bar.level, q.bar.id).toBeGreaterThan(before);
+      for (const q of round) expect(chartSchema.safeParse(q.chart).error?.issues, q.bar.id).toBeUndefined();
+    }
+  });
+
+  it('ft_1_78.AC1 the step play keeps to steps and repeated notes inside five keys', () => {
+    for (let i = 0; i < 200; i++) {
+      for (const { chart } of roundBars(RHYTHM_BARS, askOf(12, { seed: `${i}` })).slice(4)) {
+        const midis = placesOf(chart).sounds.map((s) => chart.notes[s.notes[0]!]!.midi);
+        expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual(7);
+        for (let n = 1; n < midis.length; n++) expect(Math.abs(midis[n]! - midis[n - 1]!)).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('ft_1_78.AC1 the hand follows the hand button: one of them, or one after the other', () => {
+    const hands = (h: 'RH' | 'LH' | 'turns') => roundBars(RHYTHM_BARS, askOf(8, { hands: h })).map((q) => q.hand);
+    expect(new Set(hands('LH'))).toEqual(new Set(['LH']));
+    expect(new Set(hands('RH'))).toEqual(new Set(['RH']));
+    const turns = hands('turns');
+    for (let i = 1; i < turns.length; i++) expect(turns[i]).not.toBe(turns[i - 1]);
+  });
+});
+
+describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
+  const FOUR = '4-4-q-q-q-q', HALVES = '4-4-h-h';
+
+  it('ft_1_78.AC2 any key is a tap, and two keys at once are one', () => {
+    expect(tapped(bar(FOUR)).counts).toBe(true);
+    const both = tapped(bar(FOUR), { keys: (i) => (i % 2 ? [40, 41] : [70]) });
+    expect([both.counts, both.lane().length]).toEqual([true, 4]);
+  });
+
+  it.each([
+    ['early', { late: (i: number) => (i === 1 ? -220 : 0) }, ['right', 'early', 'right', 'right']],
+    ['late', { late: (i: number) => (i === 2 ? 220 : 0) }, ['right', 'right', 'late', 'right']],
+    ['left out', { late: (i: number) => (i === 3 ? null : 0) }, ['right', 'right', 'right', 'missed']],
+  ] as const)('ft_1_78.AC2 a tap %s keeps the bar from counting, and is told on its own note', (_name, how, marks) => {
+    const run = tapped(bar(FOUR), how);
+    expect([run.counts, run.marks()]).toEqual([false, marks]);
+  });
+
+  it('ft_1_78.AC2 a half note let go after a beat is short; let go a little soon it is held', () => {
+    expect(tapped(bar(HALVES), { held: () => 0.5 }).marks()).toEqual(['short', 'short']);
+    expect(tapped(bar(HALVES), { held: () => 0.8 }).counts).toBe(true);
+  });
+
+  it('ft_1_78.AC2 notes of a beat and shorter may be let go as the student likes', () => {
+    expect(tapped(bar(FOUR), { held: () => 0.2 }).counts).toBe(true);
+  });
+
+  it('ft_1_78.AC2 a key held on over a rest left the rest out', () => {
+    const rested = RHYTHM_BARS.find((b) => b.lengths.map((l) => (l.rest ? 'r' : 'n') + l.ticks).join() === 'n480,r480,n480,r480')!;
+    expect(tapped(bar(rested.id)).counts).toBe(true);
+    const held = tapped(bar(rested.id), { held: () => 1.9 });
+    expect([held.counts, held.marks()]).toEqual([false, ['long', 'long']]);
+    expect(held.answers().filter((a) => a.item.startsWith('rest:')).map((a) => a.firstTry)).toEqual([false, false]);
+  });
+
+  it('ft_1_78.AC2 a tap where nothing stands is one too many, and it ends the note it falls in', () => {
+    const run = tapped(bar(HALVES), { extra: [1] });
+    expect([run.counts, run.lane().map((p) => p.mark)]).toEqual([false, ['short', 'extra', 'right']]);
+  });
+
+  it('ft_1_78.AC2 taps along with the count before the bar are free, and so is the key that starts it', () => {
+    expect(tapped(bar(FOUR), { extra: [-4, -3, -2, -1] }).counts).toBe(true);
+  });
+
+  it('ft_1_78.AC2 a key sent twice by the keyboard is one tap, and fingers that overlap are two', () => {
+    const run = new RhythmRun(bar(FOUR)), key = (kind: 'on' | 'off', midi: number, timeMs: number) => run.key({ kind, midi, timeMs, velocity: 80, source: 'usb' });
+    key('on', 60, 0);
+    for (let beat = 0; beat < 4; beat++) {
+      const at = run.transport.timeOfTick(beat * 480)!;
+      key('on', 60 + beat, at);
+      key('off', 60 + beat, at + 30);
+      key('on', 60 + beat, at + 60);
+      if (beat > 0) key('off', 59 + beat, at + 100);
+    }
+    run.advance(run.transport.timeOfTick(1920)! + 1);
+    expect([run.counts, run.lane().length]).toEqual([true, 4]);
+  });
+
+  it('ft_1_78.AC2 played with its notes, a wrong key keeps the bar from counting and says nothing of the rhythm', () => {
+    const q = bar(FOUR, 'play'), run = tapped(q, { keys: (i) => [i === 1 ? 96 : q.chart.notes[i]!.midi] });
+    expect(run.counts).toBe(false);
+    expect(run.answers().map((a) => a.firstTry)).toEqual([true, true, true]);
+  });
+
+  it('ft_1_78.AC2 in hear the game plays the bar in the second bar of the count, and the student has the next', () => {
+    const run = new RhythmRun(bar(HALVES, 'hear'));
+    expect(run.heardAt()).toEqual([]);
+    tap(run, {}, 0);
+    expect(run.heardAt().map((h) => [h.fromMs, h.toMs])).toEqual([[4000, 6000], [6000, 8000]]);
+    expect(run.transport.timeOfTick(0)).toBe(8000);
+  });
+
+  it.each(LEVELS)('ft_1_78.AC2 level %i: every bar tapped as written counts at each tempo, the last note held to its end', (level) => {
+    for (const b of RHYTHM_BARS.filter((x) => x.level === level)) {
+      for (const bpm of [50, 120]) expect(tapped(atTempo(bar(b.id), bpm), { held: () => 1 }).counts, `${b.id} at ${bpm}`).toBe(true);
+    }
+  });
+
+  it('a bar no key was struck in tells nothing', () => {
+    expect(tapped(bar(FOUR), { late: () => null }).answers()).toEqual([]);
+  });
+});
+
+describe('a round (ft_1_78 rules 8 to 10)', () => {
+  it('ft_1_78.AC3 a bar that does not count comes back once, after the others, and the round then ends', () => {
+    const round = new RhythmRound(RHYTHM_BARS, askOf(4)), asked: number[] = [];
+    play(round, (at) => {
+      asked.push(at);
+      return at === 1 || at === 3 ? { late: () => null } : {};
+    });
+    expect(asked).toEqual([0, 1, 2, 3, 4, 5, 1, 3]);
+    expect(round.boxes()).toEqual(['right', 'lost', 'right', 'lost', 'right', 'right']);
+    expect([round.over, round.clean, round.counted]).toEqual([true, false, false]);
+  });
+
+  it('ft_1_78.AC3 the box of a missed bar waits, then shows it right on its return', () => {
+    const round = new RhythmRound(RHYTHM_BARS, askOf(4));
+    tap(round.run, { extra: [0.5] });
+    round.keep();
+    expect(round.boxes().slice(0, 2)).toEqual(['back', 'now']);
+    round.next(60);
+    play(round);
+    expect(round.boxes()[0]).toBe('returned');
+    expect(round.counted).toBe(true);
+  });
+
+  it('ft_1_78.AC4 only the first tries of read and play answer for the level', () => {
+    const round = new RhythmRound(RHYTHM_BARS, askOf(4)), kept: number[] = [];
+    play(round, () => {
+      kept.push(round.takeAnswers().length);
+      return { late: () => 400 };
+    });
+    kept.push(round.takeAnswers().length);
+    expect(kept.map((n) => n > 0)).toEqual([false, false, false, true, true, true, true, ...Array(6).fill(false)]);
+  });
+
+  it('ft_1_78.AC4 each level adds only values its own bars hold, so its answers can pass it', () => {
+    for (const level of LEVELS) {
+      const own = new Set(RHYTHM_BARS.filter((b) => b.level === level).flatMap((b) => { const p = placesOf(bar(b.id).chart); return [...p.sounds, ...p.rests].flatMap((s) => s.items); }));
+      for (const thing of thingsAt(VALUES, level)) expect(own.has(itemOfThing(thing)!), `${level}: ${thing}`).toBe(true);
+    }
+  });
+
+  it('ft_1_78.AC4 a student who taps all right comes to the top level on those answers, one who misses every fourth sound stays', () => {
+    const asked = (every: number) => {
+      let record = emptyRecord(), sound = 0;
+      const seen: number[] = [];
+      for (let day = 0; day < 60; day++) {
+        const at = new Date(Date.UTC(2000, 0, 1 + day)).toISOString();
+        for (let i = 0; i < 3; i++) {
+          const level = levelToAsk(RHYTHM_BARS, VALUES, record, 0), round = new RhythmRound(RHYTHM_BARS, askOf(level, { seed: `${day}/${i}` }));
+          seen.push(level);
+          play(round, () => ({ late: () => (++sound % every === 0 ? null : 0) }));
+          record = keepAnswers(record, round.takeAnswers(), at, (iso) => iso.slice(0, 10));
+        }
+      }
+      return seen;
+    };
+    const right = asked(Infinity), missing = asked(4);
+    expect(new Set(right)).toEqual(new Set(LEVELS));
+    expect(new Set(missing)).toEqual(new Set([LEVELS[0]]));
+  });
+
+  it('ft_1_78.AC5 the round pays by its level and the share right at the first try, and a round all missed still pays', () => {
+    const paid = (how: Tapping, on: number) => {
+      const round = new RhythmRound(RHYTHM_BARS, askOf(4));
+      play(round, (at, returned) => (!returned && at < on ? how : {}));
+      const answer = round.payAnswer(false);
+      return [answer.how, answer.share, new ExerciseSitting('2000-01-01').answer('rhythm:4', answer, null, emptyRecord()) * answer.full];
+    };
+    expect(paid({}, 0)).toEqual(['right', 1, 2]);
+    expect(paid({ late: () => null }, 1)).toEqual(['right', 5 / 6, expect.closeTo(2 * 5 / 6)]);
+    expect(paid({ late: () => null }, 2)[0]).toBe('missed');
+  });
+
+  it('ft_1_78.AC5 the round leaves one record: its bars, and each press as its time and how long it was held', () => {
+    const round = new RhythmRound(RHYTHM_BARS, askOf(2));
+    play(round);
+    const logged = round.logged();
+    expect(roundSchema.safeParse({ at: '2000-01-01T10:00:00.000Z', ...logged }).success).toBe(true);
+    expect([logged.kind, logged.step, logged.counted, logged.right === logged.of]).toEqual(['rhythm', '2', true, true]);
+    const parts = logged.asked!.split('; ');
+    expect([parts[0], parts.length]).toEqual(['60', 7]);
+    expect(parts[1]).toMatch(/^hear \S+ 0\/\d+/u);
+  });
+});
+
+describe('what is kept (ft_1_78 rules 7 and 9)', () => {
+  it('the numbers go once two rounds of the level had no miss', () => {
+    let kept = START_RHYTHM;
+    kept = afterRhythmRound(kept, 4, true);
+    kept = afterRhythmRound(kept, 4, false);
+    expect([numbersStand(kept, 4), kept.rounds]).toEqual([true, 2]);
+    kept = afterRhythmRound(kept, 4, true);
+    expect([numbersStand(kept, 4), numbersStand(kept, 5), RHYTHM_TRAINER.numbersFor]).toEqual([false, true, 2]);
+    expect(rhythmProgressSchema.parse(kept)).toEqual(kept);
+  });
+
+  it('a new student begins at the first level with bars enough, one past them all stays at the top', () => {
+    expect(levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 0)).toBe(LEVELS[0]);
+    expect(levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 5)).toBe(LEVELS.find((l) => l > 5));
+    expect(levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 99)).toBe(LEVELS.at(-1));
+  });
+});

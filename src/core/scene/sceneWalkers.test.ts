@@ -208,3 +208,20 @@ describe('who is where in a scene (ft_1_24.AC10)', () => {
     });
   });
 });
+
+describe('a scene with no ground', () => {
+  it('two who would stand on one place stand on two of those as near, and nobody takes one far off', () => {
+    const docks = scenes.find((s) => s.id === 'docks')!, near = docks.places.filter((p) => (p.scale ?? 1) === 1);
+    expect(docks.ground).toBeUndefined();
+    const walkers = new SceneWalkers(docks, 'seed');
+    const ids = near.map((_, i) => `w${i}`);
+    for (const id of ids) walkers.stand(id, near[0]!);
+    const spots = ids.map((id) => walkers.stance(id)!);
+    expect(spots[0]).toMatchObject({ x: near[0]!.x, y: near[0]!.y });
+    expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(near.length);
+    expect(spots.every((s) => s.scale === 1)).toBe(true);
+    // with every one taken the last stands where it was to
+    walkers.stand('one-more', near[0]!);
+    expect(walkers.stance('one-more')).toMatchObject({ x: near[0]!.x, y: near[0]!.y });
+  });
+});
