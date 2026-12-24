@@ -2,6 +2,7 @@ import type { Curriculum } from '../core/curriculum/curriculum';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { clipToWidth } from '../core/text/clip';
+import { boxLines } from '../core/text/fitText';
 import { t } from '../core/text/strings';
 import { CHARACTERS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
@@ -26,8 +27,8 @@ export interface TeacherKeyLightsData {
 /** A step button, a wider word button, and the room between two (an inked box each, d130). */
 const STEP = { w: 26, gap: 3 } as const;
 const WORD = 30;
-/** As many characters as have room for their names on one line. */
-const ONE_LINE = 3;
+/** The most lines the characters' names may take: the page has room for no more. */
+const CAST_LINES = 4;
 
 /** The characters a teaching run can belong to (never the teacher herself), with their names. */
 function characters(): { id: string; name: string }[] {
@@ -151,8 +152,9 @@ export class TeacherKeyLightsScene extends TeacherPage {
     };
     // the characters and the level only narrow an offer: greyed, and their buttons off, while nothing is offered
     const narrows = (line: KeyLightsLine) => line === 'characters' || line === 'level';
-    // the characters' names stand on two lines once one is too short for them
-    const castLines = cast.length > ONE_LINE ? 2 : 1;
+    // the characters' names stand on as many lines as leave each whole, while the page has them
+    const each = Math.max(boxLines(cast.map((c) => this.textWidth(c.name)), right.w), Math.ceil(cast.length / CAST_LINES));
+    const castLines = Math.ceil(cast.length / each);
     const lineAt = (row: number) => first + (row + (row > KEY_LIGHTS_LINES.indexOf('characters') ? castLines - 1 : 0)) * REGISTER.row;
     KEY_LIGHTS_LINES.forEach((line, row) => {
       const y = lineAt(row);
@@ -173,7 +175,6 @@ export class TeacherKeyLightsScene extends TeacherPage {
         { label: t('teacher.keys.no'), chosen: !allowed, onClick: () => { if (allowed) this.change(toggleAllow(draft)); } },
       ]);
       if (line === 'characters') {
-        const each = Math.ceil(cast.length / castLines);
         for (let at = 0; at < castLines; at++) this.choiceBoxes(right, x, y + at * REGISTER.row, cast.slice(at * each, (at + 1) * each).map((c) => ({ label: c.name, chosen: chosen.includes(c.id), onClick: () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))) })), !allowed);
       }
       if (line === 'level') {

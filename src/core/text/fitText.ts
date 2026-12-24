@@ -45,3 +45,12 @@ export function boxRow(words: readonly number[], room: number): { widths: number
   const share = (room - BOX.leastGap * gaps) / least.reduce((a, b) => a + b, 0);
   return { widths: least.map((w) => Math.floor(w * share)), gap: BOX.leastGap };
 }
+
+/** How many words to stand on each line so that every one is whole in its box in `room`: as few lines as that takes, shared evenly. */
+export function boxLines(words: readonly number[], room: number): number {
+  const fits = (line: readonly number[]) => line.reduce((sum, w) => sum + Math.ceil(w) + BOX.leastPad, 0) + BOX.leastGap * (line.length - 1) <= room;
+  for (let each = words.length; each > 1; each--) {
+    if (words.every((_, i) => i % each !== 0 || fits(words.slice(i, i + each)))) return each;
+  }
+  return 1;
+}

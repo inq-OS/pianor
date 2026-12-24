@@ -494,7 +494,7 @@ export function twoColours(): Bitmap {
  * from the upper left, the colour it throws back at its foot and one glint.
  */
 export function colourDots(): Bitmap {
-  const { bitmap, pen } = canvas();
+  const { bitmap, at, pen } = canvas();
   // the board: its top seen a little from above, its front edge in shade, its corners worn round
   for (let y = 25; y <= 42; y++) for (let x = 2; x < 62; x++) {
     const slant = Math.max(0, 33 - y) * 0.35, worn = y === 25 || y === 42 ? 2 : y === 26 || y === 41 ? 1 : 0;
@@ -510,7 +510,7 @@ export function colourDots(): Bitmap {
   const r = 9.3, cy = 22;
   for (const { cx, tones: [dark, mid, light, pale] } of marbles) {
     // its shade on the board, away from the light
-    for (let y = 28; y <= 36; y++) for (let x = cx - 9; x <= cx + 12; x++) if (within(x, y, cx + 2, 32, 9.6, 3.4)) pen(x, y, C.buffDeep);
+    for (let y = 28; y <= 36; y++) for (let x = cx - 9; x <= cx + 12; x++) if (at(x, y) !== C.clear && within(x, y, cx + 2, 32, 9.6, 3.4)) pen(x, y, C.buffDeep);
     for (let y = cy - 10; y <= cy + 10; y++) for (let x = cx - 10; x <= cx + 10; x++) {
       const u = (x - cx) / r, v = (y - cy) / r, d = Math.hypot(u, v);
       if (d > 1) continue;
