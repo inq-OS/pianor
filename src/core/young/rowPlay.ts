@@ -110,6 +110,11 @@ export class RowPlay {
     return first && (first.releaseMs === null || nowMs - first.releaseMs <= first.keepMs) ? first.letter : null;
   }
 
+  /** Nothing of the tune is played yet, nor the first key of a pair down: the game may play it again. */
+  untouched(nowMs: number): boolean {
+    return this.at === 0 && this.half(nowMs) === null;
+  }
+
   /** A key let go: it ends the hold of the latest dot played on it that is still held. The first key of a pair counts a while longer, longest on the on-screen keys. */
   release(midi: number, atMs: number, onScreen = false): void {
     if (this.first?.midi === midi && this.first.releaseMs === null) {

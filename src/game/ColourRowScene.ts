@@ -355,7 +355,7 @@ export class ColourRowScene extends PixelScene {
   /** The song's turns move on; true when the row was drawn anew or left. */
   private stepTurns(turns: SongTurns, play: RowPlay, now: number): boolean {
     if (turns.alone(now)) { this.leave(); return true; }
-    if (turns.update(now, play.awaiting === 0 && play.half(now) === null)) { this.newTurn(turns); return true; }
+    if (turns.update(now, play.untouched(now))) { this.newTurn(turns); return true; }
     const at = this.onDot()!;
     const dot = at.sounding ? `${at.sounding.phrase}:${at.sounding.dot}` : '';
     if (dot !== this.drawnDot) { this.drawnDot = dot; this.redraw(); return true; }

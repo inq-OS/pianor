@@ -194,6 +194,18 @@ describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
       expect(quick.press(60, 400).verdict).toBe('right');
     });
 
+    it('ft_1_61.AC24 a first key held down has begun the tune, however long: the game does not play it again over it', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      expect(play.untouched(5000)).toBe(true);
+      play.press(64, 5000);
+      expect(play.untouched(60_000)).toBe(false);
+      play.release(64, 60_000);
+      expect(play.untouched(61_000)).toBe(true);
+      play.press(64, 62_000);
+      play.press(60, 62_100);
+      expect(play.untouched(62_200)).toBe(false);
+    });
+
     it('ft_1_61.AC24 on the on-screen keys a mouse, with its one finger, has time to find the second key', () => {
       const play = new RowPlay(pair, false, 0, rules);
       play.press(64, 100);
