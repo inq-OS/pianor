@@ -1099,7 +1099,20 @@
       "when": {
         "all": [
           {
-            "band": "member"
+            "any": [
+              {
+                "band": "member"
+              },
+              {
+                "band": "wishes"
+              },
+              {
+                "band": "wishNears"
+              },
+              {
+                "band": "wishReady"
+              }
+            ]
           },
           {
             "flag": "met-fisherman"
