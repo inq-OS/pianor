@@ -17,7 +17,8 @@ import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudge
 import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
-import { PressSettle } from '../core/learn/pressSettle';
+import { SIGN_ARRIVAL } from '../core/layout/clefFlight';
+import { PLAYING_ON_MS, PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
@@ -606,6 +607,9 @@ export class PracticeScene extends PixelScene {
   private loopTimer: Phaser.Time.TimerEvent | null = null;
   /** The piece just learned (ft_1_32 rule 5): the reward stays on the paper until a key or a press calls this, once. */
   private learnedGoOn: (() => void) | null = null;
+  /** When the last piano key was struck, and the keys that go on from the run that learned the piece: they are no answer to it. */
+  private lastKeyMs = -Infinity;
+  private playingOn: PlayingOn | null = null;
   /** The learned piece's clef on its way to the book (ft_1_32.AC22): set at the learned moment, flown when the screen goes on. */
   private clefFlight: Omit<ClefFlight, 'then'> | null = null;
   /** Lifts the prize just won again after the staff is drawn again (another window size), so it stands by the new column. */
@@ -747,6 +751,8 @@ export class PracticeScene extends PixelScene {
     this.startData = data;
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
+    this.playingOn = null;
+    this.lastKeyMs = -Infinity;
     this.clefFlight = null;
     this.relift = null;
     this.introLearning = null;
@@ -1288,8 +1294,11 @@ export class PracticeScene extends PixelScene {
         this.answerForTeacher();
         return;
       }
-      if (this.learnedGoOn) this.learnedGoOn();
-      else if (this.grindWaits) this.startGrindLap();
+      const playingOn = this.playingOn?.has(e.timeMs) === true;
+      this.lastKeyMs = e.timeMs;
+      if (this.learnedGoOn) {
+        if (!playingOn) this.learnedGoOn();
+      } else if (this.grindWaits) this.startGrindLap();
       else if (this.bubbleIsOpen || this.settingIsOpen !== null || this.versionsOpen) this.closeMenu();
     });
     // Esc first brings the screen back from the focus, before any of its usual meanings (ft_0_09 rule 1)
@@ -2356,6 +2365,7 @@ export class PracticeScene extends PixelScene {
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
+        this.playingOn = new PlayingOn(this.lastKeyMs + PLAYING_ON_MS);
         this.learnedGoOn = () => {
           this.learnedGoOn = null;
           this.afterLearned();
@@ -4044,7 +4054,10 @@ export class PracticeScene extends PixelScene {
       this.rewardsData = rewards;
       this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
     }
-    if (this.signArrives) this.playSession.arriveSign();
+    if (this.signArrives) {
+      this.playSession.arriveSign();
+      this.guarded.dropPlayingOn(contextOf(this).audio.clock.nowMs() + SIGN_ARRIVAL.holdMs);
+    }
     this.signArrives = false;
   }
 

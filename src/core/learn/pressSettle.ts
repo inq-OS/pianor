@@ -28,3 +28,23 @@ export class PressSettle {
     return nowMs - this.startMs >= PRESS_SETTLE.mostMs || (this.held.size === 0 && nowMs - this.lastMs >= PRESS_SETTLE.quietMs);
   }
 }
+
+/** `AX-3 provisional:` keys closer than this belong to one stretch of playing. */
+export const PLAYING_ON_MS = 700;
+
+/**
+ * The keys that go on from the playing before when the screen moves to something new (a new layer's sign, ft_1_64 rule 17; the
+ * last mistake cleared, ft_1_67 rule 11): a student whose hands play on has not seen it yet, so those keys start and answer
+ * nothing. Over with the first key after a pause. Pure: the caller gives the time.
+ */
+export class PlayingOn {
+  /** Keys before `untilMs` are of the playing before, whatever came between. */
+  constructor(private untilMs: number) {}
+
+  /** Whether a key struck at `atMs` still belongs to the playing before; each such key moves the wait on. */
+  has(atMs: number): boolean {
+    if (atMs >= this.untilMs) return false;
+    this.untilMs = Math.max(this.untilMs, atMs + PLAYING_ON_MS);
+    return true;
+  }
+}

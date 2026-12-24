@@ -1,4 +1,5 @@
 import { KeyBashGuard, type KeyBashOptions } from '../../core/judge/keyBash';
+import { PlayingOn } from '../../core/learn/pressSettle';
 import type { NoteEvent } from '../../core/judge/types';
 import type { KeyboardInput, KeyboardStatus, Unsubscribe } from '../../io/keyboard';
 
@@ -12,6 +13,7 @@ export class GuardedKeyboard implements KeyboardInput {
   private readonly guard: KeyBashGuard;
   private readonly listeners = new Set<(event: NoteEvent) => void>();
   private readonly unsubscribe: Unsubscribe;
+  private playingOn: PlayingOn | null = null;
 
   constructor(private readonly source: KeyboardInput, options: KeyBashOptions, private readonly onBash: () => void) {
     this.id = `guarded-${source.id}`;
@@ -21,6 +23,7 @@ export class GuardedKeyboard implements KeyboardInput {
 
   /** A key of the player's: from the keyboard, or one the lap before heard and left to this one (`PracticeController.keysAfterEnd`). */
   hear(event: NoteEvent): void {
+    if (event.kind === 'on' && event.velocity > 0 && this.playingOn?.has(event.timeMs)) return;
     const out = this.guard.handle(event);
     this.emit(out.pass);
     if (out.bash) this.onBash();
@@ -29,6 +32,11 @@ export class GuardedKeyboard implements KeyboardInput {
   /** While the screen is paused: new keys are dropped. */
   setMuted(muted: boolean): void {
     this.guard.setMuted(muted);
+  }
+
+  /** Something new is shown until `untilMs`: the keys that go on from the playing before never reach the judge (`PlayingOn`). */
+  dropPlayingOn(untilMs: number): void {
+    this.playingOn = new PlayingOn(untilMs);
   }
 
   /** Every frame: the held-back keys whose wait is over go to the judge. */
