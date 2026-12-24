@@ -22,6 +22,7 @@ import { isJump } from '../chart/roadMap.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
+import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
@@ -699,6 +700,8 @@ interface Frame {
   /** With a row of words over the top staff: its foot on such a line, and the foot of the lowest row (the chord names' or its own). */
   wordRow?: (from: number, to: number) => number;
   rowFoot?: (from: number, to: number) => number;
+  /** With signs of the road (core_09.AC91): the foot of their row. */
+  roadRow?: (from: number, to: number) => number;
   below: number[];
   systemUnits: number;
   /** The widest whole bar of the piece (core_09.AC78): every bar's share of a line is its length over this. */
@@ -863,7 +866,7 @@ const marksUnder = (chart: Chart, { track, notes }: StaffSpec): boolean =>
  * The rows over the top staff's notes (rooms `room`, which keep `above`): the bracket of an ending, the names of the chords
  * and the words, each over the one before. `above` is the room with all of them, `feet` where the rows stand on a line.
  */
-function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(from: number, to: number): number }, own: number, chords: boolean): { above: number; feet: Pick<Frame, 'chordFoot' | 'wordRow' | 'rowFoot'> } {
+function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(from: number, to: number): number }, own: number, chords: boolean): { above: number; feet: Pick<Frame, 'chordFoot' | 'wordRow' | 'roadRow' | 'rowFoot'> } {
   const barCount = chart.bars.length, grand = staves.length > 1;
   // the bracket and the 1. of an ending stand over the top staff (core_09.AC47): room for both over what it already keeps
   const endings = (chart.repeats ?? []).flatMap((r) => (r.endings ? [r.endings] : []));
@@ -873,9 +876,12 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
     return room.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
   };
   // a row of words (core_09.AC88) stands where the chord names would, or over them
-  if (wordsOn(chart, staves.map((s) => s.track.id), 'over')) {
+  const words = wordsOn(chart, staves.map((s) => s.track.id), 'over') ? WORD_ROOM : 0, road = chart.roadMap?.length ? ROAD_ROOM : 0;
+  if (words + road > 0) {
     const wordRow = (from: number, to: number) => rowFoot(from, to) + (chords ? CHORD_ROOM : 0);
-    return { above: wordRow(0, barCount) + WORD_ROOM, feet: { ...(chords ? { chordFoot: rowFoot } : {}), wordRow, rowFoot } };
+    // the signs of the road (core_09.AC91) stand highest
+    const roadRow = (from: number, to: number) => wordRow(from, to) + words;
+    return { above: wordRow(0, barCount) + words + road, feet: { ...(chords ? { chordFoot: rowFoot } : {}), ...(words > 0 ? { wordRow } : {}), ...(road > 0 ? { roadRow } : {}), rowFoot } };
   }
   if (chords) return { above: rowFoot(0, barCount) + CHORD_ROOM, feet: { chordFoot: rowFoot } };
   return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
@@ -1031,12 +1037,13 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
 }
 
 /** Where the rows of chord names and of words stand on a line. */
-function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: number): Pick<SystemLayout, 'chords' | 'words' | 'rowFoot'> {
+function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: number): Pick<SystemLayout, 'chords' | 'words' | 'road' | 'rowFoot'> {
   const S = frame.plan.staffSpace, to = firstBar + count;
-  const foot = frame.chordFoot?.(firstBar, to), words = frame.wordRow?.(firstBar, to), lowest = foot ?? frame.rowFoot?.(firstBar, to);
+  const foot = frame.chordFoot?.(firstBar, to), words = frame.wordRow?.(firstBar, to), road = frame.roadRow?.(firstBar, to), lowest = foot ?? frame.rowFoot?.(firstBar, to);
   return {
     ...(foot === undefined ? {} : { chords: { y: topLineY - (foot + CHORD_MIDDLE) * S, foot: topLineY - foot * S } }),
     ...(words === undefined ? {} : { words: topLineY - (words + WORD_MIDDLE) * S }),
+    ...(road === undefined ? {} : { road: topLineY - (road + ROAD_MIDDLE) * S }),
     ...(lowest === undefined ? {} : { rowFoot: topLineY - lowest * S }),
   };
 }
@@ -1906,6 +1913,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
   const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
   const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
+  const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
 
@@ -1920,6 +1928,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(articulations.length > 0 ? { articulations } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
+    ...(road.length > 0 ? { road } : {}),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,

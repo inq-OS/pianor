@@ -165,6 +165,8 @@ export function compilePiece(input: CompileInput): CompileResult {
   const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
   const marks = marksOf(voices, tempoWords(parsed));
 
+  const road = roadOf(voices.map((v) => v.voice));
+
   const midis = notes.map((n) => n.midi);
   const chart = {
     schemaVersion: 2,
@@ -174,7 +176,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(meta.titles ? { titles: meta.titles } : {}),
     level: meta.level,
     ppq: PPQ,
-    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, repeats),
+    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, { repeats, ...road }),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
     ...withClefs(voices.map((v) => v.track), voices.flatMap(({ voice, track }) => voice.clefChanges.filter((c) => c.tick < bars.at(-1)!.endTick).map((c) => ({ track: track.id, ...c })))),
@@ -185,7 +187,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...pairsField(meta.pairs, firstPrinted),
     ...chordsField(meta.chords),
     ...(repeats.length > 0 ? { repeats } : {}),
-    ...roadOf(voices.map((v) => v.voice)),
+    ...road,
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),

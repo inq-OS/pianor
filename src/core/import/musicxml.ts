@@ -1551,11 +1551,19 @@ function changeMap<T extends object>(marks: { tick: number; value: T }[], first:
   return out.filter((entry, i) => i === 0 || !same(out[i - 1]!, entry));
 }
 
+/** A *Fine* inside its bar, with as much after it as the piece's pick-up holds: the next part's own pick-up, which the last time through is not played. */
+const beforePickup = (r: ScoreReader, { measure, at }: { measure: number; at: number }): boolean =>
+  at > 0 && measure > 0 && r.contentLength[0]! < r.contentLength[measure]! && r.contentLength[measure]! - at === r.contentLength[0]!;
+
 /**
  * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
  * make a road the piece can play. Of two codas drawn with no *To Coda*, the first is where the player leaves.
  */
 function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'] {
+  const lost = () => r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
+  if (r.road.length === 0) return undefined;
+  // with the endings left out (`readRepeats`) the way back would play both
+  if (r.endings || r.road.some((x) => x.sign === 'fine' && beforePickup(r, x))) return lost();
   const signs: RoadMark[] = [];
   const add = (sign: RoadSign, bar: number) => {
     if (!signs.some((s) => s.sign === sign && s.bar === bar)) signs.push({ sign, bar });
@@ -1569,8 +1577,7 @@ function readRoadMap(r: ScoreReader, repeats: Chart['repeats']): Chart['roadMap'
   const kept = codas.length > 0 ? signs.filter((s) => s.sign !== 'fine' || s.bar !== r.measureCount - 1) : signs;
   if (kept.length === 0) return undefined;
   if (roadProblem(kept, repeats, r.measureCount) === undefined) return inRoadOrder(kept);
-  r.warn.add('jumps (D.C., D.S., Fine, Coda) not kept: the bars count once, as written');
-  return undefined;
+  return lost();
 }
 
 /** Plain repeat pairs that follow each other; with first and second endings the written bars count once. */
@@ -1693,7 +1700,7 @@ function ownSteps(read: Chart['tempoMap'], from: number, until: number, way: -1 
 }
 
 /** The tempos of the reading with what its words do to them (core_09.AC89); a word whose steps the score writes out sounds as those. */
-function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], bars: Chart['bars'], repeats: Chart['repeats']): Chart['tempoMap'] {
+function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], bars: Chart['bars'], road: Pick<Chart, 'repeats' | 'roadMap'>): Chart['tempoMap'] {
   const words = directions.filter((d) => d.kind === 'words').map((d) => ({ d, kind: wordKind(d.text ?? '') })).sort((a, b) => a.d.startTick - b.d.startTick);
   const barStarts = new Set(bars.map((b) => b.startTick));
   const passing = new Set<number>(), sounding: Direction[] = [];
@@ -1704,7 +1711,7 @@ function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], 
     for (const tick of steps) passing.add(tick);
     if (steps.length === 0) sounding.push(d);
   }
-  return tempoMapWith(read.map((t) => (passing.has(t.tick) ? { ...t, passing: true as const } : t)), sounding, bars, repeats);
+  return tempoMapWith(read.map((t) => (passing.has(t.tick) ? { ...t, passing: true as const } : t)), sounding, bars, road);
 }
 
 /** Each dynamic mark goes on the first note of its staff from its place on (the lowest of a chord); pp to ff, sf, sfz and fp only. */
@@ -1863,7 +1870,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     title: textOf(childAt(root, 'work', 'work-title')) || textOf(child(root, 'movement-title')) || id,
     level: 1,
     ppq: PPQ,
-    tempoMap: heardTempos(tempoMapOf(r, at), directions, bars, repeats),
+    tempoMap: heardTempos(tempoMapOf(r, at), directions, bars, { repeats, roadMap }),
     meterMap: changeMap(
       r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
       meterAt(0),

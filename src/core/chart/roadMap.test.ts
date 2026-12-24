@@ -10,6 +10,7 @@ import { once } from '../learn/fourBars';
 import { compilePiece } from '../piece/compile';
 import { songChart } from '../song/songChart';
 import type { Song } from '../song/schema';
+import { bpmAt } from './words';
 import { unrollRepeats, writtenTick, writtenView } from './repeats';
 import { ABC_ROAD_SIGNS, ROAD_SIGNS, abcRoadSign } from './roadMap';
 import type { Chart } from './schema';
@@ -58,6 +59,12 @@ describe('the signs of the road (core_09.AC91, AC92)', () => {
     expect(writtenView(play, chart.notes.length, 5)).toEqual([5, 6, 7, 3, 4]);
   });
 
+  it('core_09.AC92 the coda starts in the tempo at the To Coda, whatever slows before the jump', () => {
+    const { chart } = unrollRepeats(chartOf('C4 !dacoda! | "^rit."D4 !D.C.alcoda! | !coda! E4 | F4 |]'));
+    expect(bpmAt(chart.tempoMap, 2 * 1920 - 1)).toBeLessThan(80);
+    expect([2, 3, 4].map((bar) => bpmAt(chart.tempoMap, bar * 1920))).toEqual([100, 100, 100]);
+  });
+
   it.each([
     ['C4 | D4 !D.S.! |]', 'needs a segno'],
     ['C4 | D4 !D.C.alfine! |]', 'needs a Fine'],
@@ -72,6 +79,7 @@ describe('the signs of the road (core_09.AC91, AC92)', () => {
     ['|: C4 |1 D4 !fine! :|2 E4 || F4 !D.C.alfine! |]', 'a first ending is not played again'],
     ['C4 | D2 !segno! D2 | E4 !D.S.! |]', 'right after the bar line'],
     ['C4 | D2 !fine! D2 | E4 !D.C.! |]', 'right before the bar line'],
+    ['C4 | D2 !fine!\nE2 | F4 !D.C.! |]', 'right before the bar line'],
     ['C4 | !fine! D4 | E4 !D.C.! |]', 'right before the bar line'],
   ])('core_09.AC91 refuses %s', (body, why) => {
     expect(errorsOf(body)).toContain(why);
@@ -100,27 +108,36 @@ describe('the signs of the road (core_09.AC91, AC92)', () => {
     expect(played(songChart(song(2), () => chart)!.chart)).toBe('1 2 3 4');
   });
 
-  it.each([1920, 1280, 900])('core_09.AC91 draws each sign over its bar line, clear of the words beside it, %i pixels wide', (width) => {
-    const chart = chartOf('C D E F | !segno! "^dolce"G A B "^a tempo"c !dacoda! | B A "^leggiero"G F !D.S.alcoda! | !coda! C4 |]');
-    const layout = staffOf(chart, { viewport: { width, height: 720 } }), S = layout.staffSpace, words = layout.words!;
-    expect(words.filter((w) => w.index === undefined).map((w) => [w.text, w.sign])).toEqual([['', 'segno'], ['To Coda', 'coda'], ['D.S. al Coda', undefined], ['', 'coda']]);
-    const inOrder = [...words].sort((a, b) => a.system - b.system || a.x - b.x);
-    expect(inOrder.map((w) => w.text || w.sign)).toEqual(['segno', 'dolce', 'a tempo', 'To Coda', 'leggiero', 'D.S. al Coda', 'coda']);
-    inOrder.forEach((w, i) => {
-      const system = layout.systems[w.system]!, before = inOrder[i - 1];
-      expect(w.x).toBeGreaterThanOrEqual(system.left - 0.01);
-      expect(w.x + w.width).toBeLessThanOrEqual(system.right + 0.01);
-      if (before?.system === w.system) expect(w.x).toBeGreaterThanOrEqual(before.x + before.width + 0.5 * S);
-    });
+  it.each([
+    ['long bars', 'C D E F | !segno! "^dolce"G A B "^a tempo"c !dacoda! | "^cantabile"B A "^leggiero"G F !D.S.alcoda! | !coda! C4 |]', 1.6],
+    // the words are narrowed, and still the coda has to leave the end of a D.S. that is wider than its bar
+    ['short bars', 'C4 | !segno! D4 !dacoda! | E4 !D.S.alcoda! | !coda! F4 | G4 | A4 | B4 | c4 |]', 2.8],
+  ])('core_09.AC91 draws each sign over its bar line, clear of the others and of the words, in %s', (_, body, coda) => {
+    for (const width of [1920, 1280, 900]) {
+      const layout = staffOf(chartOf(body), { viewport: { width, height: 720 } }), S = layout.staffSpace, road = layout.road!;
+      expect(road.map((w) => [w.sign, w.text, w.glyph])).toEqual([['segno', '', 'segno'], ['toCoda', 'To Coda', 'coda'], ['D.S. al Coda', 'D.S. al Coda', undefined], ['coda', '', 'coda']]);
+      const off = (i: number, line: number, part: 0.5 | 1) => Math.abs(road[i]!.x + road[i]!.width * part - line) / S;
+      const bar = (i: number) => layout.bars[i]!, end = (i: number) => bar(i).x + bar(i).width;
+      expect(off(0, bar(1).x, 0.5), `segno, ${width}`).toBeLessThan(0.1);
+      expect(off(1, end(1), 1), `To Coda, ${width}`).toBeLessThan(1.6);
+      expect(off(2, end(2), 1), `D.S., ${width}`).toBeLessThan(2.3);
+      expect(off(3, bar(3).x, 0.5), `coda, ${width}`).toBeLessThan(bar(2).system === bar(3).system ? coda + 1 : 0.1);
+      road.forEach((w, i) => {
+        const system = layout.systems[w.system]!, before = road[i - 1];
+        expect(w.x).toBeGreaterThanOrEqual(system.left - 0.01);
+        expect(w.x + w.width).toBeLessThanOrEqual(system.right + 0.01);
+        if (before?.system === w.system) expect(w.x).toBeGreaterThanOrEqual(before.x + before.width + 0.49 * S);
+        for (const word of layout.words ?? []) if (word.system === w.system) expect(word.y - w.y).toBeGreaterThan(1.5 * S);
+      });
+    }
   });
 
-  it('core_09.AC91 a D.C. and a Fine end at their bar line, and a word before one moves clear of it', () => {
-    const layout = staffOf(chartOf('C D E F | C D E "^dolce"F !fine! | C4 | C D E "^a tempo"F !D.C.! |]'), { barsPerLine: 2 }), S = layout.staffSpace;
-    for (const [text, bar, before] of [['Fine', 1, 'dolce'], ['D.C.', 3, 'a tempo']] as const) {
-      const sign = layout.words!.find((w) => w.text === text)!, word = layout.words!.find((w) => w.text === before)!, at = layout.bars[bar]!;
-      expect(sign.x + sign.width).toBeCloseTo(at.x + at.width, 3);
-      expect(word.x + word.width).toBeLessThanOrEqual(sign.x - 0.5 * S);
-    }
+  it('core_09.AC91 words keep their size beside a Fine, and a piece with no signs keeps no row for them', () => {
+    const body = (fine: string, jump: string) => `C2 D2 | E2 F2 ${fine}| "^leggiero"G2 A2 | "^a tempo"B2 A2 ${jump}|]`;
+    const widths = (text: string) => staffOf(chartOf(text), { viewport: { width: 900, height: 720 } });
+    const [signed, plain] = [widths(body('!fine! ', '!D.C.alfine! ')), widths(body('', ''))];
+    expect(signed.words!.map((w) => w.width / signed.staffSpace)).toEqual(plain.words!.map((w) => w.width / plain.staffSpace));
+    expect([plain.road, plain.systems[0]!.road]).toEqual([undefined, undefined]);
   });
 
   it('core_09.AC91 a double bar line closes the bar of the Fine and of a D.C. before the coda', () => {
@@ -165,6 +182,16 @@ describe('the signs of the road in a MusicXML score (core_09.AC91)', () => {
     const { chart } = read(bar('', drawn('coda')), bar('', words('D.C. al Coda')), bar(drawn('coda')));
     expect(chart.roadMap).toEqual([{ sign: 'toCoda', bar: 0 }, { sign: 'D.C. al Coda', bar: 1 }, { sign: 'coda', bar: 2 }]);
     expect(played(chart)).toBe('1 2 1 3');
+  });
+
+  it('leaves the signs out of a score whose endings it cannot keep, or with a Fine before the next part\'s pick-up', () => {
+    const endings = read(bar(''), bar('<barline location="left"><ending number="1" type="start"/></barline>', '<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>'), bar('', words('Fine')), bar('', words('D.C. al Fine')));
+    const half = note.replace('>4</duration>', '>3</duration>').replace('whole', 'half'), quarter = note.replace('>4</duration>', '>1</duration>').replace('whole', 'quarter');
+    const inside = read(quarter, bar(''), `${half}${words('Fine', '<sound fine="yes"/>')}${quarter}`, bar('', words('D.C. al Fine')));
+    for (const result of [endings, inside]) {
+      expect(result.chart).not.toHaveProperty('roadMap');
+      expect(result.warnings).toContain(lost);
+    }
   });
 
   it('leaves out signs that make no road, with a warning, and the piece maker says that it leaves them out', () => {

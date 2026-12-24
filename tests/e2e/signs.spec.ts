@@ -69,8 +69,8 @@ test.describe('signs on the staff (core_09)', () => {
     await openPiece(page, 'Road Sampler');
     const drawn = await page.evaluate(() => {
       const view = window.__game.scene.getScene('practice').playSession.staffView;
-      const words = (view.layout.words as { text: string; sign?: string; system: number }[]).filter((w) => view.onPage(w.system));
-      return { signs: view.roadSignsShown as string[], layout: words.flatMap((w) => w.sign ?? []), words: view.wordsShown as string[] };
+      const words = (view.layout.road as { glyph?: string; system: number }[]).filter((w) => view.onPage(w.system));
+      return { signs: view.roadSignsShown as string[], layout: words.flatMap((w) => w.glyph ?? []), words: view.wordsShown as string[] };
     });
     expect(drawn.signs).toEqual(drawn.layout);
     expect(drawn.signs).toContain('segno');

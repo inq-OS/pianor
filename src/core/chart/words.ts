@@ -101,8 +101,9 @@ interface TempoEvent {
   written?: WrittenTempo;
   back?: 'back' | 'first';
   change?: 'slower' | 'faster' | 'held';
-  /** An ending begins: `keep` the tempo before the first one, `restore` it at the second. */
-  ending?: 'keep' | 'restore';
+  /** The player leaves here for a place further on: `keep` the tempo before what is skipped, `restore` it at that place, each way by its number. */
+  keep?: number[];
+  restore?: number;
 }
 
 /** The words that change the tempo: a *rit.* the other hand writes too, while the first still runs, is the same one; not after a `stop`, a new tempo or an ending. */
@@ -118,14 +119,30 @@ function wordEvents(directions: readonly Pick<Direction, 'kind' | 'track' | 'sta
   return out;
 }
 
+type Road = Pick<Chart, 'repeats' | 'roadMap'>;
+/** Ticks the player skips on a later pass: from the first ending to the second, and from the end of the To Coda bar to the coda. */
+interface SkipWay {
+  from: number;
+  to: number;
+}
+
+function skipWays(bars: readonly BarSpan[], { repeats, roadMap }: Road): SkipWay[] {
+  const barOf = (sign: 'toCoda' | 'coda') => roadMap?.find((s) => s.sign === sign)?.bar;
+  const leaves = barOf('toCoda'), coda = barOf('coda');
+  const spans = (repeats ?? []).flatMap((r) => (r.endings ? [[r.endings.first.startBar, r.endings.second.startBar] as const] : []));
+  if (leaves !== undefined && coda !== undefined) spans.push([leaves + 1, coda]);
+  // signs that lead nowhere are refused elsewhere
+  return spans.flatMap(([from, to]) => (from < to && bars[to] ? [{ from: bars[from]!.startTick, to: bars[to].startTick }] : []));
+}
+
 /** All that moves the tempo, by tick. */
-function tempoEvents(written: readonly WrittenTempo[], words: readonly WordEvent[], bars: readonly BarSpan[], repeats: Chart['repeats']): TempoEvent[] {
+function tempoEvents(written: readonly WrittenTempo[], words: readonly WordEvent[], ways: readonly SkipWay[]): TempoEvent[] {
   const events = new Map<number, TempoEvent>();
   const at = (tick: number) => events.get(tick) ?? events.set(tick, { tick }).get(tick)!;
-  for (const { endings } of repeats ?? []) if (endings) {
-    at(bars[endings.first.startBar]!.startTick).ending = 'keep';
-    at(bars[endings.second.startBar]!.startTick).ending = 'restore';
-  }
+  ways.forEach((way, i) => {
+    (at(way.from).keep ??= []).push(i);
+    at(way.to).restore = i;
+  });
   for (const w of written) at(w.tick).written = w;
   for (const { tick, kind } of words) {
     if (kind === 'back' || kind === 'first') at(tick).back ??= kind;
@@ -137,22 +154,24 @@ function tempoEvents(written: readonly WrittenTempo[], words: readonly WordEvent
 /**
  * The tempo map of a piece from the tempos it writes with a number or a tempo word (`written`, the first at tick 0) and the
  * words that change it (core_09.AC89): slower and faster by steps, *a tempo* back to the last written tempo, *Tempo I* to the
- * first. A second ending starts in the tempo the first one started in, for it is played instead of it.
+ * first. A second ending starts in the tempo the first one started in, for it is played instead of it;
+ * the coda in the one at the *To Coda* (core_09.AC92).
  */
-export function tempoMapWith(written: readonly WrittenTempo[], directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], bars: readonly BarSpan[], repeats?: Chart['repeats']): TempoChange[] {
+export function tempoMapWith(written: readonly WrittenTempo[], directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], bars: readonly BarSpan[], road: Road = {}): TempoChange[] {
   const end = bars.at(-1)!.endTick, first = written[0]!.bpm;
   const reachOf = (tick: number) => bars[Math.min(bars.length - 1, bars.findIndex((b) => tick < b.endTick) + TEMPO_CHANGE.bars - 1)]!.endTick;
-  const endings = (repeats ?? []).flatMap((r) => (r.endings ? [r.endings.first.startBar, r.endings.second.startBar] : [])).map((b) => bars[b]!.startTick);
-  const events = tempoEvents(written, wordEvents(directions, reachOf, [...written.map((w) => w.tick), ...endings]), bars, repeats);
+  const ways = skipWays(bars, road);
+  const events = tempoEvents(written, wordEvents(directions, reachOf, [...written.map((w) => w.tick), ...ways.flatMap((w) => [w.from, w.to])]), ways);
   const out: TempoChange[] = [];
   const push = (tick: number, bpm: number) => {
     if (out.at(-1)?.tick === tick) out.pop();
     if (out.at(-1)?.bpm !== rounded(bpm)) out.push({ tick, bpm: rounded(bpm) });
   };
-  let steady = first, now = first, kept = { steady, now };
-  events.forEach(({ tick, ending, written: own, back, change }, i) => {
-    if (ending === 'keep') kept = { steady, now };
-    if (ending === 'restore') ({ steady, now } = kept);
+  const kept: { steady: number; now: number }[] = [];
+  let steady = first, now = first;
+  events.forEach(({ tick, keep, restore, written: own, back, change }, i) => {
+    for (const way of keep ?? []) kept[way] = { steady, now };
+    if (restore !== undefined) ({ steady, now } = kept[restore]!);
     if (own) {
       now = own.bpm;
       if (!own.passing) steady = now;

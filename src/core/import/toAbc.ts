@@ -766,7 +766,7 @@ function tempoLinesOf(chart: Chart, words: readonly Direction[], warnings: strin
   const bars = new Map(chart.bars.map((b) => [b.startTick, b.index]));
   const wordAt = new Map((chart.directions ?? []).filter((d) => d.kind === 'words' && bars.has(d.startTick) && wordKind(d.text ?? '') === 'tempo').map((d) => [d.startTick, d.text!]));
   const own = new Map([0, ...wordAt.keys()].map((tick) => [tick, bpmAt(chart.tempoMap, tick)]));
-  const mapOf = () => tempoMapWith([...own].sort((a, b) => a[0] - b[0]).map(([tick, bpm]) => ({ tick, bpm })), words, chart.bars);
+  const mapOf = () => tempoMapWith([...own].sort((a, b) => a[0] - b[0]).map(([tick, bpm]) => ({ tick, bpm })), words, chart.bars, chart.roadMap ? { roadMap: chart.roadMap } : {});
   let map = mapOf(), lost = 0;
   const differs = (tick: number) => Math.abs(bpmAt(map, tick) - bpmAt(chart.tempoMap, tick)) > 0.51;
   // from the start on: a tempo written at a bar line moves all that follows it

@@ -1,3 +1,4 @@
+import type { RoadSign } from '../chart/roadMap.ts';
 import type { Dynamic, Sudden } from '../chart/dynamics.ts';
 import type { Hairpin } from '../chart/directions.ts';
 /**
@@ -261,17 +262,26 @@ export interface HairpinGlyph {
 
 /** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
 export interface WordGlyph {
-  /** Index into `chart.directions`; absent for a sign of the road (core_09.AC91). */
-  index?: number;
+  /** Index into `chart.directions`. */
+  index: number;
   system: number;
   staff: number;
   text: string;
-  /** The segno or the coda drawn at the right end of the text, or alone. */
-  sign?: 'segno' | 'coda';
   x: number;
   y: number;
   width: number;
   strong: boolean;
+}
+
+/** A sign that sends the player around the piece (core_09.AC91): its words from `x`, the segno or the coda at its right end or alone, its middle at `y`. */
+export interface RoadGlyph {
+  sign: RoadSign;
+  system: number;
+  text: string;
+  glyph?: 'segno' | 'coda';
+  x: number;
+  y: number;
+  width: number;
 }
 
 /** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
@@ -447,6 +457,8 @@ export interface SystemLayout {
   chords?: { y: number; foot: number };
   /** The middle of the row of words over the top staff (core_09.AC88), in a piece that has some there. */
   words?: number;
+  /** The middle of the row of the signs of the road over the line's top staff (core_09.AC91). */
+  road?: number;
   /** The foot of the lowest row over the top staff, of chord names or words: no other mark goes above it. */
   rowFoot?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
@@ -543,6 +555,8 @@ export interface StaffLayout {
   articulations?: ArticulationGlyph[];
   /** The words along the staves (core_09.AC88); absent when the piece has none. */
   words?: WordGlyph[];
+  /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */
+  road?: RoadGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */

@@ -22,7 +22,8 @@ import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
-import { ROAD_SIGN_WIDTH, WORD_SIZE } from '../../../core/layout/words';
+import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
+import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
 import { addSheet } from './sheetGround';
@@ -566,11 +567,15 @@ export class StaffView {
       }
     }
     for (const w of layout.words ?? []) {
-      if (w.text === '') continue;
-      const room = w.width - (w.sign ? ROAD_SIGN_WIDTH * layout.staffSpace : 0);
       const look = { fontFamily: STAFF_FONT, fontStyle: w.strong ? 'bold' : 'italic', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
       const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
-      this.wordTexts.push({ text: text.setScale(Math.min(1, room / text.width)), system: w.system });
+      this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system });
+    }
+    for (const w of layout.road ?? []) {
+      if (w.text === '') continue;
+      const look = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
+      const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
+      this.wordTexts.push({ text: text.setScale(Math.min(1, (w.width - (w.glyph ? ROAD_SIGN_WIDTH * layout.staffSpace : 0)) / text.width)), system: w.system });
     }
     for (const g of layout.graces) {
       const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
@@ -1838,7 +1843,7 @@ export class StaffView {
       g.strokePath();
     }
     for (const clef of here([...layout.clefs, ...(layout.clefChanges ?? [])])) this.drawClef(g, clef);
-    this.roadSignsDrawn = here(layout.words ?? []).flatMap((w) => (w.sign ? [this.drawRoadSign(g, w.sign, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y)] : []));
+    this.roadSignsDrawn = here(layout.road ?? []).flatMap((w) => (w.glyph ? [this.drawRoadSign(g, w.glyph, w.x + w.width - (ROAD_SIGN_WIDTH / 2) * S, w.y)] : []));
     // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
     g.fillStyle(theme.ink, 1);
     for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);

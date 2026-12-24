@@ -574,7 +574,9 @@ class MusicLine {
     // a whole-bar rest closes its bar itself
     const rested = /Z\d*\s*(![A-Za-z.]+!\s*)*$/.test(this.s.slice(0, column - 1)) && v.tick === v.barStart;
     const begun = rested || v.tick !== v.barStart || v.layer === 2;
-    const endsBar = /^(\s|![A-Za-z.]+!)*([|:]|$)/.test(this.s.slice(after));
+    const next = /^(?:\s|![A-Za-z.]+!)*([|:]|$)/.exec(this.s.slice(after));
+    // at a line's end the bar line may come on the next one: then the bar must be full
+    const endsBar = next !== null && (next[1] !== '' || rested || v.tick - v.barStart >= this.host.barTicks(v));
     if (starts && begun) this.error(column, `${abcRoadSign(sign)} stands right after the bar line that starts its bar`);
     else if (!starts && !(begun && endsBar)) this.error(column, `${abcRoadSign(sign)} stands right before the bar line that ends its bar`);
     else v.roadMap.push({ sign, bar: rested ? v.bars - 1 : v.bars });
