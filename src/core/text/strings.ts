@@ -880,6 +880,8 @@ export const strings = {
   'practice.studentPlays': 'Back to the student',
   'practice.listenStop': 'Stop',
   'practice.click': 'Click',
+  'practice.band': 'Band',
+  'practice.bandTip': 'The song\'s chords under your playing; the music does not wait',
   // the click button's tooltip adds why the click keys do nothing now (d312: a tooltip, not a line in play)
   'practice.clickTempoMode': 'In Tempo mode the click follows the music.',
   'practice.clickFollow': 'No click while the tempo follows you.',

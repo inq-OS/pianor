@@ -21,7 +21,7 @@ One folder a tune, `content/band/<id>/`, with two files. The compiler cuts it in
 
 **One round** is 8 to 16 bars, with no repeat: the band plays it round and round, so the last bar leads into the first, and it can also end there. A song that begins before the bar keeps its pick-up beside them, the tune's alone, and its last bar is short by as much (au02).
 
-**Any band must sound right.** Whoever is missing is missing, so a tune is not whole only when all play: any one voice, and any two of different jobs, stand by themselves. A first-year student plays one of them at level 2 or 3, so the band's tunes hold some with a plain voice that easy (Up She Rises); not every tune must.
+**Any band must sound right.** Whoever is missing is missing, so a tune is not whole only when all play: any one voice, and any two of different jobs, stand by themselves. A first-year student plays one of them at level 2 or 3, so the band's tunes hold some with a plain voice that easy (the bass of Up She Rises, the tune of Ode to Joy, the second voice of Jingle Bells); not every tune must.
 
 `npm run piece:lint` reads these folders too. It lints each voice as a piece, then holds every two voices of different jobs against each other (`src/core/band/fit.ts`); where no two clash, no band does. It refuses:
 
