@@ -1,11 +1,19 @@
-// Covers ft_Y_25.AC1 through the io layer: the listener's notes come out as key events from `microphone`.
+// Covers ft_Y_25.AC1 and ft_Y_25.AC4 through the io layer: the listener's notes come out as key events from `microphone`.
 import { describe, expect, it } from 'vitest';
-import type { NoteEvent } from '../../../core/judge/types';
+import { chartSchema } from '../../../core/chart';
+import { TempoMode } from '../../../core/judge/tempo';
+import type { JudgeEvent, NoteEvent } from '../../../core/judge/types';
 import { renderTones } from '../../../core/listen/testTones';
+import { Transport } from '../../../core/transport';
+import littleSteps from '../../../../tests/fixtures/charts/little-steps.v2.json';
 import type { MicrophoneState } from '../../keyboard';
+import { CLICK } from '../Metronome';
 import { CaptureError, MicrophoneKeyboard, type OpenCapture } from './MicrophoneKeyboard';
 
 const RATE = 48_000;
+const CHUNK = 1024;
+const chart = chartSchema.parse(littleSteps);
+const FIRST = chart.notes.slice(0, 4).map((n) => n.midi);
 
 /** A capture that plays `sound` into the listener in 1024-sample chunks as soon as it is opened. */
 function playing(sound: Float32Array, stopped: { count: number } = { count: 0 }): OpenCapture {
@@ -83,5 +91,59 @@ describe('the microphone as a keyboard (ft_Y_25)', () => {
     broken.setOn(true);
     await settle();
     expect(broken.state()).toBe('failed');
+  });
+
+  /** The first four notes of Little Steps (4/4, 70 bpm) after a bar of clicks, heard by a microphone whose whole way takes `lateMs`. */
+  async function tempoRun(keys: readonly number[], lateMs: number, speakersLateMs = 0) {
+    const transport = new Transport(chart);
+    transport.start(500);
+    const dueMs = (i: number) => transport.timeOfTick(chart.notes[i]!.tick)!;
+    const beatMs = 60_000 / 70;
+    const sound = renderTones(keys.map((midi, i) => ({ midi, at: (dueMs(i) + lateMs) / 1000, length: 0.6 })), (dueMs(3) + 1500) / 1000, RATE);
+    const clicks = Array.from({ length: 8 }, (_, i) => ({ atMs: dueMs(0) + (i - 4) * beatMs, hz: i % 4 === 0 ? CLICK.accentHz : CLICK.beatHz }));
+    for (const { atMs, hz } of clicks) {
+      const start = Math.round(((atMs + lateMs) / 1000) * RATE);
+      for (let n = 0; n < 0.05 * RATE; n++) sound[start + n]! += 0.02 * Math.min(1, n / 96) * Math.exp(-n / 400) * Math.sign(Math.sin((2 * Math.PI * hz * n) / RATE));
+    }
+    let hear: (samples: Float32Array, startMs: number) => void = () => undefined;
+    const mic = new MicrophoneKeyboard({ open: (onSamples) => { hear = onSamples; return Promise.resolve({ label: 'Test mic', stop: () => undefined }); }, sampleRate: RATE, speakersLateMs: () => speakersLateMs });
+    mic.setOn(true);
+    await settle();
+    const mode = new TempoMode(chart, transport, { gradeHold: false });
+    const events: JudgeEvent[] = [];
+    mic.onNote((note) => events.push(...mode.handle(note)));
+    for (let i = 0; i < sound.length; i += CHUNK) {
+      const ms = (i / RATE) * 1000;
+      while (clicks[0] && clicks[0].atMs - 100 <= ms) { const { atMs, hz } = clicks.shift()!; mic.clicked(atMs, hz); }
+      hear(sound.subarray(i, i + CHUNK), ms);
+      events.push(...mode.advance(mic.heardUntilMs()!));
+    }
+    return events.filter((e) => 'stepIndex' in e && e.stepIndex < 4);
+  }
+  const verdicts = (events: readonly JudgeEvent[]) => events.flatMap((e) => (e.type === 'NoteJudged' ? [e.verdict] : e.type === 'NoteMissed' ? ['missed'] : []));
+
+  it.each([20, 90, 220])('ft_Y_25.AC4 notes struck on the click are judged on time in Tempo mode, the sound %i ms on its way', async (lateMs) => {
+    const events = await tempoRun(FIRST, lateMs);
+    expect(verdicts(events)).toEqual(['correct', 'correct', 'correct', 'correct']);
+    for (const e of events) if (e.type === 'NoteJudged' && e.verdict === 'correct') expect(Math.abs(e.timing!.errorMs), `step ${e.stepIndex}`).toBeLessThan(20);
+  });
+
+  it('ft_Y_25.AC4 a wrong key and the click under it are told apart in Tempo mode', async () => {
+    const said = verdicts(await tempoRun(FIRST.map((midi, i) => (i === 2 ? midi + 3 : midi)), 90));
+    expect(said.filter((v) => v === 'correct')).toHaveLength(3);
+    expect(said).toContain('wrong');
+  });
+
+  it('before the clicks are heard it goes by what the browser says of the way there and back', async () => {
+    const mic = new MicrophoneKeyboard({
+      open: (onSamples) => playing(renderTones([{ midi: 65, at: 0.2 }], 0.8, RATE))(onSamples).then((c) => ({ ...c, lateMs: 10 })), sampleRate: RATE, speakersLateMs: () => 30,
+    });
+    expect(mic.heardUntilMs()).toBeNull();
+    mic.setOn(true);
+    await settle();
+    await settle();
+    expect(mic.heardUntilMs()).toBeCloseTo(2800 - mic.lagMs - 40, 0);
+    mic.setOn(false);
+    expect(mic.heardUntilMs()).toBeNull();
   });
 });

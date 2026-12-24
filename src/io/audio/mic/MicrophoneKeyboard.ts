@@ -1,5 +1,7 @@
+import { MS_PER_SECOND } from '../../../core/chart';
 import type { NoteEvent } from '../../../core/judge/types';
 import { NoteListener } from '../../../core/listen/listener';
+import { ClickDelay } from '../../../core/listen/clickDelay';
 import { Emitter } from '../../emitter';
 import { MICROPHONE_SOURCE, type KeyboardInput, type KeyboardStatus, type MicrophoneInput, type MicrophoneState, type Unsubscribe } from '../../keyboard';
 
@@ -7,6 +9,8 @@ import { MICROPHONE_SOURCE, type KeyboardInput, type KeyboardStatus, type Microp
 export interface Capture {
   /** The microphone's name as the browser gives it. */
   label: string;
+  /** What the browser says of the way from the microphone to the samples (ms), when it says it. */
+  lateMs?: number;
   stop(): void;
 }
 
@@ -23,6 +27,8 @@ export class CaptureError extends Error {
 export interface MicrophoneKeyboardOptions {
   open: OpenCapture;
   sampleRate: number;
+  /** What the browser says of the way from the audio clock to the speakers (ms). */
+  speakersLateMs?: () => number;
 }
 
 /**
@@ -35,6 +41,9 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
   private readonly statuses = new Emitter<KeyboardStatus>();
   private readonly states = new Emitter<MicrophoneState>();
   private listener: NoteListener;
+  private clicks: ClickDelay;
+  /** The end of the sound listened to, on its own stamps. */
+  private endMs: number | null = null;
   private capture: Capture | null = null;
   private current: MicrophoneState = 'off';
   private awaited: readonly number[] = [];
@@ -43,10 +52,29 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
 
   constructor(private readonly options: MicrophoneKeyboardOptions) {
     this.listener = new NoteListener({ sampleRate: options.sampleRate });
+    this.clicks = new ClickDelay(options.sampleRate);
   }
 
   get lagMs(): number {
     return this.listener.lagMs;
+  }
+
+  /** The metronome gave the speakers a click of `hz` for `atMs`. */
+  clicked(atMs: number, hz: number): void {
+    if (this.capture) this.clicks.click(atMs, hz);
+  }
+
+  /** The song time up to which every strike has been told, while it listens; null while it does not (ft_Y_25 rule 4). */
+  heardUntilMs(): number | null {
+    return this.capture && this.endMs !== null ? this.endMs - this.lagMs - this.delayMs() : null;
+  }
+
+  /**
+   * How much later than a strike "on the click" is stamped: the way of the click to the student's ear and of the strike to
+   * the samples. Read from the metronome's own clicks once enough are heard, before that from what the browser says.
+   */
+  private delayMs(): number {
+    return this.clicks.delayMs() ?? (this.options.speakersLateMs?.() ?? 0) + (this.capture?.lateMs ?? 0);
   }
 
   getStatus(): KeyboardStatus {
@@ -86,6 +114,8 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
     this.setState('starting');
     this.listener = new NoteListener({ sampleRate: this.options.sampleRate });
     this.listener.setAwaited(this.awaited);
+    this.clicks = new ClickDelay(this.options.sampleRate);
+    this.endMs = null;
     // samples of a capture from an earlier turn (off, then on again before it closed) never reach the new listener
     this.options.open((samples, startMs) => {
       if (turn === this.turn) this.hear(samples, startMs);
@@ -113,7 +143,11 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
 
   private hear(samples: Float32Array, startMs: number): void {
     if (this.current !== 'on' && this.current !== 'starting') return;
-    for (const note of this.listener.push(samples, startMs)) this.notes.emit({ ...note, source: MICROPHONE_SOURCE });
+    this.clicks.push(samples, startMs);
+    const late = this.delayMs();
+    for (const note of this.listener.push(samples, startMs)) this.notes.emit({ ...note, timeMs: note.timeMs - late, source: MICROPHONE_SOURCE });
+    // after its notes: the judge's clock may pass them only once they are told
+    this.endMs = startMs + (samples.length * MS_PER_SECOND) / this.options.sampleRate;
   }
 
   private close(): void {

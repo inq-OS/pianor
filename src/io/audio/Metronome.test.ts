@@ -110,6 +110,18 @@ describe('Metronome', () => {
     expect(beats[0]).toMatchObject({ index: 3, bar: 0, beatInBar: 3, atMs: 500 });
   });
 
+  it('tells of each click it gives the speakers, its time and its frequency, and of none the keyboard sounds', () => {
+    const { metronome, run } = setup();
+    const told: [number, number][] = [];
+    metronome.clicked = (atMs, hz) => told.push([Math.round(atMs), hz]);
+    metronome.start({ bpm: 60, beatsPerBar: 2, startAtMs: 0 });
+    run(1500);
+    expect(told).toEqual([[0, 1600], [1000, 1000]]);
+    metronome.keyboardClick = () => true;
+    run(3000);
+    expect(told).toHaveLength(2);
+  });
+
   it('reports each beat about when it sounds, with bar and beat numbers', () => {
     const { metronome, beats, run } = setup();
     metronome.start({ bpm: 60, beatsPerBar: 2, startAtMs: 0 });

@@ -13,6 +13,12 @@ export interface TempoWindows {
   windowMs: number;
 }
 
+/**
+ * Whether the piano played now tells when a key is let go: false while it is heard through a microphone, which cannot hear
+ * every release (ft_Y_25 rule 7). Then no Tempo-mode run grades a hold, whatever it asked for.
+ */
+export const RELEASES = { told: true };
+
 export const DEFAULT_TEMPO_WINDOWS: TempoWindows = { perfectMs: 60, goodMs: 150, windowMs: 400 };
 
 /**

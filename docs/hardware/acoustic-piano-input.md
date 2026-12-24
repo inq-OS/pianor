@@ -93,7 +93,7 @@ two places:
 
 1. **Tempo mode closes windows on the clock** (`advance(now)` every frame). A note arriving 120 ms after its onset could
    find its window already closed and be judged missed. With the listener, the screen advances the judge to
-   `now - lag` (the listener's reported decision delay, about 150 ms), so a window closes only once every event that
+   `now - lag` (the listener's reported decision delay, about 175 ms, and the measured latency), so a window closes only once every event that
    could fall in it has arrived (ft_Y_25.AC4). The playhead still moves in real time; the mark under a note appears a
    tenth of a second later than with MIDI.
 2. **Feel.** In Wait mode the staff moves on about 0.1 s after the key instead of at once. Noticeable, not disturbing
@@ -102,9 +102,9 @@ two places:
 Fast passages: sixteenths at 120 per minute are 125 ms apart, longer than the pitch window, so beginner and lower
 intermediate tempos work; dense fast runs and trills in the bass will be missed now and then.
 
-The input latency is measured, not guessed: the game plays a click through the speakers and the microphone hears it.
-The round trip minus the browser's reported output latency is the input latency. With headphones (no click reaches the
-mic) the student taps a key with eight clicks and the median is taken.
+The latency is measured, not guessed: the microphone hears the metronome's own clicks, and the round trip is what is taken off
+every key (a student who plays on the click they hear is late by the same way out and in). With headphones no click reaches
+the microphone, and the game goes by the delays the browser reports; tapping a key with eight clicks would be surer (not built).
 
 ### 2.5 Releases and holds
 
