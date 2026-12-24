@@ -480,6 +480,15 @@ describe('the music player (ft_1_41)', () => {
       expect(TUNES.map((t) => t.id)).toContain(player.tune);
     });
 
+    it('ft_1_82.AC23 after one that ended early, as somebody walked off, the usual quiet is kept', async () => {
+      const { context, player, here, until } = await meet((id) => ({ ...tune(id), row: 3 }));
+      here.now = ['fisherman'];
+      await until(() => player.tune === null);
+      const over = context.currentTime;
+      await until(() => player.tune !== null);
+      expect(context.currentTime - over).toBeGreaterThan(5);
+    });
+
     it('ft_1_82.AC21 end where they are once one of them has gone, or the student has played something to answer', async () => {
       const left = await meet();
       left.here.now = ['fisherman'];

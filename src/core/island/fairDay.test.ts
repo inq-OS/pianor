@@ -28,6 +28,12 @@ describe('the day the whole band plays on the plaza (ft_1_82 rule 19)', () => {
 
   it('ft_1_82.AC23 the teacher keeps one away as on any other day', () => {
     const three = won({ fisherman: '1998-11-10', accordionist: '1998-11-12', scholar: '1998-11-13' });
+    // his hours over before the others' begin, he is somewhere else that day
+    const hours = (id: string, from: number, to: number, under = plain) => setCast(under, id, { hours: { 6: [[from, to]] } });
+    const late = hours('accordionist', 12, 18, hours('scholar', 10, 14));
+    expect(goers({ world: three, curriculum: hours('fisherman', 6, 9, late) })).toEqual(['accordionist', 'scholar']);
+    expect(goers({ world: three, curriculum: hours('fisherman', 6, 11, late) })).toHaveLength(3);
+    expect(goers({ curriculum: hours('fisherman', 6, 9, late) })).toEqual([]);
     for (const away of [{ on: false }, { weekdays: [1, 2] }, { chance: 0 }]) {
       expect(goers({ world: three, curriculum: setCast(plain, 'fisherman', away) })).toEqual(['accordionist', 'scholar']);
     }

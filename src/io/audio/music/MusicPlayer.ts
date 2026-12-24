@@ -367,7 +367,7 @@ export class MusicPlayer implements MusicSound {
       if (this.current.done && now >= this.current.end && this.awaited(now)) {
         this.current.fadeOut(FADE_S);
         this.current = null;
-      } else if (this.current instanceof TogetherVoice && this.current.done && this.bandRow < this.current.row && now >= this.current.end) {
+      } else if (this.current instanceof TogetherVoice && this.current.done && this.bandRow < this.current.row && this.present() !== null && now >= this.current.end) {
         // the next of theirs follows, with no quiet between
         this.current = null;
         this.waitUntil = now + ROW_REST_S;

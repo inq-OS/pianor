@@ -4,6 +4,7 @@ import type { ScenePlayers } from './ScenePlayers';
 /** A tune of the band played by its musicians who stand together (ft_1_82 rule 17): stretch by stretch, to one beat. */
 export class TogetherVoice {
   private next = 0;
+  private cut = false;
   /** When the last stretch placed ends. */
   end: number;
 
@@ -15,9 +16,9 @@ export class TogetherVoice {
     return this.tune.id;
   }
 
-  /** How many tunes they play before a quiet one. */
+  /** How many tunes they play before a quiet one; none follows one that ended early. */
   get row(): number {
-    return this.tune.row ?? 1;
+    return this.cut ? 0 : (this.tune.row ?? 1);
   }
 
   get done(): boolean {
@@ -31,6 +32,7 @@ export class TogetherVoice {
       if (!present.includes(this.tune.leads) || this.tune.who.filter((id) => present.includes(id)).length < 2) {
         // they end with the stretch they are in
         this.next = this.tune.stretches.length;
+        this.cut = true;
         break;
       }
       const { plays, seconds } = this.tune.stretches[this.next]!;
