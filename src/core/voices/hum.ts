@@ -3,7 +3,7 @@
  * character's turn, answered from its tunes, its nature and its instrument. Pure.
  */
 import { Random } from '../random.ts';
-import { VOICE_SAMPLES, type Hum } from '../sound/sceneVoices.ts';
+import { ringsOn, VOICE_SAMPLES, type Hum } from '../sound/sceneVoices.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
 import { movesIn } from './sayings.ts';
@@ -23,6 +23,6 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
     if (id === undefined || !own) return null;
     const recorded = VOICE_SAMPLES[voice.instrument];
     const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
-    return makeFigure({ ...own, manner: now ? mannerNow(own.manner, now) : own.manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
+    return makeFigure({ ...own, manner: now ? mannerNow(own.manner, now) : own.manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: ringsOn(voice.instrument), seconds, heard, after, answers }, new Random(rng()));
   };
 }

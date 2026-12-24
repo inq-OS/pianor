@@ -3,7 +3,7 @@ id: "ft_1_81"
 title: "Backing tracks: a song's chords, and tracks of the player's own to play along with"
 scope: "Every song shows its key, sections and chords, read from its notes with a mark where the reading is a guess, and one press plays them round and round by a guitar and a double bass, or a piano, with the tune over them or without; the player changes key, tempo, chords and way of playing, or makes tracks of their own of several sections from common progressions; the staff shows the notes that fit the chord sounding now, for making up a tune; the game and the player trade four bars, and the answer is written on the staff; nothing played along is judged or paid"
 effort: "large"
-status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; trading four bars, with the game's phrases made over the chords and the player's answer on the staff; written chords for 18 well-known songs and five jazz standards in two versions each; left: a song's tune played in Tempo over its backing, accompany and swap, small extras; checked on the virtual device only, nobody has played along on a real keyboard"
+status: "built: reading a song's chords, sections and key; the band (sampled guitar, double bass and piano), five ways of playing, swing; the screen from the stand and from a song's practice tools; own tracks and changed songs kept with the player; trading four bars, with the game's phrases made over the chords and the player's answer on the staff; a saxophone that improvises over a swing track, which nobody has heard on real speakers yet; written chords for 18 well-known songs and five jazz standards in two versions each; left: a song's tune played in Tempo over its backing, accompany and swap, small extras; checked on the virtual device only, nobody has played along on a real keyboard"
 completeness: 70
 depends_on: ["core_09", "ft_1_28"]
 ---
@@ -30,8 +30,9 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 13. **The game's four bars** are the song's own tune while it is switched on (not where it has notes between the sixteenths, a triplet: the line could not show them as they sound), else a phrase made for the chords (`phrase.ts`): rhythms and moves as often as the books have them (core_21, its exact chain), at the student's own levels; a note on a strong beat or a long one is the chord's, a note off the chord is a step between two others, and the end rests on a chord note that is not home, so it asks. It takes up the rhythm the player's last answer began with. The voice is the piano over the guitar, the guitar over the piano. A reviewer agent read twelve such phrases among two spoiled ones: eleven fine, one weak (a scale without a turn, now held back by `LONGEST_RUN`), both spoiled ones refused.
 14. **The player's four bars are written as they play them**, in eighths (in sixteenths once they read them; swung eighths as even ones), a key let go a little early as a note held, a black key by the letter of the chord it is played over. No score, no colour for right or wrong: the last word may be the player's. The answer stays to be read until they are counted in again.
 15. **The screen of a trade:** the game's line over the player's, an ear and a hand for whose they are, the one that plays on gold with its bar lit and the other faint; in the bar before theirs a number on the player's first bar counts them in, and the row of fitting notes with the chord's name already shows the chord they begin on. Only the line of bars that plays is shown, by its chords' names.
+16. **A saxophone over the band** is a switch on the strip, off until it is pressed and offered only where the track swings in four beats: the border guard's tenor, making up a chorus, then another, while the student keeps the chords or listens. It joins short phrases of ours over whatever chords the track has (`src/core/solo/`, 285 of them in `content/solo/jazz-cells.json`; how, and how readers found it, is in [joined-solos.md](../knowledge/joined-solos.md)), says a riff, takes it up again changed, and breathes between phrases. While a song's tune is switched on it plays the tune and then a round of its own, in turn. In a trade it is only the voice of the game's four bars, which stay the ones the student can read (rule 13). Its solo is heard and not written on the staff. Switched off, it ends within a bar and the band goes on.
 
-`AX-3 provisional:` how the guitar's hand moves (`HAND`), the room round it and which stroke a loudness takes, set on one swing track; a written chord's bass after a slash is not played; `SURE_FROM` (0.7), the loudness of the parts, where bass and chords lie, twelve own tracks, three rows of bars, the way of playing a song starts with, the four chords a first track has; the weights, the range and the closing rhythms of a phrase, both hands' staves only once an answer goes under the G below middle C.
+`AX-3 provisional:` the saxophone's manner (`MANNER`), loudness and place; how the guitar's hand moves (`HAND`), the room round it and which stroke a loudness takes, set on one swing track; a written chord's bass after a slash is not played; `SURE_FROM` (0.7), the loudness of the parts, where bass and chords lie, twelve own tracks, three rows of bars, the way of playing a song starts with, the four chords a first track has; the weights, the range and the closing rhythms of a phrase, both hands' staves only once an answer goes under the G below middle C.
 
 ## Slices
 
@@ -43,16 +44,20 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 | 4 | (built) Written chords for the well-known songs, which rank before the ones read | medium |
 | 5 | Longer and shorter sections by hand, more borrowed chords in the chooser, a teacher's switch | small |
 | 6 | Two pieces of one song side by side: accompany, then swap | medium |
+| 7 | (built) A saxophone that makes up choruses over a swing track, and says the game's bars in a trade | large |
 
 - TODO(R2): written chords for the classics (Ständchen, the Fantaisie-Impromptu's song, Burgmüller), whose harmony is read wrong where a hand leaves notes out; a whole song (`songChart`) then joins its parts' chords.
 - TODO(R2): `piece:import --beginner --chords` keeps the chords it is given in the new piece's `chords`.
 - IDEA: a chord's bass after a slash (F/A) played by the double bass, and suspended chords (G7sus4).
 - TODO(painter, R2): the guitar on the stand (`guitar` in `ui/pixel/standArt.ts`) and in the tools (`TOOL_ICONS.guitar`) painted.
+- NEEDS-HUMAN: listen to the saxophone over a swing track and say whether it pleases, and whether it is too loud or too busy beside the student's own playing.
+- IDEA: the saxophone's riffs, of four to seven notes, as the bars it trades, written at the student's levels.
+- TODO(painter, R2): the saxophone on the strip (`saxophone` in `TOOL_ICONS`) painted.
 - NEEDS-HUMAN: how the guitar, the bass and their loudness against the EZ-220's own sound seem while playing along.
 - IDEA: a manouche guitar (Selmer), once somebody records one for the game: no free recording was found, and the paid ones may not be passed on.
 - IDEA: the backing sent to the keyboard's own sounds over MIDI, so everything comes from one speaker.
 - IDEA: an answer kept as a piece of the player's own, in the piece maker.
-- IDEA: a character of the island as the partner who trades bars; swing riffs it could play were tried in [joined-solos.md](../knowledge/joined-solos.md).
+- IDEA: a character of the island as the partner who trades bars.
 
 ## Acceptance criteria
 
@@ -70,3 +75,4 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - **ft_1_81.AC12** A song's written chords stand over the ones read, all sure, whatever key they are spelled in; a bar that is no chord, or bars that do not fit the song, fail its build; no written chord leaves the tune outside it where the key's own I, IV or V7 would hold it, unless the left hand plays that chord.
 - **ft_1_81.AC13** The guitar's strings are crossed one after another, down from the lowest and up from the highest, no two strokes of a round are alike, the pump's strokes stop before the next, and a soft stroke is darker than a hard one.
 - **ft_1_81.AC14** Every chord of every key has a guitar shape one hand can hold, with the notes that make the chord what it is and none besides, and the hand goes to a shape near the one before.
+- **ft_1_81.AC16** The saxophone is off until pressed and offered only over swing in four; it plays one note at a time in a tenor's range over any chords and key, goes on through changed chords, plays a song's tune before its own rounds, says the game's bars in a trade, and is gone within a bar when switched off.

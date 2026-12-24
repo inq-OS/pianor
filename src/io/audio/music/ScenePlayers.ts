@@ -1,10 +1,10 @@
 /**
- * Plays the voices of those present (ft_1_41) on Web Audio: a harmonica blown, a harp and a nylon guitar plucked from a few recordings each,
- * in a hall of their own. What keeps the harmonica from sounding like an organ is what a player does: a slurred note slides
- * out of the one before, a long note swells and gets a late vibrato, and a soft note is darker. Which notes, and whose turn
+ * Plays the voices of those present (ft_1_41) on Web Audio: a harp and a nylon guitar plucked, the others blown or bowed (`HELD`), from a few
+ * recordings each, in a hall of their own. What keeps a held note from sounding like an organ is what a player does: a slurred note
+ * slides out of the one before, a long note swells and gets a late vibrato, and a soft note is darker. Which notes, and whose turn
  * it is: `src/core/sound/sceneVoices.ts`.
  */
-import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote, type VoiceTurn } from '../../../core/sound/sceneVoices';
+import { ringsOn, VOICE_SAMPLES, type RingingInstrument, type VoiceInstrument, type VoiceNote, type VoiceTurn } from '../../../core/sound/sceneVoices';
 import type { Rng } from '../../../core/sound/music';
 import { playbackRate } from '../mapping';
 import { promptStart } from '../promptStart';
@@ -12,11 +12,26 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, harp: 0.64, nylon: 1.75 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
+/** A place's own hall; players who stand in a room already (the backing's band) have none. */
 const HALL = { decay: 1.3, wet: 0.5 } as const;
-/** Cents: how far a slurred note slides in, and the vibrato's depth. */
-const SLIDE = 90;
-const VIBRATO = 9;
+/** What a player does on an instrument that holds its notes, by ear like the levels. */
+interface Held {
+  /** Cents: how far below its pitch a new breath begins, how far at most a slurred note slides in, and how deep a long note's vibrato is (0 where the recording has its own or the instrument none). */
+  readonly scoop: number;
+  readonly slide: number;
+  readonly vibrato: number;
+  /** How open it sounds for how loud it is; 1 leaves a loud note as recorded. */
+  readonly bright: number;
+  /** Seconds a new note takes to speak. */
+  readonly speaks: number;
+}
+export type HeldInstrument = Exclude<VoiceInstrument, RingingInstrument>;
+const HELD: Record<HeldInstrument, Held> = {
+  harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09 },
+  // the tongue starts it at once, the lip bends into it, and its late shake is wide
+  saxophone: { scoop: 15, slide: 100, vibrato: 14, bright: 1, speaks: 0.02 },
+};
 /** Seconds: a slur's overlap, and where in the recording a slurred note begins, past its attack. */
 const OVERLAP_S = 0.02;
 const PAST_ATTACK_S = 0.16;
@@ -37,7 +52,7 @@ export class ScenePlayers {
   /** Until when a stop fades: the voices come back only after it. */
   private stopping = 0;
 
-  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng) {
+  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng, private readonly hall: typeof HALL | null = HALL) {
     this.bus = context.createGain();
     this.bus.gain.value = BUS;
   }
@@ -81,7 +96,11 @@ export class ScenePlayers {
     // the whole figure goes: half of it, or all at once, would be no figure
     if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
     this.openHall();
-    turn.notes.forEach((note, i) => (turn.instrument === 'harmonica' ? this.blow(note, turn.notes[i - 1], turn.notes[i + 1]) : this.pluck(turn.instrument, note)));
+    const { instrument, notes } = turn;
+    notes.forEach((note, i) => {
+      if (ringsOn(instrument)) this.pluck(instrument, note);
+      else this.blow(instrument, note, note.slur ? notes[i - 1] : undefined, notes[i + 1]?.slur ? notes[i + 1] : undefined);
+    });
   }
 
   /** Fades out over `seconds` and drops every note, those still to come too; ready to play again at once after. */
@@ -104,11 +123,12 @@ export class ScenePlayers {
   private openHall(): void {
     if (this.hallOpen) return;
     this.hallOpen = true;
-    const wet = this.context.createGain();
-    wet.gain.value = HALL.wet;
-    const convolver = this.context.createConvolver();
-    convolver.buffer = hallOf(this.context, HALL.decay, this.rng);
     this.bus.connect(this.output);
+    if (!this.hall) return;
+    const wet = this.context.createGain();
+    wet.gain.value = this.hall.wet;
+    const convolver = this.context.createConvolver();
+    convolver.buffer = hallOf(this.context, this.hall.decay, this.rng);
     this.bus.connect(convolver).connect(wet).connect(this.output);
   }
 
@@ -122,7 +142,7 @@ export class ScenePlayers {
     return { source, startS: recording.startS };
   }
 
-  private pluck(instrument: VoiceInstrument, note: VoiceNote): void {
+  private pluck(instrument: RingingInstrument, note: VoiceNote): void {
     const string = this.source(instrument, note.midi);
     if (!string) return;
     const at = Math.max(note.at, this.context.currentTime);
@@ -144,20 +164,21 @@ export class ScenePlayers {
     this.start(string.source, at, string.startS, at + note.length + 2, gain);
   }
 
-  private blow(note: VoiceNote, before: VoiceNote | undefined, after: VoiceNote | undefined): void {
-    const reed = this.source('harmonica', note.midi);
+  /** One note of a held instrument: `from` the note it is slurred out of and `into` the one slurred out of it, where there are any. */
+  blow(instrument: HeldInstrument, note: VoiceNote, from: Pick<VoiceNote, 'midi'> | undefined, into: Pick<VoiceNote, 'at'> | undefined): void {
+    const reed = this.source(instrument, note.midi);
     if (!reed) return;
-    const from = note.slur ? before : undefined;
-    const into = after?.slur ? after : undefined;
+    this.openHall();
+    const { scoop, slide, vibrato, bright, speaks } = HELD[instrument];
     const at = Math.max(note.at, this.context.currentTime + OVERLAP_S);
     const begin = from ? at - OVERLAP_S : at;
     const end = Math.max(at + 0.1, into ? into.at + OVERLAP_S : note.at + note.length);
-    const top = note.level * LEVEL.harmonica;
+    const top = note.level * LEVEL[instrument];
     const long = note.length > 0.6;
 
     const pitch = reed.source.detune;
     const own = (this.rng() - 0.5) * 8;
-    pitch.setValueAtTime(from ? Math.max(-SLIDE, Math.min(SLIDE, (from.midi - note.midi) * 100)) : -22, begin);
+    pitch.setValueAtTime(from ? Math.max(-slide, Math.min(slide, (from.midi - note.midi) * 100)) : -scoop - 100 * note.slide, begin);
     pitch.linearRampToValueAtTime(own, at + 0.05);
 
     // a long note swells, and one with nothing joined to it tapers off
@@ -165,7 +186,7 @@ export class ScenePlayers {
     const loud = gain.gain;
     loud.value = 0;
     loud.setValueAtTime(0, begin);
-    loud.linearRampToValueAtTime(long && !from ? top * 0.82 : top, at + (from ? 0.04 : 0.09));
+    loud.linearRampToValueAtTime(long && !from ? top * 0.82 : top, at + (from ? 0.04 : speaks));
     if (long) {
       loud.linearRampToValueAtTime(top, at + Math.min(0.45, note.length * 0.4));
       loud.linearRampToValueAtTime(top * (into ? 0.92 : 0.62), Math.max(at + 0.5, end - 0.05));
@@ -176,16 +197,16 @@ export class ScenePlayers {
     const tone = this.context.createBiquadFilter();
     tone.type = 'lowpass';
     tone.Q.value = 0.4;
-    tone.frequency.value = (900 + 7600 * note.level ** 1.35) * 0.75;
+    tone.frequency.value = (900 + 7600 * note.level ** 1.35) * bright;
 
-    if (note.length >= 0.8) {
+    if (vibrato > 0 && note.length >= 0.8) {
       const wave = this.context.createOscillator();
       const depth = this.context.createGain();
       const starts = at + Math.max(0.28, Math.min(0.7, note.length * 0.38));
       wave.frequency.value = 4.8 + this.rng() * 0.5;
       depth.gain.value = 0;
       depth.gain.setValueAtTime(0, starts);
-      depth.gain.linearRampToValueAtTime(VIBRATO, Math.min(end, starts + 0.7));
+      depth.gain.linearRampToValueAtTime(vibrato, Math.min(end, starts + 0.7));
       wave.connect(depth).connect(pitch);
       this.start(wave, starts, 0, end + letGo * 8, depth);
     }

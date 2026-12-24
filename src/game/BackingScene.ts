@@ -1,4 +1,5 @@
 import progressionsJson from '../../content/backing/progressions.json';
+import soloCellsJson from '../../content/solo/jazz-cells.json';
 import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
 import { chordChoices, chordInKey, numeralOf, type DegreeChord } from '../core/backing/degree';
 import { addTurn, barsOf, beatsOf, fillSection, removeTurn, setChord, setFeel, setTempo, toKey, trackFrom } from '../core/backing/edit';
@@ -9,6 +10,8 @@ import { TRADE_BARS } from '../core/backing/phrase';
 import { Trade, blankLine, canTrade, soundingAt } from '../core/backing/trade';
 import { SURE_FROM, openSong, shapeOf, type SongBacking } from '../core/backing/songBacking';
 import { FEELS, GUITARS, guitarOf, type Feel, type Guitar, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
+import { loadCells, type Cell } from '../core/solo/cells';
+import { SaxLead, canSolo } from '../core/solo/saxLead';
 import { pitchClass } from '../core/chart/pitch';
 import type { Chart } from '../core/chart';
 import { beatQuarters, PPQ } from '../core/chart/time';
@@ -108,6 +111,10 @@ export class BackingScene extends PixelScene {
   /** The same with nothing of the player's: what "The song's own chords" brings back. */
   private song: SongBacking | null = null;
   private tuneOn = true;
+  /** The saxophone over the band: switched on or off, and what it plays since the band began. */
+  private saxOn = false;
+  private sax: SaxLead | null = null;
+  private saxCells: readonly Cell[] | null = null;
   /** The turn of the form that is open, and the bar of its section shown. */
   turn = 0;
   private bar = 0;
@@ -150,6 +157,8 @@ export class BackingScene extends PixelScene {
     this.shownChord = null;
     this.held = new Set();
     this.tuneOn = true;
+    this.saxOn = false;
+    this.sax = null;
     this.past = [];
     this.tradeOn = false;
     this.trade = null;
@@ -167,7 +176,7 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock);
     this.compose();
     void audio.band.load(guitarOf(this.track));
     const unsubscribe = keyboard.onNote((event) => {
@@ -206,7 +215,28 @@ export class BackingScene extends PixelScene {
     const tune = this.tuneOn ? this.tune : null;
     // in a trade the game plays the tune in its own bars only
     if (this.trade) this.trade.tune = tune;
-    this.round = this.trade ? roundOf(this.track, null, this.trade) : roundOf(this.track, tune);
+    // it says the game's bars in a trade; by itself it makes up its own, the song's tune before each chorus of them
+    if (this.trade) this.trade.blown = this.blows;
+    else if (this.blows) {
+      this.sax ??= new SaxLead((this.saxCells ??= loadCells(soloCellsJson)), `sax-${Date.now()}`);
+      this.sax.tune = tune;
+    }
+    const lead = this.trade ?? (this.blows ? this.sax : null);
+    this.round = lead ? roundOf(this.track, null, lead) : roundOf(this.track, tune);
+  }
+
+  /** Whether the saxophone is heard: switched on, over a track that swings in four. */
+  private get blows(): boolean {
+    return this.saxOn && canSolo(this.track);
+  }
+
+  toggleSax(): void {
+    this.saxOn = !this.saxOn;
+    if (this.saxOn) void contextOf(this).audio.band.sax.load();
+    this.sax = null;
+    this.compose();
+    this.player.change(this.round);
+    this.redraw();
   }
 
   /** Whether the meter has rhythms to trade in. */
@@ -251,6 +281,7 @@ export class BackingScene extends PixelScene {
     const at = clock.nowMs() + LEAD_IN_MS;
     metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats });
     this.bar = 0;
+    this.sax = null;
     this.newTrade();
     this.player.start(this.round, at + this.round.barMs, this.firstBarOf(this.turn));
   }
@@ -356,6 +387,7 @@ export class BackingScene extends PixelScene {
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
       { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
+      { label: t(!canSolo(track) ? 'backing.saxNeeds' : this.trade ? 'backing.saxTrade' : 'backing.sax'), icon: TOOL_ICONS.saxophone, active: this.blows, disabled: !canSolo(track), onClick: () => this.toggleSax() },
       { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
     ];
   }
@@ -416,6 +448,8 @@ export class BackingScene extends PixelScene {
 
   private toggleTune(): void {
     this.tuneOn = !this.tuneOn;
+    // the chorus it is in goes too, or it would play the tune to its end
+    this.sax = null;
     this.compose();
     this.player.change(this.round);
     this.redraw();

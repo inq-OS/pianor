@@ -219,6 +219,12 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
+  // a saxophone: mouthpiece and neck, the body growing wider, the bell turned up, two keys
+  'tool.saxophone': () => icon(10, 10, [
+    line(smoothPath([pt(0.7, 1.8), pt(1.8, 0.8), pt(3.4, 0.9), pt(4, 2.2)], 4), 1.1, W),
+    polygon([pt(3.4, 2), pt(4.6, 2), pt(5.6, 6.2), pt(6.4, 7.2), pt(7.2, 6.4), pt(7.2, 4.4), pt(6.6, 3.4), pt(9.8, 3.4), pt(9.2, 4.4), pt(9.2, 7), pt(7.8, 9.4), pt(5.4, 9.6), pt(3.8, 8)], W),
+    ellipse(2.4, 4.4, 0.7, 0.7, { fill: G }), ellipse(2.6, 6.6, 0.7, 0.7, { fill: G }),
+  ]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

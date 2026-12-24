@@ -101,6 +101,31 @@ export interface BandInstrument extends PianoSound {
   readonly playable: boolean;
 }
 
+/** A note blown at song time `atMs` until `endMs`. */
+export interface HornNote {
+  readonly midi: number;
+  /** MIDI velocity, 1 to 127. */
+  readonly velocity: number;
+  readonly atMs: number;
+  readonly endMs: number;
+  /** The key it slides out of, when it is joined to the note before, and when the one joined to it begins. */
+  readonly from?: number;
+  readonly intoMs?: number;
+  /** Half steps under its pitch it begins. */
+  readonly scoop: number;
+}
+
+/** A wind instrument of the band: a note is told whole, for how it ends depends on what comes after it. */
+export interface HornSound {
+  /** There are recordings to play. */
+  readonly playable: boolean;
+  /** Fetches its recordings the first time. Never rejects. */
+  load(): Promise<void>;
+  blow(note: HornNote): void;
+  /** Silences every note, also one due later. */
+  allNotesOff(): void;
+}
+
 /**
  * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
@@ -109,6 +134,8 @@ export interface BandSound {
   readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;
+  /** The border guard's saxophone, fetched when it is first asked for. */
+  readonly sax: HornSound;
   /** Fetches the piano, the bass and this one guitar, each the first time it is asked for; resolves when all can play. Never rejects. */
   load(guitar: Guitar): Promise<void>;
 }

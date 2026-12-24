@@ -11,8 +11,12 @@ import type { Wind } from '../sky/wind';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
-export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80], nylon: [45, 48, 50, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75] } as const;
+export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], saxophone: [48, 52, 56, 60, 64, 68, 72, 76, 78], harp: [56, 60, 64, 68, 72, 76, 80], nylon: [45, 48, 50, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75] } as const;
 export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
+/** The instruments whose notes ring on once struck; the others hold a note only as long as they are blown or bowed. */
+const RINGING = ['harp', 'nylon'] as const satisfies readonly VoiceInstrument[];
+export type RingingInstrument = (typeof RINGING)[number];
+export const ringsOn = (instrument: VoiceInstrument): instrument is RingingInstrument => (RINGING as readonly VoiceInstrument[]).includes(instrument);
 /** Where a recorded note is, under `public/audio/`. */
 export const voiceFile = (instrument: VoiceInstrument, midi: number): string => `${instrument}/${midi}.mp3`;
 
@@ -34,7 +38,7 @@ const voiceSchema = z.object({
   character: z.string().min(1),
   /** The voice (`content/voices/`) out of whose tunes it makes its figures (ft_1_82); the ones written here are for where it cannot. */
   tunes: z.string().min(1).optional(),
-  instrument: z.enum(['harmonica', 'harp', 'nylon']),
+  instrument: z.enum(Object.keys(VOICE_SAMPLES) as VoiceInstrument[]),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
   /** Whether its figures start on the chord's root, so that they can come home to it, or on any plain note of the chord. */
@@ -73,6 +77,7 @@ export interface VoiceNote {
   readonly midi: number;
   readonly level: number;
   readonly slur: boolean;
+  /** Half steps under its pitch a plucked note, or one begun with a new breath, is slid up from. */
   readonly slide: number;
 }
 export interface VoiceTurn {

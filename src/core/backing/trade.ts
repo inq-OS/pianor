@@ -20,7 +20,8 @@ import { canSwing } from './feel.ts';
 import { chordSpellings } from './fittingNotes.ts';
 import { TRADE_BARS, chordAtTick, makePhrase, tradeCells, type PhraseContent } from './phrase.ts';
 import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from './round.ts';
-import { playedBars, type BackingTrack, type PlayedBar } from './track.ts';
+import { canSolo, speak, spokenBar, type Spoken } from '../solo/saxLead.ts';
+import { chordsShape, playedBars, type BackingTrack, type PlayedBar } from './track.ts';
 
 /** The game's own voice over the band. `AX-3 provisional:` */
 const VELOCITY = 88;
@@ -68,8 +69,6 @@ export interface TradeNow {
 export const canTrade = (track: BackingTrack, content: PhraseContent): boolean => tradeCells(content.cells, track.meter).length > 0;
 
 const swings = (track: BackingTrack) => track.swing && canSwing(track);
-/** What a phrase is made over: a change of anything else (tempo, way of playing, sound) leaves the turn as it is. */
-const shapeOf = ({ fifths, mode, meter, sections, form }: BackingTrack) => JSON.stringify([fifths, mode, meter, sections.map((s) => [s.name, s.bars]), form]);
 
 /** In a major key the notes from outside it: a raised first and fourth, a lowered third, sixth and seventh, as letters over the home note. */
 const OUTSIDE: Readonly<Record<number, number>> = { 1: 0, 3: 2, 6: 3, 8: 5, 10: 6 };
@@ -112,15 +111,17 @@ export class Trade implements Lead {
   private next: { bar: number; place: number; shape: string } | null = null;
   /** Whether each bar of the play is heard swung: a switch may be pressed in the middle of a turn. */
   private readonly swung = new Map<number, boolean>();
+  /** The game's bars as a saxophone says them, once for each turn. */
+  private readonly spoken = new WeakMap<TradeTurn, readonly Spoken[]>();
   private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
 
-  /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars. */
-  constructor(private readonly content: PhraseContent, private readonly seed: string, private readonly grid: TakeGrid, public tune: BackingTune | null = null) {}
+  /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars; `blown`, a saxophone says them. */
+  constructor(private readonly content: PhraseContent, private readonly seed: string, private readonly grid: TakeGrid, public tune: BackingTune | null = null, public blown = false) {}
 
   /** What the game plays in bar `bar` of the play, which is bar `place` of the round: asked once for each bar, in order. */
   notesAt(bar: number, place: number, round: Round): readonly LeadNote[] {
     const { track } = round;
-    const shape = shapeOf(track);
+    const shape = chordsShape(track);
     let turn = this.turns.at(-1);
     // other chords or a jump: what was begun fits no more, and the game begins again
     const broken = !turn || this.next?.bar !== bar || this.next.place !== place || this.next.shape !== shape;
@@ -136,9 +137,18 @@ export class Trade implements Lead {
     const full = ticksPerBar(track.meter, PPQ);
     const start = (bar - turn!.from) * full;
     const msPerTick = msPerBeat(track.bpm) / PPQ;
+    if (this.blown && canSolo(track)) return spokenBar(this.said(turn!), start, full, msPerTick);
     const heard = (tick: number) => (swings(track) ? swungTick(tick) : tick);
     return turn!.notes.filter((n) => n.down >= start && n.down < start + full)
       .map((n) => ({ midi: n.midi, velocity: VELOCITY, startMs: (heard(n.down) - start) * msPerTick, endMs: (heard(n.up!) - start) * msPerTick }));
+  }
+
+  private said(turn: TradeTurn): readonly Spoken[] {
+    const known = this.spoken.get(turn);
+    if (known) return known;
+    const spoken = turn.notes.length === 0 ? [] : speak(turn.notes.map((n) => ({ midi: n.midi, tick: n.down, dur: n.up! - n.down })), Random.derive(this.seed, `said-${turn.from}`));
+    this.spoken.set(turn, spoken);
+    return spoken;
   }
 
   private begin(who: TradeTurn['who'], from: number, place: number, track: BackingTrack): TradeTurn {

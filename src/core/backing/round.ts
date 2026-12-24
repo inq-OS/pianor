@@ -29,13 +29,25 @@ export interface RoundNote {
   readonly endMs: number;
 }
 
+/** How a blown note is played: joined to the note before it or to the next, or begun from under its pitch. */
+export interface Blown {
+  /** The key it slides out of, when it is joined to the one before. */
+  readonly from?: number;
+  /** When the note joined to it begins, in ms from the start of the bar as its own times are. */
+  readonly intoMs?: number;
+  /** Half steps under its pitch it begins. */
+  readonly scoop?: number;
+}
+
 /** A note of the voice over the band, in ms from the start of the bar it begins in. */
-export type LeadNote = Omit<RoundNote, 'part'>;
+export type LeadNote = Omit<RoundNote, 'part'> & { readonly blown?: Blown };
 
 /** A voice that plays something new each time round (the game when it trades bars): asked once for every bar, in order. */
 export interface Lead {
   /** `bar` counts from the start of the play, `place` is that bar in the round. */
   notesAt(bar: number, place: number, round: Round): readonly LeadNote[];
+  /** Played on the saxophone; else on the one of guitar and piano that does not play the chords. */
+  readonly blown?: boolean;
 }
 
 export interface Round {
