@@ -242,16 +242,29 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
+/** `count` bars: every text of `bars` has its turn, in a new order each time round, before one comes back, so a check leaves no sign out. */
+function rhythmDraw(bars: readonly string[], random: Random, count: number): LessonItem[] {
+  const out: LessonItem[] = [];
+  let left: string[] = [], last = '';
+  while (out.length < count) {
+    if (left.length === 0) left = [...bars];
+    last = random.pick(left.filter((bar) => bar !== last));
+    left.splice(left.indexOf(last), 1);
+    out.push(random.pick(rhythmItems(last)));
+  }
+  return out;
+}
+
 /**
  * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same shown notes twice in a
  * row; `after` is what the question just before them showed, if any.
  */
 export function lessonItems(items: LessonItems, seed: string, count: number, after: readonly number[] | null = null): LessonItem[] {
   const random = Random.derive('lesson', seed);
+  if (items.kind === 'rhythm') return rhythmDraw(items.bars, random, count);
   const all = questions(items);
   const key = (notes: readonly number[]) => notes.join(' ');
-  // a bar tapped is told by its lengths, since its notes are all one
-  const own = (q: LessonItem) => (q.rhythm ? JSON.stringify(q.rhythm.lengths) : key(q.shown));
+  const own = (q: LessonItem) => key(q.shown);
   const out: LessonItem[] = [];
   let previous = after === null ? null : key(after);
   for (let i = 0; i < count; i++) {

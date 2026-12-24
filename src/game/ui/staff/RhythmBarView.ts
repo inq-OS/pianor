@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { PPQ } from '../../../core/chart';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
-import { askedBoxes, beatMarks, countSigns, pressBoxes, rhythmX } from '../../../core/layout/rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
 import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
@@ -36,6 +36,8 @@ export interface RhythmBarPlace {
   readonly noteNaming: NoteNaming;
   /** The beats' numbers stand under the notes (ft_1_78 rule 7). */
   readonly numbers: boolean;
+  /** The empty boxes tell where each sound should be and how long; false: only once the bar is over, where they would read it for the student. */
+  readonly boxes?: boolean;
 }
 
 /**
@@ -104,7 +106,7 @@ export class RhythmBarView {
     }
     g.clear();
     this.lightSigns(now, asks ? 'start' : !running ? '' : plays || (step === 'hear' && waiting) ? 'game' : 'student');
-    this.paintLanes(tick);
+    this.paintLanes(tick, this.place.boxes !== false || !running);
     if (running && tick !== null && (plays || !waiting)) {
       const x = rhythmX(layout, plays ? tick + BAR : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
       g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays ? game : student) + height * 0.8);
@@ -126,13 +128,13 @@ export class RhythmBarView {
   }
 
   /** The lanes at `tick` of the bar: the game's in `hear`, filling as its notes sound, and the student's with each press. */
-  private paintLanes(tick: number | null): void {
+  private paintLanes(tick: number | null, boxes: boolean): void {
     const { run, layout, lanes: g } = this, S = layout.staffSpace, { game, student, height } = this.lane;
     const asked = askedBoxes(layout, run.asked()), ends = beatMarks(layout);
     const lane = (y: number) => {
       g.lineStyle(Math.max(1, S * 0.05), COLOURS.faint, 0.6);
       for (const x of ends) g.lineBetween(x, y - height * 0.72, x, y + height * 0.72);
-      for (const box of asked) this.dashed(box.x, y - height / 2, box.w, height, S);
+      if (boxes) for (const box of asked) this.dashed(box.x, y - height / 2, box.w, height, S);
     };
     if (run.question.step === 'hear') {
       lane(game);
@@ -147,6 +149,9 @@ export class RhythmBarView {
     for (const press of pressBoxes(layout, run.lane(), tick ?? 0)) {
       const colour = colourOf(press.mark)!;
       g.fillStyle(colour, 1).fillRoundedRect(press.x, student - height / 2, press.w, height, Math.min(height, press.w) * 0.15);
+      // let go too soon: strokes over what is missing of the sound
+      const box = asked.filter((b) => b.x <= press.x + press.w / 2).at(-1), lack = box && lackOf(box, press);
+      if (lack) this.strokes(lack.x, student - height / 2, lack.w, height, colour, S);
       if (press.mark === 'extra') this.cross(press.x + press.w / 2, student, Math.min(height, press.w) * 0.24, 0xffffff, S);
       if (press.arrow !== 0) {
         // the arrow over the press points back for early, on for late
@@ -159,6 +164,12 @@ export class RhythmBarView {
   /** A cross `r` each way around (x, y). */
   private cross(x: number, y: number, r: number, colour: number, S: number): void {
     this.lanes.lineStyle(Math.max(2, S * 0.14), colour, 1).lineBetween(x - r, y - r, x + r, y + r).lineBetween(x - r, y + r, x + r, y - r);
+  }
+
+  /** Slanted strokes that fill a box. */
+  private strokes(x: number, y: number, w: number, h: number, colour: number, S: number): void {
+    const g = this.lanes.lineStyle(Math.max(2, S * 0.12), colour, 1);
+    for (let at = h / 2; at + h / 2 <= w; at += h * 0.55) g.lineBetween(x + at - h * 0.3, y + h * 0.9, x + at + h * 0.3, y + h * 0.1);
   }
 
   /** A box in dashes: where a sound should be. */

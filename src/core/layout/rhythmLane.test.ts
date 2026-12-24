@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { askOf, RHYTHM_BARS } from '../../../tests/helpers/rhythm';
 import { roundBars, type RhythmQuestion } from '../rhythm';
-import { askedBoxes, beatMarks, countSigns, pressBoxes, rhythmX } from './rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from './rhythmLane';
 import { layoutStaff } from './staff';
 
 const viewport = { width: 1600, height: 500 };
@@ -62,5 +62,14 @@ describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
     };
     expect(count('4-4-q-q-h')).toBe('1 2 3 4');
     expect(count('4-4-q-e-e-h')).toBe('1 2 + 3 4');
+  });
+
+  it('a key let go too soon leaves the rest of its box, any other press nothing', () => {
+    const [box] = askedBoxes(layout, [{ from: 0, to: 960 }]);
+    const [short, right] = pressBoxes(layout, [{ from: 0, to: 480, mark: 'short' }, { from: 0, to: 480, mark: 'right' }], 960);
+    const lack = lackOf(box!, short!)!;
+    expect(lack.x).toBeCloseTo(rhythmX(layout, 480));
+    expect(lack.x + lack.w).toBeCloseTo(box!.x + box!.w);
+    expect(lackOf(box!, right!)).toBeNull();
   });
 });

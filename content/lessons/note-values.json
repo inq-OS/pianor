@@ -17,7 +17,7 @@
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [
-      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 4 4 4", "2 2", "1", "4 4 2", "2 4 4", "4 2 4"] } }
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 4 4 4", "2 2", "1", "4 4 2", "2 4 4"] } }
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
@@ -25,7 +25,7 @@
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [
-      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 4 4 4", "2 2", "1", "4 4 2", "2 4 4", "4 2 4"] }, "count": 5 }
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["4 4 4 4", "2 2", "1", "4 4 2", "2 4 4"] }, "count": 5 }
     ] }
   ]
 }

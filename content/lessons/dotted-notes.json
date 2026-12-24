@@ -7,7 +7,7 @@
   "encompasses": [{"from": "C4", "to": "C2", "weight": 0.5}, {"from": "C4", "to": "C20", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      { "type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2 4 4 | 2. 4 | 4. 8 4 4" }
+      { "type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2 4 4 | 2. 4 | 4 8 8 4 4 | 4. 8 4 4" }
     ] },
     { "kind": "copy", "blocks": [
       { "type": "task" }
@@ -17,15 +17,15 @@
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [
-      { "type": "task", "items": { "kind": "rhythm", "bars": ["2. 4", "4 2.", "4. 8 4 4", "4 4 4. 8", "4. 8 2", "2 4. 8", "4. 8 4. 8"] } }
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["2. 4 | 4 2.", "4. 8 4 4 | 4 4 4. 8", "4. 8 2", "2 4. 8", "4. 8 4. 8"] } }
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
-      { "type": "staff", "notes": [64, 62, 60, 62, 64, 67, 65, 64, 62, 64, 60], "marks": [], "rhythm": "4. 8 4 4 | 2. 4 | 4. 8 4 4 | 1" },
+      { "type": "staff", "notes": [64, 65, 67, 65, 64, 60, 62, 64, 65, 62, 60], "marks": [], "rhythm": "4. 8 4 4 | 2. 4 | 4. 8 4 4 | 1" },
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [
-      { "type": "task", "items": { "kind": "rhythm", "bars": ["2. 4", "4 2.", "4. 8 4 4", "4 4 4. 8", "4. 8 2", "2 4. 8", "4. 8 4. 8"] }, "count": 5 }
+      { "type": "task", "items": { "kind": "rhythm", "bars": ["2. 4 | 4 2.", "4. 8 4 4 | 4 4 4. 8", "4. 8 2", "2 4. 8", "4. 8 4. 8"] }, "count": 5 }
     ] }
   ]
 }

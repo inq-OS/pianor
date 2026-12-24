@@ -224,7 +224,9 @@ test.describe('theory lessons (ft_1_39)', () => {
       return { step: scene.run.step(), asked: scene.run.barAsked(), waits: scene.bar?.running === true && scene.bar.waits, heard: scene.bar?.run.question.step };
     });
     await expect.poll(async () => (await bar()).heard).toBe('hear');
-    await press(page, 60); // a key ends the show
+    await press(page, 60); // a key in the show is a tap along
+    expect(await bar()).toMatchObject({ step: 'show' });
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
     /** Taps the bar asked, each key held for `held` of its length. */
     const tapBar = async (held: number) => {
       await expect.poll(async () => (await bar()).waits, { timeout: 15_000 }).toBe(true);

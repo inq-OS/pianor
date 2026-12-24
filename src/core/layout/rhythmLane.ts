@@ -50,6 +50,12 @@ export function pressBoxes(layout: StaffLayout, presses: readonly RhythmPress[],
   });
 }
 
+/** What a key let go too soon left of its sound, from where it came up to the end of the box; null for a sound that was not. */
+export function lackOf(box: LaneBox, press: LanePress): LaneBox | null {
+  const from = press.x + press.w, w = box.x + box.w - from;
+  return press.mark === 'short' && w > 0 ? { x: from, w } : null;
+}
+
 /** The marks of the beats on a lane. */
 export const beatMarks = (layout: StaffLayout): number[] => [0, 1, 2, 3, 4].map((beat) => rhythmX(layout, beat * PPQ));
 

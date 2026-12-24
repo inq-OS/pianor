@@ -210,7 +210,8 @@ export class LessonScene extends PixelScene {
       }
       // a key while Kiur plays ends his show: the student is ready to copy (the ergonomics review)
       if (this.showing !== null) {
-        if (event.kind === 'on' && event.velocity > 0) this.endShow();
+        // but the game's bars are waited out: a student taps along with them, and the new sign comes last
+        if (event.kind === 'on' && event.velocity > 0 && !this.bar) this.endShow();
         return;
       }
       // a watched step: a key goes on
@@ -817,7 +818,7 @@ export class LessonScene extends PixelScene {
     const bar = this.barNow();
     const top = this.mainTop + STAFF_TOP * scale, height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
     bar.view = new RhythmBarView(this, bar.run, {
-      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered(),
+      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered(), boxes: this.run.numbered(),
     });
     bar.view.paint(audio.clock.nowMs(), { running: bar.running, asks: bar.running && bar.waits });
     if (!tries) return;
@@ -890,7 +891,8 @@ export class LessonScene extends PixelScene {
     if (this.asking) return [];
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     // a bar to read is not heard first; the show plays again
-    if (this.rhythmNow() && !this.watched()) items.length = 0;
+    if (this.lesson?.check.items.kind === 'rhythm' && !this.watched()) items.length = 0;
+    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road

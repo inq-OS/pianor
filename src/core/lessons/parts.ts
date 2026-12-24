@@ -70,8 +70,8 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('third') }),
   /** The major or minor triad on the white key shown, its three notes in any order: the item's sign is the chord's symbol. */
   z.object({ kind: z.literal('triad') }),
-  /** A bar read and tapped on any key, in time (ft_1_78's judge). */
-  z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema.refine((bar) => !bar.includes('|'), { message: 'one bar each' })).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
+  /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
+  z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);
 
 /** Why the pitfall's notes are the classic mistake: a wrong note's reason (CLAUDE.md's music conventions), or a length or a silence not kept. */

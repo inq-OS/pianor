@@ -1,6 +1,8 @@
 // Covers ft_1_39.AC13: rhythm in a lesson, its text, its bars and how a bar ends an item.
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../../content/lessons/catalog.json';
+import dottedNotes from '../../../content/lessons/dotted-notes.json';
+import eighthNotes from '../../../content/lessons/eighth-notes.json';
 import noteValues from '../../../content/lessons/note-values.json';
 import rests from '../../../content/lessons/rests.json';
 import type { NoteEvent } from '../judge';
@@ -121,6 +123,22 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
       }
       run.advance(run.transport.timeOfTick(1920)! + 1);
       expect(run.counts, run.question.bar.id).toBe(true);
+    }
+  });
+
+  it('ft_1_39.AC13 the check asks every new sign whatever the draw, and never the same bar twice in a row', () => {
+    const signs: [unknown, string, (l: { ticks: number; rest: boolean }) => boolean][] = [
+      [noteValues, 'whole note', (l) => l.ticks === 1920], [rests, 'half rest', (l) => l.rest && l.ticks === 960],
+      [eighthNotes, 'eighth note', (l) => l.ticks === 240], [dottedNotes, 'dotted half', (l) => l.ticks === 1440], [dottedNotes, 'dotted quarter', (l) => l.ticks === 720],
+    ];
+    for (const [raw, id, sign] of signs) {
+      const [lesson] = loadLessons([raw], loadCatalog(catalogJson), isStringKey);
+      for (let seed = 0; seed < 60; seed++) {
+        const items = lessonItems(lesson!.check.items, `${seed}`, lesson!.check.count);
+        expect(items.some((q) => q.rhythm!.lengths.some(sign)), `${id} ${seed}`).toBe(true);
+        const many = lessonItems(lesson!.check.items, `${seed}`, 14).map((q) => JSON.stringify(q.rhythm));
+        expect(many.every((bar, i) => bar !== many[i - 1])).toBe(true);
+      }
     }
   });
 
