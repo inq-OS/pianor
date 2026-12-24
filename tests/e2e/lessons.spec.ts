@@ -346,19 +346,20 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_39.AC12 a line, a finger and a chord are asked by name, number and symbol, with the check\'s count apart from them, and chords are read to a medal', async ({ page }) => {
+  test('ft_1_39.AC8 ft_1_39.AC12 a line, a finger and a chord are asked by name, number and symbol, with the check\'s count apart from them, and chords are read to a medal', async ({ page }) => {
     const errors = await openBook(page);
-    const toCheck = async (id: string) => {
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    const toCheck = async (id: string, shown?: string) => {
       await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
       await waitForScene(page, 'lesson');
+      if (shown) await expect.poll(texts).toContain(shown); // its name in words, for it has no sign
       while ((await run(page)).step !== 'check') {
         if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
         else await playItem(page);
       }
     };
-    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
-    for (const [id, sign] of [['lines-and-spaces', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', /^[ACDFG] position: finger [1-5]$/], ['chord-symbols', /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
-      await toCheck(id);
+    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+      await toCheck(id, shown);
       await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
       expect(await texts()).toContain('(1/8)');
     }
