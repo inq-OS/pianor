@@ -70,8 +70,14 @@ for (const language of ['en', 'et'] as const) for (const [width, height] of [[12
     await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining([...said]));
     await shoot(page, `piece-${language}-${width}`);
     await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', more));
-    // under More a small screen has no room for these lines, so none runs off its foot
-    await expect.poll(async () => (await sceneTexts(page, 'teacherPiece')).includes(said[0])).toBe(width > 1280);
+    // under More too, on the small screen as well
+    await expect
+      .poll(async () => {
+        if ((await sceneButton(page, 'teacherPiece', more)) >= 0) return 'still closed';
+        const texts = await sceneTexts(page, 'teacherPiece');
+        return said.filter((line) => texts.includes(line));
+      })
+      .toEqual([...said]);
     await shoot(page, `piece-more-${language}-${width}`);
     expectNoErrors(errors);
   });
