@@ -4,6 +4,7 @@
  * the piano set how loud (`ambienceGain`). Holds no rule of its own.
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
+import { lastPhrase, PRESSES_KEPT, type Press } from '../core/voices';
 import { musicGain, type MusicVolume } from '../core/sound/music';
 import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
@@ -31,6 +32,8 @@ export class PlaceSounds {
   private present: (() => readonly string[] | null) | null = null;
   /** Stops the song Kiur sings now. */
   private stopSong: () => void = () => undefined;
+  /** The keys the student pressed last, oldest first. */
+  private presses: Press[] = [];
   private hushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
@@ -105,8 +108,9 @@ export class PlaceSounds {
     this.apply(on ? AT_ONCE_S : RETURN_S);
   }
 
-  /** A note on the piano: the sounds step down at once and come back once the playing has stopped a while. */
-  noteHeard(): void {
+  /** A key pressed on the piano: the sounds step down at once and come back once the playing has stopped a while; the characters then answer the last phrase (ft_1_82 rule 15). */
+  noteHeard(press: Press): void {
+    this.presses = [...this.presses.slice(1 - PRESSES_KEPT), press];
     if (this.hushTimer !== null) clearTimeout(this.hushTimer);
     this.kiurStops();
     if (!this.hushed) {
@@ -116,6 +120,9 @@ export class PlaceSounds {
     this.hushTimer = setTimeout(() => {
       this.hushTimer = null;
       this.hushed = false;
+      const phrase = lastPhrase(this.presses);
+      this.presses = [];
+      if (phrase) this.options.music?.answer(phrase);
       this.apply(RETURN_S);
     }, NOTE_HUSH_MS);
   }

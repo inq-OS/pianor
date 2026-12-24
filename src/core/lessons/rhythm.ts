@@ -16,6 +16,8 @@ const WHOLE = 4 * PPQ;
 const METER = /^\s*(?:([234])\/4:)?(.*)$/s;
 /** One measure, in brackets where its click is silent. */
 const MEASURE = /^(\()?([^()]*)(\))?$/;
+/** Measures that may be joined in one bar: what stands on one staff with its lanes under it. */
+const MOST_MEASURES = 4;
 const TOKEN = /^(r?)(16|8t|8|4|2|1)(\.?)(~?)$/;
 
 /** One bar of a rhythm: its lengths, the beats of a measure where they are not four, and how many of its measures have the click where not all do. */
@@ -57,6 +59,7 @@ export function parseRhythm(text: string): WrittenBar[] {
       if (lengths.reduce((sum, l) => sum + l.ticks, 0) !== beats * PPQ) throw wrong(`is not of ${beats} beats`);
       return { lengths, silent: open !== undefined };
     });
+    if (measures.length > MOST_MEASURES) throw wrong(`is of more than ${MOST_MEASURES} measures`);
     const lengths = measures.flatMap((m) => m.lengths), clicked = measures.filter((m) => !m.silent).length;
     // the click is what the student goes on from: it comes first, and does not come back
     if (clicked === 0 || measures.some((m, i) => m.silent !== i >= clicked)) throw wrong('is silent before its click');

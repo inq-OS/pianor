@@ -129,12 +129,14 @@ export interface HumRequest {
   readonly begun: readonly string[];
   readonly after: TunePlace | undefined;
   readonly answers: Phrase | undefined;
+  /** That phrase is the student's. */
+  readonly asked?: boolean | undefined;
   readonly now: PlaceNow | undefined;
   /** The dials to play by in place of the character's (a grown-up trying them, ft_1_82 rule 3). */
   readonly dials?: Dials | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
 /** How many made-up figures and tunes taken up are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -211,8 +213,9 @@ function remember({ said, places, begun }: VoiceState, character: string, own: T
  * colours, never a crowd: two at most sound at once. The tune's first chord is the
  * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
  * One with tunes makes its figures up (`hum`), as the hour and the wind (`now`) let it, and may answer the one it takes over from.
+ * What the student has just played (`student`) it answers before anyone else's; `answered` tells that the phrase offered was.
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now, dials }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined; dials?: Dials | undefined } = {}): { seconds: number; turn: VoiceTurn | null; joins?: VoiceTurn } {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now, dials, student }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined; dials?: Dials | undefined; student?: Phrase | undefined } = {}): { seconds: number; turn: VoiceTurn | null; joins?: VoiceTurn; answered?: boolean } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
@@ -228,8 +231,8 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   const said = state.said.get(character) ?? [];
   // what sounded before a pause, or from one who has left, is not answered
   const heardJustNow = character !== state.last && company.some((v) => v.character === state.last) && state.phrase !== undefined && at - state.phrase.until < BREATH_S;
-  const answers = heardJustNow ? state.phrase?.notes : undefined;
-  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, now, dials }, rng);
+  const answers = student ?? (heardJustNow ? state.phrase?.notes : undefined);
+  const own = hum?.(voice, { chord, chords: tune.chords, alone, seconds: room, heard: said, begun: state.begun.get(character) ?? [], after: state.places.get(character), answers, asked: student !== undefined, now, dials }, rng);
   state.phrase = own ? { notes: own.phrase, until: at + seconds } : undefined;
   state.row = character === state.last ? state.row + 1 : 1;
   state.last = character;
@@ -241,6 +244,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
     return {
       seconds,
       turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(own.notes) },
+      answered: own.answered ?? false,
       ...(along ? { joins: { character: next.character, instrument: next.instrument, notes: heard(along) } } : {}),
     };
   }

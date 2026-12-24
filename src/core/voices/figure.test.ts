@@ -182,6 +182,12 @@ describe('a figure over the chord (ft_1_82)', () => {
     expect(steps.filter((s) => s === '1,8').length / steps.length).toBeGreaterThan(0.5);
   });
 
+  it('ft_1_82.AC19 the student\'s phrase it answers nearly always, not every other time', () => {
+    const answers = [0, 1.5, 2, 3, 4].map((at, i, all) => ({ at, len: (all[i + 1] ?? 6) - at, midi: [60, 62, 64, 62, 60][i]! }));
+    const made = figures({ answers, asked: true });
+    expect(made.filter((f) => f.way === 'answer').length / made.length).toBeGreaterThan(0.85);
+  });
+
   it('ft_1_82.AC12 it answers the phrase another has just played about every other time, in its rhythm and its shape or that turned over, and its own tune goes on after', () => {
     const answers = [0, 1.5, 2, 3, 4].map((at, i, all) => ({ at, len: (all[i + 1] ?? 6) - at, midi: [60, 62, 64, 62, 60][i]! }));
     const after = { tune: 'walk', line: 0, midi: 67 };

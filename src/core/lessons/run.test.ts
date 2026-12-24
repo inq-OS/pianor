@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { flatPay, lineXp } from '../progression/playXp';
 import catalogJson from '../../../content/lessons/catalog.json';
 import halfStep from '../../../content/lessons/half-step.json';
+import harmonicMinor from '../../../content/lessons/harmonic-minor.json';
 import majorScale from '../../../content/lessons/major-scale.json';
+import melodicMinor from '../../../content/lessons/melodic-minor.json';
 import triads from '../../../content/lessons/triads.json';
 import trebleStaff from '../../../content/lessons/treble-staff.json';
 import type { NoteEvent } from '../judge/types.ts';
@@ -147,6 +149,9 @@ describe('what is asked of the student (ft_1_39.AC3, ft_1_39.AC5)', () => {
     };
     expect(neighbour(halfStep)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
     expect(neighbour(majorScale)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    // a scale asked up and down has more than the card's one step to miss
+    expect(neighbour(harmonicMinor)).toMatchObject({ reason: 'neighbour-key', pitfall: true });
+    expect(neighbour(melodicMinor)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
     expect(neighbour(trebleStaff)).toMatchObject({ reason: 'neighbour-key', pitfall: false });
   });
 

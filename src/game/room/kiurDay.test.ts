@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { askedInSceneOn, askedInSceneToday, forgetKiurDays, remindedOn, roomVisit, toldOfOn } from './kiurDay';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askedOn, askedToday, forgetKiurDays, remindedOn, roomVisit, toldOfOn } from './kiurDay';
 
 afterEach(() => forgetKiurDays());
 
@@ -26,14 +26,24 @@ describe('whom Kiur told of today (ft_1_25.AC8)', () => {
   });
 });
 
-describe('Kiur\'s visit in a scene, per player and day (ft_1_46 rule 1)', () => {
-  it('ft_1_46.AC4 is remembered for the day and the player, and a reminder keeps it', () => {
+describe('Kiur coming with due cards, per player, place and day (ft_1_46 rule 1)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ft_1_46.AC1 ft_1_46.AC4 is remembered for the day, the place and the player', () => {
+    expect(askedToday('p', 'scene', '1998-11-17')).toBe(false);
+    askedOn('p', 'scene', '1998-11-17');
+    expect(askedToday('p', 'scene', '1998-11-17')).toBe(true);
+    expect(askedToday('p', 'room', '1998-11-17')).toBe(false);
+    expect(askedToday('q', 'scene', '1998-11-17')).toBe(false);
+    expect(askedToday('p', 'scene', '1998-11-18')).toBe(false);
+  });
+
+  it('ft_1_46.AC1 is still known when the game is started again the same day, and gone the next', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+    askedOn('p', 'room', '1998-11-17');
     forgetKiurDays();
-    expect(askedInSceneToday('p', '1998-11-17')).toBe(false);
-    askedInSceneOn('p', '1998-11-17');
-    remindedOn('p', '1998-11-17');
-    expect(askedInSceneToday('p', '1998-11-17')).toBe(true);
-    expect(askedInSceneToday('q', '1998-11-17')).toBe(false);
-    expect(askedInSceneToday('p', '1998-11-18')).toBe(false);
+    expect(askedToday('p', 'room', '1998-11-17')).toBe(true);
+    expect(askedToday('p', 'room', '1998-11-18')).toBe(false);
   });
 });

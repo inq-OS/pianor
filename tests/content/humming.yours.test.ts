@@ -32,16 +32,21 @@ function phrases(voice: SceneVoice, hum = shippedHum(undefined, () => yourLines(
 }
 
 describe('the student\'s tunes on the island (ft_1_82.AC17)', () => {
-  it('ft_1_82.AC17 every character plays them now and then beside its own, and each of them goes round', () => {
-    const all = new Set<string>();
-    for (const voice of SCENE_VOICES.filter((v) => v.tunes !== undefined)) {
-      const heard = phrases(voice);
-      const theirs = heard.filter((tune) => toldOf(tune, pieces, [])?.as === 'hummedYours');
-      expect(theirs.length / heard.length, voice.character).toBeGreaterThan(0.1);
-      expect(theirs.length / heard.length, voice.character).toBeLessThan(0.45);
-      for (const tune of theirs) all.add(tune);
-    }
-    expect(all.size).toBe(FIRST_TUNES.length);
+  // one test a character: all of them in one took longer than a test may on a slow machine
+  const tuneful = SCENE_VOICES.filter((v) => v.tunes !== undefined);
+  const theirsBy = new Map<string, string[]>();
+
+  it.each(tuneful)('ft_1_82.AC17 $character plays them now and then beside its own', (voice) => {
+    const heard = phrases(voice);
+    const theirs = heard.filter((tune) => toldOf(tune, pieces, [])?.as === 'hummedYours');
+    theirsBy.set(voice.character, theirs);
+    expect(theirs.length / heard.length).toBeGreaterThan(0.1);
+    expect(theirs.length / heard.length).toBeLessThan(0.45);
+  });
+
+  it('ft_1_82.AC17 each of them goes round', () => {
+    expect(theirsBy.size, 'the characters heard in the tests above').toBe(tuneful.length);
+    expect(new Set([...theirsBy.values()].flat()).size).toBe(FIRST_TUNES.length);
   });
 
   it('ft_1_82.AC17 a character tried by its dials (ft_1_82.AC14) plays its own only', () => {

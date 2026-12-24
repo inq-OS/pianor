@@ -11,7 +11,7 @@
  * cannot show faithfully never shows wrongly; the piece linter keeps such pieces out of levels.
  */
 import type { Articulation } from '../chart/articulations.ts';
-import { keyAt, printedAccidentals } from '../chart/key.ts';
+import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
 import { ledgerLinePositions, staffPosition, type Clef } from '../chart/pitch.ts';
 import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet } from '../chart/schema.ts';
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
@@ -248,7 +248,7 @@ function graceSides(alter: number | null, slash: boolean, position: number, flag
   return { left: Math.max(right, accidentalLeft), right, reach };
 }
 
-function planAccidentals(chart: Chart, staves: readonly StaffSpec[]): AccidentalPlan {
+function planAccidentals(chart: Chart, staves: readonly StaffSpec[], reminders: boolean): AccidentalPlan {
   const bars = chart.bars;
   const alterOf = new Map<number, number>();
   const columnOf = new Map<number, number>();
@@ -267,9 +267,10 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[]): Accidental
       ...s.notes.map(({ note, index }) => ({ index, grace: false, tick: note.tick, midi: note.midi, spelling: note.spelling, bar: note.bar, tieNext: note.tieNext === true })),
       ...s.graces.map(({ grace, index, bar }) => ({ index, grace: true, tick: grace.tick, midi: grace.pitch.midi, spelling: grace.pitch.spelling, bar, tieNext: false })),
     ].sort((a, b) => a.tick - b.tick || Number(b.grace) - Number(a.grace) || a.midi - b.midi);
-    const printed = printedAccidentals(items.map((item) => ({
+    const written = items.map((item) => ({
       step: item.spelling.step, octave: item.spelling.octave, alter: item.spelling.alter, tick: item.tick, bar: item.bar, tieNext: item.tieNext,
-    })), chart.keyMap);
+    }));
+    const needed = printedAccidentals(written, chart.keyMap), printed = reminders ? remindedAccidentals(written, needed, chart.keyMap) : needed;
     const printedOf = new Map<number, number | null>();
     items.forEach((item, i) => {
       const alter = printed[i] ?? null;
@@ -823,7 +824,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     const aboveAll = Math.max(restAbove, ...signRoom.map((k) => k.above));
     return { above: Math.max(own.above, aboveAll), aboveBars: (from: number, to: number) => Math.max(roomsFor([...inBars.filter((g) => g.bar >= from && g.bar < to), ...reserved]).above, aboveAll), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) };
   });
-  const planned = planAccidentals(chart, staves);
+  const planned = planAccidentals(chart, staves, options.reminders === true);
   const accidentalPlan = options.aligned === true && options.barsPerLine !== undefined ? alignedRooms(planned, chart, options.barsPerLine) : planned;
   // A key change's signs stand at the start of its bar, before its notes (core_09.AC57); a repeat that starts there follows them.
   // A meter change's time signature follows them (core_09.AC78).
