@@ -26,9 +26,10 @@ describe('which place sounds play (ft_1_40)', () => {
     expect(played).toEqual([ambienceOf('knoll', 1, 'day'), SILENCE, ambienceOf('room', 1, 'day')]);
   });
 
-  it('ft_1_40.AC1 the room sounds go on over the book and the road, and fade when a practice screen opens', () => {
+  it('ft_1_40.AC1 the room sounds go on over the piece list, the book and the road, and fade when a practice screen opens', () => {
     const { sounds, played } = setup();
     sounds.enter('profile');
+    sounds.enter('menu');
     sounds.enter('lessonBook');
     sounds.enter('pieceMap');
     expect(played).toEqual([ambienceOf('room', 1, 'day')]);
@@ -41,7 +42,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, plays: () => false, tuneOf: () => null, answer: () => undefined };
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, plays: () => false, tuneOf: () => null, answer: () => undefined, leadInto: () => undefined, giveWay: () => undefined };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined, sing: () => () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -144,7 +145,7 @@ describe('where the quiet music plays (ft_1_41)', () => {
     const heard: { present: () => readonly string[] | null; phrases: Phrase[] } = { present: () => [], phrases: [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined, sing: () => () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', plays: (id) => id !== 'fisherman', tuneOf: (id) => `${id}'s tune`, answer: (phrase) => { heard.phrases.push(phrase); } },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', plays: (id) => id !== 'fisherman', tuneOf: (id) => `${id}'s tune`, answer: (phrase) => { heard.phrases.push(phrase); }, leadInto: () => undefined, giveWay: () => undefined },
     });
     return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
