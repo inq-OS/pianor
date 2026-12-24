@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxRow, centredOffset, fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
+import { boxRow, boxRows, centredOffset, fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
 
 const chars = (line: string) => line.length * 6;
 
@@ -41,5 +41,26 @@ describe('a row of choices in boxes', () => {
       if (words.reduce((a, b) => a + b, 0) < 130) row.widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(words[i]! + 4));
     }
     expect(boxRow([], 150)).toEqual({ widths: [], gap: 6 });
+  });
+});
+
+describe('boxRows: more choices than one row holds', () => {
+  const end = (row: { widths: number[]; gap: number }) => row.widths.reduce((a, b) => a + b, 0) + row.gap * (row.widths.length - 1);
+
+  it('keeps one row while every word stands whole in it', () => {
+    expect(boxRows([30, 30, 30], 150)).toEqual([boxRow([30, 30, 30], 150)]);
+    expect(boxRows([], 150)).toEqual([]);
+  });
+
+  it('takes as few rows as leave every word whole, in their order, however many there are', () => {
+    for (let count = 1; count <= 24; count++) {
+      const words = Array.from({ length: count }, (_, i) => 24 + ((i * 17) % 30));
+      const rows = boxRows(words, 160);
+      const widths = rows.flatMap((row) => row.widths);
+      expect(widths).toHaveLength(count);
+      widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(words[i]! + 4));
+      for (const row of rows) expect(end(row)).toBeLessThanOrEqual(160);
+      expect(rows.length).toBeLessThanOrEqual(Math.ceil(words.reduce((a, b) => a + b + 6, 0) / 160) + 1);
+    }
   });
 });

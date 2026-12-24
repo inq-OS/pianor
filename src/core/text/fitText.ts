@@ -45,3 +45,28 @@ export function boxRow(words: readonly number[], room: number): { widths: number
   const share = (room - BOX.leastGap * gaps) / least.reduce((a, b) => a + b, 0);
   return { widths: least.map((w) => Math.floor(w * share)), gap: BOX.leastGap };
 }
+
+/**
+ * `words` as rows of choices (`boxRow`), each row `room` wide: the fewest rows in which every word stands whole in its box,
+ * in their order, the rows about equally full.
+ */
+export function boxRows(words: readonly number[], room: number): { widths: number[]; gap: number }[] {
+  const whole = (part: readonly number[]) => part.reduce((sum, w) => sum + Math.ceil(w) + BOX.leastPad, 0) + BOX.leastGap * Math.max(0, part.length - 1) <= room;
+  for (let rows = 1; rows < words.length; rows++) {
+    const parts = shared(words, rows);
+    if (parts.every(whole)) return parts.map((part) => boxRow(part, room));
+  }
+  return words.map((w) => boxRow([w], room));
+}
+
+/** `words` in `rows` runs, each ended where its share of the whole width is reached. */
+function shared(words: readonly number[], rows: number): number[][] {
+  const total = words.reduce((a, b) => a + b, 0);
+  const parts: number[][] = Array.from({ length: rows }, () => []);
+  let done = 0;
+  for (const w of words) {
+    parts[Math.min(rows - 1, Math.floor(((done + w / 2) * rows) / total))]!.push(w);
+    done += w;
+  }
+  return parts;
+}
