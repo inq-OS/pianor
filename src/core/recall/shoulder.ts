@@ -72,8 +72,8 @@ export class ShoulderRun {
     private readonly pay: LinePay = flatPay,
     private readonly clock: () => number = () => 0,
     private readonly now: () => string = () => new Date(0).toISOString(),
-    /** The notes of the short form of a card's lesson, if it has one (core_17 rule 6). */
-    private readonly shortFormOf: (card: RecallCard) => readonly number[] | null = () => null,
+    /** The short form of a card's lesson as written, if it has one (core_17 rule 6). */
+    private readonly shortFormOf: (card: RecallCard) => LessonItem | null = () => null,
   ) {
     this.cards = queue.slice(0, SHOULDER_RULES.cards);
     this.items = this.cards.map((c, i) => recallItem(c, `${seed}:${i}`));
@@ -114,8 +114,7 @@ export class ShoulderRun {
         this.phase = 'copy';
         this.played = 0;
         this.rightMs = [];
-        const notes = this.shortFormOf(card);
-        this.copy = notes !== null && notes.length > 0 ? { shown: [], answer: [...notes] } : null;
+        this.copy = this.shortFormOf(card);
       }
       return { verdict: 'wrong', midi: event.midi };
     }

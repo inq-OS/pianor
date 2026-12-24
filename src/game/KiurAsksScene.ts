@@ -9,7 +9,7 @@ import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
 import { strikeLeft, strikesOf } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
-import { LESSONS, shortFormNotes } from './lessonContent';
+import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
 import { contextOf } from './context';
@@ -91,7 +91,7 @@ export class KiurAsksScene extends PixelScene {
     this.riseFrom();
     const pay = this.linePay();
     // a miss plays the card's lesson's short form (core_17 rule 6)
-    this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormNotes);
+    this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormItem);
     this.saved = 0;
     this.playing = null;
     this.wrongUntil = 0;

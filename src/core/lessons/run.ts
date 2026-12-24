@@ -8,6 +8,7 @@
  * The scene draws it and plays Kiur's show; this decides. Time is the injected clock's, in ms. Pure: no DOM, no engine.
  * Never saved.
  */
+import { midiToSpelling } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { NoteEvent, WrongReason } from '../judge/types';
 import type { Evidence } from '../knowledge/evidence';
@@ -17,7 +18,7 @@ import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
-import { strikeLeft, takeKey } from './strikes';
+import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
 import type { StaffWriting } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
@@ -67,6 +68,16 @@ export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
   const { notes, names, fifths, fingers, chords } = staff;
   const written = spellingsOf(notes, names);
   return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+}
+
+/** Several staves as one item to play, one after another: each written its own way, under the first one's key signature. */
+export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]): LessonItem {
+  if (staffs.length === 1) return staffItem(staffs[0]!);
+  const notes = staffs.flatMap((s) => s.notes);
+  const written = staffs.flatMap((s) => spellingsOf(s.notes, s.names) ?? s.notes.map((midi) => midiToSpelling(midi)));
+  const chords = staffs.flatMap((s) => strikesOf(s.notes.length, s.chords).map((strike) => strike.length));
+  const fifths = staffs[0]?.fifths;
+  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(fifths === undefined ? {} : { fifths }) };
 }
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
@@ -323,7 +334,7 @@ export class LessonRun {
     this.played += 1;
     this.rightMs.push(event.timeMs);
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
-    this.earned += this.pay(`lesson:${this.lesson.id}:${item.answer.join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
+    this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
 
