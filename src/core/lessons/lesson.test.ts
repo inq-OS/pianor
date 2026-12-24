@@ -115,6 +115,9 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([shown({ names: 'Gb4 G#4' })], catalog, known)).toThrow(/not its notes/);
     const reads = { kind: 'read', of: [{ notes: 'C4' }, { notes: 'C4' }] };
     expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: reads } }], catalog, known)).toThrow(/two different phrases/);
+    // the same keys written two ways are one phrase to the hand
+    const twice = { kind: 'read', of: [{ notes: 'F#4' }, { notes: 'Gb4' }] };
+    expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: twice } }], catalog, known)).toThrow(/two different phrases/);
     expect(() => loadLessons([shown({ names: 'Q4 G4' })], catalog, known)).toThrow(/note names/);
     expect(() => loadLessons([shown({ names: 'Gb4 G4', marks: [{ from: 0, to: 1, kind: 'third' }] })], catalog, known)).toThrow(/third mark/);
   });

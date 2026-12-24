@@ -48,7 +48,7 @@ const openBook = async (page: Page, medals: readonly string[] = []) => {
 
 test.describe('theory lessons (ft_1_39)', () => {
   test('ft_1_39.AC1 the book lists every topic of the open areas; a placeholder says not yet; Right turns the page', async ({ page }) => {
-    const errors = await openBook(page);
+    const errors = await openBook(page, BEFORE_HALF);
     const texts = await sceneTexts(page, 'lessonBook');
     expect(texts).toEqual(expect.arrayContaining(['Half steps', 'Whole steps', 'Next']));
     // the book's title in the display lettering (d321), on its left page
