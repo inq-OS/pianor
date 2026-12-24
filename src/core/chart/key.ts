@@ -89,3 +89,19 @@ export function printedAccidentals(notes: readonly PrintableNote[], keyOrMap: nu
     return note.alter;
   });
 }
+
+/**
+ * `printed` with the signs a beginner forgets put in (ft_1_39.AC9): a chord's own sharp or flat though the bar has it already,
+ * and the sign of a note that stood otherwise at its last place in the bar before, a natural too. No sign says anything new.
+ */
+export function remindedAccidentals(notes: readonly PrintableNote[], printed: readonly (number | null)[], keyMap: readonly KeyEntry[]): (number | null)[] {
+  const pitch = (note: PrintableNote) => `${note.step}${note.octave}`;
+  return notes.map((note, i) => {
+    if (printed[i] !== null) return printed[i]!;
+    const inChord = notes.some((other, j) => j !== i && other.tick === note.tick);
+    const first = !notes.slice(0, i).some((other) => pitch(other) === pitch(note) && other.bar === note.bar);
+    const before = first ? notes.filter((other) => pitch(other) === pitch(note) && other.bar === (note.bar ?? 0) - 1).at(-1) : undefined;
+    const again = inChord && note.alter !== keyAlters(keyAt(keyMap, note.tick).fifths)[note.step];
+    return again || (before !== undefined && before.alter !== note.alter) ? note.alter : null;
+  });
+}
