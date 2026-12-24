@@ -52,7 +52,7 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - IDEA: a manouche guitar (Selmer), once somebody records one for the game: no free recording was found, and the paid ones may not be passed on.
 - IDEA: the backing sent to the keyboard's own sounds over MIDI, so everything comes from one speaker.
 - IDEA: an answer kept as a piece of the player's own, in the piece maker.
-- IDEA: a character of the island as the partner who trades bars.
+- IDEA: a character of the island as the partner who trades bars; swing riffs it could play were tried in [joined-solos.md](../knowledge/joined-solos.md).
 
 ## Acceptance criteria
 
