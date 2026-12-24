@@ -90,7 +90,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
-    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
+    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur', 'hear'];
     expect(youngLines(false)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours']);
     expect(youngLines(true)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
   });

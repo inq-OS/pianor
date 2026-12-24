@@ -6,7 +6,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
-import { askLine, drawRead } from './lessonAsk';
+import { askLine, drawGiven, drawRead } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
@@ -163,7 +163,7 @@ export class TestScene extends PixelScene {
     const wrong = performance.now() < this.wrongUntil;
     if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong);
     const given = now.item.shown.length;
-    chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
+    drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
     this.drawAnswerSlot(layout, top, left, wrong);
   }
 
@@ -185,7 +185,7 @@ export class TestScene extends PixelScene {
   /** The mark line: the check line of the lesson the item's topic comes from (½▲, 1▲), or the item's own sign. */
   private lineParts(now: TestNow): (string | Bitmap)[] {
     const lesson = LESSONS.find((l) => l.topic === now.topic);
-    return lesson ? askLine(lesson.check.items.kind, t(lesson.check.line as StringKey), now.item.sign) : ['?'];
+    return lesson ? askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', now.item.sign) : ['?'];
   }
 
   private drawDots(dots: readonly TestDot[]): void {

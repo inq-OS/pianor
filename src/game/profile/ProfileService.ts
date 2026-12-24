@@ -7,6 +7,7 @@ import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/pr
 import { addPieceSight, EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { unseenPiece, type PieceSight } from '../../core/sight/firstPlay';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
+import { betterMark, type SongMark } from '../../core/young/songRun';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
 import { DEFAULT_AMBIENCE_VOLUME, type AmbienceVolume } from '../../core/sound/ambience';
 import { DEFAULT_MUSIC_VOLUME, type MusicVolume } from '../../core/sound/music';
@@ -584,6 +585,17 @@ export class ProfileService {
   /** Keep the active young player's grown wait and save (ft_1_61 rule 4); false when the save failed. */
   async keepLightWait(wait: LightWait): Promise<boolean> {
     this.active = { ...this.active, lightWait: { startS: wait.startS, waitS: wait.waitS, recent: wait.recent } };
+    return this.persist();
+  }
+
+  /** The songs of the colour row the active player has learned, by song id (ft_1_61 rule 13). */
+  get youngSongs(): Readonly<Record<string, SongMark>> {
+    return this.active.youngSongs ?? {};
+  }
+
+  /** Keep a song of the colour row learned to its end, its best mark, and save; false when the save failed. */
+  async keepYoungSong(id: string, mark: SongMark): Promise<boolean> {
+    this.active = { ...this.active, youngSongs: { ...this.youngSongs, [id]: betterMark(this.youngSongs[id], mark) } };
     return this.persist();
   }
 

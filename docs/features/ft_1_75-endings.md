@@ -41,7 +41,7 @@ A tune stops just before its end, and everybody waits for the note that is missi
 - TODO(painter, R2): the plain first shape on the stand (`openEnding` in `ui/pixel/standArt.ts`) painted.
 - IDEA: from the ergonomics review: a small sign by the staff's end that any key goes on, once it does; the `?` pulses when the reminders have run out.
 - IDEA: from the ergonomics sweep: a way to take back the last note of an own ending (step 4), where a brushed key of the tune's key is written at once; a new control, sketched first (d282).
-- IDEA: a step in minor, once core_19 can turn a tune to minor (ft_1_73 slice 3): only one shipped tune ends plainly at a minor home.
+- IDEA: a step in minor: only one shipped tune ends plainly at a minor home, but core_19 can turn a tune to minor (ft_1_73 slice 3).
 - IDEA: an own ending after which the tune's own one sounds too, to compare them.
 
 ## Acceptance criteria

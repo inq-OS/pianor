@@ -34,6 +34,8 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
   private lit = new Set<number>();
   /** A coloured sticker at the foot of some keys (a young player's note colours, ft_1_61 rule 10), by MIDI number. */
   private stickers: ReadonlyMap<number, string> = new Map();
+  /** The name written on each key with a sticker (the row's one octave), by MIDI number. */
+  private names: ReadonlyMap<number, string> = new Map();
   private disposed = false;
   /** The whole range of keys made, and the part of it shown now (`setRange`). */
   private readonly range: { low: number; high: number };
@@ -166,7 +168,7 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     const shown = new Map(geometry.keys.map((k) => [k.midi, k]));
     for (const [midi, el] of this.keyEls) {
       const key = shown.get(midi);
-      el.style.display = key ? '' : 'none';
+      el.style.display = key ? 'flex' : 'none';
       if (!key) continue;
       el.style.left = `${(key.x / geometry.whiteCount) * 100}%`;
       el.style.width = `${(key.width / geometry.whiteCount) * 100}%`;
@@ -180,10 +182,24 @@ export class OnScreenKeyboard implements KeyboardInput, KeyLightOutput {
     return !el || el.style.display === 'none' || !this.element.isConnected ? null : el.getBoundingClientRect();
   }
 
-  /** Put a coloured sticker at the foot of each key given (CSS colours by MIDI number), or take them all off with null. */
-  setKeyColours(colours: ReadonlyMap<number, string> | null): void {
+  /** Put a coloured sticker at the foot of each key given (CSS colours by MIDI number), with a big name over it where one is given, or take them all off with null. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null, names: ReadonlyMap<number, string> | null = null): void {
     this.stickers = colours ?? new Map();
-    for (const midi of this.keyEls.keys()) this.paint(midi);
+    this.names = names ?? new Map();
+    for (const [midi, el] of this.keyEls) {
+      if (el.getAttribute('data-black') === 'false') {
+        const name = this.names.get(midi);
+        el.textContent = name ?? (midi % 12 === 0 ? midiName(midi) : '');
+        // over the sticker, big enough to read from the piano stool
+        Object.assign(el.style, name === undefined ? { fontSize: '10px', color: '#555', paddingBottom: '3px' } : { fontSize: '4vh', color: '#1e1b2e', paddingBottom: '38px' });
+      }
+      this.paint(midi);
+    }
+  }
+
+  /** The keys pale while the game plays (its turn, ft_1_61 rule 12); they still play. */
+  setPale(pale: boolean): void {
+    this.element.style.opacity = pale ? '0.45' : '';
   }
 
   private paint(midi: number): void {

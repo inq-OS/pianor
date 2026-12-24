@@ -3,7 +3,7 @@ id: "core_14"
 title: "Knowledge and evidence: what the student knows, topic by topic"
 scope: "Pure core: the topics of the learning catalog and the teacher's own topics as a graph with needs and encompassing links; evidence from every piece bar, trainer answer, lesson step, recall answer, test and teacher mark tied to its topics, with first-try share and answer time; a mastery ladder per topic that is never lowered; the skill axes as aggregates; a per-player knowledge document"
 effort: "large"
-status: "slices 1 to 4 built in the core: the topic graph, the knowledge document, evidence from lessons, the trainers and piece plays (the topics of a piece's bars, the first play kept while retained marked), wrong keys per bar by reason, the mastery ladder and the skill axes kept never lower, a test's sitting and a teacher's mark as evidence; the screens that ask a test or give a mark are next"
+status: "slices 1 to 4 built in the core: the topic graph, the knowledge document, evidence from lessons, the trainers and piece plays (the topics of a piece's bars, the first play kept while retained marked), wrong keys per bar by reason, the mastery ladder and the skill axes kept never lower, a test's sitting and a teacher's mark as evidence; the road's test screen and the teacher's Marks page"
 completeness: 85
 depends_on: ["core_10", "core_11", "core_12", "ft_1_39"]
 ---
