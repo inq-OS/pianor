@@ -111,6 +111,7 @@ export class SettingsScene extends PixelScene {
   /** The application layer (d338): its words in the sharp text, not the pixel font. */
   protected override sharpText = true;
   protected override keyboardNavigation = true;
+  protected override pianoByLine = 'before' as const;
   /** The on-screen keyboard switch lives on this screen's toolbar only (d099). */
   protected override toolbarKeys = true;
 

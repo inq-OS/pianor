@@ -23,7 +23,7 @@ import { SKILL_AXES } from '../core/progression/skillChart';
 import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
-import type { PianoTarget } from './ui/piano/PianoNavigator';
+import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
@@ -86,6 +86,7 @@ import { characterKnown } from '../core/character/character';
 import { postcard } from './room/postcard';
 import { lineText } from './adventure/sceneScript';
 import { TugView } from './adventure/tugView';
+import { goOnByKey } from './adventure/goOnByKey';
 import { ExerciseLight } from './young/ExerciseLight';
 import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
@@ -506,12 +507,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
-  /** The practice tug is played, and between the intro's steps nothing is to be chosen (ft_1_90 rule 12). */
+  /** Kiur's practice tug, played over the room. */
+  protected override playedHere(): PianoPlay | null {
+    const { tug } = this;
+    return tug && { when: () => !tug.atEnd, held: () => tug.hold(), back: () => tug.goOn() };
+  }
+
+  /** Between the intro's steps nothing is to be chosen (ft_1_90 rule 13). */
   protected override pianoFree(): boolean {
-    return !this.tug && !(this.introStage && !this.talk) && !isLeaving(this);
+    return !(this.introStage && !this.talk && !this.tug) && !isLeaving(this);
   }
 
   protected override pianoTargets(): PianoTarget[] {
+    if (this.tug) return this.pianoWayOut();
     return this.talk ? this.talk.pianoTargets() : super.pianoTargets();
   }
 
@@ -522,11 +530,13 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** From the room itself there is no way back but the door's question, which has a note of its own. */
   protected override pianoHome(): boolean {
-    return this.roomFree && !this.menuOpen;
+    return (this.roomFree || this.tug !== null) && !this.menuOpen;
   }
 
   protected override focusables(): PixelButton[] {
-    if (this.tug || this.talk) return [];
+    // under the tug the corner is still the way out, ringed when its note points at it
+    if (this.tug) return this.toolbarButtons.back ? [this.toolbarButtons.back] : [];
+    if (this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
     if (this.sheetOpen) return this.sheetButtons;
     if (this.carrierLine?.ask) return this.carrierButtons;
@@ -723,6 +733,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       e.preventDefault();
       e.stopImmediatePropagation();
     });
+    goOnByKey(this, () => this.tug);
     // a practice tug still playing when the room closes is silenced and not kept
     this.events.once('shutdown', () => {
       if (this.tug) contextOf(this).placeSounds?.setPlaying(false);

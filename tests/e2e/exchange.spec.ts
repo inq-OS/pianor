@@ -477,6 +477,11 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     }
     await expect.poll(() => exchange(page)).toBeNull();
     expect(seen.filter((m) => m !== null)).toEqual(['level', 'next']);
+    // the record is saved first, the prize in the world right after it
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return ((await profiles.worldOf(profiles.profile.id)) as { items: string[] }).items.length;
+    })).toBe(1);
     const kept = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const [last] = (profiles.profile.exchanges as { visitor: string; outcome: string; turns: { made?: unknown }[] }[]).slice(-1);

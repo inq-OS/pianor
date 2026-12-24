@@ -154,6 +154,8 @@ const NAMED_AREAS: E2eArea[] = [
     specs: [
       'circle-of-fifths',
       'editor',
+      'piano-in-forms',
+      'piano-in-maker',
       'write-by-playing',
     ],
     sources: [
