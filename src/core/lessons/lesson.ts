@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes } from './rhythm';
-import { intervalOf, itemsSchema, TRIAD_SYMBOL, lessonSchema, spelledNotes, type markSchema } from './parts';
+import { intervalOf, itemsSchema, TRIAD_SYMBOL, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -61,6 +61,8 @@ export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
 /** Half steps from a chord's root to its third and its fifth, by its mark. */
 const TRIADS = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] } as const;
+/** The triads asked where a generator names none. */
+const DEFAULT_TRIADS: readonly TriadKind[] = ['major', 'minor'];
 /** How many letters on and half steps up an interval told by its half steps goes, by its mark. */
 const INTERVALS = { majorThird: [2, 4], minorThird: [2, 3], perfectFourth: [3, 5], perfectFifth: [4, 7] } as const;
 
@@ -240,7 +242,7 @@ function questions(items: LessonItems): LessonItem[] {
         return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [above(root, letters, keys)] }, sign: `${letters + 1}${MARK.up}` };
       }));
     case 'triad':
-      return ROOTS.flatMap((midi) => (items.kinds ?? (['major', 'minor'] as const)).flatMap((kind) => {
+      return ROOTS.flatMap((midi) => (items.kinds ?? DEFAULT_TRIADS).flatMap((kind) => {
         const root = midiToSpelling(midi), [third, fifth] = TRIADS[kind];
         const written = [root, above(root, 2, third), above(root, 4, fifth)];
         // a chord whose sharp or flat is a white key (F A flat C flat) is not asked
@@ -257,15 +259,31 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
-/** `count` bars: every text of `bars` has its turn, in a new order each time round, before one comes back, so a check leaves no sign out. */
-function rhythmDraw(bars: readonly string[], random: Random, count: number, after: LessonItem | null): LessonItem[] {
-  const out: LessonItem[] = [], before = JSON.stringify(after?.rhythm);
-  let left: string[] = [], last = bars.find((bar) => rhythmItems(bar).some((q) => JSON.stringify(q.rhythm) === before)) ?? '';
+/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's kinds, and of the perfect intervals the two that need a black key. */
+function drawGroups(items: LessonItems): LessonItem[][] | null {
+  if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
+  if (items.kind === 'triad') return (items.kinds ?? DEFAULT_TRIADS).map((kind) => questions({ kind: 'triad', kinds: [kind] }));
+  if (items.kind !== 'perfect') return null;
+  const all = questions(items), black = all.filter((q) => !isWhiteKey(q.answer[0]!)), white = all.filter((q) => isWhiteKey(q.answer[0]!));
+  return [...black.map((q) => [q]), ...['4', '5'].map((number) => white.filter((q) => q.sign!.startsWith(number)))];
+}
+
+/** `count` items, one of each group in its turn, in a new order each time round, so a check leaves none out; no item twice in a row, nor again while its group has another. */
+function groupDraw(groups: readonly LessonItem[][], random: Random, count: number, after: LessonItem | null): LessonItem[] {
+  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.rhythm]);
+  const out: LessonItem[] = [], fresh = groups.map((group) => [...group]);
+  let left: number[] = [], previous = after;
   while (out.length < count) {
-    if (left.length === 0) left = [...bars];
-    last = random.pick(left.filter((bar) => bar !== last));
-    left.splice(left.indexOf(last), 1);
-    out.push(random.pick(rhythmItems(last)));
+    if (left.length === 0) left = groups.map((_, i) => i);
+    const open = left.filter((i) => groups[i]!.some((q) => !same(previous, q)));
+    const at = random.pick(open.length > 0 ? open : left);
+    left.splice(left.indexOf(at), 1);
+    if (!fresh[at]!.some((q) => !same(previous, q))) fresh[at] = [...groups[at]!];
+    const choice = fresh[at]!.filter((q) => !same(previous, q));
+    const item = random.pick(choice.length > 0 ? choice : groups[at]!);
+    fresh[at] = fresh[at]!.filter((q) => !same(item, q));
+    previous = item;
+    out.push(item);
   }
   return out;
 }
@@ -276,7 +294,8 @@ function rhythmDraw(bars: readonly string[], random: Random, count: number, afte
  */
 export function lessonItems(items: LessonItems, seed: string, count: number, after: LessonItem | null = null): LessonItem[] {
   const random = Random.derive('lesson', seed);
-  if (items.kind === 'rhythm') return rhythmDraw(items.bars, random, count, after);
+  const groups = drawGroups(items);
+  if (groups) return groupDraw(groups, random, count, after);
   const all = questions(items);
   const key = (notes: readonly number[]) => notes.join(' ');
   const own = (q: LessonItem) => key(q.shown);

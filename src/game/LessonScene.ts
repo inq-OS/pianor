@@ -80,7 +80,7 @@ const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
 const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : ['sharp', 'flat', ...TRIAD_KINDS].includes(kind) ? 'sign' : 'interval');
 /** A mark written alone: ½, 1, or an interval's number. */
-const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '½ ½ ½ ½ ½ ½ ½' : String(intervalOf(kind)));
+const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : String(intervalOf(kind)));
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -610,6 +610,8 @@ export class LessonScene extends PixelScene {
       // a minor key's own name is in small letters, as everywhere in the game (d087)
       return words ? t(`lessons.mark.${kind}`, { chord, key: kind === 'minor' ? root.toLowerCase() : root }) : chord;
     }
+    // beside a chord's own name its thirds say only their half steps: the words would run into each other
+    if (this.run.playing()!.staff!.marks.some((mark) => isTriad(mark.kind))) return signOf(kind);
     return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
@@ -751,6 +753,7 @@ export class LessonScene extends PixelScene {
     if (kind !== null) return [...askLine(kind, '', item), ...words, ...count];
     if (playing.say !== null) return words;
     if (step === 'playAlong') return [t('lessons.line.playAlong')];
+    if (step === 'pitfall') return [TOOL_ICONS.staff];
     // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
     return [];
   }

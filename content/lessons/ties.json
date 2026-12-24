@@ -17,15 +17,15 @@
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [
-      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 2~ 4", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]} }
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]} }
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
-      {"type": "staff", "notes": [60, 62, 64, 65, 64, 62, 64, 62, 64, 62, 60], "marks": [], "rhythm": "4 4 4~ 4 | 4~ 8 8 2 | 4 4 4 4 | 1"},
+      {"type": "staff", "notes": [60, 62, 64, 65, 64, 62, 64, 65, 64, 62, 60], "marks": [], "rhythm": "4 4 4~ 4 | 4~ 8 8 2 | 4 4 4 4 | 1"},
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [
-      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 2~ 4", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]}, "count": 5 }
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]}, "count": 5 }
     ] }
   ]
 }

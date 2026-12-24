@@ -1521,8 +1521,8 @@ function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, no
     const a = glyphs.get(from);
     const b = glyphs.get(to);
     if (!a || !b) continue;
-    // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164).
-    const up = voiceStemUp(staffSpec, chart.notes[from]!) ?? (a.stem ? !a.stem.up : a.position >= 4);
+    // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164); a rhythm on one line is one voice.
+    const up = (staffSpec.oneLine ? undefined : voiceStemUp(staffSpec, chart.notes[from]!)) ?? (a.stem ? !a.stem.up : a.position >= 4);
     const startX = a.x + a.headRx * 1.1;
     const grace = graceOf.get(to);
     const endX = grace ? Math.min(b.x - b.headRx * 1.1, grace.left - GRACE_TIE_GAP * S) : b.x - b.headRx * 1.1;

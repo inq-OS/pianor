@@ -13,8 +13,8 @@
       { "type": "task" }
     ] },
     { "kind": "pitfall", "blocks": [
-      { "type": "say", "text": "lessons.perfect.pitfall" },
-      {"type": "staff", "notes": [65, 70, 71, 78], "marks": [{"from": 0, "to": 1, "kind": "perfectFourth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}], "names": "F4 Bb4 B4 F#5"},
+      { "type": "say", "text": "lessons.perfect.try" },
+      {"type": "staff", "notes": [65, 70, 59, 66], "marks": [{"from": 0, "to": 1, "kind": "perfectFourth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}], "names": "F4 Bb4 B3 F#4"},
       { "type": "task", "reason": "neighbour-key" }
     ] },
     { "kind": "try", "blocks": [
@@ -23,7 +23,7 @@
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
-      {"type": "staff", "notes": [60, 67, 65, 72, 67, 62, 67, 60], "marks": [{"from": 0, "to": 1, "kind": "perfectFifth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}, {"from": 4, "to": 5, "kind": "perfectFourth"}, {"from": 6, "to": 7, "kind": "perfectFifth"}]},
+      {"type": "staff", "notes": [67, 60, 62, 67, 65, 60, 62, 60], "marks": [{"from": 0, "to": 1, "kind": "fifth"}, {"from": 2, "to": 3, "kind": "fourth"}, {"from": 4, "to": 5, "kind": "fourth"}]},
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [

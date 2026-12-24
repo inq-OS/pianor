@@ -66,6 +66,25 @@ describe('lessonItems', () => {
     expect(starts.has(64) && starts.has(71)).toBe(true);
   });
 
+  it('asks perfect fourths and fifths by their half steps, and in every check the two that need a black key', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const items = lessonItems({ kind: 'perfect' }, `${seed}`, 8);
+      for (const q of items) expect([q.sign, q.answer[0]! - q.shown[0]!], q.shown.join()).toEqual(q.sign === '4▲' ? ['4▲', 5] : ['5▲', 7]);
+      const written = items.map((q) => `${noteName(q.spelled!.shown[0]!)} ${noteName(q.spelled!.answer[0]!)}`);
+      expect(written).toEqual(expect.arrayContaining(['F4 Bb4', 'B4 F#5']));
+      expect(written.every((w, i) => w !== written[i - 1])).toBe(true);
+    }
+  });
+
+  it('asks each kind of chord named as often as the others, none with a flat or a sharp on a white key', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const signs = lessonItems({ kind: 'triad', kinds: ['diminished', 'augmented'] }, `${seed}`, 8).map((q) => q.sign!);
+      expect(signs.filter((sign) => sign.endsWith('dim'))).toHaveLength(4);
+      expect(new Set(signs).size).toBe(8);
+      expect(signs).not.toContain('Fdim');
+    }
+  });
+
   it('makes major scale items: the tonic shown, the scale one octave up as the answer', () => {
     for (const item of lessonItems({ kind: 'majorScale' }, 'z', 10)) {
       expect(item.answer).toEqual(MAJOR_SCALE.map((i) => item.shown[0]! + i));

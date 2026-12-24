@@ -14,7 +14,6 @@
       { "type": "task" }
     ] },
     { "kind": "pitfall", "blocks": [
-      { "type": "say", "text": "lessons.grandStaff.pitfall" },
       {"type": "staff", "notes": [53, 59, 60, 62], "marks": [{"from": 1, "to": 2, "kind": "second"}, {"from": 2, "to": 3, "kind": "second"}]},
       { "type": "task", "reason": "wrong-letter" }
     ] },
