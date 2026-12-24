@@ -1,6 +1,8 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { along, bend, blockAt, cut as cutPx, hand, idx, inside, LIGHT, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
+import type { FacePlane } from './pierBelowHer.ts';
+import { chiselled } from './pierChisel.ts';
 import { F, of, R } from './pierInks.ts';
 
 /**
@@ -176,7 +178,7 @@ function sleeve(b: Block, { edge, hem, mouth: [mx, my, wide], folds, light }: Sl
 
 /** Her robe: narrow at the rope, long folds that spread a little and go over into the raw rock. */
 const ROBE_L: readonly Point[] = [[164, 286], [180, 285], [200, 282], [220, 278], [250, 272]], ROBE_R: readonly Point[] = [[164, 328], [180, 332], [200, 337], [220, 342], [250, 349]];
-function robe(b: Block): void {
+function robe(b: Block): number {
   const part = ++b.parts;
   over(268, 164, 352, 252, (x, y, px, py) => {
     const l = EDGE(ROBE_L, y), r = EDGE(ROBE_R, y), u = (x + 0.5 - l) / (r - l);
@@ -186,6 +188,7 @@ function robe(b: Block): void {
     const t = 0.5 + (0.4 - u) * 0.9 + 0.34 * ridge - 0.3 * clamp01(1 - (y - 169) / 5) + 0.14 * (fbm(x / 4, y / 16, 2, 65) - 0.5);
     set(b, px, py, part, f < 0.17 && down > starts + 0.04 && noise2(y / 14, n, 66) > 0.12 ? 0.16 : plane(t));
   });
+  return part;
 }
 
 /** The ship's rope round her waist, laid of three strands, its knot and one hanging end. */
@@ -288,8 +291,10 @@ function jaw(b: Block, face: number): void {
     if (at(1, 0) || at(0, -1) || at(-1, 0)) b.tone[i] = y < 97 && at(1, 0) ? 0.42 : 0.2; else if (y > 100 && (at(0, -2) || at(-1, -2) || at(1, -2))) b.tone[i] = Math.min(b.tone[i]!, 0.38);
   });
 }
+/** The planes her face is cut in, as in the look from below: each its middle in her own measure and how much lighter it is than its slope alone makes it. */
+const FACE_PLANES: readonly FacePlane[] = ([[302, 82, 0], [314, 82, -0.05], [293, 88, -0.07], [297, 95, 0.08], [295.5, 102.5, -0.04], [300.5, 108, -0.08], [306.5, 111.5, 0.05], [304, 101, -0.03], [310, 103, -0.02], [308, 108, -0.12], [315.5, 95, 0.08], [315, 103, -0.08]] as const).map(([x, y, lift]) => ({ at: [pxOf(x), pyOf(y)], lift, rough: false }));
 /** Her head: hair parted under the wreath and swept back over the ear, a soft long face, the eyes closed, the trace of a smile. */
-function head(b: Block): void {
+function head(b: Block): number {
   const hair = ++b.parts, face = ++b.parts;
   b.low.add(hair); b.low.add(face);
   over(278, 66, 327, 108, (x, y, px, py) => {
@@ -326,6 +331,7 @@ function head(b: Block): void {
   dab(0.97, [310, 147, 2]); dab(0.3, [309, 148]); dab(0.52, [310, 148, 2]);
   // the lips: small and full, the corners lifted
   dab(0.58, [308, 150], [310, 150]); dab(0.24, [306, 150], [312, 150]); dab(0.16, [307, 151, 5]); dab(0.76, [308, 152, 3]); dab(0.58, [308, 153, 3]); dab(0.95, [308, 155, 2]);
+  return face;
 }
 
 /** One flower of the wreath as a carver cuts it: `o` its heart. */
@@ -351,13 +357,14 @@ function carve(): { b: Block; stone: number } {
   // the arms: from the shoulder out to the elbow and in again to the wrist under the pan; the robe's edge lies over them
   const arm = (bones: readonly Bone[], lift: number): number => limb(b, bones.map(([out, y, r]): Bone => [MIDDLE + out, y, r]), lift);
   // the far arm and hand first: the pan's bowl stands before them
-  hand(b, FAR_HAND, 324, 97, arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.6], [36.4, 90, 7], [33, 77, 5.8], [27.8, 67, 4.8], [24, 58, 4.1]], -0.16));
+  const skin = new Set<number>(), bare = (part: number): number => { skin.add(part); return part; };
+  hand(b, FAR_HAND, 324, 97, bare(arm([[17, 126, 6.8], [27, 115, 8.4], [35.4, 102, 7.6], [36.4, 90, 7], [33, 77, 5.8], [27.8, 67, 4.8], [24, 58, 4.1]], -0.16)));
   pan(b);
-  robe(b);
-  hand(b, NEAR_HAND, 275, 97, arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 102, 8.8], [-38, 90, 8.1], [-34, 77, 6.8], [-28, 67, 5.4], [-22.8, 59, 4.8]], 0.06));
+  const skirt = robe(b);
+  hand(b, NEAR_HAND, 275, 97, bare(arm([[-18.5, 127, 8.2], [-28.6, 115, 9.7], [-37, 102, 8.8], [-38, 90, 8.1], [-34, 77, 6.8], [-28, 67, 5.4], [-22.8, 59, 4.8]], 0.06)));
   mane(b);
   const throat = limb(b, [[304.5, 102, 6.6], [304.5, 111, 6.6], [305.5, 117, 7.6]], -0.34);
-  b.low.add(throat);
+  b.low.add(bare(throat));
   const cloth = ++b.parts;
   for (const one of SLEEVES) sleeve(b, one, cloth);
   bodice(b, throat, cloth);
@@ -365,7 +372,10 @@ function carve(): { b: Block; stone: number } {
   // both plaits lie on her: the near one broke off above the rope, the far one runs on down over rope and robe
   plait(b, [[287, 104, 4.6], [288, 113, 4.9], [290, 126, 5], [291, 136, 4.9], [291.6, 145, 4.7]], 0.02, true);
   plait(b, [[319, 104, 4.4], [321, 114, 4.7], [322.6, 128, 4.9], [321.6, 144, 4.8], [321.6, 160, 4.7], [324, 176, 4.3], [326, 190, 3.2], [326.6, 196, 1.8]], -0.08);
-  head(b); wreath(b);
+  const face = head(b);
+  wreath(b);
+  bare(face);
+  chiselled(b, { skin, cloth: new Set([cloth, skirt]), face: { part: face, planes: FACE_PLANES } }, 0.5);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
   const base = blockAt(X0, Y0, W, H, b.parts);
@@ -401,7 +411,7 @@ export function paintStatue(put: Put): void {
     const beside = [x > X0 ? b.part[i - 1]! : 0, b.part[i + 1] ?? 0, b.part[i - W] ?? 0, b.part[i + W] ?? 0], run = b.iron[i] ? F.iron : F.crag;
     // no line where the pier runs into the rock: there stone goes over into stone
     if (beside.includes(0) && my < 318 && !(own === stone && mx < 274 && my < 264)) { put(x, y, b.iron[i] ? R.iron[0]! : R.crag[0]!); continue; }
-    if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 6, y / 6, 98) > 0.45)) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, 0.1)); continue; }
+    if (beside.some((p) => p > own && p !== stone && !b.low.has(p)) && own !== stone || (own === stone && beside.some((p) => p && p < own) && noise2(x / 6, y / 6, 98) > 0.45)) { put(x, y, b.iron[i] ? R.iron[0]! : of(F.crag, own === stone ? 0.1 : 0.2)); continue; }
     const t = b.tone[i]!;
     if (b.iron[i] === 2) { put(x, y, of(F.rust, clamp01(t * 0.9 + 0.12))); continue; }
     if (!b.iron[i]) { put(x, y, weathered(mx, my, own === stone && !beside[0] ? footed(mx, my, t) : t)); continue; }

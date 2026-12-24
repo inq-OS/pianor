@@ -29,6 +29,12 @@ function stroke(x: number, y: number, { own }: Cut, often: number, seed: number)
   return f < 0.3 ? -1 : f < 0.58 ? 0.7 : 0;
 }
 
+/** Finer strokes for the small cuts: two pixels apart, in short runs, each cut its own way. */
+function fine(x: number, y: number, key: number): number {
+  const lean = -1.25 + 0.9 * hash2(key, 2, 443), v = y * Math.cos(lean) - x * Math.sin(lean), u = x * Math.cos(lean) + y * Math.sin(lean), row = Math.floor(v / 2.6);
+  return hash2(row, Math.floor(u / 5 + 5 * hash2(row, 3, 443)), 444) < 0.3 ? 0 : v / 2.6 - row < 0.42 ? -1 : 0.5;
+}
+
 /** The veins of the rock: places a line runs through, whatever lies there. None crosses her face, throat or hands: there it reads as a scar or a necklace. */
 const VEINS: readonly (readonly Point[])[] = [
   [[212, 372], [250, 394], [284, 414], [304, 440], [340, 456], [376, 452], [404, 466]],
@@ -50,26 +56,32 @@ function planeOf(x: number, y: number, planes: readonly FacePlane[]): Cut {
 interface Parts { skin: ReadonlySet<number>; cloth: ReadonlySet<number>; face: Face }
 
 /** Cuts skin and cloth into planes: all of a plane takes the light alike, a little harder than the round form did. */
-function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts): void {
+function planed(b: Block, was: Float32Array, { skin, cloth, face }: Parts, size: number): void {
+  // seen from afar the planes are smaller and only their light is left: no room for the tool's strokes
+  const near = size > 0.8 ? 1 : 0;
   const cuts = new Array<Cut | undefined>(was.length), sums = new Map<number, [number, number]>(), whose = (i: number): number => b.part[i]! * 1e6 + cuts[i]!.key;
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
     const i = y * b.w + x, part = b.part[i]!, t = was[i]!;
     // iron is not carved, and what is cut deep stays as it is
     if (!part || b.iron[i] || t < 0.32) continue;
-    cuts[i] = part === face.part ? planeOf(x, y, face.planes) : skin.has(part) ? cutAt(x, y, 10, 12, 411) : cutAt(x, y, 9, 25, 415);
+    cuts[i] = part === face.part ? planeOf(x + b.x0, y + b.y0, face.planes) : skin.has(part) ? cutAt(x, y, 10 * size, 12 * size, 411) : cutAt(x, y, 9 * size, 25 * size, 415);
     const sum = sums.get(whose(i)) ?? [0, 0];
     sum[0] += t; sum[1]++;
     sums.set(whose(i), sum);
   }
   for (const [i, cut] of cuts.entries()) if (cut) {
-    const x = i % b.w, y = Math.floor(i / b.w), part = b.part[i]!, t = was[i]!, [sum, n] = sums.get(whose(i))!, mean = sum / n, plane = (lift: number): number => { const flat = 0.68 + 1.22 * (mean - 0.68) + lift; return flat + (t - flat) * (Math.abs(t - mean) > 0.17 ? 0.8 : 0.12); };
-    let tone = t + 0.08 * stroke(x, y, cut, 0.6, 405);
-    if (part === face.part) { const { lift, rough } = face.planes[cut.key]!; tone = plane(lift) + (rough ? 0.075 * stroke(x, y, cut, 0.7, 401) : 0); }
-    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + 0.09 * stroke(x, y, cut, 0.35, 401);
+    const x = i % b.w, y = Math.floor(i / b.w), part = b.part[i]!, t = was[i]!, [sum, n] = sums.get(whose(i))!, mean = sum / n, plane = (lift: number, round = 0.12): number => { const flat = 0.68 + 1.22 * (mean - 0.68) + lift; return flat + (t - flat) * (Math.abs(t - mean) > 0.17 ? 0.8 : round); };
+    let tone = t + near * 0.08 * stroke(x, y, cut, 0.6, 405);
+    if (part === face.part) {
+      // no cut of her face is one plain tone: it keeps some of the round form's shading, falls off toward its lower edge, and the tool shows on it, finely round nose and mouth
+      const { at, lift, rough } = face.planes[cut.key]!, fall = Math.max(-1, Math.min(1, ((x + b.x0 - at[0]) * 0.5 + (y + b.y0 - at[1])) / (9 * size)));
+      tone = plane(lift, 0.25) - 0.07 * fall + near * (rough ? 0.075 * stroke(x, y, cut, 1, 401) : 0.05 * fine(x, y, cut.key)) + (cut.edge < 1 && fall < 0 ? 0.06 * near : 0);
+    }
+    else if (skin.has(part)) tone = plane(0.09 * (cut.own - 0.5)) + near * 0.09 * stroke(x, y, cut, 0.35, 401);
     else if (cloth.has(part)) {
       // where two planes of the cloth meet there is a ridge, and the sharp edge beside a deep fold catches the light
       const ridge = cut.edge < 1 ? (cut.own > 0.45 ? 0.12 : -0.1) : 0, arris = x > 0 && was[i - 1]! < 0.2 && b.part[i - 1] === part ? 0.2 : 0;
-      tone = plane(0.12 * (cut.own - 0.5)) + ridge + arris + 0.09 * stroke(x, y, cut, 0.5, 405);
+      tone = plane(0.12 * (cut.own - 0.5)) + ridge + arris + near * 0.09 * stroke(x, y, cut, 0.5, 405);
     }
     b.tone[i] = clamp01(tone);
   }
@@ -92,10 +104,11 @@ function chipped(b: Block): void {
     b.tone[i] = dx * 0.6 + dy < -0.35 ? 0.3 : dx * 0.6 + dy < 0.2 ? 0.56 : 0.95;
   }}
 
-/** Works her over with the chisel. */
-export function chiselled(b: Block, parts: Parts): void {
+/** Works her over with the chisel. `size`: how large she stands in the picture against the close-up from the platform; far off only the planes are left. */
+export function chiselled(b: Block, parts: Parts, size = 1): void {
   const was = b.tone.slice();
-  planed(b, was, parts);
+  planed(b, was, parts, size);
+  if (size < 0.8) return;
   veined(b, was);
   chipped(b);
 }
