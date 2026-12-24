@@ -26,6 +26,21 @@ const BOOK = lessonBook.nodes.filter((n) => n.kind === 'lesson').map((n) => n.id
 const given = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { given: { plan: string; due?: string }[] }).given);
 const preview = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string; state: string }[] } | null }).preview);
 
+/** Every node of the player's road, its pages turned with Right as the student does. */
+async function wholeRoad(page: Page): Promise<string[]> {
+  const shown = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string }[]; page: number; pages: number } | null }).shown);
+  await expect.poll(async () => (await shown())?.nodes.length ?? 0).toBeGreaterThan(0);
+  const ids: string[] = [];
+  for (let at = 0, pages = 1; at < pages; at++) {
+    if (at > 0) await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await shown())?.page).toBe(at);
+    const road = (await shown())!;
+    pages = road.pages;
+    ids.push(...road.nodes.map((n) => n.id));
+  }
+  return ids;
+}
+
 test.describe('the teacher gives a plan (core_16)', () => {
   test('core_16.AC4 the teacher gives the theory book with a due day, sees its road first, and the player\'s road shows its lessons', async ({ page }) => {
     const errors = await toPlans(page);
@@ -61,8 +76,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
     await waitForScene(page, 'road');
-    const road = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string; kind: string }[] } | null }).shown);
-    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(BOOK);
+    expect((await wholeRoad(page)).sort()).toEqual([...BOOK].sort());
     expectNoErrors(errors);
   });
 
@@ -106,8 +120,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
     await waitForScene(page, 'road');
-    const road = () => page.evaluate(() => (window.__game.scene.getScene('road') as unknown as { shown: { nodes: { id: string }[] } | null }).shown);
-    await expect.poll(async () => (await road())?.nodes.map((n) => n.id)).toEqual(ids);
+    expect((await wholeRoad(page)).sort()).toEqual([...ids].sort());
     expectNoErrors(errors);
   });
 

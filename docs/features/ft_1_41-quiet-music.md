@@ -32,7 +32,7 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - NEEDS-HUMAN: listen to the music on the laptop (AC5); one-minute previews of the twelve tunes are in the project's files (`ambient-sounds/music-it2/`).
 - IDEA: a press on the music or place sounds setting plays a moment of it at the new step, so the change is heard (ergonomics review).
 - IDEA: a tune of its own for the main menu, heard as the game opens.
-- IDEA: music on the map and the other places as they open, a tune of its own for a place.
+- IDEA: music on the map and in the open places that are still silent (the docks, the crossroads, the plaza), a tune of its own for a place.
 - TODO(R2): a voice for each character who comes to the island, all of the instruments tried so far, which the maintainer wants: left are the border guard's tenor saxophone, the muted trumpet and a group of cellos (who plays them: [band-cast.md](../architect/band-cast.md)). An instrument's recordings are added with its character, never before. How to play them (scoops, slurs, breath) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
 
 ## How the soundtrack grows
@@ -40,4 +40,4 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 What the maintainer wants: the soundtrack comes from who is in a scene, so it develops with the game as characters come and go. Two scenes to reach, an example of the direction and no spec:
 
 - IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Built: the traveler plays on through old ballads ([ft_1_82](ft_1_82-characters-hum.md)), more when alone, where the music plays. To come: music at the docks, a place under the rock the traveler likes in the rain, the piano stepping back.
-- IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. On the backing tracks' round (ft_1_81) several characters play together as a band, each with a part, and the band thins out as they leave. Waits for the plaza to open. Heard as a sketch and liked (`sax-trial/` in the project's files). The band is the student's own, won musician by musician: [ft_1_83](ft_1_83-students-band.md), d380. Who plays which instrument: [band-cast.md](../architect/band-cast.md).
+- IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. On the backing tracks' round (ft_1_81) several characters play together as a band, each with a part, and the band thins out as they leave. Heard as a sketch and liked (`sax-trial/` in the project's files). The band is the student's own, won musician by musician: [ft_1_83](ft_1_83-students-band.md), d380. Who plays which instrument: [band-cast.md](../architect/band-cast.md).

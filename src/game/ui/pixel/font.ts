@@ -161,6 +161,12 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   'Ü': g('.#.#.', '.....', '#...#', '#...#', '#...#', '#...#', '.###.'),
   'Š': g('.#.#.', '..#..', '.####', '#....', '.###.', '....#', '####.'),
   'Ž': g('.#.#.', '..#..', '#####', '...#.', '..#..', '.#...', '#####'),
+  // the other marked letters the tunes' own titles need (ft_1_82.AC13): Swedish Å, its ring one dot, and À È É Ì
+  'Å': g('..#..', '.....', '.###.', '#...#', '#####', '#...#', '#...#'),
+  'À': g('.#...', '..#..', '.###.', '#...#', '#####', '#...#', '#...#'),
+  'È': g('.#...', '..#..', '#####', '#....', '####.', '#....', '#####'),
+  'É': g('...#.', '..#..', '#####', '#....', '####.', '#....', '#####'),
+  'Ì': g('.#...', '..#..', '.....', '.###.', '..#..', '..#..', '.###.'),
   // a solid block for a missing character
   '\u0000': g('#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'),
 };
@@ -202,11 +208,11 @@ const SMALL_GLYPHS: Readonly<Record<string, readonly string[]>> = Object.fromEnt
   Object.entries(SMALL).map(([capital, rows]) => [smallChar(capital), [...padTop, ...rows]]),
 );
 /** The letters with a mark: one glyph, the small capital with its mark, for both cases. */
-const MARKED = new Set(['Õ', 'Ä', 'Ö', 'Ü', 'Š', 'Ž']);
+const MARKED = new Set(['Õ', 'Ä', 'Ö', 'Ü', 'Š', 'Ž', 'Å', 'À', 'È', 'É', 'Ì']);
 
 /**
  * The text as the font draws it in small capitals (d086): an uppercase letter stays a capital, a lowercase letter becomes
- * its small capital. Õ Ä Ö Ü Š Ž are the small capital with its mark in either case. Other characters stay as they are.
+ * its small capital. The `MARKED` letters are the small capital with its mark in either case. Other characters stay as they are.
  */
 function smallCaps(text: string): string {
   let out = '';
@@ -228,7 +234,7 @@ export function drawnText(text: string, keepCase = false): string {
   return letterCase === 'smallCaps' ? smallCaps(text) : markedAsOne(displayText(text, letterCase));
 }
 
-/** Õ Ä Ö Ü Š Ž have one glyph for both cases, so a lowercase one (a German title in English) draws as that glyph. */
+/** The `MARKED` letters have one glyph for both cases, so a lowercase one (a German title in English) draws as that glyph. */
 function markedAsOne(text: string): string {
   let out = '';
   for (const ch of text) {

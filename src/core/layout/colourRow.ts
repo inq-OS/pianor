@@ -48,6 +48,19 @@ export function colourRowLayout(dots: number, focus: number, area: { x: number; 
   };
 }
 
+/** A bead of the line over the row: one for each phrase of a song (ft_1_61 rule 12). */
+export interface BeadPlace { readonly x: number; readonly y: number; readonly r: number }
+/** The share of the sheet's height the beads take from the row at its top. */
+export const BEADS_SHARE = 0.12;
+
+/** The beads of `count` phrases in the middle of the sheet's top, the one played now (`current`) bigger. */
+export function beadPlaces(count: number, current: number, area: { x: number; y: number; width: number; height: number }): BeadPlace[] {
+  const r = Math.min(area.width * 0.0125, area.height * BEADS_SHARE * 0.25);
+  const step = r * 4;
+  const y = area.y + area.height * BEADS_SHARE * 0.6;
+  return Array.from({ length: count }, (_, i) => ({ x: area.x + area.width / 2 + (i - (count - 1) / 2) * step, y, r: i === current ? r * 1.6 : r }));
+}
+
 export type Point = readonly [number, number];
 
 /** The outline of a dot's shape (the colour-blind set's, or a circle) round its centre, `r` its radius, as points. */

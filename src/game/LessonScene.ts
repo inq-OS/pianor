@@ -1,7 +1,7 @@
 import { knownMarks } from '../core/lessons/knownMarks';
 import { intervalOf, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { askLine, drawRead } from './lessonAsk';
+import { askLine, drawGiven, drawRead } from './lessonAsk';
 import { lessonChart } from '../core/lessons/chart';
 import { LESSON_RULES, LessonRun, staffItem, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
@@ -71,11 +71,11 @@ const WRONG_FLASH_MS = 700;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
 /** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark, an interval's number. */
-const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c } as const;
-const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark } as const;
-const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : 'interval');
+const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x4b2a8c } as const;
+const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
+const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : kind === 'sharp' || kind === 'flat' ? 'sign' : 'interval');
 /** A mark written alone: ½, 1, or an interval's number. */
-const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : String(intervalOf(kind)));
+const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : String(intervalOf(kind)));
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -86,6 +86,8 @@ const PLAIN_KEYS_ROWS = 34;
 const GROUPS_ROWS = 10;
 /** Room between a watched or asked phrase's cursor arrow and the clean run under it (art pixels). */
 const RUN_GAP = 4;
+/** A clean-run box's side for a staff space of `S` cells. */
+const runBox = (S: number) => Math.max(5, Math.round(S * 1.4));
 const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
 /** Over the desk and the staff, as the frame's layer over the staff. */
 const OVER_DEPTH = 20;
@@ -127,6 +129,8 @@ export class LessonScene extends PixelScene {
   private showTimers: Phaser.Time.TimerEvent[] = [];
   /** A wrong key: flash until this time (wall ms). */
   private wrongUntil = 0;
+  /** The wrong key just pressed, red on the keyboard under the staff while the staff flashes. */
+  private wrongKey: number | null = null;
   /** The pitfall card shows until this time (wall ms). */
   private cardUntil = 0;
   /** The clean run a wrong key just emptied: its boxes flash red while the wrong key flashes. */
@@ -222,6 +226,7 @@ export class LessonScene extends PixelScene {
         }
       } else if (result.verdict === 'wrong') {
         this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+        this.wrongKey = result.midi;
         this.lostRun = runBefore;
         this.later(WRONG_FLASH_MS, () => this.redraw());
         if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
@@ -383,10 +388,9 @@ export class LessonScene extends PixelScene {
     const wrong = performance.now() < this.wrongUntil;
     if (now.read) {
       drawRead(this.staff, chart.notes.length, now.played, wrong);
-      if (step === 'try') this.drawRunUnder(layout, top, wrong);
     } else if (asked) {
-      chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i === 0 ? 'pending' : 'correct'));
-      this.drawQuestion(layout, top, step === 'try', wrong);
+      drawGiven(this.staff, chart.notes.length, 1, now);
+      this.drawQuestion(layout, top, wrong);
     } else {
       const at = this.showing ?? now.played;
       for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, !watched && i < now.played ? 'correct' : 'pending');
@@ -394,6 +398,7 @@ export class LessonScene extends PixelScene {
       if (wrong) this.staff.flashWrong([at]);
       this.drawMarks(layout, top, now.marks, watched);
     }
+    if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
@@ -406,6 +411,7 @@ export class LessonScene extends PixelScene {
    */
   private drawKeys(fingers: ReturnType<LessonRun['fingers']>, lit: readonly number[], rows: number): void {
     const layer = this.overStaff();
+    const wrongKey = performance.now() < this.wrongUntil ? this.wrongKey : null;
     const groups = !fingers && this.source.keyboard === 'groups';
     const over = groups ? GROUPS_ROWS : 0;
     const box = { x: 16, y: this.mainRows - rows + over, w: this.px.width - 32, h: rows - over - 4 };
@@ -417,9 +423,13 @@ export class LessonScene extends PixelScene {
     const g = this.add.graphics();
     layer.add(g);
     for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
-      const on = lit.includes(k.midi);
+      const on = lit.includes(k.midi), missed = k.midi === wrongKey;
       g.fillStyle(on ? KEY_INK.litEdge : KEY_INK.edge, 1).fillRect(k.x, k.y, k.w, k.h);
-      g.fillStyle(on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
+      g.fillStyle(missed ? WRONG_RUN_FILL : on ? KEY_INK.lit : k.black ? KEY_INK.black : KEY_INK.white, 1).fillRect(k.x + (k.black ? 0 : 0.25), k.y, k.w - (k.black ? 0 : 0.5), k.h - (k.black ? 0 : 0.5));
+      // a lit black key keeps a dark rim, so it still reads as black
+      if (k.black && (on || missed)) g.lineStyle(0.75, KEY_INK.black, 1).strokeRect(k.x + 0.375, k.y + 0.375, k.w - 0.75, k.h - 0.75);
+      // middle C carries a dot, so the student finds the same octave on the piano
+      if (k.midi === 60) g.fillStyle(KEY_INK.black, 1).fillCircle(k.x + k.w / 2, k.y + k.h - 5, 1.5);
     }
     if (groups) {
       for (const group of blackGroups(range)) {
@@ -475,7 +485,7 @@ export class LessonScene extends PixelScene {
    */
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), done = this.run.furthest();
-    lessonTrack(this.px.width, this.run.count(), lineRight).forEach((box, i) => {
+    lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right).forEach((box, i) => {
       const number = String(i + 1);
       const back = i === done && this.run.replaying();
       const pressable = (i < done || back) && i !== current && !this.asking;
@@ -503,7 +513,7 @@ export class LessonScene extends PixelScene {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
       if (!a || !b) return [];
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
-      const text = words && !this.known.has(mark.kind) ? t(`lessons.mark.${mark.kind}`) : signOf(mark.kind);
+      const text = words && mark.kind !== 'sharp' && mark.kind !== 'flat' && !this.known.has(mark.kind) ? t(`lessons.mark.${mark.kind}`) : signOf(mark.kind);
       const label = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
@@ -526,39 +536,39 @@ export class LessonScene extends PixelScene {
       } else {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         const y = Math.round(Math.min(topLine, (Math.min(tip(a), tip(b)) + top - this.mainTop) * k) - 1.2 * S);
-        g.fillRect(x1, y, x2 - x1 + 1, 1);
-        g.fillRect(x1, y, 1, leg);
-        g.fillRect(x2, y, 1, leg);
+        // a sign over one note has nothing to tie together, so no bracket
+        if (mark.from !== mark.to) {
+          g.fillRect(x1, y, x2 - x1 + 1, 1);
+          g.fillRect(x1, y, 1, leg);
+          g.fillRect(x2, y, 1, leg);
+        }
         label.setPosition(labelX, y - label.height - 2);
       }
       layer.add(label);
     });
   }
 
-  /** The "?" where the answer goes, after the notes on the staff; in Try the clean run under it, a box a clean item. */
-  private drawQuestion(layout: StaffLayout, top: number, withRun: boolean, wrong: boolean): void {
+  /** The "?" where the answer goes, after the notes on the staff. */
+  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean): void {
     const slot = this.drawAnswerSlot(layout, top, 0, wrong);
-    if (!slot) return;
-    const { g, mark, x, w, y2, S } = slot;
     // the box breathes while it waits, and stands still red after a wrong key
-    if (!wrong) this.pulse = this.tweens.add({ targets: [g, mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
-    if (!withRun) return;
-    this.drawCleanRun(g, x + w / 2, y2 + Math.round(S), S, wrong);
+    if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, slot.mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
   }
 
-  /** In Try with a phrase to read: the clean run in the middle, under the staff and the cursor's arrow. */
-  private drawRunUnder(layout: StaffLayout, top: number, wrong: boolean): void {
+  /** In Try: the clean run in the middle, under the staff and the cursor's arrow. */
+  private drawRunUnder(layout: StaffLayout, top: number, wrong: boolean, floor: number): void {
     const k = 1 / this.px.scale;
     const g = this.add.graphics();
     this.overStaff().add(g);
     const y = Math.max(...layout.systems.map((sys) => sys.cursorTipY));
     const S = layout.staffSpace * k;
-    this.drawCleanRun(g, this.px.width / 2, Math.round((y + top - this.mainTop) * k + S) + RUN_GAP, S, wrong);
+    const by = Math.min(Math.round((y + top - this.mainTop) * k + S) + RUN_GAP, floor - runBox(S));
+    this.drawCleanRun(g, this.px.width / 2, by, S, wrong);
   }
 
   /** The clean run, a box a clean item, its middle at `middle`: a wrong key empties it at once (the ergonomics review). */
   private drawCleanRun(g: Phaser.GameObjects.Graphics, middle: number, by: number, S: number, wrong: boolean): void {
-    const box = Math.max(5, Math.round(S * 1.4)), gap = Math.max(2, Math.round(S * 0.5));
+    const box = runBox(S), gap = Math.max(2, Math.round(S * 0.5));
     const total = LESSON_RULES.tryRun * box + (LESSON_RULES.tryRun - 1) * gap;
     for (let i = 0; i < LESSON_RULES.tryRun; i++) {
       const bx = Math.round(middle - total / 2 + i * (box + gap));
@@ -616,8 +626,9 @@ export class LessonScene extends PixelScene {
     if (step === 'show' && !playing.task) return [ICONS.ear, ...words];
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), sign = this.run.current()?.sign;
-    if (this.lesson && words.length > 0) return askLine(kind, words[0] as string, sign);
-    if (kind !== null) return [...askLine(kind, '', sign).filter((part) => part !== ''), ...words];
+    const counted = this.run.counted(), count = counted ? [` ${counted.at}/${counted.of}`] : [];
+    if (this.lesson && words.length > 0) return [...askLine(kind, words[0] as string, sign), ...count];
+    if (kind !== null) return [...askLine(kind, '', sign), ...words, ...count];
     if (playing.say !== null) return words;
     if (step === 'playAlong') return [t('lessons.line.playAlong')];
     // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
