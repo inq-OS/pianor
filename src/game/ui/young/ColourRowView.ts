@@ -1,13 +1,15 @@
 import type Phaser from 'phaser';
 import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } from '../../../core/layout/colourRow';
+import type { BigStaff } from '../../../core/layout/bigStaff';
 import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
+import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { STAFF_FONT } from '../staff/staffFont';
-import { crossOut, drawColourMark, drawGlint, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
+import { crossOut, drawBead, drawColourMark, drawShine, drawStripe, fillShape, hex, letterStyle, overGround, strokeShape, TINT_ALPHA, YOUNG_INK, type ColourMark } from './colourDraw';
 
 /** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's box. */
-const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8, gold: 0xffc83d, played: 0xd9d9e6 } as const;
+const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8 } as const;
 /** The sheet while the game plays and the student listens (rule 12): the light goes down, the bubbles keep theirs. */
 const DIM_SHEET = 0x9c9278;
 /** An empty bubble shows its colour this faintly over the sheet. */
@@ -54,25 +56,37 @@ export class ColourRowView {
   /** Which dots of the page shine now (the burst or the glint that stays), for the tests. */
   shining: boolean[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
+  constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout & { staff?: BigStaff }, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
     this.ground = scene.add.graphics();
     this.fills = scene.add.graphics();
     this.front = scene.add.graphics();
     this.result = scene.add.graphics();
+    const { staff } = layout;
     this.sheet = look.dim ? DIM_SHEET : ROW_INK.sheet;
     this.ground.fillStyle(this.sheet, 1).fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
-    this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
+    if (staff) this.drawStaff(staff);
+    else this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
     if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
   }
 
-  /** One bead a phrase: a ring while it waits, plain once played, gold with a glint once right at every first try. */
+  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the treble clef and the short lines under. */
+  private drawStaff(staff: BigStaff): void {
+    const g = this.ground;
+    const S = staff.space;
+    for (const band of staff.bands) g.fillStyle(noteColour(band.letter, this.look.set).fill, TINT_ALPHA).fillRect(staff.left, band.top, staff.right - staff.left, band.height);
+    g.lineStyle(Math.max(2, S * 0.07), ROW_INK.ink, 1);
+    for (const y of staff.lines) g.lineBetween(staff.left, y, staff.right, y);
+    for (const { x1, x2, y } of staff.ledgers) g.lineBetween(x1, y, x2, y);
+    g.lineStyle(S * 0.3, ROW_INK.ink, 1).beginPath();
+    TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.moveTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S) : g.lineTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S)));
+    g.strokePath();
+  }
+
+  /** One bead a phrase (`drawBead`). */
   private drawBeads(states: readonly Bead[], current: number, sheet: { x: number; y: number; width: number; height: number }): void {
     const g = this.ground;
     beadPlaces(states.length, current, sheet).forEach(({ x, y, r }, i) => {
-      const state = states[i]!;
-      if (state !== 'todo') g.fillStyle(state === 'clean' ? ROW_INK.gold : ROW_INK.played, 1).fillCircle(x, y, r);
-      g.lineStyle(Math.max(2, r * 0.2), ROW_INK.ink, 1).strokeCircle(x, y, r);
-      if (state === 'clean') drawGlint(g, x + r * 0.45, y - r * 0.45, r * 0.6);
+      drawBead(g, states[i]!, x, y, r);
     });
   }
 
@@ -98,6 +112,12 @@ export class ColourRowView {
     const { radius: r } = this.layout;
     this.fills.clear();
     this.front.clear();
+    // the stripes first, under every bubble: painted along as the key is held, or at once
+    this.layout.dots.forEach((place, i) => {
+      if (place.end === undefined) return;
+      const { fill } = noteColour(this.dots[this.layout.first + i]!.letter, this.look.set);
+      drawStripe(this.fills, place.x, place.end, place.y, r, fill, overGround(fill, PALE, this.sheet), fills[i] ?? 0);
+    });
     this.layout.dots.forEach((place, i) => {
       const dot = this.dots[this.layout.first + i]!;
       const colour = noteColour(dot.letter, this.look.set);
@@ -105,8 +125,10 @@ export class ColourRowView {
       const mark = marks[i] ?? null;
       if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(place.x - r * 1.35, place.y - r * 1.35, r * 2.7, r * 3.15);
       fillShape(this.fills, outline, overGround(colour.fill, PALE, this.sheet));
-      const filled = clipBelow(outline, fillLevel(outline, fills[i] ?? 0));
-      if (filled.length >= 3 && (fills[i] ?? 0) > 0) fillShape(this.fills, filled, colour.fill);
+      // with a stripe the bubble is its beginning: full at the key, and the stripe fills
+      const full = (fills[i] ?? 0) > 0 && place.end !== undefined ? 1 : fills[i] ?? 0;
+      const filled = clipBelow(outline, fillLevel(outline, full));
+      if (filled.length >= 3 && full > 0) fillShape(this.fills, filled, colour.fill);
       // a band of the full sticker colour inside the outline, so an empty bubble still shows its colour at full strength
       strokeShape(this.front, shapePoints(colour.shape, place.x, place.y, r * 0.9), r * 0.18, colour.fill);
       // the awaited dot's outline is thicker
