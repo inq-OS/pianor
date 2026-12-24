@@ -125,6 +125,8 @@ async function start(): Promise<void> {
   // the chosen note's own keys (arrows, #, b, n, Delete) press its buttons on the desk; a box or a list being used keeps its keys
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+    // an edit whose drawing still waits for its press is drawn first: the key is for the note chosen by it
+    if (drawAfter) { pressing = false; draw(); }
     const key = e.key === 'Backspace' ? 'Delete' : e.key;
     const button = [...page.querySelectorAll<HTMLButtonElement>('[data-key]')].find((b) => b.dataset['key'] === key);
     if (!button) return;
